@@ -6715,7 +6715,7 @@ pub(crate) enum DestroyMode {
     /// process is using.
     KeepUnshipped,
     /// Session end or automatic lease cleanup: retain unpublished work;
-    /// the caller already checked holders.
+    /// automatic cleanup checks holders before calling.
     // trace:BUG-2606 | ai:codex
     RetainUnshipped,
     /// Explicit discard and dismiss, after their own confirmation: salvage a
@@ -6760,26 +6760,28 @@ pub(crate) fn lock_mutation(main: &Path, seat: &Path) -> Result<std::fs::File> {
     Ok(lock)
 }
 
-/// The evidence a teardown caller scanned: the seat's lease, or the directory
-/// identity it judged (`None`: the seat was absent), plus the expected HEAD.
+/// The scanned seat identity and any caller-specific holder policy.
 pub(crate) enum TeardownIdentity<'a> {
     Directory(Option<(u64, u64)>, Option<&'a str>),
     Lease(&'a SessionLease, Option<&'a str>),
+    Dismiss(Option<(u64, u64)>),
+    SessionEnd(
+        &'a SessionLease,
+        Option<&'a str>,
+        &'a dyn Fn() -> Result<(), String>,
+    ),
 }
 
-/// The scanned lease is still the only lease record for this seat name.
-fn seat_lease_matches(main: &Path, seat: &Path, old: &SessionLease) -> bool {
-    crate::leases::list_clone_lease_records(main, true).is_ok_and(|leases| {
-        let mut matching = leases
-            .iter()
-            .filter(|lease| lease.worktree_path.file_name() == seat.file_name());
-        matching.next().is_some_and(|live| {
-            live.id == old.id
-                && live.started_at == old.started_at
-                && live.worktree_path == old.worktree_path
-        }) && matching.next().is_none()
-    })
+// trace:BUG-2868 | ai:codex
+#[derive(Debug)]
+pub(crate) struct RetryTeardown(String);
+impl std::fmt::Display for RetryTeardown {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}; retry seat teardown", self.0)
+    }
 }
+
+impl std::error::Error for RetryTeardown {}
 
 /// Tear down the seat clone at `clone` of the main checkout `main`:
 ///
@@ -6882,14 +6884,9 @@ fn destroy_inner(
     remove_target: bool,
 ) -> Result<Destroyed> {
     // Lock before any probe or mutation; a busy lock keeps everything.
-    // trace:BUG-2868 | ai:claude
-    let kept = |reason| {
-        Ok(Destroyed::Kept {
-            reason,
-            salvage: None,
-            retention: None,
-        })
-    };
+    // trace:BUG-2868 | ai:codex
+    #[cfg(test)]
+    lifecycle_tests::before_teardown_lock();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     let _mutation = loop {
         match lock_mutation(main, clone) {
@@ -6897,31 +6894,44 @@ fn destroy_inner(
             Err(_) if std::time::Instant::now() < deadline => {
                 std::thread::sleep(std::time::Duration::from_millis(25))
             }
-            Err(error) => return kept(format!("could not take the seat mutation lock: {error:#}")),
+            Err(error) => return Err(RetryTeardown(format!("{error:#}")).into()),
         }
     };
-    refuse_primary_checkout(clone, main)?;
+    refuse_primary_checkout(clone, main)
+        .context(RetryTeardown("could not verify the seat path".into()))?;
     if !is_seat_clone_location(main, clone) {
-        anyhow::bail!(
-            "{} is not a seat clone of {} (it must be an `{CLONE_DIR_PREFIX}*` directory in the \
-             worktree parent); it was not removed",
-            clone.display(),
-            main.display()
-        );
+        return Err(RetryTeardown(format!(
+            "{} is not a seat clone of {} (expected an `{CLONE_DIR_PREFIX}*` directory in the worktree parent)",
+            clone.display(), main.display(),
+        )).into());
     }
     // Under the lock: a successor that re-created this seat name keeps it all.
     // trace:BUG-2868 | ai:claude
+    let same_directory = |id| match id {
+        Some(id) => dir_identity(clone).ok() == Some(id),
+        None => std::fs::symlink_metadata(clone)
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+    };
     let (same_seat, expect_head) = match identity {
-        TeardownIdentity::Lease(lease, head) => (seat_lease_matches(main, clone, lease), head),
-        TeardownIdentity::Directory(Some(id), head) => (dir_identity(clone).ok() == Some(id), head),
-        TeardownIdentity::Directory(None, head) => (
-            std::fs::symlink_metadata(clone)
-                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
-            head,
-        ),
+        TeardownIdentity::Lease(old, head) | TeardownIdentity::SessionEnd(old, head, _) => {
+            let ending = matches!(identity, TeardownIdentity::SessionEnd(..));
+            let records = crate::leases::list_clone_lease_records(main, Some((clone, old, ending)))
+                .map_err(RetryTeardown)?;
+            let same = matches!(records.as_slice(), [live] if live.id == old.id
+                && live.scope.eq_ignore_ascii_case(&old.scope)
+                && live.started_at == old.started_at && live.worktree_path == old.worktree_path);
+            (same, head)
+        }
+        TeardownIdentity::Dismiss(id) => (same_directory(id), None),
+        TeardownIdentity::Directory(id, head) => (same_directory(id), head),
     };
     if !same_seat {
-        return kept("seat identity changed since the scan or is unreadable".into());
+        return Err(RetryTeardown("seat identity changed or is unreadable".into()).into());
+    }
+    match identity {
+        TeardownIdentity::SessionEnd(_, _, check) => check().map_err(RetryTeardown)?,
+        TeardownIdentity::Dismiss(_) => aida_core::worktree_holders::check_worktree_removal(clone)?,
+        _ => {}
     }
     let mut salvaged = None;
     // A pinned retain keeps the clone even if publication moves. trace:BUG-2868 | ai:codex
@@ -7011,12 +7021,7 @@ fn destroy_inner(
                 });
             }
         }
-        // Reap acts on a scan that may be stale (`aida session resume` into
-        // the clone), so it re-checks for live processes right before the
-        // removal and keeps the clone in use or unverified, as
-        // `teardown_worktree_path` does for worktrees (BUG-1947). Session end
-        // and dismiss ran their own holder checks, with their own overrides.
-        // trace:TASK-2053 | ai:claude
+        // Reap rechecks holders immediately before removal.
         if mode == DestroyMode::KeepUnshipped {
             if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(clone) {
                 return Ok(Destroyed::Kept {

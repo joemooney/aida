@@ -27,6 +27,26 @@ fn destroy(main: &Path, clone: &Path, mode: DestroyMode, head: Option<&str>) -> 
 const S4_OLD: &str = "c0ffee286801";
 const S4_NEW: &str = "c0ffee286802";
 
+thread_local! {
+    static BEFORE_TEARDOWN_LOCK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = Default::default();
+}
+
+pub(super) fn before_teardown_lock() {
+    if let Some(hook) = BEFORE_TEARDOWN_LOCK.take() {
+        hook();
+    }
+}
+
+fn bug_2868_s4_replace(fx: &Fixture, clone: &Path) {
+    std::fs::rename(clone, fx.root.join("previous-seat")).unwrap();
+    release_pin(&fx.main, &pin_ref(clone).unwrap()).unwrap();
+    crate::session_reap::release_lease_files(&fx.main, S4_OLD);
+    assert_eq!(clone, seat(fx, "s4", S4_NEW));
+    let target = target_dir(fx, clone);
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("successor-output"), "kept").unwrap();
+}
+
 fn bug_2868_s4_successor(fx: &Fixture) -> (PathBuf, SessionLease, String, String) {
     std::fs::create_dir(fx.main.join("target")).unwrap();
     let original = seat(fx, "s4", S4_OLD);
@@ -34,22 +54,15 @@ fn bug_2868_s4_successor(fx: &Fixture) -> (PathBuf, SessionLease, String, String
         .unwrap()
         .unwrap();
     let head = seat_git(&original, &["rev-parse", "HEAD"]);
-    std::fs::rename(&original, fx.root.join("previous-seat")).unwrap();
-    release_pin(&fx.main, &pin_ref(&original).unwrap()).unwrap();
-    crate::session_reap::release_lease_files(&fx.main, S4_OLD);
-    let successor = seat(fx, "s4", S4_NEW);
-    assert_eq!(original, successor);
-    assert_eq!(seat_git(&successor, &["rev-parse", "HEAD"]), head);
-    let target = target_dir(fx, &successor);
-    std::fs::create_dir_all(&target).unwrap();
-    std::fs::write(target.join("successor-output"), "kept").unwrap();
-    let base = pinned_base(&fx.main, &successor).unwrap();
+    let base = pinned_base(&fx.main, &original).unwrap();
+    bug_2868_s4_replace(fx, &original);
+    assert_eq!(seat_git(&original, &["rev-parse", "HEAD"]), head);
     std::fs::write(
         fx.main.join(".aida/config.toml"),
         "[forge]\nprovider = \"github\"\n",
     )
     .unwrap();
-    (successor, stale, head, base)
+    (original, stale, head, base)
 }
 
 fn bug_2868_s4_assert_successor(fx: &Fixture, clone: &Path, base: &str) {
@@ -62,6 +75,10 @@ fn bug_2868_s4_assert_successor(fx: &Fixture, clone: &Path, base: &str) {
         "successor target and base pin must survive",
     );
     assert!(clone.is_dir());
+    let lease = crate::leases::read_exact_lease(&fx.main, S4_NEW)
+        .unwrap()
+        .unwrap();
+    assert_eq!(lease.worktree_path, clone);
 }
 
 #[test]
@@ -70,8 +87,8 @@ fn bug_2868_s4_held_lock_keeps_target_and_pin() {
     let (clone, _, _, base) = bug_2868_s4_successor(&fx);
     let _lock = lock_mutation(&fx.main, &clone).unwrap();
     let started = std::time::Instant::now();
-    let outcome = destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap();
-    assert!(matches!(outcome, Destroyed::Kept { reason, .. } if reason.contains("mutation lock")));
+    let error = destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap_err();
+    assert!(format!("{error:#}").contains("mutation lock"));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
     bug_2868_s4_assert_successor(&fx, &clone, &base);
 }
@@ -122,23 +139,112 @@ fn bug_2868_s4_force_cleanup_lease_keeps_successor() {
     assert!(!removed);
 }
 
+fn s4_claim(fx: &Fixture) -> PathBuf {
+    let mut lease = crate::leases::read_exact_lease(&fx.main, S4_NEW)
+        .unwrap()
+        .unwrap();
+    lease.id = "c0ffee286803".into();
+    let claim = crate::mcp_claim::mcp_claim_path(&crate::leases_dir(&fx.main), &lease.scope);
+    std::fs::write(&claim, toml::to_string(&lease).unwrap()).unwrap();
+    claim
+}
+
 #[test]
 fn bug_2868_s4_session_end_keeps_successor() {
+    use crate::gate::seat_authority::{read_grant, test_support::mint_grant_for};
     if crate::test_env::run_path_isolated_test() || !bwrap_live() {
         return;
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
     let (clone, _, _, base) = bug_2868_s4_successor(&fx);
-    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
-        &fx.main,
-        None,
-        &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
-    );
+    let _ambient = fixture_pr_history_with_env(&fx, &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))]);
+    let claim = s4_claim(&fx);
+    let output = overlay(&fx, S4_NEW).join("upper/out");
+    let grant = mint_grant_for(&fx.root, "bug-2868-user", "implementer", &[]);
+    crate::session::stamp_lease_child_grant_at(&fx.main, S4_NEW, &grant).unwrap();
+    let paths = [crate::lease_path(&fx.main, S4_NEW), claim, output];
+    let contents = paths.each_ref().map(|path| std::fs::read(path).unwrap());
     let _lock = lock_mutation(&fx.main, &clone).unwrap();
-    end_session(S4_NEW, false).unwrap();
+    let error = end_session(S4_NEW, false).unwrap_err();
+    assert!(format!("{error:#}").contains("mutation lock"), "{error:#}");
     bug_2868_s4_assert_successor(&fx, &clone, &base);
+    assert_eq!(paths.map(|path| std::fs::read(path).unwrap()), contents);
+    assert!(read_grant(&grant).unwrap().revoked_at.is_none());
+}
+
+#[test]
+fn bug_2868_s4_session_end_removes_with_own_claim_and_unrelated_bad_lease() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let (clone, _, _, _) = bug_2868_s4_successor(&fx);
+    let _ambient = fixture_pr_history_with_env(&fx, &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))]);
+    let claim = s4_claim(&fx);
+    let bad = crate::lease_path(&fx.main, "c0ffee286804");
+    std::fs::write(&bad, "id = \"unrelated").unwrap();
+    end_session(S4_NEW, false).unwrap();
+    assert!(!clone.exists());
+    assert!(!target_dir(&fx, &clone).exists());
+    assert!(pinned_base(&fx.main, &clone).is_none());
     assert!(!crate::lease_path(&fx.main, S4_NEW).exists());
+    assert!(!claim.exists());
+    assert!(bad.exists());
+}
+
+#[test]
+fn bug_2868_s4_dismiss_keeps_replaced_directory() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = std::rc::Rc::new(fixture());
+    std::fs::create_dir_all(fx.main.join("target")).unwrap();
+    let clone = seat(&fx, "s4", S4_OLD);
+    let _ambient = fixture_pr_history_with_env(&fx, &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))]);
+    let base = pinned_base(&fx.main, &clone).unwrap();
+    let (fixture, path) = (fx.clone(), clone.clone());
+    BEFORE_TEARDOWN_LOCK.set(Some(Box::new(move || bug_2868_s4_replace(&fixture, &path))));
+    crate::worktree_dismiss::handle_dismiss(clone.to_str(), None).unwrap();
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+}
+
+#[test]
+fn bug_2868_s4_force_claim_keeps_stale_admission_successor() {
+    use super::bug_2455_force_claim_clone_tests::{dead_pid, set_owner};
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = std::rc::Rc::new(fixture());
+    std::fs::create_dir_all(fx.main.join("target")).unwrap();
+    let clone = seat(&fx, "s4", S4_OLD);
+    let _ambient = fixture_pr_history_with_env(&fx, &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))]);
+    git_ok(
+        &clone,
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "push",
+            fx.origin.to_str().unwrap(),
+            "HEAD:refs/heads/feat",
+        ],
+    );
+    set_owner(&fx.main, Some(dead_pid()));
+    let base = pinned_base(&fx.main, &clone).unwrap();
+    let (fixture, path) = (fx.clone(), clone.clone());
+    BEFORE_TEARDOWN_LOCK.set(Some(Box::new(move || bug_2868_s4_replace(&fixture, &path))));
+    let result = crate::queue_cmd::reclaim_exited_branch_clone(&fx.main, "feat", &clone);
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    let error = result.unwrap_err();
+    assert!(
+        format!("{error:#}").contains("seat identity changed"),
+        "{error:#}"
+    );
 }
 
 #[test]

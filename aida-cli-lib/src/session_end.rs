@@ -1463,6 +1463,8 @@ pub(crate) fn session_end_with_discard_unpushed(
         &unverified_warned,
         |warning| eprintln!("{warning}"),
     );
+    let recheck_holders =
+        || recheck_holders_before_teardown(&target.worktree_path, include_in_use, &holder_check); // trace:BUG-1988 | ai:claude
     if tears_down_worktree {
         if let Err(in_use) = holder_check(&target.worktree_path) {
             if !include_in_use {
@@ -1557,11 +1559,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // has been touched yet, so a refusal here leaves everything as it was.
     session_end_test_pause("after-confirm"); // trace:BUG-1986 | ai:claude
     if tears_down_worktree {
-        if let Err(refusal) = recheck_holders_before_teardown(
-            &target.worktree_path,
-            include_in_use,
-            &holder_check, // trace:BUG-1988 | ai:claude
-        ) {
+        if let Err(refusal) = recheck_holders() {
             anyhow::bail!(
                 "{refusal}\n\nThe session was NOT ended; its lease and worktree are unchanged."
             );
@@ -1702,11 +1700,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:BUG-1986 | ai:claude
     session_end_test_pause("before-teardown");
     if tears_down_worktree {
-        if let Err(refusal) = recheck_holders_before_teardown(
-            &target.worktree_path,
-            include_in_use,
-            &holder_check, // trace:BUG-1988 | ai:claude
-        ) {
+        if let Err(refusal) = recheck_holders() {
             anyhow::bail!(
                 "{refusal}\n\nThe session was NOT ended; its lease is kept and its worktree \
                  was not removed or reset."
@@ -1885,7 +1879,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // cwd is inside the worktree being removed. Switching the Rust
     // process's cwd here doesn't affect the parent shell — that's
     // handled separately by Layer 2's eval'd `cd`. trace:TASK-68
-    let _ = std::env::set_current_dir(&project_root);
+    if !is_clone {
+        let _ = std::env::set_current_dir(&project_root);
+    }
 
     // BUG-483: before force-removing the worktree, check whether another
     // registered lease shares this same `worktree_path`. `aida agent new`
@@ -1970,9 +1966,14 @@ pub(crate) fn session_end_with_discard_unpushed(
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            crate::seat_clone::TeardownIdentity::Lease(
+            crate::seat_clone::TeardownIdentity::SessionEnd(
                 &target,
                 merge_only.as_ref().map(|proof| proof[0].as_str()),
+                &|| {
+                    recheck_holders()?;
+                    let _ = std::env::set_current_dir(&project_root);
+                    Ok(())
+                },
             ),
             &[],
             retirement.take(),
@@ -2006,6 +2007,8 @@ pub(crate) fn session_end_with_discard_unpushed(
                     format!("retained: dirty or unpublished work: {reason}")
                 },
             )),
+            // trace:BUG-2868 | ai:codex
+            Err(error) if error.is::<crate::seat_clone::RetryTeardown>() => return Err(error),
             Err(error) => Some(("the seat clone could not be removed", format!("{error:#}"))),
         };
         // R5-F2: only a clone that holds mail again after its retirement
@@ -2095,6 +2098,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             },
         }
     }
+    let _ = std::env::set_current_dir(&project_root);
     // A retirement no branch consumed (the tree was left in place) reopens.
     // trace:STORY-1843 | ai:claude
     crate::mail_retention::reopen_quietly(retirement);

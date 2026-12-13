@@ -2352,12 +2352,12 @@ pub(crate) fn read_lease_file_for_gate(
 pub(crate) fn list_clone_reclaim_leases(
     project_root: &std::path::Path,
 ) -> Result<Vec<SessionLease>, String> {
-    list_clone_lease_records(project_root, false)
+    list_clone_lease_records(project_root, None)
 }
 
 pub(crate) fn list_clone_lease_records(
     project_root: &std::path::Path,
-    allow_legacy_clone_claims: bool,
+    seat: Option<(&std::path::Path, &SessionLease, bool)>,
 ) -> Result<Vec<SessionLease>, String> {
     // Read each original once, before filtering by branch or accepting a lock-only entry.
     // trace:BUG-2715 | ai:codex
@@ -2374,6 +2374,9 @@ pub(crate) fn list_clone_lease_records(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(diagnostic(&dir, &e)),
     };
+    let names_seat = |path: &std::path::Path, clone: &std::path::Path| {
+        path.file_name() == clone.file_name() || path.canonicalize().is_ok_and(|path| path == clone)
+    };
     let mut leases = Vec::new();
     for entry in entries {
         let path = entry.map_err(|e| diagnostic(&dir, &e))?.path();
@@ -2381,23 +2384,54 @@ pub(crate) fn list_clone_lease_records(
         if !filename.ends_with(".toml") || is_lease_companion(&filename) {
             continue;
         }
-        let raw = read_lease_text(&path, 1024 * 1024, libc::O_NOFOLLOW)
-            .map_err(|e| diagnostic(&path, &e))?;
-        match toml::from_str::<SessionLease>(&raw) {
-            Ok(lease)
-                if path.file_stem().and_then(|stem| stem.to_str()) == Some(lease.id.as_str())
-                    || ((allow_legacy_clone_claims
-                        || lease.tree_kind != crate::seat_clone::TreeKind::Clone)
-                        && path == crate::mcp_claim::mcp_claim_path(&dir, &lease.scope)) =>
-            {
-                leases.push(lease)
-            }
-            Ok(_) => return Err(diagnostic(&path, &"lease identity mismatch")),
-            Err(_)
+        // trace:BUG-2868 | ai:codex
+        let named_candidate = seat.is_none_or(|(_, old, _)| {
+            path == lease_path(project_root, &old.id)
+                || path == crate::mcp_claim::mcp_claim_path(&dir, &old.scope)
+        });
+        let raw = match read_lease_text(&path, 1024 * 1024, libc::O_NOFOLLOW) {
+            Ok(raw) => raw,
+            Err(e) if named_candidate => return Err(diagnostic(&path, &e)),
+            Err(_) => continue,
+        };
+        let lease = match toml::from_str::<SessionLease>(&raw) {
+            Ok(lease) => lease,
+            Err(e) => {
                 if filename.starts_with(crate::worktree_lock::LOCK_ONLY_PREFIX)
-                    && crate::worktree_lock::parse_lock_only_entry(&raw).is_ok() => {}
-            Err(e) => return Err(diagnostic(&path, &e)),
+                    && crate::worktree_lock::parse_lock_only_entry(&raw).is_ok()
+                {
+                    continue;
+                }
+                if named_candidate
+                    || seat.is_some_and(|(clone, _, _)| {
+                        let name = clone.file_name().unwrap_or_default();
+                        let decoded = raw.parse::<toml::Table>().ok();
+                        raw.contains(name.to_str().unwrap_or_default())
+                            || decoded
+                                .as_ref()
+                                .and_then(|fields| fields.get("worktree_path"))
+                                .and_then(toml::Value::as_str)
+                                .is_some_and(|path| names_seat(std::path::Path::new(path), clone))
+                    })
+                {
+                    return Err(diagnostic(&path, &e));
+                }
+                continue;
+            }
+        };
+        let claim = path == crate::mcp_claim::mcp_claim_path(&dir, &lease.scope);
+        if seat.is_some_and(|(clone, old, ending)| {
+            ending && claim && lease.scope.eq_ignore_ascii_case(&old.scope)
+                || !named_candidate && !names_seat(&lease.worktree_path, clone)
+        }) {
+            continue;
         }
+        if path.file_stem().and_then(|stem| stem.to_str()) != Some(lease.id.as_str())
+            && !(claim && (seat.is_some() || lease.tree_kind != crate::seat_clone::TreeKind::Clone))
+        {
+            return Err(diagnostic(&path, &"lease identity mismatch"));
+        }
+        leases.push(lease);
     }
     Ok(leases)
 }

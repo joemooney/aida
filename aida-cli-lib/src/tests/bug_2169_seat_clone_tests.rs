@@ -792,7 +792,10 @@ pub(super) fn clone_invocations(log: &str, clone: &Path) -> Vec<(bool, String)> 
 /// End to end: a contained seat under the clone knob gets a private clone and
 /// a `clone` lease; an uncontained one with the same config keeps a worktree.
 #[test]
-fn session_start_gives_a_contained_seat_a_private_clone() {
+fn bug_2868_s4_session_start_keeps_clone_until_lease_publication() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let fx = fixture();
     let seats = fx.root.join("seats");
     std::fs::create_dir_all(fx.main.join(".aida")).unwrap();
@@ -805,6 +808,12 @@ fn session_start_gives_a_contained_seat_a_private_clone() {
     )
     .unwrap();
     let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    std::fs::create_dir(fx.main.join("target")).unwrap();
+    let (main, pending) = (fx.main.clone(), clone_path(&fx.main, "task-2169").unwrap());
+    crate::queue_cmd::fold::BEFORE_LOCK.set(Some(Box::new(move || {
+        let error = create_with_lock(&main, &pending, "competing", "origin/main").unwrap_err();
+        assert!(format!("{error:#}").contains("mutation lock"), "{error:#}");
+    })));
 
     crate::session_start::session_start(
         "TASK-2169",
@@ -842,6 +851,8 @@ fn session_start_gives_a_contained_seat_a_private_clone() {
     );
     let dir = lease.worktree_path.file_name().unwrap().to_str().unwrap();
     assert!(dir.starts_with("aida-seat-aida-"), "{dir}");
+    assert!(lease.cargo_target_dir.as_ref().unwrap().is_dir());
+    assert!(crate::lease_path(&fx.main, &lease.id).is_file());
     assert!(lease.worktree_path.join(".git").is_dir());
     assert!(ref_exists(&fx.main, &format!("{PIN_PREFIX}{dir}")));
     assert_eq!(

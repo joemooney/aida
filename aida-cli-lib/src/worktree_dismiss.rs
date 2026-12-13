@@ -358,19 +358,12 @@ fn dismiss_seat_clone(
     recheck: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     eprintln!("Dismissing seat clone: {}", target.display());
-    if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(target) {
-        eprintln!(
-            "  Skipping: {}. Stop those processes, then re-run.",
-            in_use.summary()
-        );
-        return Ok(());
-    }
     recheck()?;
     let salvage = match crate::seat_clone::destroy(
         project_root,
         target,
         crate::seat_clone::DestroyMode::SalvageUnshipped,
-        crate::seat_clone::TeardownIdentity::Directory(identity, None),
+        crate::seat_clone::TeardownIdentity::Dismiss(identity),
     ) {
         Ok(crate::seat_clone::Destroyed::Removed { salvage }) => salvage,
         Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) => {
