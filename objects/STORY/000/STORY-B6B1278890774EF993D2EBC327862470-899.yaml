@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T06:32:18.866597840Z
+modified_at: 2026-12-13T06:43:53.020158024Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -274,6 +274,13 @@ comments:
   created_at: 2026-12-13T06:32:18.866593776Z
   modified_at: 2026-12-13T06:32:18.866593776Z
   session_id: 01a26e175ffb
+- id: 01a26e24-c3ae-7a02-9c23-1609c8f59555
+  author: joe
+  content: 'Advisor ruling: ADVISOR 23:45 MST, round 1 of 1 (12-06 one-fix-round rule). BLOCKING, fix it: live_train_listing treats an ORPHANED train (driver dead, journal not Done) as live, so train-request refuses the request that would resume it (pr_train.rs ~6285-6323 recovery path) and prints a false ''riding the live train''. Refuse only when the run lock has a LIVE driver (reuse lock_driver / State::Running); let an orphaned journal through and say it resumes. Add a must-fail: orphaned-journal request allowed (remove the liveness check and it goes red), plus the live-driver refusal kept. NON-BLOCKING p3, NOT in this round: argv dedup covers every deputy job, not only ''aida pr train N''. Recorded as a follow-up note on STORY-3512; do not change it now. Codex, LIGHT gate, push to the same PR #5933.'
+  created_at: 2026-12-13T06:43:52.878171252Z
+  modified_at: 2026-12-13T06:43:52.878171252Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
