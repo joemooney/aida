@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T20:11:38.964533866Z
+modified_at: 2026-12-13T20:13:19.416880528Z
 req_type: Task
 tags:
 - adopter
@@ -58,6 +58,12 @@ comments:
   content: Implementer push 36efb2cb30d6 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T20:10:49.105548429Z
   modified_at: 2026-12-13T20:10:49.105548429Z
+  session_id: 01a270ea56fc
+- id: 01a27109-d4b8-7e91-8bb6-4c10cda7cfdc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2188-ruling-in-pickup` at head `36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f`.'
+  created_at: 2026-12-13T20:13:19.416876865Z
+  modified_at: 2026-12-13T20:13:19.416876865Z
   session_id: 01a270ea56fc
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
