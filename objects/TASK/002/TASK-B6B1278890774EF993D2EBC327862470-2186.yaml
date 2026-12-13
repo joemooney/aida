@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T23:25:39.550641859Z
+modified_at: 2026-12-13T23:50:27.654554828Z
 req_type: Task
 tags:
 - adopter
@@ -216,6 +216,22 @@ comments:
   modified_at: 2026-12-13T22:31:33.269111878Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271d0-a0d2-7b63-9b05-f302b6d8939f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD fce8ab1b56dbee12fdfc07b57bbea6b24ba21837 against the origin/main merge base 87d977612cc1ddef293a183e9f1f736389362310, plus its four unstaged files on the origin/integration base. The working diff SHA-256 was 9a8ee16d3b914acec8a202bc43db9944f1f8abd5e2ac6519f25ff23a34bb8fc2.
+
+    AC1: [evidence: behavioral-test] `task_home_2186_s2_handoff` asserts that the grant-only advisor writes the operator row with the implementer routing field and that both labeled and grant-only implementer views list it alongside a separately addressed role row. Five sibling cases cover the earlier queue regressions.
+
+    Checked role precedence, ASCII scope folding, empty and duplicate queues, mismatched scope/session targets, and UTF-8 boundaries in session selectors. The final tree checks selector boundaries before passing a target to the existing session matcher. The combined read is local to the list command. Global reads use the display-role filter. The grant is read through the existing validated-seat helper for display routing. The ExecContext ledger dropped the single retired environment read.
+
+    The first frozen snapshot passed all 20 targeted tests. The final snapshot includes the tightened scope and handoff fixtures and preserves the global queue filter. Its targeted run and the Rust guards are queued with the launcher. Formatting, structural selection, ratchet selection, and the corrected ExecContext inventory passed on the final working tree. The final FAST rerun is queued.
+  created_at: 2026-12-13T23:50:27.654554828Z
+  modified_at: 2026-12-13T23:50:27.654554828Z
+  session_id: 01a271b9a7ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
