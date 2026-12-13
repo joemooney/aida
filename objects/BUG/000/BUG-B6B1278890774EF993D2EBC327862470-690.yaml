@@ -11,12 +11,12 @@ description: |
   AC1: When the lock holder is not in state D, or is not visible, the message reports high IO pressure and its percentage. It does not say the disk is saturated. It still says the wait is not a stale lock. When the holder is in state D, the message may keep naming the disk. A unit test covers both texts through describe(). The existing cache_lock.rs test that matches "disk is saturated (IO pressure 85%" is updated to the case it actually builds.
 
   Scope: message text and its tests only. The saturation threshold, the healer decision and every lock behaviour stay as they are.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T18:32:20.443855344Z
+modified_at: 2026-12-13T18:39:21.889163192Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -49,6 +49,13 @@ history:
   - field_name: tags
     old_value: agent-ergonomics, integration-feeder
     new_value: agent-ergonomics, integration-feeder, track:integration
+- id: 01a270b3-cf21-7553-ab19-e6feeeef8adf
+  author: aida-session-start
+  timestamp: 2026-12-13T18:39:21.889162417Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
