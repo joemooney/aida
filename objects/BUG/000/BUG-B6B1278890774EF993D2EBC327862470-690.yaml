@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T18:39:21.889163192Z
+modified_at: 2026-12-13T18:48:23.562619387Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -30,6 +30,20 @@ comments:
   modified_at: 2026-12-13T18:28:21.915061364Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270bc-1367-7233-b8d5-29ffddf6ba55
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 05dfdf52997cfc6879a53d00f72e58fdd446bfa1, the pinned integration base, and the two pending files for native publication. The committed merge-base diff against origin/main is empty.
+
+    AC1: [evidence: behavioral-test] `aida-core/src/io_pressure.rs:89` uses pressure-only wording for a state-S or invisible holder and retains the disk wording for state D. Both `bug_2963_*` tests exercise `describe()` at lines 396 and 413. The state-S case failed against integration with the old disk wording. All 33 targeted tests passed after the change. The cache-lock state-D fixture asserts its full disk message at `aida-core/src/db/cache_lock.rs:1209`.
+
+    The message consumers and test assertions match the updated wording. The existing rounded percentage and visible-holder diagnostics are covered with a fractional input and zero or one holder. The threshold, healer decision and wait behavior have no code changes. No actionable findings in the pending diff.
+  created_at: 2026-12-13T18:48:23.562619387Z
+  modified_at: 2026-12-13T18:48:23.562619387Z
+  session_id: 01a270b3917f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270ad-5fef-75b2-aa8f-9d3639adef1d
   author: joe
