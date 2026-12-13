@@ -1022,9 +1022,10 @@ fn ship_handoff_resume_case(detached_rework: bool) {
 
 // trace:BUG-2868 | ai:codex
 fn missing_clone_ambient(fx: &Fixture) -> crate::test_env::AmbientGuard {
-    crate::test_env::AmbientGuard::hermetic_and(
+    crate::test_env::AmbientGuard::hermetic_with_seat_and(
         &fx.main,
-        None,
+        "implementer",
+        &["implementer"],
         &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
     )
 }
@@ -1032,25 +1033,32 @@ fn missing_clone_ambient(fx: &Fixture) -> crate::test_env::AmbientGuard {
 fn missing_clone_fixture(
     fx: &Fixture,
     publish: bool,
+    interruptible: bool,
 ) -> (SessionLease, String, std::path::PathBuf) {
     let mut lease = exited_lease(fx);
     let head = git(&fx.seat, &["rev-parse", "HEAD"]);
     lease.worktree_path = fx._tmp.path().join("aida-seat-main-feat");
-    std::fs::rename(&fx.seat, &lease.worktree_path).unwrap();
+    if interruptible {
+        crate::seat_clone::create(&fx.main, &lease.worktree_path, "feat", &head).unwrap();
+    }
     lease.tree_kind = crate::seat_clone::TreeKind::Clone;
     if publish {
         crate::ownership::dual::enable_for_test();
         crate::ownership::dual::handed_off_from_seat(&fx.main, &lease.scope, &head, 42);
     }
-    let path = crate::leases::lease_path(&fx.main, &lease.id);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, toml::to_string(&lease).unwrap()).unwrap();
     let target = fx.main.join("target/worktrees/aida-seat-main-feat");
+    lease.cargo_target_dir = Some(target.clone());
+    write_end_lease(&fx.main, &lease);
     let pin = crate::seat_clone::pin_ref(&lease.worktree_path).unwrap();
     std::fs::create_dir_all(&target).unwrap();
     git(&fx.main, &["update-ref", &pin, &head]);
-    std::fs::remove_dir_all(&lease.worktree_path).unwrap();
     (lease, pin, target)
+}
+
+fn write_end_lease(main: &Path, lease: &SessionLease) {
+    let path = crate::lease_path(main, &lease.id);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, toml::to_string(lease).unwrap()).unwrap();
 }
 
 fn end_missing_fixture(lease: &SessionLease) -> anyhow::Result<()> {
@@ -1070,69 +1078,185 @@ fn end_missing_fixture(lease: &SessionLease) -> anyhow::Result<()> {
     )
 }
 
+fn interrupt_end(lease: &SessionLease, step: u8) {
+    crate::seat_clone::failpoint::END_STEP.set(Some(step));
+    let interruption = std::panic::catch_unwind(|| end_missing_fixture(lease)).unwrap_err();
+    assert_eq!(interruption.downcast_ref::<u8>(), Some(&step));
+}
+
 #[test]
 fn bug_2868_rem_session_end_resumes_each_interrupted_step() {
-    if crate::test_env::run_path_isolated_test() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
         return;
     }
+    use crate::leases::append_session_activity;
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     for step in 0..3 {
         let fx = shipped_lane();
         let _ambient = missing_clone_ambient(&fx);
-        let (lease, pin, target) = missing_clone_fixture(&fx, true);
+        let (lease, pin, target) = missing_clone_fixture(&fx, true, true);
         let other_target = target.with_file_name("aida-seat-main-other");
         let other_pin = "refs/aida/seats/aida-seat-main-other";
         std::fs::create_dir_all(&other_target).unwrap();
         git(&fx.main, &["update-ref", other_pin, "HEAD"]);
-        if step >= 1 {
-            std::fs::remove_dir(&target).unwrap();
-        }
-        if step >= 2 {
-            git(&fx.main, &["update-ref", "-d", &pin]);
-        }
+        let role = crate::role::project_role_file(&fx.main, "implementer");
+        std::fs::create_dir_all(role.parent().unwrap()).unwrap();
+        std::fs::write(&role, "name='implementer'\ncreated_at='2026-01-01T00:00:00Z'\nlast_active_at='2026-01-01T00:00:00Z'\n").unwrap();
+        append_session_activity(&fx.main, &lease.id, "implementer", "TASK-1", "worked").unwrap();
+        interrupt_end(&lease, step);
+        assert!(!lease.worktree_path.exists());
+        assert_eq!(target.exists(), step == 0);
+        assert_eq!(git(&fx.main, &["for-each-ref", &pin]).is_empty(), step == 2);
+        assert!(crate::lease_path(&fx.main, &lease.id).exists());
         end_missing_fixture(&lease).unwrap();
         assert!(!target.exists());
         assert!(git(&fx.main, &["for-each-ref", &pin]).is_empty());
         assert!(!crate::leases::lease_path(&fx.main, &lease.id).exists());
         assert!(other_target.is_dir());
         assert!(!git(&fx.main, &["for-each-ref", other_pin]).is_empty());
+        assert!(!crate::leases::session_activity_path(&fx.main, &lease.id).exists());
+        let (state, _) = crate::role::load_role(&fx.main, "implementer").unwrap();
+        assert_eq!(state.activity.len(), 1);
     }
 }
 
 #[test]
 fn bug_2868_rem_relaunch_reclaims_the_missing_seat() {
+    use crate::seat_clone::orphan_reentry_tests::{queue_work, queued_scope};
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let fx = shipped_lane();
     let _ambient = missing_clone_ambient(&fx);
-    let (lease, _, _) = missing_clone_fixture(&fx, true);
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let scope = "STORY-2315";
+    git(&fx.main, &["init", "-q", ".aida-store"]);
+    let (storage, _) = queued_scope(&fx.main, scope);
+    crate::test_env::write_project_config_fixture(&fx.main, "store_path = \".aida-store\"\n");
+    let spec = storage.load().unwrap().requirements[0].id;
+    let (mut lease, pin, target) = missing_clone_fixture(&fx, false, true);
+    lease.scope = scope.into();
+    write_end_lease(&fx.main, &lease);
+    crate::ownership::reader::seed_lease_heartbeat(
+        &fx.main,
+        &lease,
+        crate::ownership::WorkKey::Spec {
+            spec: crate::gate::canon::SpecKey(spec),
+        },
+        false,
+    );
+    crate::ownership::dual::enable_for_test();
+    let head = git(&lease.worktree_path, &["rev-parse", "HEAD"]);
+    crate::ownership::dual::handed_off_from_seat(&fx.main, scope, &head, 42);
+    interrupt_end(&lease, 0);
+
+    queue_work(&storage, scope, Some("story-2315-next"), None, None).unwrap();
+    let journal = std::fs::read_to_string(fx.main.join(".aida/ownership/journal.jsonl")).unwrap();
+    assert!(journal
+        .lines()
+        .any(|line| line.contains("reclaim_attempt") && line.contains(&lease.id)));
+    assert!(!crate::lease_path(&fx.main, &lease.id).exists());
+    assert!(!target.exists());
+    assert!(git(&fx.main, &["for-each-ref", &pin]).is_empty());
+    assert!(crate::list_leases(&fx.main)
+        .iter()
+        .any(|next| next.scope == scope && next.id != lease.id));
+}
+
+#[test]
+fn bug_2868_rem_stale_retry_keeps_successor() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    let lock = crate::seat_clone::lock_mutation(&fx.main, &lease.worktree_path).unwrap();
+    let error = end_missing_fixture(&lease).unwrap_err();
+    assert!(error.to_string().contains("teardown lock unavailable"));
+    drop(lock);
+    crate::seat_clone::failpoint::BEFORE_RECOVERY_LOCK.set(Some(|main, old| {
+        end_missing_fixture(old).unwrap();
+        let mut successor = old.clone();
+        successor.id = "successor-lease".into();
+        crate::seat_clone::create(main, &successor.worktree_path, "next", "main").unwrap();
+        std::fs::create_dir_all(successor.cargo_target_dir.as_ref().unwrap()).unwrap();
+        write_end_lease(main, &successor);
+    }));
+    let error = end_missing_fixture(&lease).unwrap_err();
+    assert!(error.to_string().contains("changed during recovery"));
+    assert!(target.is_dir());
     assert_eq!(
-        plan_lease_end(&fx.main, &lease, Some("feat")),
-        LeaseEndAction::SafeEnd
+        git(&fx.main, &["rev-parse", &pin]),
+        git(&fx.main, &["rev-parse", "main"])
     );
-    end_missing_fixture(&lease).unwrap();
-    assert!(
-        crate::leases::next_scope_conflict(crate::list_leases(&fx.main), &lease.scope, None)
-            .is_none()
-    );
+    assert!(crate::lease_path(&fx.main, "successor-lease").is_file());
 }
 
 #[test]
 fn bug_2868_rem_refuses_without_fresh_lease_bound_publication() {
-    for case in [
+    assert_missing_clone_refusals(&[
         "not on origin",
         "origin unreadable",
         "no published head recorded",
         "has no .git",
         "holder is alive",
-    ] {
+    ]);
+}
+
+#[test]
+fn bug_2868_rem_refuses_foreign_handoff() {
+    assert_missing_clone_refusals(&["foreign handoff"]);
+}
+
+#[test]
+fn bug_2868_rem_refuses_redirected_target() {
+    assert_missing_clone_refusals(&["redirected"]);
+}
+
+fn assert_missing_clone_refusals(cases: &[&str]) {
+    for &case in cases {
         let fx = shipped_lane();
         let _ambient = missing_clone_ambient(&fx);
         let (mut lease, pin, target) =
-            missing_clone_fixture(&fx, case != "no published head recorded");
+            missing_clone_fixture(&fx, case != "no published head recorded", false);
         match case {
             "not on origin" => drop(git(&fx.main, &["push", "origin", ":feat"])),
             "origin unreadable" => drop(git(
                 &fx.main,
                 &["remote", "set-url", "origin", "./unreadable"],
             )),
+            "foreign handoff" => {
+                use crate::ownership::{
+                    dual, reader,
+                    store::{Expect, OwnershipStore},
+                    Phase,
+                };
+                let record = reader::lease_record(&fx.main, &lease).unwrap().unwrap();
+                let store = OwnershipStore::at(fx.main.join(".aida/ownership"));
+                store
+                    .update(&record.key, "foreign", Expect::Any, |current| {
+                        let mut next = current.unwrap().clone();
+                        // Establish death independently to exercise the handoff-ID check itself.
+                        next.holder = Some(dual::holder_for_lease(
+                            &lease,
+                            &dual::WriterFacts::here(),
+                            chrono::Utc::now(),
+                        ));
+                        let Phase::InPr { handed_off_by, .. } = &mut next.phase else {
+                            unreachable!()
+                        };
+                        *handed_off_by = Some("successor-lease".into());
+                        Some((next, None))
+                    })
+                    .unwrap();
+            }
+            "redirected" => {
+                let elsewhere = target.with_file_name("other-seat");
+                std::fs::create_dir(&elsewhere).unwrap();
+                lease.cargo_target_dir = Some(elsewhere);
+                write_end_lease(&fx.main, &lease);
+            }
             "has no .git" => std::fs::create_dir(&lease.worktree_path).unwrap(),
             "holder is alive" => {
                 let id =
@@ -1156,7 +1280,15 @@ fn bug_2868_rem_refuses_without_fresh_lease_bound_publication() {
             }
         }
         let error = end_missing_fixture(&lease).unwrap_err();
-        assert!(format!("{error:#}").contains(case), "{case}: {error:#}");
+        let reason = if case == "foreign handoff" {
+            "no published head recorded"
+        } else {
+            case
+        };
+        assert!(format!("{error:#}").contains(reason), "{case}: {error:#}");
+        if case == "redirected" {
+            assert!(lease.cargo_target_dir.as_ref().unwrap().is_dir());
+        }
         assert_eq!(lease.worktree_path.is_dir(), case == "has no .git");
         assert!(target.is_dir());
         assert!(!git(&fx.main, &["for-each-ref", &pin]).is_empty());

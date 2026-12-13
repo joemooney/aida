@@ -21,7 +21,7 @@ use crate::{
 use aida_core::{RequirementStatus, Storage};
 use anyhow::Result;
 use colored::Colorize;
-use std::io::IsTerminal;
+use std::{io::IsTerminal, path::Path};
 
 /// trace:STORY-73 | ai:claude
 /// TASK-243: format the `Claude session: <id>… (last active …)` line for
@@ -1168,7 +1168,10 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:TASK-2053 | ai:claude
     let is_clone = target.tree_kind == crate::seat_clone::TreeKind::Clone;
     if !discard_unpushed && missing_clone_folder(&target) {
-        return finish_missing_clone_end(&project_root, &target);
+        if confirm_session_end(&project_root, &target.id, yes, force)? {
+            return finish_missing_clone_end(&project_root, &target);
+        }
+        return Ok(());
     }
     // Explicit discard may release an unreadable seat, but never deletes its data.
     // trace:BUG-2454 | ai:codex
@@ -1534,25 +1537,19 @@ pub(crate) fn session_end_with_discard_unpushed(
     // non-interactive refusal say the session was NOT ended and the lease
     // survives — the preamble above otherwise reads like the teardown ran.
     // trace:BUG-776 | ai:claude
-    match session_end_confirm_action(yes, force, std::io::stdin().is_terminal()) {
-        SessionEndConfirm::Skip => {}
-        SessionEndConfirm::RefuseNonInteractive => {
-            anyhow::bail!(session_end_confirm_refusal(
-                &target.id,
-                &lease_path(&project_root, &target.id)
-            ));
-        }
-        SessionEndConfirm::Prompt => {
-            use std::io::Write;
-            eprint!("\nContinue? [y/N] ");
-            std::io::stderr().flush()?;
-            let mut ans = String::new();
-            std::io::stdin().read_line(&mut ans)?;
-            if !matches!(ans.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
-                eprintln!("Aborted — session {} is still open.", target.id);
-                return Ok(());
-            }
-        }
+    if !confirm_session_end(&project_root, &target.id, yes, force)? {
+        return Ok(());
+    }
+
+    let _mutation = is_clone
+        .then(|| crate::seat_clone::lock_mutation(&project_root, &target.worktree_path))
+        .transpose()?;
+    if is_clone
+        && (!discard_unpushed && missing_clone_folder(&target)
+            || crate::leases::read_exact_lease(&project_root, &target.id)?.as_ref()
+                != Some(&target))
+    {
+        anyhow::bail!("seat folder or lease changed during session end; retry the command");
     }
 
     // BUG-1986: the operator may have sat at the prompt for a while; a build
@@ -2799,6 +2796,28 @@ pub(crate) fn missing_clone_folder(lease: &SessionLease) -> bool {
 }
 
 // trace:BUG-2868 | ai:codex
+fn confirm_session_end(root: &Path, id: &str, yes: bool, force: bool) -> Result<bool> {
+    match session_end_confirm_action(yes, force, std::io::stdin().is_terminal()) {
+        SessionEndConfirm::Skip => {}
+        SessionEndConfirm::RefuseNonInteractive => {
+            anyhow::bail!(session_end_confirm_refusal(id, &lease_path(root, id)));
+        }
+        SessionEndConfirm::Prompt => {
+            use std::io::Write;
+            eprint!("\nContinue? [y/N] ");
+            std::io::stderr().flush()?;
+            let mut ans = String::new();
+            std::io::stdin().read_line(&mut ans)?;
+            if !matches!(ans.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+                eprintln!("Aborted — session {} is still open.", id);
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
+// trace:BUG-2868 | ai:codex
 fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Result<()> {
     use crate::{leases, ownership, seat_clone};
     use anyhow::{ensure, Context};
@@ -2808,6 +2827,11 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
         "session retained: expected an absent seat folder at {}",
         path.display()
     );
+    #[cfg(test)]
+    if let Some(hook) = seat_clone::failpoint::BEFORE_RECOVERY_LOCK.take() {
+        hook(main, lease);
+    }
+    let _mutation = seat_clone::lock_mutation(main, path)?;
     ensure!(
         matches!(
             ownership::reader::lease_owner(main, lease),
@@ -2832,8 +2856,8 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
         .join("target/worktrees")
         .join(path.file_name().unwrap());
     ensure!(
-        is_session_cargo_target_dir(&target, path),
-        "invalid seat cargo target"
+        lease.cargo_target_dir.as_deref().unwrap_or(&target) == target,
+        "cargo target is redirected from its expected seat path"
     );
     let has_target = match std::fs::symlink_metadata(&target) {
         Ok(meta) => {
@@ -2846,7 +2870,7 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
         Err(e) => return Err(e).context("cargo target unreadable"),
     };
-    let has_pin = seat_clone::pin_exists(main, &pin)?;
+    let expected_pin = seat_clone::pin_oid(main, &pin)?;
     ensure!(
         missing_clone_folder(lease)
             && leases::read_exact_lease(main, &lease.id)?.as_ref() == Some(lease)
@@ -2856,11 +2880,13 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
     let mut removed = Vec::new();
     let steps = [
         has_target.then_some("cargo target"),
-        has_pin.then_some("pin"),
+        expected_pin.as_ref().map(|_| "pin"),
         Some("lease"),
     ];
     let result = (|| {
         if has_target {
+            aida_core::worktree_holders::check_cache_removal(&target)
+                .context("session retained: cargo target holder check refused")?;
             aida_core::primary_checkout::remove_checkout(&target, main)
                 .context("remove cargo target")?;
             removed.push("cargo target");
@@ -2868,10 +2894,11 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
         missing_clone_folder(lease)
             .then_some(())
             .context("seat folder reappeared")?;
-        if has_pin {
-            seat_clone::release_pin(main, &pin)?;
+        if let Some(oid) = &expected_pin {
+            seat_clone::release_pin_at(main, &pin, Some(oid))?;
             removed.push("pin");
         }
+        aggregate_session_activity_into_roles(main, &lease.id);
         ensure!(
             leases::remove_session_lease_record_only(main, &lease.id, false),
             "could not release lease"

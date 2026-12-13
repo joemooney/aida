@@ -452,6 +452,7 @@ pub(crate) fn create(
             .with_context(|| format!("create {}", parent.display()))
             .map_err(|e| refusal(dest, e))?;
     }
+    let _mutation = lock_mutation(main, dest).map_err(|e| refusal(dest, e))?;
     release_stale_pin(main, dest, &pin).map_err(|e| refusal(dest, e))?;
 
     // Claim the (empty) directory BEFORE the pin, so a pin never exists
@@ -496,6 +497,10 @@ fn release_stale_pin(main: &Path, dest: &Path, pin: &str) -> Result<()> {
         .ok()
         .filter(|o| !o.is_empty())
     else {
+        anyhow::ensure!(
+            !leased_clone_names(main).contains(&dest.file_name().unwrap().to_os_string()),
+            "end the lease for this seat name first"
+        );
         return Ok(());
     };
     let orphan = OrphanPin {
@@ -800,15 +805,27 @@ impl Drop for CloneCleanupGuard {
 #[cfg(test)]
 pub(crate) mod failpoint {
     use std::cell::Cell;
+    use std::path::Path;
+
+    type RecoveryHook = fn(&Path, &crate::SessionLease);
 
     thread_local! {
         static FAIL_BEFORE_LEASE: Cell<bool> = const { Cell::new(false) };
+        pub(crate) static END_STEP: Cell<Option<u8>> = const { Cell::new(None) };
+        pub(crate) static BEFORE_RECOVERY_LOCK: Cell<Option<RecoveryHook>> = const { Cell::new(None) };
     }
 
     /// Make the next `session_start` on this thread fail just before it
     /// writes the lease.
     pub(crate) fn fail_before_lease(on: bool) {
         FAIL_BEFORE_LEASE.with(|f| f.set(on));
+    }
+
+    pub(super) fn interrupt_end(step: u8) {
+        if END_STEP.get() == Some(step) {
+            END_STEP.set(None);
+            std::panic::panic_any(step);
+        }
     }
 
     pub(crate) fn check_before_lease() -> anyhow::Result<()> {
@@ -831,20 +848,60 @@ pub(crate) mod failpoint {
 /// Delete a base pin in `main`. Only `refs/aida/seats/*` is ever touched.
 // trace:BUG-2169 | ai:claude
 pub(crate) fn release_pin(main: &Path, pin: &str) -> Result<()> {
+    release_pin_at(main, pin, None)
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn release_pin_at(main: &Path, pin: &str, expected_oid: Option<&str>) -> Result<()> {
     if !pin.starts_with(PIN_PREFIX) || pin.len() == PIN_PREFIX.len() {
         anyhow::bail!("`{pin}` is not a seat-clone pin");
     }
     let mut cmd = git(main);
-    cmd.args(["update-ref", "--no-deref", "-d", pin]);
+    cmd.args(["update-ref", "--no-deref", "-d", pin])
+        .args(expected_oid);
     run(cmd, &format!("release {pin}")).map(|_| ())
 }
 
 // trace:BUG-2868 | ai:codex
-pub(crate) fn pin_exists(main: &Path, pin: &str) -> Result<bool> {
+pub(crate) fn pin_oid(main: &Path, pin: &str) -> Result<Option<String>> {
     let mut cmd = git(main);
-    cmd.args(["for-each-ref", "--format=%(refname)", pin]);
+    cmd.args([
+        "for-each-ref",
+        "--format=%(refname) %(objectname) %(symref)",
+        pin,
+    ]);
     let refs = run(cmd, "read the seat pin")?;
-    Ok(refs.lines().any(|name| name == pin))
+    let prefix = format!("{pin} ");
+    let oid = refs
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .map(str::trim);
+    anyhow::ensure!(
+        oid.is_none_or(is_full_oid),
+        "seat pin is symbolic or unreadable"
+    );
+    Ok(oid.map(str::to_owned))
+}
+
+// Keep the lock file after unlock so the seat name always has one lock inode.
+// trace:BUG-2868 | ai:codex
+pub(crate) fn lock_mutation(main: &Path, seat: &Path) -> Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let name = seat.file_name().context("seat path has no name")?;
+    let dir = main.join(".git/aida-seat-mutation-locks");
+    std::fs::create_dir_all(&dir)?;
+    let lock = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(dir.join(name))?;
+    anyhow::ensure!(
+        lock.metadata()?.is_file(),
+        "seat mutation lock is not a file"
+    );
+    fs2::FileExt::try_lock_exclusive(&lock)
+        .context("seat creation or teardown lock unavailable")?;
+    Ok(lock)
 }
 
 /// The root of the seat clone `start` sits in, found from plain files: the
@@ -6999,6 +7056,8 @@ fn destroy_inner(
             return Err(error);
         }
     }
+    #[cfg(test)]
+    failpoint::interrupt_end(0);
     let name = clone.file_name().context("a seat clone has a name")?;
     let target = main.join("target").join("worktrees").join(name);
     if remove_target {
@@ -7017,11 +7076,15 @@ fn destroy_inner(
             Err(_) => {}
         }
     }
+    #[cfg(test)]
+    failpoint::interrupt_end(1);
     if let Some(pin) = pin_ref(clone) {
         if let Err(error) = release_pin(main, &pin) {
             eprintln!("{error:#}");
         }
     }
+    #[cfg(test)]
+    failpoint::interrupt_end(2);
     // BUG-049: drop the seat's Claude Code trust entry with the seat, so
     // ~/.claude.json does not grow without bound. Teardown never fails on it.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-049 | ai:claude
@@ -7151,7 +7214,7 @@ mod s4b_seat_trees_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_2223_orphan_seat_reentry_tests.rs"]
-mod orphan_reentry_tests;
+pub(crate) mod orphan_reentry_tests;
 
 // trace:TASK-3870 | ai:claude
 #[cfg(test)]

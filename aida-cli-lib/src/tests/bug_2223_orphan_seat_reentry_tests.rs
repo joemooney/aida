@@ -811,7 +811,7 @@ fn scope_conflict_hints_name_the_full_lease_id() {
 }
 
 /// `aida queue work <scope>` as the CLI runs it, with `--no-launch`.
-fn queue_work(
+pub(crate) fn queue_work(
     storage: &crate::Storage,
     scope: &str,
     branch: Option<&str>,
@@ -876,7 +876,7 @@ fn queue_work_as(
 
 /// An Approved requirement for `scope`, queued for the hermetic test user,
 /// in `main`'s store; returns the storage and a setter for its status.
-pub(super) fn queued_scope(
+pub(crate) fn queued_scope(
     main: &Path,
     scope: &str,
 ) -> (crate::Storage, impl Fn(aida_core::RequirementStatus)) {
