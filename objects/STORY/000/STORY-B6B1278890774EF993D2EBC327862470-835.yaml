@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T20:08:06.084263123Z
+modified_at: 2026-12-13T20:08:29.311883173Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -641,6 +641,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3181-drive-auto-train-sketch` at head `20c5fa1330c892208c3f8287e10f6a64acc1b993`.'
   created_at: 2026-12-13T20:08:06.084259185Z
   modified_at: 2026-12-13T20:08:06.084259185Z
+  session_id: 01a270ef54c6
+- id: 01a27105-677f-7012-a120-ceb9012eca38
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3181-drive-auto-train-sketch` at head `unavailable`.'
+  created_at: 2026-12-13T20:08:29.311879390Z
+  modified_at: 2026-12-13T20:08:29.311879390Z
   session_id: 01a270ef54c6
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
