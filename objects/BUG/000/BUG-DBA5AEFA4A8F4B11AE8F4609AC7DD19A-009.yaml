@@ -60,6 +60,7 @@ tags:
 - deferred-comment:finding-hash:78fc9633
 - deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:84ced9fd
+- deferred-comment:finding-hash:87963f1b
 - deferred-comment:finding-hash:9457988f
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
@@ -75,11 +76,13 @@ tags:
 - deferred-comment:finding-hash:b6e5fc62
 - deferred-comment:finding-hash:c133abd6
 - deferred-comment:finding-hash:c1b6b800
+- deferred-comment:finding-hash:cc323711
 - deferred-comment:finding-hash:d291244b
 - deferred-comment:finding-hash:dacb8756
 - deferred-comment:finding-hash:db696d60
 - deferred-comment:finding-hash:dbe9d4cc
 - deferred-comment:finding-hash:deee94b6
+- deferred-comment:finding-hash:df4b9e80
 - deferred-comment:finding-hash:e59e7d60
 - deferred-comment:finding-hash:ea937b6f
 - deferred-comment:finding-hash:f8f12e58
@@ -3184,6 +3187,42 @@ comments:
   modified_at: 2026-12-13T17:32:57.860726880Z
   session_id: 01a2704a7aeb
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27087-f8f2-7140-9e90-9b8a02fd3529
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df4b9e80
+
+    from-review:PR-5960
+    Reviewed sha: 5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7
+
+    The claim that no teardown caller can remove a successor's pin misses SessionStartCleanup::release_tree (1747–1808). Force an agent-new startup failure after creation but before lease publication. Its external receipt rolls back after session_start_with_receipt drops the lock. Pause after rollback removes the directory and before its compare-delete of the pin. Another launch can remove the stale pin via release_stale_pin and recreate the same name at the same base. The old rollback's OID comparison then succeeds and deletes the successor's pin. The unlocked rollback also exists at main 0fc9b3cb7d922, so this misses S4's all-teardown guarantee. Make clone rollback own or acquire the same lock across identity validation, directory removal and pin release, and cover a same-base replacement through the receipt path.
+  created_at: 2026-12-13T17:51:29.010990159Z
+  modified_at: 2026-12-13T17:51:29.010990159Z
+  session_id: 01a27083e5e1
+- id: 01a27087-f983-7a51-955b-6c8912570759
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:87963f1b
+
+    from-review:PR-5960
+    Reviewed sha: 5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7
+
+    The claim that teardown keeps a seat when a successor has reused its name is not guaranteed by Directory(Some(id), head) at 6916. The captured device/inode values contain no generation and the caller holds no directory handle. If the old clone is removed and the filesystem reuses its inode for a same-name successor, a stale dismiss passes both judge_target and the new under-lock check. Dismiss supplies no expected HEAD and removes the replacement and its target and pin. Pinned main 0fc9b3cb7d922 also has this weakness, while the new branch claims a reliable locked identity recheck. Hold a stable directory identity over the decision and validate live lease ownership before trusting the directory-only teardown.
+  created_at: 2026-12-13T17:51:29.155436361Z
+  modified_at: 2026-12-13T17:51:29.155436361Z
+  session_id: 01a27083e5e1
+- id: 01a27087-fa15-7372-90f9-13bb0e057177
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc323711
+
+    from-review:PR-5960
+    Reviewed sha: 5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7
+
+    The signed S4 brief caps production changes at 80 lines. The implementer reports about 118 non-comment production lines. Trim the production delta or get the brief amended. The reported test delta is within its separate cap.
+  created_at: 2026-12-13T17:51:29.301117743Z
+  modified_at: 2026-12-13T17:51:29.301117743Z
+  session_id: 01a27083e5e1
 - id: 01a27089-0a6c-7150-812b-4ab85f4551fd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s4-lock-in-teardown` at head `5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7`.'
