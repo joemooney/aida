@@ -3667,6 +3667,7 @@ pub(crate) fn agent_new_with_config_wake(
             containment_debt: "TASK-3048".into(),
             cwd: cwd.clone(),
             failure,
+            consent_source: None,
         };
         let event = crate::events::Event::new(plan.current_spec.clone(), attempt, kind);
         crate::events::emit_recorded(&plan.project_root, &event)

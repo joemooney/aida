@@ -21,7 +21,9 @@ pub const NAME: &str = "aida-monitor";
 // trace:TASK-HOME-2092 | ai:codex
 // 1.13.0: additive `UncontainedLaunch` event kind.
 // trace:TASK-4292 | ai:codex
-pub const VERSION: &str = "1.13.0";
+// 1.14.0: additive `UncontainedLaunch.consent_source` field.
+// trace:STORY-HOME-1053 | ai:claude
+pub const VERSION: &str = "1.14.0";
 
 /// Return the deliberately small set of fields promised to monitor consumers.
 /// Fields not named here remain implementation details even when they happen to

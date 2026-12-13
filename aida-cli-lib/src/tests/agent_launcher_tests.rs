@@ -6215,7 +6215,7 @@ fn task_4292_child_gate() {
     let cwd = std::env::current_dir().unwrap();
     let event = crate::events::read_all(&root).pop().unwrap();
     assert!(
-        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None }
+        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None, consent_source: None }
         if name == vendor && operator_shell_name == "operator" && containment_debt == "TASK-3048" && dir == &cwd)
     );
     assert_eq!(env.var("AIDA_CONTAINMENT_POSTURE").unwrap(), "none");
