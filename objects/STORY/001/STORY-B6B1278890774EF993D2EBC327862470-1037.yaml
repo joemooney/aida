@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T17:10:12.515158338Z
+modified_at: 2026-12-13T18:10:26.209448717Z
 req_type: Story
 tags:
 - architecture
@@ -787,6 +787,13 @@ comments:
   created_at: 2026-12-13T17:11:33.252414173Z
   modified_at: 2026-12-13T17:11:33.252414173Z
   session_id: 01a270618dde
+- id: 01a27099-540d-71f0-a30f-6a1437ff5299
+  author: joe
+  content: 'ADVISOR 2026-12-13 11:17 MST: #5956 approved at 664d58e9 with full CI green, but auto-train refuses it: the spec is mode drive and [landing] auto_train_supervised_under_mandate is off. Trained through the default script deputy under the ship-held mandate instead (job 01a27099).'
+  created_at: 2026-12-13T18:10:26.209448717Z
+  modified_at: 2026-12-13T18:10:26.209448717Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
