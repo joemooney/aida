@@ -1,0 +1,22 @@
+{
+  "id": "172cda53-9f3b-4f81-b03a-46e489c1e912",
+  "thread_id": "172cda53-9f3b-4f81-b03a-46e489c1e912",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797191302104,
+  "body": "Advisor 13:12: #5960 (BUG-2868 S4 r1, LAST round) got a fresh codex CR with 3 P1 deletion-code regressions. CLOSED with the branch kept and the spec PARKED for Joe, per the rule. Launch nothing for BUG-2868. Recommendation to Joe: a sketch first.\n",
+  "subject": "#5960 closed, BUG-2868 parked",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:894d43e836891293edde58158fa0d892fb78d3fcda211e5f19545c4a76323c33",
+  "from_vendor": "claude"
+}
