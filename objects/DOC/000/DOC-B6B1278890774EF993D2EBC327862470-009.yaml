@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T10:35:49.124988055Z
+modified_at: 2026-12-13T10:46:51.306907350Z
 req_type: Doc
 tags:
 - benchmarks
@@ -895,6 +895,24 @@ comments:
     - **`work1` (`fccd2639f6a` `test25` Thorough, `#936`):** Longer-limit Case 2 review completed and entered confined judging; full `25/25` report imminent.
   created_at: 2026-12-13T10:35:49.124988055Z
   modified_at: 2026-12-13T10:35:49.124988055Z
+- id: 01a26f03-36aa-7463-873b-92e380dd66f8
+  author: joe
+  content: |-
+    ## Update 2026-12-13 03:48 MST — `work1` `fccd` Thorough `25/25` Final (`62.75%`) & `work4` `8bb7865d` Full `25/25` Balanced (`65.38%`) + Delta Forensics
+
+    - **`work1` — Official Public `test25` Thorough (`fccd2639f6a` `bench/dual-view-union-proxied`, `25/25` complete `#942`–`#945`, verified case-only bubblewrap judge):**
+      - 25/25 scored (`1` separately preserved 120m retry on Case 2 after initial 60m timeout; `1` verified empty review with `--strict --allow-empty`; `25/25` Pass-2 receipts, `0` failures, `0` unchallenged).
+      - **High F1:** tied `b4ce` Thorough **`62.75%`** (`16/35`, `14/14 = 100%` P; `13` shared, `3` base-only, `3` dual-only), **High AugP `93.20%`** (`+0.43 pp`), **H+M F1 `66.64%`** (`+0.25 pp`), Overall AugP `90.67%`, `379/39` true/false, traps `20`, summed wall `239.8m`. Outside supplied 46 (`17/17`): `37.50%` → **`47.06%`** (`+9.56 pp`).
+      - **Takeaway:** `work4` on `bench/cross-batch-import-context` (`8bb7865d116`) at **Balanced** (`65.38%`, `1h 46m`) beat `dual-view-union` at **Thorough** (`62.75%`, `4h 00m`) by **`+2.63 pp` High F1** and **`+1.38 pp` H+M F1** in less than half the time!
+    - **`work4` — Full `25/25` `test25` Balanced (`8bb7865d116` `bench/cross-batch-import-context`, `#941`/`#946`):**
+      - Combined `25/25` (`21` strict + `1` empty recovery + `3` non-strict diagnostics): **High F1 `65.38%`** (`17/35`, `16/16 = 100%` P), High AugP `91.14%`, H+M F1 `68.02%`, Overall AugP `91.16%`, `330/32` true/false, `0` unchallenged, `1h 46m`.
+      - Overlap: vs `fccd` `14` shared / `3` new-only / `1` prior-only (`+5.38 pp`); vs `b4ce` Balanced `13/4/1` (`+8.24 pp`); vs `b4ce` Thorough `13/4/3` (`+2.63 pp`). Newly cracked `1` of the `16` double-missed Highs (`2/3` new Highs had cross-context firing in case).
+      - Delta forensics (`17` covered vs `18` missed): Security `3/3`, Testing `2/2`, Python `6/6`, Go `1/1`, Rust `1/1`; TS/JS improved `6/16 → 7/16`, Java/Kotlin improved `1/6 → 2/6`; remaining misses are `17/18` multi-batch & `related-files`/`broader-project`, with `0/5` covered on zero-CodeGraph-symbol targets and `0/5` on config/build/other.
+    - **Next dispatches:**
+      1. Dispatched `work1` onto **`8bb7865d116` (`bench/cross-batch-import-context`) at `--profile thorough` (`xhigh/xhigh`)** on `test25` (`25/25`).
+      2. Building **`bench/cross-batch-import-context-v2`** for `work4` (smart symbol-body slicing past line 65 in imported unmodified files + bidirectional cross-batch modified links + deterministic reverse-consumer lookup for zero-CodeGraph-symbol targets).
+  created_at: 2026-12-13T10:46:51.306907350Z
+  modified_at: 2026-12-13T10:46:51.306907350Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
