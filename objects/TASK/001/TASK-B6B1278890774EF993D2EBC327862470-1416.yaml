@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T02:33:02.360436462Z
+modified_at: 2026-12-13T02:33:35.054189509Z
 req_type: Task
 tags:
 - review-debt
@@ -77,6 +77,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3901-receipt-review-debt` at head `e7e32351da912f1c74abb0da6fc0cb39d16fccc9`.'
   created_at: 2026-12-13T02:32:12.252281952Z
   modified_at: 2026-12-13T02:32:12.252281952Z
+  session_id: 01a26cf30643
+- id: 01a26d3f-9c4e-7781-80db-df4198163f4c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3901-receipt-review-debt` at head `unavailable`.'
+  created_at: 2026-12-13T02:33:35.054186523Z
+  modified_at: 2026-12-13T02:33:35.054186523Z
   session_id: 01a26cf30643
 history:
 - id: 01a2119f-8780-7fb2-a46e-d4f365034a84
