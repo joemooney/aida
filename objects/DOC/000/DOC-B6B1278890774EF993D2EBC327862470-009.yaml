@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T11:44:00.355975283Z
+modified_at: 2026-12-13T11:59:42.510801077Z
 req_type: Doc
 tags:
 - benchmarks
@@ -941,6 +941,27 @@ comments:
     - **Fleet live:** `work4` passed full v2 synthetic preflight (verified bidirectional modified links, >L65 symbol slicing, and reverse consumers) and is live on `test25` Balanced (`1/25` `#962`); `work3` built `v2` (`412ca21b...`), passed proxy probe, and started Part 2 (`#964`); `work1` running `8bb7865d` Thorough on `test25`.
   created_at: 2026-12-13T11:44:00.355975283Z
   modified_at: 2026-12-13T11:44:00.355975283Z
+- id: 01a26f45-e9ae-7833-b8f2-bd60b096d688
+  author: joe
+  content: |-
+    ## Update 2026-12-13 05:00 MST — 🏆 HISTORIC 2×2 FACTORIAL FINISH: Single-Pass `XCTX ON / DSL OFF` Hits `66.51%` High F1 (`+12.34 pp`!) on `test25` Balanced in `-0.85%` Wall Time (`work2` `#968`–`#970`)
+
+    - **`work2` — `bench/cross-batch-import-context` (`8bb7865d116`) with `AIDA_NO_SECOND_LENS=1` (`XCTX ON / DSL OFF`, SINGLE-PASS ONLY, ZERO EXTRA LLM CALLS, `24/25` matched `#968`/`#969`, verified case-only bubblewrap judge):**
+      - **22/25 strict (all `35` Highs in strict set, incl. `1` labeled judge-only retry after role error) + `2` binary-only diagnostics (`1` inactive-CodeGraph skipped in both arms):**
+        - **High Grounded F1:** **`54.17%` → `66.51%` (`+12.34 pp`!!)** (`R 13/35 → 18/35`, `P 12/12 → 16/17`, **`12` kept / `+6` gained / `1` lost**!)
+        - **High AugP:** **`89.23%` → `93.06%` (`+3.83 pp`!!)**
+        - **H+M Grounded F1 (24/25):** **`65.52%` → `66.35%` (`+0.83 pp`)** (`76/156 → 78/156`, `70/71` P); **Overall AugP `90.55%` → `90.88%` (`+0.33 pp`)**; true/false `278/29 → 299/30`; `0` unchallenged.
+        - **Review wall time:** **`2,789s` → `2,765s` (`-0.85%` — FASTER than baseline!!)**; Finder+Challenger bytes `+15.55%`.
+        - **Batch-size split:** Single-batch (`5` PRs): **`88.89%` → `100.00%`** (`4/5 → 5/5`, `4/1/0`!); Multi-batch (`19` PRs, `30` Highs): **`46.15%` → `58.85%` (`+12.70 pp`!! `9/30 → 13/30`, `8/5/1`!)**.
+        - **Beats EVERY prior `test25` run (including `b4ce` Thorough `62.75%` and `fccd` Dual-View Thorough `62.75%`) by `+3.76 pp` using ONLY single-pass Balanced (`46m` vs `240m`)!**
+    - **Complete `2×2` Factorial (`test25` Balanced `high/high`, all `35` Highs):**
+      - `(DSL OFF, XCTX OFF)`: `54.17%` (`13/35`), `89.23%` High AugP, `65.52%` H+M, `2,789s`
+      - `(DSL ON, XCTX OFF)`: `57.14%` (`14/35`), `93.75%` High AugP, `61.33%` H+M, `4,498s` (`+61.3%`)
+      - `(DSL ON, XCTX ON)`: `65.38%` (`17/35`), `91.14%` High AugP, `68.02%` H+M, `~6,400s`
+      - **`(DSL OFF, XCTX ON)`**: **`66.51%` (`18/35`), `93.06%` High AugP, `66.35%` H+M, `2,765s` (`-0.85%`)**
+    - **Dispatched `work2`:** Panel 1 Balanced (`16/16`, `~28m`) on exact same already-built `8bb7865d116` binary with `AIDA_NO_SECOND_LENS=1` (`XCTX ON / DSL OFF`) for independent-panel zero-regression verification before pitching `main` spec to `claude-advisor-126`.
+  created_at: 2026-12-13T11:59:42.510801077Z
+  modified_at: 2026-12-13T11:59:42.510801077Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
