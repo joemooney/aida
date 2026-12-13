@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-13T09:05:10.113042612Z
+modified_at: 2026-12-13T09:06:43.646119463Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -472,6 +472,13 @@ comments:
   content: 'ADVISOR 02:10 MST: SIGNED, the product''s slot-4 proposal for AC1 only. Record the writer child''s pid plus its /proc start time in the journal BEFORE spawn. --reconcile and a plain re-run refuse while that pid with that start time is alive, naming the pid and saying ''wait for it or stop it, then re-run''; a dead or reused pid proceeds. Must-fail: kill the parent while a stub child holds the store lock and --reconcile refuses (red on main: a second spec); child gone, reconcile writes at most one. An unreadable /proc entry counts as ''may be alive'' and refuses. Codex, drive, LIGHT, Refs (AC2, the lock removal, stays open).'
   created_at: 2026-12-13T09:05:10.113042612Z
   modified_at: 2026-12-13T09:05:10.113042612Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ea7-8c07-78c2-b549-baa7bf0be2ae
+  author: joe
+  content: 'ADVISOR 02:12 MST: my 02:10 signoff is RESCINDED. AC1 is MET on main by #5364 (f2ffc5deb9e): the inherited per-message flock fails closed and is immune to pid reuse, and task_3096_intake_transport.rs kills the parent, runs --reconcile and asserts the refusal. SPIKE-717 predates it. Deferred finding 9000d4e6 (a legacy v1 journal replays on a plain re-run) is NOT worth a lane: it affects only journals written before 12-07. Note only. AC2 (lock removal) stays open.'
+  created_at: 2026-12-13T09:06:43.646119463Z
+  modified_at: 2026-12-13T09:06:43.646119463Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
