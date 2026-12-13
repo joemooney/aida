@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-13T09:03:15.767332071Z
+modified_at: 2026-12-13T09:03:18.896913321Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -461,6 +461,13 @@ comments:
   created_at: 2026-12-12T22:00:23.906802598Z
   modified_at: 2026-12-12T22:00:23.906802598Z
   session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ea4-6c3a-70f1-a87e-e53cede1983b
+  author: joe
+  content: 'ADVISOR 02:06 MST: takes the free slot 4 (main work; no easy integration job waiting). Codex, drive, LIGHT, small-PR rule; completes if all 3 ACs land. Scope: forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY (and DBUS_SESSION_BUS_ADDRESS only if needed for wl-paste) ONLY on the interactive operator-attached seat path (launch/spawn.rs env_clear + vendors/profile.rs env_policy). Headless, lane and contained launches stay stripped. Must-fail: a headless/lane launch with DISPLAY set in the parent gets no DISPLAY in the child; an interactive launch gets all three that are present. Never forward a variable the parent does not have.'
+  created_at: 2026-12-13T09:03:18.896913321Z
+  modified_at: 2026-12-13T09:03:18.896913321Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
