@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T18:52:30.200849187Z
+modified_at: 2026-12-13T19:06:38.908928993Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1407,6 +1407,13 @@ comments:
   created_at: 2026-12-13T18:52:30.200845826Z
   modified_at: 2026-12-13T18:52:30.200845826Z
   session_id: 01a2707ae1ba
+- id: 01a270cc-ca8b-77b0-8345-ca1cce0ace80
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:12 MST: #5959 (AC2-b r1, LAST round) CLOSED with the branch kept (bug-2839-ac2b-reply-route @2077ea68). It is blocked on security: sent-mail author access is authorized before sender-stamp reconciliation (mailbox_logical.rs:3278/3342 vs :3348). Any redesign must reconcile first and authorize second, refuse on any replica disagreement, and keep author access for writers without a verified stamp (the r0 P1). The other review findings are listed on the PR. Returned to Joe for a scope decision before any new lane.'
+  created_at: 2026-12-13T19:06:38.908928993Z
+  modified_at: 2026-12-13T19:06:38.908928993Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
