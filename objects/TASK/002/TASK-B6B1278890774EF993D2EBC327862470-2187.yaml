@@ -354,6 +354,13 @@ comments:
   created_at: 2026-12-13T22:31:04.670365100Z
   modified_at: 2026-12-13T22:31:04.670365100Z
   session_id: 01a2715fcd4b
+- id: 01a27188-c30c-7741-a728-646c2668ef01
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:42 MST) on PR #5982 r1 CR at 091ce639: ONE fix round on Claude (claude-opus-5-5; trust-boundary). The function is unwired, but it decides what a contained lane may write, so anything that widens or misdirects the write set blocks. BLOCKING: F1: bind the writable admin dir to the selected worktree (verify the admin dir''s gitdir backlink points back at this worktree; refuse on mismatch). F2: read commondir, gitdir and .git through bounded, no-follow, regular-file handles, with the pin type check BEFORE any read (no FIFO hang, no symlink follow). F3: strict gitfile parsing (''gitdir: '' prefix on the first line only). F4: a backend we cannot confirm is files is a refusal; never default to files (handle Git''s same-line section syntax or refuse unknown forms). F5: examine an existing A/aida-objects (lstat): refuse a symlink or a non-private directory. F6: refuse a common objects path containing '':'' or a newline (no quoting work in S1). F9: tests for F1-F6, including same-checkout sibling ownership, a FIFO pin, malformed pointers and Git-valid reftable syntax. DEFERRED as follow-ups (note them on the spec, not in this round): F7 relative-link worktrees (S1 may refuse them with a clear message); F8 refusal wording for an unreadable config or reflog path. Size over cap, accepted for this trust-boundary slice; keep the round to these items. Keep (Refs TASK-HOME-2187). Supervised: Joe merges.'
+  created_at: 2026-12-13T22:31:57.750694751Z
+  modified_at: 2026-12-13T22:31:57.750694751Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
