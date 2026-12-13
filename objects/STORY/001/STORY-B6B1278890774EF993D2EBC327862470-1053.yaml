@@ -231,6 +231,13 @@ comments:
   content: Reference merge `0c01ddcd9ba966a60a64724361c47d6d4fc56d4c` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-13T05:29:33.075636726Z
   modified_at: 2026-12-13T05:29:33.075636726Z
+- id: 01a26de1-1931-70e2-a247-548f863c2a90
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 303b9a7ce8c8
+    A reference merge (commit 303b9a7ce8c8, `(Refs STORY-4076)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-13T05:29:58.321947560Z
+  modified_at: 2026-12-13T05:29:58.321947560Z
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
