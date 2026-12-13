@@ -5,10 +5,10 @@ last_by:
   session: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5953 is approved at 0a359fc4 but held, and has not landed for 51 min: rework hold: CHANGES REQUESTED for PR-5953 at f8462d21a8a3 (covered specs are missing; human clear required) -> rule on the hold on #5953, then land it; [STUCK-MERGE] #5956 is approved at 664d58e9 and has not landed for 49 min (approved at 664d58e9d3cd) -> land #5956 (the reconciler shows READY: add to next train); [STUCK-REWORK] #5959 has changes requested at 951b4e5f (round 1) and no lane or session on it for 32 min -> route rework of #5959 to a lane'
+note: '[STUCK-MERGE] #5966 is approved at a7fc6cec and has not landed for 22 min (approved at a7fc6cec0491) -> land #5966 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5968 at 7ef852fb has had no verdict and no reviewer for 36 min -> launch a reviewer for #5968 at 7ef852fb'
 due_since: 2026-12-13T12:03:24.634876261Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T18:01:35Z
+  trip_id: throughput-guard-route-advisor@2026-12-13T20:07:36Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #5953 is approved at 0a359fc4 but held, and has not landed for 51 min: rework hold: CHANGES REQUESTED for PR-5953 at f8462d21a8a3 (covered specs are missing; human clear required) -> rule on the hold on #5953, then land it; [STUCK-MERGE] #5956 is approved at 664d58e9 and has not landed for 49 min (approved at 664d58e9d3cd) -> land #5956 (the reconciler shows READY: add to next train); [STUCK-REWORK] #5959 has changes requested at 951b4e5f (round 1) and no lane or session on it for 32 min -> route rework of #5959 to a lane'
+  error: '[STUCK-MERGE] #5966 is approved at a7fc6cec and has not landed for 22 min (approved at a7fc6cec0491) -> land #5966 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5968 at 7ef852fb has had no verdict and no reviewer for 36 min -> launch a reviewer for #5968 at 7ef852fb'
