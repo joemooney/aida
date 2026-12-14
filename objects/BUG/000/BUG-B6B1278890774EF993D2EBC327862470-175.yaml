@@ -337,6 +337,13 @@ comments:
   created_at: 2026-12-14T11:38:26.320289683Z
   modified_at: 2026-12-14T11:38:26.320289683Z
   session_id: 01a27445ab22
+- id: 01a27459-a2dd-7300-a951-e633dde2660f
+  author: joe
+  content: 'ADVISOR SIGNOFF 04:43 MST on the BUG-2402 design note (#6026 @d6fc6229): SIGNED. Accepted: pin the ref once; one accept_overlap function as the only acceptance point; Failed covers every non-clean outcome, including grep exit 128 and reader-spawn failure; the serial body is extracted unchanged and rerun at the pinned SHA only after both children are reaped. Answers: (Q1) yes, the floor is the one allowed exception: a Clean side is a complete read, not a partial result, so carrying it forward is ''never downgrade'', not a partial carry-over. (Q2) shipped=true commits=unknown is accepted: a clean trace hit corroborates by the doctor''s rule. The slice regenerates any output golden or format doc that lists the tokens. (Q3) no: the serial-only callers stay as on main; a separate slice if wanted. (Q4) join, as proposed: simpler and bounded by the deadline. (Q5) confirmed: the r2 verdict text was ''a Git grep worker startup failure can produce shipped=false, and the serial fallback can discard an already corroborated history result''. That matches P1-A and P1-B. (Q6) yes: must-fail means it fails at a89806c4 and passes after the slice. CODE SLICE: fresh from main, the round adds <=300 lines as estimated, carry over only the bounded_process.rs reader-spawn hunk and the fixture helpers, codex, drive, Refs; the full test matrix in section 4; the 3 must-fail rows are mandatory.'
+  created_at: 2026-12-14T11:39:20.969146900Z
+  modified_at: 2026-12-14T11:39:20.969146900Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
