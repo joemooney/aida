@@ -18,11 +18,13 @@ created_at: 2026-11-26T15:15:41.002272518Z
 modified_at: 2026-12-14T20:51:38.430950433Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
 - deferred-comment:finding-hash:399d4876
 - deferred-comment:finding-hash:3f0da7c6
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:54f07cc3
+- deferred-comment:finding-hash:6876068d
 - deferred-comment:finding-hash:87a31b4b
 - deferred-comment:finding-hash:8f838ed4
 - deferred-comment:finding-hash:95cfa440
@@ -1302,6 +1304,30 @@ comments:
   created_at: 2026-12-14T20:50:42.328318602Z
   modified_at: 2026-12-14T20:50:42.328318602Z
   session_id: 01a27601d118
+- id: 01a27652-b5c7-7431-acb8-12154ddb5a92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6876068d
+
+    from-review:PR-6059
+    Reviewed sha: 9e47eda99d328aade971c7b7731adebb0d132377
+
+    STORY-3181 S3a, proof input capture. The slice claims to record “the merge-gate inputs the proof recorded” and the tty flag “its member gate used.” On an unattended train, change a source spec from explicit Drain to Guided, or replace its store source, after collect accepts the car and before ProofPolicy::record runs. verified() persists the collected TrainCoverage first, then record() loads the store and mode settings afresh and takes a new tty reading (pr_train_verified.rs:259–281, 294–300 and pr_train_snapshot.rs:94–119). The new proof can therefore say Guided or name a different store even though the gate accepted Drain from the first store. A deputy floor lapse between the gate and record likewise changes the tty bit. Capture the governing inputs with the successful gate and bind the recorded proof to them, or verify the reread against the actual checked inputs and refuse or rebuild on drift. The pinned base 3d4e42ae6 uses collect and a live refresh but has no separate snapshot proof. Since compare has no production caller in S3a, this is a mismatch in the claimed proof rather than a current merge bypass.
+  created_at: 2026-12-14T20:51:01.703461335Z
+  modified_at: 2026-12-14T20:51:01.703461335Z
+  session_id: 01a2764f8151
+- id: 01a27652-b651-7833-affb-3c9642f1087e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2740d9e0
+
+    from-review:PR-6059
+    Reviewed sha: 9e47eda99d328aade971c7b7731adebb0d132377
+
+    The binding S3 signoff on PR 6028 caps each slice at 300 production lines, excluding tests. The landed diff changes 338 non-test lines (331 additions and 7 deletions), including the inventory row. The PR description acknowledges the overage. Keep the remaining slices inside the signed budget or obtain approval for an exception.
+  created_at: 2026-12-14T20:51:01.841975617Z
+  modified_at: 2026-12-14T20:51:01.841975617Z
+  session_id: 01a2764f8151
 - id: 01a27653-453e-7853-99da-0a2f19021f89
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3181-s3a-snapshot-compare` at head `unavailable`.'
