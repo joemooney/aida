@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T10:03:53.910746648Z
+modified_at: 2026-12-14T10:03:57.629017930Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
@@ -1264,6 +1264,26 @@ comments:
   content: 'ADVISOR RULING 03:06 MST (#6022 STORY-3537 S1a-1 r1 CR at 3a3dbc92): ONE fix round, same branch, Claude opus (head author), main track. Blocking, must fix: (1) the safety diagnostic never echoes raw malformed TOML: escape or omit control characters and bound the excerpt; (2) behavioral evidence through the real CLI for the host-specific reader (a current-host halt file is read and refuses) and for resolved-store refusals (missing store, placeholder empty store dir -> unavailable, nonzero exit, no clear). Non-blocking, deferred as follow-ups on the spec: no-attach read path, review_by parsing/EXPIRED notice (the record currently fails closed, exit 38, which is safe), single store pin across probes, non-Unix absence fallback. Size +411 accepted for this one round; the round adds at most ~120 lines. One-shot: a blocking finding at the next head = close, branch kept, re-slice. S1a-2/3 still brief only after S1a-1 is approved.'
   created_at: 2026-12-14T10:03:42.471734456Z
   modified_at: 2026-12-14T10:03:42.471734456Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27402-4c5a-79f0-8274-6dcd298ba4e0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6022):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3a3dbc927ade
+    Recorded: 2026-12-14T09:59:10.005800534+00:00
+    Findings:
+    1. aida-cli-lib/src/host_halt.rs:75–77 and :165–169 expose raw control bytes from malformed halt records to the operator terminal. toml 0.8's error Display echoes the offending source line verbatim through toml_edit, including any literal terminal controls. The actor/reason check runs only after parsing succeeds. A malformed record with terminal controls can therefore manipulate the visible safety diagnostic. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has no host-status output path consuming these records. Render a safe typed error with location and escaped or omitted record text, then assert raw controls never reach stdout or stderr.
+    2. ADR-76, aida-cli-lib/src/host_halt.rs:50–59 and :109–142. The new host-specific admission reader has no behavioral test that installs a valid matching host-only file while the fleet record is absent. A mutant that drops the host probe passes every added test. The same fixture omits the Q7 seat, private-clone and missing-store cases, and its FIFO test uses unbounded Command::output, so a blocking-open mutant can hang it. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has no reader with these new untested branches. Exercise host-only refusal and a nonlocal-host control, the resolved-store variants and missing-store refusal, and give the FIFO regression a child deadline.
+    3. S1a-1 promises status through the top-level CLI “with the resolved store.” aida-cli-lib/src/host_halt.rs:158–169 treats any Distributed path as a verified store, while cli_entry.rs:652–669 accepts any explicit directory and aida-core/src/store_locate.rs:377–393 checks only that a configured path is a directory. An empty placeholder at the configured store path after an incomplete restore, or an arbitrary directory via --file, is reported clear with exit 0. The walk also skips unreadable local configuration and can adopt a clear enclosing store while the local store holds a halt. Refuse unresolved or unverified store identity instead of granting clear based on an empty or unrelated directory. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has the generic discovery and no host check that treats those results as clearance.
+    4. S1a-1 is “READ ONLY,” but aida-cli-lib/src/host_halt.rs:158–160 continues through cli_entry.rs:724–763, which calls try_attach_store_worktree when a fresh clone has an aida-store ref and lacks an attached worktree. On a reachable origin that can fetch into a local ref and create a worktree before answering status. In the store-branch checkout recovery case, store_sync.rs:640–654 can switch the current checkout first. Tell the caller the store is unavailable without running attach or recovery, and check the clone's refs and checkout stay untouched. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has generic auto-attach for existing commands and no host status command.
+    5. AC5 and advisor Q1 say an expired halt “stays halted until an explicit resume, with an EXPIRED notice on every surface.” The signed schema defines optional review_by. A well-formed v1 record with review_by is rejected as unknown at aida-cli-lib/src/host_halt.rs:19–28 and :75–77, so status reports unreadable rather than displaying the expired halt, actor and reason. Parse and validate review_by and show the expiry while preserving exit 38. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has no host-status schema.
+    6. The S1a-1 fail-closed reader can combine two stores into one false clear. aida-cli-lib/src/host_halt.rs:53–59 calls read_record twice, and :109–119 reopens the accepted store symlink and coordination on each call. If the selected store link is changed between probes from a store with only a fleet halt to one with only the current-host halt, both opens can report absence even though either store by itself refuses. Pin the resolved store and shared coordination directory once per status call. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 had no equivalent host-status clearance.
+    7. Advisor Q4 requires clear on a non-Unix target when both the host-halts directory and the fleet file are absent. The unconditional error at aida-cli-lib/src/host_halt.rs:145–148 produces exit 38 even on a pristine store. Implement the absence-only fallback before using the reader as a launch gate on a non-Unix target. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 contains no host status path, and the repository's Linux support policy limits current runtime impact.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T10:03:57.402823144Z
+  modified_at: 2026-12-14T10:03:57.402823144Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 history:
