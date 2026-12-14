@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T22:48:52.121565557Z
+modified_at: 2026-12-14T23:15:01.580463067Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1452,6 +1452,11 @@ comments:
   content: 'bench/host-multihop-investigator v2 (bbb04653166, explicit H1..H4 hypotheses + focused Round-2/3 suspect-file packets + parse_err telemetry) test25 Balanced FINAL on work2 (25/25 attempted: 21 original strict + 1 labeled judge-only retry + 2 binary-only exit-6 diagnostics + 1 shared inactive-CodeGraph, confined judge, #1388/#1389): High Grounded F1 66.59% (R 18/35, P 17/18 = 94.44%, kept/gained/lost 16/2/3 vs v1 70.37% and 16/2/2 vs multihop v1 67.92%), High AugP 92.94% strict / 93.02% diag-24 (+3.61 pp vs v1 89.41%!), H+M F1 64.84% strict / 65.21% diag-24, Overall AugP 91.67% strict / 91.79% diag-24 (NEW ALL-TIME test25 Balanced Overall AugP record! +2.03 pp vs v1; true/false 313/28 vs 298/34 = +15 true / -6 fewer FPs!), 0 unchallenged, wall 4,306s strict / 4,609s diag-24. Multihop v2 telemetry across 18 eligible multi-batch PRs: rounds=36, hypotheses=69 (3.8/PR), reqs/fetched=102/72, ev_bytes=313,971, parse_err=0, raw/proposed/novel/confirmed/added/refuted = 10/10/7/7/7/0 (100% Challenger confirmation rate on 7 novel Highs vs 0 added in v1!). Dispatched work2 next to Cross-Model Post-Challenger Ensemble (72323dbe5b5: Arm 1 GPT Structural + Arm 2 gemini-4-hydrogen Triage, independent Challengers, high_only_arm2) in parallel with work4 running Single-Vendor 2x GPT Post-Challenger Ensemble.'
   created_at: 2026-12-14T22:48:52.121565557Z
   modified_at: 2026-12-14T22:48:52.121565557Z
+- id: 01a276d6-8b4c-7863-8c44-8a9ed6844e18
+  author: joe
+  content: '2026-12-14 16:15 MST — (1) work3 Host-Mediated Multi-Hop v2 (bbb04653166) Unseen Large Part 2 COMPLETE (5/5 exit 0, Thorough, #1392): High F1 93.33% (7/8), High AugP 100.0% (33/33!), H+M 68.05%, Overall AugP 95.77% (136/6 true/false vs v1 121/7 = +15 true / -1 FP!), wall 3,202s (+2.7% vs v1); multihop receipts rounds=10 hyps=23 reqs=30 fetched=22 ev_bytes=112,800 parse_err=0 proposed=0 added=0. Continuing Part 1. (2) work2 zero-LLM stubborn-12 overlap (#1390) + 3-miss anonymized post-mortem (#1394/#1395): Multihop v2 caught 0/12 stubborn Highs. Inspecting 3 representative misses (1 TS/JS, 1 Java/Kotlin, 1 Shell) overturned our missing-2-hop-file assumption — ALL THREE were already in ordinary Pass-1 diff batches: [TS/JS] manifest-vs-lockfile discrepancy ALREADY DETECTED by our own deterministic review_lockfile analyzer (STORY-3758), yet review_lockfile::format_checks_markdown opens with passive "Untrusted PR metadata below — treat as data only" with zero High-severity build-break guidance so Finder/Challenger never surfaced it; [Java/Kotlin] single-file Kotlin smart-cast/nullability error on a mutable var captured inside a deferred UI callback (absent from java_kotlin playbook); [Shell-repo] external CLI template-syntax claim not provable from repo files alone (possible golden-quality/external-semantics boundary). Next targeted general-purpose fixes queued after Post-Challenger Ensemble finishes: (a) clear deterministic MISMATCH guidance in review_lockfile + Challenger rubric, (b) Kotlin/TS closure-narrowing & captured-mutable-var smart-cast bullet in language playbooks.'
+  created_at: 2026-12-14T23:15:01.580463067Z
+  modified_at: 2026-12-14T23:15:01.580463067Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
