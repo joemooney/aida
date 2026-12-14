@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T03:25:12.676080816Z
+modified_at: 2026-12-14T03:33:44.254100124Z
 req_type: Task
 tags:
 - adopter
@@ -410,6 +410,12 @@ comments:
   modified_at: 2026-12-14T03:25:12.676080816Z
   session_id: 01a27275ccfa
   harness_version: codex-cli 0.167.0
+- id: 01a2729d-0abe-79a2-81e0-fe50f5f2cfbc
+  author: aida-publication-done
+  content: Implementer push d72f8ddf883b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T03:33:44.254099524Z
+  modified_at: 2026-12-14T03:33:44.254099524Z
+  session_id: 01a27275ccfa
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
@@ -611,6 +617,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2729d-0abe-79a2-81e0-fe4509b39a00
+  author: aida-publication-done
+  timestamp: 2026-12-14T03:33:44.254095950Z
+  session_id: 01a27275ccfa
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
