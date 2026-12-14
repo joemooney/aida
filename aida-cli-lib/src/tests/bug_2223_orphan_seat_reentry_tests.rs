@@ -918,6 +918,7 @@ pub(super) fn queued_scope(
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
     let set_status = move |status: aida_core::RequirementStatus| {

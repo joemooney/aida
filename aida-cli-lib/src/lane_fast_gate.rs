@@ -1010,6 +1010,7 @@ fn pushed_inner(
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             };
             storage.queue_add(entry.clone())?;
             Ok(Some(entry))
@@ -2044,6 +2045,7 @@ mod tests {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         };
         begin(tmp.path(), "lane").unwrap();
         pushed_round(

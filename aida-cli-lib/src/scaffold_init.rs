@@ -75,6 +75,7 @@ pub(crate) fn queue_spec_entry_for_role(
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage.queue_add(entry.clone())?;
     Ok(entry)

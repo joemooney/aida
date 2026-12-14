@@ -528,7 +528,7 @@ pub(super) fn handle_queue_command(
                 }
             }
 
-            let entry = aida_core::QueueEntry {
+            let mut entry = aida_core::QueueEntry {
                 user_id: user_id.clone(),
                 requirement_id: req.id,
                 position,
@@ -539,7 +539,20 @@ pub(super) fn handle_queue_command(
                 for_scope: for_scope_routing.clone(),
                 for_session: for_session_routing.clone(),
                 added_by_machine: Some(this_machine),
+                advisor_scope_stamp: None,
             };
+            // trace:TASK-4395 | ai:codex
+            if user.is_none()
+                && user_id == "role:implementer"
+                && r#for.as_deref() == Some("implementer")
+                && scope.is_none()
+                && for_scope_routing.is_some()
+                && session_role_for_routing
+                    .as_deref()
+                    .is_some_and(|role| canonical_role_name(role) == "advisor")
+            {
+                entry.advisor_scope_stamp = entry.for_scope.clone();
+            }
             storage.queue_add(entry)?;
             // BUG-65: bump role activity on queue-add so statusline tracks
             // "started caring about this spec" alongside edit/show/comment.

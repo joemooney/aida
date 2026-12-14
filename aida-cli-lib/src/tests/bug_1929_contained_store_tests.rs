@@ -536,6 +536,7 @@ fn real_claude_contained_session_claims_and_comments() {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     }

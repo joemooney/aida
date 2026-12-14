@@ -1131,6 +1131,7 @@ async fn set_assignee_impl(
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             };
             if let Err(e) = state.backend.queue_add(entry) {
                 tracing::warn!(
@@ -3877,6 +3878,7 @@ async fn queue_add(
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
 
     state
