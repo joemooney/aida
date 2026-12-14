@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
-modified_at: 2026-12-14T17:28:34.389946655Z
+modified_at: 2026-12-14T17:29:20.430876757Z
 req_type: Story
 comments:
 - id: 01a274cd-a03c-7a40-9988-d37e3967a577
@@ -30,6 +30,13 @@ comments:
   content: 'ADVISOR 10:33 MST: moved to the INTEGRATION track. The integration seat is idle and main''s three slots are full. It is off-machinery: review-prepare context, default on with an opt-out, and no gate, lease, store or train code. The queued brief brief-STORY-4198-s1.md (sha 6fecaf3b4eb8) stands, with its BASE switched to integration. The integration seat owns the merge and promotion. The vendor stays agy, with the BUG-2969 retry rule: retry agy once, then a Claude lane.'
   created_at: 2026-12-14T17:28:34.389946655Z
   modified_at: 2026-12-14T17:28:34.389946655Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2759a-1006-7092-b7d1-7ac25fc86347
+  author: joe
+  content: 'ADVISOR 10:37 MST: re-pin. The integration-track brief is the integration seat''s copy at sha256 59f056a5377b. It differs from 6fecaf3b4eb8 only in base-specific lines (title tag, BASE, git log range, stop condition). The completing (STORY-4198) trailer is accepted, since S1 is the whole spec.'
+  created_at: 2026-12-14T17:29:20.430876757Z
+  modified_at: 2026-12-14T17:29:20.430876757Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
