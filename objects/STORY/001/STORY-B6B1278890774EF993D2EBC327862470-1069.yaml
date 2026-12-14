@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T17:05:01.454765255Z
+modified_at: 2026-12-14T17:05:03.011849305Z
 req_type: Story
 tags:
 - core-boundary
@@ -971,6 +971,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T17:05:01.044188735Z
   modified_at: 2026-12-14T17:05:01.044188735Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27583-d108-7c61-9ecf-e14d345fa03e
+  author: joe
+  content: 'CR on #6049 @31b08c5a'
+  created_at: 2026-12-14T17:05:02.728101330Z
+  modified_at: 2026-12-14T17:05:02.728101330Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
