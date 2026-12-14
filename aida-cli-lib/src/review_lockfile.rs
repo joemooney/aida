@@ -33,6 +33,8 @@ pub enum NotCheckedReason {
     ReadError,
     SkippedEntries,
     ManifestLimit,
+    // trace:STORY-3758 | ai:codex
+    UnresolvedCargoOwner,
 }
 
 impl NotCheckedReason {
@@ -46,6 +48,7 @@ impl NotCheckedReason {
             Self::ReadError => "read_error",
             Self::SkippedEntries => "skipped_entries",
             Self::ManifestLimit => "manifest_limit",
+            Self::UnresolvedCargoOwner => "unresolved_cargo_owner",
         }
     }
 }
@@ -414,6 +417,7 @@ fn check_npm(
         // npm gives optionalDependencies precedence over dependencies.
         // trace:STORY-3758 | ai:codex
         let optional = mo.get("optionalDependencies").and_then(Value::as_object);
+        let locked_optional = pe.get("optionalDependencies").and_then(Value::as_object);
         for sec in secs.split(' ') {
             let overridden =
                 |n| sec == "dependencies" && optional.is_some_and(|o| o.contains_key(n));
@@ -421,6 +425,9 @@ fn check_npm(
             let lm = pe.get(sec).and_then(Value::as_object);
             for (n, v) in mm.into_iter().flatten() {
                 if overridden(n) {
+                    // The effective optional declaration is checked separately.
+                    // trace:STORY-3758 | ai:codex
+                    sk += 1;
                     continue;
                 }
                 let Some(ms) = v.as_str() else {
@@ -441,10 +448,16 @@ fn check_npm(
                 }
             }
             for (n, v) in lm.into_iter().flatten() {
-                if let Some(ls) = v
-                    .as_str()
-                    .filter(|_| !overridden(n) && mm.and_then(|x| x.get(n)).is_none())
+                // trace:STORY-3758 | ai:codex
+                let Some(ls) = v.as_str() else { continue };
+                if overridden(n)
+                    && locked_optional
+                        .and_then(|o| o.get(n))
+                        .and_then(Value::as_str)
+                        .is_some()
                 {
+                    sk += 1;
+                } else if overridden(n) || mm.and_then(|x| x.get(n)).is_none() {
                     add(sec, n, format!("lockfile {ls}, removed"));
                 }
             }
@@ -593,11 +606,48 @@ fn cargo_lock_edges(p: &toml::Table) -> impl Iterator<Item = &str> {
         .filter_map(toml::Value::as_str)
 }
 
+// trace:STORY-3758 | ai:codex
+type CargoEdge<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
+
+fn cargo_source_id(source: &str) -> &str {
+    // Cargo records the precise Git commit on package rows, but omits it on edges.
+    // trace:STORY-3758 | ai:codex
+    if source.starts_with("git+") {
+        return source.split_once('#').map_or(source, |(id, _)| id);
+    }
+    source
+}
+
+// trace:STORY-3758 | ai:codex
+fn cargo_edge_index(owner: &toml::Table) -> BTreeSet<CargoEdge<'_>> {
+    cargo_lock_edges(owner)
+        .filter_map(|dep| {
+            let mut parts = dep.split_whitespace();
+            let name = parts.next()?;
+            let version = parts.next();
+            let source = match parts.next() {
+                Some(source) => Some(cargo_source_id(
+                    source.strip_prefix('(')?.strip_suffix(')')?,
+                )),
+                None => None,
+            };
+            Some((name, version, source))
+        })
+        .collect()
+}
+
+type CargoVersions = BTreeMap<String, Vec<semver::Version>>;
+
+struct CargoVersionScope<'a> {
+    selected: &'a CargoVersions,
+    all: &'a CargoVersions,
+}
+
 fn check_cargo_table(
     sec: &str,
     tbl: &toml::Table,
     ws: Option<&toml::Table>,
-    lv: &BTreeMap<String, Vec<semver::Version>>,
+    versions: CargoVersionScope<'_>,
     is_target: bool,
     only_used: Option<&BTreeSet<String>>,
     buf: &mut CheckBuf,
@@ -644,7 +694,7 @@ fn check_cargo_table(
             buf.sk += 1;
             continue;
         };
-        match lv.get(pkg) {
+        match versions.selected.get(pkg) {
             Some(list) if list.iter().any(|v| req.matches(v)) => {}
             Some(list) => {
                 let have: Vec<_> = list.iter().map(ToString::to_string).collect();
@@ -664,7 +714,12 @@ fn check_cargo_table(
                     ),
                 );
             }
-            None if opt || is_target => {}
+            // trace:STORY-3758 | ai:codex
+            None if opt || is_target => {
+                if versions.all.contains_key(pkg) {
+                    buf.sk += 1;
+                }
+            }
             None => buf.push(sec, pkg, format!("manifest requires {req}, missing")),
         }
     }
@@ -700,19 +755,34 @@ fn check_cargo(
                 .get("workspace")
                 .and_then(toml::Value::as_table)
                 .ok_or(R::MissingLockfile)?;
-            if !cargo_workspace_paths(wsec, "members").any(|p| cargo_workspace_member(p, rk))
-                || cargo_workspace_paths(wsec, "exclude").any(|p| Path::new(rk).starts_with(p))
-            {
+            // trace:STORY-3758 | ai:codex
+            let members = || cargo_workspace_paths(wsec, "members");
+            let explicit = members().any(|p| p == rk && !p.contains(['*', '?', '[']));
+            let glob_member = || {
+                !cargo_workspace_paths(wsec, "exclude").any(|p| Path::new(rk).starts_with(p))
+                    && members().any(|p| cargo_workspace_member(p, rk))
+            };
+            if !explicit && !glob_member() {
                 return Err(R::MissingLockfile);
             }
             rt
         };
         lp = Some(f.clone());
         let lt = read_toml_tbl(r, rev, &f, MAX_LOCKFILE_BYTES, R::ReadError)?;
-        let pkgs = lt
-            .get("package")
-            .and_then(toml::Value::as_array)
-            .ok_or(R::Unparseable)?;
+        // trace:STORY-3758 | ai:codex
+        let legacy_root = lt.get("root").and_then(toml::Value::as_table);
+        let package_rows = lt.get("package").and_then(toml::Value::as_array);
+        if package_rows.is_none() && legacy_root.is_none() {
+            return Err(R::Unparseable);
+        }
+        let pkgs = || {
+            legacy_root.into_iter().chain(
+                package_rows
+                    .into_iter()
+                    .flatten()
+                    .filter_map(toml::Value::as_table),
+            )
+        };
         // Match this local package by name and version, including inherited versions.
         // trace:STORY-3758 | ai:codex
         let package = mt.get("package").and_then(toml::Value::as_table);
@@ -728,28 +798,23 @@ fn check_cargo(
             Some(v) => v.as_str(),
             None => Some("0.0.0"),
         };
-        let pkgs = || pkgs.iter().filter_map(toml::Value::as_table);
-        let member_edges: BTreeMap<_, Vec<_>> = {
-            let mut by_name = BTreeMap::<_, Vec<_>>::new();
-            for p in pkgs().filter(|p| {
-                p.get("source").is_none()
+        let mut member_edges = BTreeSet::new();
+        if package.is_some() {
+            let mut owners = pkgs().filter(|p| {
+                name.is_some()
+                    && version.is_some()
+                    && p.get("source").is_none()
                     && p.get("name").and_then(toml::Value::as_str) == name
                     && p.get("version").and_then(toml::Value::as_str) == version
-            }) {
-                for dep in cargo_lock_edges(p) {
-                    let mut parts = dep.split_whitespace();
-                    if let Some(n) = parts.next() {
-                        by_name
-                            .entry(n)
-                            .or_default()
-                            .push((parts.next(), parts.next()));
-                    }
-                }
+            });
+            let owner = owners.next().ok_or(R::UnresolvedCargoOwner)?;
+            if owners.next().is_some() {
+                return Err(R::UnresolvedCargoOwner);
             }
-            by_name
-        };
-        let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
-        let mut member_lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
+            member_edges = cargo_edge_index(owner);
+        }
+        let mut lv = CargoVersions::new();
+        let mut member_lv = CargoVersions::new();
         let mut local_used: BTreeSet<String> = BTreeSet::new();
         for p in pkgs() {
             if let (Some(n), Some(vs)) = (
@@ -757,16 +822,14 @@ fn check_cargo(
                 p.get("version").and_then(toml::Value::as_str),
             ) {
                 if let Ok(v) = semver::Version::parse(vs) {
-                    let source = p.get("source").and_then(toml::Value::as_str);
-                    if member_edges.get(n).is_some_and(|edges| {
-                        edges.iter().any(|&(version, src)| {
-                            version.is_none_or(|version| version == vs)
-                                && src.is_none_or(|src| {
-                                    src.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
-                                        == source
-                                })
-                        })
-                    }) {
+                    let source = p
+                        .get("source")
+                        .and_then(toml::Value::as_str)
+                        .map(cargo_source_id);
+                    if member_edges.contains(&(n, None, None))
+                        || member_edges.contains(&(n, Some(vs), None))
+                        || source.is_some() && member_edges.contains(&(n, Some(vs), source))
+                    {
                         member_lv.entry(n.into()).or_default().push(v.clone());
                     }
                     lv.entry(n.into()).or_default().push(v);
@@ -800,16 +863,23 @@ fn check_cargo(
                     "workspace.dependencies",
                     t,
                     None,
-                    &lv,
+                    CargoVersionScope {
+                        selected: &lv,
+                        all: &lv,
+                    },
                     false,
                     Some(&local_used),
                     &mut buf,
                 );
             }
         }
+        let member_versions = || CargoVersionScope {
+            selected: &member_lv,
+            all: &lv,
+        };
         for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
             if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
-                check_cargo_table(sec, t, ws, &member_lv, false, None, &mut buf);
+                check_cargo_table(sec, t, ws, member_versions(), false, None, &mut buf);
             }
         }
         for (cfg, tv) in mt
@@ -825,7 +895,7 @@ fn check_cargo(
                         &format!("target.{cfg}.{sec}"),
                         t,
                         ws,
-                        &member_lv,
+                        member_versions(),
                         true,
                         None,
                         &mut buf,
@@ -1134,9 +1204,122 @@ mod tests {
             d.path(),
             &[("package.json", manifest), ("package-lock.json", lock)],
         );
+        let checks = check_paths(d.path(), &["package.json".into()]);
         assert_eq!(
-            check_paths(d.path(), &["package.json".into()])[0].status,
-            LockfileCheckStatus::Consistent
+            checks[0].status,
+            LockfileCheckStatus::NotChecked(NotCheckedReason::SkippedEntries)
+        );
+        assert_eq!(checks[0].skipped_entries, 1);
+        assert!(checks[0].disagreements.is_empty());
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_npm_moved_optional_keeps_stale_regular_request() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest = r#"{"optionalDependencies":{"a":"^2"}}"#;
+        let lock = r#"{"lockfileVersion":3,"packages":{"":{"dependencies":{"a":"^1"}}}}"#;
+        git_repo_commit(
+            d.path(),
+            &[("package.json", manifest), ("package-lock.json", lock)],
+        );
+        let checks = check_paths(d.path(), &["package.json".into()]);
+        assert_eq!(checks[0].status, LockfileCheckStatus::Mismatch);
+        assert_eq!(checks[0].disagreements[0].detail, "lockfile ^1, removed");
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_indexes_repeated_names_across_versions_and_members() {
+        let d = tempfile::tempdir().unwrap();
+        let mut lock = String::from("[[package]]\nname='app'\nversion='0.1.0'\ndependencies=[\n");
+        for version in (1..=1024).step_by(2) {
+            writeln!(lock, "'foo {version}.0.0', 'foo {version}.0.0',").unwrap();
+        }
+        lock.push_str("]\n");
+        for version in 1..=1024 {
+            writeln!(lock, "[[package]]\nname='foo'\nversion='{version}.0.0'").unwrap();
+            if version % 2 == 0 {
+                writeln!(lock, "[[package]]\nname='member-{version}'\nversion='0.1.0'\ndependencies=['foo {version}.0.0']").unwrap();
+            }
+        }
+        let parsed: toml::Table = lock.parse().unwrap();
+        let owner = parsed["package"].as_array().unwrap()[0].as_table().unwrap();
+        assert_eq!(cargo_edge_index(owner).len(), 512);
+        let manifest = "[package]\nname='app'\nversion='0.1.0'\n[dependencies]\nfoo='1024'\n";
+        git_repo_commit(d.path(), &[("Cargo.toml", manifest), ("Cargo.lock", &lock)]);
+        let checks = check_paths(d.path(), &["Cargo.toml".into()]);
+        let detail = &checks[0].disagreements[0].detail;
+        assert_eq!(checks[0].status, LockfileCheckStatus::Mismatch);
+        assert!(detail.contains("has 1.0.0, 3.0.0"));
+        assert!(detail.ends_with("1023.0.0"));
+        assert!(!detail.contains("1024.0.0"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_checks_explicit_member_below_excluded_directory() {
+        let d = tempfile::tempdir().unwrap();
+        let root = "[workspace]\nmembers=['crates/**', './crates/legacy/active/']\nexclude=['crates/legacy']";
+        let member = "[package]\nname='app'\nversion='0.1.0'\n[dependencies]\nfoo='2'";
+        let path = "crates/legacy/active/Cargo.toml";
+        let lock = "[[package]]\nname='app'\nversion='0.1.0'\ndependencies=['foo']\n[[package]]\nname='foo'\nversion='1.0.0'";
+        git_repo_commit(
+            d.path(),
+            &[("Cargo.toml", root), (path, member), ("Cargo.lock", lock)],
+        );
+        let checks = check_paths(d.path(), &[path.into()]);
+        assert_eq!(checks[0].status, LockfileCheckStatus::Mismatch);
+        assert!(checks[0].disagreements[0].detail.ends_with("has 1.0.0"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_git_edges_preserve_selector_and_ignore_precise_commit() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest = "[package]\nname='app'\nversion='0.1.0'\n[dependencies]\nfoo='1'\nbar='1'";
+        let lock = "[[package]]
+name='app'
+version='0.1.0'
+dependencies=['foo 1.0.0 (git+https://example.test/repo?branch=main#old)', 'bar 1.0.0 (git+https://example.test/repo?tag=v1)']
+[[package]]
+name='foo'
+version='1.0.0'
+source='git+https://example.test/repo?branch=main#new'
+[[package]]
+name='bar'
+version='1.0.0'
+source='git+https://example.test/repo?tag=v2#new'";
+        git_repo_commit(d.path(), &[("Cargo.toml", manifest), ("Cargo.lock", lock)]);
+        let checks = check_paths(d.path(), &["Cargo.toml".into()]);
+        assert_eq!(checks[0].disagreements.len(), 1);
+        assert_eq!(checks[0].disagreements[0].name, "bar");
+        assert!(checks[0].disagreements[0].detail.ends_with("missing"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_legacy_root_resolves_owner() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest = "[package]\nname='app'\nversion='0.1.0'\n[dependencies]\nfoo='1'";
+        let lock = "[root]\nname='app'\nversion='0.1.0'\ndependencies=['foo 1.0.0']\n[[package]]\nname='foo'\nversion='1.0.0'";
+        git_repo_commit(d.path(), &[("Cargo.toml", manifest), ("Cargo.lock", lock)]);
+        let checks = check_paths(d.path(), &["Cargo.toml".into()]);
+        assert_eq!(checks[0].status, LockfileCheckStatus::Consistent);
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_missing_owner_reports_not_checked() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest =
+            "[package]\nname='app'\nversion='0.2.0'\n[target.'cfg(unix)'.dependencies]\nfoo='2'";
+        let lock = "[[package]]\nname='app'\nversion='0.1.0'\ndependencies=['foo']\n[[package]]\nname='foo'\nversion='1.0.0'";
+        git_repo_commit(d.path(), &[("Cargo.toml", manifest), ("Cargo.lock", lock)]);
+        let checks = check_paths(d.path(), &["Cargo.toml".into()]);
+        assert_eq!(
+            checks[0].status,
+            LockfileCheckStatus::NotChecked(NotCheckedReason::UnresolvedCargoOwner)
         );
     }
 
@@ -1365,20 +1548,17 @@ version='2.0.0'
     fn story3758_1c_caps_16_manifests_and_60_total_disagreements() {
         use {LockfileCheckStatus as S, NotCheckedReason as R};
         let d = tempfile::tempdir().unwrap();
-        let mut files: Vec<(String, String)> = vec![
-            (
-                "Cargo.toml".into(),
-                "[workspace]\nmembers=[\"c*\"]\n".into(),
-            ),
-            (
-                "Cargo.lock".into(),
-                "version=3\n[[package]]\nname=\"ok\"\nversion=\"1.0.0\"\n".into(),
-            ),
-        ];
+        let mut files: Vec<(String, String)> = vec![(
+            "Cargo.toml".into(),
+            "[workspace]\nmembers=[\"c*\"]\n".into(),
+        )];
+        // trace:STORY-3758 | ai:codex
+        let mut lock = String::from("version=3\n");
         let mut ms = Vec::new();
         for i in 0..18 {
             ms.push(format!("c{i}/Cargo.toml"));
             if i < MAX_MANIFESTS_PER_PR {
+                writeln!(lock, "[[package]]\nname='c{i}'\nversion='0.1.0'").unwrap();
                 let mut body =
                     format!("[package]\nname=\"c{i}\"\nversion=\"0.1.0\"\n[dependencies]\n");
                 for j in 0..if i < 4 { 20 } else { 0 } {
@@ -1387,6 +1567,7 @@ version='2.0.0'
                 files.push((format!("c{i}/Cargo.toml"), body));
             }
         }
+        files.push(("Cargo.lock".into(), lock));
         let refs: Vec<_> = files
             .iter()
             .map(|(a, b)| (a.as_str(), b.as_str()))
