@@ -1195,13 +1195,15 @@ pub(crate) fn session_end_with_discard_unpushed(
                 unreadable_clone = Some(why);
                 None
             }
+            // trace:BUG-2966 | ai:codex
             crate::seat_clone::Probe::Unknown(why) => anyhow::bail!(
-                "session {} works in the seat clone {}, whose state could not be read ({why}). \
+                "session {} works in the seat clone {}. Could not list the clone's changes: {}. \
                  The session was NOT ended: its lease, clone and base pin are unchanged. \
                  Retry with --force --discard-unpushed to release the lease while keeping \
                  the unreadable clone for recovery.",
                 &target.id[..target.id.len().min(8)],
-                target.worktree_path.display(),
+                target.worktree_path.display().to_string().escape_debug(),
+                why.escape_debug(),
             ),
             crate::seat_clone::Probe::HasSubmodules(reason) => anyhow::bail!(
                 "session {} works in the seat clone {}: {reason}. The session was NOT ended: its \
@@ -1234,7 +1236,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
     if merge_only.is_none() && target.worktree_path.exists() {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        guard_remote_commits(&project_root, &target, discard_unpushed)
+            .map_err(|err| with_clone_changes(err, clone_facts.as_ref()))?;
     }
 
     // BUG-361: visibility-first guard for the ceiling variant where an agent
@@ -1640,17 +1643,14 @@ pub(crate) fn session_end_with_discard_unpushed(
             DirtyGateOutcome::Proceed => false,
             DirtyGateOutcome::Salvage => true,
             DirtyGateOutcome::Refuse => {
+                // The agent error renderer keeps only the summary line.
+                // trace:BUG-2966 | ai:codex
+                let path = target.worktree_path.display().to_string();
+                let path = path.escape_debug();
                 let mut msg = if is_clone {
-                    // trace:TASK-2053 | ai:claude
-                    format!(
-                        "seat clone {} holds work origin does not have:\n",
-                        target.worktree_path.display()
-                    )
+                    format!("seat clone {path} holds work origin does not have")
                 } else {
-                    format!(
-                        "worktree {} has uncommitted changes:\n",
-                        target.worktree_path.display()
-                    )
+                    format!("worktree {path} has uncommitted changes")
                 };
                 // trace:TASK-3882 | ai:claude
                 let evidence = if is_clone {
@@ -1658,12 +1658,15 @@ pub(crate) fn session_end_with_discard_unpushed(
                 } else {
                     refusal_evidence(&target.worktree_path, &dirty_entries)
                 };
-                for line in &evidence {
-                    msg.push_str(&format!("  {}\n", line));
+                if evidence.is_empty() {
+                    msg.push_str(". Could not list its changes: the probe returned no entries.");
+                } else {
+                    msg.push_str(": ");
+                    msg.push_str(&evidence.join("; ").replace('\n', "\\n"));
                 }
                 if is_clone {
                     msg.push_str(
-                        "\nPush the branch from inside the seat, or pass `--force` to `aida \
+                        "\n\nPush the branch from inside the seat, or pass `--force` to `aida \
                          session end` to end the session while retaining the clone. Explicit \
                          `--force --discard-unpushed` salvages and removes it.",
                     );
@@ -1725,7 +1728,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     if let Some(ids) = &merge_only {
         check_merge_only(&project_root, &target, Some(ids), "merge-only-teardown")?;
     } else if has_worktree && !tree_missing {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        guard_remote_commits(&project_root, &target, discard_unpushed)
+            .map_err(|err| with_clone_changes(err, clone_facts.as_ref()))?;
     }
 
     // Snapshot the lease file's authoritative on-disk location BEFORE we
@@ -2843,6 +2847,24 @@ fn report_merge_only_end(
         false => "(only the automatic merge is unpushed)".into(),
     };
     eprintln!("ended; seat clone {clone} kept {why}; {detail}");
+}
+
+// Keep the already-read clone evidence alongside an earlier commit-coverage refusal.
+// trace:BUG-2966 | ai:codex
+fn with_clone_changes(
+    error: anyhow::Error,
+    facts: Option<&crate::seat_clone::ProbeFacts>,
+) -> anyhow::Error {
+    let Some(facts) = facts else {
+        return error;
+    };
+    let mut entries = crate::seat_clone::unshipped_items(facts);
+    if facts.unpushed == 0 {
+        entries
+            .push("could not list the unpushed commits: the clone probe returned no refs".into());
+    }
+    let error = format!("{error:#}").replace('\n', "\\n");
+    anyhow::anyhow!("{error}. Clone probe: {}", entries.join("; "))
 }
 
 /// Explicit discard is independent of --force and live-process overrides.
