@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T02:42:43.290157136Z
+modified_at: 2026-12-14T03:22:17.324605990Z
 req_type: Task
 tags:
 - adopter
@@ -478,6 +478,24 @@ comments:
   modified_at: 2026-12-14T02:09:40.910953673Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27292-90ed-79d1-b765-076d46284a6f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `0d74b258c3f297fd593aced5fb05b1ba48fe3d1a` plus the pending working-tree patch on `task-home-2188-s2-ruling-delivery`. Compared the branch to `origin/main` and the two pending files to HEAD.
+
+    AC1: [evidence: behavioral-test] The existing `task_home_2188_s2` tests cover stored direction delivery and the byte budget. The R2 regression in `aida-cli-lib/src/tests/bug_2223_orphan_seat_reentry_tests.rs:1108` adds a stored 113 KiB active finding and follows the interactive queue resume through exec. The mock Codex receives the recorded thread as the final argument after `resume`. All seven tests in `task_home_2188_s2 task_4399` passed.
+
+    Checked the route classification at `aida-cli-lib/src/queue_cmd/work.rs:7139` against the launch arms. Ordinary interactive resumes pass the thread or session ID. Fresh launches and headless resumes pass pickup text. Standalone interactive reviewers can also receive pickup text. The condition depends on the typed resume decision and launch mode. Findings count, Unicode text and NUL bytes stay within the existing prompt assembly and budget rules for deliveries; the existing focused tests exercise trimming, refusal and escaping.
+
+    This is a Refs slice. Budgeting the standalone stop contract and lane-job contract, and the AC1 worksheet trace ID, remain deferred.
+
+    Formatting, the 419-test ratchet inventory, 11 structural selection tests, 19 ExecContext tests, 56 CI guard tests, 81 gate-path and command-registry tests, and 51 FAST gates passed. PR 5987 records the exact commands and result lines.
+  created_at: 2026-12-14T03:22:17.324605990Z
+  modified_at: 2026-12-14T03:22:17.324605990Z
+  session_id: 01a2726df544
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
