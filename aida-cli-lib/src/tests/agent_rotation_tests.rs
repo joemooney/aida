@@ -744,6 +744,7 @@ fn automatic_rotation_context_reports_goal_and_grant_process_without_environment
     let context = rotation_context(
         &serde_json::json!({"transcript_path":transcript}),
         Some("rotation-test-grant"),
+        usize::MAX,
     );
     let _ = child.kill();
     let _ = child.wait();
@@ -765,14 +766,54 @@ fn story_4089_stop_goal_evidence_reads_the_literal_path_as_strict_utf8() {
     // A trailing space is part of the path; a trimmed read would miss the file.
     let spaced = dir.path().join("t.jsonl ");
     std::fs::write(&spaced, goal).unwrap();
-    let context = rotation_context(&serde_json::json!({"transcript_path": spaced}), None);
+    let context = rotation_context(
+        &serde_json::json!({"transcript_path": spaced}),
+        None,
+        usize::MAX,
+    );
     assert!(context.contains("create_goal: \"ship it\""), "{context}");
     // One invalid byte anywhere in the tail leaves the goal state unknown.
     let invalid = dir.path().join("bad.jsonl");
     std::fs::write(&invalid, [goal.as_bytes(), b"\xff\n"].concat()).unwrap();
-    let context = rotation_context(&serde_json::json!({"transcript_path": invalid}), None);
+    let context = rotation_context(
+        &serde_json::json!({"transcript_path": invalid}),
+        None,
+        usize::MAX,
+    );
     assert!(context.contains("Goal state unknown"), "{context}");
     assert!(!context.contains("ship it"), "{context}");
+}
+
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_an_invalid_byte_in_the_dropped_partial_line_leaves_the_goal_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = dir.path().join("t.jsonl");
+    let goal = b"{\"name\":\"create_goal\",\"arguments\":\"ship it\"}\n";
+    let body = [&b"x".repeat(512 * 1024)[..], b"\xff\n", goal].concat();
+    std::fs::write(&t, body).unwrap();
+    let context = rotation_context(&serde_json::json!({"transcript_path": t}), None, usize::MAX);
+    assert!(context.contains("Goal state unknown"), "{context}");
+    assert!(!context.contains("ship it"), "{context}");
+}
+
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_a_large_boundary_goal_is_capped_to_the_handoff_room() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = dir.path().join("t.jsonl");
+    let goal = format!(
+        r#"{{"name":"create_goal","arguments":"{}"}}"#,
+        "y".repeat(5000)
+    );
+    let pad = "p".repeat(512 * 1024 - goal.len() - 1 - r#"{"pad":""}"#.len() - 1);
+    std::fs::write(&t, format!("old\n{goal}\n{{\"pad\":\"{pad}\"}}\n")).unwrap();
+    let unknown = rotation_context(&serde_json::json!({}), None, usize::MAX);
+    let room = unknown.len() + 200;
+    let context = rotation_context(&serde_json::json!({"transcript_path": t}), None, room);
+    assert!(context.len() <= room, "{} > {room}", context.len());
+    assert!(context.contains("create_goal: \"yyy"), "{context}");
+    assert!(context.contains("[goal evidence truncated"), "{context}");
 }
 
 // trace:STORY-2653 | ai:codex

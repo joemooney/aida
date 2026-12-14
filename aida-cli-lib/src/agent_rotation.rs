@@ -262,6 +262,10 @@ fn bounded_rotation_file(path: &Path, limit: u64) -> std::io::Result<String> {
     Ok(content)
 }
 
+/// The largest handoff the rotation monitor reads.
+// trace:STORY-4089 | ai:claude
+const HANDOFF_READ_CAP: usize = 32_000;
+
 /// The handoff a relaunched generation loads: exactly the file the
 /// supervisor matched, and only while its header still carries the stamp the
 /// supervisor saw. `Err` is the one-line reason nothing is loaded. A newer
@@ -274,7 +278,7 @@ pub(crate) fn matched_handoff(path: &str, stamp: &str) -> std::result::Result<St
     let want = DateTime::parse_from_rfc3339(stamp.trim())
         .map(|t| t.with_timezone(&Utc))
         .map_err(|_| format!("the handoff stamp `{}` is not a timestamp", stamp.trim()))?;
-    let content = match bounded_rotation_file(Path::new(path), 32_000) {
+    let content = match bounded_rotation_file(Path::new(path), HANDOFF_READ_CAP as u64) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return Err(format!("the matched handoff {path} is gone"));
@@ -515,6 +519,7 @@ pub(crate) fn hook_turn(
             content.push_str(&rotation_context(
                 &value,
                 crate::gate::seat_authority::current_grant_id().as_deref(),
+                HANDOFF_READ_CAP.saturating_sub(content.len()),
             ));
             let tmp = handoff_path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
             std::fs::write(&tmp, &content)?;
@@ -552,7 +557,9 @@ pub(crate) fn hook_turn(
 /// Snapshot only goal tool arguments, never arbitrary transcript text or
 /// process environments. Missing evidence is explicit, not a claim of no goal.
 // trace:STORY-2653 | ai:codex
-fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String {
+/// The goal evidence is capped so the whole context fits in `room` bytes.
+// trace:STORY-4089 | ai:claude
+fn rotation_context(payload: &serde_json::Value, grant: Option<&str>, room: usize) -> String {
     fn goals(value: &serde_json::Value, found: &mut Vec<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -593,28 +600,37 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
             goals(&value, &mut found);
         }
     }
+    let rest = rotation_context_sections(grant);
     let mut out = String::from("\n<!-- automatic rotation context -->\n## Session goal evidence\n");
     if found.is_empty() {
         out.push_str("Goal state unknown: no goal tool record in the bounded transcript tail. Recover any session goal from the previous session before continuing.\n");
     } else {
-        out.push_str("Recent goal tool records (evidence only; verify current state and recreate any active session goal):\n");
+        let intro = "Recent goal tool records (evidence only; verify current state and recreate any active session goal):\n";
+        let note = "\n[goal evidence truncated; recover from previous session]";
+        out.push_str(intro);
         // Keep the latest creation as well as subsequent updates when possible.
         let evidence = found.join("\n");
-        let mut end = evidence.len().min(4096);
+        // trace:STORY-4089 | ai:claude — the cap leaves room for the rest.
+        let fixed = out.len() + note.len() + 1 + rest.len();
+        let mut end = evidence.len().min(4096).min(room.saturating_sub(fixed));
         while !evidence.is_char_boundary(end) {
             end -= 1;
         }
         out.push_str(&evidence[..end]);
         if end < evidence.len() {
-            out.push_str("\n[goal evidence truncated; recover from previous session]");
+            out.push_str(note);
         }
         out.push('\n');
     }
+    out + &rest
+}
+
+/// The queued-job and process sections that follow the goal evidence.
+// trace:STORY-4089 | ai:claude
+fn rotation_context_sections(grant: Option<&str>) -> String {
     // trace:BUG-2579 | ai:claude
-    out.push_str(&queued_deputy_jobs_section(
-        crate::deputy_shell::base_dir().ok().as_deref(),
-        grant,
-    ));
+    let mut out =
+        queued_deputy_jobs_section(crate::deputy_shell::base_dir().ok().as_deref(), grant);
     out.push_str("\n## Processes sharing the outgoing grant\nBest-effort local procfs snapshot; processes are not rebound. Restart needed watchers under the new grant.\n");
     let Some(grant) = grant else {
         out.push_str("Grant unavailable; process inventory unknown.\n");
