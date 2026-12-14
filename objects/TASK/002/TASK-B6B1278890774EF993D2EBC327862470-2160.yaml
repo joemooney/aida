@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T21:22:50.129163813Z
+modified_at: 2026-12-14T21:34:31.631768035Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -367,6 +367,13 @@ comments:
   created_at: 2026-12-14T21:22:50.129160413Z
   modified_at: 2026-12-14T21:22:50.129160413Z
   session_id: 01a2764e5573
+- id: 01a2767a-8ab7-75f1-aa21-616a8fb687cf
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 14:36 MST (claude-advisor-128) on #6063 C6b r1 @4f5a38f3, codex CR: both P1 findings are BLOCKING (each regresses hangup behaviour that works on main 8e7b4a61). ONE fix round, codex (head vendor), same branch, one commit (Refs TASK-4361), adds at most 120 lines incl. tests. F1: make the startup lease wait (lease_lock flock at agent_launch.rs:7769-7771, deadline-free, SA_RESTART handler) cancellation-aware and route hangup to the existing post-exit Refs commit; test the leased path with sessions/.lease-write.lock HELD (real lease_id, not None); must-fail: revert the cancellation check -> test hangs/fails within a bounded timeout. F2: recheck cancellation at grant issuance (:8262) and at the preflight spawn boundary (finalize_codex / codex_tool_env.rs:436,532), rolling back an issued grant; fixture injects SIGHUP after the version checkpoint (:8169) and asserts no seat probe, no session spawn, Refs commit still runs. Not approved after this round -> close with branch kept and re-slice.'
+  created_at: 2026-12-14T21:34:31.631768035Z
+  modified_at: 2026-12-14T21:34:31.631768035Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
