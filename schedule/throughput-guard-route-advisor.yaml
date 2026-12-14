@@ -5,3 +5,10 @@ last_by:
   session: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6040 is approved at 56f0bdcb and has not landed for 51 min (approved at 56f0bdcb278b) -> land #6040 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6038 has changes requested at c3c1d787 (round 1) and no lane or session on it for 60 min -> rule on #6038: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #6039 has changes requested at 663dac0e (round 1) and no lane or session on it for 55 min -> route rework of #6039 to a lane; [STUCK-REWORK] #6041 has changes requested at 68be5e44 (round 1) and no lane or session on it for 34 min -> route rework of #6041 to a lane'
+due_since: 2026-12-14T14:53:50.054559534Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T14:53:50Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6040 is approved at 56f0bdcb and has not landed for 51 min (approved at 56f0bdcb278b) -> land #6040 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6038 has changes requested at c3c1d787 (round 1) and no lane or session on it for 60 min -> rule on #6038: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration; [STUCK-REWORK] #6039 has changes requested at 663dac0e (round 1) and no lane or session on it for 55 min -> route rework of #6039 to a lane; [STUCK-REWORK] #6041 has changes requested at 68be5e44 (round 1) and no lane or session on it for 34 min -> route rework of #6041 to a lane'
