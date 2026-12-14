@@ -253,9 +253,10 @@ pub fn format_checks_markdown(
             let _ = writeln!(out, "  - ... ({} more omitted)", c.truncated_count);
         }
         if c.skipped_entries > 0 {
+            // trace:STORY-3758 | ai:codex
             let _ = writeln!(
                 out,
-                "  - skipped: {} entry/entries (unreadable requirement or unresolved workspace key)",
+                "  - skipped: {} entry/entries without a comparable requirement",
                 c.skipped_entries
             );
         }
@@ -364,11 +365,6 @@ fn check_npm(
 ) -> ManifestLockfileCheck {
     use NotCheckedReason as R;
     let mut lp = None;
-    fn reg(v: &Value) -> Option<&str> {
-        let skip = "workspace: file: link: git+ http:// https://";
-        v.as_str()
-            .filter(|s| !skip.split(' ').any(|p| s.starts_with(p)))
-    }
     let a = "packages";
     let res = (|| -> Result<CheckBuf, R> {
         let mo = read_json_obj(r, rev, m, MAX_MANIFEST_BYTES, R::ReadError)?;
@@ -415,18 +411,29 @@ fn check_npm(
             return Ok(CheckBuf { ds, tr, sk, cap });
         };
         let secs = "dependencies devDependencies optionalDependencies peerDependencies";
+        // npm gives optionalDependencies precedence over dependencies.
+        // trace:STORY-3758 | ai:codex
+        let optional = mo.get("optionalDependencies").and_then(Value::as_object);
         for sec in secs.split(' ') {
+            let overridden =
+                |n| sec == "dependencies" && optional.is_some_and(|o| o.contains_key(n));
             let mm = mo.get(sec).and_then(Value::as_object);
             let lm = pe.get(sec).and_then(Value::as_object);
             for (n, v) in mm.into_iter().flatten() {
-                if !v.is_string() {
-                    sk += 1;
+                if overridden(n) {
                     continue;
                 }
-                let Some(ms) = reg(v) else { continue };
+                let Some(ms) = v.as_str() else {
+                    sk += 1;
+                    continue;
+                };
+                let non_registry = "workspace: file: link: git+ http:// https://"
+                    .split_ascii_whitespace()
+                    .any(|prefix| ms.starts_with(prefix));
                 match lm.and_then(|x| x.get(n)).and_then(Value::as_str) {
                     Some(ls) if ls == ms => {}
                     Some(ls) => add(sec, n, format!("manifest {ms}, lockfile {ls}")),
+                    None if non_registry => sk += 1,
                     None if sec != "optionalDependencies" => {
                         add(sec, n, format!("manifest {ms}, missing"))
                     }
@@ -434,7 +441,10 @@ fn check_npm(
                 }
             }
             for (n, v) in lm.into_iter().flatten() {
-                if let Some(ls) = reg(v).filter(|_| mm.and_then(|x| x.get(n)).is_none()) {
+                if let Some(ls) = v
+                    .as_str()
+                    .filter(|_| !overridden(n) && mm.and_then(|x| x.get(n)).is_none())
+                {
                     add(sec, n, format!("lockfile {ls}, removed"));
                 }
             }
@@ -551,16 +561,36 @@ fn read_toml_tbl(
         .map_err(|_| NotCheckedReason::Unparseable)
 }
 
-fn glob_list_matches(arr: Option<&Vec<toml::Value>>, rk: &str) -> bool {
-    arr.into_iter()
+// trace:STORY-3758 | ai:codex
+fn cargo_workspace_paths<'a>(w: &'a toml::Table, key: &str) -> impl Iterator<Item = &'a str> {
+    w.get(key)
+        .and_then(toml::Value::as_array)
+        .into_iter()
         .flatten()
         .filter_map(toml::Value::as_str)
-        .any(|raw| {
-            let n = raw.trim().trim_start_matches("./").trim_end_matches('/');
-            !n.is_empty()
-                && compile_exclusions(&[n.into()])
-                    .is_ok_and(|gs| gs.iter().any(|(_, g)| g.matches(rk)))
-        })
+        .map(|p| p.trim_start_matches("./").trim_end_matches('/'))
+        .filter(|p| !p.is_empty())
+}
+
+// Keep the review matcher's wildcard forms without npm's case folding or brace
+// expansion. The regex engine bounds matching work on untrusted patterns.
+// trace:STORY-3758 | ai:codex
+fn cargo_workspace_member(pattern: &str, path: &str) -> bool {
+    let pattern = regex::escape(pattern)
+        .replace(r"\*\*/", "(?:.*/)?")
+        .replace(r"\*\*", ".*")
+        .replace(r"\*", "[^/]*")
+        .replace(r"\?", "[^/]");
+    regex::Regex::new(&format!(r"(?s)\A{pattern}\z")).is_ok_and(|g| g.is_match(path))
+}
+
+// trace:STORY-3758 | ai:codex
+fn cargo_lock_edges(p: &toml::Table) -> impl Iterator<Item = &str> {
+    p.get("dependencies")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
 }
 
 fn check_cargo_table(
@@ -618,11 +648,18 @@ fn check_cargo_table(
             Some(list) if list.iter().any(|v| req.matches(v)) => {}
             Some(list) => {
                 let have: Vec<_> = list.iter().map(ToString::to_string).collect();
+                // A lock edge cannot distinguish direct from inherited usage.
+                // trace:STORY-3758 | ai:codex
+                let note = if only_used.is_some() {
+                    "the workspace entry may be unused; "
+                } else {
+                    ""
+                };
                 buf.push(
                     sec,
                     pkg,
                     format!(
-                        "manifest requires {req}, Cargo.lock has {}",
+                        "{note}manifest requires {req}, Cargo.lock has {}",
                         have.join(", ")
                     ),
                 );
@@ -663,9 +700,9 @@ fn check_cargo(
                 .get("workspace")
                 .and_then(toml::Value::as_table)
                 .ok_or(R::MissingLockfile)?;
-            let mem = wsec.get("members").and_then(toml::Value::as_array);
-            let exc = wsec.get("exclude").and_then(toml::Value::as_array);
-            if !glob_list_matches(mem, rk) || glob_list_matches(exc, rk) {
+            if !cargo_workspace_paths(wsec, "members").any(|p| cargo_workspace_member(p, rk))
+                || cargo_workspace_paths(wsec, "exclude").any(|p| Path::new(rk).starts_with(p))
+            {
                 return Err(R::MissingLockfile);
             }
             rt
@@ -676,27 +713,69 @@ fn check_cargo(
             .get("package")
             .and_then(toml::Value::as_array)
             .ok_or(R::Unparseable)?;
+        // Match this local package by name and version, including inherited versions.
+        // trace:STORY-3758 | ai:codex
+        let package = mt.get("package").and_then(toml::Value::as_table);
+        let name = package
+            .and_then(|p| p.get("name"))
+            .and_then(toml::Value::as_str);
+        let version = match package.and_then(|p| p.get("version")) {
+            Some(v) if v.get("workspace").and_then(toml::Value::as_bool) == Some(true) => wt
+                .get("workspace")
+                .and_then(|w| w.get("package"))
+                .and_then(|p| p.get("version"))
+                .and_then(toml::Value::as_str),
+            Some(v) => v.as_str(),
+            None => Some("0.0.0"),
+        };
+        let pkgs = || pkgs.iter().filter_map(toml::Value::as_table);
+        let member_edges: BTreeMap<_, Vec<_>> = {
+            let mut by_name = BTreeMap::<_, Vec<_>>::new();
+            for p in pkgs().filter(|p| {
+                p.get("source").is_none()
+                    && p.get("name").and_then(toml::Value::as_str) == name
+                    && p.get("version").and_then(toml::Value::as_str) == version
+            }) {
+                for dep in cargo_lock_edges(p) {
+                    let mut parts = dep.split_whitespace();
+                    if let Some(n) = parts.next() {
+                        by_name
+                            .entry(n)
+                            .or_default()
+                            .push((parts.next(), parts.next()));
+                    }
+                }
+            }
+            by_name
+        };
         let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
+        let mut member_lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
         let mut local_used: BTreeSet<String> = BTreeSet::new();
-        for p in pkgs.iter().filter_map(toml::Value::as_table) {
+        for p in pkgs() {
             if let (Some(n), Some(vs)) = (
                 p.get("name").and_then(toml::Value::as_str),
                 p.get("version").and_then(toml::Value::as_str),
             ) {
                 if let Ok(v) = semver::Version::parse(vs) {
+                    let source = p.get("source").and_then(toml::Value::as_str);
+                    if member_edges.get(n).is_some_and(|edges| {
+                        edges.iter().any(|&(version, src)| {
+                            version.is_none_or(|version| version == vs)
+                                && src.is_none_or(|src| {
+                                    src.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
+                                        == source
+                                })
+                        })
+                    }) {
+                        member_lv.entry(n.into()).or_default().push(v.clone());
+                    }
                     lv.entry(n.into()).or_default().push(v);
                 }
             }
             // Local packages omit `source`; first token of each dep names a used package.
             // trace:STORY-3758 | ai:antigravity
             if p.get("source").is_none() {
-                for dep in p
-                    .get("dependencies")
-                    .and_then(toml::Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(toml::Value::as_str)
-                {
+                for dep in cargo_lock_edges(p) {
                     if let Some(name) = dep.split_whitespace().next() {
                         local_used.insert(name.into());
                     }
@@ -730,7 +809,7 @@ fn check_cargo(
         }
         for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
             if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
-                check_cargo_table(sec, t, ws, &lv, false, None, &mut buf);
+                check_cargo_table(sec, t, ws, &member_lv, false, None, &mut buf);
             }
         }
         for (cfg, tv) in mt
@@ -746,7 +825,7 @@ fn check_cargo(
                         &format!("target.{cfg}.{sec}"),
                         t,
                         ws,
-                        &lv,
+                        &member_lv,
                         true,
                         None,
                         &mut buf,
@@ -882,7 +961,7 @@ mod tests {
         };
         g(&["init", "-q"]);
         let p0 = r#"{"workspaces":["packages/*"],"dependencies":{"a":"^1.0.0","w":"workspace:*"},"optionalDependencies":{"o":"^1"}}"#;
-        let l0 = r#"{"lockfileVersion":3,"packages":{"":{"dependencies":{"a":"^1.0.0"}},"packages/app":{"dependencies":{"b":"^2.0.0"}}}}"#;
+        let l0 = r#"{"lockfileVersion":3,"packages":{"":{"dependencies":{"a":"^1.0.0","w":"workspace:*"}},"packages/app":{"dependencies":{"b":"^2.0.0"}}}}"#;
         let app = r#"{"dependencies":{"b":"^2.0.0"}}"#;
         put(&[
             ("package.json", p0),
@@ -918,7 +997,7 @@ mod tests {
         );
         let md = format_checks_markdown(&edge, None).unwrap();
         assert!(!md.to_ascii_lowercase().contains("consistent"));
-        let p1 = r#"{"dependencies":{"a":"^2.0.0","n":"^1.0.0"}}"#;
+        let p1 = r#"{"dependencies":{"a":"^2.0.0","n":"^1.0.0","w":"workspace:*"}}"#;
         put(&[("package.json", p1)]);
         let mm = run("HEAD", &["package.json"], &[]);
         assert!(mm[0].status == S::Mismatch && mm[0].disagreements.len() == 2);
@@ -962,7 +1041,7 @@ mod tests {
         g(&["init", "-q"]);
         let root_m = "[workspace]\nmembers=[\"crates/*\"]\nexclude=[\"crates/standalone\"]\n[workspace.dependencies]\nserde=\"1.0\"\nal={package=\"real-c\",version=\"2.1\"}\n";
         let app_m = "[package]\nname=\"app\"\nversion=\"0.1.0\"\n[dependencies]\nserde={workspace=true}\nal={workspace=true}\nopt={version=\"1.0\",optional=true}\nloc={path=\"../loc\"}\n[target.'cfg(windows)'.dependencies]\nwin=\"0.3\"\n";
-        let lock = "version=3\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n[[package]]\nname=\"real-c\"\nversion=\"2.1.4\"\n";
+        let lock = "version=3\n[[package]]\nname=\"app\"\nversion=\"0.1.0\"\ndependencies=[\"serde\",\"real-c\"]\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n[[package]]\nname=\"real-c\"\nversion=\"2.1.4\"\n";
         put(&[
             ("Cargo.toml", root_m),
             ("crates/app/Cargo.toml", app_m),
@@ -1017,6 +1096,219 @@ mod tests {
         collect_manifest_lockfile_checks(root, "HEAD", ms, &chg, &[])
     }
 
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_npm_compares_non_registry_requests_and_reports_skips() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest = r#"{"dependencies":{"local":"file:../a","git":"git+https://example.test/a#new","unknown":"link:../b","invalid":7}}"#;
+        let lock = r#"{"lockfileVersion":3,"packages":{"":{"dependencies":{"local":"^1","git":"git+https://example.test/a#old"}}}}"#;
+        git_repo_commit(
+            d.path(),
+            &[("package.json", manifest), ("package-lock.json", lock)],
+        );
+        let result = check_paths(d.path(), &["package.json".into()]);
+        let check = &result[0];
+        assert_eq!(check.status, LockfileCheckStatus::Mismatch);
+        assert_eq!(check.disagreements.len(), 2);
+        assert!(check
+            .disagreements
+            .iter()
+            .any(|d| d.name == "git" && d.detail.ends_with("#old")));
+        assert!(check
+            .disagreements
+            .iter()
+            .any(|d| d.name == "local" && d.detail.contains("file:../a")));
+        assert_eq!(check.skipped_entries, 2);
+        assert!(format_checks_markdown(&result, None)
+            .unwrap()
+            .contains("skipped: 2"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_npm_optional_dependencies_override_regular_requests() {
+        let d = tempfile::tempdir().unwrap();
+        let manifest = r#"{"dependencies":{"a":"^1"},"optionalDependencies":{"a":"^2"}}"#;
+        let lock = r#"{"lockfileVersion":3,"packages":{"":{"optionalDependencies":{"a":"^2"}}}}"#;
+        git_repo_commit(
+            d.path(),
+            &[("package.json", manifest), ("package-lock.json", lock)],
+        );
+        assert_eq!(
+            check_paths(d.path(), &["package.json".into()])[0].status,
+            LockfileCheckStatus::Consistent
+        );
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_cargo_checks_only_the_members_locked_edges() {
+        let d = tempfile::tempdir().unwrap();
+        let root = "[workspace]\nmembers=['crates/*']\n[workspace.package]\nversion='0.1.0'\n";
+        let manifest = "[package]\nname='app'\nversion.workspace=true\n[dependencies]\nadded='1'\nchanged='2'\n";
+        let lock = "
+[[package]]
+name='app'
+version='0.1.0'
+dependencies=['changed 1.0.0 (registry+https://example.test/index)']
+[[package]]
+name='other'
+version='0.1.0'
+dependencies=['added', 'changed 2.0.0']
+[[package]]
+name='added'
+version='1.0.0'
+[[package]]
+name='changed'
+version='1.0.0'
+source='registry+https://example.test/index'
+[[package]]
+name='changed'
+version='2.0.0'
+";
+        git_repo_commit(
+            d.path(),
+            &[
+                ("Cargo.toml", root),
+                ("crates/app/Cargo.toml", manifest),
+                ("Cargo.lock", lock),
+            ],
+        );
+        let result = check_paths(d.path(), &["crates/app/Cargo.toml".into()]);
+        let check = &result[0];
+        assert_eq!(check.status, LockfileCheckStatus::Mismatch);
+        assert_eq!(check.disagreements.len(), 2);
+        assert!(check
+            .disagreements
+            .iter()
+            .any(|d| d.name == "added" && d.detail.contains("missing")));
+        assert!(check
+            .disagreements
+            .iter()
+            .any(|d| d.name == "changed" && d.detail.ends_with("has 1.0.0")));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_cargo_members_use_case_sensitive_globs_and_exclude_prefixes() {
+        let d = tempfile::tempdir().unwrap();
+        let root = "[workspace]\nmembers=['crates/**', 'Case/*', '{one,two}/*']\nexclude=['crates/legacy']";
+        let lock = "[[package]]\nname='app'\nversion='0.0.0'\n";
+        let member = "[package]\nname='app'\n";
+        let paths = [
+            "crates/legacy/deep",
+            "case/app",
+            "one/app",
+            "crates/legacy-next/deep",
+        ]
+        .map(|dir| format!("{dir}/Cargo.toml"));
+        let mut files = vec![("Cargo.toml", root), ("Cargo.lock", lock)];
+        files.extend(paths.iter().map(|p| (p.as_str(), member)));
+        git_repo_commit(d.path(), &files);
+        let result = check_paths(d.path(), &paths);
+        assert!(result[..3].iter().all(
+            |c| c.status == LockfileCheckStatus::NotChecked(NotCheckedReason::MissingLockfile)
+        ));
+        assert_eq!(result[3].status, LockfileCheckStatus::Consistent);
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_cargo_workspace_conflict_reports_possible_noninheritance() {
+        let d = tempfile::tempdir().unwrap();
+        let root = "[workspace]\nmembers=['app']\n[workspace.dependencies]\nalias={package='foo',version='2'}\n";
+        let member = "[package]\nname='app'\nversion='0.1.0'\n[dependencies]\nfoo='1'\n";
+        let lock = "[[package]]\nname='app'\nversion='0.1.0'\ndependencies=['foo']\n[[package]]\nname='foo'\nversion='1.0.0'\n";
+        git_repo_commit(
+            d.path(),
+            &[
+                ("Cargo.toml", root),
+                ("app/Cargo.toml", member),
+                ("Cargo.lock", lock),
+            ],
+        );
+        let result = check_paths(d.path(), &["Cargo.toml".into(), "app/Cargo.toml".into()]);
+        assert_eq!(result[1].status, LockfileCheckStatus::Consistent);
+        assert_eq!(result[0].disagreements[0].name, "foo");
+        assert!(result[0].disagreements[0]
+            .detail
+            .contains("the workspace entry may be unused"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_npm_reports_removed_truncated_and_modified_lockfile() {
+        let d = tempfile::tempdir().unwrap();
+        let dependencies: serde_json::Map<_, _> = (0..21)
+            .map(|i| (format!("dep-{i:02}"), Value::from("1")))
+            .collect();
+        let lock = serde_json::json!({"lockfileVersion": 3, "packages": {"": {"dependencies": dependencies}}}).to_string();
+        git_repo_commit(
+            d.path(),
+            &[("package.json", "{}"), ("package-lock.json", &lock)],
+        );
+        let changed = BTreeSet::from(["package.json".into(), "package-lock.json".into()]);
+        let result = collect_manifest_lockfile_checks(
+            d.path(),
+            "HEAD",
+            &["package.json".into()],
+            &changed,
+            &[],
+        );
+        let check = &result[0];
+        assert_eq!(check.status, LockfileCheckStatus::Mismatch);
+        assert!(check.lockfile_modified_in_pr);
+        assert_eq!(check.disagreements.len(), 20);
+        assert_eq!(check.truncated_count, 1);
+        assert!(check
+            .disagreements
+            .iter()
+            .all(|d| d.detail == "lockfile 1, removed"));
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story_3758_checker_reports_oversize_and_missing_workspace_entry() {
+        let d = tempfile::tempdir().unwrap();
+        let oversize = " ".repeat(MAX_LOCKFILE_BYTES + 1);
+        git_repo_commit(
+            d.path(),
+            &[
+                ("Cargo.toml", "[workspace]"),
+                ("Cargo.lock", &oversize),
+                (
+                    "package.json",
+                    r#"{"workspaces":{"packages":["{app,skip}/*","!skip/*"]}}"#,
+                ),
+                (
+                    "package-lock.json",
+                    r#"{"lockfileVersion":3,"packages":{"":{}}}"#,
+                ),
+                ("app/a/package.json", "{}"),
+                ("skip/a/package.json", "{}"),
+            ],
+        );
+        let result = check_paths(
+            d.path(),
+            &[
+                "Cargo.toml".into(),
+                "app/a/package.json".into(),
+                "skip/a/package.json".into(),
+            ],
+        );
+        assert_eq!(
+            result[0].status,
+            LockfileCheckStatus::NotChecked(NotCheckedReason::Oversize)
+        );
+        assert_eq!(result[1].status, LockfileCheckStatus::Mismatch);
+        assert_eq!(result[1].disagreements[0].section, "workspace");
+        assert_eq!(result[1].disagreements[0].detail, "missing");
+        assert_eq!(
+            result[2].status,
+            LockfileCheckStatus::NotChecked(NotCheckedReason::MissingLockfile)
+        );
+    }
+
     // trace:STORY-3758 | ai:antigravity
     #[test]
     fn story3758_1c_root_workspace_deps_checked_against_lockfile() {
@@ -1049,7 +1341,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let rm = "[workspace]\nmembers=[\"crates/*\"]\n[workspace.dependencies]\nserde=\"1.0\"\n";
         let am = "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nserde={workspace=true}\nghost={workspace=true}\nbad=\"not-semver\"\n";
-        let lk = "version=3\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n";
+        let lk = "version=3\n[[package]]\nname=\"a\"\nversion=\"0.1.0\"\ndependencies=[\"serde\"]\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n";
         git_repo_commit(
             d.path(),
             &[
