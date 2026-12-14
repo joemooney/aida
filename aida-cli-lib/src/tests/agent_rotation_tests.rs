@@ -605,6 +605,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("UserPromptSubmit", "own"),
         true,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     hook_turn(
@@ -613,6 +614,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     alive(&mut child);
@@ -622,6 +624,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("UserPromptSubmit", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     // A Stop with no notice cannot initiate rotation, even with a handoff.
@@ -632,6 +635,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         true,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     alive(&mut child);
@@ -641,6 +645,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("UserPromptSubmit", "own"),
         true,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     hook_turn(
@@ -649,6 +654,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     alive(&mut child); // Handoff predates notice.
@@ -663,6 +669,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     alive(&mut child);
@@ -673,6 +680,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("UserPromptSubmit", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     write_handoff_by(dir.path(), "advisor", "compacted", Utc::now(), &writer).unwrap();
@@ -682,6 +690,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     alive(&mut child);
@@ -691,6 +700,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("UserPromptSubmit", "own"),
         true,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     write_handoff_by(dir.path(), "advisor", "fresh", Utc::now(), &writer).unwrap();
@@ -701,6 +711,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         &payload("Stop", "own"),
         false,
         &writer,
+        crate::seat_rotation::TranscriptRead::Payload,
     )
     .unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -741,10 +752,9 @@ fn automatic_rotation_context_reports_goal_and_grant_process_without_environment
         .env("ROTATION_PRIVATE_SECRET", "must-not-appear")
         .spawn()
         .unwrap();
-    let context = rotation_context(
-        &serde_json::json!({"transcript_path":transcript}),
-        Some("rotation-test-grant"),
-    );
+    let payload = serde_json::json!({"transcript_path":transcript}).to_string();
+    let tail = crate::seat_rotation::TranscriptRead::Payload.tail(&payload);
+    let context = rotation_context(Some("rotation-test-grant"), tail.as_deref());
     let _ = child.kill();
     let _ = child.wait();
     assert!(context.contains("ship the queue"), "{context}");

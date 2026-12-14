@@ -6,8 +6,12 @@
 //! work for that call.
 // trace:STORY-HOME-1054 | ai:claude
 
+use crate::seat_rotation::TranscriptTail;
 use aida_core::vendors::LaunchVendor;
+use rustix::fs::{self, Mode, OFlags};
 use serde_json::Value;
+use std::ffi::OsStr;
+use std::path::{Component, Path, PathBuf};
 
 /// Longest conversation id accepted (a UUID is 36).
 const MAX_CONVERSATION_ID: usize = 64;
@@ -96,6 +100,117 @@ pub(crate) fn refusal_line(gate: &Result<(), String>, supervised: bool) -> Optio
         .map(String::as_str)
 }
 
+/// Antigravity's per-conversation directory root under `$HOME`.
+const BRAIN_DIR: &str = ".gemini/antigravity-cli/brain";
+
+/// The transcript under `brain/<id>/` when the payload names none.
+const DEFAULT_TRANSCRIPT: &str = ".system_generated/logs/transcript_full.jsonl";
+
+/// Most path steps from `brain/` to the transcript (`<id>/a/b/c/file` = 5).
+const MAX_TRANSCRIPT_STEPS: usize = 8;
+
+/// Why this relay call reads no Antigravity transcript.
+// trace:STORY-4089 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TranscriptRefusal {
+    NoConversation,
+    NoHome,
+    Outside,
+    Missing,
+    Link,
+    NotRegular,
+    Unreadable,
+}
+
+impl std::fmt::Display for TranscriptRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let why = match self {
+            Self::NoConversation => "no plain conversation id",
+            Self::NoHome => "no absolute home directory",
+            Self::Outside => "outside its conversation directory",
+            Self::Missing => "missing",
+            Self::Link => "a link or a non-directory on its path",
+            Self::NotRegular => "not a regular file",
+            Self::Unreadable => "unreadable",
+        };
+        write!(
+            f,
+            "Seat rotation: off for this turn: the Antigravity transcript is {why}."
+        )
+    }
+}
+
+/// Read the conversation's transcript once, confined to `brain/` in `home`:
+/// `brain/` is opened once as the trust root and every later step is an
+/// `openat` with `O_NOFOLLOW`, so neither `brain/<id>` nor any step below it
+/// may be a link. Only a regular file is read (a FIFO is opened
+/// non-blocking and refused), and only its last bytes ([`TranscriptTail`]).
+/// The payload's `transcriptPath` must lie under `brain/<id>/` lexically.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn read_transcript(
+    payload: &str,
+    home: Option<&Path>,
+) -> Result<TranscriptTail, TranscriptRefusal> {
+    use TranscriptRefusal as R;
+    let value: Value = serde_json::from_str(payload).map_err(|_| R::NoConversation)?;
+    let raw = value["conversationId"].as_str().ok_or(R::NoConversation)?;
+    let id = checked_conversation_id(raw).map_err(|_| R::NoConversation)?;
+    let brain = home
+        .filter(|h| h.is_absolute())
+        .ok_or(R::NoHome)?
+        .join(BRAIN_DIR);
+    let conversation = brain.join(id);
+    let given = match value.get("transcriptPath") {
+        None => conversation.join(DEFAULT_TRANSCRIPT),
+        Some(Value::String(path)) => PathBuf::from(path),
+        Some(_) => return Err(R::Outside),
+    };
+    let below = given.strip_prefix(&conversation).map_err(|_| R::Outside)?;
+    let mut steps = vec![OsStr::new(id)];
+    for step in below.components() {
+        match step {
+            Component::Normal(name) => steps.push(name),
+            _ => return Err(R::Outside),
+        }
+    }
+    if steps.len() < 2 || steps.len() > MAX_TRANSCRIPT_STEPS {
+        return Err(R::Outside);
+    }
+    let name = steps.pop().expect("a file step");
+    let refused = |errno: rustix::io::Errno| match errno {
+        rustix::io::Errno::NOENT => R::Missing,
+        rustix::io::Errno::LOOP | rustix::io::Errno::NOTDIR => R::Link,
+        _ => R::Unreadable,
+    };
+    let at = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut dir = fs::open(
+        &brain,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .map_err(refused)?;
+    for step in steps {
+        dir = fs::openat(&dir, step, at | OFlags::DIRECTORY, Mode::empty()).map_err(refused)?;
+    }
+    let file = std::fs::File::from(
+        fs::openat(
+            &dir,
+            name,
+            at | OFlags::NONBLOCK | OFlags::NOCTTY,
+            Mode::empty(),
+        )
+        .map_err(refused)?,
+    );
+    if !file.metadata().map_err(|_| R::Unreadable)?.is_file() {
+        return Err(R::NotRegular);
+    }
+    TranscriptTail::read(file).map_err(|_| R::Unreadable)
+}
+
 #[cfg(test)]
 #[path = "../tests/story_home_1054_s1a1_relay_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../tests/story_4089_s1b_transcript_tests.rs"]
+mod transcript_tests;

@@ -1535,6 +1535,30 @@ pub(crate) fn emit_notice_time_line(
         .get(crate::agent_rotation::GENERATION_ENV)
         .is_some();
     let refusal = crate::vendors::agy_rotation::refusal_line(&rotation, supervised);
+    // An Antigravity transcript is opened once, inside its brain/ dir, and
+    // that one read feeds both the token count and the Stop reader.
+    // trace:STORY-4089 | ai:claude
+    let agy_transcript = client
+        .is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy)
+        .then(|| match &rotation {
+            Ok(()) => crate::vendors::agy_rotation::read_transcript(
+                &hook_payload,
+                crate::home_dir().as_deref(),
+            ),
+            Err(_) => Err(crate::vendors::agy_rotation::TranscriptRefusal::NoConversation),
+        });
+    if let Some(Err(why)) = agy_transcript
+        .as_ref()
+        .filter(|_| supervised && rotation.is_ok())
+    {
+        if *why != crate::vendors::agy_rotation::TranscriptRefusal::Missing {
+            println!("{why}");
+        }
+    }
+    let transcript = match &agy_transcript {
+        Some(read) => seat_rotation::TranscriptRead::Confined(read.as_ref().ok()),
+        None => seat_rotation::TranscriptRead::Payload,
+    };
     // The managed Stop relay names its event even on harness versions that
     // omit hook_event_name from the payload.
     let named_stop = event == Some("Stop");
@@ -1565,8 +1589,14 @@ pub(crate) fn emit_notice_time_line(
                 seat_rotation::HandoffWriter::from_env(false),
             );
             if bind_agy_conversation(client, &root, &seat, &hook_payload, &writer) {
-                let _ =
-                    crate::agent_rotation::hook_turn(&root, &seat, &hook_payload, false, &writer);
+                let _ = crate::agent_rotation::hook_turn(
+                    &root,
+                    &seat,
+                    &hook_payload,
+                    false,
+                    &writer,
+                    transcript,
+                );
             }
         }
         return;
@@ -1577,7 +1607,7 @@ pub(crate) fn emit_notice_time_line(
         if let Some(line) = refusal {
             println!("{line}");
         } else if rotation.is_ok() {
-            notice_rotation_turn(&hook_payload, client);
+            notice_rotation_turn(&hook_payload, client, transcript);
         }
         return;
     }
@@ -1606,7 +1636,7 @@ pub(crate) fn emit_notice_time_line(
         println!("{line}");
     }
     if rotation.is_ok() {
-        notice_rotation_turn(&hook_payload, client);
+        notice_rotation_turn(&hook_payload, client, transcript);
     }
     // STORY-1700: the mandate line, every turn for every seat, plus one line
     // per seat when it expires or is stopped. The grant's turn stamp lets the
@@ -1665,7 +1695,11 @@ fn bind_agy_conversation(
 /// crossed the context ceiling, tell the seat to hand off and restart.
 /// Tail-read of the hook's transcript only; silent below the ceiling.
 // trace:STORY-1464 | ai:claude
-fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotation::RelayClient>) {
+fn notice_rotation_turn(
+    payload: &str,
+    client: Option<crate::vendors::agy_rotation::RelayClient>,
+    transcript: seat_rotation::TranscriptRead<'_>,
+) {
     if payload.is_empty() {
         return;
     }
@@ -1673,7 +1707,7 @@ fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotati
     // supervisor's seat wins. trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
     let seat =
         crate::session_misc::resolve_handoff_seat(None).unwrap_or_else(|_| "<seat>".to_string());
-    let line = seat_rotation::notice_from_hook_payload(payload, &seat);
+    let line = seat_rotation::notice_from_hook_payload(payload, &seat, transcript);
     // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
     if let Ok(root) = find_project_root() {
         let root = main_worktree_root_from(&root);
@@ -1681,7 +1715,14 @@ fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotati
         if !bind_agy_conversation(client, &root, &seat, payload, &writer) {
             return;
         }
-        let _ = crate::agent_rotation::hook_turn(&root, &seat, payload, line.is_some(), &writer);
+        let _ = crate::agent_rotation::hook_turn(
+            &root,
+            &seat,
+            payload,
+            line.is_some(),
+            &writer,
+            transcript,
+        );
     }
     if let Some(line) = line {
         println!("{line}");

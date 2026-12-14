@@ -67,13 +67,26 @@ pub(crate) fn transcript_path_from_payload(payload: &str) -> Option<PathBuf> {
 /// Claude: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`.
 /// Codex: `payload.info.last_token_usage.input_tokens` (cached input is a
 /// subset of `input_tokens` there, so it is not added again).
+/// Antigravity: a `PLANNER_RESPONSE` record's `input_tokens + cache_read_tokens`
+/// (its `input_tokens` excludes cache reads). A sum that overflows `u64` is
+/// refused (`None`), never wrapped or saturated.
 fn record_context_tokens(v: &Value) -> Option<u64> {
+    // trace:STORY-4089 | ai:claude
+    let sum = |usage: &Value, keys: &[&str]| -> Option<u64> {
+        keys.iter().try_fold(0u64, |total, k| {
+            total.checked_add(usage.get(*k).and_then(Value::as_u64).unwrap_or(0))
+        })
+    };
+    if v.get("type").and_then(Value::as_str) == Some("PLANNER_RESPONSE") {
+        return sum(v, &["input_tokens", "cache_read_tokens"]).filter(|n| *n > 0);
+    }
     if let Some(usage) = v.pointer("/message/usage") {
-        let field = |k: &str| usage.get(k).and_then(Value::as_u64).unwrap_or(0);
-        let total = field("input_tokens")
-            + field("cache_creation_input_tokens")
-            + field("cache_read_input_tokens");
-        return (total > 0).then_some(total);
+        let keys = [
+            "input_tokens",
+            "cache_creation_input_tokens",
+            "cache_read_input_tokens",
+        ];
+        return sum(usage, &keys).filter(|n| *n > 0);
     }
     if v.pointer("/payload/type").and_then(Value::as_str) == Some("token_count") {
         return v
@@ -84,26 +97,77 @@ fn record_context_tokens(v: &Value) -> Option<u64> {
     None
 }
 
+/// The last [`TAIL_BYTES`] of one transcript, read once from one open file,
+/// so every rotation reader (the token count and the Stop goal evidence)
+/// sees the same bytes and none re-opens the path.
+// trace:STORY-4089 | ai:claude
+#[derive(Debug, Clone)]
+pub(crate) struct TranscriptTail {
+    text: String,
+}
+
+impl TranscriptTail {
+    /// Read at most [`TAIL_BYTES`] from the end of an already open file;
+    /// a larger file is truncated to its tail, never read whole.
+    pub(crate) fn read(mut file: std::fs::File) -> std::io::Result<Self> {
+        let start = file.metadata()?.len().saturating_sub(TAIL_BYTES);
+        file.seek(SeekFrom::Start(start))?;
+        let mut buf = Vec::new();
+        file.take(TAIL_BYTES).read_to_end(&mut buf)?;
+        let mut text = String::from_utf8_lossy(&buf).into_owned();
+        // A mid-file start almost always lands inside a record; drop the partial.
+        if start > 0 {
+            text.drain(..text.find('\n').map_or(text.len(), |n| n + 1));
+        }
+        Ok(Self { text })
+    }
+
+    /// Complete lines in file order.
+    pub(crate) fn lines(&self) -> std::str::Lines<'_> {
+        self.text.lines()
+    }
+
+    /// The context size of the most recent model call in the tail.
+    pub(crate) fn context_tokens(&self) -> Option<u64> {
+        self.lines().rev().find_map(|line| {
+            let v: Value = serde_json::from_str(line.trim()).ok()?;
+            record_context_tokens(&v)
+        })
+    }
+}
+
+/// Where a rotation reader takes its transcript from.
+// trace:STORY-4089 | ai:claude
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum TranscriptRead<'a> {
+    /// Open the payload's `transcript_path` (Claude, Codex).
+    Payload,
+    /// Read once inside its confined root by the caller; `None` = refused,
+    /// so nothing is read and no path is opened.
+    Confined(Option<&'a TranscriptTail>),
+}
+
+impl<'a> TranscriptRead<'a> {
+    pub(crate) fn tail(self, payload: &str) -> Option<std::borrow::Cow<'a, TranscriptTail>> {
+        match self {
+            Self::Confined(tail) => tail.map(std::borrow::Cow::Borrowed),
+            Self::Payload => {
+                read_tail_at(&transcript_path_from_payload(payload)?).map(std::borrow::Cow::Owned)
+            }
+        }
+    }
+}
+
+fn read_tail_at(transcript: &Path) -> Option<TranscriptTail> {
+    TranscriptTail::read(std::fs::File::open(transcript).ok()?).ok()
+}
+
 /// The context size of the most recent model call recorded in `transcript`,
 /// read from the file's tail only. `None` when the file is unreadable or has
 /// no usage record in the tail. Never errors: this feeds a fail-open hook.
+#[cfg(test)]
 pub(crate) fn last_context_tokens(transcript: &Path) -> Option<u64> {
-    let mut file = std::fs::File::open(transcript).ok()?;
-    let len = file.metadata().ok()?.len();
-    let start = len.saturating_sub(TAIL_BYTES);
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut buf = Vec::new();
-    file.take(TAIL_BYTES).read_to_end(&mut buf).ok()?;
-    let text = String::from_utf8_lossy(&buf);
-    let mut lines: Vec<&str> = text.lines().collect();
-    // A mid-file start almost always lands inside a record; drop the partial.
-    if start > 0 && !lines.is_empty() {
-        lines.remove(0);
-    }
-    lines.iter().rev().find_map(|line| {
-        let v: Value = serde_json::from_str(line.trim()).ok()?;
-        record_context_tokens(&v)
-    })
+    read_tail_at(transcript)?.context_tokens()
 }
 
 /// Render a token count compactly: `312k`, `1.2M`, `950`.
@@ -138,10 +202,13 @@ pub(crate) fn rotation_notice_line(
 }
 
 /// Resolve the notice line for the current hook payload. Fail-open.
-pub(crate) fn notice_from_hook_payload(payload: &str, seat: &str) -> Option<String> {
+pub(crate) fn notice_from_hook_payload(
+    payload: &str,
+    seat: &str,
+    transcript: TranscriptRead<'_>,
+) -> Option<String> {
     let ceiling = context_ceiling()?;
-    let transcript = transcript_path_from_payload(payload)?;
-    let tokens = last_context_tokens(&transcript)?;
+    let tokens = transcript.tail(payload)?.context_tokens()?;
     let line = rotation_notice_line(tokens, Some(ceiling), seat)?;
     Some(match supervised_handle() {
         Some(handle) => supervised_rotation_notice(&line, seat, &handle),

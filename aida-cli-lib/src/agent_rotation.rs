@@ -474,6 +474,7 @@ pub(crate) fn hook_turn(
     payload: &str,
     notice_active: bool,
     writer: &crate::seat_rotation::HandoffWriter,
+    transcript: crate::seat_rotation::TranscriptRead<'_>,
 ) -> Result<()> {
     let value: serde_json::Value = serde_json::from_str(payload)?;
     let Some(session) = value
@@ -512,9 +513,10 @@ pub(crate) fn hook_turn(
             matched_handoff(&handoff_path.to_string_lossy(), &handoff.ts.to_rfc3339())
                 .map_err(anyhow::Error::msg)?;
         if !content.contains("<!-- automatic rotation context -->") {
+            // trace:STORY-4089 | ai:claude — the caller's one read, if any.
             content.push_str(&rotation_context(
-                &value,
                 crate::gate::seat_authority::current_grant_id().as_deref(),
+                transcript.tail(payload).as_deref(),
             ));
             let tmp = handoff_path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
             std::fs::write(&tmp, &content)?;
@@ -552,8 +554,10 @@ pub(crate) fn hook_turn(
 /// Snapshot only goal tool arguments, never arbitrary transcript text or
 /// process environments. Missing evidence is explicit, not a claim of no goal.
 // trace:STORY-2653 | ai:codex
-fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String {
-    use std::io::{Read, Seek, SeekFrom};
+fn rotation_context(
+    grant: Option<&str>,
+    transcript: Option<&crate::seat_rotation::TranscriptTail>,
+) -> String {
     fn goals(value: &serde_json::Value, found: &mut Vec<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -584,25 +588,9 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
         }
     }
     let mut found = Vec::new();
-    if let Some(path) = payload.get("transcript_path").and_then(|v| v.as_str()) {
-        if let Ok(mut file) = std::fs::File::open(path) {
-            let start = file
-                .metadata()
-                .map(|m| m.len().saturating_sub(512 * 1024))
-                .unwrap_or(0);
-            if file.seek(SeekFrom::Start(start)).is_ok() {
-                let mut tail = String::new();
-                if file.take(512 * 1024).read_to_string(&mut tail).is_ok() {
-                    for (index, line) in tail.lines().enumerate() {
-                        if start > 0 && index == 0 {
-                            continue;
-                        }
-                        if let Ok(value) = serde_json::from_str(line) {
-                            goals(&value, &mut found);
-                        }
-                    }
-                }
-            }
+    for value in transcript.into_iter().flat_map(|t| t.lines()) {
+        if let Ok(value) = serde_json::from_str(value) {
+            goals(&value, &mut found);
         }
     }
     let mut out = String::from("\n<!-- automatic rotation context -->\n## Session goal evidence\n");
