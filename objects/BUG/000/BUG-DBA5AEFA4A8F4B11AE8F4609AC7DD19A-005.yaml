@@ -25,6 +25,7 @@ req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
 - deferred-comment:finding-hash:02b3c5a6
+- deferred-comment:finding-hash:0a833141
 - deferred-comment:finding-hash:0b693363
 - deferred-comment:finding-hash:106fa2a7
 - deferred-comment:finding-hash:1864768e
@@ -44,12 +45,16 @@ tags:
 - deferred-comment:finding-hash:74aee7be
 - deferred-comment:finding-hash:764fbc97
 - deferred-comment:finding-hash:a0b96ded
+- deferred-comment:finding-hash:a20f4848
 - deferred-comment:finding-hash:aa020944
 - deferred-comment:finding-hash:ab0577f4
 - deferred-comment:finding-hash:ad7d9d3e
 - deferred-comment:finding-hash:afaf4414
 - deferred-comment:finding-hash:b774c88f
+- deferred-comment:finding-hash:c0e8f21e
+- deferred-comment:finding-hash:c6fc731c
 - deferred-comment:finding-hash:ec65de93
+- deferred-comment:finding-hash:f15f0c07
 - locking
 - review-watch
 comments:
@@ -1453,6 +1458,66 @@ comments:
   modified_at: 2026-12-14T14:11:47.320744415Z
   session_id: 01a274a7e468
   harness_version: 2.1.337 (Claude Code)
+- id: 01a274ec-0671-7852-ae9b-d4170461c663
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0e8f21e
+
+    from-review:PR-6041
+    Reviewed sha: 68be5e44f73eeae91fb9568fd8c8494a15af8957
+
+    Deferred follow-up — Enforce the receipt owner's wait deadline at successful acquisition. ownership/store.rs:477–506 and 520–539 test the deadline only after contention. If the writer releases just after the deadline and before the sleeping finisher wakes, the finisher can acquire the flock and write successfully after expiry. The owner also starts its 90-second budget in settle_receipt (review_watch.rs:3045–3047) after the initial durable write, although the claim's 120-second expiry was stamped before that write. Slow claim persistence can consume the advertised gap between them. Anchor the two deadlines to the same claim start and reject late success in both ownership locks, following gate/kernel_deps.rs:22–34. The current timeout fixture keeps the locks held until after the call and does not cover late acquisition.
+  created_at: 2026-12-14T14:19:14.929734750Z
+  modified_at: 2026-12-14T14:19:14.929734750Z
+  session_id: 01a274e80959
+- id: 01a274ec-06fd-7f01-a5eb-8922f2f4a670
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f15f0c07
+
+    from-review:PR-6041
+    Reviewed sha: 68be5e44f73eeae91fb9568fd8c8494a15af8957
+
+    Deferred follow-up — The receipt probe treats a metadata error from checking .pending.json as journal absence. reader.rs:656 uses Path::exists, which returns false on lookup errors, then accepts a matching Closed record if the record itself is still readable. The ordinary ownership reader propagates the pending-path lookup error via try_exists at store.rs:480. Require a positive Ok(false) for the pending lookup before adopting, and cover the lookup-error result alongside the busy and present cases.
+  created_at: 2026-12-14T14:19:15.069193862Z
+  modified_at: 2026-12-14T14:19:15.069193862Z
+  session_id: 01a274e80959
+- id: 01a274ec-0789-7031-b37c-633b3704f48d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a20f4848
+
+    from-review:PR-6041
+    Reviewed sha: 68be5e44f73eeae91fb9568fd8c8494a15af8957
+
+    Deferred follow-up 01dd116e — The ‘no stderr under a Store lock’ guarantee stops at transferred member locks. select_train_members can flush an S2 unlock diagnostic while it returns other member RuntimeLock guards still held by the caller (review_watch.rs:6546 onward). An unlock-error diagnostic emitted by a caller dropping one returned guard can also block while its sibling guards are held. Carry the diagnostic to the owner of those guards or explicitly scope the guarantee to admission and transaction locks.
+  created_at: 2026-12-14T14:19:15.209577160Z
+  modified_at: 2026-12-14T14:19:15.209577160Z
+  session_id: 01a274e80959
+- id: 01a274ec-0816-7352-9bd1-2f3cc9a327c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6fc731c
+
+    from-review:PR-6041
+    Reviewed sha: 68be5e44f73eeae91fb9568fd8c8494a15af8957
+
+    Deferred follow-up 29e46120 — Store::release queues its owed-receipt notice before the transaction succeeds (review_watch.rs:1086–1095). If a later claim refuses release, validation fails or the state write fails before publication, Deferred still prints a notice phrased as a completed release. Emit the success notice from the successful transaction result or name the failure in the output.
+  created_at: 2026-12-14T14:19:15.350469331Z
+  modified_at: 2026-12-14T14:19:15.350469331Z
+  session_id: 01a274e80959
+- id: 01a274ec-08a3-75d3-b9dc-dee71812265d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a833141
+
+    from-review:PR-6041
+    Reviewed sha: 68be5e44f73eeae91fb9568fd8c8494a15af8957
+
+    Deferred follow-up — The A2 increment exceeds the advisor's signed limit of 300 changed lines. The PR body and git diff e4f94cb8f80..68be5e44f73 report 303 additions and 7 deletions, or 310 changed lines. Obtain an explicit allowance for the extra ten lines or trim the implementation while keeping the behavioral fixtures.
+  created_at: 2026-12-14T14:19:15.491392556Z
+  modified_at: 2026-12-14T14:19:15.491392556Z
+  session_id: 01a274e80959
 - id: 01a274ed-ac8d-7603-8502-e5846d415b18
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a2-output-after-commit` at head `68be5e44f73eeae91fb9568fd8c8494a15af8957`.'
