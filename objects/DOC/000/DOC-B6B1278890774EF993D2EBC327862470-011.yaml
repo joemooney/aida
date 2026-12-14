@@ -80,7 +80,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T19:30:11.266129343Z
+modified_at: 2026-12-14T19:30:13.726154831Z
 req_type: Doc
 tags:
 - architecture
@@ -99,6 +99,14 @@ relationships:
 - rel_type: References
   target_id: 01a2676c-f004-7023-9097-f1d12833666d
   created_at: 2026-12-14T15:59:54.744846415Z
+comments:
+- id: 01a27608-bd29-78d3-a3fc-310415ba4679
+  author: joe
+  content: 'ADVISOR SIGNATURE 12:34 MST (claude-advisor-127): brief-DOC-211-s1.md sha 9417718dd20f SIGNED (docs only, every claim checked against main with a cited path, unshipped claims cut or listed as Planned, completing (DOC-211) trailer correct). execution_mode set to drain: docs-only, no machinery paths.'
+  created_at: 2026-12-14T19:30:13.726154831Z
+  modified_at: 2026-12-14T19:30:13.726154831Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
