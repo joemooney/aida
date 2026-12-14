@@ -1,12 +1,16 @@
 # AIDA
 
-AIDA is an agent-collaboration substrate for a codebase. It gives humans and
-coding agents (Claude Code, Codex CLI, and any harness with a shell) one shared,
-project-owned record of what is being built and why, plus the coordination
-machinery that lets several agents work in the same repository without
-stepping on each other.
+**Your source code belongs in git. So does your intent. AIDA keeps them bound together.**
+
+Putting a spec file in a repo is simple. Keeping code and intent genuinely aligned across many concurrent AI agents—without collisions, drift, or agents rubber-stamping their own work—is complex. AIDA is the result of over a year solving this at scale—now running nearly 24×7, improving its own codebase as it refines that process.
 
 It is alpha software, Linux-only, and released under the MIT licence.
+
+**Battle-tested on itself** (over 12 months building AIDA with AIDA):
+
+- **10,700+** specs tracked in git (**7,000+** completed or done, **2,000+** rejected)
+- **5,400+** commits on `main` across 3 AI agent families (Claude, Codex, Antigravity) — **79%+** traced to a spec
+- **20,300+** automated Rust tests guarding the codebase, with **~28 commits/day** over the last 90 days
 
 ## What it provides
 
