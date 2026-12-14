@@ -15,17 +15,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T12:04:09.414476780Z
+modified_at: 2026-12-14T12:09:22.605148348Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:2b33999b
+- deferred-comment:finding-hash:399d4876
+- deferred-comment:finding-hash:3f0da7c6
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:54f07cc3
+- deferred-comment:finding-hash:87a31b4b
 - deferred-comment:finding-hash:8f838ed4
+- deferred-comment:finding-hash:95cfa440
 - deferred-comment:finding-hash:9c331719
+- deferred-comment:finding-hash:9ebbef57
+- deferred-comment:finding-hash:a25060fb
+- deferred-comment:finding-hash:a627d38f
 - deferred-comment:finding-hash:a9b4c2fc
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:b47904ad
 - deferred-comment:finding-hash:cc8ca5af
+- deferred-comment:finding-hash:e4222caa
+- deferred-comment:finding-hash:f235ddac
 - deferred-comment:finding-hash:f8decabe
 - landing
 - mandate
@@ -1129,6 +1139,126 @@ comments:
   modified_at: 2026-12-14T12:03:08.540242015Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27475-1ab7-7831-b631-29003b9afa17
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ebbef57
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F1. §3 lines 107–129 and §5 T2 claim the GitHub merge-attempt journal entry survives the proposed recheck. At pinned main c28848596b7, forge.rs:2428 checkpoints directly before transport. In the sketch, the first Phase A label lookup invokes merge_hold.rs:1494 and pr_train_journal.rs:387–390 to replace Entry.call with ‘read hold labels’. The in-process reached_forge flag does not preserve that field. Error confirmation can then replace it again at pr_train.rs:5181–5205. The advisor’s binding Q5 amendment confirms R2-2. Carry it into S3b, keep the existing tag, assert ‘GitHub merge attempt’ from the transport fixture at each spawn, and require that removing the preservation mechanism fails the fixture.
+  created_at: 2026-12-14T12:09:21.335439009Z
+  modified_at: 2026-12-14T12:09:21.335439009Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1b44-7f20-bbb1-6277f4036af3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f235ddac
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F2. §1 lines 42 and 59–75 and §5 T7 claim to address stale forge labels during remote reads. If a forge-only hold is added to the first car after its label response while a later car’s fetch is blocked, all Phase A responses can still look clear and Phase B has no marker to detect it. Pinned main c28848596b7 also has sequential member reads, so this is a gap in the proposed design, with no executable regression in this PR. T7 injects the hold before every read and misses that scenario. State the Phase A residual and get a ruling on it or specify a coherent observation boundary. Q3 signoff covers only Phase B. Also bound the freshness claim for earlier local reads, which can age during later marker reads.
+  created_at: 2026-12-14T12:09:21.476038765Z
+  modified_at: 2026-12-14T12:09:21.476038765Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1bd1-79e3-94bd-ef0b6796fbc9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a25060fb
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F3. §2 line 89 says a released manual-supervised car ‘keeps its deferred label’ and permits it using released=true. Pinned main c28848596b7 calls sync_label(..., false) after mandate release (gate/mandate_ship.rs:1017–1023), then applies member_label_refusal with held.is_some() at pr_train.rs:2672–2690. Once the marker is absent, a newly added active forge-only hold refuses, even if that car had an earlier release. Passing true based on release history could admit that hold after the checkpoint. Preserve the actual cleared-label pair and refuse renewed active labels. Add a fixture for a previously released source car with a fresh label-only hold.
+  created_at: 2026-12-14T12:09:21.617434415Z
+  modified_at: 2026-12-14T12:09:21.617434415Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1c5e-7633-8c4d-7a789e450c2a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95cfa440
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F4. §2 lines 90–105 promise that manual-legacy behavior is unchanged. Pinned main c28848596b7 can merge after its last successful member label read if the forge subsequently fails only the added label probe while transport remains healthy. The sketch inserts that new probe for every manual-legacy train. Describe the intended unavailable-evidence behavior and its availability impact, and make T18 assert the intended pre-spawn journal semantics and merge-attempt count. Its byte-identical journal claim also needs an explicit observation point and controlled volatile values.
+  created_at: 2026-12-14T12:09:21.758845457Z
+  modified_at: 2026-12-14T12:09:21.758845457Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1cea-7551-9e12-52a5b21e8fc7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4222caa
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F5. §2 lines 90–91 and §5 T10 leave conflicting meanings for ‘the proof’s pinned real path and snapshot’ and ‘a neutral category tag … Merges’. At pinned main c28848596b7 the cited strict snapshot check is scoped to the admission collection/load (pr_train.rs:3210–3249), and gate/mandate_traces.rs:447–462 rejects a different store HEAD even when the only committed change is a neutral tag. Compare the proof’s source identity across attempts, check consistency within a fresh read, and compare authority-bearing fields across observations. Exercise T10 with a committed neutral edit so the fixture distinguishes the two interpretations.
+  created_at: 2026-12-14T12:09:21.898925389Z
+  modified_at: 2026-12-14T12:09:21.898925389Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1d77-72b3-ac80-402f82839332
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:87a31b4b
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F6. §2 lines 79–92 assigns the distributed-store pin to every automatic train, but the cited pin is created only by mandate_cover. A normal automatic train containing solely explicit-Drain cars can bypass that function at pinned main c28848596b7 (pr_train.rs:2490–2563 and 2741–2773). With the knob off, this is still an ordinary automatic train. Specify how such a proof obtains a source pin, or scope the distributed-only requirement to mandate-dependent cars. Add a default-off ordinary automatic Drain baseline that demonstrates normal landing.
+  created_at: 2026-12-14T12:09:22.039052205Z
+  modified_at: 2026-12-14T12:09:22.039052205Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1e05-75a1-b08e-9f31c503b64e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a627d38f
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F7. §2 lines 82–92 checks post-checkpoint mode only for covered manual-supervised cars. In a mixed manual train, an uncovered Drain car can switch to Guided or gain review:draft-only in Phase A while the covered car remains valid. The pre-checkpoint refresh at pinned main c28848596b7 also cannot observe that timing, and the sketched final policy comparison would ignore it. Make this scope explicit and either cover the uncovered cars in a mixed train or obtain a ruling on that residual. Add a mixed-train fixture for the chosen scope.
+  created_at: 2026-12-14T12:09:22.181187707Z
+  modified_at: 2026-12-14T12:09:22.181187707Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1e92-72a0-bd12-6b19e6b6044b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b33999b
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F8. §1 lines 44 and 64–66 and §5 T13 rely on the paths ‘the member gate’ previously used. At pinned main c28848596b7, pr_train.rs:2748–2756 and 3172–3182 use the then-current origin base ref and a lazy path callback. gate/unset_mode.rs:622–636 does not request paths for an explicitly Drain car, precisely T13’s starting state. Capture each necessary car’s known/unknown paths against the exact proof base and head independently of whether its original mode needed the callback, and establish that the proof and fresh comparison use the same path evidence.
+  created_at: 2026-12-14T12:09:22.322532499Z
+  modified_at: 2026-12-14T12:09:22.322532499Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1f1f-73f3-9a3a-c1ff77a322bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:399d4876
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F9. §5 T3 requires an auto train to re-arm released holds after a snapshot refusal. Pinned main c28848596b7 rejects automatic cars with a live hold at pr_train.rs:2653–2667, so the production automatic fixture cannot exercise a nonempty release list. A correct refusal also launches zero merge processes, so T3 cannot observe a merge-at-spawn journal sample. Use a manual-supervised release fixture to prove re-arm and capture the persisted pre-transport/refusal checkpoint before confirmation or re-arm writes it again. Keep the successful transport-launch observation in T2, with confirmation responses controlled. Assert the typed refusal at the gate and the existing resume or unconfirmed outcome separately at land.
+  created_at: 2026-12-14T12:09:22.463127009Z
+  modified_at: 2026-12-14T12:09:22.463127009Z
+  session_id: 01a27471e6c2
+- id: 01a27475-1fad-70b2-9156-1caa0cb6029d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f0da7c6
+
+    from-review:PR-6028
+    Reviewed sha: dcb39a00c8f41f42b1130aafc372a16e85b39672
+
+    Deferred follow-up for STORY-3181, F10. §1 lines 30–42 and 59–75 put potentially slow label reads after the final base/policy refresh. If an independent merge advances the target while a label read is blocked, pinned main c28848596b7 has no such post-checkpoint reads, and its guard at gate/landing_merge.rs:552–595 has already checked the tested base. The eventual GitHub argv pins only the train head (forge.rs:844–886), so the proposed longer interval can admit a rebase onto an untested target. Document and obtain a ruling on this expanded window or use a merge boundary that binds the tested target as well. Exercise target movement during Phase A in the design evidence.
+  created_at: 2026-12-14T12:09:22.605143954Z
+  modified_at: 2026-12-14T12:09:22.605143954Z
+  session_id: 01a27471e6c2
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
