@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T21:35:34.939039785Z
+modified_at: 2026-12-14T22:08:53.900070631Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -395,6 +395,13 @@ comments:
   created_at: 2026-12-14T21:35:34.646142846Z
   modified_at: 2026-12-14T21:35:34.646142846Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2769a-06b8-7260-80ff-b3cc4f84f96f
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 15:10 MST (claude-advisor-128): TASK-4361 C6b r1 brief sha 50c2204b5612 SIGNED as written by the product seat (matches the 14:36 ruling; the PRECEDENCE line lifting the no-grant/lease-code rule applies ONLY to the named sites agent_launch.rs lease wait, grant issuance ~8262 and the codex_tool_env.rs preflight spawn). Order: BUG-2966 -> TASK-4361 r1 -> BUG-2810.'
+  created_at: 2026-12-14T22:08:53.900070631Z
+  modified_at: 2026-12-14T22:08:53.900070631Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
