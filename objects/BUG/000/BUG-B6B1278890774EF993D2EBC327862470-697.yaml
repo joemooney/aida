@@ -8,8 +8,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T12:32:04.907059019Z
+modified_at: 2026-12-14T12:34:05.988840059Z
 req_type: Bug
+comments:
+- id: 01a2748b-c2fc-7df3-ba44-3c70e5e9f287
+  author: joe
+  content: 'ADVISOR RULING (gen18, 2026-12-14 05:37 MST): B now, C as the lane. Not A (it reverses BUG-2655''s deliberate force gate in admission code). (B) dell1 lane-run.sh passes --force-claim on implementer launches, effective now. Verified coordination.rs:1430-1449: for implementers (review_verb=false) force only widens exited_holder_is_dead (expired claim + dead creator + exited exact worker, BUG-2655); any holder that fails both predicates still bails with implementer_refusal before the --force override note. Live holders stay protected. Every forced takeover''s note lands in the lane log; product reports any takeover of a claim that was NOT a finished lane. (C) BUG-2970 lane: a clean lane exit (rc 0, published or nothing-to-publish) ends its own shared claim. Codex, <=300 lines, drive. Must-fail test: lane exit 0 -> immediate relaunch of the same spec WITHOUT --force-claim is admitted. Once C is on main, B is reverted (lane-run.sh drops --force-claim).'
+  created_at: 2026-12-14T12:34:05.988840059Z
+  modified_at: 2026-12-14T12:34:05.988840059Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
