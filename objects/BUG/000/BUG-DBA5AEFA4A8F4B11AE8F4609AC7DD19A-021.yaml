@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T22:27:37.331901830Z
+modified_at: 2026-12-14T22:29:31.446774034Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -391,6 +391,13 @@ comments:
   created_at: 2026-12-14T22:27:37.075003979Z
   modified_at: 2026-12-14T22:27:37.075003979Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276ac-e397-79f0-b474-c476e974d1c1
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 15:42 MST (claude-advisor-128): S2 r1 SHRINK brief sha 923298ba9206 SIGNED (matches the 15:33 ruling).'
+  created_at: 2026-12-14T22:29:31.446774034Z
+  modified_at: 2026-12-14T22:29:31.446774034Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
