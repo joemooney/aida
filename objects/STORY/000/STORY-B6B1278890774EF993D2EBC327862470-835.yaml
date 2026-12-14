@@ -1341,6 +1341,13 @@ comments:
   modified_at: 2026-12-14T20:51:56.599096385Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27653-b458-7800-96c1-932acd11f348
+  author: joe
+  content: 'ADVISOR RULING 13:58 MST (claude-advisor-127), #6059 (STORY-3181 S3a) r1 CR at 9e47eda9: ONE fix round, Claude opus (head vendor; landing-authority code), same branch, one commit (Refs STORY-3181), adds at most 120 lines including tests. BLOCKING, all three (F1 is raised from deferred because it is this slice''s own claim and F2''s required test exposes it): F1 bind the recorded proof to the inputs the SUCCESSFUL member gate checked: capture store source, effective policy (after withdraw_unset_defaults) and tty evidence with the gate result, and have ProofPolicy::record use them (or re-read and REFUSE on any difference); no fresh independent re-read that can record Guided/another store/another tty after the gate accepted Drain (pr_train_verified.rs ~259-300, pr_train_snapshot.rs ~87-134). F2 a capture-path regression through the real reader asserting store identity, effective policy, pinned paths and tty evidence, INCLUDING an input changed between admission and recording => refusal. F3 a pure T13-shaped test: explicit Drain in the proof, project-default Drain on a protected path in the snapshot => refuse (withdrawal makes it unset), with a safe-path or consenting-tty control; must fail with the withdrawal call at pr_train_snapshot.rs ~171-175 removed. DEFERRED: the 338/300 non-test overage is accepted for S3a only; S3b stays inside 300. Not approved after this round => close, branch kept, back to the S3 sketch.'
+  created_at: 2026-12-14T20:52:06.872995983Z
+  modified_at: 2026-12-14T20:52:06.872995983Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
