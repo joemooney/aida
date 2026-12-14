@@ -8,8 +8,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:15:59.234531971Z
-modified_at: 2026-12-14T13:16:45.638957089Z
+modified_at: 2026-12-14T17:10:59.257607477Z
 req_type: Bug
+comments:
+- id: 01a27589-4298-75d1-8ac6-dac0eb69c3f5
+  author: joe
+  content: 'ADVISOR 10:14 MST: re-pin. The queued brief brief-BUG-2971.md is now at sha256 bbf850ab52a8. The only change from the version signed or queued is the appended standard TEST LAST paragraph from the brief template (run the targeted test last, on the exact pushed tree). Scope, cap and vendor are unchanged.'
+  created_at: 2026-12-14T17:10:59.257607477Z
+  modified_at: 2026-12-14T17:10:59.257607477Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a274b2-b832-7eb3-a791-4f1d68e43d68
   author: joe
