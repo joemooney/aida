@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T01:52:07.662485045Z
+modified_at: 2026-12-14T02:17:47.760614204Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1222,6 +1222,15 @@ comments:
     - Built & pushed **`bench/dual-finder-model` (`af6cf023696`, `+54/-3` lines on `v1`, `--second-finder-model <MODEL>`)** and dispatched **`work1`** (`#233`) on **True Parallel Cross-Model Dual-Finder (`Primary GPT + PR-Wide Synthesis + Secondary gemini-4-argon -> GPT Challenger`)** on `test25` Balanced (choosing Argon over Hydrogen for `2x` complementarity `+2` vs `+1`, `94.12%` vs `88.00%` High AugP, and `1.74x` faster speed!).
   created_at: 2026-12-14T01:52:07.662485045Z
   modified_at: 2026-12-14T01:52:07.662485045Z
+- id: 01a27257-83f0-78c3-839f-73593021c101
+  author: joe
+  content: |-
+    2026-12-13 19:19 MST — `2x GPT Dual-Finder` (`--second-finder codex` on `v1` `819092f7146`) Part 2 COMPLETE (`work3` `#1205`) + `work4` `gemini-4-neon` retired (`#1207`):
+    - `work3` `2x GPT Dual-Finder` Part 2 (`5/5` all `exit=0`, `AIDA_NO_SECOND_LENS=1`): **held `93.33%` High F1 (`7/8`, `7` kept / `0` lost — zero Pass-1 variance drop!)**, **H+M F1 JUMPED `+5.24 pp` (`62.72% -> 67.96%`!)**, **True/False `121/6 -> 138/13` (`+17` true!)**, High AugP `92.50%`, `0` secondary failures, `0` unchallenged, wall `2,509s -> 3,914s` (`+56%`). Part 1 (`3` huge PRs) now running!
+    - `work2` `2x GPT Dual-Finder` (`test25` Balanced, `#1204`/`#1206`): `5/25` scored (`0` incomplete, giant Case 2 passed cleanly!).
+    - `work4` `gemini-4-neon` (`#1207`): `3` strict scored, `2` Finder batch 900s timeouts (`40%` timeout rate — same latency issue as `gemini-4-carbon`). Stopped cleanly and pivoted `work4` (`#234`, zero compile time on `v1`) to `gemini-3.8-flash-cyber` Finder + GPT Challenger on `test25` Balanced.
+  created_at: 2026-12-14T02:17:47.760614204Z
+  modified_at: 2026-12-14T02:17:47.760614204Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
