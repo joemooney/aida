@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039Z
-modified_at: 2026-12-14T10:06:36.476740788Z
+modified_at: 2026-12-14T10:07:59.283832741Z
 req_type: Story
 tags:
 - area:review-engine
@@ -959,6 +959,13 @@ comments:
   created_at: 2026-12-14T10:06:36.476735459Z
   modified_at: 2026-12-14T10:06:36.476735459Z
   session_id: 01a273ccefbf
+- id: 01a27405-fe10-77e3-9906-b4dded92e147
+  author: joe
+  content: 'ADVISOR RULING 03:12 MST (#6023 STORY-3758 S-b2 r1 CR at 0f07f944): LANDS ON RULING, not on an approval (Joe 2026-12-06/12-07 rules). All four findings at this exact head are minor: none loses work, is a security or authority problem, or breaks anything on main; review_lockfile.rs is an advisory review-engine check, not deletion/permission/credential code or landing machinery. Findings carried as follow-ups on this spec: (1) malformed owner edge with an empty field still treated as trustworthy (false definite mismatch); (2) URL-encoded git branch selector equivalence (pre-existing on main); (3) test for a glob member under an excluded prefix and a text-prefix sibling; (4) path vs registry row fixture with distinct versions. The PR keeps (Refs STORY-3758). Lands after the full CI tier is green at 0f07f944, pinned to that head.'
+  created_at: 2026-12-14T10:07:59.283832741Z
+  modified_at: 2026-12-14T10:07:59.283832741Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
