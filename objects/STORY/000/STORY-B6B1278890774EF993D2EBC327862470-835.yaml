@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T00:02:24.122539412Z
+modified_at: 2026-12-14T00:13:16.029518774Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -753,6 +753,20 @@ comments:
   modified_at: 2026-12-13T23:48:02.118834828Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271e5-81f8-72d3-83d5-a615be340f43
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD fef41cf407ac5a587158f6c24fec0bdc9eb5b805 against the merge base with origin/main, and reviewed the pending native-seat diff (Git blob hash 770abb1f449d7d2191b9621b26c3dec438139180). The working tree adds only the late-hold refusal and its fixture. This is a Refs-only round.
+
+    AC1: [evidence: behavioral-test] `story_3181_automatic_train_refuses_hold_placed_during_readiness` (bug2406_train_tests.rs:1580) starts with no hold and an active mandate, places a typed Supervision hold during readiness's second CI read, then requires a settled refusal from the typed member gate and verifies the hold stays open at the same head.
+
+    Authority probes: the existing automatic readiness verdict still binds to the metadata head. The later marker read in pr_train.rs:2648 uses the existing hold reader. Any returned hold reaches the automatic refusal before label checks, mandate lookup or release logic, irrespective of its reason text or the number of reasons. Existing readiness errors keep their disposition. Manual calls keep the existing mandate decision and release path. The pending diff changes no readers, formats, parsers or existing assertions. The interval after the typed gate's marker read remains outside this round; subsequent train confirmation checks still apply. The wording follow-up remains deferred.
+  created_at: 2026-12-14T00:13:16.029518774Z
+  modified_at: 2026-12-14T00:13:16.029518774Z
+  session_id: 01a271db46ea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
