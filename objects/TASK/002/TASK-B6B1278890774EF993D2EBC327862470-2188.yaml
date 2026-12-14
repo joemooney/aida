@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T05:31:20.909314446Z
+modified_at: 2026-12-14T05:35:29.201535957Z
 req_type: Task
 tags:
 - adopter
@@ -626,6 +626,13 @@ comments:
   created_at: 2026-12-14T05:31:20.909304075Z
   modified_at: 2026-12-14T05:31:20.909304075Z
   session_id: 01a2730637d0
+- id: 01a2730c-8278-7f52-8070-a8d7bd446242
+  author: joe
+  content: 'ADVISOR 22:36 MST: #6004 (S2a at a846574b) CLOSED with the branch kept. Blocking check (2) failed: the fresh interactive Codex arm now errors on a prompt that main launches. Per the one-shot ruling there is no further round; TASK-4399 returns to re-slicing.'
+  created_at: 2026-12-14T05:35:29.201535957Z
+  modified_at: 2026-12-14T05:35:29.201535957Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
