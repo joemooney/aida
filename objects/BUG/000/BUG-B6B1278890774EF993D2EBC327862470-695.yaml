@@ -356,6 +356,12 @@ comments:
   created_at: 2026-12-14 11:05:23.772240+00:00
   modified_at: 2026-12-14 11:05:23.772240+00:00
   session_id: 01a2740b4cf8
+- id: 01a2743b-11eb-7993-b36a-3c62c7988020
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2968-held-refs-done-provenance` at head `unavailable`.'
+  created_at: 2026-12-14 11:05:57.995372+00:00
+  modified_at: 2026-12-14 11:05:57.995372+00:00
+  session_id: 01a2740b4cf8
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
