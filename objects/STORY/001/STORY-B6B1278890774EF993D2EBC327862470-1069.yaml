@@ -19,12 +19,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T05:02:22.850148961Z
+modified_at: 2026-12-14T05:02:26.526553013Z
 req_type: Story
 tags:
 - core-boundary
 - review
 - workbench
+comments:
+- id: 01a272ee-41d7-7573-89d9-d1d4e8744c04
+  author: joe
+  content: 'ADVISOR (2026-12-13 22:05 MST): APPROVED on Joe''s acceptance (22:01): posting stays in core, the review engine moves to the workbench, and core gets no whole-review command. Mode drive. A SKETCH comes first, because this adds a top-level command surface (ADR-602 point 7): the command names, the JSON schemas for input, output and status, how the hidden fingerprint marker reads back on GitHub and GitLab, and the reuse of the existing --post-comment posting path and its private-tracker guard (no second copy). Then S1 = publish (AC1-AC4, AC6, AC7) and S2 = status (AC5), each ~150 lines. The implementer is Claude (claude-opus-5-5), since the code handles forge credentials and the tracker guard. Review: a cross-vendor codex reviewer, and it must be clean (credentials rule). Queue after the current main work.'
+  created_at: 2026-12-14T05:02:26.526553013Z
+  modified_at: 2026-12-14T05:02:26.526553013Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
