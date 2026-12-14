@@ -1,5 +1,6 @@
 id: 01a273c8-eb37-7d10-8966-1c5682794a11
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-462
+agreed_id: STORY-4184
 title: 'Review PR-6018: [AI:claude] fix(train): the automatic train re-checks the merge hold, execution mode and mandate after the transport checkpoint, immediately before merging (Refs STORY-3181)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a27390`) for branch `story-3181-s3-post-checkpoint-recheck`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T09:02:25.272169452Z
   session_id: 01a273900475
+  changes: []
+- id: 01a273fc-27fa-7790-96f0-fa0512f05758
+  author: joe
+  timestamp: 2026-12-14T09:57:14.874863418Z
   changes: []
 filed_at:
   code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a

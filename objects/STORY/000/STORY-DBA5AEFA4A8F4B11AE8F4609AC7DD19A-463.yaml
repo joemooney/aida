@@ -1,5 +1,6 @@
 id: 01a273f7-0d47-79d3-a475-4c3cde392996
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-463
+agreed_id: STORY-4183
 title: 'Review PR-6020: [AI:claude] fix(reconcile): a held Refs completion only honours a Done that existed when its merge landed (BUG-2968)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a273b9`) for branch `bug-2968-held-refs-done-provenance`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T09:51:51.517692805Z
   session_id: 01a273b9d1f1
+  changes: []
+- id: 01a273fc-27f9-7b50-8c38-778e99e6fb5d
+  author: joe
+  timestamp: 2026-12-14T09:57:14.873665511Z
   changes: []
 filed_at:
   code_sha: 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7
