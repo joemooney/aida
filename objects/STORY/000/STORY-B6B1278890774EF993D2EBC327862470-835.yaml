@@ -1079,6 +1079,13 @@ comments:
   created_at: 2026-12-14T11:17:12.898710854Z
   modified_at: 2026-12-14T11:17:12.898710854Z
   session_id: 01a274002baf
+- id: 01a27447-358b-76d1-992a-d178dbc51857
+  author: joe
+  content: 'ADVISOR RULING 04:20 MST: #6018 (S3 r1) CLOSED, branch story-3181-s3-post-checkpoint-recheck kept at f2e33a9b. Re-review blocking (merge-gate regressions vs main): legacy-only manual trains refused; durable merge-attempt status lost; floor lapse missed under non-advisor policy; mode and forge-label evidence read late enough to go stale during the remote reads. Per the 02:06 plan: NO more S3 code until a SKETCH is signed. Sketch lane (Claude opus, docs/plans only, one PR): (1) a single post-checkpoint snapshot (hold, execution mode, mandate, floor, labels) taken ONCE, then compared, never re-read piecemeal; (2) which state each train kind (auto, manual-legacy, manual-supervised) reads, and that manual-legacy behaviour is unchanged; (3) where merge-attempt status is persisted and that it survives the recheck; (4) a test matrix listing each regression above as a must-pass. auto_train_supervised_under_mandate stays OFF.'
+  created_at: 2026-12-14T11:19:13.331952219Z
+  modified_at: 2026-12-14T11:19:13.331952219Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a27447-b9c4-71c1-981a-4db142699085
   author: lane-recovery
   content: Reference merge `75fe434c08d0df406451a6014b5c5242d45336e6` left unfinished work with no lease or open PR; returned to Approved.
