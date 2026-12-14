@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T12:13:56.204566464Z
+modified_at: 2026-12-14T12:14:25.932399593Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -421,6 +421,18 @@ comments:
   created_at: 2026-12-14T12:13:56.204562709Z
   modified_at: 2026-12-14T12:13:56.204562709Z
   session_id: 01a27475386d
+- id: 01a27479-c169-7b13-964b-48ef342c593b
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 05:16 MST) on #6030 r1 CHANGES REQUESTED at 0b8ec303. One fix round (codex, head author's vendor), adds at most 80 lines including fixtures.
+    BLOCKING (breaks something that works on main / guard miss):
+     F1 raw/bare alias identity: `use crate::session as r#union; union::launch()` must still record the crate::session::launch edge in check-gate-dependencies.py, and the ExecContext ratchet must still see `union::var` through an `r#union` alias. Keep identifier identity (raw marker stripped, as main does) separate from the keyword check. Add mixed-spelling fixtures for both consumers.
+     F2 fingerprint stability: unchanged Rust must keep main's fingerprints (raw marker stripped for binding and expression hashes, and for gate ledger item spellings). Add a base-ledger fixture captured in main's format that passes unchanged.
+    DEFERRED (not this PR; noted on TASK-4400 for a later slice): F3 Unicode-16 macro names under Python 3.12; F4 `union!` macro token data read as a use declaration; F5 NFC identifier normalization; F6 invalid-UTF-8 line number; F7 unterminated ordinary string at EOF. Each predates this PR or is hardening, and none is a regression.
+  created_at: 2026-12-14T12:14:25.932399593Z
+  modified_at: 2026-12-14T12:14:25.932399593Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
