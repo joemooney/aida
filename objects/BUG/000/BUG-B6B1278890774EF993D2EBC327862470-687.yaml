@@ -498,6 +498,13 @@ comments:
   created_at: 2026-12-14T07:17:48.959286907Z
   modified_at: 2026-12-14T07:17:48.959286907Z
   session_id: 01a27367dbb8
+- id: 01a2736f-647f-7982-94ed-c7952ce33757
+  author: joe
+  content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). AC1 and AC2 passed in r2 and r3. The only blocker is that the new-waiver audit can still lose to the 60,000-byte comment cap. RE-SLICE S2b (integration, Claude opus, fresh branch starting from the closed branch''s diff): the structural fix is to RESERVE the cap budget for the new-waiver audit section before any findings or skip details are rendered. The audit is rendered first and never truncated; findings and skip details fill what remains and say how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
+  created_at: 2026-12-14T07:23:29.587556322Z
+  modified_at: 2026-12-14T07:23:29.587556322Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
