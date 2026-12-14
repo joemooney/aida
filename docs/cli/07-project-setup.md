@@ -1104,7 +1104,7 @@ carry `required: false` in JSON and do not fail the command.
 
 From the operator checkout, use `aida doctor --lane-binaries HOST` with one
 flag per SSH alias to report the launcher's binary SHA and build age for each
-host against the locally recorded `origin/main`. Fetch first to refresh that
+host against the locally recorded remote default branch. Fetch first to refresh that
 reference. `--json` includes the pinned SHA and per-host results, with
 `unknown` for unavailable evidence. See the
 [lane host checklist](../advanced/lane-host-checklist.md#scheduled-autobuild)
