@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:33:49.451986878Z
+modified_at: 2026-12-14T06:33:53.845519603Z
 req_type: Bug
 tags:
 - adr-602
@@ -141,6 +141,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR 6009 at 5eee56c52c0c4f3be625c2be974a98dbcc6445d4. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 is the merge base. The checked-out head tree equals landed tree d114351e86efa7baddd11e990695e19f427545cb. Reviewed all seven files in the supplied landed diff.. No triage reason was given.'
   created_at: 2026-12-14T06:33:49.451984693Z
   modified_at: 2026-12-14T06:33:49.451984693Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27341-fa8b-7931-969d-700dc5c14dc0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2967):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5eee56c52c0c
+    Recorded: 2026-12-14T06:30:29.569998951+00:00
+    Findings:
+    1. AC2 requires “prints one versioned JSON object” and “Exit code as today.” With a valid runner, `aida vendor check --format json -- claude` should emit the same object and exit status as the invocation without the separator. The new local flag in aida-cli-lib/src/launch/vendor_run_args.rs:48 enables the shared JSON gate, which appends --json after the option terminator at aida-cli-lib/src/output_policy.rs:108. The second Clap parse treats it as an extra positional argument and rejects the command before the check runs. Pinned base 75fe434c08d0df406451a6014b5c5242d45336e6 accepts this separator with human/toon and refuses JSON at the capability gate, so this is a gap in the newly claimed JSON contract. Cover a selector after -- in the CLI contract test.
+    2. AC2 requires “prints one versioned JSON object” and “Exit code as today.” If an otherwise admissible claude executable resolves through a trusted symlink to a Linux path with a non-UTF-8 component, `aida vendor check claude --format json` reaches a successful check. The added serde_json::to_value(&self.program) at aida-cli-lib/src/launch/vendor_check.rs:118 then fails because Serde rejects non-UTF-8 PathBuf values. The handler returns a serialization error instead of an object and the computed exit code 0. Base 75fe434c08d0df406451a6014b5c5242d45336e6 refuses the JSON format outright and has the same serialization limitation in its legacy renderer. Make the new machine projection handle admitted OS paths and add a fixture that asserts a single JSON object and the computed outcome code.
+    3. The PR title and the sole commit subject at the reviewed head both end in the completing trailer (BUG-2967) while AC2 is unmet. Fix AC2 before retaining those trailers, or change both to (Refs BUG-2967) if this is a partial slice. The completion claim was checked against the live PR title and the pinned commit subject.
+    4. If the revised PR lands as a Refs-only slice, the advisor should first move BUG-2967 from Done back to In Progress. aida show BUG-2967 reports Done, and the BUG-2696 reconciliation rule can still complete a Done spec when a Refs commit lands.
+    5. The expanded help in aida-cli-lib/src/launch/vendor_run_args.rs:16 and :29 still presents the legacy field layouts as the answers, and docs/cli/09-integrations.md:146 only shows those layouts. A Workbench consumer following the help for --format json would look for top-level limits or ready and elapsed_ms, which are absent in the new response. Document the two version-1 machine layouts and label the legacy examples with the formats that emit them.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T06:33:53.547361203Z
+  modified_at: 2026-12-14T06:33:53.547361203Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
