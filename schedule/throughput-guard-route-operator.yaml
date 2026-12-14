@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 3 stall(s): [STUCK-MERGE] #5953 is approved at 0a359fc4 but held, and has not landed for 51 min: rework hold: CHANGES REQUESTED for PR-5953 at f8462d21a8a3 (covered specs are missing; human clear required); [STUCK-MERGE] #5956 is approved at 664d58e9 and has not landed for 49 min (approved at 664d58e9d3cd); [STUCK-REWORK] #5959 has changes requested at 951b4e5f (round 1) and no lane or session on it for 32 min'
+note: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6049 is approved at a64759b3 and has not landed for 51 min (approved at a64759b38c5c); [STUCK-MERGE] #6050 is approved at 5fcb149d and has not landed for 29 min (approved at 5fcb149d35b4)'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-13T18:01:35Z
+  trip_id: throughput-guard-route-operator@2026-12-14T19:31:41Z
   job: throughput-guard
-  error: 'no landing for 120 min with 3 stall(s): [STUCK-MERGE] #5953 is approved at 0a359fc4 but held, and has not landed for 51 min: rework hold: CHANGES REQUESTED for PR-5953 at f8462d21a8a3 (covered specs are missing; human clear required); [STUCK-MERGE] #5956 is approved at 664d58e9 and has not landed for 49 min (approved at 664d58e9d3cd); [STUCK-REWORK] #5959 has changes requested at 951b4e5f (round 1) and no lane or session on it for 32 min'
+  error: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6049 is approved at a64759b3 and has not landed for 51 min (approved at a64759b38c5c); [STUCK-MERGE] #6050 is approved at 5fcb149d and has not landed for 29 min (approved at 5fcb149d35b4)'
