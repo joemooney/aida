@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T21:22:55.254245303Z
+modified_at: 2026-12-14T21:59:02.342088375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -329,6 +329,26 @@ comments:
   modified_at: 2026-12-14T20:56:23.453642536Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27690-fa50-7333-8ed1-c6278248ef85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3d4e42ae69b2ef093cec38fc62c225417eccc6ab plus the native seat's pending diff, fingerprint `cb59a7718d69cdbf7b1f7dccded8ccb3b47058f9`. This is the Refs-only S2 slice.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:342` verifies that a ledger-only approval ends the SessionEnd handoff without a queue write and with the one-line approval summary. The main-path mutation filed and failed this assertion.
+    - AC2: [evidence: behavioral-test] The existing signed shared-publication fixture still covers cross-node decisions at line 300. The local fallback is reached from `aida-cli-lib/src/review_gates.rs:1487` only when the checked publication lookup returns absence.
+    - AC3: [evidence: behavioral-test] The fixture changes the live head at line 389 and asserts queue insertion.
+    - AC4: [evidence: behavioral-test] Lines 346–394 cover a newer malformed delivery marker, malformed findings, a torn tail, a malformed line, budget exhaustion, legacy path and directory refusals, and publication error precedence. The marker mutation skipped filing and failed the queue-insertion assertion. The corrected check requires a present `sweep_pending` field to be boolean `false`.
+    - AC5: [evidence: behavioral-test] Lines 396–413 check local changes-requested and rejected summaries. `session_end.rs` renders `AlreadyReviewed` once and emits the workflow hint for `Filed` and `AlreadyExists` only.
+
+    The adversarial pass checked label and head matching, sequence order, finding aliases and types, the single supported delivery marker, symlink refusal, and torn records. The fallback uses the existing anchored reader and checked ledger reader and controls the SessionEnd queue outcome. The forge and queue subprocesses are fixture doubles. The second metadata read, WAITING/promotion coverage and criterion traces are deferred by the S2 brief.
+
+    Final targeted run (job j20261214T215529772-2-0-3ef245a2da2d, rc=0) reported `test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 16573 filtered out; finished in 1.12s` Formatting, the 419-test ratchet inventory, all 11 structural tests, all 51 fast gates, all 56 CI guards, and all 81 CLI gate-path and command-registry tests passed.
+  created_at: 2026-12-14T21:59:02.342088375Z
+  modified_at: 2026-12-14T21:59:02.342088375Z
+  session_id: 01a2766f8782
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
