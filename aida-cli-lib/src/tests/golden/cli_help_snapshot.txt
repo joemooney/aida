@@ -367,6 +367,8 @@ Commands:
                 select status transitions by target and source status, and `--opened` selects the
                 specs filed; alone they narrow the status flow, and with a SPEC-ID or a per-event
                 flag they select from the events feed
+  host          Halt agent launches on a host or on every host, clear a halt, or show whether this
+                host is halted. The halt is stored in the shared store
   lint          Opt-in EARS-style quality lint for requirement text. AIDA stays a graph-first
                 substrate (stable IDs, typed relationships, traces); this is an optional clarity
                 lens, never a required schema. Scores a spec's description + acceptance criteria for
@@ -30164,6 +30166,121 @@ Options:
           view. By default META rows are hidden so the 6 seeded prompt templates don't drown a fresh
           project's real work — matching `aida list` and `aida status`, which already exclude them.
           Pass `--include-meta` to see them, or filter explicitly with `--type meta`
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida host
+Halt agent launches on a host or on every host, clear a halt, or show whether this host is halted.
+The halt is stored in the shared store
+
+Usage: aida host [OPTIONS] <COMMAND>
+
+Commands:
+  halt    Refuse every new agent launch on HOST (default: this host), or on every host with --all
+  clear   Clear the halt on HOST (default: this host), or the fleet halt with --all
+  status  Show whether agent launches on this host are halted
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida host halt
+Refuse every new agent launch on HOST (default: this host), or on every host with --all
+
+Usage: aida host halt [OPTIONS] --reason <REASON> [HOST]
+
+Arguments:
+  [HOST]
+          Host name (default: this host)
+
+Options:
+      --all
+          Every host (the fleet halt)
+
+      --reason <REASON>
+          Why launches are halted; shown in every refusal
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida host clear
+Clear the halt on HOST (default: this host), or the fleet halt with --all
+
+Usage: aida host clear [OPTIONS] [HOST]
+
+Arguments:
+  [HOST]
+          Host name (default: this host)
+
+Options:
+      --all
+          Every host (the fleet halt)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida host status
+Show whether agent launches on this host are halted
+
+Usage: aida host status [OPTIONS]
+
+Options:
+      --check
+          Exit 0 when launches may run, and 38 when they are refused
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -h, --help
           Print help (see a summary with '-h')
@@ -64499,6 +64616,129 @@ Working on aida itself
         "name": "until",
         "takes_value": true,
         "help": "Only show events before this point. Same forms as `--since`. Rejected if it resolves earlier than `--since`"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "host"
+    ],
+    "about": "Halt agent launches on a host or on every host, clear a halt, or show whether this host is halted. The halt is stored in the shared store",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "host",
+      "halt"
+    ],
+    "about": "Refuse every new agent launch on HOST (default: this host), or on every host with --all",
+    "flags": [
+      {
+        "name": "all",
+        "takes_value": false,
+        "help": "Every host (the fleet halt)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "reason",
+        "takes_value": true,
+        "help": "Why launches are halted; shown in every refusal"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "host",
+      "clear"
+    ],
+    "about": "Clear the halt on HOST (default: this host), or the fleet halt with --all",
+    "flags": [
+      {
+        "name": "all",
+        "takes_value": false,
+        "help": "Every host (the fleet halt)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "host",
+      "status"
+    ],
+    "about": "Show whether agent launches on this host are halted",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "check",
+        "takes_value": false,
+        "help": "Exit 0 when launches may run, and 38 when they are refused"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
       }
     ],
     "hidden": false

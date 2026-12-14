@@ -3425,6 +3425,7 @@ fn bug_2185_standalone_reviewer_commits_child_store_writes_on_its_error_exit() {
         false,
         launch_vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        &std::env::temp_dir(), // no halt record. trace:STORY-3537 | ai:claude
     );
     let e = result.expect_err("the mock records no verdict");
     assert!(

@@ -8771,6 +8771,7 @@ fn run_agent(
             let (store_path, backend) = (*store_path, *backend);
             match &args {
                 AgentArgs { inner: agent_cmd } => {
+                    refuse_halted_agent_new(agent_cmd, store_path)?;
                     return crate::cmdkit::returned(handle_agent_command(agent_cmd));
                 }
             }
@@ -8788,6 +8789,19 @@ fn run_agent(
             }
             Ok(crate::cmdkit::Flow::Continue)
         }
+    }
+}
+
+/// A halted host refuses `aida agent new` (interactive, headless or `--bg`)
+/// before any setup; the no-spawn previews still run.
+// trace:STORY-3537 | ai:claude
+pub(crate) fn refuse_halted_agent_new(cmd: &AgentCommand, store: &std::path::Path) -> Result<()> {
+    match cmd {
+        AgentCommand::New { command, .. } => match command.as_ref().map(|c| c.options()) {
+            Some(o) if o.noexec || o.show_prompt => Ok(()),
+            _ => crate::host_halt::refuse_launch(store),
+        },
+        _ => Ok(()),
     }
 }
 

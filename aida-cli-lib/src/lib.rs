@@ -619,6 +619,9 @@ mod history_views;
 // trace:STORY-1479 | ai:claude — aggregate cycle-time breakdown over completed specs.
 mod human_audit;
 mod human_cmd;
+// trace:STORY-3537 | ai:claude — the store-backed host halt.
+mod host_halt;
+mod host_halt_args;
 mod metrics_cycle_time;
 // trace:STORY-1480 | ai:claude — per-spec timing records published to the store.
 mod timing_record;

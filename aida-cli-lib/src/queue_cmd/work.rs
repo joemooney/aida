@@ -7464,6 +7464,7 @@ pub(crate) fn handle_queue_work(
                     contained,
                     launch_vendor,
                     host_main.as_deref(),
+                    storage.path(),
                 );
             }
             // trace:TASK-1594 | ai:claude
@@ -8342,7 +8343,11 @@ pub(crate) fn run_standalone_reviewer(
     // into the seat; every launch arm below builds its boundary from it.
     // trace:TASK-2032 | ai:claude
     host_main: Option<&std::path::Path>,
+    // The store the pickup resolved; its host halt refuses the reviewer
+    // before any setup or verdict reset. trace:STORY-3537 | ai:claude
+    halt_store: &std::path::Path,
 ) -> Result<()> {
+    crate::host_halt::refuse_launch(halt_store)?;
     // TASK-2807: every arm spawns through `reviewer_status_on_spawn`, which
     // `AgentLaunchMark` counts only once a child exists, so a reviewer spawn
     // that fails (a missing `codex`) rolls the pickup's setup back and one
@@ -10100,7 +10105,7 @@ pub(crate) fn clear_standalone_reviewer_verdict(path: &std::path::Path) {
 pub(super) fn handle_queue_command(
     cmd: &QueueCommand,
     storage: &Storage,
-    _store_path: &std::path::Path,
+    store_path: &std::path::Path,
 ) -> Result<()> {
     let get_user = |user: &Option<String>| -> String { current_user_id(user.as_deref()) };
     match cmd {
@@ -10183,6 +10188,12 @@ pub(super) fn handle_queue_command(
             let read_only_preview =
                 resume_dry_run_preview_route(*resume_dry_run, *resume_drain, *from_pr)
                     .map_err(|msg| anyhow::anyhow!(msg))?;
+            // A halted host refuses every launching route, `--auto-complete`
+            // included, before any setup or state change. Previews still run.
+            // trace:STORY-3537 | ai:claude
+            if !(*dry_run || *no_launch || *list_sessions || read_only_preview) {
+                crate::host_halt::refuse_launch(store_path)?;
+            }
             if report_to.is_some() {
                 anyhow::ensure!(
                     role.as_deref()

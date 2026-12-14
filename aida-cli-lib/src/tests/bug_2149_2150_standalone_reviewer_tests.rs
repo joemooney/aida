@@ -207,6 +207,7 @@ fn run_mock_reviewer_in(
         false,
         launch_vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        &std::env::temp_dir(), // no halt record. trace:STORY-3537 | ai:claude
     );
     crate::session::set_headless_vendor_override(None);
     (result, project)
