@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-12T22:47:22.869046554Z
+modified_at: 2026-12-14T14:43:21.469536695Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -582,6 +582,13 @@ comments:
   created_at: 2026-12-12T22:47:22.869046554Z
   modified_at: 2026-12-12T22:47:22.869046554Z
   session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27502-19e2-7a53-8815-db97c60c977c
+  author: joe
+  content: 'PRODUCT 2026-12-14 07:48: three-day count done, per advisor ruling (b) of 2026-12-12 15:46. dell1 target/lane-overlay holds 19: 17 are the pre-S1 overlays kept on 12-12 (all dated 12-06..12-10), 2 are 12-14 overlays of live lanes (sessions 01a274d7582f, 01a274f1252c have lease files). NEW leftovers since the 12-12 reap: 0. Completed.'
+  created_at: 2026-12-14T14:43:21.469536695Z
+  modified_at: 2026-12-14T14:43:21.469536695Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
