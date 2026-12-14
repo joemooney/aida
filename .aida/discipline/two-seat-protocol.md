@@ -162,6 +162,12 @@ train without pushing anything; `--local-ci <CMD>` additionally simulates the
 whole run with a local command as CI. Branch protection's "require up to
 date" (`strict`) stays off; the train makes it unnecessary.
 
+For an explicit train request that must wait for readiness, run
+`aida pr train-request N --when-ready` (optionally add `--expires DUR`).
+The deputy owns the wait across seat rotations and binds it to the submitted
+head. Use `aida pr train --status` to inspect pending requests.
+<!-- trace:BUG-2952 | ai:codex -->
+
 In `ci-gated` mode `aida pr ship` enforces the same rule for a single PR: it
 refuses a PR whose head is behind main, since its green never saw main's newer
 commits, and names `aida pr train N` (a one-member train). It does the same when the forge
