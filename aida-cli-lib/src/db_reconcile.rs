@@ -2734,7 +2734,7 @@ fn auto_bump_scan(
     let orphaned_finding_pending = has_orphaned_failure_finding(&store);
     // TASK-1765 (1): merges an open PR held back on an earlier pull.
     // trace:TASK-1951 trace:TASK-1765 | ai:claude
-    let held_completions = load_held_completions(project_root);
+    let mut held_completions = load_held_completions(project_root);
 
     if candidates.is_empty()
         && refs_landed.is_empty()
@@ -2784,6 +2784,31 @@ fn auto_bump_scan(
         flip.requires_done = true;
         flips.push(flip);
     }
+    // Drop held Refs retries and suppress any replay of that same landing
+    // before deriving covers completions or adding released closure holds.
+    // trace:BUG-2968 | ai:codex
+    held_completions.retain(|held| {
+        let Some(req) = store.get_requirement_by_spec_id(&held.spec_id) else {
+            return false;
+        };
+        if !held.requires_done_on_retry(project_root, &store, req) {
+            return true;
+        }
+        flips.retain(|flip| {
+            !(flip.requires_done
+                && flip.sha.eq_ignore_ascii_case(&held.sha)
+                && store
+                    .get_requirement_by_spec_id(&flip.spec_id)
+                    .is_some_and(|candidate| candidate.id == req.id))
+        });
+        eprintln!(
+            "  {} {} — merge {} — held Refs retry: completion left to the implementer",
+            "↷".yellow(),
+            req.friendly_id(),
+            held.sha.get(..7).unwrap_or(&held.sha)
+        );
+        false
+    });
     // BUG-102: also scan the store for Done-status review stories whose
     // title encodes a PR number that just merged. Composes the two
     // designs (STORY-66/90 auto-queue review story, STORY-86 auto-bump
@@ -2898,8 +2923,8 @@ fn auto_bump_scan(
     // preserves Done; a later pull/reconcile can complete it once the forge is
     // reachable and no open PR remains. trace:BUG-1454 | ai:codex
     //
-    // TASK-1765 (1): a withheld or deferred merge goes on the clone's retry
-    // list, and every later pull re-offers it here, so the spec completes
+    // TASK-1765 (1): a withheld or deferred completing trailer goes on the
+    // clone's retry list. Later pulls offer it here, so the spec completes
     // once the holder closes or merges even after the merge commit has left
     // the scan window. trace:TASK-1951 trace:TASK-1765 | ai:claude
     for held in &held_completions {
@@ -2910,14 +2935,11 @@ fn auto_bump_scan(
             continue;
         };
         if auto_bump_eligible_status(&req.status) {
-            let requires_done = held.requires_done_on_retry(project_root, &store, req);
-            if requires_done && req.status != RequirementStatus::Done {
-                continue;
-            }
-            let mut flip =
-                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
-            flip.requires_done = requires_done;
-            flips.push(flip);
+            flips.push(AutoBumpFlip::new(
+                held.spec_id.clone(),
+                held.sha.clone(),
+                req.status.clone(),
+            ));
         }
     }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a

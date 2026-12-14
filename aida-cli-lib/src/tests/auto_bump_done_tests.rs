@@ -5269,6 +5269,108 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
     assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
 }
 
+// trace:BUG-2968 | ai:codex
+#[test]
+fn bug_2968_s2_held_refs_leaves_later_done_to_implementer() {
+    const REASON: &str = "held Refs retry: completion left to the implementer";
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        for expected in stdout
+            .lines()
+            .filter_map(|line| line.split_once("audit: ").map(|(_, expected)| expected))
+        {
+            assert_eq!(stderr.matches(expected).count(), 1, "{stderr}");
+        }
+        assert_eq!(stdout.matches("audit: ").count(), 3, "{stdout}");
+        assert_eq!(stderr.matches(REASON).count(), 3, "{stderr}");
+        return;
+    }
+
+    for (spec, replay, legacy) in [
+        ("BUG-9681", false, false),
+        ("BUG-9682", true, false),
+        ("BUG-9683", false, true),
+    ] {
+        let (_tmp, root, store_path) = init_test_project();
+        seed_spec_at(&store_path, spec, "Done");
+        run_git(
+            &root,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/example/aida.git",
+            ],
+        );
+        let gh = root.join("fake-gh");
+        crate::test_exec::write_executable(
+            &gh,
+            format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo gh-test; else echo '[{{\"number\":1980,\"title\":\"later slice ({spec})\",\"body\":\"\"}}]'; fi\n"),
+        );
+        let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", gh.to_str().unwrap());
+        let pre = run_git(&root, &["rev-parse", "HEAD"]);
+        land(
+            &root,
+            "slice.txt",
+            &format!("test: land slice (Refs {spec})"),
+        );
+        let sha = run_git(&root, &["rev-parse", "HEAD"]);
+        let storage = Storage::new(&store_path);
+        let flips = auto_bump_done_to_completed(&root, &store_path, Some(&pre), &storage).unwrap();
+        assert!(!has_flip(&flips, spec));
+        let rows = crate::db_reconcile::load_held_completions(&root);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].sha, sha);
+        assert_eq!(rows[0].requires_done, Some(true));
+        if legacy {
+            std::fs::write(
+                crate::db_reconcile::held_completions_path(&root),
+                serde_json::json!([{"spec_id": spec, "sha": sha}]).to_string(),
+            )
+            .unwrap();
+        }
+        mutate_spec(&store_path, spec, |r| r.set_status_from_str("In Progress"));
+        mutate_spec(&store_path, spec, |r| r.set_status_from_str("Done"));
+        crate::test_exec::write_executable(&gh, "#!/bin/sh\necho '[]'\n");
+        let scan_base = (!replay).then_some(sha.as_str());
+        auto_bump_done_to_completed(&root, &store_path, scan_base, &storage).unwrap();
+        assert_eq!(status_of(&storage, spec), RequirementStatus::Done, "{spec}");
+        assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
+        println!("audit: {spec} — merge {} — {REASON}", &sha[..7]);
+    }
+}
+
+// trace:BUG-2968 | ai:codex
+#[test]
+fn bug_2968_s2_released_closure_hold_survives_matching_held_refs() {
+    let (_tmp, root, store_path) = init_test_project();
+    let spec = "BUG-9684";
+    seed_blocked_spec(&store_path, spec, "Done", "STORY-9685", "In Progress");
+    let pre = run_git(&root, &["rev-parse", "HEAD"]);
+    land(&root, "slice.txt", "test: land slice (Refs BUG-9684)");
+    let sha = run_git(&root, &["rev-parse", "HEAD"]);
+    let storage = Storage::new(&store_path);
+    let flips = auto_bump_done_to_completed(&root, &store_path, Some(&pre), &storage).unwrap();
+    assert!(!has_flip(&flips, spec));
+    let held = crate::db_reconcile::held_completions_path(&root);
+    std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+    std::fs::write(
+        &held,
+        serde_json::json!([{"spec_id": spec, "sha": sha, "requires_done": true}]).to_string(),
+    )
+    .unwrap();
+    mutate_spec(&store_path, "STORY-9685", |r| {
+        r.set_status_from_str("Completed")
+    });
+    let flips = auto_bump_done_to_completed(&root, &store_path, None, &storage).unwrap();
+    assert!(flips
+        .iter()
+        .any(|flip| flip.spec_id == spec && flip.sha == sha));
+    assert_eq!(status_of(&storage, spec), RequirementStatus::Completed);
+    assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
+}
+
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits
 /// only. A squash merge (`(#N)` subject) of a module extraction or of the
 /// final `[N/N]` slice completes its trailer spec; an unfinished `[k/N]`
