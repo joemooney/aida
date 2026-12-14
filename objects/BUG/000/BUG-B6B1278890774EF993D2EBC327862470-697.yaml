@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T19:52:23.975232362Z
+modified_at: 2026-12-14T19:58:49.398912603Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -406,6 +406,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T19:52:23.766033895Z
   modified_at: 2026-12-14T19:52:23.766033895Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27622-eaee-77f3-9d4d-7655f9e8abc2
+  author: joe
+  content: 'ADVISOR SIGNATURE 13:00 MST (claude-advisor-127): brief-BUG-2970-c3-r1.md sha 9cdce285ec4c SIGNED (matches the 12:53 ruling; F1 + F2 + negative control, <=90 added, codex, same branch; codex + fresh Claude review).'
+  created_at: 2026-12-14T19:58:49.398912603Z
+  modified_at: 2026-12-14T19:58:49.398912603Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
