@@ -1378,11 +1378,15 @@ fn seed_cluster_pr_review_story(
     let mut covered_ids: Vec<String> = Vec::new();
     let mut covered_uuids: Vec<uuid::Uuid> = Vec::new();
     for spec in covered {
+        covered_ids.push(spec.to_string());
+        if let Some(req) = store.get_requirement_by_spec_id(spec) {
+            covered_uuids.push(req.id);
+            continue;
+        }
         let mut req = aida_core::Requirement::new(format!("test-{}", spec), String::new());
         req.spec_id = Some(spec.to_string());
         req.set_status_from_str("Done");
         covered_uuids.push(req.id);
-        covered_ids.push(spec.to_string());
         store.requirements.push(req);
     }
 
@@ -5246,6 +5250,7 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             sha: merge_sha.clone(),
             open_pr: Some(1980),
             requires_done: Some(false),
+            closure_release: Some(false),
         }]
     );
 
@@ -5267,6 +5272,138 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
         RequirementStatus::Completed
     );
     assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+}
+
+// trace:BUG-2968 | ai:codex
+const REFS_DROP: &str = "held Refs retry: completion left to the implementer";
+fn refs_retry_forge(root: &std::path::Path) -> crate::test_env::EnvVarsGuard {
+    let origin = "https://github.com/example/aida.git";
+    run_git(root, &["remote", "add", "origin", origin]);
+    let gh = root.join("fake-gh");
+    crate::test_exec::write_executable(
+        &gh,
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = --version ]; then echo gh-test; elif [ -f '{}' ]; then echo '[{{\"number\":1980,\"title\":\"later slice (BUG-9681)\",\"body\":\"\"}}]'; else echo '[]'; fi\n",
+            root.join("holder-open").display()
+        ),
+    );
+    crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())])
+}
+
+// trace:BUG-2968 | ai:codex
+#[test]
+fn bug_2968_s2_held_refs_leaves_later_done_to_implementer() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let (_, audit) = stdout.split_once("audit: ").unwrap();
+        let expected = audit.lines().next().unwrap();
+        assert_eq!(stderr.matches(expected).count(), 1, "{stderr}");
+        assert_eq!(stderr.matches(REFS_DROP).count(), 1, "{stderr}");
+        return;
+    }
+    let (_tmp, root, store_path) = init_test_project();
+    let spec = "BUG-9681";
+    seed_spec_at(&store_path, spec, "Done");
+    let mut env = refs_retry_forge(&root);
+    let flag = root.join("holder-open");
+    std::fs::write(&flag, "").unwrap();
+    let pre = run_git(&root, &["rev-parse", "HEAD"]);
+    land(&root, "slice.txt", "test: land slice (Refs BUG-9681)");
+    let sha = run_git(&root, &["rev-parse", "HEAD"]);
+    let storage = Storage::new(&store_path);
+    let pull =
+        |base| auto_bump_done_to_completed(&root, &store_path, Some(base), &storage).unwrap();
+    assert!(pull(&pre).is_empty());
+    let rows = crate::db_reconcile::load_held_completions(&root);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].sha, sha);
+    mutate_spec(&store_path, spec, |r| r.set_status_from_str("In Progress"));
+    mutate_spec(&store_path, spec, |r| r.set_status_from_str("Done"));
+    std::fs::remove_file(&flag).unwrap();
+    crate::test_exec::write_executable(
+        &root.join("git"),
+        format!("#!/bin/sh\nif [ \"$*\" = 'log -1 --format=%B {sha}' ]; then exit 1; fi\nPATH=${{PATH#*:}} exec git \"$@\"\n"),
+    );
+    let ambient = aida_core::exec_context::Environment::capture();
+    let path = ambient.var("PATH").unwrap();
+    env.set_key("PATH", format!("{}:{path}", root.display()));
+    assert!(pull(&sha).is_empty(), "unknown without bulk evidence");
+    assert_eq!(crate::db_reconcile::load_held_completions(&root), rows);
+    assert!(pull(&pre).is_empty(), "bulk evidence must suppress replay");
+    assert_eq!(status_of(&storage, spec), RequirementStatus::Done);
+    assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
+    println!("audit: {spec} — merge {} — {REFS_DROP}", &sha[..7]);
+}
+
+// trace:BUG-2968 | ai:codex
+#[test]
+fn bug_2968_s3_distinct_closure_release_reaches_covers() {
+    held_refs_closure(false);
+}
+
+// trace:BUG-2968 | ai:codex
+#[test]
+fn bug_2968_s2_released_closure_hold_survives_matching_held_refs() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!stderr.contains(REFS_DROP), "{stderr}");
+        return;
+    }
+    held_refs_closure(true);
+}
+
+// trace:BUG-2968 | ai:codex
+fn held_refs_closure(legacy: bool) {
+    let (_tmp, root, store_path) = init_test_project();
+    let spec = "BUG-9681";
+    seed_blocked_spec(&store_path, spec, "Done", "STORY-9685", "In Progress");
+    let _gh = refs_retry_forge(&root);
+    let flag = root.join("holder-open");
+    let pre = run_git(&root, &["rev-parse", "HEAD"]);
+    let trailer = if legacy { "Refs BUG-9681" } else { spec };
+    land(&root, "closure.txt", &format!("test: land ({trailer})"));
+    let closure_sha = run_git(&root, &["rev-parse", "HEAD"]);
+    let storage = Storage::new(&store_path);
+    let pull =
+        |base| auto_bump_done_to_completed(&root, &store_path, Some(base), &storage).unwrap();
+    assert!(pull(&pre).is_empty());
+    let unblock = || {
+        mutate_spec(&store_path, "STORY-9685", |r| {
+            r.set_status_from_str("Completed")
+        })
+    };
+    if legacy {
+        unblock();
+    }
+    std::fs::write(&flag, "").unwrap();
+    if !legacy {
+        land(&root, "refs.txt", "test: land later slice (Refs BUG-9681)");
+    }
+    assert!(pull(&closure_sha).is_empty());
+    let rows = crate::db_reconcile::load_held_completions(&root);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].sha, run_git(&root, &["rev-parse", "HEAD"]));
+    assert_eq!(rows[0].closure_release, Some(legacy));
+    if legacy {
+        assert!(pull(&closure_sha).is_empty());
+        std::fs::write(
+            crate::db_reconcile::held_completions_path(&root),
+            format!(r#"[{{"spec_id":"BUG-9681","sha":"{closure_sha}","requires_done":true}}]"#),
+        )
+        .unwrap();
+    }
+    let (review, _) = seed_cluster_pr_review_story(&store_path, "STORY-9686", 77, &[spec]);
+    unblock();
+    std::fs::remove_file(&flag).unwrap();
+    assert!(pull(&closure_sha)
+        .iter()
+        .any(|flip| flip.sha == closure_sha && flip.spec_id == spec));
+    assert_eq!(status_of(&storage, spec), RequirementStatus::Completed);
+    if !legacy {
+        assert_eq!(status_of(&storage, &review), RequirementStatus::Completed);
+    }
+    assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
 }
 
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits

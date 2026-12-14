@@ -491,6 +491,8 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
     requires_done: bool,
+    closure_release: bool,
+    covers_closure: Option<String>, // trace:BUG-2968 | ai:codex
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -545,6 +547,8 @@ pub(crate) struct HeldCompletion {
     // trace:BUG-2797 | ai:codex
     #[serde(default)]
     pub(crate) requires_done: Option<bool>,
+    #[serde(default)]
+    pub(crate) closure_release: Option<bool>, // trace:BUG-2968 | ai:codex
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
@@ -556,26 +560,24 @@ impl HeldCompletion {
             spec_id: flip.spec_id.clone(),
             sha: flip.sha.clone(),
             requires_done: Some(flip.requires_done),
+            closure_release: Some(flip.closure_release),
             open_pr,
         }
     }
 
-    // Pre-upgrade retries stored only an id and SHA. Recover trailer intent
-    // from the commit, requiring Done if the object cannot be inspected.
-    // trace:BUG-2797 | ai:codex
-    fn requires_done_on_retry(
+    // Recover trailer intent for older rows. trace:BUG-2797 BUG-2968 | ai:codex
+    fn refs_on_retry(
         &self,
         project_root: &std::path::Path,
         store: &aida_core::RequirementsStore,
         target: &Requirement,
-    ) -> bool {
-        self.requires_done.unwrap_or_else(|| {
-            if !matches!(self.sha.len(), 40 | 64)
-                || !self.sha.bytes().all(|b| b.is_ascii_hexdigit())
-            {
-                return true;
+    ) -> Option<bool> {
+        let lookup = || {
+            if !is_full_hex_sha(&self.sha) {
+                return None;
             }
-            crate::head_commit_message(project_root, &self.sha).map_or(true, |message| {
+            let result = crate::head_commit_message(project_root, &self.sha);
+            result.ok().map(|message| {
                 let subject = message
                     .lines()
                     .find(|line| !line.trim().is_empty())
@@ -588,7 +590,10 @@ impl HeldCompletion {
                             .is_some_and(|r| r.id == target.id)
                     })
             })
-        })
+        };
+        Some(false)
+            .filter(|_| self.requires_done == Some(false))
+            .or_else(lookup)
     }
 }
 
@@ -719,6 +724,8 @@ impl AutoBumpFlip {
             sha,
             prior_status,
             requires_done: false,
+            closure_release: false,
+            covers_closure: None,
         }
     }
 }
@@ -1090,11 +1097,17 @@ pub(crate) fn collect_covers_completed_review_flips(
             let Some(covered) = store.requirements.iter().find(|r| r.id == rel.target_id) else {
                 continue;
             };
+            let mut covers_closure = None;
             let pending_sha = covered.spec_id.as_deref().and_then(|cid| {
                 flips
                     .iter()
-                    .find(|f| f.spec_id == cid)
-                    .map(|f| f.sha.clone())
+                    .find(|f| f.spec_id == cid || Some(&f.spec_id) == covered.agreed_id.as_ref())
+                    .map(|f| {
+                        if f.closure_release && covered.status != RequirementStatus::Completed {
+                            covers_closure = Some(f.spec_id.clone());
+                        }
+                        f.sha.clone()
+                    })
             });
             if !matches!(covered.status, RequirementStatus::Completed) && pending_sha.is_none() {
                 continue;
@@ -1105,11 +1118,9 @@ pub(crate) fn collect_covers_completed_review_flips(
                 .and_then(|i| i.completion_sha.clone())
                 .or(pending_sha)
                 .unwrap_or_default();
-            flip = Some(AutoBumpFlip::new(
-                spec_id.to_string(),
-                sha,
-                review.status.clone(),
-            ));
+            let mut projected = AutoBumpFlip::new(spec_id.to_string(), sha, review.status.clone());
+            projected.covers_closure = covers_closure;
+            flip = Some(projected);
             break;
         }
         if let Some(f) = flip {
@@ -1742,6 +1753,7 @@ pub(crate) fn collect_released_closure_holds(
             let spec_id = r.agreed_id.clone().or_else(|| r.spec_id.clone())?;
             let mut flip = AutoBumpFlip::new(spec_id, sha, r.status.clone());
             flip.requires_done = true;
+            flip.closure_release = true; // trace:BUG-2968 | ai:codex
             Some(flip)
         })
         .collect()
@@ -2516,6 +2528,13 @@ fn auto_bump_scan(
     };
     let log_str = String::from_utf8_lossy(&log);
 
+    // Retain exact Refs evidence for held SHAs even when a newer Refs wins
+    // the scan's spec-keyed candidate slot. trace:BUG-2968 | ai:codex
+    let mut held_completions = load_held_completions(project_root);
+    let mut scanned_held_refs: std::collections::BTreeMap<_, Vec<_>> = held_completions
+        .iter()
+        .map(|held| (held.sha.to_ascii_lowercase(), Vec::new()))
+        .collect();
     // spec_id → first-seen commit_sha. First commit wins, which matches
     // "when did this spec land" semantics (later commits referencing
     // the same spec are follow-up edits, not the original landing).
@@ -2562,6 +2581,9 @@ fn auto_bump_scan(
         // unfinished spec. Open PRs and leases retain the claim.
         for spec in crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(subject) {
             refs_visited += 1;
+            if let Some(ids) = scanned_held_refs.get_mut(sha) {
+                ids.push(spec.clone());
+            }
             references
                 .entry(spec.clone())
                 .or_insert_with(|| sha.to_string());
@@ -2732,10 +2754,6 @@ fn auto_bump_scan(
     // work this pass must still do, so it has to count as a reason to continue
     // past the nothing-to-do guard. trace:BUG-1768 | ai:claude
     let orphaned_finding_pending = has_orphaned_failure_finding(&store);
-    // TASK-1765 (1): merges an open PR held back on an earlier pull.
-    // trace:TASK-1951 trace:TASK-1765 | ai:claude
-    let held_completions = load_held_completions(project_root);
-
     if candidates.is_empty()
         && refs_landed.is_empty()
         && pr_to_sha.is_empty()
@@ -2784,6 +2802,58 @@ fn auto_bump_scan(
         flip.requires_done = true;
         flips.push(flip);
     }
+    // Drop held Refs retries and suppress any replay of that same landing
+    // before deriving covers completions, unless a closure hold releases it.
+    // trace:BUG-2968 | ai:codex
+    let mut still_held = Vec::new();
+    held_completions.retain(|held| {
+        let Some(req) = store.get_requirement_by_spec_id(&held.spec_id) else {
+            return false;
+        };
+        let legacy_release = held.closure_release.is_none()
+            && released_holds.iter().any(|flip| {
+                flip.sha.eq_ignore_ascii_case(&held.sha)
+                    && Some(&flip.spec_id) == req.agreed_id.as_ref().or(req.spec_id.as_ref())
+            });
+        let matches_replay = |flip: &AutoBumpFlip| {
+            flip.requires_done
+                && flip.sha.eq_ignore_ascii_case(&held.sha)
+                && store
+                    .get_requirement_by_spec_id(&flip.spec_id)
+                    .is_some_and(|candidate| candidate.id == req.id)
+        };
+        if held.closure_release == Some(true) || legacy_release {
+            flips.retain(|flip| !matches_replay(flip));
+            return !legacy_release; // A legacy row is replaced by the released closure.
+        }
+        let refs = held.refs_on_retry(project_root, &store, req).or_else(|| {
+            scanned_held_refs
+                .get(held.sha.to_ascii_lowercase().as_str())
+                .filter(|ids| {
+                    ids.iter().any(|id| {
+                        store
+                            .get_requirement_by_spec_id(id)
+                            .is_some_and(|r| r.id == req.id)
+                    })
+                })
+                .map(|_| true)
+        });
+        match refs {
+            Some(false) => return true,
+            None => {
+                still_held.push(held.clone());
+                return false;
+            }
+            Some(true) => flips.retain(|flip| !matches_replay(flip)),
+        }
+        eprintln!(
+            "  {} {} — merge {} — held Refs retry: completion left to the implementer",
+            "↷".yellow(),
+            req.friendly_id(),
+            held.sha.get(..7).unwrap_or(&held.sha)
+        );
+        false
+    });
     // BUG-102: also scan the store for Done-status review stories whose
     // title encodes a PR number that just merged. Composes the two
     // designs (STORY-66/90 auto-queue review story, STORY-86 auto-bump
@@ -2871,6 +2941,13 @@ fn auto_bump_scan(
         }
     }
 
+    // Release closure holds before projecting covers. trace:BUG-1551 BUG-2968 | ai:codex
+    for flip in released_holds {
+        if !flips.iter().any(|f| f.spec_id == flip.spec_id) {
+            flips.push(flip);
+        }
+    }
+
     // BUG-113: a `Done` review story whose covered specs have merged
     // (`Completed`, or being completed in this very pass) but whose `(#N)`
     // merge commit is no longer in the scan window — typically because the
@@ -2882,15 +2959,6 @@ fn auto_bump_scan(
     for flip in collect_covers_completed_review_flips(&store, &flips) {
         flips.push(flip);
     }
-    // BUG-1551: release held specs whose blockers resolved since the merge.
-    // Added before the open-PR guard so a newly-opened PR still defers them.
-    // trace:BUG-1551 | ai:claude
-    for flip in released_holds {
-        if !flips.iter().any(|f| f.spec_id == flip.spec_id) {
-            flips.push(flip);
-        }
-    }
-
     // BUG-1454: a trailer only completes the spec when this merge finishes
     // it. If another open PR references the same spec, the current merge is
     // only one deliverable: preserve Done so every open-work surface keeps the
@@ -2910,13 +2978,13 @@ fn auto_bump_scan(
             continue;
         };
         if auto_bump_eligible_status(&req.status) {
-            let requires_done = held.requires_done_on_retry(project_root, &store, req);
-            if requires_done && req.status != RequirementStatus::Done {
+            if held.requires_done == Some(true) && req.status != RequirementStatus::Done {
                 continue;
             }
             let mut flip =
                 AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
-            flip.requires_done = requires_done;
+            flip.requires_done = held.requires_done.unwrap_or(false);
+            flip.closure_release = held.closure_release.unwrap_or(false);
             flips.push(flip);
         }
     }
@@ -2943,10 +3011,24 @@ fn auto_bump_scan(
     });
     retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
     let candidate_ids = flips.iter().map(|flip| flip.spec_id.clone());
-    let mut still_held: Vec<HeldCompletion> = Vec::new();
+    still_held.retain(|held| !flips.iter().any(|flip| flip.spec_id == held.spec_id));
     match specs_with_open_prs(project_root, candidate_ids) {
         Some(open) => {
+            // A closure still waiting on an open PR supplies no covers evidence.
+            // trace:BUG-2968 | ai:codex
+            let closing: std::collections::BTreeSet<_> = flips
+                .iter()
+                .filter(|f| f.closure_release && !open.contains_key(&f.spec_id))
+                .map(|f| f.spec_id.clone())
+                .collect();
             flips.retain(|flip| {
+                if flip
+                    .covers_closure
+                    .as_ref()
+                    .is_some_and(|id| !closing.contains(id))
+                {
+                    return false;
+                }
                 let Some(pr) = open.get(&flip.spec_id) else {
                     return true;
                 };
@@ -2963,7 +3045,12 @@ fn auto_bump_scan(
                 "  {} auto-bump deferred — could not verify whether candidate specs have open PRs",
                 "↷".yellow()
             );
-            still_held.extend(flips.iter().map(|flip| HeldCompletion::of(flip, None)));
+            still_held.extend(
+                flips
+                    .iter()
+                    .filter(|f| f.covers_closure.is_none())
+                    .map(|f| HeldCompletion::of(f, None)),
+            );
             flips.clear();
         }
         None => {}
