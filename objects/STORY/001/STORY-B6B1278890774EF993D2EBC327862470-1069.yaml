@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T21:25:35.403758434Z
+modified_at: 2026-12-14T21:25:52.317773433Z
 req_type: Story
 tags:
 - core-boundary
@@ -1177,6 +1177,24 @@ comments:
   content: 'Advisor ruling: brief-STORY-4170-s1aA2-r1.md sha 3fda66c8be1c is binding (ADVISOR RULING 14:27 MST on #6062 r1)'
   created_at: 2026-12-14T21:25:35.006336528Z
   modified_at: 2026-12-14T21:25:35.006336528Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27672-9a56-7303-8b0e-ae50f10e14f3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6062):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2a4b20a76852
+    Recorded: 2026-12-14T21:22:52.690964045+00:00
+    Findings:
+    1. F2 repeat-prepare defect. The slice promises that a Jira provider failure becomes a refusal, never a clean seal. With a deterministic publish-eligible runner and telemetry disabled, prepare the same head twice: the first lookup for an auto-detected key returns 404 from v3 and v2, and the second returns 503. If the anchored findings and other report fields stay the same, both bundles omit the key and serialize identically. The unavailable keys are kept outside the report (review_prepare.rs:816,1439,1571–1595). The second run renders the same bytes, fails to replace the existing publishable seal (review_seal.rs:127–146), and only warns. The new gate still accepts those bytes at that head (review_seal.rs:206–215). Protected main 3d4e42ae69b2 ignored the 503 and had no consumer for a report seal. This head misses its claimed F2 refusal. Bind the failed-provider outcome to the issued report or otherwise enforce a refusal on the conflicting state without weakening safe seal writes. Test both runs and their gate results.
+    2. ADR-76, successful issuance-to-gate path. The signed fixture (a) calls for a real prepare that emits a report accepted by the gate. In review_seal.rs:306–340 real prepare uses --anchor-findings, which unconditionally marks the producer as ineligible for posting (review_prepare.rs:920–924). The test deletes that refusal and calls issue_for_prepare with an empty producer list to get the sole success. A change that makes production prepare always seal a producer refusal would still pass the advertised positive control. Protected main 3d4e42ae69b2 had no gate consumer, and this PR introduces the acceptance path while carrying the specifically deferred positive integration test. Use a controlled publish-eligible producer through real prepare, assert that its untouched emitted JSON passes, and retain the changed-byte and changed-head refusals.
+    3. ADR-76, F2 error propagation is untested at the new production gate boundary. The signed fixture (d) requires a Jira 503 for an auto-detected key to yield a refused seal that names the key. The HTTP fixture in review_work_items.rs:2432–2436 stops at the resolver, while review_seal.rs:330–347 manually supplies PAY-1 to the issuer. Dropping the key in review_prepare.rs:8016–8018 or passing an empty unavailable list at review_prepare.rs:1594 leaves both tests green. Protected main 3d4e42ae69b2 had neither this signal nor a consuming gate. Drive a controlled provider failure through real prepare with an auto-detected key and check the refused seal and gate diagnostic. An injected provider seam can cover the production propagation without relaxing the HTTPS policy.
+    4. Deferred follow-up. The expanded Jira fixture can hang if the new double-404 case stops making its v2 request. A v3-only shortcut for GONE-1 returning Ok(None) passes the assertion at review_work_items.rs:2435–2436, and the final oversized request can still pass. The worker then waits indefinitely for its seventh accept while the test joins it at line 2441. Protected main 3d4e42ae69b2 used a fixed count as well, but did not have this new double-404 case. Bound server shutdown and assert which endpoints were observed so a missing fallback fails promptly.
+    5. Deferred follow-up. review_seal.rs:150–158 and 200–208 now have separate production wrappers for the passwd-home lookup. The PR removes the dead-code allowance from lookup as though the gate called it, but rg shows lookup is now called only by tests. Reuse the lookup wrapper or make the test-only entry explicit so tests and production exercise the intended entry point.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T21:25:51.830655160Z
+  modified_at: 2026-12-14T21:25:51.830655160Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
