@@ -1,0 +1,22 @@
+{
+  "id": "03821a35-0be6-4a56-9b8e-89018b001efb",
+  "thread_id": "03821a35-0be6-4a56-9b8e-89018b001efb",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797223232489,
+  "body": "pushed: #6001 @d47ce12f294 (BUG-2960 S2, completing ID). The lane ended at 21:40.\nThe PR touches only the two files the brief names: review_prepare.rs (+155/-27) and docs/review-process.md (+12/-3), 197 changed lines against the ~200 cap. The body says items 1-4 are covered:\n1. An exhausted allowance is told apart from a start failure, and the four-batch deadline case is covered.\n2. A later AuthRequired stop is kept separate from an earlier parse error, and the skipped rows are named.\n3. The guide sentence is corrected.\n4. A zero-finding preflight test is added.\nItem 5 (optional, the io_pressure doc) was not done. No scope notes.\n",
+  "subject": "pushed: #6001 @d47ce12f294 (BUG-2960 S2)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:d615385dce80e49edfe8e7df7fc5b4b588b99c838d101465b6a2c5103d6e634a",
+  "from_vendor": "claude"
+}
