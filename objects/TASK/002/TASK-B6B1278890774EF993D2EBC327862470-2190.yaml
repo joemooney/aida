@@ -14,17 +14,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T01:04:59.486266003Z
+modified_at: 2026-12-14T01:10:42.086251863Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:132f3d7b
 - deferred-comment:finding-hash:46aa0f33
 - deferred-comment:finding-hash:509c15a1
 - deferred-comment:finding-hash:53071c41
 - deferred-comment:finding-hash:724d3b59
+- deferred-comment:finding-hash:81866074
 - deferred-comment:finding-hash:92d2bbfd
+- deferred-comment:finding-hash:a6c05560
 - deferred-comment:finding-hash:b3241143
+- deferred-comment:finding-hash:cbd4b710
 - deferred-comment:finding-hash:ccdbe2ce
+- deferred-comment:finding-hash:da9566eb
 - extraction
 - integration-feeder
 - review
@@ -237,6 +242,66 @@ comments:
   created_at: 2026-12-14T01:04:59.486262536Z
   modified_at: 2026-12-14T01:04:59.486262536Z
   session_id: 01a271fbf977
+- id: 01a2721a-1479-79b1-91de-6768c7bc1dfa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:132f3d7b
+
+    from-review:TASK-4400
+    Reviewed sha: 4dff1402c39e5555106f23926752a46322dc01a0
+
+    AC1 says the guard scans “files and submodules” and “fails on any import not in a committed baseline that records today's imports exactly.” In review_prepare.rs, add #[cfg_attr(all(), path = "tests/review_import_probe.rs")] mod review_import_probe; and put use aida_core::storage::Storage as ReviewStorage; in aida-cli-lib/src/tests/review_import_probe.rs. Rust applies path because all() is true. The guard should report the import and its file. Lines 130–135 only recognize standalone #[path], then lines 157–159 probe the default module locations. The file is also outside the family glob at line 109, so the source walk yields no finding and the guard passes. The case is attributable to the new scanner in the integration merge-base diff. Default main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 has no corresponding import check.
+  created_at: 2026-12-14T01:10:41.529421822Z
+  modified_at: 2026-12-14T01:10:41.529421822Z
+  session_id: 01a27217fd21
+- id: 01a2721a-1504-75e0-8435-94c34e914d93
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbd4b710
+
+    from-review:TASK-4400
+    Reviewed sha: 4dff1402c39e5555106f23926752a46322dc01a0
+
+    AC1 says the guard scans “files and submodules” and “fails on any import not in a committed baseline that records today's imports exactly.” Add use aida_core as review_core; followed by use review_core::storage::Storage as ReviewStorage; at module scope in review_prepare.rs. The second declaration imports the same public storage API covered by the new direct-path fixture and should be reported. Lines 165–170 only normalize self and super before matching restricted prefixes. Neither declaration yields a finding and the guard passes. This acceptance miss is in the new scanner. Default main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 has no corresponding import check.
+  created_at: 2026-12-14T01:10:41.668481950Z
+  modified_at: 2026-12-14T01:10:41.668481950Z
+  session_id: 01a27217fd21
+- id: 01a2721a-1590-7fb0-af29-179317c5da9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6c05560
+
+    from-review:TASK-4400
+    Reviewed sha: 4dff1402c39e5555106f23926752a46322dc01a0
+
+    AC1 says the guard scans “files and submodules” and “fails on any import not in a committed baseline that records today's imports exactly.” Add an inline module to review_prepare.rs containing its own use crate::Storage; and a function taking &Storage. Keep the existing outer import at review_prepare.rs:24. The new independent declaration should be reported. Lines 165–170 preserve the file and path but omit the module context, and lines 193–196 collapse both declarations to the existing baseline entry. The new scanner therefore passes even with the extra import. Default main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 has no corresponding import check.
+  created_at: 2026-12-14T01:10:41.808501985Z
+  modified_at: 2026-12-14T01:10:41.808501985Z
+  session_id: 01a27217fd21
+- id: 01a2721a-161b-7d50-b195-10683b7dec89
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da9566eb
+
+    from-review:TASK-4400
+    Reviewed sha: 4dff1402c39e5555106f23926752a46322dc01a0
+
+    TASK-4400 is Done. If publishing this partial scope as (Refs TASK-4400), the advisor should set the spec to In Progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete a Refs landing when the spec is already Done.
+  created_at: 2026-12-14T01:10:41.947167380Z
+  modified_at: 2026-12-14T01:10:41.947167380Z
+  session_id: 01a27217fd21
+- id: 01a2721a-16a6-7a12-b852-a6f9c4ea233e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:81866074
+
+    from-review:TASK-4400
+    Reviewed sha: 4dff1402c39e5555106f23926752a46322dc01a0
+
+    Retain the round-one follow-up for comparing the ratchet baseline with a trusted base. The scanner currently compares against the candidate tree's committed JSON at lines 190–196, so a later PR can add an import and its baseline row together.
+  created_at: 2026-12-14T01:10:42.086248279Z
+  modified_at: 2026-12-14T01:10:42.086248279Z
+  session_id: 01a27217fd21
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
