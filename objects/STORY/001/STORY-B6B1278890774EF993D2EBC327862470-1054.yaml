@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T01:39:46.439596055Z
+modified_at: 2026-12-14T01:40:14.606678677Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1075,6 +1075,13 @@ comments:
   created_at: 2026-12-14T01:39:46.439592190Z
   modified_at: 2026-12-14T01:39:46.439592190Z
   session_id: 01a272321d57
+- id: 01a27235-2392-75e3-a6f6-a6a0320230b8
+  author: joe
+  content: 'ADVISOR RULING 18:45 on #5984 r3 CR at 53ff9e78 (amends the ''close if not clean'' ruling): the only blocking finding is a test-FIXTURE regression. aida-cli/tests/task_1283_protocol_cli.rs:114 and :280 pass cwd=/work/project, which the new checkout check (status_awaiting.rs:1641) now correctly refuses. ONE fixture-only patch is allowed: normalize those two fixtures'' cwd to the test repo (as run_agy_relay does), keep the genuinely foreign-cwd case, and change NO source file. Must pass: cargo test -p aida-cli --test task_1283_protocol_cli story_home_1054_. Then a delta review; if it is not clean → close with the branch kept, no further round. F7, F8 and F9 are deferred follow-ups on this spec (stock SessionStart refresh; expiry cleanup of a UUID binding; stale test comment at story_home_1054_s1a2_binding_tests.rs:188).'
+  created_at: 2026-12-14T01:40:14.606678677Z
+  modified_at: 2026-12-14T01:40:14.606678677Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
