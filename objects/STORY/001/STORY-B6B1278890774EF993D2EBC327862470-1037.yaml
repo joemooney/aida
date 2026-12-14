@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T13:14:52.499319372Z
+modified_at: 2026-12-14T13:20:51.732640118Z
 req_type: Story
 tags:
 - architecture
@@ -33,6 +33,7 @@ tags:
 - deferred-comment:finding-hash:4c2d9fbf
 - deferred-comment:finding-hash:5388f220
 - deferred-comment:finding-hash:5e4f2c9e
+- deferred-comment:finding-hash:9e3e193d
 - deferred-comment:finding-hash:a4cd4952
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:c0a348a5
@@ -854,6 +855,18 @@ comments:
   created_at: 2026-12-14T13:14:52.499315907Z
   modified_at: 2026-12-14T13:14:52.499315907Z
   session_id: 01a274717366
+- id: 01a274b6-9214-73b2-ae89-5869724fb0de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e3e193d
+
+    from-review:PR-6036
+    Reviewed sha: cfb4c84fb467c2ffc253d278ac9e110497d24673
+
+    Deferred follow-up for AC5 and the slice’s forbidden-root claim. The real-current-directory roots computed at vendor_run.rs:315–318 apply at RunnerCall::run, after the public prepare and UI commands have already called the separate sandbox and sign-in preflights with no additional roots (review_prepare.rs:1113–1117, review_ui.rs:4203–4205). With a separate checkout and launcher-repository paths absent from the environment-derived exclusions, the normal entry point can begin preflight before the new root policy takes effect. The new regression test invokes the inner runner directly and therefore does not cover this ordering. Pinned main 605e422ec942b29b99cd65b79f10668d7a09c112 has the same early-preflight gap, so treat the underlying authority hardening as a linked follow-up for the advisor. Apply the same forbidden-root inventory to initial checks and cover the public entry point.
+  created_at: 2026-12-14T13:20:51.732636318Z
+  modified_at: 2026-12-14T13:20:51.732636318Z
+  session_id: 01a274b3a021
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
