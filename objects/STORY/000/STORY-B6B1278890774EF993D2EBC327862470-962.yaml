@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T01:54:52.236566480Z
+modified_at: 2026-12-14T02:01:47.240091327Z
 req_type: Story
 tags:
 - area:review-engine
@@ -36,6 +36,7 @@ tags:
 - deferred-comment:finding-hash:55384cbb
 - deferred-comment:finding-hash:5554f4bd
 - deferred-comment:finding-hash:56c5b264
+- deferred-comment:finding-hash:599ebf32
 - deferred-comment:finding-hash:68f6c466
 - deferred-comment:finding-hash:701dd711
 - deferred-comment:finding-hash:7094bdc0
@@ -47,7 +48,9 @@ tags:
 - deferred-comment:finding-hash:9d9fa006
 - deferred-comment:finding-hash:a353dab8
 - deferred-comment:finding-hash:ac0a5d56
+- deferred-comment:finding-hash:c3d528de
 - deferred-comment:finding-hash:cef58aa1
+- deferred-comment:finding-hash:d1b5617c
 - deferred-comment:finding-hash:eb1bdba9
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
@@ -562,6 +565,42 @@ comments:
   created_at: 2026-12-14T01:54:52.236563310Z
   modified_at: 2026-12-14T01:54:52.236563310Z
   session_id: 01a2721ce291
+- id: 01a27248-da74-7d22-897a-8a7f1f9c7b81
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:599ebf32
+
+    from-review:PR-5990
+    Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
+
+    AC2 and the PR's scope promise an unrecorded non-registry request is counted as skipped. With dependencies.a='github:owner/repo#ref' and no comparand in the lock's workspace entry, the prefix list fails to recognize a supported npm Git form and emits MISMATCH instead of incrementing skipped_entries. Plain git:// and path shorthand likewise fall outside the prefix list. This classification gap already exists at 63204bdfbe1b428332ffb1b12615fb1e46b8a149, so it is a deferred follow-up for the newly claimed skip behavior.
+  created_at: 2026-12-14T02:01:46.868607645Z
+  modified_at: 2026-12-14T02:01:46.868607645Z
+  session_id: 01a272448dac
+- id: 01a27248-db2d-78f2-8a30-49433c93526c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1b5617c
+
+    from-review:PR-5990
+    Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
+
+    AC2's disagreement reporting and this slice's Cargo member-glob claim miss Cargo character-class patterns. Cargo 1.96 expands members=['crates/[ab]pp'] with the glob crate, so crates/app is a member and its lockfile disagreement should be checked. The replacement escapes square brackets and reports NOT CHECKED (missing_lockfile). The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 already escaped them, so defer this behavior gap. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2274-L2282.
+  created_at: 2026-12-14T02:01:47.053860470Z
+  modified_at: 2026-12-14T02:01:47.053860470Z
+  session_id: 01a272448dac
+- id: 01a27248-dbe8-76f2-a797-eae2aa2bce7c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c3d528de
+
+    from-review:PR-5990
+    Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
+
+    Deferred follow-up from the PR's disclosed test gaps. Add a review-prepare fixture with a nonempty lockfile disagreement and assert that it reaches both the serialized bundle and the batch prompt. The new tests stop at the checker or its formatter, and the existing posted-comment fixture supplies its bundle directly. This reporting-path evidence gap predates the PR.
+  created_at: 2026-12-14T02:01:47.240087653Z
+  modified_at: 2026-12-14T02:01:47.240087653Z
+  session_id: 01a272448dac
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
