@@ -1325,8 +1325,11 @@ fn review_prepare(
             Some((_, summary)) => Some(AdversarialSummary {
                 challenger_program: executed_challenger_program,
                 refuted,
-                challenger_unavailable: unchallenged.cause,
+                challenger_unavailable: unchallenged.diagnostic(),
                 unchallenged: anchor_review_findings(&unchallenged.rows),
+                // trace:BUG-2960 | ai:codex
+                skipped_after_stop: unchallenged.skipped_after_stop,
+                skipped_unverified: unchallenged.skipped_unverified,
                 ..summary
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -5420,7 +5423,8 @@ fn merge_dual_finder_findings(
 #[cfg(test)]
 thread_local! {
     static INLINE_CHALLENGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    static CHALLENGER_CLOCK: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+    // trace:BUG-2960 | ai:codex
+    static CHALLENGER_CLOCK: std::cell::Cell<Option<(Instant, std::time::Duration)>> = const { std::cell::Cell::new(None) };
     static CHALLENGER_ALLOWANCES: std::cell::RefCell<Vec<std::time::Duration>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
@@ -5460,8 +5464,8 @@ fn challenger_output_has_verdict_envelope(raw: &str) -> bool {
 
 fn challenger_now() -> Instant {
     #[cfg(test)]
-    if let Some(now) = CHALLENGER_CLOCK.get() {
-        CHALLENGER_CLOCK.set(Some(now + std::time::Duration::from_millis(450)));
+    if let Some((now, step)) = CHALLENGER_CLOCK.get() {
+        CHALLENGER_CLOCK.set(Some((now + step, step)));
         return now;
     }
     Instant::now()
@@ -5945,7 +5949,7 @@ fn review_batches_from(
             }
             match challenge {
                 Some(_) if challenger_blocked => {
-                    unchallenged.rows.extend(rows);
+                    unchallenged.skip(&rows, true);
                 }
                 Some(_) if !rows.is_empty() => {
                     const MAX_CHALLENGER_FINDINGS_PER_CALL: usize = 8;
@@ -6007,6 +6011,8 @@ fn review_batches_from(
                     let mut results = Vec::new();
                     let mut pending = vec![(chunk, false)];
                     let mut first = true;
+                    // trace:BUG-2960 | ai:codex
+                    let mut received_reply = false;
                     while let Some((rows, repair)) = pending.pop() {
                         let res =
                             challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
@@ -6039,6 +6045,7 @@ fn review_batches_from(
                                     }
                                     .run_with_program_until(&prompt, cutoff)
                                 })?;
+                                received_reply = true;
                                 response_bytes.fetch_add(out.len(), Relaxed);
                                 // trace:BUG-2951 | ai:antigravity
                                 let spoke_envelope = challenger_output_has_verdict_envelope(&out);
@@ -6048,7 +6055,7 @@ fn review_batches_from(
                                     spoke_envelope,
                                 ))
                             });
-                        let (res, spoke_envelope, runner_error) = match res {
+                        let (res, spoke_envelope, stop) = match res {
                             // trace:BUG-2904 | ai:claude
                             // Every chunk, a split half too, gets one repair before it is
                             // split again; an unusable verdict still leaves it unchallenged.
@@ -6071,11 +6078,16 @@ fn review_batches_from(
                             Err(err) => {
                                 let terminal =
                                     err.is::<AuthRequired>() || err.is::<QuotaExceeded>();
-                                (Err(err), false, Some(terminal))
+                                // A repair can run out of time after the probe replied.
+                                (
+                                    Err(err),
+                                    false,
+                                    (terminal || !received_reply).then_some(terminal),
+                                )
                             }
                         };
                         let res = res.map_err(fail);
-                        results.push((rows.to_vec(), res, spoke_envelope, runner_error));
+                        results.push((rows.to_vec(), res, spoke_envelope, stop));
                     }
                     results
                 };
@@ -6116,10 +6128,7 @@ fn review_batches_from(
                             .collect()
                     });
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    let mut runner_failed = false;
-                    for (orig_rows, res, spoke_envelope, runner_error) in chall_results {
-                        runner_failed |= runner_error.is_some();
-                        challenger_blocked |= runner_error == Some(true);
+                    for (orig_rows, res, spoke_envelope, stop) in chall_results {
                         if spoke_envelope {
                             challenger_verified = true;
                         }
@@ -6133,18 +6142,24 @@ fn review_batches_from(
                                 found.extend(kept);
                             }
                             Err(err) => {
-                                let cause = format!("{err:#}").chars().take(2000).collect();
+                                // trace:BUG-2960 | ai:codex
+                                let cause: String = format!("{err:#}").chars().take(2000).collect();
+                                if stop == Some(true) || (stop.is_some() && !challenger_verified) {
+                                    challenger_blocked = true;
+                                    unchallenged
+                                        .dispatch_stop
+                                        .get_or_insert_with(|| cause.clone());
+                                }
                                 unchallenged.cause.get_or_insert(cause);
                                 unchallenged.rows.extend(orig_rows);
                             }
                         }
                     }
-                    challenger_blocked |= runner_failed && !challenger_verified;
                     if challenger_blocked || !challenger_verified {
                         let skip = remaining
                             .partition_point(|(i, _, _)| challenger_blocked || *i == batch_index);
                         for (_, rows, _) in &remaining[..skip] {
-                            unchallenged.rows.extend_from_slice(rows);
+                            unchallenged.skip(rows, challenger_blocked);
                         }
                         remaining = &remaining[skip..];
                     }
@@ -6634,6 +6649,47 @@ type BatchesOutcome = (
 struct Unchallenged {
     rows: Vec<RawReviewFinding>,
     cause: Option<String>,
+    // trace:BUG-2960 | ai:codex
+    dispatch_stop: Option<String>,
+    skipped_after_stop: Vec<String>,
+    skipped_unverified: Vec<String>,
+}
+
+// trace:BUG-2960 | ai:codex
+const SKIPPED_AFTER_STOP: &str = "after Challenger dispatch stopped";
+const SKIPPED_UNVERIFIED: &str = "in a batch whose probe did not verify the Challenger";
+
+impl Unchallenged {
+    fn skip(&mut self, rows: &[RawReviewFinding], blocked: bool) {
+        let skipped = if blocked {
+            &mut self.skipped_after_stop
+        } else {
+            &mut self.skipped_unverified
+        };
+        skipped.extend(
+            rows.iter()
+                .map(|row| format!("{:?} ({:?})", row.path, row.message)),
+        );
+        self.rows.extend_from_slice(rows);
+    }
+
+    fn diagnostic(&self) -> Option<String> {
+        let mut cause = self.cause.clone()?;
+        if let Some(stop) = &self.dispatch_stop {
+            if self.cause.as_ref() != Some(stop) {
+                cause.push_str(&format!("; Challenger dispatch stopped: {stop}"));
+            }
+        }
+        for (rows, reason) in [
+            (&self.skipped_after_stop, SKIPPED_AFTER_STOP),
+            (&self.skipped_unverified, SKIPPED_UNVERIFIED),
+        ] {
+            if !rows.is_empty() {
+                cause.push_str(&format!("; skipped {} finding(s) {reason}", rows.len()));
+            }
+        }
+        Some(cause)
+    }
 }
 
 /// `aida review prepare` exits 4 when the challenger was unavailable: the
@@ -8022,6 +8078,10 @@ fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
 struct ReportPiece {
     text: String,
     findings: usize,
+    /// Skipped-finding detail rows it carries. trace:BUG-2960 | ai:claude
+    skips: usize,
+    /// The new-waiver audit: a capped comment reserves its bytes first.
+    reserved: bool,
 }
 
 /// The report in priority order: summary and coverage, then findings, then
@@ -8029,7 +8089,17 @@ struct ReportPiece {
 // trace:STORY-3120 | ai:claude
 fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     let mut pieces = Vec::new();
-    let mut push = |text: String, findings: usize| pieces.push(ReportPiece { text, findings });
+    // trace:BUG-2960 | ai:claude
+    let (mut skip_rows, mut audit) = (Vec::new(), None);
+    let mut push = |text: String, findings: usize| {
+        pieces.push(ReportPiece {
+            text,
+            findings,
+            skips: 0,
+            reserved: false,
+        });
+        pieces.len() - 1
+    };
     let mut out = String::new();
     out.push_str("# AIDA Deterministic Review Preparation\n\n");
     out.push_str(&format!("- **Mode**: `{}`\n", bundle.mode));
@@ -8146,6 +8216,18 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         for f in &adv.unchallenged {
             push(finding_markdown("- **Unchallenged**", f), 1);
         }
+        // trace:BUG-2960 | ai:codex
+        for (rows, reason) in [
+            (&adv.skipped_after_stop, SKIPPED_AFTER_STOP),
+            (&adv.skipped_unverified, SKIPPED_UNVERIFIED),
+        ] {
+            if !rows.is_empty() {
+                push(format!("\n**Skipped {reason}**\n\n"), 0);
+                for row in rows {
+                    skip_rows.push(push(format!("- {}\n", code_span(row)), 0));
+                }
+            }
+        }
         push("\n".into(), 0);
     }
 
@@ -8185,6 +8267,8 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                 ));
             }
             text.push('\n');
+            // trace:BUG-2960 | ai:claude
+            audit = Some(push(std::mem::take(&mut text), 0));
         }
         if !waivers.accepted_base_waivers.is_empty() {
             text.push_str(&format!(
@@ -8218,7 +8302,9 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             }
             text.push('\n');
         }
-        push(text, 0);
+        if !text.is_empty() {
+            push(text, 0);
+        }
     }
 
     if !bundle.linked_specs.is_empty() {
@@ -8390,6 +8476,12 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
         push("\n".into(), 0);
     }
+    for i in skip_rows {
+        pieces[i].skips = 1;
+    }
+    if let Some(i) = audit {
+        pieces[i].reserved = true;
+    }
     pieces
 }
 
@@ -8398,36 +8490,59 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 // trace:STORY-3120 | ai:claude
 pub(crate) const COMMENT_CAP: usize = 60_000;
 
-/// The report as a comment of at most [`COMMENT_CAP`] bytes. Pieces are kept
-/// whole in priority order; the first that does not fit is cut on a line
-/// boundary with any open fence closed, and everything after it is dropped
-/// behind a note naming the omitted findings and where the full report is.
+/// The report as a comment of at most [`COMMENT_CAP`] bytes. The new-waiver
+/// audit reserves its bytes first and is never cut (unless it alone exceeds
+/// the cap). The other pieces fill what remains, whole and in priority order;
+/// the first that does not fit is cut on a line boundary with any open fence
+/// closed, and every later piece but the audit is dropped behind a note
+/// naming the omitted findings and skip details and where the full report is.
 // trace:STORY-3120 | ai:claude
+// trace:BUG-2960 | ai:claude
 pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
     let pieces = report_pieces(bundle);
     if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= COMMENT_CAP {
         return pieces.into_iter().map(|p| p.text).collect();
     }
     let total: usize = pieces.iter().map(|p| p.findings).sum();
-    let note = |kept: usize| {
+    let total_skips: usize = pieces.iter().map(|p| p.skips).sum();
+    let note = |kept: usize, kept_skips: usize| {
+        let skips = match total_skips - kept_skips {
+            0 => String::new(),
+            n => format!(" and {n} skipped-finding details"),
+        };
         format!(
-            "\n---\n\ntruncated: {} findings omitted; full report at {}\n",
+            "\n---\n\ntruncated: {} findings{skips} omitted; full report at {}\n",
             total - kept,
             code_span(full_report)
         )
     };
-    let room = COMMENT_CAP.saturating_sub(note(0).len() + 20);
-    let (mut out, mut kept) = (String::new(), 0);
+    let room = COMMENT_CAP.saturating_sub(note(0, 0).len() + 20);
+    let reserved: usize = pieces
+        .iter()
+        .filter(|p| p.reserved)
+        .map(|p| p.text.len())
+        .sum();
+    let mut left = room.saturating_sub(reserved);
+    let (mut out, mut kept, mut kept_skips, mut cut) = (String::new(), 0, 0, false);
     for piece in &pieces {
-        if out.len() + piece.text.len() <= room {
+        if piece.reserved {
+            let text = if out.len() + piece.text.len() <= room {
+                piece.text.clone()
+            } else {
+                cut_balanced(&piece.text, room.saturating_sub(out.len()))
+            };
+            out.push_str(&text);
+        } else if !cut && piece.text.len() <= left {
             out.push_str(&piece.text);
+            left -= piece.text.len();
             kept += piece.findings;
-            continue;
+            kept_skips += piece.skips;
+        } else if !cut {
+            out.push_str(&cut_balanced(&piece.text, left));
+            cut = true;
         }
-        out.push_str(&cut_balanced(&piece.text, room - out.len()));
-        break;
     }
-    out + &note(kept)
+    out + &note(kept, kept_skips)
 }
 
 /// The longest whole-line prefix of `text` that, with any fence it leaves
@@ -10982,7 +11097,7 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
         ms: u64,
         behavior: &str,
     ) -> (BatchesOutcome, Vec<String>, Vec<u128>) {
-        CHALLENGER_CLOCK.set(Some(origin));
+        CHALLENGER_CLOCK.set(Some((origin, std::time::Duration::from_millis(450))));
         CHALLENGER_ALLOWANCES.take();
         let (out, calls) = bug2904_fixture_in(8, behavior, ms);
         CHALLENGER_CLOCK.set(None);
@@ -13880,6 +13995,121 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             body.contains("truncated: 1 findings omitted"),
             "{body:.300}"
         );
+
+        // The reviewer's near-cap case. trace:BUG-2960 | ai:claude
+        // An authentication stop on the first Challenger call leaves its own
+        // row and 39 later rows unchallenged. Row 0 is padded so the sole
+        // new-waiver row ends at byte 59,915 of the render without this
+        // fix's additions: the whole prefix room a 40-finding note leaves.
+        let stop = "Not logged in · Please run /login";
+        let waiver_row = "- `src/waived.rs`:12 [`bug`]: `handled by the caller`\n";
+        bundle.anchored_findings = None;
+        bundle.inventory.reviewable_files = (0..300).map(file).collect();
+        bundle.waivers = Some(WaiverAuditSummary {
+            new_pr_waivers: vec![InCodeWaiver {
+                path: "src/waived.rs".into(),
+                line: 12,
+                category: "bug".into(),
+                reason: "handled by the caller".into(),
+                is_new_in_pr: Some(true),
+            }],
+            ..Default::default()
+        });
+        let rows = |pad: usize| -> Vec<RawReviewFinding> {
+            (0..40)
+                .map(|i| {
+                    let extra = if i == 0 { pad } else { 0 };
+                    finding(i, format!("finding {i}: {}", "x".repeat(1300 + extra)))
+                })
+                .collect()
+        };
+        let adversarial = |rows: &[RawReviewFinding], skip_details: bool| {
+            let mut un = Unchallenged {
+                cause: Some(stop.into()),
+                dispatch_stop: Some(stop.into()),
+                ..Default::default()
+            };
+            if skip_details {
+                un.rows.push(rows[0].clone());
+                un.skip(&rows[1..], true);
+            } else {
+                un.rows.extend_from_slice(rows);
+            }
+            AdversarialSummary {
+                challenger_unavailable: if skip_details {
+                    un.diagnostic()
+                } else {
+                    un.cause
+                },
+                unchallenged: un.rows,
+                skipped_after_stop: un.skipped_after_stop,
+                ..Default::default()
+            }
+        };
+        // The render before this fix: pieces in order, cut at one room.
+        let old_note = format!(
+            "\n---\n\ntruncated: 40 findings omitted; full report at {}\n",
+            code_span("report.md")
+        );
+        let old_room = COMMENT_CAP - (old_note.len() + 20);
+        assert_eq!(old_room, 59_915);
+        let old_render = |pieces: Vec<ReportPiece>| {
+            let mut out = String::new();
+            for p in pieces {
+                if out.len() + p.text.len() > old_room {
+                    out.push_str(&cut_balanced(&p.text, old_room - out.len()));
+                    break;
+                }
+                out.push_str(&p.text);
+            }
+            out
+        };
+        bundle.adversarial = Some(adversarial(&rows(0), false));
+        let text: String = report_pieces(&bundle).into_iter().map(|p| p.text).collect();
+        let pad = old_room - (text.find(waiver_row).unwrap() + waiver_row.len());
+        assert!(pad < 5000, "{pad}");
+        let rows = rows(pad);
+        bundle.adversarial = Some(adversarial(&rows, false));
+        let pieces = report_pieces(&bundle);
+        let text: String = pieces.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(text.find(waiver_row).unwrap() + waiver_row.len(), 59_915);
+        assert!(
+            old_render(pieces).ends_with(waiver_row),
+            "main kept the row"
+        );
+
+        bundle.adversarial = Some(adversarial(&rows, true));
+        // The closed attempt's render: the diagnostic grew, skip details
+        // stayed out of the comment, and the waiver row fell off. Must fail.
+        let closed: Vec<_> = report_pieces(&bundle)
+            .into_iter()
+            .filter(|p| p.skips == 0 && !p.text.starts_with("\n**Skipped"))
+            .collect();
+        assert!(!old_render(closed).contains(waiver_row));
+        let body = comment_markdown(&bundle, "report.md");
+        assert!(body.len() <= COMMENT_CAP, "{}", body.len());
+        prose_outside_code(&body);
+        assert_eq!(
+            body.matches(waiver_row).count(),
+            1,
+            "{}",
+            &body[body.len() - 600..]
+        );
+        assert!(body.contains("### New Waivers Introduced in This Change (Audit Required: 1)"));
+        assert!(
+            body.contains("run /login; skipped 39 finding(s) after Challenger dispatch stopped")
+        );
+        assert!(body.contains("- **Unchallenged** `high` `bug` in `src/f38.rs`"));
+        assert!(
+            body.contains("and 39 skipped-finding details omitted; full report at `report.md`"),
+            "{}",
+            &body[body.len() - 300..]
+        );
+        assert!(!body.contains("file_00000.rs"), "inventory trimmed");
+        let full = render_bundle_markdown(&bundle);
+        assert!(full.contains(SKIPPED_AFTER_STOP));
+        let last = rows.last().unwrap();
+        assert!(full.contains(&format!("{:?} ({:?})", last.path, last.message)));
     }
 
     /// A pinned client names its repository on `gh pr comment`, and a hung
@@ -14506,6 +14736,19 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             out["adversarial"]["unchallenged"].as_array().unwrap().len(),
             1
         );
+
+        // trace:BUG-2960 | ai:codex
+        f.install(
+            "claude",
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{\"findings\":[],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}'\n",
+        );
+        handle_review_prepare(&challenger, &f.store).unwrap();
+        let out = std::fs::read_to_string(f.root.join("out.json")).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let adv: AdversarialSummary = serde_json::from_value(out["adversarial"].clone()).unwrap();
+        assert!(adv.unchallenged.is_empty());
+        assert!(adv.challenger_unavailable.unwrap().contains(hint));
+        assert!(!ran.exists(), "the challenger was asked");
     }
 
     /// A bubblewrap that cannot create its namespace refuses a codex finder
@@ -17541,10 +17784,26 @@ fn bug_2960_no_verdict_only_leaves_its_batch_unchallenged() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    for (exhausted, auth_stop) in [(false, false), (true, false), (false, true)] {
+        bug_2960_four_batches(exhausted, auth_stop);
+    }
+}
+
+// trace:BUG-2960 | ai:codex
+#[cfg(test)]
+fn bug_2960_four_batches(exhausted: bool, auth_stop: bool) {
     let temp = tempfile::tempdir().unwrap();
-    let (root, runner) = (temp.path().join("repo"), temp.path().join("runner"));
+    let (root, runner) = (temp.path().join("repo"), temp.path().join("claude"));
     std::fs::create_dir_all(root.join(".aida")).unwrap();
-    let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+    let path = format!("{}:/usr/bin:/bin", temp.path().display());
+    let extra = [
+        (
+            "AIDA_REVIEW_RUNNER_CMD",
+            (!auth_stop).then(|| runner.to_str().unwrap()),
+        ),
+        ("PATH", Some(path.as_str())),
+    ];
+    crate::launch::review_runner::passthrough_bwrap(temp.path());
     let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
     let store = Storage::new(root.join("requirements.yaml"));
     git_text(&root, &["init", "-q"]).unwrap();
@@ -17577,13 +17836,18 @@ case "$prompt" in
   *'File: `d.rs`'*) f=d.rs;;
   *) exit 1;;
 esac
-if [ "$AIDA_REVIEW_PASS" = challenger ]; then
+if [ "$AIDA_REVIEW_PASS" = challenger ] || [ "${{prompt#'You are the challenger'}}" != "$prompt" ]; then
     printf '%s\n' "$f" >> '{}'
     if [ "$f" = b.rs ]; then
         printf 'No verdict\n'
+    elif [ "$f" = c.rs ] && [ '{auth_stop}' = true ]; then
+        printf 'Not logged in · Please run /login\n' >&2
+        exit 1
     else
         printf '%s\n' '{{"verdicts":[{{"index":0,"verdict":"reproduced"}}]}}'
     fi
+elif [ "$f" = a.rs ] && {{ [ '{exhausted}' = true ] || [ '{auth_stop}' = true ]; }}; then
+    printf '%s\n' '{{"findings":[],"files":[{{"path":"a.rs","status":"reviewed"}}]}}'
 else
     printf '{{"findings":[{{"path":"%s","severity":"low","category":"bug","message":"finding %s"}}],"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$f" "$f" "$f"
 fi
@@ -17600,27 +17864,68 @@ fi
         ),
         run_review: true,
         adversarial: true,
+        agent: auth_stop.then(|| "claude".into()),
+        challenger_agent: auth_stop.then(|| "claude".into()),
         // Dual Finder dispatches in pairs, so batches 3 and 4 are in the next wave.
         second_finder: Some("claude".into()),
         json: true,
         write: Some("out.json".into()),
         ..Default::default()
     };
-    let err = handle_review_prepare(&args, &store).unwrap_err();
+    if exhausted {
+        CHALLENGER_CLOCK.set(Some((Instant::now(), RUN_DEADLINE)));
+    }
+    let result = handle_review_prepare(&args, &store);
+    CHALLENGER_CLOCK.set(None);
+    CHALLENGER_ALLOWANCES.take();
+    let err = result.unwrap_err();
     assert_eq!(crate::exit_code_for_error(&err), 4, "{err:#}");
     let calls = std::fs::read_to_string(&calls).unwrap();
     let mut calls: Vec<_> = calls.lines().collect();
     calls.sort_unstable();
-    assert_eq!(calls, ["a.rs", "b.rs", "b.rs", "c.rs", "d.rs"]);
+    let expected: &[_] = match (exhausted, auth_stop) {
+        (true, _) => &["b.rs", "c.rs", "d.rs"],
+        (_, true) => &["b.rs", "b.rs", "c.rs"],
+        _ => &["a.rs", "b.rs", "b.rs", "c.rs", "d.rs"],
+    };
+    assert_eq!(calls, expected);
 
     let report = std::fs::read_to_string(root.join("out.json")).unwrap();
     let report: serde_json::Value = serde_json::from_str(&report).unwrap();
     let adv = &report["adversarial"];
     let unchallenged = adv["unchallenged"].as_array().unwrap();
-    assert_eq!(unchallenged.len(), 1);
-    assert_eq!(unchallenged[0]["path"], "b.rs");
-    assert!(adv["challenger_unavailable"]
-        .as_str()
-        .unwrap()
-        .contains("challenge batch 2"));
+    let paths: Vec<_> = unchallenged
+        .iter()
+        .map(|row| row["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        paths,
+        if auth_stop {
+            &["b.rs", "c.rs", "d.rs"][..]
+        } else {
+            &["b.rs"]
+        }
+    );
+    let cause = adv["challenger_unavailable"].as_str().unwrap();
+    assert!(cause.contains("challenge batch 2"), "{cause}");
+    if exhausted {
+        assert!(cause.contains("deadline"), "{cause}");
+    }
+    if auth_stop {
+        for expected in [
+            "runner output rejected",
+            "Challenger dispatch stopped:",
+            "use /login",
+            "skipped 1 finding(s) after Challenger dispatch stopped",
+        ] {
+            assert!(
+                cause.contains(expected) && err.to_string().contains(expected),
+                "{cause}; {err}"
+            );
+        }
+        assert_eq!(
+            adv["skipped_after_stop"],
+            serde_json::json!(["\"d.rs\" (\"finding d.rs\")"])
+        );
+    }
 }

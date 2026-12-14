@@ -356,9 +356,18 @@ The Challenger prompt and response byte figures in review telemetry are
 estimates, labeled `challenger_byte_counts_are_estimates` in JSON. A failed
 launch may contribute prompt bytes, and stdout from a failed call may be absent.
 
-When the challenger cannot run (signed out, rate-limited, not installed) or answers with output that cannot be parsed, the finder's work is kept. AIDA does not call the challenger again for the later batches. Every finding it did not judge is marked unchallenged: the report lists it as Unchallenged, and SARIF gives it the property `unchallenged: true`. The report also shows `challenger: unavailable (<cause>)`, with the cause as inert text.
+An unparseable reply leaves unresolved findings in its own batch unchallenged.
+Later batches still get Challenger calls, even if the reply used up the
+chunk's repair allowance. A failed preflight, a runner failure before the
+probe replies, or an authentication or quota error stops later dispatch.
+The report retains the first failure and identifies any later stop reason
+and the findings skipped. SARIF marks unchallenged findings with
+`unchallenged: true`.
 
-The `--write` report, the SARIF file and any permitted `--post-comment` are still written. The run then exits with code 4, so a partial review never reads as a clean adversarial pass. The error names the challenger, and for claude or codex it suggests `--challenger-agent` to pick another vendor.
+The `--write` report, SARIF file and any permitted `--post-comment` are still
+written. The run exits with code 4 if findings remain unchallenged and no
+earlier exit gate takes precedence. With zero findings, a preflight failure
+appears in the report and the run can succeed.
 
 ### Resuming the challenger (`--resume-challenger`)
 
@@ -406,7 +415,7 @@ The comment goes through AIDA's forge client for the origin, the same one that r
 
 Agent text in the report never renders as Markdown. Each finding's message and each challenger reason sits in a code block whose fence is longer than any backtick run in the text. Paths, severities and categories are code spans. Mentions, HTML, links and headings in that text show up as literal characters.
 
-On GitHub the body goes to `gh` on standard input, not the command line, so a large report cannot overflow the argument limit. A comment is capped at 60,000 characters, under GitHub's 65,536 limit. The summary, coverage and findings come first and the file inventory last, so the inventory is trimmed first. A cut falls on a line boundary, any open code block is closed, and a closing note says how many findings were left out and where the full report is: the `--write` file, else the `--sarif` file.
+On GitHub the body goes to `gh` on standard input, not the command line, so a large report cannot overflow the argument limit. A comment is capped at 60,000 characters, under GitHub's 65,536 limit. The new-waiver audit is kept first: its rows are never cut, unless the audit alone exceeds the limit. The rest fills the remaining space. The summary, coverage and findings come first, then the skipped-finding details. The file inventory is last, so it is trimmed first. A cut falls on a line boundary, and any open code block is closed. A closing note says how many findings and skipped-finding details were left out. It also gives the full report's location: the `--write` file, else the `--sarif` file.
 
 The comment is posted before the `--fail-on` and coverage checks, so a run that fails those checks still publishes its findings, unless one of the refusals above applies.
 <!-- trace:STORY-3120 | ai:claude -->
