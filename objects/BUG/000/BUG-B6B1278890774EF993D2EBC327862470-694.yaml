@@ -15,13 +15,31 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T05:42:38.687815750Z
+modified_at: 2026-12-14T06:01:37.211591420Z
 req_type: Bug
 tags:
 - adr-602
 - core-boundary
 - vendor
 - workbench
+comments:
+- id: 01a27324-6f17-7721-93ef-f32d3b4a9c77
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 75fe434c08d0df406451a6014b5c5242d45336e6 and the pending native-seat diff. The branch and origin/main share that commit. The untracked-file check was empty.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli/tests/story_3966_vendor_run.rs:780 compares the whole list object and each registry row, including the version, limits, and sign-in capability.
+    AC2: [evidence: behavioral-test] PASS. The same test compares complete successful and refused check objects and verifies exit codes 0 and 10. The projection uses the existing outcome and redacted diagnostic fields (aida-cli-lib/src/launch/vendor_check.rs:108).
+    AC3: [evidence: behavioral-test] PASS. aida-cli/tests/story_3966_vendor_run.rs:828 compares both explicit formats to the legacy stdout bytes and exit codes. The comparison accounts for the live elapsed time.
+    AC4: [evidence: behavioral-test] PASS. Whole-object equality in the vendor-run integration target catches removed fields, and the full target ran 27 tests with zero failures.
+
+    Deep pass: The existing selector owns case and alias handling. JSON preserves the existing nested program, sandbox, and sign-in shapes. Program path serialization stays fallible. The vendor array follows the full registry and remains an array if it is empty. The probes cover an unknown selector and a missing executable. The change adds only output selection and serialization. Existing cancellation, launch checks, and refusal paths remain in place. No actionable defects found.
+  created_at: 2026-12-14T06:01:37.211591420Z
+  modified_at: 2026-12-14T06:01:37.211591420Z
+  session_id: 01a273124b9f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
