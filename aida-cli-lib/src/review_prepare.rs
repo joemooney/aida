@@ -521,6 +521,10 @@ pub struct ReviewPreparationBundle {
     // trace:STORY-3765 | ai:antigravity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_provenance: Option<RunProvenance>,
+    /// The anchored findings sealed with the private work-item context prepare used.
+    // trace:STORY-4170 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments_bundle: Option<crate::review_comments::CommentsBundle>,
 }
 
 impl ReviewPreparationBundle {
@@ -813,6 +817,12 @@ fn review_prepare(
     let wi_rules = crate::review_work_items::trusted_work_item_rules(&project_root);
     let wi_cfg =
         crate::review_work_items::EffectiveWorkItemConfig::load(&project_root, wi_rules.as_ref());
+    // trace:STORY-4170 | ai:claude
+    let mut private_context = crate::review_comments::PrivateContext {
+        merge_base: merge_base.clone(),
+        head: head_ref.clone(),
+        ..Default::default()
+    };
     enrich_linked_specs_with_work_items(
         &project_root,
         args,
@@ -821,6 +831,7 @@ fn review_prepare(
         head_ref.as_deref(),
         pr_context.as_ref(),
         &mut linked_specs,
+        &mut private_context,
     )?;
 
     let parent_env = Environment::capture().to_pairs();
@@ -1446,7 +1457,20 @@ fn review_prepare(
         saved_sarif_path: None,
         waivers,
         run_provenance: Some(run_provenance),
+        comments_bundle: None,
     };
+    // The comments leave sealed with the work-item context they were written under.
+    // trace:STORY-4170 | ai:claude
+    if let Some(found) = &bundle.anchored_findings {
+        // The same items `--post-comment` refuses on, wherever they were linked.
+        if crate::review_work_items::ensure_no_external_work_items_for_post(&bundle.linked_specs)
+            .is_err()
+        {
+            private_context.private_item_resolved = true;
+        }
+        let sealed = crate::review_comments::seal(private_context, found.clone())?;
+        bundle.comments_bundle = Some(sealed);
+    }
 
     // trace:STORY-3120 | ai:codex
     let findings = bundle.anchored_findings.as_deref().unwrap_or_default();
@@ -7870,7 +7894,7 @@ fn resolve_linked_specs(
 /// best-effort auto-detected keys from PR metadata / commits when `[work_items].enabled` is true.
 /// Enforces per-item (8 KiB) and aggregate (32 KiB) prompt budgets plus an overall deadline.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-fn enrich_linked_specs_with_work_items(
+pub(crate) fn enrich_linked_specs_with_work_items(
     project_root: &Path,
     args: &ReviewPrepareArgs,
     wi_cfg: &crate::review_work_items::EffectiveWorkItemConfig,
@@ -7878,8 +7902,11 @@ fn enrich_linked_specs_with_work_items(
     head_ref: Option<&str>,
     pr_context: Option<&(String, String)>,
     linked_specs: &mut Vec<LinkedSpecAcceptance>,
+    ctx: &mut crate::review_comments::PrivateContext,
 ) -> Result<()> {
     let explicit = args.work_item.is_some();
+    // trace:STORY-4170 | ai:claude
+    ctx.strict = explicit;
     let mut keys: Vec<String> = Vec::new();
     if let Some(ref csv) = args.work_item {
         for raw in csv.split(',') {
@@ -7909,7 +7936,6 @@ fn enrich_linked_specs_with_work_items(
         if let (Some(mb), Some(head)) = (merge_base, head_ref) {
             let text = if args.commit.is_some() {
                 git_text(project_root, &["show", "-s", "--format=%B", head, "--"])
-                    .unwrap_or_default()
             } else {
                 let range = format!("{mb}..{head}");
                 git_text(
@@ -7924,8 +7950,14 @@ fn enrich_linked_specs_with_work_items(
                         "--",
                     ],
                 )
-                .unwrap_or_default()
             };
+            // An unreadable subject log is an incomplete context, never an empty one.
+            // trace:STORY-4170 | ai:claude
+            let text = text.unwrap_or_else(|e| {
+                ctx.unavailable.push(format!("commit subjects: {e:#}"));
+                String::new()
+            });
+            ctx.commit_subjects = text.lines().map(str::to_string).collect();
             corpus.push_str(&text);
             corpus.push('\n');
         }
@@ -7944,6 +7976,12 @@ fn enrich_linked_specs_with_work_items(
             .collect();
     } else {
         return Ok(());
+    }
+    // trace:STORY-4170 | ai:claude
+    if explicit {
+        ctx.work_items = keys.clone();
+    } else {
+        ctx.detected = keys.clone();
     }
 
     if keys.is_empty() {
@@ -7965,6 +8003,9 @@ fn enrich_linked_specs_with_work_items(
         }
         if !explicit && started.elapsed() >= crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE {
             omitted_count += 1;
+            // trace:STORY-4170 | ai:claude
+            ctx.unavailable
+                .push(format!("{key}: not looked up before the deadline"));
             continue;
         }
         match crate::review_work_items::resolve_work_item(
@@ -7977,6 +8018,11 @@ fn enrich_linked_specs_with_work_items(
             Ok(Some(item)) => {
                 if seen.insert(item.id.to_ascii_uppercase()) || item.id.eq_ignore_ascii_case(&key) {
                     let spec = crate::review_work_items::work_item_to_linked_spec(&item);
+                    // trace:STORY-4170 | ai:claude
+                    if let Some(p) = spec.external_provider.as_deref().filter(|p| *p != "aida") {
+                        ctx.private_item_resolved = true;
+                        ctx.resolved_external.push(format!("{p}:{}", spec.spec_id));
+                    }
                     let est_bytes = spec.spec_id.len()
                         + spec.title.len()
                         + spec.status.len()
@@ -8000,7 +8046,10 @@ fn enrich_linked_specs_with_work_items(
             Err(e) if explicit => {
                 return Err(e.context(format!("resolve --work-item `{key}`")));
             }
-            _ => {}
+            // A failed lookup leaves the context incomplete in every mode.
+            // trace:STORY-4170 | ai:claude
+            Err(e) => ctx.unavailable.push(format!("{key}: {e:#}")),
+            Ok(None) => {}
         }
     }
     if omitted_count > 0 {
@@ -13721,6 +13770,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             saved_sarif_path: None,
             waivers: None,
             run_provenance: None,
+            comments_bundle: None,
         };
         let forge = crate::forge::fake::RecordingForge::new();
         post_review_comment(&forge, 42, &bundle, "out.md").unwrap();
@@ -13835,6 +13885,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             saved_sarif_path: None,
             waivers: None,
             run_provenance: None,
+            comments_bundle: None,
         };
         let full = render_bundle_markdown(&bundle);
         assert!(full.chars().count() > 70_000, "{}", full.len());

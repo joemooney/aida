@@ -344,6 +344,8 @@ mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 pub mod review_lockfile;
 pub mod review_path_check;
+// trace:STORY-4170 | ai:claude
+mod review_comments;
 mod review_prepare;
 // trace:STORY-3283 | ai:antigravity
 mod review_report;

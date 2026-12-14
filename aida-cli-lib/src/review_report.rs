@@ -2039,6 +2039,7 @@ mod tests {
             saved_sarif_path: None,
             waivers: None,
             run_provenance: None,
+            comments_bundle: None,
         }
     }
 
