@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T06:07:57.766828960Z
+modified_at: 2026-12-14T06:18:33.871062342Z
 req_type: Story
 tags:
 - area:review-engine
@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:330c0583
 - deferred-comment:finding-hash:471124b0
 - deferred-comment:finding-hash:4c9ae5d9
+- deferred-comment:finding-hash:515031fd
 - deferred-comment:finding-hash:5153d18d
 - deferred-comment:finding-hash:52f96ecf
 - deferred-comment:finding-hash:55384cbb
@@ -48,6 +49,7 @@ tags:
 - deferred-comment:finding-hash:8f883147
 - deferred-comment:finding-hash:9d9fa006
 - deferred-comment:finding-hash:a353dab8
+- deferred-comment:finding-hash:a8e8776c
 - deferred-comment:finding-hash:ac0a5d56
 - deferred-comment:finding-hash:bdeaf5b8
 - deferred-comment:finding-hash:c3d528de
@@ -780,6 +782,30 @@ comments:
   created_at: 2026-12-14T06:07:57.766821160Z
   modified_at: 2026-12-14T06:07:57.766821160Z
   session_id: 01a27306d66b
+- id: 01a27333-f134-7671-b2e7-db42107dc013
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:515031fd
+
+    from-review:PR-6008
+    Reviewed sha: aaa6e98338a9a92039a0ad889c30f63468ed7a09
+
+    review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo's parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.
+  created_at: 2026-12-14T06:18:33.652533633Z
+  modified_at: 2026-12-14T06:18:33.652533633Z
+  session_id: 01a2732fa6e0
+- id: 01a27333-f20f-7890-a86e-0383d080ec98
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8e8776c
+
+    from-review:PR-6008
+    Reviewed sha: aaa6e98338a9a92039a0ad889c30f63468ed7a09
+
+    review_lockfile.rs:1195–1246 — The matrix uses the same explicit member for every case. Add a control with a member matched only by a glob under an excluded prefix, expecting NOT CHECKED, and a sibling whose path merely shares the prefix text, expecting the lockfile check to run. The current matrix would also pass if the exclusion predicate were disabled entirely.
+  created_at: 2026-12-14T06:18:33.871058400Z
+  modified_at: 2026-12-14T06:18:33.871058400Z
+  session_id: 01a2732fa6e0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
