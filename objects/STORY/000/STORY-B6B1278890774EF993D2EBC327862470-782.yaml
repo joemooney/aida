@@ -8,18 +8,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T11:22:37.411219746Z
+modified_at: 2026-12-14T11:29:59.220712500Z
 req_type: Story
 tags:
 - advisor-loop
 - deferred-comment:finding-hash:12bd4edf
 - deferred-comment:finding-hash:15931305
 - deferred-comment:finding-hash:2b2d0653
+- deferred-comment:finding-hash:3326575e
 - deferred-comment:finding-hash:3758bf45
 - deferred-comment:finding-hash:3f1b139c
+- deferred-comment:finding-hash:6d0234c8
+- deferred-comment:finding-hash:ae183dc2
+- deferred-comment:finding-hash:b143be17
 - deferred-comment:finding-hash:b4418f06
 - deferred-comment:finding-hash:c52896fd
 - deferred-comment:finding-hash:d51401fb
+- deferred-comment:finding-hash:d8c31ba6
+- deferred-comment:finding-hash:fd33fff8
 - story-2691-slice
 - train
 relationships:
@@ -307,6 +313,78 @@ comments:
   created_at: 2026-12-14T11:22:37.411217257Z
   modified_at: 2026-12-14T11:22:37.411217257Z
   session_id: 01a27423bd1f
+- id: 01a27451-0ce7-7c62-b7b4-563ce59973d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3326575e
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F2. aida-cli-lib/src/advisor_loop_health.rs:49–55 misses the claimed 'deputy queue pause reports Disabled' when the pause marker is a dangling symlink. Production Queue::paused uses symlink_metadata at aida-cli-lib/src/deputy_shell/mod.rs:615–617 and the supervisor withdraws validity at aida-cli-lib/src/advisor_loop_service.rs:975–980. With otherwise healthy receipts the new probe follows the marker, gets false, and can print Healthy for both components although the supervisor honors the pause. Use the same marker semantics while distinguishing NotFound from unreadable evidence.
+  created_at: 2026-12-14T11:29:58.503841002Z
+  modified_at: 2026-12-14T11:29:58.503841002Z
+  session_id: 01a2744ce0ab
+- id: 01a27451-0d77-7db0-9ed5-8d2deecbc996
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ae183dc2
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F3. aida-cli-lib/src/doctor_cmd.rs:587–590 and aida-cli-lib/src/advisor_loop_health.rs:72–75 can misclassify a valid concurrent heartbeat under the claim 'The supervisor uses its checked_at heartbeat.' If a live supervisor publishes a heartbeat after the doctor captures now and before it reads that service receipt, the probe sees verified live identity and a fresh heartbeat but reports Unknown with 'checked_at heartbeat is in the future'. This can also fail the focused check with --fail-on-findings. Compare the receipt to a clock sampled after reading it, with a test that distinguishes a concurrent heartbeat from a genuinely future timestamp.
+  created_at: 2026-12-14T11:29:58.647264707Z
+  modified_at: 2026-12-14T11:29:58.647264707Z
+  session_id: 01a2744ce0ab
+- id: 01a27451-0e06-7a42-a284-b3db85b3fd58
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b143be17
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F4. The recorded claim 'The doctor pins the default-branch health policy once' requires the named project's trusted config. aida-cli-lib/src/doctor_cmd.rs:553–565 uses helpers whose Git calls inherit repository selectors and permit replacement objects (trusted_config.rs:118–121,241–278,392–400,421–426). With a live target-project receipt and an inherited GIT_DIR selecting another repository with a different threshold, the root still points at the target project but policy comes from the other repository, changing Healthy/NoProgress. A replacement of the pinned commit can likewise substitute its policy tree. Resolve the ref and read the blob with the same repository-scoped, replacement-disabled Git boundary, and reject malformed UTF-8 as unreadable config instead of decoding it lossily.
+  created_at: 2026-12-14T11:29:58.790300084Z
+  modified_at: 2026-12-14T11:29:58.790300084Z
+  session_id: 01a2744ce0ab
+- id: 01a27451-0e96-77f2-9358-d8a40aa90269
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8c31ba6
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F5. aida-cli-lib/src/tests/story_2859_p1a_tests.rs:8–9,25–54 always uses default policy and no failures.json, holds only a subset of service locks, and never exercises a stopped supervisor. A controller branch that ignores the failure count and threshold still satisfies every assertion. For both service names cover below, equal to and above a non-default threshold, an unreadable failure receipt retaining supervisor health, and a dead supervisor alongside a live controller. Exercise an existing failures.lock during the ledger read.
+  created_at: 2026-12-14T11:29:58.934496501Z
+  modified_at: 2026-12-14T11:29:58.934496501Z
+  session_id: 01a2744ce0ab
+- id: 01a27451-0f25-7132-b2ec-b2cb715184d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d0234c8
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F6. The fixture serializes individual receipts directly. It does not cover the new doctor entry points in aida-cli-lib/src/doctor_cmd.rs:127–130,359–369,585–604. Regress both focused routes with and without JSON, one malformed service alongside one definite result, and --fail-on-findings returning nonzero after emitting both receipts.
+  created_at: 2026-12-14T11:29:59.077546284Z
+  modified_at: 2026-12-14T11:29:59.077546284Z
+  session_id: 01a2744ce0ab
+- id: 01a27451-0fb4-70d1-b77a-9113e0a65a98
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd33fff8
+
+    from-review:PR-6025
+    Reviewed sha: 2c749c7de215ae15bb1eef926c347eaebb0220d0
+
+    F7. The focused category returns at aida-cli-lib/src/doctor_cmd.rs:602 before the shared --since validation at lines 616–619. For example, doctor --since invalid --category controller-health returns a report and success while the shared doctor contract reports the invalid flag. Validate the supplied cutoff before the early return or explicitly reject the unsupported option for this category.
+  created_at: 2026-12-14T11:29:59.220708466Z
+  modified_at: 2026-12-14T11:29:59.220708466Z
+  session_id: 01a2744ce0ab
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
