@@ -1728,15 +1728,16 @@ mod reviewer_preflight_tests {
     // trace:STORY-3966 | ai:codex
     #[test]
     fn story3966_reviewer_deadline_includes_sign_in() {
-        let (login, model) = ("sleep 10; exit 0", "sleep 40");
+        // Each phase fits the 650 ms budget on its own, but together they exceed it.
+        let (login, model) = ("sleep 0.25; exit 0", "sleep 0.5");
         with_reviewer(login, model, |mut runner, probe, started| {
-            runner.deadline = Duration::from_secs(45);
-            let early = runner.run_until("hi", Some(Instant::now() + Duration::from_secs(1)));
+            runner.deadline = Duration::from_millis(650);
+            let early = runner.run_until("hi", Some(Instant::now() + Duration::from_millis(100)));
             assert!(early.unwrap_err().is::<DeadlineExceeded>() && !started.exists());
             std::fs::remove_file(probe).unwrap();
             let now = Instant::now();
             assert!(runner.run("hi").unwrap_err().is::<DeadlineExceeded>());
-            assert!(started.exists() && (44..49).contains(&now.elapsed().as_secs()));
+            assert!(started.exists() && (650..800).contains(&now.elapsed().as_millis()));
         });
     }
 
