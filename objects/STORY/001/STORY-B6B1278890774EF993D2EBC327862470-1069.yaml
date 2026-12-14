@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T18:33:38.311547696Z
+modified_at: 2026-12-14T18:34:12.338072298Z
 req_type: Story
 tags:
 - core-boundary
@@ -1025,6 +1025,17 @@ comments:
   created_at: 2026-12-14T18:33:38.311544609Z
   modified_at: 2026-12-14T18:33:38.311544609Z
   session_id: 01a275d2a330
+- id: 01a275d5-72ca-7da2-9ae4-73e11cd259fc
+  author: joe
+  content: |-
+    ADVISOR RULING 11:40 MST on #6049 r2 CR @a64759b3 (SUPERSEDES the 10:08 'not approved -> close' clause for this head only). The r2 review PASSES the security fixes themselves: F1 issuance and lookup use the passwd home, and checkout-local and relative homes are refused; the pinned no-follow walk and the no-replace write are present. What remains is test ISOLATION, not a defect in the guarded code:
+     (a) mutation-kill: the symlink fixture does not isolate the .aida guard from the inner review-seals guard;
+     (b) untested-path: no integrated prepare run covers the clean-issued control or warn-and-render.
+    Under the 11-18 blocking tier, neither is a P1, data loss, security bypass or a missed AC in the code. Both are DEFERRED to S1a-A2 (the publish-gate slice, which must add a real prepare -> issued-seal -> verify fixture and a .aida-only symlink case). The PR description refresh (p3) is folded into the same deferral, and F4 stays deferred. Per the standing practice for strict work at its round cap: ONE more independent review (Claude opus, fresh) with this scope. If it still blocks on anything else, the PR goes to the operator, not to another round.
+  created_at: 2026-12-14T18:34:12.338072298Z
+  modified_at: 2026-12-14T18:34:12.338072298Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
