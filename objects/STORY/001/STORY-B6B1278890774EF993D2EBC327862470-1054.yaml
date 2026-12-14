@@ -18,13 +18,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T01:34:11.033191402Z
+modified_at: 2026-12-14T01:39:46.439596055Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
+- deferred-comment:finding-hash:182c5ed5
 - deferred-comment:finding-hash:22cc8d8b
 - deferred-comment:finding-hash:2b3a9b23
 - deferred-comment:finding-hash:397b92fd
+- deferred-comment:finding-hash:3aa19380
 - deferred-comment:finding-hash:41177c05
 - deferred-comment:finding-hash:42585ad9
 - deferred-comment:finding-hash:42ed970c
@@ -49,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:dac1ea57
 - deferred-comment:finding-hash:dc1bb8ba
 - deferred-comment:finding-hash:ded47867
+- deferred-comment:finding-hash:e1ac0edc
 - deferred-comment:finding-hash:e35701fb
 - deferred-comment:finding-hash:e4f7187d
 - deferred-comment:finding-hash:e8632225
@@ -1036,6 +1039,42 @@ comments:
   created_at: 2026-12-14T01:34:11.033185955Z
   modified_at: 2026-12-14T01:34:11.033185955Z
   session_id: 01a2720a9cc7
+- id: 01a27234-b36f-7992-b992-817bbde4fb4f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:182c5ed5
+
+    from-review:PR-5984
+    Reviewed sha: 53ff9e789f8178929e344080c973c70ee267b76b
+
+    Deferred follow-up on STORY-4089 (F7). Ordinary re-init preserves the existing stock SessionStart entry and handler. Provide a managed refresh or document how to refresh the stock files while preserving customized handlers.
+  created_at: 2026-12-14T01:39:46.159368472Z
+  modified_at: 2026-12-14T01:39:46.159368472Z
+  session_id: 01a272321d57
+- id: 01a27234-b3fb-7243-af32-fd3f37c4deea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1ac0edc
+
+    from-review:PR-5984
+    Reviewed sha: 53ff9e789f8178929e344080c973c70ee267b76b
+
+    Deferred follow-up on STORY-4089 (F8). A supervisor interrupted before post-exit cleanup, or a delayed hook after cleanup, can leave a UUID-scoped binding behind. Add expiry cleanup that preserves live run bindings.
+  created_at: 2026-12-14T01:39:46.299313894Z
+  modified_at: 2026-12-14T01:39:46.299313894Z
+  session_id: 01a272321d57
+- id: 01a27234-b487-7770-be5e-1cc68f003193
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3aa19380
+
+    from-review:PR-5984
+    Reviewed sha: 53ff9e789f8178929e344080c973c70ee267b76b
+
+    Deferred follow-up on STORY-4089 (F9). The comment at aida-cli-lib/src/tests/story_home_1054_s1a2_binding_tests.rs:188 still describes pre-spawn cleanup. Update it to describe cleanup of the exited generation.
+  created_at: 2026-12-14T01:39:46.439592190Z
+  modified_at: 2026-12-14T01:39:46.439592190Z
+  session_id: 01a272321d57
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
