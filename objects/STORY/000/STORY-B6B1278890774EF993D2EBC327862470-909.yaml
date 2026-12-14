@@ -11,11 +11,16 @@ created_at: 2026-12-06T03:35:49.760403867Z
 modified_at: 2026-12-14T03:57:54.068978835Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0e1a50e6
 - deferred-comment:finding-hash:13d67d28
 - deferred-comment:finding-hash:161f8773
+- deferred-comment:finding-hash:212951a0
 - deferred-comment:finding-hash:33951b84
+- deferred-comment:finding-hash:3486e37d
 - deferred-comment:finding-hash:36b1fc57
+- deferred-comment:finding-hash:3a0da76e
 - deferred-comment:finding-hash:4378c396
+- deferred-comment:finding-hash:4cef20bc
 - deferred-comment:finding-hash:4ea12a0c
 - deferred-comment:finding-hash:5fb8e682
 - deferred-comment:finding-hash:60ec9735
@@ -27,7 +32,9 @@ tags:
 - deferred-comment:finding-hash:9284ec4f
 - deferred-comment:finding-hash:a286b30d
 - deferred-comment:finding-hash:a72ee213
+- deferred-comment:finding-hash:b71de761
 - deferred-comment:finding-hash:e1660b6e
+- deferred-comment:finding-hash:e42d299a
 - deferred-comment:finding-hash:e5a20475
 - deferred-comment:finding-hash:e9d327cf
 - lanes
@@ -775,6 +782,90 @@ comments:
   modified_at: 2026-12-14T03:48:48.792230010Z
   session_id: 01a27276e3f2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a272b1-b27c-7822-ba34-add8cdad9e9c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a0da76e
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    AC2 says every covered launcher checks the halt record and refuses, and the S1 reader promises to fail closed. With a valid fleet halt in the primary store, an I/O failure opening the project's .aida/config.toml can return Clear. store_locate.rs:386 discards all read_to_string errors and may report NoConfig or select an enclosing store. The new host_halt.rs:85-94 treats that miss as clear. Distinguish a genuinely unconfigured project from failed discovery at the launch's known project and report the inaccessible evidence. The generic locator predates the merge base; using its permissive result as launch clearance is new.
+  created_at: 2026-12-14T03:56:17.916788377Z
+  modified_at: 2026-12-14T03:56:17.916788377Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b307-75f2-9e89-6331d52b708e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b71de761
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    AC2 requires the covered resume launcher to check the halt record. build_codex_resume_command (interactive.rs:1439-1449) checks the invocation's headless_worktree_root even though codex_session_resume_command supplies the recorded target tree and optional pinned host main (interactive.rs:1930-1951). Starting a recorded Codex resume from an unconfigured directory with its recorded cwd in a halted project yields Clear and then executes in the halted checkout. Use the pinned launch host or verified target binding. Add a fixture with distinct invocation and resume roots.
+  created_at: 2026-12-14T03:56:18.055193217Z
+  modified_at: 2026-12-14T03:56:18.055193217Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b391-7bb1-9e5f-25e40bd29216
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4cef20bc
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    AC2 requires a check “immediately before each launch.” spawn_agent (launch/spawn.rs:32-35) returns a Command, and the fresh headless path still issues grants, probes the harness, and prepares the containment wrapper before the vendor starts (session/headless.rs:518-592, :1910-1937, :2810-2844). The legacy resume checks at session/headless.rs:3263 and :3404 also precede grant issuance, a harness probe, and signal preparation. A clear-to-halted transition during those operations still allows the vendor to run. Keep any early preflight and enforce the gate at the final spawn, exec or worker release boundary, with cleanup and a deterministic late-halt test.
+  created_at: 2026-12-14T03:56:18.193206126Z
+  modified_at: 2026-12-14T03:56:18.193206126Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b41d-74b2-807c-fe99450b60e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e42d299a
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    AC2's immediate-check requirement also fails at detached Codex's separate process boundary. build_worker_exec checks in the dispatcher (agent_codex_background.rs:865, :1232). The dispatcher then starts a supervisor, transfers the plan, and waits for the gated worker. barrier_main waits for Control::Release and execs Codex at :1991-2021 without checking. A halt installed during the handshake after build_worker_exec still delivers the detached turn. Enforce halt at the barrier using the bound host root and propagate a before-exec refusal through the supervisor handshake.
+  created_at: 2026-12-14T03:56:18.333071638Z
+  modified_at: 2026-12-14T03:56:18.333071638Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b4a7-7ae2-b8bb-85c2bfa55662
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:212951a0
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    Row D is claimed to preserve the prior verdict when a reviewer launch is refused. At queue_cmd/work.rs:8445-8446 it checks then removes the verdict, while the fresh/resume arms can still hit the later host-halt checks. Install a halt between Row D and the vendor constructor, for example while a resume resolves its recorded thread. The launch returns HostHalted with no reviewer and the prior verdict file is already gone. Defer the reset to confirmed spawn or restore the prior file safely on pre-spawn halt. The existing fixture puts the halt in place before Row D, which leaves this transition untested.
+  created_at: 2026-12-14T03:56:18.471220747Z
+  modified_at: 2026-12-14T03:56:18.471220747Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b531-7b32-91fc-40c9a7ea3b4b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e1a50e6
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    Row C claims that a halted queue work invocation refuses with exit 38 before setup, and AC2 includes aida queue work. The new check at queue_cmd/work.rs:5478 only covers handle_queue_work. The same CLI's --auto-complete path branches at :10640, clears the stop request and acquires the drain lock at :10849-10859 before starting the orchestrator; it never reaches that early gate. With a pre-existing halt it can start a drain and mutate state before a phase child refuses. Check the non-preview auto-complete entry before the stop-request/lock changes and carry the halt result through the drain boundary.
+  created_at: 2026-12-14T03:56:18.609698073Z
+  modified_at: 2026-12-14T03:56:18.609698073Z
+  session_id: 01a272adb39b
+- id: 01a272b1-b5bc-7e51-8455-ec0a5b115976
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3486e37d
+
+    from-review:PR-5999
+    Reviewed sha: 9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685
+
+    S1's signed slice calls for about 300 changed lines. The landed diff adds 836 lines, including about 570 lines of tests and test wiring. The PR body discloses the overage. Reconcile the signed size budget with the required gate coverage and document the approved exception or slice split.
+  created_at: 2026-12-14T03:56:18.748946481Z
+  modified_at: 2026-12-14T03:56:18.748946481Z
+  session_id: 01a272adb39b
 - id: 01a272b3-2a14-7311-b826-fb4200959a12
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3537-s1-host-halt-gate` at head `9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685`.'
