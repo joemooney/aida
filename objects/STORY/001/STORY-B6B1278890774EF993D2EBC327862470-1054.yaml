@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T01:44:41.626145814Z
+modified_at: 2026-12-14T02:11:53.224183145Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1082,6 +1082,22 @@ comments:
   modified_at: 2026-12-14T01:40:14.606678677Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27252-1b6a-78a2-9359-14aa3f6cd972
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 53ff9e789f8178929e344080c973c70ee267b76b against origin/main, plus the pending fixture diff (SHA-256 c495f505b08fa7568d262d84b1c3d44e4189eeeffaccef7a4c2da625c783b2bc).
+
+    AC1 (S1a-3 fixture follow-up): [evidence: behavioral-test] The protocol relay and shell-handoff fixtures use the same temporary repository in the hook payload and the CLI working directory. The existing assertions still check mail, grant and rotation side effects, malformed payload refusals, same-generation rebinding, and generation-scoped handoffs. See aida-cli/tests/task_1283_protocol_cli.rs:120 and :305.
+
+    The fixture payloads use the same JSON path serialization as run_agy_relay. The change preserves the malformed and empty inputs as supplied, and each relay invocation receives its own payload. The unchanged story_4089_custom_session_start_refuses_a_foreign_rotation_root case still asserts a refusal and absence of state written in the foreign checkout. The fixture patch changes no authority or publication behavior. The prior S1a-3 cases cover linked-worktree root agreement, stale-run and wrong-generation filtering, refusal log framing, and symlink/hardlink refusals. F7–F9 remain deferred.
+
+    Validation exited 0 for the three targeted protocol CLI tests, the dedicated foreign-checkout refusal test, all 56 CI guard tests, all 81 gate-path and command-registry tests, formatting, and all 50 fast gates. The PR body carries the required gate output and pre-commit Git evidence.
+  created_at: 2026-12-14T02:11:53.224183145Z
+  modified_at: 2026-12-14T02:11:53.224183145Z
+  session_id: 01a27238f1cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
