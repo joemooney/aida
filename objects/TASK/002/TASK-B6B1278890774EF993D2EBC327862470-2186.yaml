@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T09:23:02.956115576Z
+modified_at: 2026-12-14T10:00:43.625282353Z
 req_type: Task
 tags:
 - adopter
@@ -884,6 +884,13 @@ comments:
     A reference merge (commit c90bd20406d7, `(Refs TASK-4395)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T09:23:02.956102428Z
   modified_at: 2026-12-14T09:23:02.956102428Z
+- id: 01a273ff-5769-7272-ba12-677e4451a6cd
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] bea574248313
+    A reference merge (commit bea574248313, `(Refs TASK-4395)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-14T10:00:43.625273817Z
+  modified_at: 2026-12-14T10:00:43.625273817Z
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
