@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T19:52:20.663352268Z
+modified_at: 2026-12-14T19:52:23.975232362Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -391,6 +391,21 @@ comments:
   content: 'ADVISOR RULING 12:53 MST (claude-advisor-127), PR #6055 (C3) r1 at 40406949: ONE fix round, codex (head vendor), same branch, one commit (Refs BUG-2970), adds at most 90 lines. BLOCKING F1 (regression vs main): when origin accepted the successor claim but the client saw a transport error, the local store rolls back to the same-clone predecessor; ending_claim then matches the generation against that stale local claim (session_end.rs ~2261-2271, coordination.rs ~1675-1687), skips the refresh and leaves the successor on origin. Carry the expected identity (lease + generation) into the LOCKED refresh, and decide against the REFRESHED claim; on main this case deletes the claim (coordination.rs 1771-1828 at fbdb67a). Test: origin holds the ending lease''s generation while the local store holds its same-clone predecessor => clean exit deletes the origin claim. F2 (required as F1''s proof): drive matching/stale/missing through the PRODUCTION continuation (queue_cmd/work.rs prepare_recorded -> standalone_implementer.rs finished-run selector), not a test closure; negative control: dropping the generation at standalone_implementer.rs ~1717 makes the matching-case origin assertion FAIL. MUST-FAIL both on 40406949. Not approved after this round => close with branch kept, and C4 starts from a sketch on this spec (per the C3 brief). The fresh Claude reviewer requirement (12:48 note) stands for the r2 head.'
   created_at: 2026-12-14T19:52:12.903381332Z
   modified_at: 2026-12-14T19:52:12.903381332Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2761d-07d6-7da3-b2eb-468946a7b717
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6055):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 40406949798a
+    Recorded: 2026-12-14T19:51:35.260507104+00:00
+    Findings:
+    1. F1. A clean lane can strand its exact claim on a recovered, healthy origin after acquisition lost the push acknowledgement. The BUG-2970 advisor criterion is “a clean lane exit (rc 0, published or nothing-to-publish) ends its own shared claim.” Start with a reclaimable same-clone predecessor on the same claim path under a non-manual policy. If origin accepts the successor claim but the client reports a transport error, coordination.rs:1590–1605 rolls back to the predecessor locally and returns the successor receipt. Once origin is reachable again, end the clean lane before a separate store refresh. Pinned main fbdb67adea64ae32b15850f1d6603c619969782e passes the local same-clone predecessor through release_claim's precheck, refreshes to the successor, and deletes the claim matching the ending lease (coordination.rs:1771–1828 on main). The PR's session_end.rs:2261–2271 requires ending_claim to match the generation against the stale local claim first (coordination.rs:1675–1687). It skips refresh and returns success without releasing the successor on origin, which can block the next no-force pickup. Carry the expected identity into the locked refresh and make the healthy-origin decision against the refreshed claim. Cover origin holding the ending lease's generation while the local store still holds its same-clone predecessor.
+    2. F2. The matching, stale and missing fixture bypasses the production continuation that forwards and selects the claim generation. coordination.rs:2843–2847 supplies a test closure that constructs Some(generation.unwrap_or_default()) and invokes end_finished_lease directly. The production pickup calls prepare_recorded at queue_cmd/work.rs:7545–7563, and the production finished-run decision at standalone_implementer.rs:2379–2391 chooses the receipt to send. As a result, substituting None for generation in prepare_recorded at standalone_implementer.rs:1717, or substituting an empty receipt at the finished-run call, leaves the presented fixture's call graph and assertions unchanged. Pinned main fbdb67adea64ae32b15850f1d6603c619969782e has no generation-bearing continuation. This PR introduces that ownership-sensitive path without exercising it. Drive the matching, stale and missing cases through the production continuation and settlement selector, with a negative control that drops the generation there and fails the matching-case origin assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T19:52:23.766033895Z
+  modified_at: 2026-12-14T19:52:23.766033895Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
