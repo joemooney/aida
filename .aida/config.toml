@@ -688,6 +688,10 @@ protect = true
 # ~2.5h of landing time on 2026-11-25. trace:TASK-3912 | ai:claude
 [landing]
 max_prs_per_train = 3
+# Operator throughput authority (2026-11-22): the automatic train may land a
+# supervised PR whose specs are all drive while a ship-held mandate is live.
+# trace:STORY-3181 | ai:claude
+auto_train_supervised_under_mandate = true
 
 # Landing-drought watchdog (the defaults, spelled out). action = "report"
 # lists findings without failing the job, so nothing is routed.
