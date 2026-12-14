@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T06:39:02.402845861Z
+modified_at: 2026-12-14T06:58:59.480563526Z
 req_type: Story
 tags:
 - advisor-loop
@@ -22,6 +22,25 @@ relationships:
 - rel_type: Child
   target_id: 01a1be07-877e-7093-8aab-d8b57ec2d8ba
   created_at: 2026-11-16T18:28:15.807687888Z
+comments:
+- id: 01a27358-f5c7-78a2-ae81-a11bece695ee
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base 36d5fdf7c4fd09b9e4a9a5949f13e5f2ce4f14fd and native-seat working diff. The branch started at origin/integration and has no lane commit yet.
+
+    - AC1 [evidence: configuration-validation] Trusted local default-branch config supplies positive thresholds and the 20-second minimum staleness window. Defaults are 3, 120 and 900. See aida-cli-lib/src/advisor_loop_service.rs and scripts/config-trust.toml, keys.trusted.controller_health.
+    - AC2 [evidence: behavioral-test] The controller and supervisor observations use separate process identities. Controller receipt, admission lock and drain journal reads are read-only. The sibling controller-monitor directory holds the host-local boot- and PID-namespace-bound monitor receipt. The spawn path checks freshness before preparing a worker, including when a prior service receipt exists. See health_receipt, monitor_ready and tick_with in aida-cli-lib/src/advisor_loop_service.rs.
+    - AC3 [evidence: behavioral-test] story_2859_controller_health exercises disabled, independently stopped processes, stale progress, verified BUG-2621 contention and the monitor prerequisite. The fixture also checks byte-for-byte preservation of the service receipt and absence of a failure-ledger write.
+    - Deep pass checked service-name and policy-key consistency, future and stale timestamps, absent and malformed receipts, ambiguous process identities, and competing lock holders. The read-only serializer open now refuses symlinks and FIFOs without blocking. An unavailable or incomplete monitor proof withholds worker launch.
+    - Refs-only scope. Operator push/mailbox delivery, per-channel retry, recovery and multi-channel outage coverage are deferred to the next part. Deployment and host monitor installation were outside this lane.
+
+    Initial executable regression result was 2 passed, 0 failed. The final-tree run and publication guard jobs were pending when this self-review was recorded.
+  created_at: 2026-12-14T06:58:59.480563526Z
+  modified_at: 2026-12-14T06:58:59.480563526Z
+  session_id: 01a27345f760
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
