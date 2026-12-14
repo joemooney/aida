@@ -1180,14 +1180,15 @@ const SALVAGE_OUTPUT_CAP: u64 = 64 * 1024 * 1024;
 /// only as an allowlisted value, `reftable`; anything else is left out,
 /// which can only make the probe fail and the host keep the clone.
 // trace:TASK-2053 | ai:claude
-fn probe_repo_config(main: &Path, clone: &Path) -> String {
+// trace:BUG-2810 | ai:codex
+fn probe_repo_config(main: &Path, clone: &Path, deadline: Option<std::time::Instant>) -> String {
     let mut cmd = git(main);
     cmd.args(["rev-parse", "--show-object-format"]);
     let mut extensions = Vec::new();
-    if run(cmd, "read the object format").is_ok_and(|format| format == "sha256") {
+    if run_bounded(cmd, "", deadline).is_some_and(|format| format.trim() == "sha256") {
         extensions.push("\tobjectformat = sha256\n");
     }
-    if clone_ref_storage(main, clone).as_deref() == Some("reftable") {
+    if clone_ref_storage(main, clone, deadline).as_deref() == Some("reftable") {
         extensions.push("\trefstorage = reftable\n");
     }
     if extensions.is_empty() {
@@ -1204,7 +1205,11 @@ fn probe_repo_config(main: &Path, clone: &Path) -> String {
 /// through a symlink) and parsed by `git config --file` on a host-side copy,
 /// which follows no include.
 // trace:TASK-2053 | ai:claude
-fn clone_ref_storage(main: &Path, clone: &Path) -> Option<String> {
+fn clone_ref_storage(
+    main: &Path,
+    clone: &Path,
+    deadline: Option<std::time::Instant>,
+) -> Option<String> {
     let body = aida_core::seat_clone_detect::read_regular_file(&clone.join(".git").join("config"))?;
     let copy = tempfile::NamedTempFile::new().ok()?;
     std::fs::write(copy.path(), body).ok()?;
@@ -1212,9 +1217,7 @@ fn clone_ref_storage(main: &Path, clone: &Path) -> Option<String> {
     cmd.args(["config", "--file"])
         .arg(copy.path())
         .args(["--get", "extensions.refstorage"]);
-    run(cmd, "read the clone's ref storage")
-        .ok()
-        .map(|value| value.to_ascii_lowercase())
+    run_bounded(cmd, "", deadline).map(|value| value.trim().to_ascii_lowercase())
 }
 
 /// The bwrap argv that runs a program against `clone` for the host: no
@@ -1546,7 +1549,7 @@ fn run_sandboxed_as(
     let repo_config = tempfile::NamedTempFile::new()
         .and_then(|mut file| {
             use std::io::Write;
-            file.write_all(probe_repo_config(main, clone).as_bytes())?;
+            file.write_all(probe_repo_config(main, clone, deadline).as_bytes())?;
             Ok(file)
         })
         .map_err(|error| failed(format!("could not write the probe's git config: {error}")))?;
@@ -1565,7 +1568,9 @@ fn run_sandboxed_as(
         })
         .unwrap_or(PROBE_TIMEOUT);
     if timeout.is_zero() {
-        return Err(failed("the clone scan deadline elapsed".into()));
+        return Err(SandboxFailure::TimedOut(
+            "the clone scan deadline elapsed".into(),
+        ));
     }
     let output = retry_readonly_mount_race(commit_identity.is_none(), timeout, |remaining| {
         let mut cmd = std::process::Command::new("bwrap");
@@ -2268,6 +2273,43 @@ fn ship_cleanup_deadline(
     ship_cleanup_cap(deadline)
 }
 
+// trace:BUG-2810 | ai:codex
+pub(crate) fn probe_for_publication(main: &Path, clone: &Path) -> Probe {
+    retry_publication_probe(
+        std::time::Duration::from_millis(250),
+        PROBE_TIMEOUT,
+        |end| {
+            let timed_out = std::cell::Cell::new(false);
+            let result = inspect(main, clone, &[], end, Some(&timed_out));
+            match result {
+                Probe::Unknown(why) if timed_out.get() => Err(why),
+                result => Ok(result),
+            }
+        },
+    )
+}
+
+// The extra budget covers the backoff and every command in the second scan.
+// trace:BUG-2810 | ai:codex
+pub(crate) fn retry_publication_probe(
+    backoff: std::time::Duration,
+    budget: std::time::Duration,
+    mut probe: impl FnMut(Option<std::time::Instant>) -> Result<Probe, String>,
+) -> Probe {
+    let limit = ship_cleanup_cap(None);
+    let first_timeout = match probe(limit) {
+        Ok(result) => return result,
+        Err(why) => why,
+    };
+    let end = std::time::Instant::now() + budget;
+    let end = limit.map_or(end, |limit| limit.min(end));
+    if end.saturating_duration_since(std::time::Instant::now()) <= backoff {
+        return Probe::Unknown(first_timeout);
+    }
+    std::thread::sleep(backoff);
+    probe(Some(end)).unwrap_or_else(|why| Probe::Unknown(format!("{why} (retried once)")))
+}
+
 // One deadline covers all four sandbox calls and the host git that checks the
 // clone's ref tips against main, rather than a fresh budget per call.
 // trace:TASK-2053 | ai:codex
@@ -2279,11 +2321,33 @@ pub(crate) fn probe_until(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
-    // trace:BUG-2384 | ai:claude
+    inspect(main, clone, shipped, deadline, None)
+}
+
+// Publication retries the scan as a whole, so each command runs once per scan.
+// trace:BUG-2810 | ai:codex
+fn inspect(
+    main: &Path,
+    clone: &Path,
+    shipped: &[String],
+    deadline: Option<std::time::Instant>,
+    publication_timeout: Option<&std::cell::Cell<bool>>,
+) -> Probe {
     let deadline = ship_cleanup_deadline(deadline, clone);
+    let run_probe =
+        |clone: &Path, main: &Path, program: &str, args: &[&std::ffi::OsStr], per_try, deadline| {
+            if let Some(timed_out) = publication_timeout {
+                let result =
+                    run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline);
+                timed_out.set(matches!(result, Err(SandboxFailure::TimedOut(_))));
+                result
+            } else {
+                run_probe_retrying(clone, main, program, args, per_try, deadline)
+            }
+        };
     // trace:TASK-4023 | ai:claude
     let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
-        run_probe_retrying(clone, main, program, args, PROBE_TIMEOUT, deadline)
+        run_probe(clone, main, program, args, PROBE_TIMEOUT, deadline)
             .map(|out| String::from_utf8_lossy(&out).into_owned())
             .map_err(|failure| failure.to_string())
     };
@@ -2316,7 +2380,7 @@ pub(crate) fn probe_until(
     // TASK-3882: raw NUL-separated records, so each path is quoted exactly
     // once from its bytes (never by Git, never through lossy text).
     // trace:TASK-3882 | ai:claude
-    let status = match run_probe_retrying(
+    let status = match run_probe(
         clone,
         main,
         "git",
@@ -4027,7 +4091,7 @@ fn regenerate_repair_outputs(
         OsStr::new(&pack_outputs),
     ];
     let config = tempfile::NamedTempFile::new()?;
-    std::fs::write(config.path(), probe_repo_config(main, tree))?;
+    std::fs::write(config.path(), probe_repo_config(main, tree, None))?;
     let mut sandbox = commit_sandbox_args(
         tree,
         main,
@@ -6447,7 +6511,7 @@ fn pending_merge_parent(
 fn snapshot_repair_tree(main: &Path, clone: &Path, tree: &str, dest: &Path) -> Result<()> {
     use std::io::Write;
     let mut config = tempfile::NamedTempFile::new()?;
-    config.write_all(probe_repo_config(main, clone).as_bytes())?;
+    config.write_all(probe_repo_config(main, clone, None).as_bytes())?;
     let mut args = probe_sandbox_args(
         clone,
         main,
