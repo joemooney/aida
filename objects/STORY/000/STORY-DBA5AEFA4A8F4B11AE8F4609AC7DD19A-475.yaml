@@ -1,5 +1,6 @@
 id: 01a274af-74ca-7ac2-8038-683756a1b33c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-475
+agreed_id: STORY-4196
 title: 'Review PR-6036: [AI:codex] fix(review): reviewer runner calls pass vendor run''s sign-in, limit and forbidden-folder checks (Refs STORY-3966)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27471`) for branch `story-3966-v3b1-reviewer-checks`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-14T13:13:05.482517553Z
 modified_at: 2026-12-14T13:13:05.482517553Z
 req_type: Story
+history:
+- id: 01a274af-e9a2-7dc2-83b0-23378fce07bf
+  author: joe
+  timestamp: 2026-12-14T13:13:35.394660496Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 68a3d1138a90dd023180f7dc55687ccb939158d3
   branch: main
