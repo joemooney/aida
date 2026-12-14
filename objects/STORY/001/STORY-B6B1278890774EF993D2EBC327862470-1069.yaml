@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T23:41:37.614690873Z
+modified_at: 2026-12-14T23:41:51.360174695Z
 req_type: Story
 tags:
 - core-boundary
@@ -1379,6 +1379,13 @@ comments:
   created_at: 2026-12-14T23:41:00.359146546Z
   modified_at: 2026-12-14T23:41:00.359146546Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276ef-1ad2-74b3-88d5-ff972dc92ffd
+  author: joe
+  content: 'Advisor ruling: brief-STORY-4170-s1aA2b-r1.md sha256 31afd35985d1 (advisor ruling 16:43) is binding'
+  created_at: 2026-12-14T23:41:51.186850402Z
+  modified_at: 2026-12-14T23:41:51.186850402Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
