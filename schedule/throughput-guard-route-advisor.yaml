@@ -5,3 +5,10 @@ last_by:
   session: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #5982 is approved at 44323058 but held, and has not landed for 23 min: rework hold: CHANGES REQUESTED for PR-5982 at 299b6ca28efb (covered specs are missing; human clear required) -> rule on the hold on #5982, then land it; [STUCK-REWORK] #5984 has changes requested at e7409a6b (round 2) and no lane or session on it for 48 min -> route rework of #5984 to a lane; [STUCK-REWORK] #5987 has changes requested at 47615351 (round 1) and no lane or session on it for 45 min -> route rework of #5987 to a lane'
+due_since: 2026-12-14T01:24:38.479530655Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T01:24:38Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5982 is approved at 44323058 but held, and has not landed for 23 min: rework hold: CHANGES REQUESTED for PR-5982 at 299b6ca28efb (covered specs are missing; human clear required) -> rule on the hold on #5982, then land it; [STUCK-REWORK] #5984 has changes requested at e7409a6b (round 2) and no lane or session on it for 48 min -> route rework of #5984 to a lane; [STUCK-REWORK] #5987 has changes requested at 47615351 (round 1) and no lane or session on it for 45 min -> route rework of #5987 to a lane'
