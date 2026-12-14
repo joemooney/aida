@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T06:27:23.133861905Z
+modified_at: 2026-12-14T06:27:34.008251144Z
 req_type: Task
 tags:
 - adopter
@@ -719,6 +719,13 @@ comments:
   content: 'ADVISOR RULING 23:29 MST (#5998 r2 at 4507e31b): P1-1 is real and blocking (the BUG-725 merge revives a stamp cleared by an explicit re-add). ONE narrow r3, one-shot, Claude opus: carry the stamp only from the side unchanged against base, and never onto a row that changed against base. Add a must-fail fixture for the exact scenario (stamped X at scope A; clone 1 re-adds with --scope A; clone 2 adds a sibling; the merged X stays unstamped). P1-2 is satisfied: the squash lands with the (Refs TASK-4395) title. The new P2 (grant-only JSON route appending a terminal handoff) is deferred as a comment. Size is accepted. Any blocking finding in r3 means close with the branch kept.'
   created_at: 2026-12-14T06:27:23.133861905Z
   modified_at: 2026-12-14T06:27:23.133861905Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2733c-2f4b-7060-a1c1-e59152115607
+  author: joe
+  content: 'ADVISOR RULING 23:29 MST (#5998 r2 at 4507e31b): P1-1 is real and blocking (the BUG-725 merge revives a stamp cleared by an explicit re-add). ONE narrow r3, one-shot, Claude opus: carry the stamp only from the side unchanged against base, and never onto a row that changed against base. Add a must-fail fixture for the exact scenario (stamped X at scope A; clone 1 re-adds with --scope A; clone 2 adds a sibling; the merged X stays unstamped). P1-2 is satisfied: the squash lands with the (Refs TASK-4395) title. The new P2 (grant-only JSON route appending a terminal handoff) is deferred as a comment. Size is accepted. Any blocking finding in r3 means close with the branch kept.'
+  created_at: 2026-12-14T06:27:33.835720287Z
+  modified_at: 2026-12-14T06:27:33.835720287Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
