@@ -612,6 +612,11 @@ comments:
   modified_at: 2026-12-14T00:32:03.806889937Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271f7-24ed-75a2-a30f-82bfd2419fba
+  author: lane-recovery
+  content: Reference merge `8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T00:32:31.981440163Z
+  modified_at: 2026-12-14T00:32:31.981440163Z
 - id: 01a271f7-4e23-7e80-ba49-181463e2b9a1
   author: lane-recovery
   content: Reference merge `8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf` left unfinished work with no lease or open PR; returned to Approved.
@@ -710,6 +715,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a271f7-24ed-75a2-a30f-82ca78313f76
+  author: lane-recovery
+  timestamp: 2026-12-14T00:32:31.981449901Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a271f7-4e23-7e80-ba49-182e6f765c43
   author: lane-recovery
   timestamp: 2026-12-14T00:32:42.531475028Z
