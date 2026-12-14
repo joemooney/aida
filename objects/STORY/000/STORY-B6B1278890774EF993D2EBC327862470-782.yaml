@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T07:42:57.009260065Z
+modified_at: 2026-12-14T07:43:40.881776562Z
 req_type: Story
 tags:
 - advisor-loop
@@ -144,6 +144,17 @@ comments:
   created_at: 2026-12-14T07:42:57.009256261Z
   modified_at: 2026-12-14T07:42:57.009256261Z
   session_id: 01a2737db621
+- id: 01a27381-e13d-7e92-9da3-ee759b672648
+  author: joe
+  content: |-
+    ADVISOR RULING 00:50 MST (#6012, 1c part 1 r1 at f124ad40, landing machinery): ONE fix round with NARROWER scope, then close if anything blocks.
+    REMOVE: the worker-start/replacement gate on the controller-monitor receipt (advisor_loop_service.rs:1535-1540) and its tests. Part 1 is READ-ONLY observation; it never changes whether a deputy starts or replaces a worker. Gating returns in a later slice behind a default-off knob with an explicit upgrade transition (resolves F1 and F10).
+    FIX: F2 (persist failures.json before any trusted-policy read; a policy read error never loses the count); F3 (cargo fmt); F8 (a malformed or failed read is an observation-unknown result, and one failing probe never discards another probe's report); F9 (correlate the admission receipt PID with the per-service lock holder before calling it contention); F11 (honour doctor --json).
+    NARROW THE CLAIM: in the PR body, list only the criteria part 1 fully covers. F4 to F7 (no-progress inside a pass, interval-relative staleness, host_active, other operator stand-down states) move to part 2 as declared deferrals unless the fix is a few lines. Refs STORY-2859. Target <=300 lines net.
+  created_at: 2026-12-14T07:43:40.881776562Z
+  modified_at: 2026-12-14T07:43:40.881776562Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
