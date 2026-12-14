@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T08:35:02.162540661Z
+modified_at: 2026-12-14T09:37:05.203955435Z
 req_type: Story
 tags:
 - core-boundary
@@ -443,6 +443,24 @@ comments:
   modified_at: 2026-12-14T06:48:09.636099127Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273e9-b2b3-70a3-b648-6c3bab0cae05
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f54f8651598 (S1a, Refs-only slice; S1b GitLab and S2 status deferred).
+    AC1 [evidence: behavioral-test] schema + deny_unknown_fields at both levels, per-comment states: story_4170_unknown_or_invalid_input_is_refused_before_any_forge_call, story_4170_second_run_posts_nothing_and_pins_the_head.
+    AC2 [behavioral-test] marker + own-account dedup: second_run test; other-author marker ignored: story_4170_forge_rejection_keeps_going_and_other_authors_do_not_count; whole-line marker parsing: story_4170_marker_counts_only_whole_lines.
+    AC3 [behavioral-test] head moved -> exit 42, zero listing, zero writes: story_4170_moved_head_refuses_the_batch_without_listing.
+    AC4 [behavioral-test] PAY-900 per-body refusal, GL-N on GitHub refused, linked external item refuses batch via existing ensure_no_external_work_items_for_post: story_4170_private_tracker_guard_refuses_keys_and_linked_items.
+    AC6 [behavioral-test] dry run: story_4170_dry_run_reports_every_state_and_writes_nothing.
+    AC7 [behavioral-test] contract test pins key sets + schema; 42/43 in EXIT_CODES: story_4170_output_contract_pins_fields_and_exit_codes.
+    AC5: deferred (S2).
+    Probe findings fixed: gh --jq listing now stream-parsed (indented output no longer breaks parsing).
+    Residual risks: (1) the per-body scan flags any UPPER-123 token that is not on the ignore list (e.g. ADR-602) as a private key; this fails closed. (2) authenticated_user_login does not pass --hostname, so a GHE-pinned origin reads the login from gh's default host. (3) The real gh post and list calls have no fake-gh test; the RecordingForge fixture covers the logic. (4) The diff is about 900 lines against a ~300 cap: rustfmt expansion, the regenerated help golden (+130) and tests (+233).
+  created_at: 2026-12-14T09:37:05.203955435Z
+  modified_at: 2026-12-14T09:37:05.203955435Z
+  session_id: 01a273b0a601
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
