@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T08:32:23.440781483Z
+modified_at: 2026-12-14T09:10:06.217260598Z
 req_type: Story
 tags:
 - advisor-loop
@@ -190,6 +190,24 @@ comments:
   modified_at: 2026-12-14T07:44:08.049817677Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273d0-ffef-74b2-93fd-708fc6c3b819
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `9e7fd7797ad3207f0ae0bed81a9ea1ef3dc71506` plus the native-seat working diff. The host will create the fix commit on top. I reviewed the merge-base diff from origin/main and the slice diff from origin/integration.
+
+    - AC1: [evidence: configuration-validation] The dispatch threshold and supervisor heartbeat window come from pinned local default-branch policy. The failure ledger is written under its existing lock before checking that threshold, and policy errors log a diagnostic and use the built-in mail threshold. See `advisor_loop_service.rs:153` and `:1878` and `scripts/config-trust.toml`.
+    - AC2: [evidence: behavioral-test] The shared `story_2859_controller_health` test checks independent stopped and healthy outcomes, malformed service evidence, matched and mismatched holder PIDs, stale heartbeat precedence, preserved receipt bytes, and failure persistence when the trusted policy read fails.
+    - AC3: [evidence: manual-inspection] The focused doctor route renders both service receipts, selects JSON on the doctor flag, and applies the findings status after rendering. Worker supervision and replacement run through the same launch path as integration. See `doctor_cmd.rs:135` and `advisor_loop_service.rs:1268`.
+    - Deep pass checked service/purpose naming, malformed JSON and config errors, missing and mismatched locks, multiple candidate receipts, filesystem handle checks, future heartbeat timestamps, and the upgrade path without a monitor receipt. Kernel lock ambiguity produces Unknown with diagnostics. The doctor result supplies no worker-start authority.
+    - Refs-only slice. F4–F7 move to part 2. Independent alert delivery, reminders, and recovery stay deferred. The full PR diff is 337 changed lines.
+
+    Both service health regressions passed. The gate-path and command-registry suite passed 81 tests, and the CI guard crate passed 56 tests. Formatting, ratchet selection, and 11 structural tests passed on the native diff. The first fast gate passed 51 gates before the fixture-only correction. Its final-tree rerun is in progress.
+  created_at: 2026-12-14T09:10:06.217260598Z
+  modified_at: 2026-12-14T09:10:06.217260598Z
+  session_id: 01a273ae023a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
