@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T21:44:46.747316674Z
+modified_at: 2026-12-14T21:55:23.929221972Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -36,11 +36,13 @@ tags:
 - deferred-comment:finding-hash:a9b4c2fc
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:b47904ad
+- deferred-comment:finding-hash:bca765ca
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
 - deferred-comment:finding-hash:f8decabe
 - deferred-comment:finding-hash:fd1252a8
+- deferred-comment:finding-hash:fdaa267c
 - landing
 - mandate
 - process-policy
@@ -1398,6 +1400,30 @@ comments:
   created_at: 2026-12-14T21:44:46.747305761Z
   modified_at: 2026-12-14T21:44:46.747305761Z
   session_id: 01a2767fd1ca
+- id: 01a2768d-a40b-7212-a3cc-29168bf2d1fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fdaa267c
+
+    from-review:PR-6059
+    Reviewed sha: fa370f28999c4900256cb24c7e5fa8ceec61c1e1
+
+    Deferred follow-up F3 from round 2. The claim is one store source identity for the proof. If successive car gates read different stores and each car's own source is visible again at its reread, the per-car rebind can succeed while the proof names only the first car's store (pr_train_snapshot.rs:95–103). Bind every applicable car to the recorded source and add a two-source fixture. Main at 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2 has no separate snapshot comparison, and the comparison remains unwired here.
+  created_at: 2026-12-14T21:55:23.787562383Z
+  modified_at: 2026-12-14T21:55:23.787562383Z
+  session_id: 01a2768a155c
+- id: 01a2768d-a499-7b60-86ee-a101620dd153
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bca765ca
+
+    from-review:PR-6059
+    Reviewed sha: fa370f28999c4900256cb24c7e5fa8ceec61c1e1
+
+    Deferred follow-up F4 from round 2. S3a claims changed paths computed eagerly at the proof base tip for every car. Capture and rebind use origin/<base> (pr_train.rs:3180–3185, pr_train_snapshot.rs:94–100, 169–170). If both path reads see a tracking ref that has advanced to include the car head, both may report an empty set even though the pinned proof base has the car's change. They can agree even if the tracking ref returns to the tested SHA before the base check. A consenting tty also skips capture. Use the immutable train.base and car head for the proof paths. Main at 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2 has no separate policy proof.
+  created_at: 2026-12-14T21:55:23.929218258Z
+  modified_at: 2026-12-14T21:55:23.929218258Z
+  session_id: 01a2768a155c
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
