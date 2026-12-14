@@ -1297,6 +1297,13 @@ pub trait Forge {
         anyhow::bail!("comment listing is unsupported by this forge")
     }
 
+    /// The account `post_inline_comment` posts as, on the host it lists and
+    /// posts on (not the CLI's default host).
+    // trace:STORY-4170 | ai:claude
+    fn comment_author_login(&self) -> Result<String> {
+        self.authenticated_user_login()
+    }
+
     /// `gh pr close` / `glab mr close` / pure-git no-op.
     ///
     /// Retracts a change that should not be published. The orchestrator uses
@@ -4071,6 +4078,22 @@ impl Forge for GitHubForge {
         }
         anyhow::ensure!(all.len() <= 10_000, "more than 10000 comments on #{}", c.id);
         Ok(all)
+    }
+
+    // trace:STORY-4170 | ai:claude
+    fn comment_author_login(&self) -> Result<String> {
+        let mut args = vec!["api", "user", "--jq", ".login"];
+        if let Some(h) = self.api_repo().0 {
+            args.extend(["--hostname", h]);
+        }
+        let out = self.gh(&args)?;
+        let login = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        anyhow::ensure!(
+            out.status.success() && !login.is_empty(),
+            "no signed-in account on the pull request's host: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+        Ok(login)
     }
 
     // trace:TASK-1289 | ai:claude

@@ -40,6 +40,10 @@ pub(crate) struct Input {
     forge: String,
     pr: u64,
     head_sha: String,
+    /// The review's explicit `--work-item` keys, so the guard sees its context.
+    // trace:STORY-4170 | ai:claude
+    #[serde(default)]
+    work_items: Vec<String>,
     comments: Vec<InputComment>,
 }
 
@@ -259,7 +263,7 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         title: None,
     };
     // Only this account's markers count: anyone else's could hide a finding.
-    let login = b.forge.authenticated_user_login()?;
+    let login = b.forge.comment_author_login()?;
     let mut posted: BTreeMap<String, (u64, String, String)> = BTreeMap::new();
     for fc in b.forge.list_change_comments(&change)? {
         if !fc.author.eq_ignore_ascii_case(&login) {
@@ -356,21 +360,14 @@ pub(crate) fn handle_review_comments(args: &ReviewCommentsArgs) -> Result<()> {
     if forge_name(forge.kind()) == input.forge {
         let meta = forge.change_metadata(input.pr, &mut crate::network_retry::NoopSink)?;
         if meta.head_sha.eq_ignore_ascii_case(&input.head_sha) {
-            let source = crate::review_prepare::LinkedSpecSource {
-                work_item: None,
-                commit: false,
-                pinned: true,
-            };
-            let context = (meta.title.clone(), meta.head_ref.clone());
-            crate::review_prepare::enrich_linked_specs_with_work_items(
-                &root,
-                &source,
-                &cfg,
-                None,
-                None,
-                Some(&context),
-                &mut linked,
-            )?;
+            // Prepare's own context; unreadable refuses, never posts keyless prose.
+            // trace:STORY-4170 | ai:claude
+            let keys = (!input.work_items.is_empty()).then(|| input.work_items.join(","));
+            linked =
+                crate::review_prepare::pr_work_item_context(&root, &cfg, keys.as_deref(), &meta)
+                    .map_err(|e| {
+                        ReviewCommentsExit(2, format!("review context unreadable: {e:#}"))
+                    })?;
         }
         head = meta.head_sha;
     }

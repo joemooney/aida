@@ -231,3 +231,106 @@ fn story_4170_output_contract_pins_fields_and_exit_codes() {
         assert!(codes.iter().any(|(c, _)| *c == code), "{code} is named");
     }
 }
+
+/// Through the parsed CLI and the real GitHub client against a fake `gh`
+/// whose default host is another account: post, re-run (dedup), refuse.
+// trace:STORY-4170 | ai:claude
+#[test]
+fn story_4170_cli_publish_dedups_on_the_pinned_host_and_refuses_unreadable_context() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    git(&["checkout", "-q", "-b", "feat"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "feat: x"]);
+    let head = git(&["rev-parse", "HEAD"]);
+    git(&["update-ref", "refs/remotes/origin/main", &base]);
+    git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://ghe.example.com/acme/proj.git",
+    ]);
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    let fake = root.join("gh");
+    crate::test_exec::write_executable(
+        &fake,
+        r#"#!/bin/sh
+D="$(dirname "$0")"; H="--hostname ghe.example.com"
+echo "$*" >> "$D/argv"
+case "$*" in
+"pr view 7 "*"-R ghe.example.com/acme/proj") printf '{"state":"OPEN","title":"feat: x","baseRefName":"main","headRefName":"feat","headRefOid":"%s"}' "$(cat "$D/head")" ;;
+"api user --jq .login $H") echo ghe-me ;;
+"api user"*) echo default-me ;;
+"api --paginate repos/acme/proj/pulls/7/comments"*"$H") cat "$D/posted" 2>/dev/null || true ;;
+"api --paginate repos/acme/proj/"*"$H") ;;
+"api -X POST repos/acme/proj/pulls/7/comments --input - $H")
+  p=$(cat); case "$p" in *"\"commit_id\":\"$(cat "$D/head")\""*) ;; *) exit 9 ;; esac
+  n=$((1001 + $(cat "$D/posted" 2>/dev/null | wc -l)))
+  printf '%s\n' "$p" | sed "s/^{/{\"id\":$n,\"user\":\"ghe-me\",\"html_url\":\"u\",/" >> "$D/posted"
+  echo "{\"id\":$n,\"html_url\":\"u\"}" ;;
+*) exit 7 ;;
+esac
+"#,
+    );
+    let _env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[("AIDA_TEST_GH_BINARY", fake.to_str()), ("GH_HOST", None)],
+    );
+    let publish = |pr_head: &str| {
+        std::fs::write(root.join("head"), pr_head).unwrap();
+        let text = input_text(&[comment("fp1", 3, "a finding")]).replace(HEAD, pr_head);
+        std::fs::write(root.join("in.json"), text).unwrap();
+        let argv = ["aida", "review", "comments", "publish", "--json", "--input"];
+        let input = root.join("in.json");
+        let cli = crate::TEST_CLI
+            .try_parse_from(argv.iter().map(Into::into).chain([input.into_os_string()]))
+            .unwrap();
+        let review = cli.command.registered::<crate::review_cmd::ReviewArgs>();
+        let Some(crate::ReviewCommand::Comments(args)) = &review.cmd else {
+            panic!("expected review comments");
+        };
+        handle_review_comments(args)
+    };
+    let writes = || {
+        let argv = std::fs::read_to_string(root.join("argv")).unwrap_or_default();
+        argv.lines().filter(|l| l.contains("-X POST")).count()
+    };
+    publish(&head).unwrap();
+    assert_eq!(writes(), 1, "first run posts once");
+    publish(&head).unwrap();
+    assert_eq!(writes(), 1, "second run skips this account's fingerprint");
+    let argv = std::fs::read_to_string(root.join("argv")).unwrap();
+    assert!(argv.contains("api user --jq .login --hostname ghe.example.com"));
+    assert!(!argv
+        .lines()
+        .any(|l| l.starts_with("api user") && !l.contains("ghe.example")));
+    // A head the checkout cannot read leaves prepare's context unknown: exit 2.
+    let err = publish(&"f".repeat(40)).unwrap_err();
+    assert_eq!(
+        crate::orchestrator_leases::exit_code_for_error(&err),
+        2,
+        "{err:#}"
+    );
+    assert_eq!(writes(), 1, "nothing is posted without the review context");
+}

@@ -2666,6 +2666,32 @@ fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)
     Ok((resolved, mb))
 }
 
+/// The external work items `review prepare --pr` gives its reviewer for this
+/// change: the same merge base, head, commit subjects and explicit keys. An
+/// unreadable merge base, head or subject log is an error, never an empty list.
+// trace:STORY-4170 | ai:claude
+pub(crate) fn pr_work_item_context(
+    root: &Path,
+    cfg: &crate::review_work_items::EffectiveWorkItemConfig,
+    work_item: Option<&str>,
+    meta: &crate::forge::ChangeMetadata,
+) -> Result<Vec<LinkedSpecAcceptance>> {
+    let (head, mb) = pr_comparison(root, &meta.base_ref, &meta.head_sha)?;
+    let range = format!("{mb}..{head}");
+    git_text(root, &["log", "--format=%s", &range, "--"])?;
+    let source = LinkedSpecSource {
+        work_item,
+        commit: false,
+        pinned: true,
+        strict: true,
+    };
+    let pr = (meta.title.clone(), meta.head_ref.clone());
+    let mut linked = Vec::new();
+    let (mb, head) = (Some(mb.as_str()), Some(head.as_str()));
+    enrich_linked_specs_with_work_items(root, &source, cfg, mb, head, Some(&pr), &mut linked)?;
+    Ok(linked)
+}
+
 /// Per-batch runner deadline for `--run-review`.
 pub(crate) const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// Bound on the codex sign-in check that runs before the first batch.
@@ -7812,6 +7838,8 @@ pub(crate) struct LinkedSpecSource<'a> {
     pub(crate) work_item: Option<&'a str>,
     pub(crate) commit: bool,
     pub(crate) pinned: bool,
+    /// A detected key that fails to resolve is an error, not a skip.
+    pub(crate) strict: bool,
 }
 
 impl<'a> From<&'a ReviewPrepareArgs> for LinkedSpecSource<'a> {
@@ -7820,6 +7848,7 @@ impl<'a> From<&'a ReviewPrepareArgs> for LinkedSpecSource<'a> {
             work_item: args.work_item.as_deref(),
             commit: args.commit.is_some(),
             pinned: args.pr.is_some() || args.to.is_some() || args.commit.is_some(),
+            strict: false,
         }
     }
 }
@@ -7899,6 +7928,8 @@ pub(crate) fn enrich_linked_specs_with_work_items(
     linked_specs: &mut Vec<LinkedSpecAcceptance>,
 ) -> Result<()> {
     let explicit = args.work_item.is_some();
+    // trace:STORY-4170 | ai:claude
+    let strict = explicit || args.strict;
     let mut keys: Vec<String> = Vec::new();
     if let Some(csv) = args.work_item {
         for raw in csv.split(',') {
@@ -7982,7 +8013,7 @@ pub(crate) fn enrich_linked_specs_with_work_items(
         if !seen.insert(key.to_ascii_uppercase()) {
             continue;
         }
-        if !explicit && started.elapsed() >= crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE {
+        if !strict && started.elapsed() >= crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE {
             omitted_count += 1;
             continue;
         }
@@ -8016,7 +8047,7 @@ pub(crate) fn enrich_linked_specs_with_work_items(
                     "--work-item `{key}` could not be resolved via AIDA, custom provider, GitHub/GitLab Issues, or Jira"
                 );
             }
-            Err(e) if explicit => {
+            Err(e) if strict => {
                 return Err(e.context(format!("resolve --work-item `{key}`")));
             }
             _ => {}
