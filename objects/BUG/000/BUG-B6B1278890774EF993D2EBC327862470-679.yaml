@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T04:36:20.555579923Z
+modified_at: 2026-12-14T04:55:52.503514551Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -355,6 +355,24 @@ comments:
   modified_at: 2026-12-13T07:51:25.218102517Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272e8-3ebb-7c72-889f-d1dd6900c24e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD 60b1224249d4e3217127bbf8ca181356244ee1c1 plus the uncommitted native-seat patch (diff SHA-256 0fdc675c52baf994b4d01cca81f8cc9a13d08e2edd23ea325ffc2b1062dea17a).
+
+    - AC1: [evidence: behavioral-test] The existing bug_2952_ready_at_the_bound_head_runs_the_exact_argv_after_the_requester_died passed.
+    - AC2: [evidence: behavioral-test] bug_2952_status_shows_only_incoming_waiting_train_requests passed. The fixture reads a named deputy spool with no driver or CI probes, checks PR, full SHA, age, expiry and fallback reason in both formats, then moves the job to running and checks omission in both formats. The FIRE skill and two-seat protocol masters document the deputy request and status commands, and make check-templates passed.
+    - AC3: [evidence: behavioral-test] The existing bug_2952_when_ready_binds_the_head_and_passes_the_claim_hooks passed. The new collector calls the same job reader and shape validator as the deputy. Its output is observational.
+
+    Deep pass: PR and head validation share the deputy path, and the JSON uses an exact UTC expiry. The collector walks all locally named incoming spools, orders the rows, and drops unreadable or retired entries. No patch fixes were needed after the targeted suite. The deputy stores no per-request readiness reason, so the view shows “not yet checked” when it has no persisted reason. An expired job can still be visible while it remains incoming. The dedicated sketch file was unavailable, so the signed summary on the spec supplied the sketch context.
+
+    Targeted suite passed 15/15. Formatting, ratchets, structural guards and template checking passed. Template sync refreshed the discipline mirror and hit the seat’s read-only .agents boundary. The portable-pack generator and its drift check passed in writable scratch. The launcher is running the remaining pre-publication gates.
+  created_at: 2026-12-14T04:55:52.503514551Z
+  modified_at: 2026-12-14T04:55:52.503514551Z
+  session_id: 01a272d611d6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
