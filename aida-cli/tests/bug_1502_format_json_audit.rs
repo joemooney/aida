@@ -224,6 +224,14 @@ fn json(out: &Output, label: &str) -> serde_json::Value {
 
 // trace:TASK-2705 | ai:codex
 fn audit_json(out: &Output, path: &str) -> serde_json::Value {
+    // trace:BUG-2967 | ai:codex
+    if path == "aida vendor check" {
+        assert_eq!(out.status.code(), Some(10));
+        let answer: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(answer["can_run"], false);
+        assert!(answer["reason"].is_string());
+        return answer;
+    }
     if path != "aida config permissions probe" {
         return json(out, path);
     }
@@ -627,6 +635,12 @@ fn checked_in_audit_is_exhaustive_and_every_honoured_probe_parses() {
     );
     let checksum = note_value["checksum"].as_str().unwrap();
     let probes: &[(&str, &[&str])] = &[
+        // trace:BUG-2967 | ai:codex
+        ("aida vendor list", &["vendor", "list"]),
+        (
+            "aida vendor check",
+            &["vendor", "check", "unknown-discovery-fixture"],
+        ),
         (
             "aida intent enroll",
             &["intent", "enroll", "--remote", remote_path, "--reviewed"],

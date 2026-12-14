@@ -143,7 +143,15 @@ and its answer (one line in reality); what does not apply is `null`:
  "stream": null, "sign_in": null, "elapsed_ms": 2140}
 ```
 
-**Before a run: `list` and `check`.** `aida vendor list` prints the vendors and the limits of `run` from the same table and constants that `run` uses; it reads no environment and starts nothing, so it says nothing about what is installed here. Each entry, shortened here to one of five:
+**Before a run: `list` and `check`.** `aida vendor list` prints the vendors and the limits of `run` from the same table and constants that `run` uses. It reads no environment and starts nothing. With `--format json` or `--json`, the version-1 layout is shown here with one vendor entry.
+
+```json
+{"schema": 1, "vendors": [{"vendor": "codex", "name": "the Codex CLI",
+ "limits": {"deadline_ms": 900000, "stdout_max": 4194304, "stderr_max": 1048576},
+ "has_sign_in_check": true}]}
+```
+
+`list` with no format pin, `--format human`, or `--format toon` uses the legacy layout shown here with one vendor entry.
 
 ```json
 {"schema": 1, "vendors": [{"vendor": "codex", "name": "the Codex CLI",
@@ -154,7 +162,19 @@ and its answer (one line in reality); what does not apply is `null`:
  "request_max": 16777216}}
 ```
 
-`aida vendor check VENDOR [--checkout DIR]` asks, in this order, whether the vendor program may run, whether its sandbox starts and whether it is signed in, with the same rules as `run` and without starting a run. After a `failed` step the later ones are `not_checked`. Only codex can be asked about its sign-in; for the others, and for a codex on an API key, the sign-in is `not_checked`, never `signed_in`. `ready` is true, with exit code 0, when nothing that was checked stands against a run; a run can still fail. Otherwise the exit code is 10 (program or sandbox failed, or a bad argument), 11 (signed out) or 14 (no answer to the sign-in check within 20 seconds). A cancel works as for `run`.
+`aida vendor check VENDOR [--checkout DIR]` asks, in this order, whether the vendor program may run, whether its sandbox starts and whether it is signed in, with the same rules as `run` and without starting a run. After a `failed` step the later ones are `not_checked`. Only codex can be asked about its sign-in. For the others, and for a codex on an API key, the sign-in is `not_checked`. `can_run` (legacy `ready`) is true, with exit code 0, when the checks permit a run. A run can still fail. Otherwise the exit code is 10 (program or sandbox failed, or a bad argument), 11 (signed out) or 14 (no answer to the sign-in check within 20 seconds). A cancel works as for `run`.
+
+With `--format json` or `--json`, `check` emits the version-1 layout below. `reason` is null when the checks permit a run. If the program path contains invalid UTF-8, `program.path` contains replacement characters and `program.program_lossy` is `true`. The marker is omitted otherwise.
+
+```json
+{"schema": 1, "vendor": "codex", "can_run": false,
+ "program": {"state": "ok", "path": "/usr/local/bin/codex", "detail": null},
+ "sandbox": {"state": "ok", "detail": null},
+ "sign_in": {"state": "signed_out", "detail": "Not logged in", "how": "run `codex login`"},
+ "reason": "Not logged in"}
+```
+
+`check` with no format pin, `--format human`, or `--format toon` uses the legacy layout.
 
 ```json
 {"schema": 1, "ready": false, "vendor": "codex",
