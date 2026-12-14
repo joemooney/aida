@@ -11,22 +11,28 @@ created_at: 2026-12-06T03:35:49.760403867Z
 modified_at: 2026-12-14T07:32:06.780566462Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:05aa2d0f
 - deferred-comment:finding-hash:0e1a50e6
 - deferred-comment:finding-hash:13d67d28
 - deferred-comment:finding-hash:161f8773
+- deferred-comment:finding-hash:1e5065e3
 - deferred-comment:finding-hash:212951a0
+- deferred-comment:finding-hash:2d35fbb4
 - deferred-comment:finding-hash:33951b84
 - deferred-comment:finding-hash:3486e37d
 - deferred-comment:finding-hash:34b83f35
 - deferred-comment:finding-hash:36b1fc57
 - deferred-comment:finding-hash:3a0da76e
+- deferred-comment:finding-hash:3ccd3081
 - deferred-comment:finding-hash:4378c396
 - deferred-comment:finding-hash:4cef20bc
 - deferred-comment:finding-hash:4ea12a0c
 - deferred-comment:finding-hash:5fb8e682
 - deferred-comment:finding-hash:60ec9735
 - deferred-comment:finding-hash:6453d3bc
+- deferred-comment:finding-hash:6f0e1718
 - deferred-comment:finding-hash:71df2f87
+- deferred-comment:finding-hash:768b7515
 - deferred-comment:finding-hash:8813c2a9
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
@@ -34,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:a286b30d
 - deferred-comment:finding-hash:a72ee213
 - deferred-comment:finding-hash:b71de761
+- deferred-comment:finding-hash:bc8a5c22
 - deferred-comment:finding-hash:e1660b6e
 - deferred-comment:finding-hash:e42d299a
 - deferred-comment:finding-hash:e5a20475
@@ -997,6 +1004,90 @@ comments:
   modified_at: 2026-12-14T07:23:31.455737099Z
   session_id: 01a2732d43ba
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27377-154b-7b12-ad28-a013531e4937
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:05aa2d0f
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    AC1 'write a shared, store-backed halt record' and S1a's halt/clear/status surface fail through the public CLI. In a normal Git-store project, host halt, host clear and host status --check all reach run_host with ctx.store=None first (cli_entry.rs:644–647 and aida-cmdkit/src/cmdkit.rs:282–299). host_halt.rs:252–254 bails before store resolution, so even a clear host cannot obtain the promised exit 0. Return Continue at the early and pre-backend calls, as appropriate, and exercise each command through the top-level CLI. Pinned main has no host command.
+  created_at: 2026-12-14T07:31:53.803179168Z
+  modified_at: 2026-12-14T07:31:53.803179168Z
+  session_id: 01a273731f39
+- id: 01a27377-15d9-7ec0-8d64-8968920259cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc8a5c22
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    AC2 'EVERY launcher ... checks the halt record' within S1a's explicit agent new coverage. With a fleet halt in the current project's resolved Git store, public agent new (picker, explicit vendor or detached) must refuse with exit 38 before setup. cli_entry.rs:644–647 first invokes run_agent with no store. agent_launch.rs:8755–8763 launches through handle_agent_command and returns, so the new check at 8774 is unreachable. Pinned main has the same early dispatch and allows the launch. Route actual new invocations through the real earlier-resolved launch store or move the check into the actual launch preparation. Preserve the storeless and preview outcomes.
+  created_at: 2026-12-14T07:31:53.945314557Z
+  modified_at: 2026-12-14T07:31:53.945314557Z
+  session_id: 01a273731f39
+- id: 01a27377-1668-7af1-8d07-875c1b067d26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d35fbb4
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    AC5 'resuming is explicit' and S1a's fail-closed recovery contract. A FIFO or dangling record symlink makes status refuse, but host clear at host_halt.rs:211–217 opens the FIFO with blocking fs::read under the shared store write lock or returns 'is not halted' for the dangling link. This leaves the halt in force and can wedge other store writers. These are new command paths on this PR. Use bounded no-follow inspection for clear and report or repair the named invalid entry without blocking.
+  created_at: 2026-12-14T07:31:54.088009798Z
+  modified_at: 2026-12-14T07:31:54.088009798Z
+  session_id: 01a273731f39
+- id: 01a27377-1700-7d21-aa30-b614b16b032c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:768b7515
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    AC5 'resuming is explicit ... fail closed.' A denied Git commit after clear removes a valid record exposes an observable clear window to concurrent launch readers, which take no writer lock. If restoration also fails or the process dies in that window, the local halt is lost altogether (host_halt.rs:211–220). Keep the effective halt observable until the clear transaction commits or preserve a refusal marker across failure. Exercise overlapping read and failed clear, including a failure after unlink.
+  created_at: 2026-12-14T07:31:54.240546867Z
+  modified_at: 2026-12-14T07:31:54.240546867Z
+  session_id: 01a273731f39
+- id: 01a27377-1790-7971-94aa-b0fd07671ee2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e5065e3
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    AC1 store-backed halt and AC5 explicit clear. When a halt is written but git add fails before tracking it, host_halt.rs:236–240 intentionally leaves a live local record. On retry with host clear, 217–220 removes it, attempts to commit a deletion that Git has never tracked, then restores it and errors. The explicit clear cannot recover the failure that halt advertises. Distinguish uncommitted-only local halts from committed records, and test recovery with the public command.
+  created_at: 2026-12-14T07:31:54.384826866Z
+  modified_at: 2026-12-14T07:31:54.384826866Z
+  session_id: 01a273731f39
+- id: 01a27377-1821-7a90-950f-0dbe8dd60e5e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ccd3081
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    Deferred follow-up for the advisor. The S1a ruling allows about 300 lines including tests. This PR adds 854 lines before deletions and approximately 600 hand-written lines even after excluding generated material. Record a revised split or explicit size ruling.
+  created_at: 2026-12-14T07:31:54.529015958Z
+  modified_at: 2026-12-14T07:31:54.529015958Z
+  session_id: 01a273731f39
+- id: 01a27377-18b4-7441-b673-caa0bed81588
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f0e1718
+
+    from-review:PR-6011
+    Reviewed sha: c3075c7bfc2ed958abd2432d34ddc41045286831
+
+    Deferred follow-up beyond the named S1a routes. queue rework --work calls handle_queue_work directly at rework.rs:1153 after requeueing and bypasses the Work-arm check at work.rs:10194. Pinned main also has no halt gate on this path. Cover it before requeue in the later every-launcher work.
+  created_at: 2026-12-14T07:31:54.676726833Z
+  modified_at: 2026-12-14T07:31:54.676726833Z
+  session_id: 01a273731f39
 - id: 01a27377-47fc-77d3-96a5-adc3abf2cde7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3537-s1a-halt-early-check` at head `c3075c7bfc2ed958abd2432d34ddc41045286831`.'
