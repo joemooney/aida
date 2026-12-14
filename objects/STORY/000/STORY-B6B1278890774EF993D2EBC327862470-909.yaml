@@ -1106,6 +1106,12 @@ comments:
   modified_at: 2026-12-14T07:32:25.138989360Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27377-c5b2-7311-b400-65c8b377c184
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3537-s1a-halt-early-check` at head `unavailable`.'
+  created_at: 2026-12-14T07:32:38.962264274Z
+  modified_at: 2026-12-14T07:32:38.962264274Z
+  session_id: 01a2732d43ba
 - id: 01a27377-d1d7-7e63-b520-8030fe94bd1b
   author: joe
   content: |-
