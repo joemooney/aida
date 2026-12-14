@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T23:41:51.360174695Z
+modified_at: 2026-12-14T23:42:03.948867083Z
 req_type: Story
 tags:
 - core-boundary
@@ -1385,6 +1385,26 @@ comments:
   content: 'Advisor ruling: brief-STORY-4170-s1aA2b-r1.md sha256 31afd35985d1 (advisor ruling 16:43) is binding'
   created_at: 2026-12-14T23:41:51.186850402Z
   modified_at: 2026-12-14T23:41:51.186850402Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276ef-4bc6-7ad3-90b4-b51f26945808
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6071):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: abe4e7a39684
+    Recorded: 2026-12-14T23:40:18.805699157+00:00
+    Findings:
+    1. The new gate accepts seals issued before the Jira outage refusal existed. The signed F2 scope says a Jira provider failure is a refusal, never a clean seal. On pinned main 8724a4242665a99cfb3e0314454ff733884e5b71, a Jira 503 for an auto-detected key is mapped to NotFound and then Ok(None) (review_work_items.rs:1500–1511,1535–1543). With an otherwise eligible prepare, that path stores a publishable seal in the same project directory and three-field format (base review_seal.rs:89–117). Main exposes no publish gate. The new SealRecord and gate_in use the same storage key and format and accept the saved verdict (review_seal.rs:11–17,162–185,212–220). Passing the unchanged report and head after upgrade therefore returns Ok even though its prepare encountered a provider failure. The repeat-prepare fixture only covers a second prepare running under the new policy. Require issuance evidence for the current policy or refuse seals from older issuers, and cover a pinned-base seal as a fixture.
+    2. The new gate relies on the refusal reasons composed in review_seal.rs:97–115. Dropping external or resume from the changed verdict composition at line 109 would leave the seal/gate assertions intact by inspection. They exercise a clean run, a Jira 503 that injects no context, and an unconfined imported producer. The existing work-item helper test stops before seal issuance. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 had no consuming gate. The new gate gives those branches publication authority, so add focused seal-to-gate evidence for successful external context injection and a resumed report, with each reason independently sufficient for refusal.
+    3. Deferred follow-up already tracked on STORY-4170, finding-hash:f137a496. F2 requires a refusal for an auto-detected Jira 503. When repeat prepare emits identical bytes after a previous publishable run, a storage failure such as ENOSPC leaves the previous publishable seal in place. The report is written before issuance and the error only warns (review_prepare.rs:1571–1596, review_seal.rs:128–152). The new gate still accepts it. The advisor explicitly deferred the storage-failure case, with the later publish command expected to recheck context before any forge write. Bind unavailable context to the emitted report identity or otherwise prevent reuse of a prior positive seal after failed persistence.
+    4. Deferred follow-up already tracked on STORY-4170, finding-hash:ececb793. If Jira v3 returns 404 and v2 returns 400 or 405, the fallback status is treated as absence (review_work_items.rs:1507–1510,1523–1526). This terminal behavior also exists on pinned main. Distinguish real v2 404 from terminal 400/405 while preserving the v3 compatibility fallback.
+    5. Deferred follow-up already tracked on STORY-4170, finding-hash:d57b6119. The Jira resolver test expands the fixed accept count from four to seven. A missing GONE-1 v2 request can let every client assertion pass and leave server.join blocked (review_work_items.rs:2400–2404,2450–2456). Bound server shutdown and assert the requested endpoints.
+    6. Deferred follow-up already tracked on STORY-4170, finding-hash:76c315a2. The PR removes the dead-code allowance from lookup, while production gate_publish uses a parallel passwd-home wrapper through gate_in (review_seal.rs:158–164,207–214). Give the production lookup one entry point or mark the separate lookup wrapper test-only.
+    7. Deferred follow-up. The changed seal writer reduces create-after-open, sync and rename failures to booleans (review_seal.rs:137–152). The prepare warning loses the underlying write, sync or rename error that pinned main preserved, which makes storage failures difficult to diagnose. Preserve the originating I/O error through cleanup and refusal replacement.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T23:42:03.718015427Z
+  modified_at: 2026-12-14T23:42:03.718015427Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
