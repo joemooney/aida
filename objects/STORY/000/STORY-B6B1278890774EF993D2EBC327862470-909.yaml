@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T07:23:31.455737099Z
+modified_at: 2026-12-14T07:32:06.780566462Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e1a50e6
@@ -997,6 +997,12 @@ comments:
   modified_at: 2026-12-14T07:23:31.455737099Z
   session_id: 01a2732d43ba
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27377-47fc-77d3-96a5-adc3abf2cde7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3537-s1a-halt-early-check` at head `c3075c7bfc2ed958abd2432d34ddc41045286831`.'
+  created_at: 2026-12-14T07:32:06.780563330Z
+  modified_at: 2026-12-14T07:32:06.780563330Z
+  session_id: 01a2732d43ba
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
