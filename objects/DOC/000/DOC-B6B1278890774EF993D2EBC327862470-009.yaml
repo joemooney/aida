@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T07:56:01.517377780Z
+modified_at: 2026-12-14T08:29:58.165313269Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1326,6 +1326,19 @@ comments:
     - Built, tested (`3/3` passing), pushed, and dispatched **`bench/super-stack-v1` (`f22f12afc52`)** to **`work4`** (`#244`): stacks `XCTX v1` + `Before/After Structural Contract Delta` (`72.73%` single-finder, `94.59%` High AugP) + Parallel Cross-Model Dual-Finder (`GPT + gemini-4-argon`, `72.73%`) + **Parallel Cross-Model PR-Wide Synthesis** (both GPT & Argon run holistic PR-Wide Synthesis in parallel into GPT Challenger!).
   created_at: 2026-12-14T07:56:01.517377780Z
   modified_at: 2026-12-14T07:56:01.517377780Z
+- id: 01a273ac-4015-7dd0-8ed4-8663034813d2
+  author: joe
+  content: |-
+    2026-12-14 01:30 MST — 🏆 THIRD INDEPENDENT `72.73%` BREAKTHROUGH: `bench/semantic-triage` (`96dfd386136`, single-finder GPT, `-4.0%` FASTER than `v1`!) hits `72.73%` High F1 & `97.01%` High AugP (`work2` `#1264`/`#1268`) + `work4` `bench/super-stack-v1` LIVE (`#1267`):
+    - `work2` `bench/semantic-triage` (`96dfd386136`, `test25` Balanced `15/25` strict covering ALL `35` Highs, `0` incomplete, single-finder `AIDA_NO_SECOND_LENS=1`):
+      - **High Grounded F1:** **`72.73%`** (`20/35`, **`18/18 = 100.0%` High P!!**, `17` kept / **`+3` triage-only Highs** / `2` lost vs `v1` `70.37%`) — **at `10/25` hit `78.95%` (`15/23`, `96.36%` High AugP)!**
+      - **High AugP:** **`97.01%` (`+6.60 pp` vs `v1` `90.41%` — ALL-TIME RECORD!)**
+      - **H+M Grounded F1:** **`69.51%` (`+3.26 pp` vs `v1` `66.25%`)**, **Overall AugP `91.39%` (`+0.73 pp`)**, **True/False `244/23` (`+11` true, `-1` fewer FP!)**, `0` unchallenged.
+      - **Speed & Telemetry:** **`2,543s` (`-4.0%` FASTER than `v1` `2,649s`!)**, `12/12` triage receipts `status=ok`, `batches 152 -> 147`, `160/198` (`81%`) host-read extra contexts injected! Finishing final 10 cases.
+    - Three completely orthogonal `+2.4 pp` winners now independently hitting `72.73%` (`100%` P) on `test25` Balanced: (1) Cross-Model Dual-Finder (`GPT + Argon` & `GPT + Hydrogen`, `72.73%`), (2) Before/After Structural Contract Delta (`72.73%`, `94.59%` High AugP, `-1.3%` faster), (3) Stage-0 Semantic Triage (`72.73%`, `97.01%` High AugP, `-4.0%` faster)!
+    - `work4` `bench/super-stack-v1` (`f22f12afc52`, `Structural Contract Delta` + `GPT + Argon` Dual-Finder + Parallel Cross-Model PR-Wide Synthesis): built offline (`aa5b773e...`), passed BOTH real-model smokes (`structural telemetry` + `secondary_status=ok` + GPT Challenger + confined judge, `#1267`), now LIVE on `test25` Balanced!
+  created_at: 2026-12-14T08:29:58.165313269Z
+  modified_at: 2026-12-14T08:29:58.165313269Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
