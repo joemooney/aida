@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T19:07:09.726090645Z
+modified_at: 2026-12-14T19:39:40.606217985Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:25dcdad4
@@ -228,6 +228,18 @@ comments:
   modified_at: 2026-12-14T19:00:25.623876555Z
   session_id: 01a2759a-928c-7703-958d-2cbca9b6bb35
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27611-62be-7141-b5e4-52eb7950a658
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e82992afce5 (S1 r1, one commit on 28159a94859, Refs STORY-4198).
+    F1 [evidence: behavioral-test]: Pass-0 lookup inputs are now built from the batch context rendered with cross-batch context off: no touched-symbol digest (cross_batch_ctx && cross) and a CodeGraph clone whose modified-edge body_snippets are stripped (untouched bodies kept). The scheduling loop moved verbatim into pass0_lookup_jobs (same order, eligibility, max_pass0_batches and 96 KiB budget). With the feature off, the review contexts are reused as on main (no rebuild). Fixture story_4198_pass0_lookup_inputs_stay_as_with_the_feature_off: four ~23 KiB eligible batches whose leaked 2 KiB digest pushes each lookup past 24,576 bytes; asserts all four scheduled and each input equals the feature-off input. Must-fail: with the rebuild disabled the test FAILS at its final assert_eq (0 passed; 1 failed).
+    Probes: (1) cross-ref: the same (list_other_files, cross) tuple drives review, retry (false,true) and Pass-0 (true,false); all test closures ignore the view. (3) multiplicity: 0 eligible -> no jobs; take(max) equals the old len>=max break. (4) route matches are computed on the rebuilt text, so the digest can no longer shift them for Pass-0.
+    Residual risks: with the feature ON, each scheduled Pass-0 batch renders its context a second time, re-reading manifests/guidelines/conventions (extra git reads, <= max_pass0_batches); belongs with the S2 git-subprocess item. The fixture renders a synthetic context (digest modeled), not batch_prompt_enriched; digest-off rendering is covered by story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged. Size: 68 insertions / 24 deletions (net +44) incl. 14 moved lines and 1 ratchet entry, over the 40-line cap.
+  created_at: 2026-12-14T19:39:40.606217985Z
+  modified_at: 2026-12-14T19:39:40.606217985Z
+  session_id: 01a275f355de
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
