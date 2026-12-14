@@ -55,12 +55,12 @@ description: |
   Measured excluding `target/`, `node_modules/`, `.aida/`, `.aida-store/`, `_ignore/`, `.git/`, `backups/`, `.codegraph/`:
   - **Full workspace:** 1,905,972 total lines (1,476,146 code / 299,047 comments / 130,779 blanks across 3,560 files; **1,302,080** lines of Rust code across 2,089 files).
   - **`aida-core/` alone:** 203,039 total lines (152,706 code / 33,607 comments / 16,726 blanks across 444 files; **148,905** lines of Rust code across 215 files).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-14T02:10:46.016430331Z
+modified_at: 2026-12-14T02:35:08.422088527Z
 req_type: Doc
 tags:
 - messaging
@@ -87,6 +87,12 @@ comments:
   modified_at: 2026-12-14T02:10:46.016430331Z
   session_id: 01a2724bfd96
   harness_version: codex-cli 0.167.0
+- id: 01a27267-6506-7041-8811-9268ef996ee0
+  author: aida-publication-done
+  content: Implementer push 7723e854873e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T02:35:08.422087897Z
+  modified_at: 2026-12-14T02:35:08.422087897Z
+  session_id: 01a2724bfd96
 history:
 - id: 01a26b78-9def-7193-a9d7-1b1727e83219
   author: joe
@@ -113,6 +119,14 @@ history:
   session_id: 01a2724bfd96
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a27267-6506-7041-8811-9251f8b8ca3e
+  author: aida-publication-done
+  timestamp: 2026-12-14T02:35:08.422084923Z
+  session_id: 01a2724bfd96
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
