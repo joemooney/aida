@@ -1226,8 +1226,9 @@ fn merge_dependencies_three_way(base: &[Uuid], ours: &[Uuid], theirs: &[Uuid]) -
 ///   order-independent (never "ours"), per the BUG-578 precedent.
 ///
 /// Output is sorted by `(position, added_at, requirement_id)` so both clones
-/// serialize byte-identical results. Entries are never invented and a
-/// surviving entry may retain an advisor scope stamp from the other side.
+/// serialize byte-identical results. Entries are never invented. A reordered
+/// entry may regain the advisor scope stamp from a side unchanged against
+/// base; a re-added entry never inherits one.
 // trace:BUG-725 | ai:claude
 pub fn merge_queue_three_way(
     base: &[QueueEntry],
@@ -1278,10 +1279,19 @@ pub fn merge_queue_three_way(
                     _ => queue_entry_lww(o, t),
                 };
                 let mut merged = winner.clone();
-                merged.advisor_scope_stamp = merged
-                    .advisor_scope_stamp
-                    .or_else(|| o.advisor_scope_stamp.clone())
-                    .or_else(|| t.advisor_scope_stamp.clone());
+                // trace:TASK-4395 | ai:claude
+                // An older client drops the stamp it cannot read. Recover it
+                // only from a side whose row is unchanged against base, and
+                // only onto the same add (a reorder); a re-add is a new add
+                // whose provenance choice stands, so it never inherits one.
+                if let Some(b) = base_by_id.get(&id) {
+                    if merged.advisor_scope_stamp.is_none() && queue_entry_is_same_add(&merged, b) {
+                        merged.advisor_scope_stamp = [o, t]
+                            .into_iter()
+                            .filter(|side| queue_entry_matches_base(side, b))
+                            .find_map(|side| side.advisor_scope_stamp.clone());
+                    }
+                }
                 merged
             }
             // Present on one side only and not removed → a fresh add.
@@ -1306,6 +1316,13 @@ fn queue_entry_matches_base(entry: &QueueEntry, base: &QueueEntry) -> bool {
         .advisor_scope_stamp
         .clone_from(&base.advisor_scope_stamp);
     entry == *base
+}
+
+// trace:TASK-4395 | ai:claude
+fn queue_entry_is_same_add(entry: &QueueEntry, base: &QueueEntry) -> bool {
+    let mut entry = entry.clone();
+    entry.position = base.position;
+    queue_entry_matches_base(&entry, base)
 }
 
 /// Deterministic last-writer-wins between two divergent queue entries for the
@@ -3212,6 +3229,30 @@ mod tests {
         old_move.advisor_scope_stamp = None;
         let base = std::slice::from_ref(&base);
         assert_eq!(merge_queue_three_way(base, &[old_move], base), [moved]);
+    }
+
+    // trace:TASK-4395 | ai:claude
+    // Stamped X at scope A; clone 1 re-adds X with an explicit `--scope A`
+    // (unstamped by design); clone 2 adds a sibling and leaves X untouched.
+    // The merged X must stay unstamped in both orientations, or the explicit
+    // route would surface to an implementer at another scope.
+    #[test]
+    fn task_4395_queue_merge_never_stamps_an_explicit_re_add() {
+        let mut base = qe(Uuid::new_v4(), 2000, 0);
+        base.user_id = "role:implementer".into();
+        base.for_scope = Some("EPIC-A".into());
+        base.advisor_scope_stamp = base.for_scope.clone();
+        let mut re_add = base.clone();
+        re_add.added_at = DateTime::from_timestamp(1_750_000_500, 0).unwrap();
+        re_add.advisor_scope_stamp = None;
+        let sibling = qe(Uuid::new_v4(), 3000, 600);
+        let clone1 = [re_add.clone()];
+        let clone2 = [base.clone(), sibling.clone()];
+        for (ours, theirs) in [(&clone1[..], &clone2[..]), (&clone2[..], &clone1[..])] {
+            let merged = merge_queue_three_way(std::slice::from_ref(&base), ours, theirs);
+            assert_eq!(merged, [re_add.clone(), sibling.clone()]);
+            assert_eq!(merged[0].advisor_scope_stamp, None);
+        }
     }
 
     // Both sides re-added/moved the SAME spec: later added_at wins, and the
