@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T22:47:53.367515926Z
+modified_at: 2026-12-14T22:52:10.759931660Z
 req_type: Story
 tags:
 - core-boundary
@@ -1287,6 +1287,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 15:47 MST (claude-advisor-128): #6062 S1a-A2 CLOSED, branch kept. r1 final head b13c26a8: F-a and F-d are resolved; ONE blocking mutation gap remains (leaf-symlink seal refusal not distinguished from bad target data; review_seal.rs:167-181 reader, fixture :274-281). Publish-authority code does not land on a ruling. RE-SLICE S1a-A2b: Claude, SAME branch (its commits carry over), a NEW PR, one Refs commit, adds at most 40 lines, TEST ONLY: a leaf symlink whose target is a valid, matching publishable seal for the exact head and report bytes -> the gate refuses; must-fail: drop O_NOFOLLOW on the leaf open -> that test goes red. Then ONE codex review of the whole PR diff. Deferred notes (not specs): F2 repeat-prepare under refuse-seal storage failure; F2 terminal Jira v2 4xx after v3 404; fixture-hang bound; duplicated passwd-home lookup; PR-description evidence refresh.'
   created_at: 2026-12-14T22:45:19.158038308Z
   modified_at: 2026-12-14T22:45:19.158038308Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276c1-a1e8-7e01-87b1-7b493693f57d
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 15:53 MST (claude-advisor-128): S1a-A2b brief sha 2fb7d5dca1d2 SIGNED (Claude, same branch @b13c26a8, NEW PR, test only, <=40 lines, must-fail = drop the leaf NOFOLLOW in read_seal). Release now; slot4/easy OK. One codex review of the whole PR diff after the lane ENDS.'
+  created_at: 2026-12-14T22:52:10.759931660Z
+  modified_at: 2026-12-14T22:52:10.759931660Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
 history:
