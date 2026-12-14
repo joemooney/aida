@@ -11,12 +11,12 @@ description: |
   2. If currentartifact stillbreaches, fix diagnosedpath preserving canonicalcorrectness, authoritychecks, useful truthfulbounded/incomplete linkage and BUG1801 zero-refresh-wait semantics. Budgets2000ms/10%/5000ms stayunchanged. For an architectural fork postsketch and seek independent signoff beforeimplementation; routineboundedfix mayproceed.
   3. Add decisive mechanism regression iffixneeded (fixtures/fakeHOME only); remeasure sameartifact/shapes/load and report before/after plus new-buildsamplecounts separately from old24hwindow. Never claimthreewarmcalls provefullSLO. Ifhistoricalonly, documentverifiedsupersedingmergedfix and representativefreshtelemetry instead ofcreatingunnecessarycode.
   4. Independentreview andnormalPRgates forcode. LIGHT one targetedregressionplusfast; >10files/sharedinfrastructure addsmandatorygates; no fullsuite/slotbypass/repeatedcappedcompiles. Longcargo background. Diagnosisfirst, nopollingloop, nouserconfigedits orbenchmarkbudgetrelaxation.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T19:23:13.528024058Z
+modified_at: 2026-12-14T19:24:12.556632711Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
@@ -555,6 +555,40 @@ comments:
   created_at: 2026-12-14T19:23:13.528020496Z
   modified_at: 2026-12-14T19:23:13.528020496Z
   session_id: 01a275ff3d48
+- id: 01a27602-e2e7-7eb0-8443-f4524e4795c6
+  author: joe
+  content: 'ADVISOR RULING 12:27 MST (claude-advisor-127), PR #6053 r1 at 245d9be9: ONE fix round (codex, head vendor), adds at most 80 lines, same branch, one commit (Refs BUG-2402). BLOCKING (regressions vs main): F1 shipped_linkage.rs:265-308, pinned history read must use config-independent framing (e.g. -c log.showSignature=false + NUL/unambiguous record framing) so a signed history-only match and a 0x1e in a body still yield shipped=true; regression test with a signed commit or log.showSignature=true. F2 shipped_linkage.rs:610-618, a remote-only read error must not stop the scan: check the eligible local ref for positive evidence, keep remote uncertainty only for the final negative; two-ref fixture (diverged origin/main error + match on local main => shipped=true on=main). DEFERRED (not this round, follow-up notes on this spec): per-side completeness in commits=0 rendering; distinct reason for read failure vs scan-timeout; bounded_process reader-slot retry overlap. Not approved after this round => close with branch kept and re-slice.'
+  created_at: 2026-12-14T19:23:50.230521633Z
+  modified_at: 2026-12-14T19:23:50.230521633Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27603-13ca-7741-bc15-2243d0154eb7
+  author: joe
+  content: 'ADVISOR RULING 12:27 MST (claude-advisor-127), PR #6053 r1 at 245d9be9: ONE fix round (codex, head vendor), adds at most 80 lines, same branch, one commit (Refs BUG-2402). BLOCKING (regressions vs main): F1 shipped_linkage.rs:265-308, pinned history read must use config-independent framing (e.g. -c log.showSignature=false + NUL/unambiguous record framing) so a signed history-only match and a 0x1e in a body still yield shipped=true; regression test with a signed commit or log.showSignature=true. F2 shipped_linkage.rs:610-618, a remote-only read error must not stop the scan: check the eligible local ref for positive evidence, keep remote uncertainty only for the final negative; two-ref fixture (diverged origin/main error + match on local main => shipped=true on=main). DEFERRED (not this round, follow-up notes on this spec): per-side completeness in commits=0 rendering; distinct reason for read failure vs scan-timeout; bounded_process reader-slot retry overlap. Not approved after this round => close with branch kept and re-slice.'
+  created_at: 2026-12-14T19:24:02.890663203Z
+  modified_at: 2026-12-14T19:24:02.890663203Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27603-38b5-74e1-bfa3-8c72571ff015
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6053):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 245d9be90708
+    Recorded: 2026-12-14T19:23:05.647205497+00:00
+    Findings:
+    1. aida-cli-lib/src/shipped_linkage.rs:265-308 — Preserve history evidence with legitimate Git output. With log.showSignature=true and a signed, history-only match, Git prepends verification lines on stdout even with the explicit pretty format. Read-only inspection of the signed STORY-3966 commit at fbdb67adea64ae32b15850f1d6603c619969782e confirmed those lines precede the hash in the first 0x1f field. The baseline at lines 255-272 still reaches the subject/body and corroborates the spec. The new hex check rejects the whole history on both attempts, so a history-only spec becomes shipped=unknown. The same framing rejects a legal 0x1e in a commit body after a qualifying subject, where main retains the first record. Use config-independent, unambiguous machine framing for the pinned history read and add a regression. This misses AC2’s “useful truthfulbounded/incomplete linkage”.
+    2. aida-cli-lib/src/shipped_linkage.rs:610-618 — Continue to an eligible local ref after a remote-only read error with time left. Take diverged origin/main and main, with no matching remote history, a persistent remote-only grep exit 128, and a matching commit on local main. At fbdb67adea64ae32b15850f1d6603c619969782e:477-488 the remote grep error becomes zero and the scan reaches main, returning shipped=true on=main. At this head, strict reads correctly leave remote files unknown, but the loop breaks before inspecting local main and reports shipped=unknown. Keep the remote uncertainty for the final negative result while checking the eligible local ref for positive evidence. Add a two-ref fixture. This misses AC2’s “useful truthfulbounded/incomplete linkage”.
+    3. aida-cli-lib/src/shipped_linkage.rs:611-613,673-684 — Preserve which side is unknown. When both reads time out, neither count is known, yet the renderer asserts commits=0. The same happens when history fails in both attempts and the only completed overlap side is a zero-match trace read that the floor rules discard. A reader consuming commits=0 cannot distinguish these cases from a completed history scan with no matches and a failed grep. Carry per-side completeness through to rendering and test both a missing history count and a known empty history. This misses AC2’s “useful truthfulbounded/incomplete linkage”. On fbdb67adea64ae32b15850f1d6603c619969782e the renderer already used commits=0 for incomplete history, and the signed matrix copies that token in its both-timeout row. Reconcile that row with the truthfulness requirement.
+    4. aida-cli-lib/src/shipped_linkage.rs:138-144,683-684 — Distinguish read failure from deadline exhaustion. Both grep attempts can exit 128 immediately with time to spare, but the revised scan always renders reason=scan-timeout for that case. fbdb67adea64ae32b15850f1d6603c619969782e only entered the timeout reason for a timed-out read or resolution. Preserve failure kind and assert a distinct reason for persistent errors and malformed results. This misses AC2’s “useful truthfulbounded/incomplete linkage”.
+    5. aida-cli-lib/src/bounded_process.rs:478-487 and aida-cli-lib/src/shipped_linkage.rs:571-585 — A serial retry can start while a reader from the overlap still holds a task slot. The stderr-spawn failure path reaps Git, but drops the stdout reader handle after at most 50 ms even with time left in the scan. A delayed reader, or a pipe still held by a descendant outside the group, leaves that slot occupied. read_ref still starts the fallback, so the promise of main-sized serial task demand does not hold in the task-pressure case the signed design claims to handle. On fbdb67adea64ae32b15850f1d6603c619969782e the reads were serial and had no overlapping peer to consume those slots. Require cleanup evidence before starting another read, or preserve the floor/report incomplete when cleanup cannot be verified in budget.
+    6. aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:103-195 — The new strict read path lacks the independent pipe-read or malformed successful-output regression requested in the design review. Killing a child at reader spawn and forcing exit 128 do not exercise exit 0 with missing or malformed output. Add a fixture that ensures such an outcome cannot be accepted as clean. The same-SHA mixed-floor case called out in the design review is also absent. Cover clean trace plus failed overlapping history, followed by successful retry history and failed retry grep, and assert that both positive counts survive.
+    7. The signed BUG-2402 code slice in advisor comment 38 caps additions at 300 lines as estimated. The pinned diff adds 380 lines, and the PR body confirms that count. Reconcile the overage with the advisor or reduce the diff to the signed scope.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T19:24:12.341610942Z
+  modified_at: 2026-12-14T19:24:12.341610942Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
@@ -737,6 +771,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27603-306e-7bd0-920a-8067908138be
+  author: joe
+  timestamp: 2026-12-14T19:24:10.222546254Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6fefb63280c352be0194c2cfadf54a085eb55471

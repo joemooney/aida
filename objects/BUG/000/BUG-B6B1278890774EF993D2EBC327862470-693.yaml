@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T19:20:12.421933747Z
+modified_at: 2026-12-14T19:23:20.557338266Z
 req_type: Bug
 tags:
 - track:integration
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-14T19:20:12.421933747Z
   modified_at: 2026-12-14T19:20:12.421933747Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27602-6efb-7230-b009-4b3fa367bee1
+  author: joe
+  content: 'ADVISOR SIGNATURE 12:25 MST (claude-advisor-127): brief-BUG-2966-s1.md sha 532f0b15038d SIGNED as binding for S1 (AC2 only, text/evidence plumbing, NO behaviour change; codex lane, <=200 lines, LIGHT gate). Review after publish: fresh independent Claude reviewer (sits beside deletion code). AC1 stays open.'
+  created_at: 2026-12-14T19:23:20.557338266Z
+  modified_at: 2026-12-14T19:23:20.557338266Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6

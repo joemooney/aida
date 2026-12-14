@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T19:20:09.408161269Z
+modified_at: 2026-12-14T19:23:18.555486625Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -315,6 +315,13 @@ comments:
   created_at: 2026-12-14T19:20:09.408161269Z
   modified_at: 2026-12-14T19:20:09.408161269Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27602-672a-74f2-a0be-32ec03864e29
+  author: joe
+  content: 'ADVISOR SIGNATURE 12:25 MST (claude-advisor-127): brief-BUG-2885-s2.md sha 5764fb56089a SIGNED as binding for S2 (codex, main, fresh branch, one commit, <=200 lines, LIGHT gate). Rule 4 (non-boolean delivery marker = pending, files) is the #5597 close reason and is binding; any gate/ need = punt.'
+  created_at: 2026-12-14T19:23:18.555486625Z
+  modified_at: 2026-12-14T19:23:18.555486625Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
