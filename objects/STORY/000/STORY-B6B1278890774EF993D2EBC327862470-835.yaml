@@ -1499,6 +1499,23 @@ comments:
   modified_at: 2026-12-14T23:54:08.201822190Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276fa-8131-7b90-a343-44aa20e5a72a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6072):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bfe63602762a
+    Recorded: 2026-12-14T23:48:18.952312408+00:00
+    Findings:
+    1. The slice claims the proof binds the effective policy the successful gate checked and refuses only on meaningful changes. pr_train_snapshot.rs:91–98 reconstructs both sides from one new diff; pr_train.rs:3180–3184 captures only that withdrawal was invoked. On a manual off-TTY train with a safe source path and project Drain defaults enabled, start with explicit Drain, clear it so the same project Drain default applies, and let only the extra proof-time pinned diff fail. The successful member gate checked Drain, and the same safe path and store would yield Drain at refresh. The PR projects the new default to unset and refuses before refresh. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 has no extra proof-time diff and compares serialized effective modes; its successful initial and refreshed member gates both accept Drain and its policy evidence stays equal. With project-default Drain already in effect at both reads, the same isolated failure instead records unset for both sides and accepts a proof that misstates the gate. Both scenarios keep origin/main fixed, so they are independent of deferred F4. Capture the actual post-withdrawal modes and keep a failed proof path observation from rewriting the accepted value or being reported as policy drift. Add a regression with a failing proof-only diff and healthy member-gate reads.
+    2. The new proof withdrawal is untested. The fixtures at story_3181_auto_train_knob_tests.rs:476–505 exercise explicit Drive and a project default on safe car11, so deleting the withdrawal at pr_train_snapshot.rs:54–56 or its capture at pr_train.rs:3182 leaves both assertions unchanged. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 has no separate proof normalization; helper-level gate tests cannot catch these omissions in the new proof. Test effective mode on a protected path in the proof, with a safe-path or consenting-TTY control, through the captured reader and record path.
+    3. The new proof does not have a fixture that distinguishes the pinned base from the tracking ref. story_3181_auto_train_knob_tests.rs:469–470 resolves origin/main and immediately passes that same SHA to record(), whose path result is asserted only while the ref agrees. Substituting origin/main for the pinned base at pr_train_snapshot.rs:92 would leave the tests green. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 has no snapshot path binding; this is coverage for the new record path, separate from deferred F4 for the member gate. Capture the original base, move the tracking ref to a commit with a different merge-base path result, and assert the proof still uses the original SHA.
+    4. The new refusal branches for single-car store drift and draft-only drift have no distinguishing evidence. Deleting the store comparison at pr_train_snapshot.rs:97 or substituting a constant for draft_only at :58–59 leaves the stable, mode-drift, and neutral-tag cases at story_3181_auto_train_knob_tests.rs:476–505 green. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 lacks these snapshot comparisons. Add isolated record-path cases for a different store real path with identical policy and for a review:draft-only toggle in the same store with mode unchanged. This is single-car coverage and does not require the deferred multi-store work.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T23:54:18.289553872Z
+  modified_at: 2026-12-14T23:54:18.289553872Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
