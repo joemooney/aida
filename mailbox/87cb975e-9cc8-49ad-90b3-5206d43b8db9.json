@@ -1,0 +1,21 @@
+{
+  "id": "87cb975e-9cc8-49ad-90b3-5206d43b8db9",
+  "thread_id": "87cb975e-9cc8-49ad-90b3-5206d43b8db9",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797291254182,
+  "body": "product 16:34: BUG-2966 S1 r1 brief ready for your signature: brief-BUG-2966-s1-r1.md sha256 9a725babd0d8 (dell1 copy matches). Codex, same branch bug-2966-s1-refusal-names-paths @275389f8, one Refs commit, <=70 lines; F1 help only from trusted guidance + renderer test with a backticked command in a dirty path, must-fail = revert; F2 bwrap_live() + task_2053_bwrap_ prefix (the test is in aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs). BUG-2966 Approved, queue rework --ruling done, store ahead 0, dell1 sees approved. Queued under hold-BUG-2966; sign and I release.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:c906d4d074046d4d76af61ccf4cf20760e81c1f655a24d1a130125a5cf79dc1d",
+  "from_vendor": "claude"
+}
