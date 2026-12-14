@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T18:23:58.927056471Z
+modified_at: 2026-12-14T18:24:30.144403180Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -300,6 +300,17 @@ comments:
   created_at: 2026-12-14T18:23:58.927052673Z
   modified_at: 2026-12-14T18:23:58.927052673Z
   session_id: 01a275c9744a
+- id: 01a275cc-9095-78c2-8b21-0663445a5d77
+  author: joe
+  content: |-
+    ADVISOR RULING 11:30 MST: #6048 (C2) CLOSED after its one fix round (r1 CR at 3ef9ab22); branch bug-2970-c2-best-effort-claim-release kept. RE-SLICE as C3: a FRESH branch bug-2970-c3-publish-and-handoff, cut from the kept C2 head 3ef9ab22 (its reviewed PASS behaviour is the salvage), plus ONE new commit that fixes exactly the two remaining blocking findings. Codex (head vendor). The new commit adds at most 100 lines. The whole PR (salvage + fix) runs over 300 changed lines because it carries C2; that is accepted. ONE fix round; if it is not approved, BUG-2970 goes to a sketch first.
+     F1 (P1): with auto_push=per-write (any non-manual policy), a clean exit whose local store is ahead only because of this lane's own launcher-committed writes must PUBLISH the exact-claim deletion, as main does at coordination.rs:1799-1828. Do not set publish=false at ~1716; manual policy stays local-only (C2's F2). Fixture: per-write, exact claim on origin, local store one commit ahead with this lane's comment, healthy origin -> the claim is absent on origin after exit.
+     F2 (untested path): exercise the REAL child command construction (queue_cmd/work.rs:~7561 -> standalone_implementer.rs:~466 envs) with a matching, a stale and a missing generation. Dropping the envs call or passing None must turn it red.
+    DEFERRED: the prior F4 (sibling deferred write before the refresh), as before.
+  created_at: 2026-12-14T18:24:30.144403180Z
+  modified_at: 2026-12-14T18:24:30.144403180Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
