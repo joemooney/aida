@@ -847,6 +847,12 @@ comments:
   created_at: 2026-12-14 10:31:49.355331+00:00
   modified_at: 2026-12-14 10:31:49.355331+00:00
   session_id: 01a273f9b142
+- id: 01a2741c-ae33-73c3-8eb3-13252a1897c1
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2960-s2b-audit-budget` at head `f6e6a3a382224ef34f1745bef507940fbcb533d5`.'
+  created_at: 2026-12-14 10:32:46.387783+00:00
+  modified_at: 2026-12-14 10:32:46.387783+00:00
+  session_id: 01a273f9b142
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
