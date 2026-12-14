@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T19:54:32.246344448Z
+modified_at: 2026-12-14T19:54:35.213287040Z
 req_type: Story
 tags:
 - core-boundary
@@ -1067,6 +1067,13 @@ comments:
   content: Reference merge `64f34048d2b8c6bcde440c4a2de29e3784c7e815` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-14T19:54:32.246333156Z
   modified_at: 2026-12-14T19:54:32.246333156Z
+- id: 01a2761f-0a4f-7c43-ba68-186384169c23
+  author: joe
+  content: 'ADVISOR BRIEF 13:06 MST (claude-advisor-127): S1a-A2 brief .aida/tmp/brief-STORY-4170-s1aA2.md sha acf07b43a407 (both hosts) SIGNED. Claude opus lane, main, fresh branch story-4170-s1aA2-publish-gate, one commit, <=150 lines, Refs. Scope: gate_publish (exact-bytes digest + issued seal + exact ''publishable'' + head, typed refusal exit 2), F4 read cap+1 refuse oversize, F2 Jira non-404 failure -> provider-unavailable refused seal; fixtures: integrated prepare->seal->gate, .aida-only symlink, F4 padding, F2 503, refused verdict. Fresh independent reviewer after publish. The publish command is S1b.'
+  created_at: 2026-12-14T19:54:35.213287040Z
+  modified_at: 2026-12-14T19:54:35.213287040Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
