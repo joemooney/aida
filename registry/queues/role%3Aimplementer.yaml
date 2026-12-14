@@ -49,12 +49,6 @@
   added_at: 2026-12-14T16:41:00.635665510Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a27375-204a-7330-b320-6c336054b951
-  position: -2359000
-  added_by: role:implementer
-  added_at: 2026-12-14T16:26:35.909392862Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
   position: -2356000
   added_by: role:implementer
@@ -98,22 +92,10 @@
   added_at: 2026-12-14T08:36:53.206953166Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a272ed-b37c-70b1-8ca1-4ca51826c68d
-  position: -2337000
-  added_by: role:implementer
-  added_at: 2026-12-14T06:33:56.199787401Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a270dd-1424-7643-92c4-3a999dba981a
   position: -2336000
   added_by: role:implementer
   added_at: 2026-12-14T06:27:46.667586639Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a26bab-2703-7922-8e5f-43733ca09033
-  position: -2333000
-  added_by: role:implementer
-  added_at: 2026-12-14T05:32:50.515329875Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
@@ -135,25 +117,11 @@
   added_at: 2026-12-13T21:09:44.383851873Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a270c4-87af-7983-936b-90d29cf64f52
-  position: -2308000
-  added_by: role:implementer
-  note: 'r1 CR: test_-prefix exclusion skips production modules'
-  added_at: 2026-12-13T21:07:11.158393276Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a270db-4b56-7753-9724-9c9b3db5b69a
   position: -2306000
   added_by: role:implementer
   note: 'r1 CR: AC1 delivery on the adopted-project advisor launch path'
   added_at: 2026-12-13T20:35:12.005438568Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270a8-fa9e-7363-89ba-12e0327f4c8f
-  position: -2304000
-  added_by: role:implementer
-  note: '#5967 CR: raw git subject reaches the terminal (control-sequence injection)'
-  added_at: 2026-12-13T19:44:50.453770122Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
@@ -208,12 +176,6 @@
   added_at: 2026-12-11T18:02:14.507863924Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
-  position: -2264000
-  added_by: role:implementer
-  added_at: 2026-12-11T17:29:30.643448602Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1ee23-f69a-7d42-9818-5c0bba97be5d
   position: -2263000
   added_by: role:implementer
@@ -264,12 +226,6 @@
   added_at: 2026-12-09T11:48:23.909494970Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a25548-6195-77a1-807c-ad6df1fe14b0
-  position: -2121000
-  added_by: role:implementer
-  added_at: 2026-12-08T20:39:02.705638445Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a250a7-d89a-76c1-9324-25662bc23112
   position: -2113000
   added_by: role:implementer
@@ -292,12 +248,6 @@
   position: -2100000
   added_by: role:implementer
   added_at: 2026-12-08T09:20:05.817587143Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a245fb-d64c-7e71-8bb1-85b7a4c8d854
-  position: -2085000
-  added_by: role:implementer
-  added_at: 2026-12-08T03:11:21.069132241Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a250b6-d7f6-7961-975b-edac48cbae7a
@@ -330,12 +280,6 @@
   added_at: 2026-12-07T17:55:05.499240382Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a250f2-7b63-7b00-b7fe-18c3edf6c44c
-  position: -2053000
-  added_by: role:implementer
-  added_at: 2026-12-07T16:06:12.868681550Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1dbc1-7f4f-7341-8da2-6bbd12e9ee4f
   position: -2035000
   added_by: role:implementer
@@ -346,12 +290,6 @@
   position: -2034000
   added_by: role:implementer
   added_at: 2026-12-07T11:01:47.858638014Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24ca0-e7ee-7641-851e-2bfa75b4389a
-  position: -2021000
-  added_by: role:implementer
-  added_at: 2026-12-07T08:00:12.224816525Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24c2d-d27e-7810-9b73-eb341a1e71ca
@@ -452,13 +390,6 @@
   added_at: 2026-12-06T12:16:17.935865542Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
-  position: -1878000
-  added_by: role:implementer
-  note: '#5081 Round A CR: F6 fixture doesn''t prove the gate is exercised'
-  added_at: 2026-12-05T18:30:39.609715286Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a210f2-2c2e-7730-b276-d9e8d2555732
   position: -1877000
   added_by: role:implementer
@@ -521,13 +452,6 @@
   added_at: 2026-12-01T22:34:29.103564785Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
-  position: -1553000
-  added_by: role:implementer
-  note: '#4994 r1 CR @b87c3987'
-  added_at: 2026-12-01T02:48:07.502947461Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1dd4b-6390-7523-9611-3fc54414ac35
   position: -1533000
   added_by: role:implementer
@@ -581,18 +505,6 @@
   position: -998000
   added_by: role:implementer
   added_at: 2026-11-23T01:44:07.634425371Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1ef57-0cf9-7932-b4e9-057aa44fb917
-  position: -964000
-  added_by: role:implementer
-  added_at: 2026-11-22T18:20:07.957118606Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1c128-b15f-7a41-93b8-94877cd89088
-  position: -939000
-  added_by: role:implementer
-  added_at: 2026-11-20T23:11:43.543199349Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1b10b-ae36-75f1-b87d-5279082346c1
