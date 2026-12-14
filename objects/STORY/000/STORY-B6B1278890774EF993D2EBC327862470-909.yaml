@@ -12,6 +12,7 @@ modified_at: 2026-12-14T16:42:18.098635293Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
+- deferred-comment:finding-hash:0c522edf
 - deferred-comment:finding-hash:0e1a50e6
 - deferred-comment:finding-hash:13d67d28
 - deferred-comment:finding-hash:161f8773
@@ -29,28 +30,35 @@ tags:
 - deferred-comment:finding-hash:4378c396
 - deferred-comment:finding-hash:4cef20bc
 - deferred-comment:finding-hash:4ea12a0c
+- deferred-comment:finding-hash:57f177a4
 - deferred-comment:finding-hash:5fb8e682
 - deferred-comment:finding-hash:60ec9735
 - deferred-comment:finding-hash:6453d3bc
+- deferred-comment:finding-hash:68a28a77
 - deferred-comment:finding-hash:6a88cccb
 - deferred-comment:finding-hash:6f0e1718
 - deferred-comment:finding-hash:71df2f87
 - deferred-comment:finding-hash:745b94a6
 - deferred-comment:finding-hash:768b7515
+- deferred-comment:finding-hash:77fbc1f0
 - deferred-comment:finding-hash:7ce6cb78
+- deferred-comment:finding-hash:8759f6ef
 - deferred-comment:finding-hash:8813c2a9
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
 - deferred-comment:finding-hash:9284ec4f
 - deferred-comment:finding-hash:a286b30d
+- deferred-comment:finding-hash:a2fa4999
 - deferred-comment:finding-hash:a72ee213
 - deferred-comment:finding-hash:ad1f6d7c
 - deferred-comment:finding-hash:b71de761
 - deferred-comment:finding-hash:bc8a5c22
 - deferred-comment:finding-hash:ce046b02
+- deferred-comment:finding-hash:d86bf024
 - deferred-comment:finding-hash:ddde41e8
 - deferred-comment:finding-hash:de9102ee
 - deferred-comment:finding-hash:e1660b6e
+- deferred-comment:finding-hash:e2d9860e
 - deferred-comment:finding-hash:e42d299a
 - deferred-comment:finding-hash:e5a20475
 - deferred-comment:finding-hash:e7a6cc61
@@ -1450,6 +1458,102 @@ comments:
   modified_at: 2026-12-14T16:31:17.932918373Z
   session_id: 01a2751427b6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2756c-6c68-78e2-ac5a-fe1ae3956b2a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a2fa4999
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F3. The real CLI can write before rejecting a caller. S1a-2 requires a mismatched caller to be “refused before any write.” With an unattached store and a reachable aida-store ref, halt and clear return Continue at host_halt.rs:344–347 and the generic fallback at cli_entry.rs:724–763 can fetch a ref and attach a worktree via store_sync.rs:619–651 before the host authority check at host_halt.rs:288. The direct change() test skips setup. Main d3d37778cb89 has generic auto-attach, including the previously deferred read-only status path, and does not route a host mutation through it. Make the two mutations refuse an unattached store without ref, checkout or worktree changes.
+  created_at: 2026-12-14T16:39:29.640157486Z
+  modified_at: 2026-12-14T16:39:29.640157486Z
+  session_id: 01a275686816
+- id: 01a2756c-6cf8-7c33-a7fb-16b10a0d175b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8759f6ef
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F4. An authorized owning project can be rejected solely because its configured store sits outside the project or below an intermediate directory. S1a-2 says to authorize against the project “that owns the selected store.” The supported store locator returns the declaring project and its configured store at store_locate.rs:356–388. host_halt.rs:237–244 discards that relationship and guesses the canonical store’s immediate parent. For a project configured with a separate absolute store whose parent has no AIDA config, halt and clear refuse even for the project’s operator. Main d3d37778cb89 resolves this configuration for host status. Preserve and verify the authoritative owner relationship for writer dispatch.
+  created_at: 2026-12-14T16:39:29.784753969Z
+  modified_at: 2026-12-14T16:39:29.784753969Z
+  session_id: 01a275686816
+- id: 01a2756c-6d89-7b31-93e8-f1a941ee662d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77fbc1f0
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F5. The checked directory entry and the mutated entry can differ. The PR claims that clear “never removes a record it cannot read” and halt refuses a non-regular destination. At host_halt.rs:317–327, a valid record can be replaced before unlink, so clear can remove a malformed replacement it never read. At :257–270 a non-regular replacement installed after stat can be overwritten by rename. Descriptor-relative calls preserve the leaf directory and do not bind the operation to the inspected entry. Main d3d37778cb89 has no such writer. Serialize with cooperating store writers and ensure replacement checks apply to the actual mutation. Exercise replacement during both paths.
+  created_at: 2026-12-14T16:39:29.929774265Z
+  modified_at: 2026-12-14T16:39:29.929774265Z
+  session_id: 01a275686816
+- id: 01a2756c-6e1a-7151-84a2-7f381d78496e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c522edf
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F6. An unreadable parent bypasses the promised AC5 refusal. For example, with a linked coordination/ directory, clear maps walk's error into a generic error at host_halt.rs:294 and never reaches the HostHalted recovery at :320–323. No record is removed, but the command misses exit 38, the resolved record path and the stays-halted recovery instructions promised for unreadable state. Pinned main d3d37778cb89's host status already maps the same parent refusal into the halt diagnostic. Give clear's parent and leaf read failures the same typed refusal.
+  created_at: 2026-12-14T16:39:30.074502173Z
+  modified_at: 2026-12-14T16:39:30.074502173Z
+  session_id: 01a275686816
+- id: 01a2756c-6eac-7ab3-afd4-c0d1a94b3aeb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e2d9860e
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F7. The selected-store fix leaves the common coordination directory unpinned across the two status probes. S1a-1 finding 6 specifically calls for pinning “the store and common coordination directory across verification and both checks,” and advisor comment 98 includes that follow-up in S1a-2. host_halt.rs:62–63, :178–180 and :206–219 reopen coordination separately. If the directory is replaced between probes, status can read host absence from a fleet-halted directory and fleet absence from a host-halted replacement and return clear. Main d3d37778cb89 already reopens both directories. This misses the claimed follow-up rather than regressing that existing case. Hold one validated coordination directory across the probes.
+  created_at: 2026-12-14T16:39:30.220044161Z
+  modified_at: 2026-12-14T16:39:30.220044161Z
+  session_id: 01a275686816
+- id: 01a2756c-6f3d-7e60-9588-ada6fbd97a52
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d86bf024
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F9. A clear can fail after it has already resumed the host. host_halt.rs:326–328 unlinks the live record before the fallible directory fsync. With an fsync error after unlink, clear reports failure and status sees absence. This misses AC5's fail-closed mutation contract. Conversely, on a fresh store the successful halt only syncs the leaf directory at :275, leaving parent entries created by mkdirat at :213–215 unsynced. A crash can discard the newly created directory chain and the recorded halt. Pinned main d3d37778cb89 has no halt mutation that can leave these outcomes. Define and verify the durability/failure boundary for both operations, including first-use directories and recovery on uncertain clear.
+  created_at: 2026-12-14T16:39:30.365445148Z
+  modified_at: 2026-12-14T16:39:30.365445148Z
+  session_id: 01a275686816
+- id: 01a2756c-6fcd-7e00-a46c-038b45ea3d53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68a28a77
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F11. Advisor comment 98 caps S1a-2 at 300 changed lines. The landing diff changes 386 hand-written lines even with the generated help golden excluded. The PR acknowledges the overage. The advisor should record a revised cap or request a smaller slice.
+  created_at: 2026-12-14T16:39:30.509939812Z
+  modified_at: 2026-12-14T16:39:30.509939812Z
+  session_id: 01a275686816
+- id: 01a2756c-705f-70c0-850b-b223108c5f33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57f177a4
+
+    from-review:PR-6047
+    Reviewed sha: a90f325fca86ad5c750828b395ca63c4bcea4f4f
+
+    F13. The new clear success output at host_halt.rs:329 prints the actor string without the validation applied on halt at :308. The operator actor uses the shell principal from gate/kernel_deps.rs:89–94, so interior control characters in that environment-derived name reach the terminal. Render the actor safely on clear as well. Main d3d37778cb89 has no clear-success output.
+  created_at: 2026-12-14T16:39:30.655149072Z
+  modified_at: 2026-12-14T16:39:30.655149072Z
+  session_id: 01a275686816
 - id: 01a2756d-c7a5-7ce0-8433-c91412df189e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3537-s1a2-halt-clear` at head `a90f325fca86ad5c750828b395ca63c4bcea4f4f`.'
