@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T05:21:30.247121533Z
+modified_at: 2026-12-14T05:21:37.904194347Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e1a50e6
@@ -942,6 +942,13 @@ comments:
   content: 'ADVISOR RULING (2026-12-13 22:26 MST): #5999 is CLOSED with its branch kept (story-3537-s1-host-halt-gate @0d5a4149; @9d867e6b is the r1 head). The one fix round introduced three P1 regressions against main for hosts with NO halt: (1) host_halt.rs:134-143 walks ancestors past store_locate''s canonical temp-root stop (store_locate.rs:381-386), so a directory at <tmp>/.aida/config.toml halts an unconfigured scratch launch with exit 38; (2) PriorVerdict::take (work.rs:10113-10115) does a blocking fs::read where main unlinks a stale entry without opening it, so a stale FIFO hangs the reviewer launch; it also bypasses the bounded no-follow reader at gate/review_verdict.rs:3241-3243; (3) the Drop restore (work.rs:10129-10135) can truncate a newer verdict that was published after it saw the file absent. The gate refuses launches, which is control code, so it needs a CLEAN independent review and cannot land on a ruling. At 836 lines, two rounds have not produced one. RE-SLICE (Claude opus; STRICT codex review; cap ~300 INCLUDING tests). S1a: the halt record +  + the reader + ONE early check at each entry point BEFORE any setup, state change or verdict reset (queue work entry incl. --auto-complete, headless/interactive/detached launch entry, reviewer entry before Row D). Discovery: take the store root the caller has ALREADY resolved and verified (no new locator walk, no git, no ancestor scan). Refuse only when that known store''s halt record exists and says halted, or exists but cannot be read (fail closed, with the path named). No verdict snapshot or restore code: the check runs before Row D, so nothing is lost. Each fixture compares a no-halt launch against main. S1b (later): the late-halt re-check at the final spawn/exec/barrier boundary, with rollback of owned setup (launch_refused_before_agent must classify HostHalted, work.rs:8126-8133) and verdict reset tied to confirmed spawn. Then the codex resume root. S1c: the ratchet (AC4) with mutants for both rules, and dropping the global cfg(test) early Clear (host_halt.rs:79-84). Deferred notes on the spec stand.'
   created_at: 2026-12-14T05:21:27.867835618Z
   modified_at: 2026-12-14T05:21:27.867835618Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a272ff-d335-7b51-b67c-5347a65f2c71
+  author: joe
+  content: 'Correction to the 22:26 ruling: S1a''s command surface reads ''aida host halt / aida host clear / aida host status'' (the backticked name was lost from that comment). S1a is otherwise as written.'
+  created_at: 2026-12-14T05:21:37.904194347Z
+  modified_at: 2026-12-14T05:21:37.904194347Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 history:
