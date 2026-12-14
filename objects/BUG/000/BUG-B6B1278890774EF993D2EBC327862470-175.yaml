@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T18:27:49.199334756Z
+modified_at: 2026-12-14T19:07:31.004058122Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
@@ -458,6 +458,26 @@ comments:
   modified_at: 2026-12-14T17:10:53.492092534Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275f3-f197-7790-83e9-27ef0d54dae2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: fbdb67adea64ae32b15850f1d6603c619969782e with the pending native-seat worktree diff on bug-2402-s3-overlap-all-or-nothing. The commit is a Refs slice. The merge-base diff before host commit was empty, and the worktree inventory contained five tracked edits and no untracked additions.
+
+    AC1: [evidence: manual-inspection] The signed design in PR 6026 supplies the mechanism and scope for this slice. Deployment and representative fleet measurements remain open.
+
+    AC2: [evidence: behavioral-test] The TOON scan pins a commit, joins both reads and accepts only through aida-cli-lib/src/shipped_linkage.rs accept_overlap. The serial retry uses the pinned SHA and strict read classification. The completion warning and mandate lookup continue using serial legacy semantics. Reader spawn failure stops and reaps the Git child in aida-cli-lib/src/bounded_process.rs.
+
+    AC3: [evidence: behavioral-test] The eight cases in aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs check rendered tokens and scan evidence. Against the a89806c47c1 implementation and a test-only process-wide hook, the slow retry lost the history match and both exit-128 cases rendered shipped=false. The clean trace floor renders commits=unknown, documented in docs/cli/01-getting-started.md. Post-deployment measurement remains open.
+
+    AC4: [evidence: configuration-validation] Formatting, ratchet inventory and structural checks passed, as did the fast gate and both Rust guard jobs. The targeted linkage job passed 52 tests and was the final Cargo run on pending tree cce8f65fb84a69b9e48c32d815326f7a5b68b8c6.
+
+    Deep pass: checked exact prefix and NUL parsing, tested Git’s raw output with a colon and newline in the same path, and inspected zero, one and combined positive counts across clean and incomplete reads. The spawn-failure fixture checks the hook receipt and the second history invocation without assuming that the killed wrapper wrote its own counter. A serial retry depends on time remaining after reaping the overlap children; the underlying bounded reader cleanup retains its inherited-pipe grace. Independent review follows host publication.
+  created_at: 2026-12-14T19:07:31.004058122Z
+  modified_at: 2026-12-14T19:07:31.004058122Z
+  session_id: 01a275cf572e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
