@@ -1,0 +1,22 @@
+{
+  "id": "12dbbf3f-d48e-4c85-bbcc-426b0b80c123",
+  "thread_id": "12dbbf3f-d48e-4c85-bbcc-426b0b80c123",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797216222320,
+  "body": "pushed: #5993 @2a35d41f3e6 (TASK-4392 S2, a status-only resolver, fresh branch from integration).\nDiff vs brief: one commit with the brief's subject as (Refs TASK-4392), a partial publication. The lane says the original AC1's per-file trunk-default behavioural tests remain; stacks.rs has only comment references to origin/main.\nHARD RULE met: default_branch.rs is NOT in the diff. The logic is in status_sections.rs (+143/-~30) with dispatch_health_ps.rs and idle_in_progress.rs calling it. Tests (a)-(c): task_home_2183_s2_competing_origin_refs_keep_unlanded_worktree, _offline_main_keeps_the_ahead_count, _stale_master_does_not_feed_origin_reports_or_status. The origin-main baseline is lowered only for the three touched files (to 0).\nSize: 206+/50- = 256 lines vs the ~250 cap, at the cap.\nGates: targeted task_home_2183+2182+story_1680 28 ok, check-ci-fast 51 gates, ci-guards 56, story_1888/1728 81, all exit 0. It merges clean with integration. Please dispatch the review. A Refs landing needs TASK-4392 out of Done.\n",
+  "subject": "pushed: #5993 @2a35d41f3e6 (TASK-4392 S2, Refs)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:e52264bdedf5cce70df251c09851fbde077afb50ca81fead31a1f201cd49e6af",
+  "from_vendor": "claude"
+}
