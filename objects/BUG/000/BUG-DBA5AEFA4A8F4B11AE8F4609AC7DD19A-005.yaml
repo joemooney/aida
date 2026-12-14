@@ -20,19 +20,26 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T03:38:07.520994376Z
+modified_at: 2026-12-14T03:47:26.558572919Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0b693363
 - deferred-comment:finding-hash:1864768e
 - deferred-comment:finding-hash:3181e6c1
 - deferred-comment:finding-hash:34672f27
 - deferred-comment:finding-hash:409ffc8c
 - deferred-comment:finding-hash:488e94c4
+- deferred-comment:finding-hash:5272015c
 - deferred-comment:finding-hash:54a2b2ea
 - deferred-comment:finding-hash:64946acb
+- deferred-comment:finding-hash:6c27225f
 - deferred-comment:finding-hash:720de070
+- deferred-comment:finding-hash:74aee7be
+- deferred-comment:finding-hash:764fbc97
 - deferred-comment:finding-hash:ab0577f4
 - deferred-comment:finding-hash:ad7d9d3e
+- deferred-comment:finding-hash:b774c88f
+- deferred-comment:finding-hash:ec65de93
 - locking
 - review-watch
 comments:
@@ -913,6 +920,90 @@ comments:
   created_at: 2026-12-14T03:38:07.520991029Z
   modified_at: 2026-12-14T03:38:07.520991029Z
   session_id: 01a2728bff19
+- id: 01a272a9-9389-7380-bbbc-ed3c3fedcb73
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c27225f
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Specify the signed-off receipt deadline in slice A (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §§3–4 and 6–7 (lines 260–289, 311–338) call the existing receipt path and leave its unbounded lease wait as an open question. The advisor signed off on this exact head with a 90 s total owner budget, ahead of the 120 s reclaim deadline. A stalled owner following the prose can resume after expiry, publish to the ownership store, and only then lose the nonce comparison on the watch state. Carry the budget through the lease and ownership operations, distinguish a budget timeout (leave the claim) from a genuine receipt refusal (settle with diagnostic), and add the signed-off stalled-owner test asserting no late write and successful reclaim. The nonce comparison fences only the second watch-state write.
+  created_at: 2026-12-14T03:47:25.705992289Z
+  modified_at: 2026-12-14T03:47:25.705992289Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-941d-7453-a36f-385bae63365e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74aee7be
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Define how slice B rediscovers a claimed Running attempt (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §4 promises every subsequent worker pass reaches advance, and §6 B keeps a claimed lost-dispatcher attempt Running with target Exited. On the pinned base, the closed and yielded passes enumerate State::superseding (review_watch.rs:1542, 3625, 3733), and advance filters for Superseding (2747). The normal open path likewise does not select a Running attempt at the current head (2685). The new guard on reconcile_lost_dispatchers would also skip it. Specify worker enumeration and settlement of expired or dead-owner claims independently of phase and discovery, or explicitly make the worker's lost-dispatcher path drive those claims. Test crash/restart with a persisted Running claim on an unchanged head and during a yielded pass. Prune retention alone proves the claim survives, not that any worker can settle it.
+  created_at: 2026-12-14T03:47:25.853758583Z
+  modified_at: 2026-12-14T03:47:25.853758583Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-94ab-73d2-9134-1a952262cb79
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b774c88f
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Make the lease replacement transition consistent with validation (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §1 (lines 224–227) makes a mismatched claim and lease hash invalid, while §5 (lines 292–298) says a snapshot may change under the same token, leave the old claim behind and then be reclaimed after expiry. Store::load and Store::transaction validate state before a reclaim closure runs (review_watch.rs:830–858). A snapshot-only change that leaves the old claim is therefore either refused at write time or prevents the next reader from reclaiming. Require every legitimate replacement to change the binding and retire or replace the claim in the same locked transaction, or specify that the snapshot is immutable while claimed. Make the stale-finisher fixture exercise a valid replacement and show both that the stale write is refused and the current claim remains settleable.
+  created_at: 2026-12-14T03:47:25.995889121Z
+  modified_at: 2026-12-14T03:47:25.995889121Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-9538-7ae3-8583-368d9f477179
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec65de93
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Define the exception to unclaimed-attempt parity (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §§1–2 and 6 A require a claim to have a lease and prescribe the deputy marker's review_lease.is_none() guard. The signed-off brief also requires byte-identical behavior for unclaimed attempts and a parity fixture. On the pinned base the deputy marks any confirmed-dead Superseding attempt Superseded, including one with a captured lease and no settling claim (advisor_loop_service.rs:1520–1523). The new marker deliberately skips that very state. State the intended marker exception and who settles a previously unclaimed receipt-owed attempt, preserve advance's lease-less path, and include the signed-off parity fixture for the remaining unclaimed cases.
+  created_at: 2026-12-14T03:47:26.136552945Z
+  modified_at: 2026-12-14T03:47:26.136552945Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-95c4-78d2-98b4-13309e0fede0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:764fbc97
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Resolve the contradictory supervisor and test scope (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §3 lines 94–129, §4 lines 159–165, and the amendment at lines 235–240, 299–300 and 326–333 give incompatible instructions. The amendment says the supervisor makes no receipt I/O and that the stall cannot return. Slice B explicitly retains the supervisor's inline W1 for an unclaimed attempt. In pinned main both reconcile_reviews and recover_closed_reviews reach that work under admission (advisor_loop_service.rs:1421, 1516 and review_watch.rs:886–905, 971–1004). Label the older implementation and supervisor contention test as superseded for A/B, identify both supervisor call paths and state where inline W1 remains, and fold the advisor's decisions on the orphan, rollback note and W1/W2/W3 deferral into the operative slice notes.
+  created_at: 2026-12-14T03:47:26.276177812Z
+  modified_at: 2026-12-14T03:47:26.276177812Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-9650-7d43-9cd0-911360f4b2f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b693363
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Keep both diagnostics within the persisted limit (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). §§2–3 (lines 249–272) require settlement to preserve the previous exit diagnostic and persist the new refusal. The existing single diagnostic field is length-bounded (review_watch.rs:128 and 1555 onward). If the exit log tail already fills the field, bounding an appended combined string can discard the entire refusal, while storing an unbounded append fails validation. Specify a bounded representation or reserve space for both messages, and exercise a maximum-length pre-existing diagnostic in the refusal fixture.
+  created_at: 2026-12-14T03:47:26.416472765Z
+  modified_at: 2026-12-14T03:47:26.416472765Z
+  session_id: 01a272a6b57c
+- id: 01a272a9-96de-7b01-97d9-dbad4f703501
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5272015c
+
+    from-review:PR-5997
+    Reviewed sha: ab209f4d0fd045c4e241fa9029e369f8778fa119
+
+    Deferred follow-up for BUG-2863 — Correct the state named by the admission-holder rule (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md). The §2 heading at line 229 says a 'settled attempt' is treated as non-terminal. Its body and the rest of the amendment describe an attempt with a pending settling claim. Use 'settling attempt' so the heading agrees with the terminal-state rule.
+  created_at: 2026-12-14T03:47:26.558569719Z
+  modified_at: 2026-12-14T03:47:26.558569719Z
+  session_id: 01a272a6b57c
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
