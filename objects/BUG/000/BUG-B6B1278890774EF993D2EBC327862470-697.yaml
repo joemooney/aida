@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T13:53:19.568800860Z
+modified_at: 2026-12-14T13:56:15.898928047Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-14T13:53:19.568794343Z
   modified_at: 2026-12-14T13:53:19.568794343Z
   session_id: 01a274a4fe5f
+- id: 01a274d6-e6bc-7b82-973c-8d98c6a7585b
+  author: joe
+  content: 'Advisor: reset Done->Approved; #6039 (option C) pushed but not on main yet.'
+  created_at: 2026-12-14T13:56:10.415256280Z
+  modified_at: 2026-12-14T13:56:10.415256280Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -110,6 +117,21 @@ history:
   timestamp: 2026-12-14T13:51:25.549827310Z
   session_id: 01a274a4fe5f
   changes: []
+- id: 01a274d6-dee6-7070-abb4-8229b81ccc02
+  author: joe
+  timestamp: 2026-12-14T13:56:08.550162037Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
+- id: 01a274d6-fc82-7e93-978a-9c7739638625
+  author: joe
+  timestamp: 2026-12-14T13:56:16.130044175Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
@@ -120,3 +142,6 @@ filed_at:
   vendor: claude
   session: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
