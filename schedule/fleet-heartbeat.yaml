@@ -1,9 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-14T00:44:15.780073719Z
+last_run: 2026-12-14T01:51:13.643833210Z
 last_by:
   seat: advisor
-  session: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   vendor: claude
 result: done
-due_since: 2026-12-14T01:44:33.752217188Z
-due_reason: every 1h
+note: '18:58: main PRs 5981 (Joe decides), 5982 (full CI last job, then Joe clear), 5984 fixture patch lane, 5988 r1 fix queued; integration 5983 merged, 5986 closed/re-slice, 5987 fix round; relays only stale Oct entries; advisor grant = mandate end'
