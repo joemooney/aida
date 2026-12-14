@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T12:52:45.442463215Z
+modified_at: 2026-12-14T13:44:04.644821671Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1390,6 +1390,18 @@ comments:
     - Dispatched **`work4`** (`#250`, zero compile time reusing `14cb96cf...`) on **`bench/structural-contract-delta` (`4c5dce596dc`) `test25` Thorough (`--profile thorough`, `AIDA_NO_SECOND_LENS=1`)** to complete 3-way replication (`test25` Balanced + `test25` Thorough + Unseen Large PRs) of our #1 zero-cost `main` candidate!
   created_at: 2026-12-14T12:52:45.442463215Z
   modified_at: 2026-12-14T12:52:45.442463215Z
+- id: 01a274cb-d324-7fa0-8a6f-db821ccfa8dc
+  author: joe
+  content: |-
+    2026-12-14 06:46 MST — `bench/structural-contract-delta` (`4c5dce596dc`) `work3` Unseen Large Pooled 8 COMPLETE (`#1312`/`#1313`) + `work2` Clean Triage+GPT+Hydrogen interim (`#1311`) + `GPT + Hydrogen` Unseen Large Dispatched:
+    - `work3` `bench/structural-contract-delta` (`4c5dce596dc`, Unseen Large Pooled 8 `8/8` all `exit=0`, ZERO extra LLM calls):
+      - Part 2 (`5/5`): **held exact `93.33%` High F1 (`7/8`, `7` kept / `0` lost)**, **High AugP `97.06%` (`33/34`)**, wall **`-5.4%` faster**.
+      - Part 1 (`3/3`): High F1 `50.00%` (`3/9`, `3/0/1`), **High AugP `67.65% -> 75.00%` (`+7.35 pp`)**, True/False `113/20 -> 119/18` (`+6` true / `-2` FPs).
+      - Pooled 8 (`8/8`): High F1 `74.07%` (`10/17`, `10/0/1` vs `v1` `78.57%`), **High AugP `80.65% -> 86.36%` (`+5.71 pp`)**, **wall `-1.8%` faster (`6,318s` vs `6,432s`)**, `6` delta receipts (`sig_changed=91, sig_removed=20, untouched_callers=17, dropped_guards=47`), `0` unchallenged.
+    - `work2` Clean `Stage-0 Semantic Triage + GPT + Hydrogen` (`AIDA_NO_SECOND_SYNTHESIS=1 AIDA_NO_CONTRACT_DELTA=1`, `10/25` interim `#1311`): High F1 `70.27%` (`13/23`, `13/14` P), **H+M F1 `74.18%` (`+3.59 pp` vs `v1` `70.59%`)**, High AugP `82.61%`, continuing to `25/25`.
+    - Dispatched `work3` (`#252`, zero compile time reusing `af6cf0236` `726fdf60...`) on **`GPT + gemini-4-hydrogen` Dual-Finder** across Unseen Large PRs (`8/8`). `work4` running `bench/structural-contract-delta` on `test25` Thorough (`#1308`).
+  created_at: 2026-12-14T13:44:04.644821671Z
+  modified_at: 2026-12-14T13:44:04.644821671Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
