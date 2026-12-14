@@ -830,11 +830,12 @@ impl RunnerCall<'_> {
 
     /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
     /// result then: the countdown starts before preparation, not after it.
-    /// Started through the vendor-run step; the text is passed through unchanged.
+    /// Shares the vendor-run checks and passes review text through unchanged.
     // trace:BUG-2904 | ai:claude
     // trace:STORY-3966 | ai:claude
+    // trace:STORY-3966 | ai:codex
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
-        super::vendor_run::start(self, prompt, cutoff, &mut RunGuard::default())
+        super::vendor_run::run_review(self, prompt, cutoff)
     }
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
@@ -1662,6 +1663,93 @@ pub(crate) fn passthrough_bwrap(dir: &Path) {
 }
 
 #[cfg(test)]
+mod reviewer_preflight_tests {
+    use super::tests::{call, script, vars, vendor};
+    use super::*;
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_signed_out_does_not_start_review() {
+        let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
+        let started = bin.path().join("review-started");
+        passthrough_bwrap(bin.path());
+        let body = format!(
+            "#!/bin/sh\nif [ \"$1 $2\" = 'login status' ]; then\n  \
+             echo 'Not logged in' >&2\n  exit 1\nfi\n: > '{}'\necho review\n",
+            started.display()
+        );
+        script(bin.path(), CODEX_SIGN_IN_PROBE.program, &body);
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", home.path().to_str().unwrap())]);
+        let runner = RunnerCall {
+            agent: vendor(CODEX_SIGN_IN_PROBE.program),
+            ..call(checkout.path(), &env)
+        };
+        let result = runner.run("hi");
+        assert!(!started.exists(), "the review process started");
+        assert!(result.unwrap_err().is::<AuthRequired>());
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_over_limit_starts_nothing() {
+        let [bin, checkout] = [(); 2].map(|_| tempfile::tempdir().unwrap());
+        let started = bin.path().join("review-started");
+        let body = format!("#!/bin/sh\n: > '{}'\necho review\n", started.display());
+        let tool = script(bin.path(), "runner", &body);
+        let env = vars(&[(RUNNER_CMD, tool.to_str().unwrap())]);
+        let runner = RunnerCall {
+            stdout_cap: STDOUT_CAP + 1,
+            ..call(checkout.path(), &env)
+        };
+        let result = runner.run("hi");
+        assert!(!started.exists(), "the review process started");
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .starts_with("stdout_max must be"));
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_forbidden_start_repository_starts_nothing() {
+        const CHILD: &str = "story3966-forbidden-start-child";
+        if !std::env::args().any(|arg| arg == CHILD) {
+            let repo = tempfile::tempdir().unwrap();
+            std::fs::create_dir(repo.path().join(".git")).unwrap();
+            let name = format!(
+                "{}::story3966_reviewer_forbidden_start_repository_starts_nothing",
+                module_path!().split_once("::").unwrap().1
+            );
+            let executable = std::path::absolute(std::env::args_os().next().unwrap()).unwrap();
+            let out = Command::new(executable)
+                .current_dir(repo.path())
+                .args(["--exact", &name, CHILD, "--nocapture"])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success() && stdout.contains("1 passed"),
+                "{stdout}"
+            );
+            return;
+        }
+        let repo = std::env::current_dir().unwrap();
+        let checkout = tempfile::tempdir().unwrap();
+        let started = repo.join("review-started");
+        let body = format!("#!/bin/sh\n: > '{}'\necho review\n", started.display());
+        let tool = script(&repo, "runner", &body);
+        let env = vars(&[(RUNNER_CMD, tool.to_str().unwrap())]);
+        let result = call(checkout.path(), &env).run("hi");
+        assert!(!started.exists(), "the review process started");
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("outside writable root"));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::vendors::review_runner::review_vendor;
@@ -1672,7 +1760,7 @@ mod tests {
         echo \"cwd=$(ls -A | tr '\\n' ,)\"; env | sed 's/^/env=/'\n\
         for a in \"$@\"; do echo \"arg=$a\"; done; echo \"stdin=$(wc -c | tr -d ' ')\"\n";
 
-    fn call<'a>(dir: &'a Path, env: &'a [(OsString, OsString)]) -> RunnerCall<'a> {
+    pub(super) fn call<'a>(dir: &'a Path, env: &'a [(OsString, OsString)]) -> RunnerCall<'a> {
         let deadline = Duration::from_secs(20);
         let (stdout_cap, stderr_cap) = (STDOUT_CAP, STDERR_CAP);
         let (agent, pass) = (None, "finder");
@@ -1690,7 +1778,7 @@ mod tests {
 
     // Copy via install(1): a parallel test's fork can inherit a write fd we hold
     // on the executable itself, and exec would then fail with ETXTBSY.
-    fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
+    pub(super) fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
         let (src, path) = (dir.join(format!("{name}.src")), dir.join(name));
         std::fs::write(&src, body).unwrap();
         let ok = Command::new("install")
@@ -1701,11 +1789,11 @@ mod tests {
         path
     }
 
-    fn vendor(name: &str) -> Option<&'static ReviewVendor> {
+    pub(super) fn vendor(name: &str) -> Option<&'static ReviewVendor> {
         Some(review_vendor(name).unwrap())
     }
 
-    fn vars(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+    pub(super) fn vars(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
         pairs.iter().map(|(k, v)| (k.into(), v.into())).collect()
     }
 

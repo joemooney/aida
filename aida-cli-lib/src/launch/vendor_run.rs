@@ -2,9 +2,10 @@
 //!
 //! Engine, because it is the one place that starts a vendor with a sign-in
 //! under limits (ADR-602 point 1): a copy elsewhere would miss a security
-//! correction. [`start`] is the one step that starts a vendor, for this command
-//! and the reviewer alike, and `RunnerCall::run_guarded` is the one start in it.
+//! correction. This command and the reviewer check the call before starting it
+//! through `RunnerCall::run_guarded`.
 // trace:STORY-3966 | ai:claude
+// trace:STORY-3966 | ai:codex
 
 use super::review_runner::{
     not_cancelled, stderr_tail, Cancelled, DeadlineExceeded, RunGuard, RunnerCall,
@@ -227,11 +228,39 @@ fn run(
         return Err(late().into());
     }
     checked?;
+    start(
+        &call,
+        &request.prompt,
+        Some(cutoff),
+        late(),
+        sign_in_max,
+        guard,
+    )
+}
+
+/// Check sign-in before starting the vendor under the caller's guard.
+// trace:STORY-3966 | ai:codex
+fn start(
+    call: &RunnerCall<'_>,
+    prompt: &str,
+    cutoff: Option<Instant>,
+    late: DeadlineExceeded,
+    sign_in_max: Duration,
+    guard: &mut RunGuard<'_>,
+) -> Result<String> {
     // A signed-out codex would retry until the deadline. The probe reports into
     // a guard of its own: only where its answer is the last one does it count.
-    let mut probe = guarded(guard.cancel, guard.forbidden.clone());
-    let limit = sign_in_max.min(left());
-    let state = call.sign_in_state(limit, Some(cutoff), &mut probe);
+    let mut probe = RunGuard {
+        cancel: guard.cancel,
+        die_with_parent: guard.die_with_parent,
+        forbidden: guard.forbidden.clone(),
+        all_forms: guard.all_forms,
+        ..RunGuard::default()
+    };
+    let limit = cutoff.map_or(sign_in_max, |end| {
+        sign_in_max.min(end.saturating_duration_since(Instant::now()))
+    });
+    let state = call.sign_in_state(limit, cutoff, &mut probe);
     guard.secrets.append(&mut probe.secrets);
     not_cancelled(guard.cancel)?;
     match state {
@@ -241,26 +270,60 @@ fn run(
             (guard.program, guard.stream) = (probe.program, probe.stream);
             return Err(signed_out.into());
         }
-        SignIn::NoAnswer if left().is_zero() => return Err(late().into()),
+        SignIn::NoAnswer if cutoff.is_some_and(|end| Instant::now() >= end) => {
+            return Err(late.into());
+        }
         SignIn::NoAnswer => {
             (guard.program, guard.stream) = (probe.program, probe.stream);
-            let name = agent.program;
+            let name = call.label();
             bail!("{name} did not answer its sign-in check within {limit:?}");
         }
     }
-    start(&call, &request.prompt, Some(cutoff), guard)
+    call.run_guarded(prompt, cutoff, guard)
 }
 
-/// The one step that starts a model vendor, for this command and the reviewer
-/// alike: `call` under `guard`. The text is returned as the vendor gave it.
-// trace:STORY-3966 | ai:claude
-pub(crate) fn start(
+/// Check and run a reviewer call, returning the vendor's text as given.
+// trace:STORY-3966 | ai:codex
+pub(super) fn run_review(
     call: &RunnerCall<'_>,
     prompt: &str,
     cutoff: Option<Instant>,
-    guard: &mut RunGuard<'_>,
 ) -> Result<String> {
-    call.run_guarded(prompt, cutoff, guard)
+    // Round up so sub-millisecond limits stay positive and anything above
+    // the allowance is refused. Keep the caller's exact duration for the run.
+    let deadline_ms =
+        u64::try_from(call.deadline.as_nanos().div_ceil(1_000_000)).unwrap_or(u64::MAX);
+    within(
+        "deadline_ms",
+        Some(deadline_ms),
+        DEADLINE_MAX.as_millis() as u64,
+    )?;
+    within(
+        "stdout_max",
+        Some(call.stdout_cap as u64),
+        STDOUT_CAP as u64,
+    )?;
+    within(
+        "stderr_max",
+        Some(call.stderr_cap as u64),
+        STDERR_CAP as u64,
+    )?;
+    let late = DeadlineExceeded(call.deadline);
+    if cutoff.is_some_and(|end| Instant::now() >= end) {
+        return Err(late.into());
+    }
+    let mut guard = RunGuard {
+        forbidden: start_repository(&std::env::current_dir()?)?,
+        ..RunGuard::default()
+    };
+    start(
+        call,
+        prompt,
+        cutoff,
+        late,
+        SIGN_IN_CHECK_MAX.min(call.deadline),
+        &mut guard,
+    )
 }
 
 /// What a run of this command adds to a vendor call: the cancel, an end with
