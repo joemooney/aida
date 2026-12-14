@@ -10,12 +10,12 @@ description: |
   AC2: `aida vendor check <vendor> --format json` prints one versioned JSON object: schema, vendor, whether it can run here, program, sandbox state, sign_in, and the reason when it cannot. Exit code as today.
   AC3: The human and toon output are unchanged.
   AC4: A contract test in core fails when a field of either object goes away (ADR-602 point 4), alongside the existing vendor run contract test.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T07:14:08.939140370Z
+modified_at: 2026-12-14T07:34:49.540492523Z
 req_type: Bug
 tags:
 - adr-602
@@ -180,6 +180,12 @@ comments:
   modified_at: 2026-12-14T07:14:08.939140370Z
   session_id: 01a273514d0b
   harness_version: codex-cli 0.167.0
+- id: 01a27379-c3c4-7121-9592-f527932b1d8d
+  author: aida-publication-done
+  content: Implementer push 492268b1619b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T07:34:49.540492009Z
+  modified_at: 2026-12-14T07:34:49.540492009Z
+  session_id: 01a273514d0b
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
@@ -237,6 +243,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27379-c3c4-7121-9592-f513703985a2
+  author: aida-publication-done
+  timestamp: 2026-12-14T07:34:49.540488517Z
+  session_id: 01a273514d0b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
