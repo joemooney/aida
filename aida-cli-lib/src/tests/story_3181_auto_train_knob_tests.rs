@@ -451,3 +451,27 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
         }
     });
 }
+
+/// The proof binds its gate's real reads; a later change refuses. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_the_proof_binds_its_gate_reads_and_refuses_a_change() {
+    use crate::pr_train::{check::read_only_checks, snapshot::*};
+    drive_case(false, false, |f, _| {
+        let (root, forge) = (f.root(), GitHubForge::new(f.root()));
+        let mut checks = read_only_checks(root, root, &forge, "main", false, false);
+        let head = g(root, &["rev-parse", "source/BUG-2400"]);
+        let ((), seen) = capture_gates(|| {
+            let mut records = checks.spec_records(&["BUG-2400".into()]);
+            checks.withdraw_unset_defaults(&mut records, &head);
+        });
+        let (s, store) = (&seen[0], root.join(".aida-store").canonicalize().ok());
+        let policy = merge_policy(s.records.clone(), None, true);
+        assert_eq!((seen.len(), &policy[0]["mode"]), (1, &json!("drive")));
+        assert_eq!(s.store.as_ref().and_then(|s| s.real_path.clone()), store);
+        assert_eq!(s.pinned, Some(Some(vec!["car11".to_string()])));
+        let at = (root, root, "main", head.as_str());
+        assert!(rebind(at, false, s).is_ok() && rebind(at, true, s).is_err());
+        set_mode(root, ExecutionMode::Guided);
+        assert!(rebind(at, false, s).is_err());
+    });
+}

@@ -80,39 +80,24 @@ pub(crate) struct ProofPolicy {
 }
 
 impl ProofPolicy {
-    /// Record the proof's inputs: ONE store load for every car's spec records,
-    /// the paths each pinned head changes against `train.base`, and the
-    /// member gate's tty flag. `evidence` is the proof `collect` returned.
+    /// Record what each car's successful proof gate read; a change refuses.
     // trace:STORY-3181 | ai:claude
     pub(super) fn record(
         live: &LiveTrainForge<'_>,
         change: u64,
         train: &Built,
-        evidence: &Value,
+        seen: Vec<GateInputs>,
         landing: &crate::gate::landing_merge::Entry,
     ) -> Result<Self> {
-        let loaded =
-            crate::gate::dispatch_deps::load_store_for_lookup_with_path(&live.project_root);
-        let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(&live.project_root);
         let tty = member_gate_tty(live.named);
-        let sources = evidence["sources"]
-            .as_array()
-            .context("train sources missing")?;
-        anyhow::ensure!(sources.len() == train.cars.len(), "train sources missing");
+        anyhow::ensure!(seen.len() == train.cars.len(), "train sources missing");
+        let at = |head| (&*live.project_root, &*live.main_worktree, &*live.base, head);
+        let store = seen.first().and_then(|seen| seen.store.clone());
         let mut cars = Vec::new();
-        for (car, source) in train.cars.iter().zip(sources) {
+        for (car, seen) in train.cars.iter().zip(seen) {
             let pr = car.member.pr;
-            anyhow::ensure!(source["pr"] == pr, "train source #{pr} missing");
-            let ids: Vec<String> = serde_json::from_value(source["specs"].clone())
-                .context("train source specs missing")?;
-            let records = loaded.as_ref().map_or_else(Vec::new, |(store, _)| {
-                crate::pr_cmd::ship_gate_spec_records_in(store, &unset_mode, ids)
-            });
-            let changed_paths = crate::gate::unset_mode::changed_paths(
-                &live.main_worktree,
-                &train.base,
-                &car.member.head,
-            );
+            rebind(at(car.member.head.as_str()), tty, &seen)?;
+            let (records, changed_paths) = (seen.records, seen.pinned.flatten());
             cars.push(ProofCar {
                 pr,
                 policy: merge_policy(records, changed_paths.as_deref(), tty),
@@ -123,16 +108,68 @@ impl ProofPolicy {
         }
         Ok(Self {
             change,
-            store: loaded.map(|(_, source)| StoreIdentity {
-                real_path: source.real_path.ok(),
-                distributed: source.distributed,
-            }),
+            store,
             tty,
             floor: landing.floor,
             advisor_merges: landing.policy.advisor_merges(),
             cars,
         })
     }
+}
+
+/// What one proof member gate read; `pinned`: its paths, off a consenting tty.
+// trace:STORY-3181 | ai:claude
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct GateInputs {
+    pub(crate) store: Option<StoreIdentity>,
+    pub(crate) ids: Vec<String>,
+    pub(crate) records: Vec<ShipGateSpecRecord>,
+    pub(crate) pinned: Option<Option<Vec<String>>>,
+}
+
+thread_local! { static SEEN: std::cell::RefCell<Option<Vec<GateInputs>>> = const { std::cell::RefCell::new(None) }; }
+
+/// Run `gates`, keeping what each member gate in it read.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn capture_gates<T>(gates: impl FnOnce() -> T) -> (T, Vec<GateInputs>) {
+    SEEN.set(Some(Vec::new()));
+    (gates(), SEEN.take().unwrap_or_default())
+}
+
+/// While capturing, edit the latest gate's entry or a `new` one.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn note(new: bool, edit: impl FnOnce(&mut GateInputs)) {
+    SEEN.with_borrow_mut(|seen| {
+        let Some(seen) = seen else { return };
+        seen.extend(new.then(GateInputs::default));
+        seen.last_mut().map_or((), edit);
+    });
+}
+
+/// The member gate's spec-record read, noting its one store's identity.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn gate_spec_records(root: &Path, ids: &[String]) -> Vec<ShipGateSpecRecord> {
+    let loaded = crate::gate::dispatch_deps::load_store_for_lookup_with_path(root);
+    let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(root);
+    let read = |s| crate::pr_cmd::ship_gate_spec_records_in(s, &unset_mode, ids.to_vec());
+    let records = loaded.as_ref().map_or_else(Vec::new, |(s, _)| read(s));
+    let store = loaded.map(|(_, src)| StoreIdentity {
+        real_path: src.real_path.ok(),
+        distributed: src.distributed,
+    });
+    let seen = (store, ids.to_vec(), records.clone());
+    note(true, |s| (s.store, s.ids, s.records) = seen);
+    records
+}
+
+/// Read a gate's inputs again at (root, worktree, base, head); refuse a change.
+// trace:STORY-3181 | ai:claude
+pub(super) fn rebind(at: (&Path, &Path, &str, &str), tty: bool, seen: &GateInputs) -> Result<()> {
+    let (_, mut now) = capture_gates(|| gate_spec_records(at.0, &seen.ids));
+    let (mut now, base) = (now.pop().unwrap_or_default(), format!("origin/{}", at.2));
+    now.pinned = (!tty).then(|| crate::gate::unset_mode::changed_paths(at.1, &base, at.3));
+    anyhow::ensure!(now == *seen, "train gate inputs changed; rebuild the train");
+    Ok(())
 }
 
 /// The state read after the merge-attempt checkpoint, each row once per

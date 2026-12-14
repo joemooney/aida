@@ -3169,7 +3169,7 @@ impl MemberChecks for LiveChecks<'_> {
         crate::pr_cmd::probe_ship_drive_block(self.main_worktree, pr).map(|b| b.detail)
     }
     fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord> {
-        crate::pr_cmd::ship_gate_spec_records_for_ids(self.project_root, ids.to_vec())
+        snapshot::gate_spec_records(self.project_root, ids) // trace:STORY-3181 | ai:claude
     }
     // trace:STORY-2884 | ai:claude
     fn withdraw_unset_defaults(
@@ -3178,9 +3178,11 @@ impl MemberChecks for LiveChecks<'_> {
         head: &str,
     ) {
         let (root, base) = (self.main_worktree, self.base);
-        crate::pr_cmd::withdraw_unset_defaults(records, || {
-            crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head)
-        });
+        let paths =
+            || crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head);
+        let mut pinned = None; // A train proof pins them. trace:STORY-3181 | ai:claude
+        snapshot::note(false, |s| pinned = Some(s.pinned.insert(paths()).clone()));
+        crate::pr_cmd::withdraw_unset_defaults(records, || pinned.unwrap_or_else(paths));
     }
     fn interactive_tty(&self) -> bool {
         // trace:STORY-3181 | ai:codex

@@ -375,3 +375,24 @@ fn story_3181_train_kind_is_assigned_from_the_loop_flag_and_covers() {
     );
     assert_eq!(TrainKind::of(false, &[car(false)]), ManualLegacy);
 }
+
+/// T13: withdrawal unsets a protected-path default drain. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_t13_a_protected_path_project_default_drain_refuses() {
+    use {crate::gate::unset_mode::ModeSource::ProjectDefault, ExecutionMode::Drain};
+    let refuses = |path: &str, tty: bool| {
+        let (mut proof, mut snap) = fixture(Auto);
+        let mut drain = records(COVERED, Drain, &[]);
+        (proof.tty, proof.cars[0].changed_paths) = (tty, Some(vec![path.into()]));
+        proof.cars[0].policy = merge_policy(drain.clone(), Some(&[path.into()]), tty);
+        drain[0].2.source = ProjectDefault {
+            req_type: "story".into(),
+            safe_paths: None,
+            protected: crate::gate::mandate_gates::ProtectedPaths::floor(),
+        };
+        set(&mut snap.records, COVERED, drain);
+        compare(&proof, &snap, Auto).is_err()
+    };
+    let gate = "aida-cli-lib/src/gate/ship.rs";
+    assert!(refuses(gate, false) && !refuses("src/car1.rs", false) && !refuses(gate, true));
+}

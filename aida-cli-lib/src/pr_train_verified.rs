@@ -256,7 +256,9 @@ fn verified<'a>(
     train: &'a Built,
     lease: &'a crate::merge_lock::MergeLease,
 ) -> Result<VerifiedTrainMerge<'a>> {
-    let (evidence, mapped) = collect(live, change, train, lease, "proof")?;
+    // trace:STORY-3181 | ai:claude
+    let (proved, seen) = snapshot::capture_gates(|| collect(live, change, train, lease, "proof"));
+    let (evidence, mapped) = proved?;
     // trace:BUG-2584 | ai:claude
     let phase = FinalGatePhase::start("proof: record the coverage audit");
     let root = live.project_root.canonicalize()?;
@@ -297,7 +299,7 @@ fn verified<'a>(
     let automatic = ADVISOR_LOOP.with(std::cell::Cell::get);
     let kind = super::snapshot::TrainKind::of(automatic, &train.cars);
     let phase = FinalGatePhase::start("proof: record the merge-gate inputs");
-    let proof = super::snapshot::ProofPolicy::record(live, change.id, train, &evidence, &landing)?;
+    let proof = super::snapshot::ProofPolicy::record(live, change.id, train, seen, &landing)?;
     drop(phase);
     Ok(VerifiedTrainMerge {
         root,
