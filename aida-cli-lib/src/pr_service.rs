@@ -196,15 +196,26 @@ pub(crate) fn ship_gate_spec_records(project_root: &std::path::Path) -> Vec<Ship
 // trace:STORY-1690 | ai:claude
 pub(crate) fn ship_gate_spec_records_for_ids(
     project_root: &std::path::Path,
-    mut ids: Vec<String>,
+    ids: Vec<String>,
 ) -> Vec<ShipGateSpecRecord> {
     let Some(store) = load_store_for_lookup(project_root) else {
         return Vec::new();
     };
-    ids.sort();
-    ids.dedup();
     // STORY-2884: read from the default branch's config, once per lookup.
     let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
+    ship_gate_spec_records_in(&store, &unset_mode, ids)
+}
+
+/// [`ship_gate_spec_records_for_ids`] over a store and unset-mode policy the
+/// caller has already read, so one read can serve several members.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn ship_gate_spec_records_in(
+    store: &aida_core::RequirementsStore,
+    unset_mode: &crate::gate::unset_mode::UnsetModePolicy,
+    mut ids: Vec<String>,
+) -> Vec<ShipGateSpecRecord> {
+    ids.sort();
+    ids.dedup();
     let mut out = Vec::new();
     for id in ids {
         let want = id.to_ascii_uppercase();

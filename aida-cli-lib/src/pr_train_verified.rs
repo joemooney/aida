@@ -33,6 +33,13 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
     base_tip: String,
+    /// The train's kind and the merge-gate inputs the proof recorded, for the
+    /// post-checkpoint snapshot comparison (read from the next slice).
+    // trace:STORY-3181 | ai:claude
+    #[allow(dead_code)]
+    kind: super::snapshot::TrainKind,
+    #[allow(dead_code)]
+    proof: super::snapshot::ProofPolicy,
 }
 
 impl VerifiedTrainMerge<'_> {
@@ -286,6 +293,12 @@ fn verified<'a>(
         .collect();
     let landing = crate::gate::landing_merge::Entry::capture(&live.project_root);
     let base_ref = live.base.clone();
+    // trace:STORY-3181 | ai:claude
+    let automatic = ADVISOR_LOOP.with(std::cell::Cell::get);
+    let kind = super::snapshot::TrainKind::of(automatic, &train.cars);
+    let phase = FinalGatePhase::start("proof: record the merge-gate inputs");
+    let proof = super::snapshot::ProofPolicy::record(live, change.id, train, &evidence, &landing)?;
+    drop(phase);
     Ok(VerifiedTrainMerge {
         root,
         change: change.clone(),
@@ -296,10 +309,12 @@ fn verified<'a>(
         reached_forge: false,
         cars,
         // trace:STORY-3181 | ai:codex
-        automatic_cars: ADVISOR_LOOP.with(|flag| flag.get().then_some(train.cars.as_slice())),
+        automatic_cars: automatic.then_some(train.cars.as_slice()),
         landing,
         base_ref,
         base_tip: train.base.clone(),
+        kind,
+        proof,
     })
 }
 

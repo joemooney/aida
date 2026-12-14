@@ -64,6 +64,9 @@ pub(crate) mod promotion;
 // trace:BUG-2750 | ai:codex
 #[path = "pr_train_store_refresh.rs"]
 mod store_refresh;
+// trace:STORY-3181 | ai:claude
+#[path = "pr_train_snapshot.rs"]
+mod snapshot;
 #[path = "pr_train_verified.rs"]
 mod verified;
 #[cfg(test)]
@@ -3181,9 +3184,7 @@ impl MemberChecks for LiveChecks<'_> {
     }
     fn interactive_tty(&self) -> bool {
         // trace:STORY-3181 | ai:codex
-        !ADVISOR_LOOP.with(std::cell::Cell::get)
-            && self.actor_probe.is_none()
-            && tty_consents(crate::pr_cmd::ship_interactive_tty(), self.named)
+        self.actor_probe.is_none() && member_gate_tty(self.named)
     }
     fn mandate_cover(
         &mut self,
@@ -3441,6 +3442,15 @@ pub(crate) fn prs_named_on_command_line(opts: &TrainOptions) -> bool {
 // trace:STORY-1690 trace:BUG-727 | ai:claude
 pub(crate) fn tty_consents(interactive_tty: bool, named: bool) -> bool {
     interactive_tty && named
+}
+
+/// The member gate's tty flag for a gate run with no actor probe: a human at
+/// a terminal who named the PR, never under the advisor loop. The train
+/// proof records the same flag its member gate used.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn member_gate_tty(named: bool) -> bool {
+    !ADVISOR_LOOP.with(std::cell::Cell::get)
+        && tty_consents(crate::pr_cmd::ship_interactive_tty(), named)
 }
 
 // Recovery settles riders before admission, including an invocation whose only
