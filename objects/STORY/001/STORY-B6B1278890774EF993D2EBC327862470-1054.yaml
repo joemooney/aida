@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T16:39:02.421506627Z
+modified_at: 2026-12-14T16:40:21.840401614Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1375,6 +1375,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-4089-s1b1-transcript-tail` at head `7b632663fe7d1fe94a2806326527626bd1fa735e`.'
   created_at: 2026-12-14T16:39:02.421497535Z
   modified_at: 2026-12-14T16:39:02.421497535Z
+  session_id: 01a2753b5727
+- id: 01a2756d-3850-78e3-b133-a7037d5dac87
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-4089-s1b1-transcript-tail` at head `unavailable`.'
+  created_at: 2026-12-14T16:40:21.840381489Z
+  modified_at: 2026-12-14T16:40:21.840381489Z
   session_id: 01a2753b5727
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
