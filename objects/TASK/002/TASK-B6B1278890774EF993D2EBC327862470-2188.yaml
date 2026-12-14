@@ -14,13 +14,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T01:59:44.642851788Z
+modified_at: 2026-12-14T02:06:07.315961270Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:04bf28b4
 - deferred-comment:finding-hash:19d5c0f5
+- deferred-comment:finding-hash:3d5273b9
 - deferred-comment:finding-hash:7b3bc9a9
+- deferred-comment:finding-hash:8f2688bd
 - deferred-comment:finding-hash:a0709158
 - deferred-comment:finding-hash:af1ad25b
 - deferred-comment:finding-hash:c6395b09
@@ -429,6 +431,30 @@ comments:
   modified_at: 2026-12-14T02:01:22.077794130Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2724c-d2af-78f2-96c2-1fe81261a583
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f2688bd
+
+    from-review:PR-5987
+    Reviewed sha: b3c31f29eb7b44f1628b6a29c831a8718ae03074
+
+    Deferred follow-up: the 112 KiB check does not cover the actual standalone headless implementer prompt. queue_cmd/work.rs:7144–7151 checks the size, then :7528–7558 forwards the checked text to the standalone runner. standalone_implementer.rs:1828–1844 appends a required stop contract and, when available, the lane-job contract before :1949–1957 passes the result to the child. With a 114,688-byte queue prompt, even the required stop contract alone puts the delivered prompt over the advertised budget. Include those suffixes before selecting cuts and cover this production path at the limit. The existing suffixes still fit under the Linux 4 KiB-page single-argument ceiling in this boundary example.
+  created_at: 2026-12-14T02:06:07.023314965Z
+  modified_at: 2026-12-14T02:06:07.023314965Z
+  session_id: 01a27249484d
+- id: 01a2724c-d3d3-7de0-af7b-e0a29834aa29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3d5273b9
+
+    from-review:PR-5987
+    Reviewed sha: b3c31f29eb7b44f1628b6a29c831a8718ae03074
+
+    Deferred follow-up: the AC1 behavioral fixture persists and queues the requirements, then checks the production store-to-prompt assembly, but its machine trace remains unrecognized. rework_direction_tests.rs:990, :1024 and :1045 use TASK-HOME-2188.AC1 instead of the worksheet criterion TASK-b6b1278890774ef993d2ebc327862470-2188.AC1. Use a criterion ID recognized by the review surfaces. This is the already deferred trace gap from round 1, recorded on TASK-4399.
+  created_at: 2026-12-14T02:06:07.315956939Z
+  modified_at: 2026-12-14T02:06:07.315956939Z
+  session_id: 01a27249484d
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
