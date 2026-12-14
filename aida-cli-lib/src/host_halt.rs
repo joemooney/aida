@@ -47,6 +47,10 @@ pub(crate) fn status(store: &Path) -> Option<String> {
             "host halt state unreadable at {path}: {e}; launches refused"
         ))
     };
+    // An empty or unrelated directory is no evidence of clearance. trace:STORY-3537 | ai:claude
+    if let Err(e) = verify_store(store) {
+        return unreadable(store, &e);
+    }
     let Some(host) = sysinfo::System::host_name().and_then(|raw| valid_host(&raw)) else {
         return unreadable(&store.join(HOST_DIR), "this host has no valid name");
     };
@@ -74,7 +78,7 @@ fn valid_host(raw: &str) -> Option<String> {
 
 fn parse(raw: &[u8], stem: Option<&str>) -> Result<HaltRecord, String> {
     let text = std::str::from_utf8(raw).map_err(|e| e.to_string())?;
-    let record: HaltRecord = toml::from_str(text).map_err(|e| e.to_string())?;
+    let record: HaltRecord = toml::from_str(text).map_err(|e| toml_error(text, &e))?;
     let scope_ok = match stem {
         Some(stem) => record.scope == "host" && record.host.as_deref() == Some(stem),
         None => record.scope == "fleet" && record.host.is_none(),
@@ -89,6 +93,43 @@ fn parse(raw: &[u8], stem: Option<&str>) -> Result<HaltRecord, String> {
     } else {
         Ok(record)
     }
+}
+
+/// A typed parse error with its location. toml's Display echoes the record's
+/// source line verbatim, so only the bounded, escaped message is rendered.
+// trace:STORY-3537 | ai:claude
+fn toml_error(text: &str, e: &toml::de::Error) -> String {
+    let at = e.span().map_or(String::new(), |span| {
+        let before = text.get(..span.start).unwrap_or(text);
+        let line = before.matches('\n').count() + 1;
+        let col = before.rsplit('\n').next().map_or(0, |l| l.chars().count()) + 1;
+        format!(" at line {line} column {col}")
+    });
+    let msg: String = e
+        .message()
+        .chars()
+        .flat_map(char::escape_default)
+        .take(160)
+        .collect();
+    format!("malformed TOML{at}: {msg}")
+}
+
+/// The store must look like an AIDA store (a plain `objects/` directory).
+// trace:STORY-3537 | ai:claude
+#[cfg(unix)]
+fn verify_store(store: &Path) -> Result<(), String> {
+    use rustix::fs::{openat, Mode, OFlags, CWD};
+    let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::DIRECTORY;
+    let dir = openat(CWD, store, flags, Mode::empty())
+        .map_err(|e| format!("the store is unavailable: {e}"))?;
+    openat(&dir, "objects", flags | OFlags::NOFOLLOW, Mode::empty())
+        .map(drop)
+        .map_err(|_| "not a verified AIDA store (no objects directory)".into())
+}
+
+#[cfg(not(unix))]
+fn verify_store(_: &Path) -> Result<(), String> {
+    Err("no safe reader on this platform".into())
 }
 
 fn message(record: &HaltRecord) -> String {
@@ -196,5 +237,19 @@ mod story_3537_host_halt_tests {
         assert!(parse("version = 1\nscope = 'fleet'\nextra = 1", None).is_err());
         assert_eq!(super::valid_host(" Dell1 ").as_deref(), Some("dell1"));
         assert!(super::valid_host("../x").is_none() && super::valid_host("").is_none());
+    }
+
+    // trace:STORY-3537 | ai:claude
+    #[test]
+    fn host_halt_parse_error_escapes_control_bytes_and_names_the_line() {
+        let raw = "version = 1\nscope = '\u{1b}]0;x\u{7}\u{1b}[2J'\n\"\u{1b}[31m\" = 1\n";
+        let err = super::parse(raw.as_bytes(), None).unwrap_err();
+        assert!(err.starts_with("malformed TOML at line 2"), "{err}");
+        assert!(!err.chars().any(char::is_control), "{err:?}");
+        let err = super::parse(b"version = 1\n\"\x1b[31m\" = 1\n", None).unwrap_err();
+        assert!(
+            !err.chars().any(char::is_control) && err.len() < 220,
+            "{err:?}"
+        );
     }
 }
