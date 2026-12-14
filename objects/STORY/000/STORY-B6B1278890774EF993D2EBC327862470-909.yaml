@@ -866,6 +866,13 @@ comments:
   created_at: 2026-12-14T03:56:18.748946481Z
   modified_at: 2026-12-14T03:56:18.748946481Z
   session_id: 01a272adb39b
+- id: 01a272b2-44df-7fc0-8d3a-e64c724925bf
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 21:02 MST) on #5999 S1 r1 CR at 9d867e6b: ONE fix round (Claude claude-opus-5-5, same branch story-3537-s1-host-halt-gate, one new commit, LIGHT gate, cap ~120 lines), then land as (Refs STORY-3537). The halt is new, so no finding breaks main for an unhalted host; two block because they defeat the slice''s own promise. BLOCKING: (B1) fail closed on failed discovery. An I/O error reading the project''s .aida/config.toml (store_locate.rs:386 swallows it) must not read as Clear in host_halt.rs:85-94. Tell ''genuinely unconfigured'' from ''discovery failed at the launch''s known project'' and refuse with the inaccessible path named; add a test. (B2) never lose the prior verdict. queue_cmd/work.rs:8445-8446 removes the verdict before a later halt check can refuse; defer the removal until a confirmed spawn, or restore the file on a pre-spawn HostHalted, with a test that installs the halt AFTER Row D. DEFERRED to new slices (do not do now): S1b covers the final-boundary enforcement: re-check at the final spawn/exec/worker-release point, with cleanup and a late-halt test (spawn.rs:32-35, headless.rs:518-592/1910-1937/2810-2844/3263/3404); the detached-codex barrier check at agent_codex_background.rs:1991-2021; and the codex resume root using the recorded target, not the invocation root (interactive.rs:1439-1449/1930-1951). S1c gates the queue work --auto-complete entry before the stop-request and drain-lock changes (work.rs:10640/10849-10859). SIZE: 836 lines (~570 of tests) is accepted for S1 as signed; S1b and S1c keep the ~300 cap.'
+  created_at: 2026-12-14T03:56:55.171295361Z
+  modified_at: 2026-12-14T03:56:55.171295361Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a272b3-2a14-7311-b826-fb4200959a12
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3537-s1-host-halt-gate` at head `9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685`.'
