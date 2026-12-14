@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
-modified_at: 2026-12-14T13:46:02.445571450Z
+modified_at: 2026-12-14T17:11:02.408517160Z
 req_type: Story
 comments:
 - id: 01a274cd-a03c-7a40-9988-d37e3967a577
@@ -17,6 +17,13 @@ comments:
   created_at: 2026-12-14T13:46:02.445571450Z
   modified_at: 2026-12-14T13:46:02.445571450Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27589-4edc-7ad1-acee-fe7f4ea2ae1a
+  author: joe
+  content: 'ADVISOR 10:14 MST: re-pin. The queued brief brief-STORY-4198-s1.md is now at sha256 6fecaf3b4eb8. The only change from the version signed or queued is the appended standard TEST LAST paragraph from the brief template (run the targeted test last, on the exact pushed tree). Scope, cap and vendor are unchanged.'
+  created_at: 2026-12-14T17:11:02.408517160Z
+  modified_at: 2026-12-14T17:11:02.408517160Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
