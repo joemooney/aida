@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:45:30.443581321Z
+modified_at: 2026-12-14T20:46:38.540705264Z
 req_type: Doc
 tags:
 - architecture
@@ -202,6 +202,13 @@ comments:
   created_at: 2026-12-14T20:46:13.059068289Z
   modified_at: 2026-12-14T20:46:13.059068289Z
   session_id: 01a27649f2a7
+- id: 01a2764e-b2ab-7c80-bb32-b97f295215c3
+  author: joe
+  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
+  created_at: 2026-12-14T20:46:38.540705264Z
+  modified_at: 2026-12-14T20:46:38.540705264Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
