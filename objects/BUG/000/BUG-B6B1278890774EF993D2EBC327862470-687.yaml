@@ -519,6 +519,22 @@ comments:
   modified_at: 2026-12-14T07:24:02.175427419Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2736f-ee39-7a12-9ef3-b8d3bf60cf89
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 034efc16f9b3
+    Recorded: 2026-12-14T07:17:25.212647921+00:00
+    Findings:
+    1. New-waiver audit still loses to the comment cap. In a permitted --post-comment review, let the first Challenger call fail with typed authentication, leaving its own row and 39 later rows unchallenged. Use bounded per-row messages and adjust one ASCII message so the sole new-waiver row (including its newline) ends at byte 59,915 in the original render, with enough inventory afterward to trigger truncation. With full report path `report.md` and 40 findings, 59,915 is the available prefix budget. Pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a keeps the whole waiver row (review_prepare.rs:8135–8188, 8406–8430). In the PR, diagnostic() adds the 57-byte `; skipped 39 finding(s) after Challenger dispatch stopped` suffix even though the first failure is already the stop cause. The diagnostic and findings still precede the waiver audit (aida-cli-lib/src/review_prepare.rs:6676–6689, 8195–8206, 8245–8261). The whole-line cap at 8493–8502 omits the audit row even though all 40 findings fit. The new fixture uses smaller messages and does not exercise this boundary. Give new-waiver audit rows priority over the added diagnostic detail and cover the near-cap case. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df: yes, the same suffix and the duplicate skip details at 8205–8216 also leave that audit row out.
+    2. Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details use path and message only (aida-cli-lib/src/review_prepare.rs:6669–6672); include the finding span or a stable row reference to distinguish matching messages at different locations.
+    3. Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and row references in the report.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T07:24:05.049253844Z
+  modified_at: 2026-12-14T07:24:05.049253844Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
