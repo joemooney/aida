@@ -1,5 +1,6 @@
 id: 01a27301-4b2e-7371-8bff-222b3e5bc516
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-452
+agreed_id: STORY-4172
 title: 'Review PR-6003: [AI:codex] fix(train): train status shows the deputy''s waiting train requests, and the runbook uses them instead of seat waiter loops (BUG-2952)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a272d6`) for branch `bug-2952-s2-status-waiting-requests`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T05:23:26.096019302Z
   session_id: 01a272d611d6
+  changes: []
+- id: 01a2730c-ce35-7fe2-a84c-833fe0d7ff37
+  author: joe
+  timestamp: 2026-12-14T05:35:48.789785556Z
   changes: []
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1

@@ -1,5 +1,6 @@
 id: 01a272d8-63ec-7ff1-b010-371612d14561
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1069
+agreed_id: STORY-4170
 title: 'Core posts the Review Workbench''s inline PR/MR comments: aida review comments publish and status (idempotent by fingerprint, head-pinned, private-tracker guard)'
 description: |
   Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
@@ -48,6 +49,10 @@ history:
   timestamp: 2026-12-14T05:02:23.261969787Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a2730c-cd4f-7591-b447-c996d4b2c78f
+  author: joe
+  timestamp: 2026-12-14T05:35:48.559709558Z
   changes: []
 execution_mode: drive
 filed_at:

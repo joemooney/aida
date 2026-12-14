@@ -1,5 +1,6 @@
 id: 01a272d5-9c58-7de0-92e1-4628ca32a6c4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-451
+agreed_id: STORY-4171
 title: 'Review PR-6001: [AI:codex] fix(review): an exhausted repair allowance after a runner reply no longer counts as a runner failure (BUG-2960)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a272ad`) for branch `bug-2960-s2-repair-allowance`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T04:35:54.044535902Z
   session_id: 01a272ad9cd7
+  changes: []
+- id: 01a2730c-cdb8-7801-afba-033fc503c7da
+  author: joe
+  timestamp: 2026-12-14T05:35:48.664737791Z
   changes: []
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
