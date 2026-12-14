@@ -2,49 +2,59 @@ id: 01a275e8-863e-7452-8492-bd15da5f2b05
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-485
 agreed_id: STORY-4209
 title: 'Review PR-6052: [AI:claude] feat(review): review prepare adds cross-batch modified bodies and a touched-symbol digest, default on with a trusted-base opt-out (STORY-4198)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a275a2`) for branch `story-4198-s1-cross-batch-context`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a275a2`) for branch `story-4198-s1-cross-batch-context`.
 
   - PR: <https://github.com/joemooney/aida/pull/6052>
-
   - Branch: `story-4198-s1-cross-batch-context` → `integration`
-
 
   ## Covers
 
-
   - STORY-4198
-
 
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 6052` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 6052` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-14 18:55:02.718863+00:00
-modified_at: 2026-12-14 18:55:02.718863+00:00
+created_at: 2026-12-14T18:55:02.718863Z
+modified_at: 2026-12-14T20:28:41.830903210Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a274cc-7139-7383-96f9-4cd4da5949c9
+  created_at: 2026-12-14T18:55:10.814797Z
+  created_by: dirtlab
+comments:
+- id: 01a2763e-43ee-7553-adbe-48730136111c
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6052 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-14T20:28:41.838981658Z
+  modified_at: 2026-12-14T20:28:41.838981658Z
 history:
 - id: 01a275e8-b159-7713-9955-be549015e81e
   author: dirtlab
-  timestamp: 2026-12-14 18:55:13.753569+00:00
+  timestamp: 2026-12-14T18:55:13.753569Z
   session_id: 01a275a26c7a
   changes: []
 - id: 01a275e8-c929-7f41-b3bd-1cfd223125f2
   author: joe
-  timestamp: 2026-12-14 18:55:19.849931+00:00
+  timestamp: 2026-12-14T18:55:19.849931Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2763e-43ee-7553-adbe-488778894911
+  author: aida-auto-bump
+  timestamp: 2026-12-14T20:28:41.838987401Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: fbdb67adea64ae32b15850f1d6603c619969782e
   branch: main
@@ -52,9 +62,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: fbdb67adea6
   session: 01a275a26c7a
-relationships:
-- rel_type:
-    custom: implements
-  target_id: 01a274cc-7139-7383-96f9-4cd4da5949c9
-  created_at: 2026-12-14 18:55:10.814797+00:00
-  created_by: dirtlab
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T20:28:41.838977085Z
