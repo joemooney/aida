@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T10:14:04.071702895Z
+modified_at: 2026-12-14T10:44:27.630266478Z
 req_type: Bug
 tags:
 - data-integrity
@@ -206,6 +206,21 @@ comments:
   modified_at: 2026-12-14T10:04:14.725125385Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27427-616e-7ed1-afc0-36fc07925716
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ae2614fd67e (r1 fix round on PR #6020, trailer Refs BUG-2968).
+    Acceptance evidence (behavioral tests, aida-cli-lib auto_bump_done_tests):
+    - (a) finding 4: bug_2968_held_verdict_survives_scan_replay. The next pull uses the last-50 fallback (pre_sha None), so the scan range still contains the held SHA. The spec stays Done on two replays, the rejected verdict persists on the retry row, and the audit line is emitted once.
+    - (b) finding 5: bug_2968_historyless_done_does_not_complete_a_held_refs_retry; bug_2968_other_merge_auto_bump_done_does_not_complete_a_held_refs_retry; bug_2968_same_sha_auto_bump_done_completes_a_held_refs_retry (control).
+    - (c) finding 6: every fixture captures the audit through a test seam and asserts one line, the short SHA and the reason. bug_2968_unavailable_merge_time_keeps_the_held_retry asserts that a lookup failure is reported as such (not 'set after'), that the row is kept without a verdict, and that the next pull completes it.
+    Probes: multiplicity (two held rows, control completes); a replay of the same SHA vs a different-SHA landing (the different SHA still skips by spec ID, which keeps the existing behaviour); a rejected row is carried only while the spec is in an auto-bump-eligible status.
+    Residual risks: findings 1 (committer time vs landing order, same-second Done) and 3 (Done flipped and re-set before the store lock) remain, as the advisor ruled at 03:06. Finding 8 (fresh first-scan path) is a follow-up. Pairing an auto-bump Done with its note uses a 60-second window, because the note carries the SHA and the history entry does not.
+  created_at: 2026-12-14T10:44:27.630266478Z
+  modified_at: 2026-12-14T10:44:27.630266478Z
+  session_id: 01a2740b4cf8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
