@@ -156,8 +156,8 @@ impl VerifiedTrainMerge<'_> {
         drop(_phase);
         // The refresh and the corpus and head reads above can take minutes
         // (a CI wait); a grant can lapse or the base move meanwhile. The
-        // authority is judged again as the last step before the forge
-        // transport (round 2 finding 1). trace:STORY-2905 | ai:claude
+        // authority is judged again after those reads.
+        // trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
         // trace:STORY-3181 | ai:codex
         if let Some(cars) = self.automatic_cars {
@@ -166,6 +166,13 @@ impl VerifiedTrainMerge<'_> {
                     crate::gate::mandate_ship::mandate_cover_still_active(cover),
                     "automatic train mandate expired, was revoked, or was narrowed by a renewal"
                 );
+            }
+        }
+        // Catch holds placed after the refresh, including while it waited for CI.
+        // trace:STORY-3181 | ai:codex
+        for pr in std::iter::once(change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
+            if let Some(reason) = corpus::read_hold(root, pr) {
+                return Err(crate::forge::MergeHoldRefusal::new(pr, &reason).into());
             }
         }
         // trace:BUG-2433 | ai:claude
