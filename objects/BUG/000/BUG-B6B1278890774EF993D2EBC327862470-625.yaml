@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-14T14:45:59.152763852Z
+modified_at: 2026-12-14T14:46:09.450044616Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -189,6 +189,13 @@ comments:
   modified_at: 2026-12-07T19:21:03.633954236Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27504-a9fb-7543-a3ba-a60ad3fc6891
+  author: joe
+  content: 'Advisor burndown 07:47 (Joe 12-14 07:38): Completed. AC1-AC4 landed: #5366 -> 796877ff0fc (#5376).'
+  created_at: 2026-12-14T14:46:09.450044616Z
+  modified_at: 2026-12-14T14:46:09.450044616Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a250f5-25c4-7ad3-8ae1-2f058f9cc4ae
   author: joe
