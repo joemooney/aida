@@ -367,6 +367,19 @@ comments:
   created_at: 2026-12-14T12:28:27.855168206Z
   modified_at: 2026-12-14T12:28:27.855168206Z
   session_id: 01a27483d009
+- id: 01a27486-f788-7263-ba06-e0c218279603
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 05:30 MST) on #6032 r1 CHANGES REQUESTED at d13c9d38 (BUG-2968 S2). ONE fix round (codex, head author's vendor), adds at most 120 lines including fixtures. If it does not approve after this round, the PR is shrunk or closed with the branch kept.
+    BLOCKING (each regresses main d1e8caf5 behaviour):
+     F1 unknown trailer intent is not Refs: when the legacy row's `git log -1` message lookup fails, do NOT treat the "require Done" fallback as confirmed Refs. Keep the row for a later retry (no drop, no Refs audit). Fixture: legacy id+SHA row, completing trailer, transient lookup failure -> row kept, later pass completes.
+     F2 released closure holds are not Refs drops: a requires_done row set by collect_released_closure_holds for a COMPLETING trailer must keep retrying as on main. Carry the row's source (Refs vs closure release) and audit/drop only real Refs rows. Fixture: completing trailer + dependency block + open PR across several pulls -> no Refs audit, completes when the PR closes.
+     F3 same-pass covers projection: a released closure hold must be visible to the covers projection (BUG-113 path) in the same pass, so a linked Done review story and its covered spec complete together. Extend the matching-SHA closure fixture with the PR-77 review story and assert both statuses.
+    DEFERRED (not this PR; noted on BUG-2968): F4 removal/replace failure must be observable and audit consistent with persisted state; F5 persist rejected spec/SHA across separate pulls (the PR body already names this follow-up).
+  created_at: 2026-12-14T12:28:51.765028303Z
+  modified_at: 2026-12-14T12:28:51.765028303Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
