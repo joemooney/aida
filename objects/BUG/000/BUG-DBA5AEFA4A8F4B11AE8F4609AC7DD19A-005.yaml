@@ -20,13 +20,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T11:29:22.957836815Z
+modified_at: 2026-12-14T11:38:50.523034274Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:01dd116e
 - deferred-comment:finding-hash:02b3c5a6
 - deferred-comment:finding-hash:0b693363
 - deferred-comment:finding-hash:106fa2a7
 - deferred-comment:finding-hash:1864768e
+- deferred-comment:finding-hash:29e46120
 - deferred-comment:finding-hash:2b541d81
 - deferred-comment:finding-hash:3181e6c1
 - deferred-comment:finding-hash:34672f27
@@ -41,8 +43,11 @@ tags:
 - deferred-comment:finding-hash:720de070
 - deferred-comment:finding-hash:74aee7be
 - deferred-comment:finding-hash:764fbc97
+- deferred-comment:finding-hash:a0b96ded
+- deferred-comment:finding-hash:aa020944
 - deferred-comment:finding-hash:ab0577f4
 - deferred-comment:finding-hash:ad7d9d3e
+- deferred-comment:finding-hash:afaf4414
 - deferred-comment:finding-hash:b774c88f
 - deferred-comment:finding-hash:ec65de93
 - locking
@@ -1339,6 +1344,66 @@ comments:
   created_at: 2026-12-14T11:29:22.957833705Z
   modified_at: 2026-12-14T11:29:22.957833705Z
   session_id: 01a2743daabd
+- id: 01a27459-28e8-7ed3-a56b-1dca259a4b6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afaf4414
+
+    from-review:PR-6024
+    Reviewed sha: ac2fd04e497ce15ea29005418ba8aad4f441cc92
+
+    Deferred follow-up for A2 — Specify the no-wait ownership read in the sketch (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:396–400, 468–470). The ordinary reader resolves the ownership root through OwnershipStore::for_project and seat_occupancy::store::main_worktree_root_opt, which can wait on git rev-parse outside the ownership lock budget. Its read_lock can also take an exclusive lock and replay .pending.json even if the zero-duration shared try-lock succeeded (e4f94cb8 ownership/store.rs:165–167, 193–199, 464–492). With a stalled Git child or a recoverable journal, this can hold admission beyond the intended try-read. Specify a host-resolved store before admission, one shared try-lock, and a pending-journal refusal under that same lock, with no ordinary recovery call. Fold in the 04:27 advisor ruling on Q3 and cover busy and pending cases in the code PR.
+  created_at: 2026-12-14T11:38:49.960520565Z
+  modified_at: 2026-12-14T11:38:49.960520565Z
+  session_id: 01a27455a63b
+- id: 01a27459-2975-7113-9934-2050f4145280
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:01dd116e
+
+    from-review:PR-6024
+    Reviewed sha: ac2fd04e497ce15ea29005418ba8aad4f441cc92
+
+    Deferred follow-up for A2 — Qualify the S2 lock-lifetime guarantee and cover the unlock-error path (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:363–379, 446–448). select_train_members returns admitted member RuntimeLocks to its caller (e4f94cb8 review_watch.rs:6474–6509). If an ejected member's unlock fails after an earlier member was admitted, the function-level guard can flush that diagnostic while returned member locks remain held. The stated no-output-under-Store-lock rule needs an explicit boundary for caller-held locks or a sink deferred to their owner. Use a non-panicking stderr write during unwind, and add a focused S2 assertion since the proposed release test exercises S1.
+  created_at: 2026-12-14T11:38:50.101224976Z
+  modified_at: 2026-12-14T11:38:50.101224976Z
+  session_id: 01a27455a63b
+- id: 01a27459-2a00-7d00-8226-de2bc03e590a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29e46120
+
+    from-review:PR-6024
+    Reviewed sha: ac2fd04e497ce15ea29005418ba8aad4f441cc92
+
+    Deferred follow-up for A2 — Separate successful release output from failed transaction diagnostics (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:370–378). With multiple attempts for one PR, Store::release can queue an owed-receipt recovery notice for an expired claim and then refuse on a live one. Validation or the state write can also fail after buffering. The proposed Drop still emits “unsettled at release” even though no release occurred. Stage the S1 notice until the transaction succeeds, while retaining genuine unlock-error diagnostics after the locks drop.
+  created_at: 2026-12-14T11:38:50.240768161Z
+  modified_at: 2026-12-14T11:38:50.240768161Z
+  session_id: 01a27455a63b
+- id: 01a27459-2a8d-7402-9a04-0570598a624b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0b96ded
+
+    from-review:PR-6024
+    Reviewed sha: ac2fd04e497ce15ea29005418ba8aad4f441cc92
+
+    Deferred follow-up for A2 — Specify the different-binding control and describe the existing worker fallback accurately (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:413–417, 444–445, 457–459). At e4f94cb8 a deputy already leaves a confirmed Superseding attempt with a lease unchanged (advisor_loop_service.rs:1520–1531), so that negative assertion should pass on the baseline and fail when the binding check is weakened. A full watcher advance has a different outcome: it can settle after a receipt refusal, or skip receipt I/O and settle if the lease has already been reaped (review_watch.rs:2982–3015, 3041–3042, 3063–3071). Test the negative rule at the adoption or deputy seam and state the expected baseline and mutation outcomes separately.
+  created_at: 2026-12-14T11:38:50.381795859Z
+  modified_at: 2026-12-14T11:38:50.381795859Z
+  session_id: 01a27455a63b
+- id: 01a27459-2b1b-7fc3-a354-809adb0ffb6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa020944
+
+    from-review:PR-6024
+    Reviewed sha: ac2fd04e497ce15ea29005418ba8aad4f441cc92
+
+    Deferred follow-up for the sketch — Make the watcher fixture observe transient claim persistence (docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:454–456). In the same teardown-first fixture, with the lease file reaped, a held lease-write lock does not distinguish adoption from e4f94cb8: finish_receipt skips the lease-lock path when the file is absent, and advance can finish promptly with the same terminal state after writing and clearing a claim. Specify observation at the first durable state write, or keep the lease and construct a fixture that forces the ordinary finisher to take the held lock. Require the assertion to fail when worker adoption is removed.
+  created_at: 2026-12-14T11:38:50.523031037Z
+  modified_at: 2026-12-14T11:38:50.523031037Z
+  session_id: 01a27455a63b
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
