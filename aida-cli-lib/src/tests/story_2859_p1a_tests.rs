@@ -23,14 +23,7 @@ fn story_2859_p1a_receipts() {
     let stale = now - chrono::Duration::seconds(120);
     let fresh = Some(now);
     let check = |worker, host, checked_at, expected| {
-        let state = serde_json::json!({
-            "version": 1, "deputy": "fixture",
-            "binding": {"grant": "fixture", "subject": "fixture", "principal": "fixture", "issued_at": now, "delegations": []},
-            "worker": worker, "child_grant": "fixture", "host_active": true, "host": host,
-            "checked_at": checked_at, "retry_after": now,
-        });
-        dir.write(SERVICE, &serde_json::to_vec(&state).unwrap())
-            .unwrap();
+        write_health_fixture(&dir, now, worker, host, checked_at);
         let report = probe();
         assert_eq!(outcomes(&report), expected);
         report
@@ -67,4 +60,84 @@ fn story_2859_p1a_receipts() {
     std::fs::remove_file(queue.paused_path()).unwrap();
     crate::admission_drain::fixture_drain(root, "fixture", "maintenance", 600, now).unwrap();
     assert_eq!(outcomes(&probe()), (Disabled, Disabled));
+}
+
+#[cfg(target_os = "linux")]
+fn write_health_fixture(
+    dir: &Directory,
+    now: DateTime<Utc>,
+    worker: &Identity,
+    host: &Identity,
+    checked_at: Option<DateTime<Utc>>,
+) {
+    let state = serde_json::json!({
+        "version": 1, "deputy": "fixture",
+        "binding": {"grant": "fixture", "subject": "fixture", "principal": "fixture", "issued_at": now, "delegations": []},
+        "worker": worker, "child_grant": "fixture", "host_active": true, "host": host,
+        "checked_at": checked_at, "retry_after": now,
+    });
+    dir.write(SERVICE, &serde_json::to_vec(&state).unwrap())
+        .unwrap();
+}
+
+// trace:STORY-2859 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn story_2859_p1a_expired_drain_is_read_only() {
+    use aida_core::exec_context::Environment;
+    use HealthOutcome::Healthy;
+    const CHILD_ROOT: &str = "STORY_2859_P1A_PROBE_ROOT";
+    let Some(root) = Environment::capture().get(CHILD_ROOT).map(PathBuf::from) else {
+        let temp = tempfile::tempdir().unwrap();
+        let thread = std::thread::current();
+        // A blocking flock regression must fail the test within the child deadline.
+        let output = std::process::Command::new("/usr/bin/timeout")
+            .args(["--kill-after=2s", "30s"])
+            .arg(crate::test_exec::current_test_runner())
+            .args(["--exact", "--nocapture", thread.name().unwrap()])
+            .env(CHILD_ROOT, temp.path())
+            .env("HOME", temp.path())
+            .env_remove("AIDA_HOME")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "expired-drain probe child: {}\n{stdout}\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr),
+        );
+        return;
+    };
+
+    let now = Utc::now();
+    let live = Identity::current().unwrap();
+    let dir = directory(&root, true).unwrap().unwrap();
+    write_health_fixture(&dir, now, &live, &live, Some(now));
+    let issued_at = now - chrono::Duration::seconds(120);
+    crate::admission_drain::fixture_drain(&root, "fixture", "maintenance", 60, issued_at).unwrap();
+    let owner = root.join(".aida/admission-owner");
+    let drain_lock = owner.join("drain.lock");
+    std::fs::remove_file(&drain_lock).unwrap();
+    let journal = owner.join("loops-drain.journal");
+    let before = std::fs::read(&journal).unwrap();
+
+    let probe = || {
+        let receipt = health_receipt(&root, now, &Ok(Default::default()));
+        assert_eq!((receipt.service, receipt.at), (NAME, now));
+        assert_eq!((receipt.controller, receipt.supervisor), (Healthy, Healthy));
+        assert!(receipt.diagnostics.is_empty());
+        let after = std::fs::read(&journal).unwrap();
+        assert_eq!(after, before, "probe rewrote the expired drain journal");
+    };
+    probe();
+    for path in [&drain_lock, &owner.join("receipts.lock")] {
+        let error = path.symlink_metadata().unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::NotFound, "{path:?}");
+    }
+
+    let lock = std::fs::File::create(&drain_lock).unwrap();
+    fs2::FileExt::lock_exclusive(&lock).unwrap();
+    probe();
+    drop(lock);
 }
