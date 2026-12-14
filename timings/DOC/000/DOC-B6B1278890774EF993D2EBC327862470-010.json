@@ -5,9 +5,22 @@
     {
       "at": "2026-12-14T04:32:16.798569944Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-14T04:33:49.985052856Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-13T18:46:55.249855239Z",
+      "spec": "DOC-b6b1278890774ef993d2ebc327862470-010",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
     {
       "ts": "2026-12-14T02:05:26.875597249Z",
       "spec": "DOC-b6b1278890774ef993d2ebc327862470-010",
@@ -20,6 +33,16 @@
     },
     {
       "ts": "2026-12-14T04:32:16.574428603Z",
+      "spec": "DOC-b6b1278890774ef993d2ebc327862470-010",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c",
+        "pr": 5995,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-14T04:33:49.421935399Z",
       "spec": "DOC-b6b1278890774ef993d2ebc327862470-010",
       "kind": {
         "event": "SpecCompleted",
