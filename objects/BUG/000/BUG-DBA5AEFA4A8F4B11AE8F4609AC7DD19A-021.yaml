@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T22:27:23.718852646Z
+modified_at: 2026-12-14T22:27:37.331901830Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -373,6 +373,23 @@ comments:
   content: 'Advisor ruling: brief-BUG-2885-s2-r1.md sha 923298ba9206 is binding (ADVISOR RULING 15:33 MST on #6065 r1: SHRINK)'
   created_at: 2026-12-14T22:27:23.451199804Z
   modified_at: 2026-12-14T22:27:23.451199804Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276ab-23f3-7c70-835c-fab38af7fdd5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6065):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 50746f7e1e9b
+    Recorded: 2026-12-14T22:26:08.377719744+00:00
+    Findings:
+    1. AC1 requires a final verdict and AC5 requires guidance that fits it. At review_gates.rs:1268–1291 the fallback accepts an exact-head ledger approval without checking independent reviewer authority. The PR fixture at bug_2208_refs_only_review_tests.rs:335–345 explicitly expects APPROVED and no queue write from a record with no attestation. The existing duplicate-review guard in review_marker.rs:321–339 and the shared publisher in review_publication.rs:735–743 require independent approval authority. Protected main f25bb547efd2a files the request in this ledger-only case. The new code uses unverified approval to bypass reviewer routing and tells the user to continue to merge checks. Reuse the existing authority check for local approvals and exercise both an authorized local approval and an unverified one through the SessionEnd handoff.
+    2. The new ledger projection ignores an advisor's active same-head re-review admission. review_gates.rs:1244–1256 discards non-verdict events, including RereviewAdmitted, even when the marker names the selected approval's head, verdict and recording time. An advisor can admit a re-review by standalone pickup with no review story, and pickup can still stop after recording the admission at queue_cmd/work.rs:5892–5916. On protected main f25bb547efd2a, subsequent SessionEnd with no shared receipt files the review request. The PR returns AlreadyReviewed and leaves no queued handoff. Honor the matching admission from the checked snapshot using the existing exact-round semantics in review_marker.rs:284–339. Cover the active admission and a later verdict that supersedes it.
+    3. AC5 says the next step must fit the verdict and must never suggest merging after a refusal. In review_gates.rs:1248–1257, put a later request-changes round identified by an abbreviated SHA on the same local ledger as an older full-head approval. The existing exact-commit history reader recognizes an abbreviated matching SHA as evidence for that head (gate/ledger/project.rs:677 and gate/review_verdict.rs:1166). The new search instead skips the newer refusal and uses the older approval, suppressing the request and printing merge guidance. Protected main f25bb547efd2a files on this ledger-only history. Treat a newer matching abbreviation as a reason to keep filing if this slice requires a full stamp for suppression. Add a regression through the queue path.
+    4. AC4 says to file when the verdict cannot be read, and the PR claims malformed verdicts keep filing. review_gates.rs:1268–1291 relies on the permissive verdict parser for lifecycle and head fields. With an otherwise valid local approval, a malformed non-string closed_by_merge field is silently read as absent, and two conflicting SHA aliases are silently resolved to the first despite describing the same fact (review_verdict.rs:699–704 and 1003–1045). The fallback treats either doubtful approval as final. Protected main f25bb547efd2a files the request in both ledger-only cases. Preserve strict distinction between absent and malformed lifecycle fields, require consistent supplied head evidence, and assert queue insertion for both cases.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T22:27:37.075003979Z
+  modified_at: 2026-12-14T22:27:37.075003979Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
