@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T04:57:13.245271096Z
+modified_at: 2026-12-14T05:13:31.292203019Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -338,6 +338,22 @@ comments:
   modified_at: 2026-12-14T04:45:12.304547448Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272f8-6655-7b62-9549-8a399acf497e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 553e8e4925aec197c12055255eb0d6f37ca02c8b and the pending native diff (SHA-256 5f725113155350678d60db77a3d1a9a9cc7067ee109c4540bff6680da9179f0a). Checked the merge-base diff against origin/main and the worktree additions.
+
+    AC1: [evidence: behavioral-test] review_prepare.rs:17651 covers batches 3 and 4 receiving Challenger calls after batch 2 exhausts its repair allowance. The auth-stop case checks that dispatch stops and both causes remain visible. Quota shares the terminal classification at review_prepare.rs:6079.
+    AC2: [evidence: behavioral-test] The four-batch fixture checks exit 4 and the exact unchallenged rows. The signed-out preflight fixture at review_prepare.rs:14548 checks a retained cause, zero Challenger calls, zero findings and success. The capped-comment fixture at review_prepare.rs:13858 checks that 80 skipped findings preserve login guidance, the skipped count, the first finding and the full report's last skipped detail.
+    [evidence: documentation-inspection] docs/review-process.md:359 describes batch continuation, terminal stops and the zero-finding exit behavior.
+
+    Checked the reason labels in diagnostic and Markdown output, zero/one/many skipped rows, multibyte comment budgeting, and JSON compatibility for reports without skip details. The 120 targeted tests passed. The two deferred findings remain for follow-up: span-level identification of duplicate skipped findings and diagnostic assertions in the existing malformed-probe multi-chunk test.
+  created_at: 2026-12-14T05:13:31.292203019Z
+  modified_at: 2026-12-14T05:13:31.292203019Z
+  session_id: 01a272e84abb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
