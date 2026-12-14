@@ -1,0 +1,34 @@
+id: 01a27450-31dd-7a91-a7a6-4d62b5dc8164
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-468
+title: 'Review PR-6024: [AI:claude] docs(plans): the review-watch admission sketch writes output after commit and adopts a pre-claim receipt (Refs BUG-2863)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2743d`) for branch `bug-2863-a2-sketch-amend`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6024>
+  - Branch: `bug-2863-a2-sketch-amend` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2863
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6024` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T11:29:02.429217777Z
+modified_at: 2026-12-14T11:29:02.429217777Z
+req_type: Story
+filed_at:
+  code_sha: 684e4e0325c71408b31734ce272756ee3f9419e6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 684e4e0325c
+  session: 01a2743daabd
