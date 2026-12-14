@@ -14,21 +14,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T05:29:33.635041249Z
+modified_at: 2026-12-14T05:31:20.909314446Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:04bf28b4
+- deferred-comment:finding-hash:0bd9bf57
 - deferred-comment:finding-hash:19d5c0f5
 - deferred-comment:finding-hash:1e7b84ff
 - deferred-comment:finding-hash:3d5273b9
 - deferred-comment:finding-hash:7b3bc9a9
+- deferred-comment:finding-hash:8d3a8160
 - deferred-comment:finding-hash:8f2688bd
 - deferred-comment:finding-hash:a0709158
 - deferred-comment:finding-hash:af1ad25b
 - deferred-comment:finding-hash:c6395b09
 - deferred-comment:finding-hash:c82e4892
 - deferred-comment:finding-hash:d4f73b9e
+- deferred-comment:finding-hash:ec5a44f8
 - integration-feeder
 - track:integration
 relationships:
@@ -587,6 +590,42 @@ comments:
   modified_at: 2026-12-14T05:29:33.635041249Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27308-b6b3-75a1-b921-76d2771c54c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec5a44f8
+
+    from-review:PR-6004
+    Reviewed sha: a846574b50cc41b76afe9e02772929dddc5aa5d5
+
+    AC1 requires the ruling to appear ‘after the spec text.’ In the claimed fresh Codex slice, a short stored description, a binding ruling of about 90 KiB and a superseded brief of about 30 KiB trigger queue_cmd/work.rs:3992–3998. Omit mode drops the superseded brief (rework_direction.rs:409–435), leaving ample space for the description, but the fallback returns the binding ruling without any description or retrieval note. Recompute the description allowance after trimming history and include the description ahead of the ruling when it fits.
+  created_at: 2026-12-14T05:31:20.627665756Z
+  modified_at: 2026-12-14T05:31:20.627665756Z
+  session_id: 01a2730637d0
+- id: 01a27308-b73e-7163-89f5-e8e2355092a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bd9bf57
+
+    from-review:PR-6004
+    Reviewed sha: a846574b50cc41b76afe9e02772929dddc5aa5d5
+
+    The evidence for S2a’s launch-arm isolation at rework_direction_tests.rs:1014–1067 tests isolated builders. It explicitly forces Legacy and calls the interactive resume builder without going through queue work. Its standalone check calls the generic headless argv builder and never crosses standalone_implementer::run_recorded at queue_cmd/work.rs:7613–7630. For example, moving the budget before the resume dispatch would reintroduce the earlier oversized-prompt regression while these goldens still pass. Exercise the production branch selection with oversized input and compare the resulting handoff for interactive resume, setup-only, standalone and interactive reviewer against the integration baseline.
+  created_at: 2026-12-14T05:31:20.766778905Z
+  modified_at: 2026-12-14T05:31:20.766778905Z
+  session_id: 01a2730637d0
+- id: 01a27308-b7cd-7760-ace1-b4a330c35269
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d3a8160
+
+    from-review:PR-6004
+    Reviewed sha: a846574b50cc41b76afe9e02772929dddc5aa5d5
+
+    assemble_legacy_pickup_prompt at rework_direction.rs:619 is now called only from test modules and still compiled into the normal library. Gate the wrapper with #[cfg(test)] to avoid an unused-function warning in non-test builds.
+  created_at: 2026-12-14T05:31:20.909304075Z
+  modified_at: 2026-12-14T05:31:20.909304075Z
+  session_id: 01a2730637d0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
