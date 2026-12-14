@@ -162,6 +162,18 @@ comments:
   created_at: 2026-12-14T18:53:55.936454001Z
   modified_at: 2026-12-14T18:53:55.936454001Z
   session_id: 01a275a26c7a
+- id: 01a275e7-b08b-7d42-8d7a-3a89b757ed8a
+  author: joe
+  content: |-
+    ADVISOR RULING r1 on #6052 (STORY-4198 S1, integration) @28159a94 (2026-12-14 11:58 MST). ONE fix round, Claude opus (head vendor). It adds at most 40 lines. If it is not approved after this round, the PR closes with its branch kept.
+    BLOCKING:
+     F1 (P1, Pass-0 regression): the new sibling annotations and bodies must NOT enter the Pass-0 lookup input. compact_lookup_input (~4095-4113) sees exactly main's context, so the 96 KiB scheduler (~5554-5576) schedules the same lookups as main. Fixture: four Pass-0-eligible batches with ~23 KiB lookup inputs plus large sibling annotations; all four lookups are scheduled. Reverting the exclusion must turn it red.
+     F2 (metadata): S1 does NOT complete STORY-4198. The PR title and its single commit become (Refs STORY-4198). Because one completing commit cannot be repaired by a later commit, this PR is the explicit exception to never-rewrite: squash to ONE commit with the Refs subject and force-push the PR branch (allowed because nothing is approved and only this lane writes the branch).
+    DEFERRED to STORY-4198 S2 (no new spec), as comments on the spec: the no-new-git-subprocess AC (B already in content_cache), the AC2 slot selection (same-batch call sites crowd out the cross-batch body), the AC3 digest parser forms (r#ident, Go receivers, pub(super)/const fn), the AC3 split-sibling digest and window batches, the AC5 single byte cap covering annotations, the p2 JSON-report snippet leak, and the p3 line count (accepted at 345 for S1).
+  created_at: 2026-12-14T18:54:07.807743902Z
+  modified_at: 2026-12-14T18:54:07.807743902Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a275e8-57bc-7d52-9e3f-6a9bb9adcd1e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4198-s1-cross-batch-context` at head `28159a94859d7ef85b41c139601623c385472cba`.'
