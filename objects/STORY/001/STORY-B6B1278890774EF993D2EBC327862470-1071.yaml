@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T20:51:10.566046516Z
+modified_at: 2026-12-14T20:52:20.491979071Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06336b54
@@ -620,6 +620,13 @@ comments:
   created_at: 2026-12-14T20:51:10.566042958Z
   modified_at: 2026-12-14T20:51:10.566042958Z
   session_id: 01a2764f8c8f
+- id: 01a27653-ea5d-7941-98a1-8edebc85d8b2
+  author: joe
+  content: 'ADVISOR RULING 13:59 MST (claude-advisor-127), promotion 178 #6060 (sole constituent #6052, STORY-4198 S1) r1 CR at 0a80e21d: two NEW P1 regressions vs main that the scoped #6052 re-review did not cover: (P1-a) Pass-0 fulfillment dedups against the ENRICHED context (review_prepare.rs ~994-1021, ~9552-9565 vs ~5605-5639), so a lookup is dropped when its heading text appears only in an inserted modified body; (P1-b) the challenger evidence collector receives the enriched prompt (~5999-6007) and treats a text mention in an inserted body as already-attached evidence (~5130-5137, ~5214-5255), so main''s file/grep fetch is skipped. Per the standing order (a constituent that breaks a promotion is reverted out, not fixed forward): CLOSE #6060; the INTEGRATION SEAT reverts the #6052 merge (5e36d928db6) on integration. RE-SLICE S1b (integration track, Claude): fresh branch from integration carrying c77fd2cc''s change PLUS the fix: dedup and challenger-evidence decisions use the PRE-ENRICHMENT inputs / actual attachment metadata, never text mentions; regression tests for both P1s that fail on c77fd2cc. The fix adds at most 80 lines on top of the 395 already reviewed; the review covers the full diff but rules the already-deferred S2 items (git subprocesses, body selection, symbol parser, digest/windowing, byte cap, JSON leak, real-wiring fixture, stale CodeGraph coordinates) as deferred. One round.'
+  created_at: 2026-12-14T20:52:20.491979071Z
+  modified_at: 2026-12-14T20:52:20.491979071Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
