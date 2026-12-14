@@ -7594,7 +7594,8 @@ impl PinnedDir {
 /// repository afterwards is refused rather than written through.
 /// These are POSIX dirfd calls, so every unix target uses the same code.
 // trace:TASK-3869 TASK-3862 BUG-2802 | ai:claude
-fn confined_dir<'a>(
+// trace:STORY-4089 | ai:codex
+pub(crate) fn confined_dir<'a>(
     root: &Path,
     parts: impl IntoIterator<Item = &'a OsStr>,
     create: bool,

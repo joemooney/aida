@@ -117,7 +117,15 @@ fn story_home_1054_rotation_relays_finish_before_grant_and_mail() {
     );
     let stop =
         include_str!("../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-Stop.json");
-    let mut mixed: Value = serde_json::from_str(pre).unwrap();
+    // trace:STORY-4089 | ai:codex
+    let in_checkout = |fixture: &str| {
+        let mut payload: Value = serde_json::from_str(fixture).unwrap();
+        payload["cwd"] = json!(p.repo);
+        payload
+    };
+    let mut mixed = in_checkout(pre);
+    let pre = mixed.to_string();
+    let stop = in_checkout(stop).to_string();
     let session = mixed["conversationId"].as_str().unwrap().to_owned();
     let grant = support::grant_seat_for(&p.home, &p.repo, "aida-protocol-test", "advisor", &[]);
     let stamp = p.home.join(format!(".aida/turn-clock/grant-{grant}.toml"));
@@ -192,7 +200,7 @@ fn story_home_1054_rotation_relays_finish_before_grant_and_mail() {
         }
         run(cmd, event)
     };
-    for (event, fixture) in [("PreInvocation", pre), ("Stop", stop)] {
+    for (event, fixture) in [("PreInvocation", pre.as_str()), ("Stop", stop.as_str())] {
         // Arm a turn and write its handoff first, so a Stop that ignored
         // the refusal would stamp this turn's boundary.
         // trace:STORY-4089 | ai:claude
@@ -285,6 +293,8 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
     let agy = |generation: &str| {
         let mut cmd = aida(&p.repo, &p.home);
         cmd.env("AIDA_AGENT_TYPE", "antigravity")
+            // trace:STORY-4089 | ai:codex
+            .env("AIDA_ROTATION_RUN", ROTATION_RUN)
             .env("AIDA_ROTATION_SEAT", "advisor")
             .env("AIDA_AGENT_NAME", "agy-advisor-01")
             .env("AIDA_ROTATION_GENERATION", generation)
@@ -292,10 +302,13 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
         cmd
     };
     let hook = |payload: &str| {
+        // trace:STORY-4089 | ai:codex
+        let mut payload: serde_json::Value = serde_json::from_str(payload).unwrap();
+        payload["cwd"] = serde_json::json!(p.repo);
         let mut cmd = agy("1");
         cmd.args(["awaiting", "--notice", "--client", "agy"])
             .env("AIDA_HOOK_EVENT", "PreInvocation")
-            .env("AIDA_HOOK_PAYLOAD", payload);
+            .env("AIDA_HOOK_PAYLOAD", payload.to_string());
         run(cmd, "agy hook")
     };
     hook(pre);
@@ -305,9 +318,9 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
         "{}",
         text(&rebind)
     );
-    let binding = p
-        .repo
-        .join(".aida/handoff/advisor/.rotation-agy-advisor-01-1.conversation");
+    let binding = p.repo.join(format!(
+        ".aida/handoff/advisor/.rotation-agy-advisor-01-1.{ROTATION_RUN}.conversation"
+    ));
     assert_eq!(fs_read(&binding), bound);
     // A decoy session variable is never the agy handoff's id.
     for (generation, expected) in [("1", Some(bound)), ("2", None)] {
@@ -338,10 +351,77 @@ fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
         .unwrap();
     let payload =
         include_str!("../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-Stop.json");
+    // trace:STORY-4089 | ai:codex
+    run_agy_relay(&p, stop, payload, Some(ROTATION_RUN), None);
+    let binding = p.repo.join(format!(
+        ".aida/handoff/advisor/.rotation-agy-advisor-01-2.{ROTATION_RUN}.conversation"
+    ));
+    assert_eq!(fs_read(&binding), "966fe5a3-3e60-4e79-9ab6-77be144878a2");
+}
+
+// trace:STORY-4089 | ai:codex
+#[test]
+fn story_4089_scaffolded_session_start_binds_in_its_checkout() {
+    use aida_core::scaffolding::codex_hooks::scaffold_antigravity_hooks;
+
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let p = Project::new();
+    let foreign = p.repo.with_file_name("foreign");
+    std::fs::create_dir(&foreign).unwrap();
+    git(&foreign, &["init", "-q"]);
+    scaffold_antigravity_hooks(&p.repo, false).unwrap();
+    let hooks: serde_json::Value =
+        serde_json::from_str(&fs_read(&p.repo.join(".agents/hooks.json"))).unwrap();
+    let start = hooks["aida-mail-notice"]["SessionStart"][0]["command"]
+        .as_str()
+        .unwrap();
+    let payload = include_str!(
+        "../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-SessionStart.json"
+    );
+    let id: serde_json::Value = serde_json::from_str(payload).unwrap();
+    let state = p.repo.join(".aida/handoff/advisor");
+    run_agy_relay(&p, start, payload, Some(ROTATION_RUN), Some(&foreign));
+    let name = ".rotation-agy-advisor-01-2";
+    assert_eq!(
+        fs_read(&state.join(format!("{name}.{ROTATION_RUN}.conversation"))),
+        id["conversationId"].as_str().unwrap()
+    );
+    assert!(!foreign.join(".aida/handoff").exists());
+
+    let legacy = state.join(format!("{name}.conversation"));
+    run_agy_relay(&p, start, payload, Some("invalid"), None);
+    assert!(!legacy.exists());
+    run_agy_relay(&p, start, payload, None, None);
+    assert_eq!(fs_read(&legacy), id["conversationId"].as_str().unwrap());
+    let mut cmd = aida(&p.repo, &p.home);
+    cmd.args(["session", "handoff", "--write", "-"])
+        .env("AIDA_AGENT_TYPE", "antigravity")
+        .env("AIDA_ROTATION_SEAT", "advisor")
+        .env("AIDA_AGENT_NAME", "agy-advisor-01")
+        .env("AIDA_ROTATION_GENERATION", "2");
+    handoff_from(cmd, "legacy supervised handoff");
+    let log = fs_read(&state.join("log.jsonl"));
+    let record: serde_json::Value = serde_json::from_str(log.lines().last().unwrap()).unwrap();
+    assert_eq!(record["native_session_id"], id["conversationId"]);
+    assert!(record.get("rotation_run").is_none());
+}
+
+// trace:STORY-4089 | ai:codex
+#[cfg(target_os = "linux")]
+fn run_agy_relay(
+    p: &Project,
+    command: &str,
+    payload: &str,
+    run: Option<&str>,
+    inherited: Option<&Path>,
+) {
+    // trace:STORY-4089 | ai:codex — replace the redacted harness cwd.
+    let mut payload: serde_json::Value = serde_json::from_str(payload).unwrap();
+    payload["cwd"] = serde_json::json!(p.repo);
     // The hermetic env of `aida()`, with the built binary first on PATH.
     let base = aida(&p.repo, &p.home);
     let mut cmd = Command::new("sh");
-    cmd.args(["-c", stop]).current_dir(&p.repo).env_clear();
+    cmd.args(["-c", command]).current_dir(&p.repo).env_clear();
     for (key, value) in base.get_envs() {
         cmd.env(key, value.unwrap_or_default());
     }
@@ -355,6 +435,12 @@ fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
         bin.display(),
         path.unwrap_or_default().to_string_lossy()
     );
+    if let Some(run) = run {
+        cmd.env("AIDA_ROTATION_RUN", run);
+    }
+    if let Some(inherited) = inherited {
+        cmd.env("AIDA_SESSION_PROJECT", inherited);
+    }
     cmd.env("PATH", path)
         .env("AIDA_ROTATION_SEAT", "advisor")
         .env("AIDA_AGENT_NAME", "agy-advisor-01")
@@ -370,15 +456,14 @@ fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
         .stdin
         .take()
         .unwrap()
-        .write_all(payload.as_bytes())
+        .write_all(payload.to_string().as_bytes())
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success(), "{}", text(&out));
-    let binding = p
-        .repo
-        .join(".aida/handoff/advisor/.rotation-agy-advisor-01-2.conversation");
-    assert_eq!(fs_read(&binding), "966fe5a3-3e60-4e79-9ab6-77be144878a2");
 }
+
+// trace:STORY-4089 | ai:codex
+const ROTATION_RUN: &str = "712bc173-5237-46f9-ada3-f86c1703be05";
 
 fn fs_read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
