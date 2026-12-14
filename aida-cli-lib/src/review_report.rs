@@ -1922,7 +1922,7 @@ pub(crate) fn render_bundle_html(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::launch::review_challenger::{AdversarialSummary, RefutedFinding};
     use crate::review_prepare::LinkedSpecAcceptance;
@@ -1933,7 +1933,8 @@ mod tests {
 
     static COLOR_OVERRIDE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    fn sample_bundle() -> ReviewPreparationBundle {
+    // trace:STORY-4170 | ai:claude
+    pub(crate) fn sample_bundle() -> ReviewPreparationBundle {
         let finding = RawReviewFinding {
             path: "src/auth.rs".into(),
             severity: "high".into(),

@@ -1106,6 +1106,28 @@ pub(crate) fn resolve_work_item(
     aida_snapshot: &AidaStoreSnapshot,
     allow_external: bool,
 ) -> Result<Option<WorkItem>> {
+    resolve_work_item_noting(
+        project_root,
+        key,
+        cfg,
+        aida_snapshot,
+        allow_external,
+        &mut vec![],
+    )
+}
+
+/// [`resolve_work_item`], noting in `failed` every provider that answered
+/// nothing because it failed, not because the item does not exist (a Jira
+/// 404 is a miss).
+// trace:STORY-4170 | ai:claude
+pub(crate) fn resolve_work_item_noting(
+    project_root: &Path,
+    key: &str,
+    cfg: &EffectiveWorkItemConfig,
+    aida_snapshot: &AidaStoreSnapshot,
+    allow_external: bool,
+    failed: &mut Vec<String>,
+) -> Result<Option<WorkItem>> {
     let key = key.trim();
     if !is_safe_work_item_key(key) {
         bail!("invalid work-item key `{key}`");
@@ -1142,22 +1164,27 @@ pub(crate) fn resolve_work_item(
         if let Some(item) = resolve_custom_cmd_work_item(project_root, cmd, key)? {
             return Ok(Some(item));
         }
+        failed.push(format!("{key}: the custom provider returned no item"));
     }
 
     // 3. GitHub / GitLab Issues (`#123`, `GH-123`, `GL-123`) using non-mutating forge discovery.
     if let Some((forced_forge, num)) = parse_forge_issue_key(key) {
         let forge = forced_forge.unwrap_or_else(|| resolve_forge_kind_readonly(project_root));
-        match forge {
-            ForgeKind::GitHub => return resolve_github_issue(project_root, num),
-            ForgeKind::GitLab => return resolve_gitlab_issue(project_root, num),
+        let found = match forge {
+            ForgeKind::GitHub => resolve_github_issue(project_root, num)?,
+            ForgeKind::GitLab => resolve_gitlab_issue(project_root, num)?,
             ForgeKind::None => return Ok(None),
+        };
+        if found.is_none() {
+            failed.push(format!("{key}: the issue lookup returned nothing"));
         }
+        return Ok(found);
     }
 
     // 4. Jira Cloud / Data Center read-only HTTPS lookup (`PROJ-123`) on authorized origin.
     if let Some(ref base_url) = cfg.jira_base_url {
         if looks_like_jira_key(key) {
-            return resolve_jira_issue(base_url, key, cfg.jira_ac_field.as_deref());
+            return resolve_jira_issue(base_url, key, cfg.jira_ac_field.as_deref(), failed);
         }
     }
 
@@ -1468,24 +1495,23 @@ fn resolve_jira_issue(
     base_url: &str,
     key: &str,
     ac_field: Option<&str>,
+    failed: &mut Vec<String>,
 ) -> Result<Option<WorkItem>> {
-    let Some(clean_base) = sanitize_https_base_url(base_url) else {
-        return Ok(None);
-    };
     let env = aida_core::exec_context::Environment::capture();
-    let Ok(token) = env.var("JIRA_API_TOKEN") else {
+    let token = env.var("JIRA_API_TOKEN").map(str::trim).unwrap_or_default();
+    let clean_base = sanitize_https_base_url(base_url).filter(|_| !token.is_empty());
+    let Some(clean_base) = clean_base else {
+        // trace:STORY-4170 | ai:claude
+        failed.push(format!("{key}: Jira has no usable base URL or token"));
         return Ok(None);
     };
-    if token.trim().is_empty() {
-        return Ok(None);
-    }
     let email = env
         .var("JIRA_EMAIL")
         .ok()
         .map(str::to_string)
         .filter(|s| !s.trim().is_empty());
 
-    resolve_jira_issue_with_auth(&clean_base, key, ac_field, email.as_deref(), token.trim())
+    resolve_jira_issue_with_auth(&clean_base, key, ac_field, email.as_deref(), token)
 }
 
 fn resolve_jira_issue_with_auth(

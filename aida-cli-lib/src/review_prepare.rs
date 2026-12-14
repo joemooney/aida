@@ -1461,16 +1461,15 @@ fn review_prepare(
     };
     // The comments leave sealed with the work-item context they were written under.
     // trace:STORY-4170 | ai:claude
-    if let Some(found) = &bundle.anchored_findings {
-        // The same items `--post-comment` refuses on, wherever they were linked.
-        if crate::review_work_items::ensure_no_external_work_items_for_post(&bundle.linked_specs)
-            .is_err()
-        {
-            private_context.private_item_resolved = true;
-        }
-        let sealed = crate::review_comments::seal(private_context, found.clone())?;
-        bundle.comments_bundle = Some(sealed);
+    // Imported or read-capable producers and resumed runs are refused, as `--post-comment` is.
+    let refusals = &mut private_context.producer_refusals;
+    for producer in &unconfined {
+        refusals.push(format!("{producer} could read local files"));
     }
+    if resume.is_some() {
+        refusals.push("resumed results are not posted".to_string());
+    }
+    seal_comments(&project_root, &mut bundle, private_context)?;
 
     // trace:STORY-3120 | ai:codex
     let findings = bundle.anchored_findings.as_deref().unwrap_or_default();
@@ -8008,21 +8007,22 @@ pub(crate) fn enrich_linked_specs_with_work_items(
                 .push(format!("{key}: not looked up before the deadline"));
             continue;
         }
-        match crate::review_work_items::resolve_work_item(
-            project_root,
-            &key,
-            wi_cfg,
-            &aida_snapshot,
-            true,
-        ) {
+        // A provider that failed is unavailable evidence, even behind a fallback hit.
+        // trace:STORY-4170 | ai:claude
+        let (resolve, mut failed) = (crate::review_work_items::resolve_work_item_noting, vec![]);
+        let snapshot = &aida_snapshot;
+        let found = resolve(project_root, &key, wi_cfg, snapshot, true, &mut failed);
+        ctx.unavailable.extend(failed);
+        match found {
             Ok(Some(item)) => {
+                // Recorded before the prompt's canonical-ID dedup. trace:STORY-4170 | ai:claude
+                if item.provider != "aida" {
+                    ctx.private_item_resolved = true;
+                    let (provider, id) = (&item.provider, &item.id);
+                    ctx.resolved_external.push(format!("{provider}:{id}"));
+                }
                 if seen.insert(item.id.to_ascii_uppercase()) || item.id.eq_ignore_ascii_case(&key) {
                     let spec = crate::review_work_items::work_item_to_linked_spec(&item);
-                    // trace:STORY-4170 | ai:claude
-                    if let Some(p) = spec.external_provider.as_deref().filter(|p| *p != "aida") {
-                        ctx.private_item_resolved = true;
-                        ctx.resolved_external.push(format!("{p}:{}", spec.spec_id));
-                    }
                     let est_bytes = spec.spec_id.len()
                         + spec.title.len()
                         + spec.status.len()
@@ -8058,6 +8058,25 @@ pub(crate) fn enrich_linked_specs_with_work_items(
             crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE.as_secs()
         );
     }
+    Ok(())
+}
+
+/// Seal the bundle's comments with the context prepare used; any non-AIDA
+/// linked item, wherever it was linked, makes that context private.
+// trace:STORY-4170 | ai:claude
+pub(crate) fn seal_comments(
+    root: &Path,
+    bundle: &mut ReviewPreparationBundle,
+    mut ctx: crate::review_comments::PrivateContext,
+) -> Result<()> {
+    let Some(found) = &bundle.anchored_findings else {
+        return Ok(());
+    };
+    let linked = &bundle.linked_specs;
+    if crate::review_work_items::ensure_no_external_work_items_for_post(linked).is_err() {
+        ctx.private_item_resolved = true;
+    }
+    bundle.comments_bundle = Some(crate::review_comments::seal(root, ctx, found.clone())?);
     Ok(())
 }
 
@@ -14283,6 +14302,8 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let refuted = second["adversarial"]["refuted"].as_array();
         assert_eq!(refuted.map(Vec::len), Some(1));
         assert_eq!(second["anchored_findings"][0]["message"], "one");
+        let why = story_4170_gate(&f.root, "out2.json"); // trace:STORY-4170 | ai:claude
+        assert!(why.contains("resumed results are not posted"), "{why}");
         assert_eq!(std::fs::read(&bundle).unwrap(), bytes);
         assert_eq!(bundle.metadata().unwrap().modified().unwrap(), mtime);
     }
@@ -14461,7 +14482,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             "{err}"
         );
         assert!(challenged.exists() && !posted.exists(), "{err}");
-        assert!(root.join("out.json").exists());
+        assert!(story_4170_gate(root, "out.json").contains("codex could read"));
         // Findings an unconfined runner produced out of band (here, the
         // canary-quoting reply) and imported with --anchor-findings carry no
         // verifiable producer, so they are refused too, after the report.
@@ -14491,6 +14512,19 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             store,
         )
         .unwrap();
+        // trace:STORY-4170 | ai:claude
+        let why = story_4170_gate(root, "out.json");
+        assert!(why.contains("--anchor-findings could read"), "{why}");
+    }
+
+    /// Why the gate refuses the comments bundle a prepare run wrote to `out`.
+    // trace:STORY-4170 | ai:claude
+    fn story_4170_gate(root: &Path, out: &str) -> String {
+        let report = std::fs::read(root.join(out)).unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&report).unwrap();
+        let raw = serde_json::to_vec(&report["comments_bundle"]).unwrap();
+        let verify = crate::review_comments::verify;
+        verify(root, &raw).unwrap_err().to_string()
     }
 
     /// A signed-out codex finder fails the run with the `codex login` hint
