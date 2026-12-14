@@ -19,15 +19,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T16:03:48.743252685Z
+modified_at: 2026-12-14T16:09:39.933835034Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - deferred-comment:finding-hash:03594ef9
 - deferred-comment:finding-hash:0439e010
+- deferred-comment:finding-hash:0d430698
 - deferred-comment:finding-hash:128ea46d
+- deferred-comment:finding-hash:14dbfce4
 - deferred-comment:finding-hash:23df5179
+- deferred-comment:finding-hash:339e1cde
 - deferred-comment:finding-hash:34890a6c
 - deferred-comment:finding-hash:351bc993
 - deferred-comment:finding-hash:46e138e7
@@ -39,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:c0a348a5
 - deferred-comment:finding-hash:c376473f
+- deferred-comment:finding-hash:dd668b33
 - deferred-comment:finding-hash:eae8f05b
 - docs:impacted
 - review
@@ -1010,6 +1014,54 @@ comments:
   modified_at: 2026-12-14T16:06:51.217212839Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27551-1bb2-7210-aa32-0923707742dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14dbfce4
+
+    from-review:PR-6036
+    Reviewed sha: 4b05ca35652534acffb5410a62644caae98eaf2d
+
+    Deferred follow-up for the deadline fixture in aida-cli-lib/src/launch/review_runner.rs:1734–1740. If preparation or scheduling consumes the shortened 100 ms caller cutoff before the probe runs, the first call correctly returns DeadlineExceeded without spawning, then remove_file(probe).unwrap() panics because the marker was never created. The second case also treats 150 ms of scheduler or cleanup delay as a product failure. Tolerate an absent first marker and keep a generous outer watchdog while verifying the inner cutoff and process markers.
+  created_at: 2026-12-14T16:09:39.506254037Z
+  modified_at: 2026-12-14T16:09:39.506254037Z
+  session_id: 01a2754e91eb
+- id: 01a27551-1c41-7403-b4e3-725a29e05f10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:339e1cde
+
+    from-review:PR-6036
+    Reviewed sha: 4b05ca35652534acffb5410a62644caae98eaf2d
+
+    Deferred to V3b-2 by the advisor's head-pinned ruling. The reviewer newly reaches the unbounded Git metadata reads in aida-cli-lib/src/launch/vendor_run.rs:321 and :400–405. A locally installed special file can stall discovery before the deadline is enforced. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a bypasses this metadata reader on the reviewer path. The scenario also exists on previous reviewed head c22a3c9f192fb08d41e854f0ba173c19e8c0f951, whose production path is unchanged. Use bounded regular-file reads and add a reviewer-path fixture.
+  created_at: 2026-12-14T16:09:39.649215173Z
+  modified_at: 2026-12-14T16:09:39.649215173Z
+  session_id: 01a2754e91eb
+- id: 01a27551-1ccf-7810-93c8-7510e259e7ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dd668b33
+
+    from-review:PR-6036
+    Reviewed sha: 4b05ca35652534acffb5410a62644caae98eaf2d
+
+    Deferred to V3b-2 for STORY-3966 AC2. aida-cli-lib/src/launch/review_runner.rs:632–651 stores elapsed sign-in time, and aida-cli-lib/src/launch/vendor_run.rs:313–317 starts a new clock when the pass begins. Prepare can spend additional time producing context between these boundaries. A 45-second Pass-0 with 10 seconds of sign-in, 10 seconds of preparation and 34 seconds in the model can return roughly 54 seconds after preflight started. Cover the cached public path and anchor the cutoff before preflight.
+  created_at: 2026-12-14T16:09:39.791490800Z
+  modified_at: 2026-12-14T16:09:39.791490800Z
+  session_id: 01a2754e91eb
+- id: 01a27551-1d5d-7da0-b0b4-6828fb91e617
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d430698
+
+    from-review:PR-6036
+    Reviewed sha: 4b05ca35652534acffb5410a62644caae98eaf2d
+
+    Deferred to V3b-2 for STORY-3966 AC5. The new invocation-directory deny roots in aida-cli-lib/src/launch/vendor_run.rs:320–323 are resolved at model-run entry. The public prepare and UI paths still call their standalone sandbox and sign-in preflights earlier, so a separate checkout can leave the invocation-directory exclusion unavailable to those probes. Pinned main has the same preflight ordering. Apply the invocation roots before these probes and cover the public entry point.
+  created_at: 2026-12-14T16:09:39.933831636Z
+  modified_at: 2026-12-14T16:09:39.933831636Z
+  session_id: 01a2754e91eb
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
