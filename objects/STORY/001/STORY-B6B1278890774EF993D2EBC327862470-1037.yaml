@@ -1003,6 +1003,13 @@ comments:
   created_at: 2026-12-14T16:03:48.743247364Z
   modified_at: 2026-12-14T16:03:48.743247364Z
   session_id: 01a275275630
+- id: 01a2754e-8b22-7ba3-be57-ea0e1815b738
+  author: joe
+  content: 'Advisor 09:10: land-on-ruling RE-PINNED to 4b05ca35652534acffb5410a62644caae98eaf2d. Delta since c22a3c9f = a main merge + the 9-line test-only speed-up of story3966_reviewer_deadline_includes_sign_in (sub-second sleeps, 650-800 ms window). No production change, so the 07:58 ruling carries.'
+  created_at: 2026-12-14T16:06:51.217212839Z
+  modified_at: 2026-12-14T16:06:51.217212839Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
