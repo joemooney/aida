@@ -1,13 +1,7 @@
 job: worktree-lifecycle-gc-route
-last_run: 2026-12-07T15:35:53.094928192Z
+last_run: 2026-12-14T15:37:54.450684207Z
 last_by:
   seat: advisor
-  session: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  session: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   vendor: claude
 result: done
-due_since: 2026-12-14T15:36:25.505961637Z
-due_reason: on CronJobFailed:worktree-lifecycle-gc
-due_failure:
-  trip_id: worktree-lifecycle-gc@2026-12-14T15:31:08.063439585Z
-  job: worktree-lifecycle-gc
-  error: 'exit 1: '
