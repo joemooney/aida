@@ -246,7 +246,17 @@ fn human_reopen_after_evidence(
     if !crate::git_arg_guard::is_hex_sha(sha) {
         return true;
     }
-    let committed_at = std::process::Command::new("git")
+    // Unknown evidence cannot override a recorded deliberate reopen.
+    commit_time(project_root, sha).is_none_or(|timestamp| timestamp <= reopened_at.timestamp())
+}
+
+/// Committer time (Unix seconds) of `sha`: when a merge landed on the branch.
+// trace:BUG-2968 | ai:claude
+fn commit_time(project_root: &std::path::Path, sha: &str) -> Option<i64> {
+    if !crate::git_arg_guard::is_hex_sha(sha) {
+        return None;
+    }
+    std::process::Command::new("git")
         .arg("-C")
         .arg(project_root)
         .args([
@@ -264,9 +274,32 @@ fn human_reopen_after_evidence(
                 .trim()
                 .parse::<i64>()
                 .ok()
-        });
-    // Unknown evidence cannot override a recorded deliberate reopen.
-    committed_at.is_none_or(|timestamp| timestamp <= reopened_at.timestamp())
+        })
+}
+
+/// BUG-2968: a held Refs retry completes only on a Done that existed when its
+/// merge landed. The latest recorded move to Done (a closure hold's own Done,
+/// written by auto-bump for this merge, does not count) must not postdate the
+/// merge's committer time. No recorded Done keeps the old behaviour; a Done
+/// against an unreadable merge time cannot be proven and does not qualify.
+// trace:BUG-2968 | ai:claude
+fn done_postdates_held_merge(project_root: &std::path::Path, req: &Requirement, sha: &str) -> bool {
+    let Some(done_at) = req
+        .history
+        .iter()
+        .filter(|entry| entry.author != aida_core::conflict::AUTO_BUMP_AUTHOR)
+        .filter(|entry| {
+            entry
+                .changes
+                .iter()
+                .any(|c| c.field_name == "status" && c.new_value.eq_ignore_ascii_case("done"))
+        })
+        .map(|entry| entry.timestamp.timestamp())
+        .max()
+    else {
+        return false;
+    };
+    commit_time(project_root, sha).is_none_or(|landed| done_at > landed)
 }
 
 // Filter before closure projection so stale evidence cannot move a reopened
@@ -2912,6 +2945,18 @@ fn auto_bump_scan(
         if auto_bump_eligible_status(&req.status) {
             let requires_done = held.requires_done_on_retry(project_root, &store, req);
             if requires_done && req.status != RequirementStatus::Done {
+                continue;
+            }
+            // A Done set after the hold (a later slice's publish) is not this
+            // merge's evidence: drop the retry; that slice's merge completes it.
+            // trace:BUG-2968 | ai:claude
+            if requires_done && done_postdates_held_merge(project_root, req, &held.sha) {
+                eprintln!(
+                    "  {} {} stays Done — dropped held retry of merge {}: its Done was set after that merge landed",
+                    "↷".yellow(),
+                    held.spec_id,
+                    held.sha.get(..7).unwrap_or(&held.sha)
+                );
                 continue;
             }
             let mut flip =

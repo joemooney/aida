@@ -5269,6 +5269,85 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
     assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
 }
 
+/// BUG-2968 (the BUG-2960 sequence): a Refs landing held by an open PR, then
+/// a later lane publish sets Done again, then the PR closes unmerged. The
+/// retry must not complete on that later Done. BUG-9682 is the control whose
+/// Done predates the landing.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_held_refs_retry_ignores_a_done_set_after_the_hold() {
+    let (_tmp, project_root, store_path) = init_test_project();
+    seed_spec_at(&store_path, "BUG-9681", "Done");
+    seed_spec_at(&store_path, "BUG-9682", "In Progress");
+    let storage = Storage::new(&store_path);
+    let set_done_by_lane = |spec: &str, shift_secs: i64| {
+        storage
+            .update_atomically(|s| {
+                let r = s.get_requirement_by_spec_id_mut(spec).unwrap();
+                aida_core::conflict::set_status_recorded(r, RequirementStatus::InProgress, "lane");
+                aida_core::conflict::set_status_recorded(r, RequirementStatus::Done, "lane");
+                let entry = r.history.last_mut().unwrap();
+                entry.timestamp += chrono::Duration::seconds(shift_secs);
+            })
+            .unwrap();
+    };
+    set_done_by_lane("BUG-9682", -60);
+    run_git(
+        &project_root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/aida.git",
+        ],
+    );
+    let open_flag = project_root.join("holder-open");
+    std::fs::write(&open_flag, "").unwrap();
+    let fake_gh = project_root.join("fake-gh");
+    crate::test_exec::write_executable(
+        &fake_gh,
+        format!(
+            "#!/bin/sh\n\
+             if [ \"$1\" = \"--version\" ]; then echo 'gh version test'; exit 0; fi\n\
+             if [ -e '{flag}' ]; then\n\
+             \techo '[{{\"number\":6001,\"title\":\"slice two (BUG-9681) (BUG-9682)\",\"body\":\"\"}}]'\n\
+             else\n\
+             \techo '[]'\n\
+             fi\n",
+            flag = open_flag.display()
+        ),
+    );
+    let _gh = crate::test_env::EnvVarGuard::set(
+        "AIDA_TEST_GH_BINARY",
+        fake_gh.to_string_lossy().as_ref(),
+    );
+    let pre_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
+    for spec in ["BUG-9681", "BUG-9682"] {
+        let subject = format!("fix: promo (Refs {spec}) (#5968)");
+        run_git(&project_root, &["commit", "--allow-empty", "-m", &subject]);
+    }
+    let merge_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
+    let flips =
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
+    assert!(flips.is_empty(), "held while PR #6001 is open: {flips:?}");
+    let held = crate::db_reconcile::load_held_completions(&project_root);
+    assert_eq!(held.len(), 2, "{held:?}");
+    assert!(held.iter().all(|h| h.requires_done == Some(true)));
+
+    // A later lane publish sets BUG-9681 Done; #6001 then closes unmerged.
+    set_done_by_lane("BUG-9681", 60);
+    std::fs::remove_file(&open_flag).unwrap();
+    let flips = auto_bump_done_to_completed(&project_root, &store_path, Some(&merge_sha), &storage)
+        .unwrap();
+    assert!(!has_flip(&flips, "BUG-9681"), "flips: {flips:?}");
+    assert!(has_flip(&flips, "BUG-9682"), "control: {flips:?}");
+    let after = storage.load().unwrap();
+    let status = |id: &str| after.get_requirement_by_spec_id(id).unwrap().status.clone();
+    assert_eq!(status("BUG-9681"), RequirementStatus::Done);
+    assert_eq!(status("BUG-9682"), RequirementStatus::Completed);
+    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+}
+
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits
 /// only. A squash merge (`(#N)` subject) of a module extraction or of the
 /// final `[N/N]` slice completes its trailer spec; an unfinished `[k/N]`
