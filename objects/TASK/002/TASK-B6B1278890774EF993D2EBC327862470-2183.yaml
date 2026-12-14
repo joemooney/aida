@@ -14,14 +14,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T04:20:20.932020829Z
+modified_at: 2026-12-14T04:29:17.863687746Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
 - deferred-comment:finding-hash:066c6128
 - deferred-comment:finding-hash:23b03820
+- deferred-comment:finding-hash:2c6f2017
 - deferred-comment:finding-hash:4093550e
 - deferred-comment:finding-hash:4bac7e70
+- deferred-comment:finding-hash:8f2c87ec
 - deferred-comment:finding-hash:eeb6970f
 - deferred-comment:finding-hash:f78313d0
 - integration-feeder
@@ -428,6 +430,30 @@ comments:
   created_at: 2026-12-14T04:20:20.932016123Z
   modified_at: 2026-12-14T04:20:20.932016123Z
   session_id: 01a2729f30f1
+- id: 01a272cf-e7e1-79c1-8e74-e89206aa6975
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c6f2017
+
+    from-review:PR-5993
+    Reviewed sha: c0d123248c2d07dfdb686189ef28dcf821e3574d
+
+    Deferred follow-up for TASK-4392. Add positive behavioral evidence with origin/HEAD pointing to origin/trunk and a distinct origin/main. The new positive worktree test uses origin/master, while the idle and dispatch fixtures exercise uncertainty and the branch facts assertion exercises fallback. AC1 asks for a trunk-default test per applicable file. Exercise branch divergence, linked-worktree wording, idle activity, and dispatch on a verified trunk comparison.
+  created_at: 2026-12-14T04:29:17.665315248Z
+  modified_at: 2026-12-14T04:29:17.665315248Z
+  session_id: 01a272cd3258
+- id: 01a272cf-e8a7-70a2-bf5f-b25952bd2020
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f2c87ec
+
+    from-review:PR-5993
+    Reviewed sha: c0d123248c2d07dfdb686189ef28dcf821e3574d
+
+    Deferred follow-up for TASK-4392. The worksheet scope says “At most 300 changed lines.” The integration merge-base diff is 270 insertions and 66 deletions, totaling 336 changed lines. Keep the spec open as partial and bring the remaining work within the agreed scope.
+  created_at: 2026-12-14T04:29:17.863683127Z
+  modified_at: 2026-12-14T04:29:17.863683127Z
+  session_id: 01a272cd3258
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
