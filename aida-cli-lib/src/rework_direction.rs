@@ -16,6 +16,7 @@
 
 use crate::{forge::ChangeState, gate::ledger::ChangeKey};
 use chrono::{DateTime, Utc};
+use std::ops::Range;
 
 /// The first non-empty line of a comment, lowercased, with leading markdown
 /// emphasis / heading / bracket characters stripped.
@@ -301,9 +302,14 @@ fn truncate_chars(text: &str, max: usize) -> (&str, bool) {
     }
 }
 
-fn comment_block(label: &str, comment: &aida_core::Comment, scope: &str) -> String {
-    // trace:TASK-4399 | ai:codex
-    let (body, truncated) = truncate_chars(comment.content.trim(), 4000);
+// trace:TASK-4399 | ai:codex
+fn comment_block(label: &str, comment: &aida_core::Comment, scope: &str, clip: bool) -> String {
+    let body = comment.content.trim();
+    let (body, truncated) = if clip {
+        truncate_chars(body, 4000)
+    } else {
+        (body, false)
+    };
     let note = if truncated {
         "\n[direction truncated]"
     } else {
@@ -332,7 +338,7 @@ fn brief_block(brief: &aida_core::Comment, standing: BriefStanding) -> String {
              above are the current task; where this brief differs from them, the findings win"
         }
     };
-    comment_block("ADVISOR BRIEF", brief, scope)
+    comment_block("ADVISOR BRIEF", brief, scope, false)
 }
 
 fn ruling_block(ruling: &aida_core::Comment) -> String {
@@ -340,6 +346,7 @@ fn ruling_block(ruling: &aida_core::Comment) -> String {
         "ADVISOR RULING",
         ruling,
         "binding; where it differs from the spec description, the ruling wins",
+        false,
     )
 }
 
@@ -351,6 +358,7 @@ fn superseded_direction_block(label: &str, comment: &aida_core::Comment) -> Stri
         comment,
         "EARLIER DIRECTION, superseded by the newer advisor direction above. Background \
          only; do not act on it where it differs from that direction",
+        label == "ADVISOR RULING",
     )
 }
 
@@ -376,6 +384,7 @@ pub(crate) fn lead_rework_prompt(
     direction: &AdvisorDirection<'_>,
     superseded_findings: Option<&str>,
     conflict: Option<&MainConflict>,
+    cuts: &mut PromptCuts,
 ) -> String {
     if std::env::var("AIDA_AGENT_GATE_NAME").is_ok() {
         return prompt;
@@ -409,32 +418,92 @@ pub(crate) fn lead_rework_prompt(
             background.push(superseded_direction_block("ADVISOR RULING", ruling));
         }
     }
+    let mut prompt = prompt;
+    for block in background {
+        prompt = append_before_skill_line(prompt, &block, cuts);
+    }
+    let start = blocks.iter().map(|block| block.len() + 2).sum();
     if let Some(f) = superseded_findings.filter(|_| direction.supersedes_verdict()) {
         blocks.push(superseded_block(f));
     }
-    let mut prompt = prompt;
-    for block in background {
-        prompt = append_before_skill_line(prompt, &block);
-    }
-    if blocks.is_empty() {
-        return prompt;
-    }
+    let end = blocks.iter().map(|block| block.len() + 2).sum();
+    cuts.shift(0, end);
+    cuts.history.push(start..end);
     blocks.push(prompt);
     blocks.join("\n\n")
 }
 
-/// Insert `block` after the body of `prompt` but before its final
-/// `/aida-…` skill line, so background context follows the findings and the
-/// skill line stays last.
-// trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-fn append_before_skill_line(prompt: String, block: &str) -> String {
+/// Insert history before the final skill line and record the inserted bytes.
+// trace:BUG-B6B1278890774EF993D2EBC327862470-057 TASK-4399 | ai:codex
+fn append_before_skill_line(prompt: String, block: &str, cuts: &mut PromptCuts) -> String {
     let trimmed = prompt.trim_end();
-    match trimmed.rsplit_once('\n') {
-        Some((body, last)) if last.trim_start().starts_with("/aida-") => {
-            format!("{}\n\n{block}\n\n{last}", body.trim_end())
+    let (at, result) = match trimmed.rsplit_once('\n') {
+        Some((body, last))
+            if last.trim_start().starts_with("/aida-")
+                && !cuts
+                    .history
+                    .iter()
+                    .any(|range| range.contains(&(trimmed.len() - last.len()))) =>
+        {
+            let body = body.trim_end();
+            (body.len(), format!("{body}\n\n{block}\n\n{last}"))
         }
-        _ if trimmed.trim_start().starts_with("/aida-") => format!("{block}\n\n{trimmed}"),
-        _ => format!("{trimmed}\n\n{block}"),
+        _ if trimmed.trim_start().starts_with("/aida-") => (0, format!("{block}\n\n{trimmed}")),
+        _ => (trimmed.len(), format!("{trimmed}\n\n{block}")),
+    };
+    let len = block.len() + 2;
+    cuts.shift(at, len);
+    cuts.history.push(at..at + len);
+    result
+}
+
+// trace:TASK-4399 | ai:codex
+const PICKUP_PROMPT_BYTES: usize = 112 * 1024;
+
+#[derive(Clone, Default)]
+pub(crate) struct PromptCuts {
+    description: Range<usize>,
+    history: Vec<Range<usize>>,
+}
+
+impl PromptCuts {
+    // trace:TASK-4399 | ai:codex
+    pub(crate) fn shift(&mut self, at: usize, bytes: usize) {
+        for range in self
+            .history
+            .iter_mut()
+            .chain(std::iter::once(&mut self.description))
+        {
+            if range.start >= at {
+                range.start += bytes;
+                range.end += bytes;
+            }
+        }
+    }
+
+    // trace:TASK-4399 | ai:codex
+    pub(crate) fn finish(mut self, prompt: &mut String) -> anyhow::Result<()> {
+        if prompt.len() > PICKUP_PROMPT_BYTES {
+            prompt.replace_range(self.description.clone(), "");
+            // Description precedes any historical text.
+            let removed = self.description.len();
+            self.history.sort_unstable_by(|a, b| b.start.cmp(&a.start));
+            for range in self.history.into_iter().filter(|r| !r.is_empty()) {
+                if prompt.len() <= PICKUP_PROMPT_BYTES {
+                    break;
+                }
+                prompt.replace_range(range.start - removed..range.end - removed, "");
+            }
+        }
+        anyhow::ensure!(
+            prompt.len() <= PICKUP_PROMPT_BYTES,
+            "required pickup text exceeds {PICKUP_PROMPT_BYTES} bytes; shorten the binding direction or active findings and retry"
+        );
+        // Linux argv permits every byte in a UTF-8 string except NUL.
+        if prompt.contains('\0') {
+            *prompt = prompt.replace('\0', "?");
+        }
+        Ok(())
     }
 }
 
@@ -559,7 +628,7 @@ impl PickupInputs<'_> {
 pub(crate) fn assemble_stored_pickup_prompt(
     storage: &aida_core::Storage,
     inputs: PickupInputs<'_>,
-) -> String {
+) -> (String, Option<PromptCuts>) {
     let store = (matches!(inputs.review_findings, ReviewResult::Available(_))
         || inputs.implementer_item())
     .then(|| storage.load().ok())
@@ -611,7 +680,7 @@ fn brief_file_background(
         .chain(ruling)
         .max_by_key(|(_, c)| c.created_at);
     let mut blocks: Vec<String> = newest
-        .map(|(label, c)| comment_block(label, c, "background"))
+        .map(|(label, c)| comment_block(label, c, "background", label == "ADVISOR RULING"))
         .into_iter()
         .collect();
     if let Some(f) = findings {
@@ -638,7 +707,9 @@ fn brief_file_background(
 /// them), led by the advisor direction and any conflict with main for an
 /// implementer item pickup.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
+// trace:TASK-4399 | ai:codex
+pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> (String, Option<PromptCuts>) {
+    let mut cuts = PromptCuts::default();
     // Remote lanes may have no host gate ledger. Keep the durable hand-off
     // visible as well as using it to order advisor direction.
     // trace:BUG-2509 | ai:codex
@@ -702,25 +773,23 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         Some(section) => format!("{}\n\n{prompt}", section.trim_end()),
         None => prompt,
     };
-    let prompt = if implementer_item {
+    let mut prompt = if implementer_item {
         lead_rework_prompt(
             prompt,
             &direction,
             review_findings.filter(|_| supersedes),
             inputs.conflict,
+            &mut cuts,
         )
     } else {
         prompt
     };
-    let prompt = match background {
-        Some(block) => append_before_skill_line(prompt, &block),
-        None => prompt,
-    };
-    let prompt = if history.is_empty() {
-        prompt
-    } else {
-        append_before_skill_line(prompt, &history.join("\n"))
-    };
+    if let Some(block) = background {
+        prompt = append_before_skill_line(prompt, &block, &mut cuts);
+    }
+    if !history.is_empty() {
+        prompt = append_before_skill_line(prompt, &history.join("\n"), &mut cuts);
+    }
     // trace:TASK-4399 | ai:codex
     let prompt = if let Some(description) = inputs
         .spec
@@ -733,21 +802,27 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
             None if prompt.starts_with("/aida-") => prompt.lines().next().unwrap_or_default().len(),
             None => 0,
         };
-        let (lead, rest) = prompt.split_at(offset);
-        [lead, &description, rest.trim_start_matches('\n')]
-            .into_iter()
-            .filter(|block| !block.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n\n")
+        let text = if offset == 0 {
+            format!("{description}\n\n")
+        } else {
+            format!("\n\n{description}")
+        };
+        cuts.shift(offset, text.len());
+        cuts.description = offset..offset + text.len();
+        prompt.insert_str(offset, &text);
+        prompt
     } else {
         prompt
     };
     // Preserve leading slash invocations for native expansion and skill inlining.
     // Append after assembly so existing rework context ordering is unchanged.
     // trace:STORY-2630 | ai:codex
-    format!(
-        "{prompt}\n\n{}",
-        include_str!("../../aida-core/templates/dispatch/code-navigation.md").trim()
+    (
+        format!(
+            "{prompt}\n\n{}",
+            include_str!("../../aida-core/templates/dispatch/code-navigation.md").trim()
+        ),
+        (implementer_item && !gate).then_some(cuts),
     )
 }
 

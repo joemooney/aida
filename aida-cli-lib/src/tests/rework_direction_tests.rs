@@ -7,6 +7,10 @@ use super::*;
 use crate::queue_cmd::{QueueWorkMode, QueueWorkPlan};
 use crate::session::HeadlessVendor;
 
+fn pickup_prompt_text(inputs: &PickupInputs<'_>) -> String {
+    assemble_pickup_prompt(inputs).0
+}
+
 fn comment(mins_ago: i64, content: &str) -> aida_core::Comment {
     let mut c = aida_core::Comment::new("advisor".to_string(), content.to_string());
     c.created_at = Utc::now() - chrono::Duration::minutes(mins_ago);
@@ -45,7 +49,7 @@ fn assemble_led(
     conflict: Option<&MainConflict>,
     brief_leads: bool,
 ) -> String {
-    assemble_pickup_prompt(&PickupInputs {
+    pickup_prompt_text(&PickupInputs {
         plan,
         role: "implementer",
         plan_only: false,
@@ -79,7 +83,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         base: "main".into(),
         files: vec!["f.txt".into()],
     };
-    let prompt = assemble_pickup_prompt(&PickupInputs {
+    let prompt = pickup_prompt_text(&PickupInputs {
         plan: &plan,
         role: "implementer",
         plan_only: false,
@@ -558,7 +562,8 @@ fn agent_gates_get_the_prompt_unchanged() {
             "p".to_string(),
             &AdvisorDirection::default(),
             None,
-            Some(&conflict)
+            Some(&conflict),
+            &mut Default::default(),
         ),
         "p"
     );
@@ -703,7 +708,7 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             Some("PR-3291"),
         )
         .unwrap();
-        assemble_pickup_prompt(&PickupInputs {
+        pickup_prompt_text(&PickupInputs {
             plan: &plan,
             role: "implementer",
             plan_only: false,
@@ -786,7 +791,7 @@ fn bug_2891_durable_findings_follow_the_named_change() {
                   comments: &[aida_core::Comment],
                   selected,
                   observe: &dyn Fn(ChangeKey) -> Option<ChangeState>| {
-        assemble_pickup_prompt(&PickupInputs {
+        pickup_prompt_text(&PickupInputs {
             plan,
             role: "implementer",
             plan_only: false,
@@ -964,7 +969,7 @@ fn task_home_2188_s2_format(
 ) -> String {
     let mut spec = aida_core::Requirement::new("pickup fixture".into(), description.into());
     spec.spec_id = Some("TASK-2188".into());
-    assemble_pickup_prompt(&PickupInputs {
+    let (mut prompt, cuts) = assemble_pickup_prompt(&PickupInputs {
         plan: &item_plan(),
         role: "implementer",
         plan_only: false,
@@ -977,7 +982,9 @@ fn task_home_2188_s2_format(
         conflict: None,
         ci_failures: None,
         brief_leads: false,
-    })
+    });
+    cuts.unwrap().finish(&mut prompt).unwrap();
+    prompt
 }
 
 // trace:TASK-HOME-2188.AC1 | ai:codex
@@ -993,7 +1000,10 @@ fn task_home_2188_s2_description_and_direction_bounds() {
         let prompt = task_home_2188_s2_format(
             &format!("{description}{suffix}"),
             None,
-            &[comment(1, &format!("{direction}{suffix}"))],
+            &[
+                comment(2, &format!("{direction}{suffix}")),
+                comment(1, "ADVISOR BRIEF: keep the ruling as context"),
+            ],
         );
         assert!(prompt.starts_with(&format!("SPEC DESCRIPTION\n{description}\n")));
         assert!(prompt.contains(&format!("\n{direction}\n")));
@@ -1095,7 +1105,7 @@ fn task_home_2188_s2_rosterless_queue_delivers_stored_direction() {
             (Some(FINDINGS), false),
             (Some(FINDINGS), true),
         ] {
-            let prompt = assemble_stored_pickup_prompt(
+            let (mut prompt, cuts) = assemble_stored_pickup_prompt(
                 &storage,
                 PickupInputs {
                     plan: &plan,
@@ -1113,6 +1123,7 @@ fn task_home_2188_s2_rosterless_queue_delivers_stored_direction() {
                     brief_leads,
                 },
             );
+            cuts.unwrap().finish(&mut prompt).unwrap();
             let at = |needle: &str| {
                 prompt
                     .find(needle)
@@ -1129,5 +1140,68 @@ fn task_home_2188_s2_rosterless_queue_delivers_stored_direction() {
                 assert!(!prompt.contains(rulings[0]), "{prompt}");
             }
         }
+    }
+}
+
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_home_2188_s2_final_byte_budget_drops_description_then_history() {
+    let _env = no_gate();
+    let direction = [comment(1, "ADVISOR DISPOSITION: retry the merge only")];
+    let findings = |body: &str| format!("{FINDINGS}\nRecorded: 2000-01-01T00:00:00Z\n{body}");
+    let render = |description: &str, body: &str| {
+        task_home_2188_s2_format(description, Some(&findings(body)), &direction)
+    };
+    let overhead = render("", "x").len() - 1;
+    let bytes = PICKUP_PROMPT_BYTES - overhead;
+    let at_limit = format!("{}{}", "🧪".repeat(bytes / 4), "x".repeat(bytes % 4));
+    assert_eq!(render("", &at_limit).len(), PICKUP_PROMPT_BYTES);
+    let prompt = render(&"🧪".repeat(8000), &at_limit);
+    assert_eq!(prompt.len(), PICKUP_PROMPT_BYTES);
+    assert!(prompt.contains(&at_limit));
+    assert!(!prompt.contains("SPEC DESCRIPTION"));
+
+    let prompt = render("short description", &format!("{at_limit}x"));
+    assert!(prompt.len() <= PICKUP_PROMPT_BYTES);
+    assert!(!prompt.contains("SPEC DESCRIPTION"));
+    assert!(!prompt.contains("SUPERSEDED CONTEXT"));
+    assert!(prompt.contains(&direction[0].content));
+    assert!(prompt.contains("/aida-pickup BUG-051"));
+
+    let ruling = [comment(1, "ADVISOR RULING: use the current environment")];
+    let active = findings(&"🧪".repeat((106 * 1024) / 4));
+    let prompt = task_home_2188_s2_format(&"🧪".repeat(8000), Some(&active), &ruling);
+    assert!(prompt.len() <= PICKUP_PROMPT_BYTES);
+    assert!(prompt.contains(&active));
+    assert!(prompt.contains(&ruling[0].content));
+    assert!(!prompt.contains("SPEC DESCRIPTION"));
+}
+
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_home_2188_s2_stored_nul_is_safe_in_argv() {
+    let _env = no_gate();
+    let comments = [comment(1, "ADVISOR RULING: before\0after")];
+    let prompt = task_home_2188_s2_format("spec\0text", None, &comments);
+    assert!(prompt.contains("spec?text"));
+    assert!(prompt.contains("before?after"));
+    assert!(std::ffi::CString::new(prompt).is_ok());
+}
+
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_home_2188_s2_long_binding_brief_and_disposition_are_whole() {
+    let _env = no_gate();
+    for heading in ["ADVISOR BRIEF", "ADVISOR DISPOSITION"] {
+        let body = format!(
+            "{heading}: {}\nFinal instruction: merge only.",
+            "🧪".repeat(5000)
+        );
+        let findings = format!("{FINDINGS}\nRecorded: 2000-01-01T00:00:00Z");
+        let prompt =
+            task_home_2188_s2_format("Spec context", Some(&findings), &[comment(1, &body)]);
+        assert!(prompt.contains(&body));
+        assert!(prompt.contains("SUPERSEDED CONTEXT"));
+        assert!(!prompt.contains("[direction truncated]"));
     }
 }

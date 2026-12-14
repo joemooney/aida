@@ -3076,7 +3076,13 @@ pub(crate) fn prepend_ruling(prompt: String, ruling: Option<&aida_core::Comment>
         brief: None,
         ruling,
     };
-    crate::rework_direction::lead_rework_prompt(prompt, &direction, None, None)
+    crate::rework_direction::lead_rework_prompt(
+        prompt,
+        &direction,
+        None,
+        None,
+        &mut Default::default(),
+    )
 }
 
 // BUG-1213: the rework round a pickup is entering: the original
@@ -6187,7 +6193,8 @@ pub(crate) fn handle_queue_work(
                 explicit_brief.as_ref(),
             )?
             .is_empty();
-        let mut prompt = crate::rework_direction::assemble_stored_pickup_prompt(
+        // trace:TASK-4399 | ai:codex
+        let (mut prompt, mut cuts) = crate::rework_direction::assemble_stored_pickup_prompt(
             storage,
             crate::rework_direction::PickupInputs {
                 plan: &plan,
@@ -6210,6 +6217,7 @@ pub(crate) fn handle_queue_work(
                 prompt.push_str(&crate::implementer_self_review::prompt(root));
             }
         }
+        let before_pickup_prefixes = prompt.len();
         // Interactive implementers and every headless phase receive the same
         // resolved, capped type+lane protocol. Reviewers are included headlessly
         // because there is no conversational pickup hook to inject it later.
@@ -6240,6 +6248,9 @@ pub(crate) fn handle_queue_work(
                 prompt,
                 &maintenance_schedule::render_due_jobs_block(&due, &role),
             );
+        }
+        if let Some(cuts) = &mut cuts {
+            cuts.shift(0, prompt.len() - before_pickup_prefixes);
         }
         // BUG-809: orchestrated reviewer child — the parent set the verdict-file
         // env; bake the absolute anchor into the prompt text as well.
@@ -7123,10 +7134,22 @@ pub(crate) fn handle_queue_work(
                 !brief_leads || !briefs.is_empty(),
                 "the pickup brief was taken by another launch; retry the pickup"
             );
-            if !briefs.is_empty() {
+            // trace:TASK-4399 | ai:codex
+            let before_pickup_prefixes = prompt.len();
+            if !briefs.is_empty() || cuts.is_some() {
                 prompt = crate::vendors::headless::expand_invocation(launch_vendor, prompt);
             }
+            let expanded_len = prompt.len();
             crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
+            if let Some(mut cuts) = cuts.clone() {
+                let prefix_end = if briefs.is_empty() {
+                    expanded_len
+                } else {
+                    prompt.len()
+                };
+                cuts.shift(0, prefix_end - before_pickup_prefixes);
+                cuts.finish(&mut prompt)?;
+            }
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);
                 agent.starting()

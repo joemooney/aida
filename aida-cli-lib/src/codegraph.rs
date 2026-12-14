@@ -721,7 +721,8 @@ mod tests {
                 ("AIDA_AGENT_GATE_ROLE", gate),
                 ("AIDA_REVIEW_ROUND", Some("1")),
             ]);
-            let prompt = crate::rework_direction::assemble_pickup_prompt(
+            // trace:TASK-4399 | ai:codex
+            let (prompt, _) = crate::rework_direction::assemble_pickup_prompt(
                 &crate::rework_direction::PickupInputs {
                     plan: &plan,
                     role,
