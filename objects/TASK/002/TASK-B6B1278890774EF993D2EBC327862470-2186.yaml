@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T08:04:58.619964783Z
+modified_at: 2026-12-14T09:22:59.564830331Z
 req_type: Task
 tags:
 - adopter
@@ -872,6 +872,11 @@ comments:
   created_at: 2026-12-14T08:04:58.619960800Z
   modified_at: 2026-12-14T08:04:58.619960800Z
   session_id: 01a2739180ef
+- id: 01a273dc-cb6c-7fe3-9b5f-ef78aef367aa
+  author: lane-recovery
+  content: Reference merge `c90bd20406d7b6ff33cb1598698a2c7fd7e7b8ab` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T09:22:59.564814860Z
+  modified_at: 2026-12-14T09:22:59.564814860Z
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
@@ -1151,6 +1156,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a273dc-cb6c-7fe3-9b5f-ef8717d37eb2
+  author: lane-recovery
+  timestamp: 2026-12-14T09:22:59.564830209Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
