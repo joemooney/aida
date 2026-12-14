@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T19:58:49.398912603Z
+modified_at: 2026-12-14T20:47:52.230360069Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -415,6 +415,23 @@ comments:
   modified_at: 2026-12-14T19:58:49.398912603Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2764f-d205-7e91-ab33-e0d428106af0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `1cc8e43cdd06` and the native-seat worktree diff SHA-256 `0d23663c51daf56cde96b9465a6e0829daf239aab2ba416c349389b40bd02c56`. The round adds 90 lines.
+
+    - F1: [evidence: behavioral-test] `session_end.rs:2269` passes the expected identity into selection under the store lock in `coordination.rs:1720`. The `lost-ack` case at `coordination.rs:2785` starts with a same-clone predecessor locally and verifies that the cleanup deletes the successor on origin. It failed against the production cleanup from `40406949` and passed on the restored patch.
+    - F2: [evidence: behavioral-test] `coordination.rs:2750` exercises matching, stale, and missing receipts through `prepare_recorded`, the finished-run selector, and the real session-end subprocess. The matching origin assertion failed against the reviewed head and again when `prepare_recorded` forwarded `None`. The restored handoff passed all three cases.
+
+    The scope, canonical clone path, lease ID, and nonempty generation must match exactly. The refreshed record still goes through the full-record compare-and-delete while the writer lock is held. Session teardown must remove the local lease before requesting claim release. A missing generation leaves the claim alone. A newer generation survives the locked refresh, and a concurrent origin update can reject the ordinary push. The existing typed dirty-store refusal remains relevant when a sibling has deferred a tracked write.
+
+    The required targeted command passed both regressions and hit six sandbox-only Bash SIGINT failures. The exact-tree rerun excluded those six tests and passed 322. Formatting, the 419-test ratchet set, 11 structural checks, 51 fast gates, and both Rust guard suites (56 and 81 cases) passed.
+  created_at: 2026-12-14T20:47:52.230360069Z
+  modified_at: 2026-12-14T20:47:52.230360069Z
+  session_id: 01a27629ee88
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
