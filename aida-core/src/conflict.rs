@@ -13,7 +13,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::models::Requirement;
+use crate::models::{QueueEntry, Requirement};
 
 /// A detected conflict between two versions of a requirement.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1226,16 +1226,15 @@ fn merge_dependencies_three_way(base: &[Uuid], ours: &[Uuid], theirs: &[Uuid]) -
 ///   order-independent (never "ours"), per the BUG-578 precedent.
 ///
 /// Output is sorted by `(position, added_at, requirement_id)` so both clones
-/// serialize byte-identical results. Entries are never invented and a
-/// surviving entry is always one side's verbatim entry — the merge cannot
-/// corrupt or drop concurrently-queued work.
+/// serialize byte-identical results. Entries are never invented. A reordered
+/// entry may regain the advisor scope stamp from a side unchanged against
+/// base; a re-added entry never inherits one.
 // trace:BUG-725 | ai:claude
 pub fn merge_queue_three_way(
-    base: &[crate::models::QueueEntry],
-    ours: &[crate::models::QueueEntry],
-    theirs: &[crate::models::QueueEntry],
-) -> Vec<crate::models::QueueEntry> {
-    use crate::models::QueueEntry;
+    base: &[QueueEntry],
+    ours: &[QueueEntry],
+    theirs: &[QueueEntry],
+) -> Vec<QueueEntry> {
     use std::collections::HashMap;
 
     // First occurrence per key within a side wins (files are position-sorted,
@@ -1267,17 +1266,33 @@ pub fn merge_queue_three_way(
         }
         let merged = match (o, t) {
             (Some(o), Some(t)) => {
-                if o == t {
-                    o.clone()
-                } else {
-                    match base_by_id.get(&id) {
-                        // Only one side changed it vs base → that side wins.
-                        Some(b) if o == b => t.clone(),
-                        Some(b) if t == b => o.clone(),
-                        // Both changed it (or no base): deterministic LWW.
-                        _ => queue_entry_lww(o, t).clone(),
+                // trace:TASK-4395 | ai:codex
+                let winner = match base_by_id.get(&id).map(|b| {
+                    (
+                        queue_entry_matches_base(o, b),
+                        queue_entry_matches_base(t, b),
+                    )
+                }) {
+                    Some((true, false)) => t,
+                    Some((false, true)) => o,
+                    _ if o == t => o,
+                    _ => queue_entry_lww(o, t),
+                };
+                let mut merged = winner.clone();
+                // trace:TASK-4395 | ai:claude
+                // An older client drops the stamp it cannot read. Recover it
+                // only from a side whose row is unchanged against base, and
+                // only onto the same add (a reorder); a re-add is a new add
+                // whose provenance choice stands, so it never inherits one.
+                if let Some(b) = base_by_id.get(&id) {
+                    if merged.advisor_scope_stamp.is_none() && queue_entry_is_same_add(&merged, b) {
+                        merged.advisor_scope_stamp = [o, t]
+                            .into_iter()
+                            .filter(|side| queue_entry_matches_base(side, b))
+                            .find_map(|side| side.advisor_scope_stamp.clone());
                     }
                 }
+                merged
             }
             // Present on one side only and not removed → a fresh add.
             (Some(one), None) | (None, Some(one)) => one.clone(),
@@ -1294,15 +1309,28 @@ pub fn merge_queue_three_way(
     out
 }
 
+// trace:TASK-4395 | ai:codex
+fn queue_entry_matches_base(entry: &QueueEntry, base: &QueueEntry) -> bool {
+    let mut entry = entry.clone();
+    entry
+        .advisor_scope_stamp
+        .clone_from(&base.advisor_scope_stamp);
+    entry == *base
+}
+
+// trace:TASK-4395 | ai:claude
+fn queue_entry_is_same_add(entry: &QueueEntry, base: &QueueEntry) -> bool {
+    let mut entry = entry.clone();
+    entry.position = base.position;
+    queue_entry_matches_base(&entry, base)
+}
+
 /// Deterministic last-writer-wins between two divergent queue entries for the
 /// same requirement: later `added_at` wins; an exact tie resolves by the
 /// greater stable YAML serialization (a pure data-function, so both clones
 /// converge no matter which side they call "ours").
 // trace:BUG-725 | ai:claude
-fn queue_entry_lww<'a>(
-    a: &'a crate::models::QueueEntry,
-    b: &'a crate::models::QueueEntry,
-) -> &'a crate::models::QueueEntry {
+fn queue_entry_lww<'a>(a: &'a QueueEntry, b: &'a QueueEntry) -> &'a QueueEntry {
     match a.added_at.cmp(&b.added_at) {
         std::cmp::Ordering::Greater => a,
         std::cmp::Ordering::Less => b,
@@ -3127,6 +3155,7 @@ mod tests {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         }
     }
 
@@ -3174,6 +3203,56 @@ mod tests {
         let theirs = vec![moved.clone()]; // machine 2 repositioned
         let merged = merge_queue_three_way(&base, &ours, &theirs);
         assert_eq!(merged, vec![moved], "the changed side's entry must win");
+    }
+
+    // trace:TASK-4395 | ai:codex
+    #[test]
+    fn task_4395_queue_merge_keeps_move_and_stamp_across_client_versions() {
+        let mut base = qe(Uuid::new_v4(), 2000, 0);
+        base.user_id = "role:implementer".into();
+        base.for_scope = Some("EPIC-1".into());
+        base.advisor_scope_stamp = base.for_scope.clone();
+        let mut moved = base.clone();
+        moved.position = 1000;
+        let mut old = base.clone();
+        old.advisor_scope_stamp = None;
+        let sibling = qe(Uuid::new_v4(), 3000, 0);
+        let old = [old, sibling.clone()];
+        let new = [moved.clone()];
+        for (ours, theirs) in [(old.as_slice(), new.as_slice()), (&new, &old)] {
+            assert_eq!(
+                merge_queue_three_way(std::slice::from_ref(&base), ours, theirs),
+                [moved.clone(), sibling.clone()]
+            );
+        }
+        let mut old_move = moved.clone();
+        old_move.advisor_scope_stamp = None;
+        let base = std::slice::from_ref(&base);
+        assert_eq!(merge_queue_three_way(base, &[old_move], base), [moved]);
+    }
+
+    // trace:TASK-4395 | ai:claude
+    // Stamped X at scope A; clone 1 re-adds X with an explicit `--scope A`
+    // (unstamped by design); clone 2 adds a sibling and leaves X untouched.
+    // The merged X must stay unstamped in both orientations, or the explicit
+    // route would surface to an implementer at another scope.
+    #[test]
+    fn task_4395_queue_merge_never_stamps_an_explicit_re_add() {
+        let mut base = qe(Uuid::new_v4(), 2000, 0);
+        base.user_id = "role:implementer".into();
+        base.for_scope = Some("EPIC-A".into());
+        base.advisor_scope_stamp = base.for_scope.clone();
+        let mut re_add = base.clone();
+        re_add.added_at = DateTime::from_timestamp(1_750_000_500, 0).unwrap();
+        re_add.advisor_scope_stamp = None;
+        let sibling = qe(Uuid::new_v4(), 3000, 600);
+        let clone1 = [re_add.clone()];
+        let clone2 = [base.clone(), sibling.clone()];
+        for (ours, theirs) in [(&clone1[..], &clone2[..]), (&clone2[..], &clone1[..])] {
+            let merged = merge_queue_three_way(std::slice::from_ref(&base), ours, theirs);
+            assert_eq!(merged, [re_add.clone(), sibling.clone()]);
+            assert_eq!(merged[0].advisor_scope_stamp, None);
+        }
     }
 
     // Both sides re-added/moved the SAME spec: later added_at wins, and the

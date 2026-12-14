@@ -194,6 +194,7 @@ fn queue_memberships_for_ranks_and_filters() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     // implementer queue: other(pos 1000) then target(pos 2000) → target rank 2.
     // reviewer queue: target(pos 500) alone → rank 1.

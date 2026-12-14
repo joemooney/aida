@@ -1106,6 +1106,7 @@ pub(crate) fn handle_queue_rework(
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage.queue_add(entry)?;
     for old_user in moved_from {

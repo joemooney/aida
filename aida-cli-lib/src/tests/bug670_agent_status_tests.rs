@@ -187,6 +187,7 @@ fn queue_depth_matches_queue_list_under_case_only_identity() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     let entries = vec![
         mk("implementer", 0),

@@ -106,6 +106,7 @@ fn unoccupied_branch_proceeds_and_rework_plan_bypasses_pr() {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             },
             spec_id: "BUG-7".into(),
             status_at_plan: "In Progress".into(),
