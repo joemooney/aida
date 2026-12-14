@@ -93,7 +93,7 @@ fn ending_the_lease_runs_session_end_from_the_main_checkout() {
         ),
     );
     let _aida = crate::kernel::test_aida_exe::set(aida);
-    end_finished_lease(tmp.path(), "0123456789ab").unwrap();
+    end_finished_lease(tmp.path(), "0123456789ab", None).unwrap();
     let call = std::fs::read_to_string(&log).unwrap();
     assert!(
         call.trim_end()
@@ -108,7 +108,7 @@ fn a_refused_session_end_is_an_error_not_a_panic() {
     let aida = tmp.path().join("aida");
     crate::test_exec::write_executable(&aida, "#!/bin/sh\nexit 1\n");
     let _aida = crate::kernel::test_aida_exe::set(aida);
-    let err = end_finished_lease(tmp.path(), "0123456789ab").unwrap_err();
+    let err = end_finished_lease(tmp.path(), "0123456789ab", None).unwrap_err();
     assert!(
         format!("{err:#}").contains("session end 0123456789ab"),
         "{err:#}"
@@ -165,9 +165,8 @@ fn bug_2643_published_lane_retention_refusal_is_a_durable_cleanup_warning() {
         &pr_opened(),
         &seat(OriginHead::At(HEAD.into()), Some(0))
     ));
-    attempt
-        .record_cleanup(Some(&tree), end_finished_lease(tmp.path(), "0123456789ab"))
-        .unwrap();
+    let end = end_finished_lease(tmp.path(), "0123456789ab", None);
+    attempt.record_cleanup(Some(&tree), end).unwrap();
     let line = attempt.line().unwrap();
     assert!(line.starts_with("implementer: pushed "), "{line}");
     assert!(line.contains("cleanup=warning"), "{line}");
@@ -202,7 +201,7 @@ fn bug_2868_end_budget_and_duration() {
             (out, b"diagnostic".to_vec(), Duration::from_secs(60))
         };
         let mut log = Vec::new();
-        let result = run_session_end(Path::new("/"), "lease", run, &mut log);
+        let result = run_session_end(Path::new("/"), "lease", None, run, &mut log);
         assert!(String::from_utf8(log).unwrap().contains("took 60.000s"));
         assert_eq!(result.is_ok(), code == Some(0));
     }

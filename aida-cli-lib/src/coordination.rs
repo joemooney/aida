@@ -1671,6 +1671,22 @@ fn rollback_claim_commit(store_root: &Path, expected_head: &str, expected: &Clai
     })
 }
 
+// trace:BUG-2970 | ai:codex
+pub(crate) fn ending_claim(
+    root: &Path,
+    lease: &crate::SessionLease,
+    generation: &std::ffi::OsStr,
+) -> Option<Claim> {
+    let store = root.join(".aida-store");
+    read_claim(&claim_path(&store, &lease.scope)).filter(|claim| {
+        !generation.is_empty()
+            && claim.claim_id.as_deref().map(std::ffi::OsStr::new) == Some(generation)
+            && claim.lease_id.as_deref() == Some(&lease.id)
+            && claim.scope == lease.scope
+            && claim.clone_path == canonical_clone_path(root)
+    })
+}
+
 /// Compare-and-delete only this invocation's persisted identity. Legacy and
 /// adopted claims never produce a rollback receipt.
 // trace:BUG-2188 | ai:codex
@@ -2694,6 +2710,85 @@ mod tests {
         git::init(dir.path()).unwrap();
         let (store, holder) = bug2655_fixture(dir.path());
         (dir, store, holder)
+    }
+
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_clean_exit_relaunch_and_push_refusal() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::standalone_implementer::LANE_END_CLAIM_ID;
+        use std::fs;
+        for reject_push in [false, true] {
+            let (dir, store, mut claim) = bug_2902_fixture();
+            let root = dir.path();
+            let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+            crate::test_env::write_project_config_fixture(root, config);
+            let gh = root.join("fake-gh");
+            crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
+            let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+            let legacy = "objects/BUG/000/BUG-node-1.yaml";
+            let object = "objects/BUG/000/BUG-NODE-1.yaml";
+            bug_2902_git(&store, &["mv", legacy, object]);
+            claim.clone_path = canonical_clone_path(root);
+            claim.started_at = Utc::now().to_rfc3339();
+            claim.heartbeat_at = claim.started_at.clone();
+            bug_2902_seed(&store, &claim);
+            let draft = fs::read_to_string(store.join(object)).unwrap();
+            let active = draft.replace("status: Draft", "status: InProgress");
+            assert_ne!(active, draft);
+            fs::write(store.join(object), active).unwrap();
+            if reject_push {
+                let hook = root.join("origin.git/hooks/pre-receive");
+                crate::test_exec::write_executable(&hook, "#!/bin/sh\nexit 1\n");
+            }
+
+            crate::test_git::commit_fixture(root);
+            fs::remove_dir_all(root.join("code")).unwrap();
+            bug_2902_git(root, &["worktree", "add", "-b", "work", "code"]);
+            bug_2902_git(root, &["init", "--bare", "code.git"]);
+            let origin = root.join("code.git");
+            bug_2902_git(root, &["remote", "add", "origin", origin.to_str().unwrap()]);
+            bug_2902_git(root, &["push", "origin", "HEAD:main", "work"]);
+            let id = claim.lease_id.as_deref().unwrap();
+            let lease = serde_json::json!({
+                "id": id, "scope": claim.scope, "slug": "bug", "owner": "test",
+                "worktree_path": root.join("code"), "branch": "work", "started_at": Utc::now(),
+                "hostname": hostname(),
+            });
+            let path = crate::leases::lease_path(root, id);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+            let marker = crate::zen::mark_needs_human(root, id, "fixture").unwrap();
+            let worker = std::process::Command::new("true").status().unwrap();
+            assert!(worker.success());
+            let pins = [
+                (LANE_END_CLAIM_ID, claim.claim_id.as_deref()),
+                ("AIDA_TEST_GH_BINARY", gh.to_str()),
+            ];
+            let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
+            use crate::session_end::session_end as end;
+            #[rustfmt::skip]
+            end(Some(id), None, None, true, false, false, false, false, true, false, false, false).unwrap();
+            std::env::set_current_dir(root.parent().unwrap()).unwrap();
+            assert!(!path.exists() && !root.join("code").exists() && !marker.exists());
+            let warning = path.with_extension("claim-warning");
+            if reject_push {
+                assert!(fs::read_to_string(warning)
+                    .unwrap()
+                    .contains("push rejected"));
+            } else {
+                assert!(!warning.exists());
+                let snapshot = aida_core::Storage::new(&store).load().unwrap();
+                let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
+                assert_eq!(req.status, aida_core::RequirementStatus::Approved);
+                let scope = &claim.scope;
+                let next =
+                    acquire_claim_bound(&store, scope, root, "test", false, false, Some("next"));
+                assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
+            }
+        }
     }
 
     fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {

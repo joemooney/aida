@@ -7558,6 +7558,7 @@ pub(crate) fn handle_queue_work(
                         attempt.as_ref(),
                         Some(&|| agent.starting()),
                         on_brief_delivery,
+                        agent.shared_claim_id.as_deref(), // trace:BUG-2970 | ai:codex
                     );
                 }
             }
@@ -8168,6 +8169,7 @@ pub(crate) struct AgentLaunchMark {
     spawns_at_start: u64,
     /// The repair reservation this attempt wrote, if any. trace:BUG-2761 | ai:claude
     pub(crate) repair: std::cell::RefCell<Option<crate::repair_journal::AttemptReservation>>,
+    pub(crate) shared_claim_id: Option<String>, // trace:BUG-2970 | ai:codex
 }
 
 impl Default for AgentLaunchMark {
@@ -8176,6 +8178,7 @@ impl Default for AgentLaunchMark {
             marked: std::cell::Cell::new(false),
             spawns_at_start: crate::review_watch::agent_spawn_count(),
             repair: Default::default(),
+            shared_claim_id: None, // trace:BUG-2970 | ai:codex
         }
     }
 }
@@ -8202,7 +8205,11 @@ pub(crate) fn run_pickup_launch(
     mut receipt: crate::session_start::SessionStartReceipt,
     launch: impl FnOnce(&AgentLaunchMark) -> Result<()>,
 ) -> (Result<()>, bool) {
-    let mark = AgentLaunchMark::default();
+    // trace:BUG-2970 | ai:codex
+    let mark = AgentLaunchMark {
+        shared_claim_id: receipt.shared_claim_id().map(str::to_owned),
+        ..AgentLaunchMark::default()
+    };
     let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| launch(&mark))) {
         Ok(result) => result,
         Err(panic) => {

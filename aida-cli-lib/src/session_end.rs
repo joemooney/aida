@@ -2255,12 +2255,37 @@ pub(crate) fn session_end_with_discard_unpushed(
     // deadlocks. trace:STORY-637 | ai:claude
     // trace:BUG-2868 | ai:codex
     use coordination::ReleaseClaimOutcome;
-    match coordination::release_claim(
-        &project_root.join(".aida-store"),
-        &target.scope,
-        &project_root,
-        &target.id,
-    ) {
+    // trace:BUG-2970 | ai:codex
+    use crate::standalone_implementer::LANE_END_CLAIM_ID;
+    let environment = aida_core::exec_context::Environment::capture();
+    let outcome = if let Some(claim_id) = environment.get(LANE_END_CLAIM_ID) {
+        let release = || -> Result<()> {
+            if let Some(claim) = coordination::ending_claim(&project_root, &target, claim_id) {
+                anyhow::ensure!(removal.is_ok(), "the lane lease could not be removed");
+                let store = project_root.join(".aida-store");
+                aida_core::git_ops::commit_pending_store_changes_on_host(&store)?;
+                coordination::release_claim_receipt(&store, &claim)?;
+            }
+            Ok(())
+        };
+        if let Err(error) = release() {
+            let warning = format!("warning: exact shared claim release failed: {error:#}");
+            let path = lease_target.with_extension("claim-warning");
+            eprintln!("{warning} ({})", path.display());
+            if let Err(error) = aida_core::write_atomic(&path, warning) {
+                eprintln!("warning: could not record claim release warning: {error}");
+            }
+        }
+        ReleaseClaimOutcome::NoNotice
+    } else {
+        coordination::release_claim(
+            &project_root.join(".aida-store"),
+            &target.scope,
+            &project_root,
+            &target.id,
+        )
+    };
+    match outcome {
         ReleaseClaimOutcome::OtherLease => {
             eprintln!("Shared claim kept because it names a different lease.");
         }
