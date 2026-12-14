@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T21:31:15.494211880Z
+modified_at: 2026-12-14T22:22:29.852820231Z
 req_type: Story
 tags:
 - core-boundary
@@ -41,6 +41,8 @@ tags:
 - deferred-comment:finding-hash:64c6c31b
 - deferred-comment:finding-hash:66c28ddf
 - deferred-comment:finding-hash:67cf547d
+- deferred-comment:finding-hash:73ce6a58
+- deferred-comment:finding-hash:76c315a2
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
@@ -51,10 +53,13 @@ tags:
 - deferred-comment:finding-hash:c2cb3673
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
+- deferred-comment:finding-hash:d57b6119
 - deferred-comment:finding-hash:da0f5618
 - deferred-comment:finding-hash:ddd69eb9
 - deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
+- deferred-comment:finding-hash:ececb793
+- deferred-comment:finding-hash:f137a496
 - deferred-comment:finding-hash:f1966efe
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
@@ -1197,6 +1202,66 @@ comments:
   modified_at: 2026-12-14T21:25:51.830655160Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276a6-717a-75a1-952a-d4baa73d5ce7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f137a496
+
+    from-review:PR-6062
+    Reviewed sha: b13c26a8642228e56b331cf82bd18bd40bb34225
+
+    Deferred follow-up, F2 repeat-prepare. The claimed provider-outage behavior is a refused seal for the emitted report. After a publishable prepare, a 503 yielding identical bytes reaches review_prepare.rs:1571–1595, which writes the report before trying to replace the seal. If the replacement cannot be persisted, for example because the seal filesystem is out of space, review_seal.rs:134–152 retains the earlier publishable seal and prepare only warns. The gate still accepts those bytes at that head after prepare returns. Pinned main f25bb547efd2ad3102c26efddac884a59eab770b had no gate consumer. The current fixture covers successful replacement. Bind provider availability to the emitted report so the outage report cannot reuse the earlier seal, including when refuse-seal storage is unavailable.
+  created_at: 2026-12-14T22:22:29.242199792Z
+  modified_at: 2026-12-14T22:22:29.242199792Z
+  session_id: 01a276a395e1
+- id: 01a276a6-7214-7653-821f-4a3aef9dc41b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ececb793
+
+    from-review:PR-6062
+    Reviewed sha: b13c26a8642228e56b331cf82bd18bd40bb34225
+
+    Deferred follow-up, F2 terminal Jira status. The signed slice scope says 'Jira non-404 failure -> provider-unavailable refused seal'. If Jira v3 returns 404 and the fallback v2 endpoint returns 400 or 405 for the auto-detected key, jira_status returns TryV2 for the v2 response too. The terminal match in review_work_items.rs:1507–1510 turns that into Ok(None), so prepare can issue a publishable seal instead of recording the provider failure. Pinned main f25bb547efd2ad3102c26efddac884a59eab770b already treated these terminal responses as absent and had no consuming seal gate. Keep the v3 fallback and distinguish a terminal 404 from a v2 request failure.
+  created_at: 2026-12-14T22:22:29.396412685Z
+  modified_at: 2026-12-14T22:22:29.396412685Z
+  session_id: 01a276a395e1
+- id: 01a276a6-72a8-7d52-88cd-a209d0e0480b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d57b6119
+
+    from-review:PR-6062
+    Reviewed sha: b13c26a8642228e56b331cf82bd18bd40bb34225
+
+    Deferred follow-up from round 1. The Jira fixture at review_work_items.rs:2400–2404 and :2450–2456 blocks in join when the new GONE-1 case returns Ok(None) without making its v2 request. The client assertions can pass while the server still waits for its seventh connection. Bound server shutdown and assert the endpoints it observed.
+  created_at: 2026-12-14T22:22:29.544949843Z
+  modified_at: 2026-12-14T22:22:29.544949843Z
+  session_id: 01a276a395e1
+- id: 01a276a6-7341-7790-bea4-dce1b824eb1f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76c315a2
+
+    from-review:PR-6062
+    Reviewed sha: b13c26a8642228e56b331cf82bd18bd40bb34225
+
+    Deferred follow-up from round 1. review_seal.rs:158–164 and :207–214 duplicate the passwd-home lookup entry point. Only tests call lookup, despite the removed dead-code allowance. Use the shared lookup in production or make the test-only wrapper explicit.
+  created_at: 2026-12-14T22:22:29.697087266Z
+  modified_at: 2026-12-14T22:22:29.697087266Z
+  session_id: 01a276a395e1
+- id: 01a276a6-73dc-75f0-9dd7-a4efd6fe8894
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73ce6a58
+
+    from-review:PR-6062
+    Reviewed sha: b13c26a8642228e56b331cf82bd18bd40bb34225
+
+    Deferred follow-up. The PR description still describes hand-issued positive and refusal seals and quotes test and mutation evidence for 2a4b20a76852. The current head adds an integrated test that runs in FAST CI. Update the description to cite what was exercised at the current head and distinguish current CI from earlier mutation evidence.
+  created_at: 2026-12-14T22:22:29.852816336Z
+  modified_at: 2026-12-14T22:22:29.852816336Z
+  session_id: 01a276a395e1
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
