@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:33:27.631509479Z
+modified_at: 2026-12-14T06:33:39.658453980Z
 req_type: Bug
 tags:
 - adr-602
@@ -127,6 +127,13 @@ comments:
   content: 'ADVISOR RULING 23:36 MST (#6009 r1 at 5eee56c5): ONE fix round, all within AC2, keeping the completing (BUG-2967) trailer: (1) JSON with a selector after ''--'' must parse and run (insert --json before the terminator, or read the flag without appending), with a CLI contract test case; (2) a non-UTF-8 admitted program path renders through a lossy string plus a ''program_lossy'': true marker (no serialization error), with a fixture asserting one JSON object and the computed exit code; (3) help text and docs/cli/09-integrations.md show the two version-1 machine layouts and label the legacy examples by format. One-shot: a blocking finding in r2 means close with the branch kept.'
   created_at: 2026-12-14T06:33:27.631509479Z
   modified_at: 2026-12-14T06:33:27.631509479Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27341-c352-77f2-ae8e-aae479902f84
+  author: joe
+  content: 'ADVISOR RULING 23:36 MST (#6009 r1 at 5eee56c5): ONE fix round, all within AC2, keeping the completing (BUG-2967) trailer: (1) JSON with a selector after ''--'' must parse and run (insert --json before the terminator, or read the flag without appending), with a CLI contract test case; (2) a non-UTF-8 admitted program path renders through a lossy string plus a ''program_lossy'': true marker (no serialization error), with a fixture asserting one JSON object and the computed exit code; (3) help text and docs/cli/09-integrations.md show the two version-1 machine layouts and label the legacy examples by format. One-shot: a blocking finding in r2 means close with the branch kept.'
+  created_at: 2026-12-14T06:33:39.410506302Z
+  modified_at: 2026-12-14T06:33:39.410506302Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
