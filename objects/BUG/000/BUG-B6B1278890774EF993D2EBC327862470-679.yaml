@@ -8,15 +8,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T07:48:46.042694471Z
+modified_at: 2026-12-14T07:56:00.523773406Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
+- deferred-comment:finding-hash:1aa7c041
 - deferred-comment:finding-hash:39382346
+- deferred-comment:finding-hash:404f8154
 - deferred-comment:finding-hash:42b3b4d9
 - deferred-comment:finding-hash:47e7dfcb
+- deferred-comment:finding-hash:622d98f4
+- deferred-comment:finding-hash:88901ed2
 - deferred-comment:finding-hash:96309502
 - deferred-comment:finding-hash:9e619b43
+- deferred-comment:finding-hash:b6af809f
+- deferred-comment:finding-hash:b6d4a6f1
 - deferred-comment:finding-hash:c1422e17
 - deferred-comment:finding-hash:cee9dd50
 - deferred-comment:finding-hash:d31eb6d6
@@ -539,6 +545,78 @@ comments:
   created_at: 2026-12-14T07:48:46.042689708Z
   modified_at: 2026-12-14T07:48:46.042689708Z
   session_id: 01a2736b589e
+- id: 01a2738d-25c1-7db0-b646-57e731a0f5b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6d4a6f1
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up already on BUG-2952. In aida-cli-lib/src/pr_train_status.rs:166–201, a permission or directory-iteration error can look like an empty spool. Keep absent directories quiet and report incomplete reads in text and JSON.
+  created_at: 2026-12-14T07:55:59.809510297Z
+  modified_at: 2026-12-14T07:55:59.809510297Z
+  session_id: 01a2738ac45f
+- id: 01a2738d-264f-7952-b490-9218593bc2f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1aa7c041
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up already on BUG-2952. In aida-cli-lib/src/pr_train_status.rs:225–226, 'not yet checked' can also appear after a readiness scan found the request ineligible. The deputy persists no per-request reason. Display 'reason unavailable' or 'reason unrecorded'.
+  created_at: 2026-12-14T07:55:59.951982510Z
+  modified_at: 2026-12-14T07:55:59.951982510Z
+  session_id: 01a2738ac45f
+- id: 01a2738d-26dd-7581-8749-8952511947e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88901ed2
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up already on BUG-2952. In aida-cli-lib/src/pr_train_status.rs:218–227, expired jobs still appear as waiting until the deputy retires them. Label them expired pending retirement, or exclude them from the active waiting view.
+  created_at: 2026-12-14T07:56:00.093710086Z
+  modified_at: 2026-12-14T07:56:00.093710086Z
+  session_id: 01a2738ac45f
+- id: 01a2738d-276c-7ee3-bbe1-857defaf1e09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6af809f
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up already on BUG-2952. Update docs/cli/04-git-lifecycle.md:642–681 to document waiting_requests in both formats and explain that a waiting request alone leaves exit code 40.
+  created_at: 2026-12-14T07:56:00.236409752Z
+  modified_at: 2026-12-14T07:56:00.236409752Z
+  session_id: 01a2738ac45f
+- id: 01a2738d-27fd-7591-90ac-325623ea438c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:404f8154
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up. Document the FULL-tier prerequisite next to the new wait command in FIRE and the two-seat protocol. For a PR queued before FULL is requested, the existing read-only readiness probe in deputy/ready.rs:112–121 and pr_train_check.rs:653–664 can report missing FULL but cannot request it. A FAST-only PR therefore needs an independent FULL run before the deputy can act. The pre-existing waiter and gate semantics are unchanged.
+  created_at: 2026-12-14T07:56:00.381620140Z
+  modified_at: 2026-12-14T07:56:00.381620140Z
+  session_id: 01a2738ac45f
+- id: 01a2738d-288b-7c10-9727-010b7a5c6182
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:622d98f4
+
+    from-review:BUG-2952
+    Reviewed sha: 005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f
+
+    Deferred follow-up in reporting code. The fixture in aida-cli-lib/src/tests/story_2823_train_status_tests.rs:91 checks an oversized job and an overflowing timestamp but does not exercise the aggregate directory-entry cap or unsafe directory and file types (aida-cli-lib/src/pr_train_status.rs:131–199). Add coverage that proves status still renders the train and reports truncation when the scan budget is exhausted, and skips nonregular or linked entries.
+  created_at: 2026-12-14T07:56:00.523769646Z
+  modified_at: 2026-12-14T07:56:00.523769646Z
+  session_id: 01a2738ac45f
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
