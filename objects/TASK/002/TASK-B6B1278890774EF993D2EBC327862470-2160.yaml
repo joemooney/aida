@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T17:11:04.699078615Z
+modified_at: 2026-12-14T18:08:40.775689823Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e05fade7
@@ -211,6 +211,26 @@ comments:
   modified_at: 2026-12-14T17:11:04.699078615Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275be-13a7-77c1-aebe-39a51eaa675d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fbdb67adea64ae32b15850f1d6603c619969782e. This is the native seat's base. Reviewed the whole pending diff against HEAD and the merge base with origin/main.
+
+    - AC1 [evidence: behavioral-test]: Change 6 exercises the existing post-exit commit step during a rotating child's run, during the countdown, and during an expired grant wait. The gated cases verify one generation's committed work and a Refs trailer.
+    - AC2 [evidence: behavioral-test]: Both gated cases wait for the actual gate to announce itself, send SIGHUP and use a child watchdog. Existing child escalation tests exercise SIGTERM and SIGKILL. The supervisor checks the hangup before deciding to rotate and the launch boundary checks again before exec.
+    - AC3 [evidence: behavioral-test]: The existing ignored-SIGHUP case exercises behavior under nohup. No changes to the guard's ignored-disposition handling.
+
+    Probes: the countdown and grant wait observe the same signal as the exit step. No input formats changed. Zero countdown ticks still check the signal at exit, repeated SIGHUP is idempotent, and expired-grant retries preserve the operator-cancel behavior and reuse the previous child's exit status when SIGHUP wins. The late spawn check uses the existing unlaunched-grant rollback. Grant approval and renewal checks retain their existing authority. Native commit authority stays with the existing post-exit path.
+
+    The late check belongs in the shared launch module and preserves the launch-site ratchet. The fake harness handles version and seat probes before writing fixture work. A hangup after a child has entered spawn remains covered by the existing child wait and signal escalation. This is a Refs slice and still requires independent CLEAN review.
+
+    Validation: 55 targeted tests, 56 CI guard tests, 81 gate-path and command-registry tests, 51 FAST gates and 11 structural tests passed. The format and ratchet checks passed. The three isolated mutations failed for the expected reasons and the restored diff matches the passing run. Pending diff SHA-256: 25bfd01cf2a1683f04c6f65d648c70db67900203129cae837db3d2178a3b9b55.
+  created_at: 2026-12-14T18:08:40.775689823Z
+  modified_at: 2026-12-14T18:08:40.775689823Z
+  session_id: 01a275891247
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
