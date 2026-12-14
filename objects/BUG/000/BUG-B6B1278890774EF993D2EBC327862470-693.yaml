@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-13T23:22:44.028845405Z
+modified_at: 2026-12-14T19:20:12.421933747Z
 req_type: Bug
 tags:
 - track:integration
@@ -24,6 +24,13 @@ comments:
   created_at: 2026-12-13T23:22:44.028845405Z
   modified_at: 2026-12-13T23:22:44.028845405Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a275ff-9082-78f2-b44c-e5e79a59b4e4
+  author: joe
+  content: 'ADVISOR 12:24 MST: next main-wave lane, codex. The --discard-unpushed path deletes work, so the review must be a Claude reviewer (independent of the codex author), and the refusal must name every path it would discard. The brief is to be signed by the advisor.'
+  created_at: 2026-12-14T19:20:12.421933747Z
+  modified_at: 2026-12-14T19:20:12.421933747Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
