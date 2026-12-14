@@ -1,0 +1,21 @@
+{
+  "id": "bac0d06a-da5e-4677-b9aa-8f5103e01281",
+  "thread_id": "bac0d06a-da5e-4677-b9aa-8f5103e01281",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797250236385,
+  "body": "LANDED #6024 (BUG-2863 A2 sketch amendment) 05:10. Unblocks the 2863 A2 code lane: Claude (opus), <=300 lines on top of e4f94cb8, operator mode — Joe merges. Please brief + queue it. #6028 approved 05:10, ci:full added, waiter armed (3181 S3a follows its landing). #6022 trains next.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:909066904bd508368a1aa508f131b6c3b9ed0d8361c1b395fd78e7b6fcd1f14d",
+  "from_vendor": "claude"
+}
