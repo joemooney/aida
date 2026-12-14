@@ -15,7 +15,8 @@ paths under `aida-cli-lib/src/`.
   admission.lock (W1-W3 below); W1 has no bound and runs during a drain.
 - Smallest fix: run the completion receipt and the failure alert after the
   guard drops, then recheck under a short second hold. The lock, its order
-  and the deputy's shared use stay.
+  and the deputy's shared use stay. **Amended:** the first hold now persists
+  a settling claim before it releases the lock (see the amendment at the end).
 
 ## 1. Every place that takes review-watch's admission.lock
 
@@ -91,17 +92,16 @@ discovers first and locks only in `prune` (`advisor_loop_service.rs:1404-1422`).
 Rule: under admission.lock, local I/O and /proc probes only.
 
 1. **Defer W1.** `reconcile_lost_dispatchers` and the `advance` closure stop
-   calling `finish_confirmed_review` inline. Under the lock they make the
-   same phase change as today and collect `(key, token, lease snapshot)` for
-   each confirmed attempt. They keep `attempt.review_lease` set. After the
-   guard drops, the caller runs `finish_confirmed_review` for each. Then it
-   takes admission.lock again, briefly, and clears `review_lease` (or records
-   the refusal diagnostic) only if the same key and token still hold the same
-   lease snapshot and phase; otherwise it changes nothing. `review_finished`
+   calling `finish_confirmed_review` inline. Under the lock they leave the
+   phase active, persist a settling claim (amendment, item 1) and collect
+   `(key, token, claim)` for each confirmed attempt. They keep
+   `attempt.review_lease` set. After the guard drops, the caller runs `finish_confirmed_review` for each. Then it
+   takes admission.lock again, briefly, and settles only if the same key and
+   token still hold its claim (amendment, item 3). `review_finished`
    is idempotent: it skips an ended lease
    (`review_watch.rs:2838-2841`) and checks the generation
-   (`ownership/reader.rs:586`). A crash in between leaves `review_lease`
-   set, so the next pass retries.
+   (`ownership/reader.rs:586`). A crash in between leaves the claim, which a
+   later worker pass reclaims (amendment, item 4).
 2. **Defer W2.** `tick_with` returns the failure reason instead of calling
    `record_failure` at `:1246`. The supervisor loop records it after `tick`
    returns, as it already does for other outcomes (`settle`, `:978`).
@@ -166,6 +166,9 @@ in the PR body.
 
 ## 5. Slices
 
+**Replaced by the amendment's slices A and B.** The old slice 2 (W2, W3) is
+not part of the amendment; see its question 4.
+
 - **Slice 1** (about 110 code + 80 test lines): step 1 in `review_watch.rs`
   (`reconcile_lost_dispatchers`, `advance`, `settle`) and its caller in
   `reconcile_reviews`/`tick_with`, plus the two W1 tests above. It changes the
@@ -192,9 +195,153 @@ in the PR body.
 1. Pickup needs a valid receipt before it retires a retained checkout
    (comment at `review_watch.rs:2757-2760`). Is a short window with a
    terminal phase and `review_lease` still set safe for pickup? Slice 1
-   assumes pickup treats it as "not finished yet". Unverified.
+   assumes pickup treats it as "not finished yet". Unverified. **Moot after
+   the amendment:** the phase stays active until the receipt is settled.
 2. W3: accept a 1 s grant-lock deadline under admission.lock, or move
    revocation out with a two-phase retired list?
 3. Do findings 1 and 2 moved from TASK-3809 (holder receipts, abandoned-child
    recovery tests) stay on BUG-2863, or move to a new spec? This sketch does
    not cover them.
+
+## Amendment 2026-12-13: durable settling claim
+
+Required by the advisor ruling of 19:52 MST. Citations: main `34c61ea0e75`;
+`@3113dd95` marks the closed #5988 head. The gap: S1b released admission
+(`review_watch.rs:2776-2778@3113dd95`) with nothing persisted about the
+receipt it still owed.
+
+**1. The claim.** A new field `settling: Option<Settling>` on `Attempt`
+(`review_watch.rs:348`), stored in `.aida/review-watch/state.json`:
+`attempt` (the token, checked against the enclosing attempt), `lease` (the
+SHA-256 of the exact `review_lease` TOML: the lease binding), `claim` (a
+random nonce for each claim), `owner` (the settling process's `Identity`:
+pid, start and boot), `started_at`, `deadline` (`started_at` + 120 s),
+`target` (`Superseded`; slice B adds `Exited`) and `reclaims` (u8). The
+first hold writes it inside `Store::transaction` (`:834`), under
+admission.lock and the `<key>.lock`. That write goes through
+`Directory::write` (`:672`: temp file, fsync, rename, directory fsync).
+The phase stays `Superseding`, and `review_lease` stays set. The lock is
+released only after that write returns. `validate_state` (`:1555`) refuses a
+claim on an attempt with no `review_lease`, with a different token, or with
+a lease hash that does not match. A claim therefore always means "a receipt
+is still owed".
+
+**2. Each admission holder treats a settled attempt as non-terminal.** The
+claim does not change the phase. `active()` (`:1892`) also returns true when
+`settling` is set, so a stray phase write still holds the slot.
+- `review_blockers` (`advisor_loop_service.rs:1445-1460`), through
+  `active()`, reports the attempt as a blocker. The retired grant stays,
+  and `reviews_finished` (`:1429-1431`, called at `:1265`) returns false.
+- The Superseded marker in `reconcile_reviews`
+  (`advisor_loop_service.rs:1520-1523`): **the one edit in this file**. The
+  marker also requires `attempt.review_lease.is_none()`, so it never sets
+  Superseded on an attempt that still owes a receipt. That covers a claimed
+  attempt (by item 1) and an unclaimed one. The supervisor makes no receipt
+  I/O and never reclaims.
+- `admission_quiescent` (`review_watch.rs:6151`) returns a typed busy
+  error, and the land/ship wait retries. A new match arm says "settling its
+  completion receipt (owner PID n, deadline t)".
+- Through `active()`: `select_train_members` (`:6239`) rejects or ejects
+  the member, the pickup refusal (`:2396`) applies, and capacity (`:2064`,
+  `:2535`, `:6078`) stays held.
+- The retain predicate in `Store::settle` (`:893-905`) also keeps an entry
+  with any claim, so a closed-change prune never drops a pending receipt.
+- `reconcile_lost_dispatchers` (`:971`), `mark_unclaimed_exit` (`:4237`) and
+  `mark_spawn_failed` (`:4264`) do not change the phase of a claimed attempt.
+  `mark_unclaimed_exit` still stores its exit diagnostic; settlement adds to
+  it and never overwrites it.
+- `advance` (`:2747`) in another watcher, or in the same one: it returns
+  `hold_cause` and makes no receipt I/O, unless the claim can be reclaimed
+  (item 4).
+- `release` (`--release KEY`, `:944`) refuses while a claim cannot yet be
+  reclaimed. After that, it releases and prints the owed-receipt diagnostic
+  keyed by PR.
+
+**3. Settlement.** After the lock drops, the owner calls
+`finish_confirmed_review`. It then takes the second hold through
+`Store::transaction`. If the attempt (key and token) still holds a claim
+with the owner's nonce and lease hash, one state write does all of this:
+records the refusal diagnostic if there was one, sets
+`review_lease = None` and `phase = target`, and clears `settling`. If the
+nonce differs (someone reclaimed it) or the attempt is gone, the owner writes
+nothing. If the second hold cannot get the lock, the owner retries until the
+deadline and then leaves the claim for recovery. In every case the owner
+also prints the PR-keyed result ("completion receipt refused; retained
+checkout requires recovery: ..." or "settlement taken over"). So whoever
+finalizes the attempt persists the diagnostic, and the log always has it. A
+refusal never skips the diagnostic (the gap at `:2817-2819@3113dd95` and
+`:2831@3113dd95`).
+
+**4. Crash recovery.** A crash leaves the claim, a `Superseding` phase and
+the lease on disk, and every holder in item 2 still treats the attempt as
+non-terminal. Every worker pass reaches `advance` for the attempt again:
+the normal pass through `supersede` (`:2685`, open changes) and `:3625`
+(closed ones), and the yielded pass at `:3733`. The first hold of `advance` reclaims the claim once the `owner` identity is no
+longer alive, or once `deadline` has passed. It writes a new nonce, owner and
+deadline and increments `reclaims`, then settles as in item 3. A live owner
+that has been overtaken loses at the nonce compare. A receipt published twice
+for the same lease binding succeeds through the #5988 r1 same-binding
+acceptance (`ownership/reader.rs`, carried into slice A). When
+`reclaims` reaches 3, the reclaimer makes no more receipt I/O and settles
+straight to `target` with the diagnostic "completion receipt unsettled after
+3 claims; retained checkout requires recovery". Only workers reclaim; the
+deputy only blocks. Every end state is terminal with the receipt published or
+with a recovery diagnostic; none is silently Superseded with a receipt owed.
+
+**5. The two races, rerun.**
+- *#5980 r2 (stale finisher).* Finisher A captures a lease snapshot. The
+  stored snapshot then changes during A's wait, with the same key, token
+  and phase. A must not clear the new snapshot. Now any replacement
+  either reclaims, which writes a new nonce, or fails the lease-hash
+  compare, or replaces the token. In each case A's second hold writes
+  nothing and prints its result. The claim stays for its rightful settler,
+  and when it expires a reclaimer settles the current snapshot. The
+  supervisor stall (finding 1) cannot return: the supervisor makes no
+  receipt I/O.
+- *#5988 r2 (deputy marker).* Worker W confirms the attempt and releases
+  admission. The deputy tick (`:1265` → `:1520-1523`) then marked the attempt
+  Superseded with its receipt still pending. W's second hold failed its
+  phase filter and dropped the refusal. Now W's claim and lease are on disk
+  before the release. The marker skips the attempt (`review_lease` is set),
+  and `review_blockers` keeps the retired grant. W's second hold finds its
+  nonce and records the result, with its diagnostic, in one write. The next
+  tick sees a terminal attempt with no lease and revokes. (#5988 r1's two
+  finishers: the second sees a live claim and does no I/O.)
+
+**6. Slices** (both supervised; Joe merges; nothing under `gate/`).
+- **A (about 300 lines with tests; if it runs over, the reclaim cap and its
+  test move to B):** `Settling`, its validation, `active()`, the
+  two-hold `advance` with reclaim and the reclaim cap, the holder guards in
+  item 2, the single check in `advisor_loop_service.rs`, and the
+  same-binding receipt acceptance. Each must-fail test fails when its guard
+  is removed:
+  `bug2863_deputy_marker_skips_receipt_owed_attempt`,
+  `bug2863_refused_receipt_persists_diagnostic_and_clears_claim`,
+  `bug2863_raw_waiter_acquires_admission_during_receipt`,
+  `bug2863_live_claim_blocks_second_finisher`,
+  `bug2863_stale_finisher_writes_nothing_after_reclaim`,
+  `bug2863_dead_owner_claim_is_reclaimed_and_settled`,
+  `bug2863_reclaim_cap_settles_with_recovery_diagnostic`,
+  `bug2863_quiescent_train_and_prune_hold_settling_attempt`.
+- **B (about 200 lines):** the worker's lost-dispatcher path
+  (`reconcile_lost_dispatchers` called from `Store::settle`) claims with
+  target `Exited` and settles after release. The supervisor's call keeps
+  main's inline behavior for an unclaimed attempt and skips a claimed one.
+  The edit goes in `review_watch.rs`; `advisor_loop_service.rs` is not
+  touched. Tests: `bug2863_lost_dispatcher_receipt_runs_outside_admission`,
+  `bug2863_closed_change_prune_keeps_claimed_running_attempt`,
+  `bug2863_supervisor_reconcile_skips_claimed_running_attempt`.
+
+**7. Open questions for the advisor.**
+1. Is a 120 s claim deadline right? The receipt path's own waits are 5 s
+   for the lease lock, then unbounded, and up to 10 s for each ownership
+   read.
+2. A drain whose yielded worker dies leaves an orphan claim that nobody
+   reclaims. The land/ship wait then refuses at its bound and names the
+   claim. Is that acceptable, or should the supervisor start a settle-only
+   worker during a drain?
+3. An older binary ignores `settling`, because `Attempt` does not deny
+   unknown fields. Is that acceptable on a single-live-binary substrate
+   (rollback clears state by hand, as the BUG-2425 note says)?
+4. The supervisor-side W1 (inline receipts in `reconcile_reviews`) and the
+   old W2/W3 slice: should they get a follow-up spec, or stay on BUG-2863?
