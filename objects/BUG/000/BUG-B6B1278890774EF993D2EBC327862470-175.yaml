@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T19:50:13.214227998Z
+modified_at: 2026-12-14T20:29:34.835918754Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
@@ -596,6 +596,21 @@ comments:
   modified_at: 2026-12-14T19:28:24.138189885Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2763f-1352-7900-9be0-cc0f2f8acd47
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `245d9be90708a608fc3c8c4ae1ac6417451562bd` plus the pending native-seat patch. Compared the branch with the merge base at `origin/main`, reviewed the pending diff, and confirmed there were no untracked additions.
+
+    - AC2: [evidence: behavioral-test] The authorized linkage slice is covered by `bug_2402_pinned_history_ignores_signature_output_and_body_separators` and `bug_2402_pinned_remote_error_still_checks_diverged_local` in `aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:206` and `:233`. Both failed at the baseline with `shipped=unknown`. Pinned history validates NUL-framed fields at `aida-cli-lib/src/shipped_linkage.rs:265`. The ref scan retains remote uncertainty when no ref finds evidence and uses the local evidence when it finds a match at `:613`.
+    - AC3: [evidence: behavioral-test] The fixture uses Git's signature-output path through a stub signer and a two-ref repository with a persistent remote-only grep failure. Production latency remeasurement and AC1 telemetry are outside this Refs slice.
+    - Probe results: Exact spec-token filtering stays shared across history paths. Checked empty and multiple history records, UTF-16 output configured in the repo, UTF-8 subjects, `0x1f` in a subject, and `0x1e` in a body. Kept the eligible-local check on the existing shared deadline so expiry between refs reads as incomplete. The branch-level review retains the advisor's deferred findings on incomplete counts, error labels, and reader-slot cleanup.
+    - Validation: Targeted job `j20261214T200802881-2-0-6fd06fd8ebd0` ran 54 tests, with 54 passing, including both regressions. Frozen tree `e273f0944c2866637b682ee16bb3289698621e44` matches the gate-path and command-registry job (81 passing). Cargo CI guards passed 56 tests, the fast gate passed 51 checks, formatting passed, the 419-test ratchet manifest matched, and 11 structural guard tests passed. The two-file patch adds 80 lines.
+  created_at: 2026-12-14T20:29:34.835918754Z
+  modified_at: 2026-12-14T20:29:34.835918754Z
+  session_id: 01a2761ac1f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
