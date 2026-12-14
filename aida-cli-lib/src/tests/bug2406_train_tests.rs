@@ -89,6 +89,9 @@ if a[:2]==['pr','view']:
         if s['train_metadata_reads']==3:
             if s.get('stop_mandate'): pathlib.Path(s['stop_mandate']).touch()
             # trace:STORY-3181 | ai:codex
+            if 'hold_history_fifo' in s:
+                import os
+                os.mkfifo(s['hold_history_fifo'], 0o600)
             if 'late_hold' in s:
                 path, record = s['late_hold']
                 pathlib.Path(path).write_text(json.dumps(record))
