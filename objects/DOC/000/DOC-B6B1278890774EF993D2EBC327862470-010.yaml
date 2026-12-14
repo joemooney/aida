@@ -60,9 +60,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-14T02:37:42.983562662Z
+modified_at: 2026-12-14T02:44:10.971051194Z
 req_type: Doc
 tags:
+- deferred-comment:finding-hash:a716bddd
 - messaging
 - metrics
 - positioning
@@ -110,6 +111,18 @@ comments:
   created_at: 2026-12-14T02:37:42.983558660Z
   modified_at: 2026-12-14T02:37:42.983558660Z
   session_id: 01a2724bfd96
+- id: 01a2726f-ac5b-7801-af43-0b5e888a1d99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a716bddd
+
+    from-review:DOC-210
+    Reviewed sha: 7723e854873ed0417ad117d4f04fe90fb01ebd14
+
+    Deferred follow-up for DOC-210 (README.md:12). Describe 79%+ as commits carrying a spec ID in a subject trailer, or remeasure with a resolver if claiming verified links. The pinned replay counts 4,332/5,470 by ID shape and known prefix. Of those 4,332, 99 had no match in the pinned store after checking canonical and agreed IDs, node aliases, retired IDs, and numeric padding. For example, 0b41f8c75b7 contributes FR-1-077, which aida show reports as missing. This does not establish that historical links never existed. The trusted default branch 08988020e1d contains no numeric traceability claim. The disclosed trailer count reproduces and the documentation wording is eligible for deferral.
+  created_at: 2026-12-14T02:44:10.971043198Z
+  modified_at: 2026-12-14T02:44:10.971043198Z
+  session_id: 01a2726b9710
 history:
 - id: 01a26b78-9def-7193-a9d7-1b1727e83219
   author: joe
