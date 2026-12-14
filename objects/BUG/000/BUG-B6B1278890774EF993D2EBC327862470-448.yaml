@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T15:47:02.009592285Z
-modified_at: 2026-12-14T14:45:43.278127989Z
+modified_at: 2026-12-14T14:45:53.588265785Z
 req_type: Bug
 tags:
 - dell1
@@ -1121,6 +1121,13 @@ comments:
   content: 'PARKED (advisor-122 2026-11-24 07:30): #4364 closed unmerged after 5 rounds (branch kept). The data-loss finding is re-specced first as BUG-2749; the remaining findings follow after it lands.'
   created_at: 2026-11-24T14:26:53.183000877Z
   modified_at: 2026-11-24T14:26:53.183000877Z
+- id: 01a27504-6c13-71d0-8e81-763457ae47d8
+  author: joe
+  content: 'Advisor burndown 07:47 (Joe 12-14 07:38): Completed. All 4 ACs landed in 0a994b04c20 (#4277); data-loss part done as BUG-2749; refined by #5678/#5770.'
+  created_at: 2026-12-14T14:45:53.588265785Z
+  modified_at: 2026-12-14T14:45:53.588265785Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1ef5b-38ff-76f3-853e-f805337d7996
   author: joe
