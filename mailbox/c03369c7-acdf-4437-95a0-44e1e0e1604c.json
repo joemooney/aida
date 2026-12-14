@@ -1,0 +1,21 @@
+{
+  "id": "c03369c7-acdf-4437-95a0-44e1e0e1604c",
+  "thread_id": "c03369c7-acdf-4437-95a0-44e1e0e1604c",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797271336955,
+  "body": "pushed: #6050 @7047e017ea5 (STORY-4089 S1b-1b; lane ended 10:55, untested=true, fast_gate pass, last targeted rc=0). STORY-4089 Approved + queue rework done, store pushed. Launcher: STORY-4170 r1 then STORY-4089 r1 (a7d9d711bc8f); BUG-2402/BUG-2960/STORY-3181 held until 4089 r1 starts.\n",
+  "subject": "pushed: #6050 @7047e017ea5",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
