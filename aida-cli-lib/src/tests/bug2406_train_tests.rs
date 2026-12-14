@@ -88,6 +88,9 @@ if a[:2]==['pr','view']:
         (r/'transport.json').write_text(json.dumps(s))
         if s['train_metadata_reads']==3:
             if s.get('stop_mandate'): pathlib.Path(s['stop_mandate']).touch()
+            # trace:STORY-3181 | ai:claude — a mode change during the final fetch.
+            if s.get('final_store_head'):
+                subprocess.run(['/usr/bin/git','-C','.aida-store','reset','--hard',s['final_store_head']], check=True, stdout=subprocess.DEVNULL)
             # trace:STORY-3181 | ai:codex
             if 'hold_history_fifo' in s:
                 import os

@@ -451,3 +451,103 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
         }
     });
 }
+
+// Runs an automatic train merge with `state` applied to the transport and
+// `at_checkpoint` run inside the durable checkpoint of the merge attempt.
+// trace:STORY-3181 | ai:claude
+fn race_before_merge_call(
+    f: &Fixture,
+    state_patch: impl FnOnce(&mut Value),
+    at_checkpoint: impl FnOnce(u64, String) + 'static,
+) -> String {
+    prepare_scan(f);
+    let root = f.root();
+    let forge = GitHubForge::new(root);
+    let mut live = f.live(&forge);
+    let member = live.gate(11).unwrap();
+    let base = live.fetch_main().unwrap();
+    let train = live.build(&base, &[member]).unwrap();
+    let target = live.open(&train, "train/story3181-checkpoint").unwrap();
+    let mut state = transport_state(f);
+    state["final_base"] = json!("main");
+    state_patch(&mut state);
+    save(root, &state);
+    let (pr, tip) = (target.id, train.tip.clone());
+    let at: Box<dyn FnOnce()> = Box::new(move || at_checkpoint(pr, tip));
+    crate::pr_train::CHECKPOINT_HOOK.with(|h| *h.borrow_mut() = Some(("GitHub merge attempt", at)));
+    let lease = live.lease(target.id).unwrap();
+    let result = live.merge_verified(&target, &train, lease.as_ref());
+    let fired = crate::pr_train::CHECKPOINT_HOOK
+        .with(|h| h.borrow_mut().take())
+        .is_none();
+    assert!(fired, "the merge attempt checkpoint was never reached");
+    assert!(
+        calls(root).is_empty(),
+        "forge merge issued after the checkpoint"
+    );
+    format!("{:#}", result.unwrap_err())
+}
+
+// Race (a): a hold placed after the final gate's hold reads, while its final
+// remote fetch runs. Only the post-checkpoint re-read can see it.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_hold_placed_during_final_fetch_refuses_before_merge_call() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        let why = race_before_merge_call(
+            f,
+            |_| {},
+            move |pr, head| {
+                let record = hold_on(pr, &head);
+                crate::gate::merge_hold_core::place_hold(&root, &record).unwrap();
+            },
+        );
+        assert!(why.contains("fixture supervision hold on PR-77"), "{why}");
+    });
+}
+
+// Race (b): the car's spec turns guided during the final remote metadata read.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_mode_change_during_final_fetch_refuses_before_merge_call() {
+    drive_case(true, true, |f, _| {
+        let store = f.root().join(".aida-store");
+        let drive = g(&store, &["rev-parse", "HEAD"]);
+        set_mode(f.root(), ExecutionMode::Guided);
+        let guided = g(&store, &["rev-parse", "HEAD"]);
+        g(&store, &["reset", "--hard", &drive]);
+        let why = race_before_merge_call(f, |s| s["final_store_head"] = json!(guided), |_, _| {});
+        assert!(
+            why.contains("spec execution mode changed before the merge call"),
+            "{why}"
+        );
+        assert_eq!(g(&store, &["rev-parse", "HEAD"]), guided);
+    });
+}
+
+// Race (c): the mandate is stopped during the durable transport checkpoint.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_mandate_stopped_during_checkpoint_refuses_before_merge_call() {
+    drive_case(true, true, |f, id| {
+        let id = id.unwrap().to_owned();
+        let tombstone = mandate::mandate_dir()
+            .unwrap()
+            .join(format!("{id}.stopped"));
+        let stop = tombstone.clone();
+        let why = race_before_merge_call(
+            f,
+            |_| {},
+            move |_, _| {
+                assert!(crate::gate::mandate_ship::mandate_still_active(&id));
+                fs::write(&stop, b"").unwrap();
+            },
+        );
+        assert!(
+            why.contains("narrowed by a renewal before the merge call"),
+            "{why}"
+        );
+        assert!(tombstone.exists());
+    });
+}

@@ -184,6 +184,56 @@ impl VerifiedTrainMerge<'_> {
                 );
             }
         }
+        Ok(())
+    }
+
+    /// Called after the durable transport checkpoint, immediately before the
+    /// forge merge call. The final fetches and the checkpoint can outlast a
+    /// hold, a car spec's execution mode or a mandate, so each is read again
+    /// from its source; nothing read before the checkpoint is reused. Only a
+    /// pass marks the call as issued, so a refusal leaves the PR untouched.
+    // trace:STORY-3181 | ai:claude
+    pub(crate) fn before_merge_call(&mut self, root: &Path, change: &ChangeRef) -> Result<()> {
+        for pr in std::iter::once(change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
+            if let Some(hold) = corpus::read_hold_record(root, pr) {
+                return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
+            }
+        }
+        // The proof recorded each car's spec records as the collect pass read
+        // them; the refresh in `enforce` required them unchanged.
+        for source in self.evidence["sources"]
+            .as_array()
+            .context("train sources missing")?
+        {
+            let ids = source["specs"]
+                .as_array()
+                .context("train source specs missing")?
+                .iter()
+                .map(|id| {
+                    id.as_str()
+                        .map(str::to_owned)
+                        .context("train source spec id")
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let mut now = crate::pr_cmd::ship_gate_spec_records_for_ids(root, ids);
+            for (_, tags, _) in &mut now {
+                tags.sort();
+                tags.dedup();
+            }
+            anyhow::ensure!(
+                json!(now) == source["policy_specs"],
+                "train car #{} spec execution mode changed before the merge call; rebuild the train",
+                source["pr"]
+            );
+        }
+        if let Some(cars) = self.automatic_cars {
+            for cover in cars.iter().filter_map(|car| car.member.live_cover()) {
+                anyhow::ensure!(
+                    crate::gate::mandate_ship::mandate_cover_still_active(cover),
+                    "automatic train mandate expired, was revoked, or was narrowed by a renewal before the merge call"
+                );
+            }
+        }
         // trace:BUG-2433 | ai:claude
         self.reached_forge = true;
         Ok(())

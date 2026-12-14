@@ -2427,6 +2427,12 @@ impl GitHubForge {
                 }
                 crate::pr_train::before_train_forge_call("GitHub merge attempt")
                     .map_err(std::io::Error::other)?;
+                // trace:STORY-3181 | ai:claude
+                if let Some(context) = train.as_deref_mut() {
+                    context
+                        .before_merge_call(&self.project_root, c)
+                        .map_err(std::io::Error::other)?;
+                }
                 let mut cmd = Command::new("gh");
                 cmd.current_dir(&project_root)
                     .args(args.iter().map(String::as_str));

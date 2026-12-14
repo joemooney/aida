@@ -193,7 +193,26 @@ fn final_gate_phase<T>(label: &str, phase: impl FnOnce() -> T) -> T {
 // trace:TASK-3792 | ai:claude
 pub(crate) fn before_train_forge_call(call: &str) -> Result<Option<std::time::Instant>> {
     journal::before(call)?;
+    // trace:STORY-3181 | ai:claude
+    #[cfg(test)]
+    if let Some(at) = CHECKPOINT_HOOK.with(|hook| {
+        let mut hook = hook.borrow_mut();
+        hook.as_ref()
+            .is_some_and(|(name, _)| *name == call)
+            .then(|| hook.take().map(|(_, at)| at))
+            .flatten()
+    }) {
+        at();
+    }
     Ok(crate::forge_lookup::forge_lookup_deadline())
+}
+
+// Test-only: runs once inside the named checkpoint, after its journal write.
+// trace:STORY-3181 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static CHECKPOINT_HOOK: std::cell::RefCell<Option<(&'static str, Box<dyn FnOnce()>)>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// The train PR body line that names its members, `#N@<head>` comma-joined.
