@@ -9,12 +9,12 @@ description: |
   AC1: Each real ref use in those four files resolves the project's default branch through crate::default_branch, the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the view reads origin/trunk.
 
   Scope: read-only views only. Ship, land, gc, lease, gate, mandate, trusted-config and rebase code stay out; they are later drive slices. At most 300 changed lines.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-13T23:53:18.441720600Z
+modified_at: 2026-12-14T00:20:29.365676636Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -371,6 +371,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a271ec-1e35-7f32-87a5-153990fe3662
+  author: aida-session-start
+  timestamp: 2026-12-14T00:20:29.365674806Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
