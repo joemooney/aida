@@ -422,6 +422,13 @@ comments:
   modified_at: 2026-12-14T02:01:13.768452019Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27248-7aa9-79b1-ae7c-9d3350438f59
+  author: joe
+  content: 'ADVISOR 19:03: #5987 r1 fix round at b3c31f29 (Refs). Accepted ~190 code lines over the ~80 cap: it''s the one fix round and each item has a test. The spec is In Progress (not Done), so the Refs landing is safe; the AC1 machine-trace follow-up stays open.'
+  created_at: 2026-12-14T02:01:22.077794130Z
+  modified_at: 2026-12-14T02:01:22.077794130Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
