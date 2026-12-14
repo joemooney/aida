@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T05:43:17.713378957Z
+modified_at: 2026-12-14T06:09:10.599612436Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1268,6 +1268,17 @@ comments:
     - Live fleet: `work2` running `GPT + gemini-4-hydrogen` (`5/25` scored, `0` incomplete, `#1236`); `work3` running `bench/semantic-triage` (`96dfd386136`, Case 1 `rebatched=true, extra_injected=42 status=ok`, `#1234`); `work4` dispatched (`#240`) on **`bench/structural-contract-delta` (`4c5dce596dc`, zero extra LLM calls)**.
   created_at: 2026-12-14T05:43:17.713378957Z
   modified_at: 2026-12-14T05:43:17.713378957Z
+- id: 01a2732b-59c7-7860-81ab-9540cccfbcf8
+  author: joe
+  content: |-
+    2026-12-13 23:10 MST — 🏆 CROSS-MODEL DUAL-FINDER `72.73%` REPLICATED ON SECOND WORKER & SECOND GEMINI 4 MODEL (`work2` `GPT + gemini-4-hydrogen` `#1245`) + `work3` `bench/semantic-triage` Part 2 (`#1243`) + `work4` `bench/structural-contract-delta` LIVE (`#1244`):
+    - `work2` `GPT + gemini-4-hydrogen` (`af6cf023696`, `test25` Balanced `15/25` strict interim covering ALL `35` Highs, `0` incomplete):
+      - **High Grounded F1: `72.73%`** (`20/35`, **`18/18 = 100.0%` High P!!**, `18` kept / `+2` gained / `1` lost vs `v1` `70.37%`) — **EXACT replication of `work4` `GPT + Argon` `72.73%`!**
+      - **H+M Grounded F1: `71.86%` (`+5.61 pp` vs `v1` `66.25%` — first `>70%` H+M on `test25` Balanced!)**, High AugP `91.04%` (`+0.63 pp`), True/False `247/29`, Traps `10`, `0` unchallenged. Finishing final 10 cases.
+    - `work3` `bench/semantic-triage` (`96dfd386136`, Unseen Large PRs Part 2 `5/5` all `exit=0`): High F1 `85.71%` (`6/8`, `1` Pass-1 miss vs `v1` `93.33%`), High AugP `95.12%` (`39/41`), **H+M F1 `62.72% -> 68.14%` (`+5.42 pp`!)**, **True/False `121/6 -> 139/10` (`+18` true — matching `2x GPT` `138`!)**, **ONLY `+2.4%` wall time (`2,509s -> 2,568s`)** because semantic re-batching reduced batches `77 -> 67` while injecting `115` host-read cross-file contexts (`5/5` `status=ok`, `0` unchallenged)! Part 1 (`3` huge PRs) now running.
+    - `work4` `bench/structural-contract-delta` (`4c5dce596dc`, zero extra LLM calls): built offline (`14cb96cf...`), passed all synthetic preflights (changed signatures, dropped guard, untouched caller, Finder+Synthesis injection, proxy controls), live on `test25` Balanced.
+  created_at: 2026-12-14T06:09:10.599612436Z
+  modified_at: 2026-12-14T06:09:10.599612436Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
