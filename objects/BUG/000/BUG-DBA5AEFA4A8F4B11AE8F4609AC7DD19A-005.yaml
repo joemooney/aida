@@ -605,6 +605,13 @@ comments:
   created_at: 2026-12-14T00:24:05.977390484Z
   modified_at: 2026-12-14T00:24:05.977390484Z
   session_id: 01a271cd686a
+- id: 01a271f6-b7a5-7ce3-bc55-c5b525e47bf4
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:36 MST) on PR #5980 shrink-round CR at 280ee6b3: CLOSE AND RE-SLICE, branch kept. The shrink round did not shrink (+422/-46 against +430/-51), and the review found two new P1 regressions in supervisor recovery (a confirmed Running review blocks exclusive admission for the rest of a drain; a timed-out Superseding receipt becomes permanently ineligible for retry). Both are in the path the 16:47 ruling said to restore to main. The rounds are spent. NEW SLICE BUG-2863 S1b (codex, FRESH branch from main, supervised): the diff must NOT modify advisor_loop_service.rs at all; reviewers and the lane check it with git diff --stat. Only the yielded review-watch worker''s advance path: release admission.lock before the completion-receipt lease I/O, then reacquire it briefly for the phase write with a snapshot compare (a two-hold settlement), keeping main''s diagnostics. Tests: the raw waiter gets admission.lock within its bound while the worker waits on a stalled lease writer; the stale-snapshot test (the attempt changes during the wait, the older finisher must not clear it). Target at most ~200 lines including tests. (Refs BUG-2863). Joe merges.'
+  created_at: 2026-12-14T00:32:03.806889937Z
+  modified_at: 2026-12-14T00:32:03.806889937Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a271f7-4e23-7e80-ba49-181463e2b9a1
   author: lane-recovery
   content: Reference merge `8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf` left unfinished work with no lease or open PR; returned to Approved.
