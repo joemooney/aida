@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T02:52:08.561638079Z
+modified_at: 2026-12-14T02:57:18.440714986Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -808,6 +808,20 @@ comments:
     A reference merge (commit 08988020e1d2, `(Refs STORY-3181)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T02:52:08.561627789Z
   modified_at: 2026-12-14T02:52:08.561627789Z
+- id: 01a2727b-b0c2-7a61-9e89-5c5958bfe38f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 08988020e1d246d5d95f0840efd1425312d92a49 and the native working-tree diff (patch hash 7320d69c8f87b0d01223ec36aea7b02268d067eb). The merge-base diff is empty before the host commit, and the checkout has no untracked additions. This is the Refs-only S2 slice.
+
+    AC1: [evidence: behavioral-test] `story_3181_train_refuses_holds_placed_after_final_refresh` (aida-cli-lib/src/tests/bug2406_train_tests.rs:1584) places a typed marker during the final metadata read, after refresh. It exercises a hold on the second car and a hold on the train PR and requires a refusal with the hold detail and zero forge merge calls. With the enforce-time check absent, Cargo exited 101 at the assertion “forge merge issued for hold on PR-12”. With the check present, the targeted train run passed all 413 tests.
+
+    The final check uses the same hold reader and typed refusal as the existing merge gate (aida-cli-lib/src/pr_train_verified.rs:173). It checks the train even with no cars and reaches every car on success. It runs after existing authority checks for both manual and automatic trains. Hold formats and reader error handling are inherited from that shared reader. Existing tests were retained. A hold written after its final read can still race the forge request.
+  created_at: 2026-12-14T02:57:18.440714986Z
+  modified_at: 2026-12-14T02:57:18.440714986Z
+  session_id: 01a2726aa564
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
