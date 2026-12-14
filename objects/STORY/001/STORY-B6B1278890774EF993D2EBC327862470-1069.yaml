@@ -790,6 +790,22 @@ comments:
   modified_at: 2026-12-14T13:00:34.815057489Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a274a4-6c39-7cb3-9a51-3a94b7da475e
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 06:05 MST) on #6035 (STORY-4170 S1a-A) r1 CHANGES REQUESTED at 2b8e6778. ONE fix round (Claude opus, head author's vendor), adds at most 180 lines including fixtures. The 323/300 overshoot is accepted for this round only, because the fixes are gate hardening. If it doesn't approve after this round, the PR is closed with the branch kept and re-sliced.
+    BLOCKING (the gate is bypassable, or a ruled AC is missed):
+     F1 provenance (DESIGN PICK): the seal must be core-owned, not authenticated from caller JSON. prepare writes a seal record {bundle digest, verdict, head SHA} under the checkout's .aida run state (not inside the bundle), and verify recomputes the bundle digest and requires a matching record that prepare issued. A bundle with no record, or one whose digest has changed, refuses. Refusal fixture: clean context substituted into a bundle carrying keyless private prose, with the digest recomputed, is refused.
+     F2 a provider-unavailable result is a refusal in every mode (the 04:16 ruling), including auto-detection: Ok(None) after a failed configured/detected provider and a failure hidden behind a fallback hit both carry typed unavailable evidence into the seal.
+     F3 imported (--anchor-findings) or read-capable/unknown producers get a REFUSAL seal (main's ensure_no_read_producers semantics), never a clean one.
+     F4 --resume-challenger output gets a refusal seal, keeping main's "resumed results are not posted" rule.
+     F5 one prepare-to-verify fixture through production JSON with a counting continuation: a clean control, plus a non-AIDA linked item, including one present before enrichment. Must fail if the link-to-seal guard or the bundle.comments_bundle assignment is removed.
+     F6 record resolved external evidence BEFORE canonical-ID dedup. Dedup stays for prompt construction only.
+    DEFERRED (noted here, not this PR): F7 discovery omissions (rev-parse failure, the five-key limit) made explicit; F8 cap, superseded by this ruling.
+  created_at: 2026-12-14T13:01:02.393686417Z
+  modified_at: 2026-12-14T13:01:02.393686417Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a274a5-537c-7a91-ae73-52cc795987dc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `2b8e67783539d0cf9323698aa8e16ba3b80db97a`.'
