@@ -24,6 +24,7 @@
 
 - [The spec lifecycle](lifecycle.md)
 - [Review process — who reviews, by mode](review-process.md)
+- [AIDA code review architecture](advanced/code-review-architecture.md)
 - [The autonomous drain](advanced/autonomous-drain.md)
 - [The inter-agent mailbox](advanced/mailbox.md)
 - [Requirement types](requirement-types.md)
