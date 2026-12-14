@@ -22,12 +22,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T08:54:58.031000443Z
-modified_at: 2026-12-14T08:55:33.279531860Z
+modified_at: 2026-12-14T08:55:36.220574614Z
 req_type: Bug
 tags:
 - agy
 - herdr
 - lanes
+comments:
+- id: 01a273c3-b8f3-7430-8c47-adefff1bfa75
+  author: joe
+  content: 'ADVISOR DISPOSITION 02:00 MST: APPROVED, drive. Evidence is thin, so it is an evidence-capture slice first: AC1 captures the herdr/agy output (timestamp, spec, agy version, whether output had started) the next time it happens. The interim operating rule in the description is in force now. No fix slice until a captured occurrence exists.'
+  created_at: 2026-12-14T08:55:36.220574614Z
+  modified_at: 2026-12-14T08:55:36.220574614Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a273c3-a11d-7cf0-827e-1b1afccc5d30
   author: joe
