@@ -13,8 +13,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T23:20:02.229029134Z
+modified_at: 2026-12-14T23:26:12.849143824Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:8a09a248
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
   author: joe
@@ -72,6 +74,18 @@ comments:
   created_at: 2026-12-14T23:20:02.229022046Z
   modified_at: 2026-12-14T23:20:02.229022046Z
   session_id: 01a2769dbb79
+- id: 01a276e0-c971-7012-b62a-73ce21d37114
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a09a248
+
+    from-review:PR-6069
+    Reviewed sha: 275389f886e65ac00d2f92e05215f410ee3f84ee
+
+    AC2 says the refusal 'names the commits or the changed paths it found.' The new wrapper at session_end.rs:2854 borrows evidence from the salvage probe instead of the remote-coverage guard that refused. In a clean clone with an unpublished commit on a local branch that is also reachable from an unpublished host branch, the salvage probe excuses that commit through main_reachable_commits at seat_clone.rs:2374, while remote_missing_commits_via at seat_clone.rs:1990 only excuses applicable remote evidence. The guard can therefore refuse for one commit, and the wrapper says the probe returned no refs without identifying the commit or the branch. Even for an ordinary unpushed branch it displays a count plus a ref rather than commit IDs. Render bounded commit identities directly from the refusal's coverage evidence and cover the host-only-local-ref case. Main 8724a4242665a99cfb3e0314454ff733884e5b71 likewise omitted commit identities, so this is an unmet claim rather than a regression.
+  created_at: 2026-12-14T23:26:12.849138950Z
+  modified_at: 2026-12-14T23:26:12.849138950Z
+  session_id: 01a276ddf5d8
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
