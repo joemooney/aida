@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T18:48:27.913099416Z
+modified_at: 2026-12-14T10:50:16.329653577Z
 req_type: Story
 tags:
 - architecture
@@ -813,6 +813,13 @@ comments:
     A reference merge (commit cca6afac3ce0, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T18:48:27.913094330Z
   modified_at: 2026-12-13T18:48:27.913094330Z
+- id: 01a2742c-b44d-74f3-9560-58a848557486
+  author: joe
+  content: 'ADVISOR RULING 03:53 MST: NOT complete. AC5 means the reviewer gets execute''s sign-in, limit and forbidden-folder checks, not just a shared start; review_runner.rs:836 skips them, so AC5 is unmet. Next slice V3b-1 (behaviour): route the reviewer''s runner call through vendor_run''s execute checks, with a must-fail test per check (signed-out vendor, limit reached, forbidden folder) on the reviewer path; <=300 lines. V3b-2 (visibility): make RunnerCall private and move the remaining call sites; only after V3b-1 is approved. Codex, drive, Refs; if codex''s filter refuses, Claude opus.'
+  created_at: 2026-12-14T10:50:16.329653577Z
+  modified_at: 2026-12-14T10:50:16.329653577Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
