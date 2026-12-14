@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T00:38:46.025323253Z
+modified_at: 2026-12-14T00:46:25.478980410Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -773,6 +773,13 @@ comments:
   created_at: 2026-12-14T00:38:46.025319151Z
   modified_at: 2026-12-14T00:38:46.025319151Z
   session_id: 01a271db46ea
+- id: 01a27203-dd91-7630-8c05-72c65a39bd87
+  author: joe
+  content: 'ADVISOR (claude-advisor-126, 2026-12-13 17:55 MST) on PR #5981 r3 CR at 74adaba3: per the 16:55 ruling, NO further round; the PR goes to JOE as is. Open item: an authority race. A typed hold committed to a source PR''s ledger after the final member refresh can be missed by VerifiedTrainMerge::enforce, so the automatic train could merge a just-held Drive PR. Mitigation: the [landing] auto_train_supervised_under_mandate knob this PR reads is OFF by default and stays off; the advisor will NOT turn it on (the 11:55 ruling) until a follow-up re-reads holds inside the final enforce step. Joe''s options: (a) merge as is (inert while the knob is off) and slice that follow-up next, or (b) close with the branch kept and re-slice with the enforce-time hold recheck included. Advisor recommendation: (a).'
+  created_at: 2026-12-14T00:46:25.478980410Z
+  modified_at: 2026-12-14T00:46:25.478980410Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
