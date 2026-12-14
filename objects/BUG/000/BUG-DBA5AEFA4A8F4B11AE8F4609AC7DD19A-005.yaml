@@ -1917,6 +1917,15 @@ history:
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27534-9b32-7460-bbfd-405fccb15b04
+  author: joe
+  timestamp: 2026-12-14T15:38:31.602769904Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a27538-a3cb-7a72-986e-76d5bb12ffd3
   author: lane-recovery
   timestamp: 2026-12-14T15:42:55.947392978Z
