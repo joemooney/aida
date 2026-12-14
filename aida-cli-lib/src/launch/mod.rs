@@ -30,6 +30,9 @@ pub(crate) use grant::{
 };
 pub(crate) mod parent;
 mod private_tmp;
+// Pure policy, not wired into any launch yet. trace:TASK-HOME-2187 | ai:claude
+#[allow(dead_code)]
+pub(crate) mod worktree_git;
 pub(crate) use private_tmp::env as private_tmp_env;
 // Consumed by slice C's renderers. trace:STORY-2326 | ai:claude
 #[allow(dead_code)]
