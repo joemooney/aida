@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:12:03.550961707Z
+modified_at: 2026-12-14T16:37:23.911226197Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -179,6 +179,24 @@ comments:
   modified_at: 2026-12-14T16:06:33.326709545Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2756a-81a8-7f42-bfc2-e2cb9acc3826
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD cbc8b8aa693d9442728ceebc5bddd9019ac5a25a and the pending native-seat diff.
+
+    - AC1 [evidence: behavioral-test] The clean-exit fixture exercises session end with a pending store write, checks that lane recovery returns the spec to Approved, and acquires the next bound claim without force. The receipt handoff is covered by source inspection at aida-cli-lib/src/queue_cmd/work.rs:7561.
+    - AC2 [evidence: behavioral-test] The rejected-push fixture runs session end against a refusing pre-receive hook and checks that the linked worktree, lease and needs-human marker are gone and a durable warning remains. The refusal is handled at aida-cli-lib/src/session_end.rs:2261.
+    - Exact ownership [evidence: manual-inspection] Release requires the pickup claim generation and ending lease, scope and canonical checkout, then checks the refreshed claim against the full record under the existing lock. Missing or mismatched IDs grant no delete authority. The selector is confined to clean settled outcomes without a usage-limit stop. Admission and existing failed-child salvage keep their existing authority and retry rules.
+
+    The first fixture run exposed a test setup collision between the code and store branches. The fixture now uses separate bare remotes. The patch is 198 changed lines.
+
+    Both fixture cases passed under the `bug_2970` filter after the fixture correction. Formatting and ratchet-set checks exited zero, the fast gate passed 51 checks, and the two Rust guard invocations passed 56 and 81 tests. The fixture calls production session end and claim admission in process. I checked the launcher routing separately in the diff.
+  created_at: 2026-12-14T16:37:23.911226197Z
+  modified_at: 2026-12-14T16:37:23.911226197Z
+  session_id: 01a275531260
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
