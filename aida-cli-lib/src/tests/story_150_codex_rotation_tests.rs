@@ -684,15 +684,12 @@ fn story_4089_agy_ignores_readable_bindings_and_handoffs_from_an_earlier_run() {
 #[test]
 fn story_4089_agy_linked_checkout_shares_one_rotation_root() {
     const HOOK: &str = "AIDA_HOOK_PAYLOAD";
-    const PAYLOAD: &str = r#"{"conversationId":"abcdef"}"#;
-    if matches!(
-        aida_core::exec_context::Environment::capture().var(HOOK),
-        Ok(PAYLOAD)
-    ) {
+    if let Ok(payload) = aida_core::exec_context::Environment::capture().var(HOOK) {
         let client =
             crate::vendors::agy_rotation::RelayClient(aida_core::vendors::LaunchVendor::Agy);
         crate::status_awaiting::emit_notice_time_line(Some(client), Some("Stop"));
-        let _env = crate::test_env::EnvVarsGuard::set(&[(HOOK, r#"{"conversationId":"fedcba"}"#)]);
+        let rebind = payload.replace("abcdef", "fedcba");
+        let _env = crate::test_env::EnvVarsGuard::set(&[(HOOK, &rebind)]);
         crate::status_awaiting::emit_notice_time_line(Some(client), Some("Stop"));
         let body = std::env::current_dir().unwrap().join("note");
         crate::session_misc::session_handoff_seat(
@@ -728,8 +725,10 @@ fn story_4089_agy_linked_checkout_shares_one_rotation_root() {
     std::fs::write(fx.project.join("note"), "carry on").unwrap();
     let exe = crate::aida_bin::current_executable_path().unwrap();
     let module = module_path!().split_once("::").unwrap().1;
+    let payload = serde_json::json!({"conversationId": "abcdef", "cwd": fx.project});
+    let payload = aida_core::work_binding::shell_quote(&payload.to_string());
     let body = format!(
-        "if [ \"$gen\" = 1 ]; then {HOOK}='{PAYLOAD}' {} --exact {module}::story_4089_agy_linked_checkout_shares_one_rotation_root; else test -f \"$AIDA_ROTATION_HANDOFF\"; fi\n",
+        "if [ \"$gen\" = 1 ]; then {HOOK}={payload} {} --exact {module}::story_4089_agy_linked_checkout_shares_one_rotation_root; else test -f \"$AIDA_ROTATION_HANDOFF\"; fi\n",
         aida_core::work_binding::shell_quote(exe.to_str().unwrap())
     );
     assert_eq!(supervise_agy(&fx, &body), 2);
@@ -744,6 +743,65 @@ fn story_4089_agy_linked_checkout_shares_one_rotation_root() {
     );
     assert_eq!(records[0].native_session_id.as_deref(), Some("abcdef"));
     assert!(crate::agent_rotation::read_handoff_log(&fx.project, "advisor").is_empty());
+}
+
+// trace:STORY-4089 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_4089_custom_session_start_refuses_a_foreign_rotation_root() {
+    const NAME: &str = "story_4089_custom_session_start_refuses_a_foreign_rotation_root";
+    if let Ok(event) = aida_core::exec_context::Environment::capture().var("AIDA_HOOK_EVENT") {
+        assert_eq!(event, "SessionStart");
+        let client =
+            crate::vendors::agy_rotation::RelayClient(aida_core::vendors::LaunchVendor::Agy);
+        crate::status_awaiting::emit_notice_time_line(Some(client), Some(event));
+        return;
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let local = tmp.path().join("local");
+    let foreign = tmp.path().join("foreign");
+    for repo in [&local, &foreign] {
+        std::fs::create_dir(repo).unwrap();
+        aida_testkit::test_git::commit_fixture(repo);
+    }
+    crate::test_exec::write_executable(
+        &local.join("notice"),
+        include_str!("../../../aida-core/templates/hooks/aida-mail-notice.sh"),
+    );
+    let exe = crate::aida_bin::current_executable_path().unwrap();
+    let module = module_path!().split_once("::").unwrap().1;
+    crate::test_exec::write_executable(
+        &tmp.path().join("aida"),
+        &format!(
+            "#!/bin/sh\n[ \"$1\" = awaiting ] || exit 0\nexec {} --nocapture --exact {module}::{NAME}\n",
+            aida_core::work_binding::shell_quote(exe.to_str().unwrap())
+        ),
+    );
+    let payload = serde_json::json!({"conversationId": "abcdef", "cwd": local});
+    let out = std::process::Command::new("/bin/sh")
+        .args([
+            "-c",
+            "printf %s \"$1\" | ./notice --event SessionStart --client agy",
+            "hook",
+        ])
+        .arg(payload.to_string())
+        .current_dir(&local)
+        .env_clear()
+        .env("PATH", format!("{}:/usr/bin:/bin", tmp.path().display()))
+        .env("HOME", tmp.path())
+        .env("AIDA_SESSION_PROJECT", &foreign)
+        .env("AIDA_ROTATION_GENERATION", "2")
+        .env("AIDA_ROTATION_SEAT", "advisor")
+        .env("AIDA_AGENT_NAME", "agy-advisor-01")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success() && stdout.contains("refused to write"),
+        "{out:?}"
+    );
+    assert!(!foreign.join(".aida").exists());
 }
 
 /// Another vendor's rotation leaves a conversation sibling alone.

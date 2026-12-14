@@ -404,6 +404,9 @@ fn run_agy_relay(
     run: Option<&str>,
     inherited: Option<&Path>,
 ) {
+    // trace:STORY-4089 | ai:codex — replace the redacted harness cwd.
+    let mut payload: serde_json::Value = serde_json::from_str(payload).unwrap();
+    payload["cwd"] = serde_json::json!(p.repo);
     // The hermetic env of `aida()`, with the built binary first on PATH.
     let base = aida(&p.repo, &p.home);
     let mut cmd = Command::new("sh");
@@ -442,7 +445,7 @@ fn run_agy_relay(
         .stdin
         .take()
         .unwrap()
-        .write_all(payload.as_bytes())
+        .write_all(payload.to_string().as_bytes())
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success(), "{}", text(&out));
