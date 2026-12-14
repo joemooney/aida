@@ -1,5 +1,6 @@
 id: 01a273a9-845a-7041-a066-f1146e639654
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-460
+agreed_id: STORY-4179
 title: 'Review PR-6015: [AI:codex] perf(show): overlap default-branch linkage reads (Refs BUG-2402)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27382`) for branch `bug-2402-s2-linkage-phase`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T08:27:47.971360714Z
   session_id: 01a273824702
+  changes: []
+- id: 01a273bb-f7a8-7c63-95c0-67284df25f76
+  author: joe
+  timestamp: 2026-12-14T08:47:08.200858461Z
   changes: []
 filed_at:
   code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a

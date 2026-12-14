@@ -1,5 +1,6 @@
 id: 01a27377-7404-7c11-b3ba-66ca548186af
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-458
+agreed_id: STORY-4182
 title: 'Review PR-6011: [AI:claude] feat(launch): a store-backed host halt record refuses agent launches at each entry point, fail closed (Refs STORY-3537)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2732d`) for branch `story-3537-s1a-halt-early-check`.
@@ -50,6 +51,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a273bb-f8c9-7fe1-9e78-c1f66dbbadd7
+  author: joe
+  timestamp: 2026-12-14T08:47:08.489399117Z
+  changes: []
 filed_at:
   code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
   branch: main
