@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T16:11:56.663642728Z
+modified_at: 2026-12-14T17:30:52.895663674Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1422,6 +1422,11 @@ comments:
   content: 'bench/structural-contract-delta (4c5dce596dcc) test25 Thorough (xhigh/xhigh) FINAL on work4 (25/25 attempted, 21 strict + 3 labeled diagnostics + 1 offline empty recovery, confined judge, #1329/#1330): High Grounded F1 64.08% (R 17/35, P 16/17 = 94.12%), High AugP 91.67%, H+M F1 70.19% strict / 69.29% combined (new strict H+M record!), overall AugP 92.37% strict / 92.31% combined, true/false 351/29 strict (372/31 combined), traps 16/17, 0 unchallenged, wall 10,064s (+88% vs Balanced 5,363s). Structural telemetry: 10 receipts, 50 files, 43 sig changed, 40 removed, 15 untouched callers, 22 dropped guards (16,004 bytes). Exact paired overlap vs Structural Balanced (72.73%): shared 16 / Balanced-only 4 / Thorough-only 1 / missed both 14 (union 21/35). Key finding: on test25 (hard polyglot multi-batch PRs), Balanced (high/high) beats Thorough (xhigh/xhigh) on High F1 on BOTH v1 (70.37% vs 68.76%) and Structural (72.73% vs 64.08%) while running ~2x faster; Thorough primarily lifts Medium findings (+56 true, 70.19% strict H+M, 92.37% Overall AugP). work4 immediately rolled onto bench/codegraph-relevance (69595437f80, Balanced test25; smoke passed #1332 with active trusted index, 13 touched symbols, co-batch + structural receipts, 0 unchallenged).'
   created_at: 2026-12-14T16:11:56.663642728Z
   modified_at: 2026-12-14T16:11:56.663642728Z
+- id: 01a2759b-785f-70a1-a7cf-6e1b296b542c
+  author: joe
+  content: 'bench/split-view-dual-finder (cb64811cf14, 2x GPT Orthogonal Split-View: Primary GPT=Structural Contract Delta ONLY, Secondary GPT=Stage-0 Semantic Triage ONLY, Challenger=BOTH, Synthesis=GPT-ONLY) test25 Balanced FINAL on work2 (25/25 attempted, 22 strict + 2 binary-only exit-6 diagnostics, 1 shared inactive-CodeGraph preflight incomplete, confined judge, #1337/#1338): High Grounded F1 70.37% (R 19/35, P 16/16 = 100.0%, kept/gained/lost 16/3/3 vs v1 70.37%), High AugP 89.74% (+0.33 pp vs v1 89.41%), H+M F1 69.87% strict / 70.00% diag-24 (+3.91 pp vs v1, tying all-time test25 Balanced H+M record!), overall AugP 88.46% strict / 87.93% diag-24, true/false 322/42 strict (335/46 diag-24, +37 true), traps 17/19, 0 unchallenged, wall 5,114s strict / 5,419s diag-24 (30% faster than Triage+GPT/Hydrogen 7,744s). Telemetry: split receipts 36 structural-primary / 168 triage-secondary of 173 batches, triage 19/24 ok (179->168 batches), structural delta 10 receipts, secondary synthesis off 16/16 eligible. Key finding: Split-View cleanly eliminated the -6 to -9 pp prompt-stacking crash and restored 100.0% High Grounded P + 70.00% H+M, but same-model 2x GPT still netted 16/3/3 (70.37%) vs single-finder Structural (72.73%) and Triage (72.73%). work2 immediately started building bench/host-multihop-investigator (ce45124139d, #1339).'
+  created_at: 2026-12-14T17:30:52.895663674Z
+  modified_at: 2026-12-14T17:30:52.895663674Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
