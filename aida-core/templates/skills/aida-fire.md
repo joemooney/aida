@@ -314,9 +314,9 @@ to back on greens computed against an older main; train them.
 
 ### 6. Wait without polling
 
-For each PR in flight, start **one background watcher** that exits on a
-terminal state or a 540-second timeout, then act on its notification. Do not loop `gh pr checks` in
-the foreground:
+For a single approved PR shipped with `aida pr ship N`, start **one background
+watcher** that exits on a terminal state or a 540-second timeout, then act on
+its notification. Do not loop `gh pr checks` in the foreground:
 
 ```bash
 # run_in_background: true
@@ -327,6 +327,18 @@ timeout 540 gh pr checks N --watch --fail-fast >/dev/null 2>&1; gh pr view N --j
 A timeout (exit 124) is a bounded snapshot, not CI failure. Inspect hold labels
 and the current checks; report a pending merge hold and stop for clearance.
 If ordinary CI is still running, start another bounded watcher.
+
+For a PR selected for a train that is still waiting for readiness, leave the
+wait with the deputy instead. Submit a request to the command deputy:
+
+```bash
+aida pr train-request N --when-ready  # optional: --expires DUR
+aida pr train --status
+```
+
+The request stays with the deputy across seat rotations and applies to the
+head present at submission. Report pending merge holds for operator clearance.
+<!-- trace:BUG-2952 | ai:codex -->
 
 After every merge wave, also watch **main**:
 

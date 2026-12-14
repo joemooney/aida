@@ -105,7 +105,17 @@ pub(crate) fn json_capability_gate(argv: &mut Vec<String>) -> Result<()> {
         .try_get_one::<std::path::PathBuf>("write")
         .is_ok_and(|path| path.is_some_and(|path| path.extension().is_some()));
     if !has_file_extension && !selected.get_flag("json") {
-        argv.push("--json".to_string());
+        // A vendor check selector may follow `--`. Other leaves can accept
+        // `--` as an option value, so preserve their existing injection rule.
+        // trace:BUG-2967 | ai:codex
+        let option_end = if path[1..] == ["vendor", "check"] {
+            argv.iter()
+                .position(|arg| arg == "--")
+                .unwrap_or(argv.len())
+        } else {
+            argv.len()
+        };
+        argv.insert(option_end, "--json".to_string());
     }
     Ok(())
 }

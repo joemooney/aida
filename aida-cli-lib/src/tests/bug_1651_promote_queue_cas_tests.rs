@@ -43,6 +43,7 @@ fn entry(id: uuid::Uuid, role: &str, note: &str, position: i64) -> QueueEntry {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 
@@ -162,30 +163,30 @@ fn bug_1651_undisturbed_rollback_withdraws_with_truthful_wording() {
     assert!(queue(&store_root).is_empty());
 }
 
-/// An earlier entry stored at `i64::MAX` (a legacy unresolved sentinel) is
-/// put back at exactly that position, not re-resolved to the bottom.
+/// An earlier entry at the legacy i64::MAX sentinel is restored exactly.
 // trace:BUG-1651 | ai:claude
+// trace:TASK-4395 | ai:codex
 #[test]
 fn bug_1651_rollback_restores_an_i64_max_position_exactly() {
-    let _user = pin_queue_user();
+    let _user = crate::test_env::EnvVarGuard::set("AIDA_USER", "role:implementer");
     let (_dir, _root, store_root, stale) = project_with(RequirementStatus::Draft);
     let storage = aida_core::Storage::new(&store_root);
-    let user = crate::current_user_id(None);
-    add(&store_root, entry(stale.id, "reviewer", "legacy entry", 0));
-    // `queue_add` resolves the sentinel; `queue_reorder` stores it as given.
+    let mut prior = entry(stale.id, "implementer", "earlier handoff", 0);
+    prior.for_scope = Some("EPIC-1".into());
+    prior.advisor_scope_stamp = prior.for_scope.clone();
+    add(&store_root, prior.clone());
+    // queue_add resolves the sentinel; queue_reorder stores it as given.
+    prior.position = i64::MAX;
     storage
-        .queue_reorder(&user, &[(stale.id, i64::MAX)])
+        .queue_reorder(&prior.user_id, &[(stale.id, prior.position)])
         .unwrap();
-    assert_eq!(queue(&store_root)[0].position, i64::MAX, "setup");
+    assert_eq!(queue(&store_root), [prior.clone()], "setup");
     let fired = arm_race(|s| concurrently_set(s, RequirementStatus::Rejected));
 
     let err = promote_to_work(&store_root, &stale).expect_err("a final status is refused");
     assert!(fired.get(), "the race seam fired");
     assert!(err.to_string().contains("was withdrawn"), "{err}");
-    let entries = queue(&store_root);
-    assert_eq!(entries.len(), 1, "{entries:?}");
-    assert_eq!(entries[0].note.as_deref(), Some("legacy entry"));
-    assert_eq!(entries[0].position, i64::MAX);
+    assert_eq!(queue(&store_root), [prior]);
 }
 
 /// The orchestrator's phase-1 restore line, restored or refused, is printed

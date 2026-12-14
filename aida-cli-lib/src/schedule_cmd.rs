@@ -321,6 +321,7 @@ fn file_task_for_schedule(storage: &Storage, s: &schedule::Schedule) -> Result<S
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage
         .queue_add(entry)

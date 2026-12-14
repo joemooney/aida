@@ -1755,6 +1755,7 @@ fn queue_move_target_terminal_errors_with_force_hint() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     let err = classify_queue_move_target(
         target,
@@ -1802,6 +1803,7 @@ fn queue_move_target_ok_for_in_queue_non_terminal() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     classify_queue_move_target(
         target,
@@ -5545,6 +5547,7 @@ fn entry_scope_session_match_decision_table() {
         for_scope: scope.map(|s| s.to_string()),
         for_session: sess.map(|s| s.to_string()),
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     let lease = SessionLease {
         holder_record: None,
