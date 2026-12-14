@@ -1,5 +1,6 @@
 id: 01a27283-6e04-7b03-8442-66c056284651
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1068
+agreed_id: STORY-4164
 title: 'Review PR-5995: [AI:claude] chore(integration): promote TASK-4400 and DOC-210 to main (Refs TASK-4400 DOC-210)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-174`.
@@ -51,6 +52,12 @@ history:
   author: joe
   timestamp: 2026-12-14T03:06:16.131356530Z
   session_id: 01a27199-aac1-7092-8a91-90fef251ca68
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a27284-f90a-7023-946e-d83f1e7a0b76
+  author: joe
+  timestamp: 2026-12-14T03:07:26.858109459Z
+  session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
