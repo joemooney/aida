@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:47:05.488095622Z
+modified_at: 2026-12-14T20:47:17.111737681Z
 req_type: Doc
 tags:
 - architecture
@@ -214,6 +214,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision.. No triage reason was given.'
   created_at: 2026-12-14T20:47:05.488085027Z
   modified_at: 2026-12-14T20:47:05.488085027Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2764f-47dd-7e21-a88b-3364cc450516
+  author: joe
+  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
+  created_at: 2026-12-14T20:47:16.957515928Z
+  modified_at: 2026-12-14T20:47:16.957515928Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
