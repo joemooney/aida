@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T02:17:47.760614204Z
+modified_at: 2026-12-14T03:30:35.130226157Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1231,6 +1231,16 @@ comments:
     - `work4` `gemini-4-neon` (`#1207`): `3` strict scored, `2` Finder batch 900s timeouts (`40%` timeout rate — same latency issue as `gemini-4-carbon`). Stopped cleanly and pivoted `work4` (`#234`, zero compile time on `v1`) to `gemini-3.8-flash-cyber` Finder + GPT Challenger on `test25` Balanced.
   created_at: 2026-12-14T02:17:47.760614204Z
   modified_at: 2026-12-14T02:17:47.760614204Z
+- id: 01a2729a-27fa-7a91-9270-48d524c34f4e
+  author: joe
+  content: |-
+    2026-12-13 20:31 MST — `2x GPT Dual-Finder` (`--second-finder codex` on `v1` `819092f7146`) `work2` `test25` Balanced COMPLETE (`#1215`) + `work4` `GPT + Argon` LIVE (`#1218`) + `work4` Flash-Cyber smoke fail (`#1214`):
+    - `work2` `2x GPT Dual-Finder` (`test25` Balanced, `22/25` strict & `24/25` combined, `AIDA_NO_SECOND_LENS=1`): High F1 `65.38%` (`17/35`, `15/15 = 100.0%` High P, `16/1/3` vs single-finder `v1` `70.37%`), High AugP `89.25%`, H+M F1 `66.09%` (tied), Overall AugP `89.78%`, **True/False `298/34 -> 325/37` (`+27` more true findings!)**, Traps `15 -> 18`, `0` unchallenged, wall `3,593s -> 5,202s` (`+44.8%`).
+    - `work3` `2x GPT Dual-Finder` (Unseen Large Part 1, `#1213`): `2/3` done (`exit 0`, `0` secondary failures), running Case 3/3.
+    - `work4`: `gemini-3.8-flash-cyber` failed smoke (`0` Pass-1 candidates + 900s synthesis timeout, `#1214`). Built **`bench/dual-finder-model` (`af6cf023696`)** cleanly offline (`8fa07e1f...`), passed FULL `GPT + gemini-4-argon` smoke (`proxied primary + finder-2 + synthesis + GPT Challenger + confined judge`, `#1218`), now LIVE on `test25` Balanced (`25/25`)!
+    - Sent `work2` (`#237`) a 60s zero-LLM `refuted_findings` / severity-downgrade audit to measure whether `100%`-precision Challenger is killing real golden Highs or whether misses are pure discovery gaps.
+  created_at: 2026-12-14T03:30:35.130226157Z
+  modified_at: 2026-12-14T03:30:35.130226157Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
