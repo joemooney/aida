@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T19:53:46.147371253Z
+modified_at: 2026-12-14T20:04:10.712879559Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -953,6 +953,12 @@ comments:
   modified_at: 2026-12-14T19:53:46.147371253Z
   session_id: 01a2760012c3
   harness_version: codex-cli 0.167.0
+- id: 01a27627-d158-7513-9f9f-ed027d00f8fc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-s3-comment-allocator` at head `057c71cb23b0610a7c80fbf03689eaed4e0cd501`.'
+  created_at: 2026-12-14T20:04:10.712875849Z
+  modified_at: 2026-12-14T20:04:10.712875849Z
+  session_id: 01a2760012c3
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
