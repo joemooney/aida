@@ -2923,8 +2923,13 @@ fn advance_within(
     budget: std::time::Duration,
 ) -> Result<Option<String>> {
     let key = key.to_string();
-    // Resolved before admission. trace:BUG-2863 | ai:claude
+    // The receipt is read before admission; the hold re-verifies its
+    // binding. trace:BUG-2863 | ai:claude
     let ownership = crate::ownership::reader::host_store(&store.root);
+    let published = store
+        .load()
+        .map(|state| published_receipts(&ownership, &state, false))
+        .unwrap_or_default();
     // Confirm, or claim the next signal; never signal under the lock.
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
@@ -2949,7 +2954,7 @@ fn advance_within(
             a.settling = Some(Settling::new(a, reclaims)?);
             return Ok(Some(Step::Settle(a.clone())));
         }
-        if adopt_published_receipt(&ownership, a) {
+        if adopt_published_receipt(&published, a) {
             return Ok(None);
         }
         let cause = match confirm(a) {
@@ -3093,24 +3098,41 @@ fn settle_receipt(
     }
 }
 
-/// Teardown already published the exact receipt an unclaimed, confirmed
-/// attempt owes: settle it as Superseded in the caller's write, with no
-/// receipt I/O and no claim. A claimed attempt or another binding is never
-/// adopted. trace:BUG-2863 | ai:claude
-fn adopt_published_receipt(
+/// Read before admission: the Superseding attempts, as read, whose owed
+/// receipt is published. A claimed one is read only for `dead_owner` (a
+/// drain) and a dead owner. trace:BUG-2863 | ai:claude
+fn published_receipts(
     ownership: &crate::ownership::store::OwnershipStore,
-    a: &mut Attempt,
-) -> bool {
+    state: &State,
+    dead_owner: bool,
+) -> Vec<Attempt> {
+    let read = |a: &&Attempt| {
+        a.phase == Phase::Superseding
+            && (a.settling.as_ref()).is_none_or(|s| dead_owner && !s.owner.alive())
+            && (a.review_lease.as_deref())
+                .and_then(|snapshot| toml::from_str(snapshot).ok())
+                .is_some_and(|lease| {
+                    crate::ownership::reader::review_receipt_published(ownership, &lease)
+                })
+    };
+    let attempts = state.entries.values().flat_map(|e| &e.attempts);
+    attempts.filter(read).cloned().collect()
+}
+
+/// Teardown, or a dead owner, already published the exact receipt a
+/// confirmed attempt owes: settle it as Superseded in the caller's write.
+/// Only a read of this same token, lease snapshot and claim nonce counts; a
+/// live owner's claim is never adopted. trace:BUG-2863 | ai:claude
+fn adopt_published_receipt(published: &[Attempt], a: &mut Attempt) -> bool {
+    let claim = |a: &Attempt| a.settling.as_ref().map(|s| s.claim.clone());
     let adopt = a.phase == Phase::Superseding
-        && a.settling.is_none()
-        && a.review_lease
-            .as_deref()
-            .and_then(|snapshot| toml::from_str(snapshot).ok())
-            .is_some_and(|lease| {
-                crate::ownership::reader::review_receipt_published(ownership, &lease)
-            })
+        && published.iter().any(|p| {
+            p.token == a.token && p.review_lease == a.review_lease && claim(p) == claim(a)
+        })
+        && (a.settling.as_ref()).is_none_or(|s| s.binds(a) && !s.owner.alive())
         && confirm(a).is_ok();
     if adopt {
+        a.settling = None;
         a.review_lease = None;
         a.phase = Phase::Superseded;
     }

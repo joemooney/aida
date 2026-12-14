@@ -548,7 +548,9 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
-    review_finished_until(root, lease, None)
+    // Qualified, so the store-writer inventory keeps this wrapper edge.
+    // trace:BUG-2863 | ai:claude
+    self::review_finished_until(root, lease, None)
 }
 
 /// [`review_finished`] whose lease-lock wait ends by `deadline`; running out
@@ -657,11 +659,22 @@ pub(crate) fn review_receipt_published(
         return false;
     }
     let path = store.path_for(&key);
+    #[cfg(test)] // trace:BUG-2863 | ai:claude
+    if let Some(stall) = RECEIPT_READ_HOOK.take() {
+        stall();
+    }
     std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_file())
         && std::fs::read(&path)
             .ok()
             .and_then(|body| serde_json::from_slice::<Ownership>(&body).ok())
             .is_some_and(|record| record.key == key && receipt_published(&record, &why))
+}
+
+// Runs once at the receipt read: a test stalls it there. trace:BUG-2863 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static RECEIPT_READ_HOOK: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::Cell::new(None) };
 }
 
 /// Journal cleanup of a disposable review tree, accepting bound completion

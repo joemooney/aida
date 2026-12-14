@@ -14,7 +14,7 @@ pub(crate) fn fixture() -> (tempfile::TempDir, Store) {
     (temp, store)
 }
 
-fn dead_identity() -> Identity {
+pub(crate) fn dead_identity() -> Identity {
     let mut child = Command::new("sleep").arg("30").spawn().unwrap();
     let dead = Identity::child(&child).unwrap();
     child.kill().unwrap();

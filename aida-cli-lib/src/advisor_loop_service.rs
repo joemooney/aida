@@ -1158,6 +1158,8 @@ fn tick_with(
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
     };
+    // Receipt evidence is read before admission. trace:BUG-2863 | ai:claude
+    let published = receipt_evidence(root, &dir);
     let _lock = match dir.admission_lock(&format!("{NAME} supervising worker")) {
         Ok(lock) => lock,
         Err(error) => return contended(root, error),
@@ -1262,7 +1264,7 @@ fn tick_with(
         write(&dir, &state)?;
     }
     let before = serde_json::to_vec(&state)?;
-    if !state.retired_grants.is_empty() && reviews_finished(root, &dir)? {
+    if !state.retired_grants.is_empty() && reviews_finished(root, &dir, &published)? {
         for id in &state.retired_grants {
             seat_authority::revoke_by_id(id)?;
         }
@@ -1305,7 +1307,7 @@ fn tick_with(
     };
     let mut minted = None;
     let prepared = (|| {
-        reconcile_reviews(root, &dir)?;
+        reconcile_with(root, &dir, &published)?;
         let log = dir.log(SERVICE_LOG)?; // trace:BUG-2919 | ai:claude
         let stdout = log.try_clone()?;
         let (grant, mut command) = launch(root, &parent, reuse.as_ref())?;
@@ -1426,8 +1428,8 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
 // Reservations do not record grant ancestry, so conservatively protect every
 // unresolved attempt, including unrecorded and unknown descendants.
 // trace:STORY-2571 | ai:codex
-fn reviews_finished(root: &Path, dir: &Directory) -> Result<bool> {
-    reconcile_reviews(root, dir)?;
+fn reviews_finished(root: &Path, dir: &Directory, published: &[Attempt]) -> Result<bool> {
+    reconcile_with(root, dir, published)?;
     Ok(review_blockers(dir)?.is_empty())
 }
 
@@ -1484,10 +1486,25 @@ pub(super) fn retry_blockers(root: &Path, dir: &Directory) -> Result<Vec<String>
     Ok(blockers)
 }
 
+/// Receipts read with admission released; a drain, which holds back the
+/// worker that could reclaim, also reads a dead owner's. trace:BUG-2863 | ai:claude
+fn receipt_evidence(root: &Path, dir: &Directory) -> Vec<Attempt> {
+    let drain = crate::admission_drain::active(root).is_ok_and(|d| d.is_some());
+    let state = dir.read(STATE).ok().flatten();
+    let state = state.and_then(|bytes| serde_json::from_slice::<State>(&bytes).ok());
+    let ownership = crate::ownership::reader::host_store(root);
+    state.map_or_else(Vec::new, |state| published_receipts(&ownership, &state, drain))
+}
+
+#[cfg(test)]
+fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
+    reconcile_with(root, dir, &receipt_evidence(root, dir))
+}
+
 // Reuse the ordinary reservation recovery while holding admission.lock. A
 // controller restart never clears an unrecorded or live review descendant.
 // trace:STORY-2571 | ai:codex
-fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
+fn reconcile_with(root: &Path, dir: &Directory, published: &[Attempt]) -> Result<()> {
     if TRAIN {
         return Ok(());
     }
@@ -1519,12 +1536,12 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     // trace:STORY-2571 | ai:codex
     for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
         // An attempt that still holds a review lease owes a completion
-        // receipt, so only a worker settles it; the supervisor never makes
-        // receipt I/O. This also changes main's behaviour for an UNCLAIMED
-        // attempt that still has a lease (the one parity exception).
+        // receipt: only a worker publishes it; the supervisor adopts one read
+        // before admission. This also changes main's behaviour for an
+        // UNCLAIMED attempt that still has a lease (the parity exception).
         // trace:BUG-2863 | ai:claude
         if attempt.phase == Phase::Superseding
-            && (attempt.review_lease.is_none() || adopt_published_receipt(&crate::ownership::reader::host_store(root), attempt))
+            && (attempt.review_lease.is_none() || adopt_published_receipt(published, attempt))
             && confirm(attempt).is_ok()
         {
             attempt.phase = Phase::Superseded;

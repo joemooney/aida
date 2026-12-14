@@ -129,6 +129,77 @@ mod tests {
         crate::review_watch::admission_quiescent(temp.path()).unwrap();
     }
 
+    // A worker published its exact receipt and died before settling, and a
+    // drain holds its replacement: the supervising tick reads the receipt
+    // before admission (a stalled read never holds it) and adopts it; a live
+    // owner's claim is never adopted. Must-fail: read the receipt under
+    // admission, or refuse every claimed attempt. trace:BUG-2863 | ai:claude
+    #[test]
+    fn bug2863_drain_tick_adopts_dead_owner_receipt_outside_admission() {
+        use super::super::bug2863_tests::{confirmed_superseding, dead_identity, publish_receipt};
+        use crate::deputy_shell::runner::Reap;
+        let (temp, _guard, parent) = fixture();
+        let root = temp.path();
+        rebind(root, "default", &parent).unwrap();
+        let dir = directory(root, false).unwrap().unwrap();
+        let store = Store::open(root, "github:github.com/owner/repo").unwrap();
+        let lease = confirmed_superseding(&store, true);
+        publish_receipt(root, &lease);
+        let grant =
+            seat_authority::issue_review_watch_child(root, &parent.id, &parent.subject).unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        state.retired_grants = vec![grant.id];
+        write(&dir, &state).unwrap();
+        crate::admission_drain::fixture_drain(root, "joe (uid 1)", "land", 600, Utc::now())
+            .unwrap();
+        let claim = |owner: Identity| {
+            store
+                .transaction("PR-1", |s| {
+                    let a = &mut s.entries.get_mut("PR-1").unwrap().attempts[0];
+                    let mut claim = Settling::new(a, 0)?;
+                    claim.owner = owner;
+                    a.settling = Some(claim);
+                    Ok(())
+                })
+                .unwrap()
+        };
+        let pr1 = || store.load().unwrap().entries["PR-1"].attempts[0].clone();
+        let never = |_: &Path, _: &SeatGrant, _: Option<&SeatGrant>| -> Result<_> {
+            anyhow::bail!("no launch under a drain")
+        };
+        let tick = || {
+            tick_with(root, "default", false, &mut None, never, |_, _| {
+                Reap::Pending
+            })
+        };
+        claim(Identity::current().unwrap());
+        tick().unwrap();
+        assert!(pr1().settling.is_some(), "a live owner's claim was adopted");
+        claim(dead_identity());
+        let (stalled, release) = (std::sync::mpsc::channel(), std::sync::mpsc::channel::<()>());
+        std::thread::scope(|scope| {
+            let (at_read, resume) = (stalled.0, release.1);
+            let ticker = scope.spawn(move || {
+                crate::ownership::reader::RECEIPT_READ_HOOK.set(Some(Box::new(move || {
+                    at_read.send(()).unwrap();
+                    resume.recv().ok();
+                })));
+                tick()
+            });
+            stalled
+                .1
+                .recv_timeout(std::time::Duration::from_secs(20))
+                .unwrap();
+            let free = dir.admission_lock("another holder").is_ok();
+            release.0.send(()).unwrap();
+            assert!(free, "admission was held across the stalled receipt read");
+            ticker.join().unwrap().unwrap();
+        });
+        let a = pr1();
+        assert_eq!(a.phase, Phase::Superseded);
+        assert!(a.settling.is_none() && a.review_lease.is_none() && a.diagnostic.is_none());
+    }
+
     // Baseline vs mutation at the deputy seam: a receipt for another binding
     // is never adopted; the receipt this snapshot owes is. Must-fail: drop
     // the binding comparison from `receipt_published`. trace:BUG-2863 | ai:claude
