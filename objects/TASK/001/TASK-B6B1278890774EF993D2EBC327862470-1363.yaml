@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T07:59:26.901542017Z
+modified_at: 2026-12-14T14:42:57.457710003Z
 req_type: Task
 tags:
 - ci
@@ -193,6 +193,13 @@ comments:
     A reference merge (commit 85771f27f0a9, `(Refs TASK-3879)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T07:59:26.901534949Z
   modified_at: 2026-12-13T07:59:26.901534949Z
+- id: 01a27501-bc50-7fb2-9044-d14bbe882d47
+  author: joe
+  content: 'PRODUCT 2026-12-14 07:45: status set Completed per the advisor''s 2026-12-13 00:50 ''Completed by hand''. AC1 #5909 and AC2 #5926 are on main; no open PR.'
+  created_at: 2026-12-14T14:42:57.457710003Z
+  modified_at: 2026-12-14T14:42:57.457710003Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
