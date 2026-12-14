@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T22:37:59.616020915Z
+modified_at: 2026-12-14T23:40:30.901558708Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1464,6 +1464,15 @@ comments:
   content: Reference merge `df4bff687d1cb3279c0d084e30f751ef9f2624d9` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-14T22:32:16.141967925Z
   modified_at: 2026-12-14T22:32:16.141967925Z
+- id: 01a276ed-e135-7660-8419-fd9d3d80f398
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bfe63602762 (S3a', PR 6072). Acceptance evidence: ProofPolicy::record normalizes the captured gate records to {id, effective mode, draft_only}, with paths at the immutable train.base and car head. It re-reads through the same reader and refuses only on a change to that normalized policy or to the store source; raw records are never compared. Tests go through record with real LiveChecks captures: (a) the stable control passes, asserting the store, the paths [car11] and the mode drive; (b) Drive->Guided after the capture refuses; (c) on a manual-legacy train with an unset spec on the project Drain default, a tag edit passes and the mode stays drain. Must-fail: with the rebind dropped, (b) went red (FAILED at the unwrap_err); restored. Final targeted run pr_train story_3181: 416 passed, rc=0 on the pushed tree; check-ci-fast passed 51 gates; ci-guards and the registry/gate-path tests pass. Probes: collect gates one car at a time in car order, and a count mismatch refuses; an unresolvable store compares equal only to itself, as main's gate accepts it; the gate's origin/<base> equals train.base at proof time (collect checks fetch_main). Fixed during the lane: a store-writer inventory row; the cap was held at 200 lines including that row. Deferred per the ruling: F3 multi-store per-car binding, F4 origin/<base> path capture. Residual: the capture is thread-local (it nests by save and restore); the proof does one extra store load and git diff per car.
+  created_at: 2026-12-14T23:40:30.901558708Z
+  modified_at: 2026-12-14T23:40:30.901558708Z
+  session_id: 01a276b468e8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
