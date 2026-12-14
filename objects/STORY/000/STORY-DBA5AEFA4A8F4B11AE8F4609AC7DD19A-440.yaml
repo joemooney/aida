@@ -1,0 +1,32 @@
+id: 01a271f7-41f1-77b2-b845-107896db0f2d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-440
+title: 'Review PR-5987: [AI:codex] fix(queue): the implementer pickup prompt carries the spec text before the advisor''s direction (TASK-4399)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a271d0`) for branch `task-home-2188-s2-ruling-delivery`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5987>
+  - Branch: `task-home-2188-s2-ruling-delivery` → `integration`
+
+  ## Covers
+
+  - TASK-4399
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5987` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T00:32:39.409115984Z
+modified_at: 2026-12-14T00:32:39.409115984Z
+req_type: Story
+filed_at:
+  code_sha: 87d977612cc1ddef293a183e9f1f736389362310
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 87d977612cc
+  session: 01a271d03d1d
