@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-14T14:46:41.682471720Z
+modified_at: 2026-12-14T14:46:51.346245634Z
 req_type: Task
 tags:
 - lanes
@@ -676,6 +676,13 @@ comments:
   modified_at: 2026-12-08T20:46:38.813059793Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a27505-4da3-7fe2-87b5-da20cdbfb178
+  author: joe
+  content: 'Advisor burndown 07:47 (Joe 12-14 07:38): Completed. Superseded by the Completed-transition veto (#5156 / TASK-4262), per the 12-05 ruling.'
+  created_at: 2026-12-14T14:46:51.346245634Z
+  modified_at: 2026-12-14T14:46:51.346245634Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
