@@ -262,7 +262,14 @@ fn referencing_commits_on_ref(
     deadline: std::time::Instant,
     strict: bool,
 ) -> Result<Vec<(String, String)>, ScanTimedOut> {
-    let mut args: Vec<&str> = vec!["log", git_ref, "-F", "--pretty=format:%h%x1f%s%x1f%B%x1e"];
+    let mut args = vec!["log", git_ref, "-F"];
+    // trace:BUG-2402 | ai:codex
+    if strict {
+        args.extend(["--no-show-signature", "--encoding=UTF-8", "-z"]);
+        args.push("--pretty=tformat:%h%x00%s%x00%B");
+    } else {
+        args.push("--pretty=format:%h%x1f%s%x1f%B%x1e");
+    }
     for id in wanted {
         args.push("--grep");
         args.push(id.as_str());
@@ -275,19 +282,21 @@ fn referencing_commits_on_ref(
     let Some(log) = git_out_until(project_root, &args, deadline, strict)? else {
         return Ok(Vec::new());
     };
+    let matches = |body| !wanted.is_disjoint(&referenced_spec_ids_from_messages([body]));
     // trace:BUG-2402 | ai:codex
     if strict && !log.is_empty() {
-        let records = log.strip_suffix('\u{1e}').ok_or(ScanTimedOut)?;
-        for record in records.split('\u{1e}') {
-            let mut fields = record.trim_start_matches(['\n', '\r']).splitn(3, '\u{1f}');
-            let sha = fields.next().unwrap_or_default();
-            if sha.is_empty()
-                || !sha.bytes().all(|b| b.is_ascii_hexdigit())
-                || fields.nth(1).is_none()
-            {
+        let mut fields = log.strip_suffix('\0').ok_or(ScanTimedOut)?.split('\0');
+        let mut commits = Vec::new();
+        while let Some(sha) = fields.next() {
+            if sha.is_empty() || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err(ScanTimedOut);
             }
+            let subject = fields.next().ok_or(ScanTimedOut)?;
+            if matches(fields.next().ok_or(ScanTimedOut)?) {
+                commits.push((sha.to_string(), subject.to_string()));
+            }
         }
+        return Ok(commits);
     }
     Ok(log
         .split('\u{1e}')
@@ -300,11 +309,7 @@ fn referencing_commits_on_ref(
             let short = parts.next()?.to_string();
             let subject = parts.next()?.to_string();
             let body = parts.next().unwrap_or("");
-            let referenced = referenced_spec_ids_from_messages(std::iter::once(body));
-            referenced
-                .iter()
-                .any(|id| wanted.contains(id))
-                .then_some((short, subject))
+            matches(body).then_some((short, subject))
         })
         .collect())
 }
@@ -608,15 +613,14 @@ fn scan_refs_until(
     for git_ref in refs {
         // trace:BUG-2402 | ai:codex
         let evidence = read_ref(project_root, &git_ref, &wanted, deadline, overlap);
-        out.scan_incomplete = evidence.commits.is_none() || evidence.trace_files.is_none();
+        let incomplete = evidence.commits.is_none() || evidence.trace_files.is_none();
         let trace_files = evidence.trace_files.unwrap_or_default();
         let commits = evidence.commits.unwrap_or_default();
         if commits.is_empty() && trace_files == 0 {
-            if out.scan_incomplete {
-                break;
-            }
+            out.scan_incomplete |= incomplete;
             continue;
         }
+        out.scan_incomplete = incomplete;
         out.shipped_pr = commits
             .iter()
             .find_map(|(_, subject)| parse_squash_pr_number(subject));

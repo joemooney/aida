@@ -200,6 +200,64 @@ exec "$real" "$@"
     }
 }
 
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_pinned_history_ignores_signature_output_and_body_separators() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo(tmp.path());
+    let signer = tmp.path().join("gpg");
+    crate::test_exec::write_executable(
+        &signer,
+        r#"#!/bin/sh
+case " $* " in *" --verify "*) echo 'fixture verification' >&2; exit 1 ;; esac
+cat >/dev/null
+printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '-----END PGP SIGNATURE-----'
+echo '[GNUPG:] SIG_CREATED D 1 10 00 1 TEST' >&2
+"#,
+    );
+    git(&repo, &["config", "gpg.format", "openpgp"]);
+    git(&repo, &["config", "gpg.program", signer.to_str().unwrap()]);
+    git(&repo, &["config", "log.showSignature", "true"]);
+    let message = "ship (TASK-8)\n\nbody\x1econtent";
+    git(&repo, &["commit", "-Sq", "--allow-empty", "-m", message]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-8".into()]);
+    assert!(line.starts_with("linkage: shipped=true commit="), "{line}");
+    assert!(line.ends_with("commits=1 files=0 on=origin/main"), "{line}");
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_pinned_remote_error_still_checks_diverged_local() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo(tmp.path());
+    git(&repo, &["checkout", "-qb", "remote"]);
+    git(&repo, &["commit", "-q", "--allow-empty", "-m", "remote"]);
+    let remote = git(&repo, &["rev-parse", "HEAD"]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", &remote]);
+    git(&repo, &["checkout", "-q", "main"]);
+    git(
+        &repo,
+        &["commit", "-q", "--allow-empty", "-m", "ship (TASK-8)"],
+    );
+    crate::test_exec::write_executable(
+        &tmp.path().join("git"),
+        format!(
+            "#!/bin/sh\ncase \"$3:$9\" in grep:{remote}) exit 128 ;; esac\nexec '{}' \"$@\"\n",
+            real_git().display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(tmp.path());
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-8".into()]);
+    assert!(line.starts_with("linkage: shipped=true commit="), "{line}");
+    assert!(line.ends_with("commits=1 files=0 on=main"), "{line}");
+}
+
 /// The shared resolvers have no deadline: a slow `git worktree list` /
 /// `git symbolic-ref` still yields the main root and `origin/main`. The
 /// show-only resolver, whose deadline passes while the slow call is in
