@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T23:39:26.075170975Z
+modified_at: 2026-12-14T23:41:00.359146546Z
 req_type: Story
 tags:
 - core-boundary
@@ -1313,12 +1313,6 @@ comments:
   modified_at: 2026-12-14T23:28:52.624805992Z
   session_id: 01a276c495c3
   harness_version: 2.1.337 (Claude Code)
-- id: 01a276ec-e3fb-7933-abd3-5796b97f319b
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `story-4170-s1aA2-publish-gate` at head `abe4e7a3968489c30a5ca9ae96a5884932e1b79b`.'
-  created_at: 2026-12-14T23:39:26.075166446Z
-  modified_at: 2026-12-14T23:39:26.075166446Z
-  session_id: 01a276c495c3
 - id: 01a276ed-d0fa-7723-8047-dc031ae80fed
   author: joe
   content: |-
@@ -1379,6 +1373,13 @@ comments:
   created_at: 2026-12-14T23:40:27.348824634Z
   modified_at: 2026-12-14T23:40:27.348824634Z
   session_id: 01a276e9c50c
+- id: 01a276ee-5567-7b10-a868-869913c30ff8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 16:43 MST (claude-advisor-128) on #6071 S1a-A2b r1 @abe4e7a3, codex CR (full-diff review): two new blockers on the publish-gate code stand. ONE fix round (this PR''s first), Claude, same branch story-4170-s1aA2-publish-gate, one commit (Refs STORY-4170), adds at most 90 lines incl. tests. F1 (authority): the gate must refuse any seal that lacks issuance evidence written only by the new issuer: add a seal format version (or issuer field) to SealRecord, write it in issue_for_prepare, and make gate_in refuse a record without it (a pre-upgrade three-field seal -> refused, naming ''seal predates the publish gate; re-run review prepare''); test: a hand-written legacy three-field seal for the exact head/bytes is refused; must-fail: accept legacy records -> red. F2 (mutation): seal-to-gate tests where EACH refusal reason alone (external context injected, resumed report) yields a refused seal and a gate refusal; must-fail: drop either reason from the verdict composition at review_seal.rs:109 -> its test red. Deferred notes (already on this spec): repeat-prepare storage failure, v2 400/405, fixture hang, lookup entry point, I/O error detail. Not approved after this round -> close with branch kept and hand the publish gate to S1b''s design.'
+  created_at: 2026-12-14T23:41:00.359146546Z
+  modified_at: 2026-12-14T23:41:00.359146546Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
