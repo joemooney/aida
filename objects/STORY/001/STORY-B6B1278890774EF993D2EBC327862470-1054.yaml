@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T23:41:47.781040971Z
+modified_at: 2026-12-14T00:20:45.926989669Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -928,6 +928,26 @@ comments:
   modified_at: 2026-12-13T23:13:43.614445907Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ec-5f58-74b2-894e-64c7c4596349
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD 903da4e4b73b792f87811aa497c6713c1fe2a504 against origin/main, plus pending diff SHA-256 74b1356baf034ba728a39aef186ef0cdbb2dca7a74d8e6a90b695a8723308e98.
+
+    - F1, F2, F6 [evidence: behavioral-test]. aida-cli/tests/task_1283_protocol_cli.rs:353 scaffolds SessionStart and runs the real relay with a conflicting checkout. The same case checks valid, malformed, and absent run IDs, and verifies the legacy binding and handoff format used by the old supervisor.
+    - F3, F5 [evidence: behavioral-test]. aida-cli-lib/src/tests/story_home_1054_s1a2_binding_tests.rs:89 refuses a symlinked ancestor and a hardlinked log. The failed append retains the attempted conversation in the top-level refusal.
+    - F4 [evidence: behavioral-test]. aida-cli-lib/src/tests/story_home_1054_s1a2_binding_tests.rs:114 retains the original handoff across a refusal log larger than the handoff tail window, and recovers the row after a partial append in each log. The linked checkout supervisor regression checks the actual handoff and the separate refusal log.
+
+    The hook and handoff writer share the run/path format. The first binding is published with a no-replacement link. Directory operations reuse the pinned-directory helper; log appends validate the open file and bracket the write with confinement checks. The helper detects a concurrent directory move on recheck; a post-write detection cannot undo bytes written in the check-to-write interval. No new grant or launch authority is introduced. Existing stock wiring requires refresh to receive the SessionStart command update; automatic refresh stays deferred.
+
+    The first integration compilation caught an unqualified fs reference. The source gates caught the missing Linux annotation on the shared relay and the ambient environment read. The fixture now has an explicit Linux boundary and the parser uses the existing environment snapshot.
+
+    Validation returned 0 for the targeted library run (80 tests), the real-CLI integration (1 test), the CI guard (56 tests), the gate-path and registry guard (81 tests), and the fast gate (49 gates). Formatting, structural tests, the ratchet manifest, template checks and the writer inventory passed. The template sync reached the portable skill pack and returned 2 at the read-only seat mount.
+  created_at: 2026-12-14T00:20:45.926989669Z
+  modified_at: 2026-12-14T00:20:45.926989669Z
+  session_id: 01a271c86e99
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
