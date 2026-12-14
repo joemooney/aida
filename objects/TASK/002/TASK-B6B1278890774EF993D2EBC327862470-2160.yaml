@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T18:18:20.402653340Z
+modified_at: 2026-12-14T10:50:18.562907802Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e05fade7
@@ -196,6 +196,13 @@ comments:
   created_at: 2026-12-12T18:18:20.402647672Z
   modified_at: 2026-12-12T18:18:20.402647672Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2742c-bd17-7771-850e-8a1843182783
+  author: joe
+  content: 'ADVISOR RULING 03:53 MST: --rotate is IN scope (every seat relaunch uses it), so no close. Next slice is Change 6 as proposed: install the hangup guard under --rotate as well; SIGHUP ends the countdown and the relay-grant wait, starts no new generation, and the commit still runs (agent_launch.rs ~7571, agent_rotation.rs, relay_grant.rs). Must-fail test: SIGHUP during the rotation countdown leaves the work committed and no new generation. Codex, drive, <=300 lines. It signals processes, so it lands only on a CLEAN independent review (no land-on-ruling).'
+  created_at: 2026-12-14T10:50:18.562907802Z
+  modified_at: 2026-12-14T10:50:18.562907802Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
