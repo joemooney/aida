@@ -443,10 +443,11 @@ fn timed_session_end(cmd: std::process::Command, limit: Duration) -> EndRun {
 /// releases the lease, returns the tree, and queues the PR's review. Best
 /// effort: a cleanup warning leaves the lane's result in place.
 // trace:BUG-2436 | ai:claude
-fn end_finished_lease(project_root: &Path, lease_id: &str, claim_id: Option<&str>) -> Result<()> {
-    let main = crate::main_worktree_root_from(project_root);
+// trace:BUG-2970 | ai:codex
+pub(crate) fn end_finished_lease(root: &Path, id: &str, claim_id: Option<&str>) -> Result<()> {
+    let main = crate::main_worktree_root_from(root);
     use std::io::stderr;
-    run_session_end(&main, lease_id, claim_id, timed_session_end, stderr())
+    run_session_end(&main, id, claim_id, timed_session_end, stderr())
 }
 
 // trace:BUG-2436 BUG-2868 | ai:codex
@@ -1703,6 +1704,17 @@ fn retained_merge(main: &Path, tree: &Path, outcome: &Outcome) -> Option<String>
 pub(crate) fn run_for_test(launch: Launch<'_>) -> Result<()> {
     let slot = crate::lane_admission::Startup::reserve_pickup()?;
     run_recorded(launch, slot, None, None, None, None)
+}
+
+// trace:BUG-2970 | ai:codex
+pub(crate) fn prepare_recorded<'a>(
+    launch: Launch<'a>,
+    slot: crate::lane_admission::Reservation,
+    attempt: Option<&'a crate::lane_result::Attempt>,
+    on_started: Option<&'a dyn Fn()>,
+    on_delivery: Option<&'a dyn Fn()>,
+) -> impl FnOnce(Option<&str>) -> Result<()> + 'a {
+    move |generation| self::run_recorded(launch, slot, attempt, on_started, on_delivery, generation)
 }
 
 // trace:STORY-2690 BUG-2740 | ai:codex

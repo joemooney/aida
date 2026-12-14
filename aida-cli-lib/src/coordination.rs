@@ -1713,7 +1713,7 @@ pub(crate) fn release_claim_with_policy(
         );
         if manual_push != Some(true) {
             match refresh_store(store_root, &branch)? {
-                Ok(tip) => publish = manual_push.is_none() || git::head_sha(store_root)? == tip,
+                Ok(_) => publish = true, // trace:BUG-2970 | ai:codex
                 Err(error) if manual_push.is_some() => outage = Some(error),
                 Err(error) => anyhow::bail!("cannot refresh claim before rollback: {error}"),
             }
@@ -2743,9 +2743,12 @@ mod tests {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        use crate::standalone_implementer::LANE_END_CLAIM_ID;
+        use crate::standalone_implementer::end_finished_lease;
         use std::fs;
-        for case in ["healthy", "push", "fetch", "manual", "stale", "missing"] {
+        // trace:BUG-2970 | ai:codex
+        for case in [
+            "healthy", "stale", "missing", "ahead", "push", "fetch", "manual",
+        ] {
             let (dir, store, mut claim) = bug_2902_fixture();
             let root = dir.path();
             let policy = match case {
@@ -2756,7 +2759,6 @@ mod tests {
             crate::test_env::write_project_config_fixture(root, &config);
             let gh = root.join("fake-gh");
             crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
-            let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
             let legacy = "objects/BUG/000/BUG-node-1.yaml";
             let object = "objects/BUG/000/BUG-NODE-1.yaml";
             bug_2902_git(&store, &["mv", legacy, object]);
@@ -2781,6 +2783,20 @@ mod tests {
                 bug_2902_seed(&store, &claim);
             }
             let origin_tip = bug_2902_origin_tip(root, &store);
+            // trace:BUG-2970 | ai:codex
+            if case == "ahead" {
+                use crate::child_store_commit::{commit_store_writes_since, StoreBaseline};
+                let baseline = StoreBaseline::capture(&store);
+                let mut req: aida_core::Requirement =
+                    serde_yaml::from_str(&fs::read_to_string(store.join(object)).unwrap()).unwrap();
+                req.add_comment(aida_core::Comment::new("test".into(), "comment".into()));
+                fs::write(store.join(object), serde_yaml::to_string(&req).unwrap()).unwrap();
+                commit_store_writes_since(&store, &baseline, "lane").unwrap();
+                assert_eq!(
+                    bug_2902_git(&store, &["rev-parse", "HEAD^"]),
+                    format!("{origin_tip}\n").as_bytes()
+                );
+            }
             if case == "manual" {
                 unrelated.title = "pending".into();
                 fs::write(&other, serde_yaml::to_string(&unrelated).unwrap()).unwrap();
@@ -2811,22 +2827,31 @@ mod tests {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
             let marker = crate::zen::mark_needs_human(root, id, "fixture").unwrap();
+            // Run the real command with a test executable that dispatches session end.
+            // trace:BUG-2970 | ai:codex
+            let session_end = root.join("fixture-aida");
+            crate::test_exec::write_executable(
+                &session_end,
+                "#!/bin/sh\nset -eu\ntest \"$1 $2 $4 $5\" = 'session end --yes --skip-ci'\nprintf '%s' \"$3\" > fixture-lease\nexec ./fixture-runner bug_2970_session_end_child --nocapture\n",
+            );
+            std::os::unix::fs::symlink(
+                crate::test_exec::current_test_runner(),
+                root.join("fixture-runner"),
+            )
+            .unwrap();
+            let _exe = crate::kernel::test_aida_exe::set(session_end);
             crate::queue_cmd::run_pickup_launch(root, receipt, |mark| {
                 mark.starting();
-                let pins = [
-                    (LANE_END_CLAIM_ID, Some(mark.shared_claim_id.as_deref().unwrap_or_default())),
-                    ("AIDA_TEST_GH_BINARY", gh.to_str()),
-                ];
-                let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
-                use crate::session_end::session_end as end;
-                #[rustfmt::skip]
-                return end(Some(id), None, None, true, false, false, false, false, true, false, false, false);
-            }).0.unwrap();
-            std::env::set_current_dir(root.parent().unwrap()).unwrap();
+                crate::queue_cmd::launch_with_pickup_claim(mark, |generation| {
+                    end_finished_lease(root, id, Some(generation.unwrap_or_default()))
+                })
+            })
+            .0
+            .unwrap();
             assert!(!path.exists() && !root.join("code").exists() && !marker.exists());
             let warning = path.with_extension("claim-warning");
             let local = claim_path(&store, &claim.scope);
-            if case != "healthy" {
+            if !matches!(case, "healthy" | "ahead") {
                 assert_eq!(bug_2902_origin_tip(root, &store), origin_tip, "{case}");
             }
             if matches!(case, "stale" | "missing") {
@@ -2843,18 +2868,41 @@ mod tests {
             let snapshot = aida_core::Storage::new(&store).load().unwrap();
             let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
             assert_eq!(req.status, aida_core::RequirementStatus::Approved);
-            if case != "healthy" {
+            if !matches!(case, "healthy" | "ahead") {
                 assert!(case != "manual" || !git::has_changes_checked(&store).unwrap());
                 continue;
             }
             assert!(!warning.exists());
             let remote = root.join("origin.git");
             let tip = bug_2902_origin_tip(root, &store);
-            assert!(bug_2902_git(&remote, &["ls-tree", &tip, LEASES_SUBDIR]).is_empty());
+            assert!(
+                bug_2902_git(&remote, &["ls-tree", &tip, LEASES_SUBDIR]).is_empty(),
+                "{case}"
+            );
+            if case == "ahead" {
+                let contents = bug_2902_git(&remote, &["show", &format!("{tip}:{object}")]);
+                assert!(String::from_utf8_lossy(&contents).contains("content: comment"));
+            }
             let scope = &claim.scope;
             let next = acquire_claim_bound(&store, scope, root, "test", false, false, Some("next"));
             assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
         }
+    }
+
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_session_end_child() {
+        let Ok(id) = std::fs::read_to_string("fixture-lease") else {
+            return;
+        };
+        let root = std::env::current_dir().unwrap();
+        let gh = root.join("fake-gh");
+        let pins = [("AIDA_TEST_GH_BINARY", gh.to_str())];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&root, None, &pins);
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        use crate::session_end::session_end as end;
+        #[rustfmt::skip]
+        end(Some(&id), None, None, true, false, false, false, false, true, false, false, false).unwrap();
     }
 
     fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {

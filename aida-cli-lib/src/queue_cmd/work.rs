@@ -7541,7 +7541,8 @@ pub(crate) fn handle_queue_work(
                     eprintln!();
                     // Mark setup ownership only after an actual spawn succeeds.
                     // trace:STORY-2690 | ai:codex
-                    return crate::standalone_implementer::run_recorded(
+                    let mark_started = || agent.starting();
+                    let launch = crate::standalone_implementer::prepare_recorded(
                         crate::standalone_implementer::Launch {
                             project_root: &project_root,
                             vendor: launch_vendor,
@@ -7556,10 +7557,10 @@ pub(crate) fn handle_queue_work(
                         },
                         reserved.context("missing cold-start reservation")?.2,
                         attempt.as_ref(),
-                        Some(&|| agent.starting()),
+                        Some(&mark_started),
                         on_brief_delivery,
-                        agent.shared_claim_id.as_deref(), // trace:BUG-2970 | ai:codex
                     );
+                    return launch_with_pickup_claim(agent, launch); // trace:BUG-2970 | ai:codex
                 }
             }
             // TASK-895: a Codex tab hosts a fresh interactive Codex session. Codex has
@@ -8169,7 +8170,7 @@ pub(crate) struct AgentLaunchMark {
     spawns_at_start: u64,
     /// The repair reservation this attempt wrote, if any. trace:BUG-2761 | ai:claude
     pub(crate) repair: std::cell::RefCell<Option<crate::repair_journal::AttemptReservation>>,
-    pub(crate) shared_claim_id: Option<String>, // trace:BUG-2970 | ai:codex
+    shared_claim_id: Option<String>, // trace:BUG-2970 | ai:codex
 }
 
 impl Default for AgentLaunchMark {
@@ -8190,6 +8191,14 @@ impl AgentLaunchMark {
     pub(crate) fn started(&self) -> bool {
         self.marked.get() || crate::review_watch::agent_spawn_count() != self.spawns_at_start
     }
+}
+
+// trace:BUG-2970 | ai:codex
+pub(crate) fn launch_with_pickup_claim(
+    mark: &AgentLaunchMark,
+    launch: impl FnOnce(Option<&str>) -> Result<()>,
+) -> Result<()> {
+    launch(mark.shared_claim_id.as_deref())
 }
 
 /// TASK-2807: run a pickup's launch with its setup rollback armed only until

@@ -164,6 +164,8 @@ pub(crate) use work::conflict_route_admission;
 pub(crate) use work::resume_dry_run_preview_route;
 pub(crate) use work::ResumePublicationFailure;
 // trace:BUG-2776 | ai:claude
+#[cfg(test)]
+pub(crate) use work::launch_with_pickup_claim; // trace:BUG-2970 | ai:codex
 pub(crate) use work::{
     append_reviewer_prompt_suffixes, append_reviewer_prompt_suffixes_with,
     append_standalone_reviewer_prompt_suffixes, append_untraced_criteria_prompt_block,
