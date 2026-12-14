@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T10:21:39.958469522Z
+modified_at: 2026-12-14T11:05:00.448763735Z
 req_type: Story
 tags:
 - core-boundary
@@ -580,6 +580,19 @@ comments:
   created_at: 2026-12-14T09:59:09.646231201Z
   modified_at: 2026-12-14T09:59:09.646231201Z
   session_id: 01a273b0a601
+- id: 01a2743a-3120-7562-8282-f5b8dfbadee5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 66c4d229254 (r1 fix round on PR 6021).
+    Acceptance evidence: [evidence: behavioral-test] story_4170_cli_publish_dedups_on_the_pinned_host_and_refuses_unreadable_context drives the parsed CLI and the real GitHubForge against a fake gh on a GHE origin whose default host is another account. It checks: a single POST on the pinned host with the exact commit_id sent on stdin; zero POSTs on the second run (dedup on the pinned-host login); every api user call carries --hostname of the pin; and an unreadable PR head exits 2 with zero writes. 10/10 story_4170 lib tests pass.
+    Fixes: F1 publish uses review_prepare::pr_work_item_context (prepare's merge base, head, subject log, PR title/branch and explicit work_items from the input) in strict mode, and unreadable context or a failed lookup exits 2. F2 Forge::comment_author_login resolves the login on the pinned host.
+    Probe finding fixed during self-review: enrichment silently skipped a detected key whose lookup failed or hit the deadline, which would have let publish post without that context. Publish now runs strict.
+    Residual risks: strict mode refuses when a lookup fails transiently at publish time (fail-closed). The private-enrichment refusal is proven at the CLI boundary through unreadable context; the external-linked refusal is proven at the Batch level (existing private_tracker test). Findings 4-8 are deferred per the ruling and listed in the PR body.
+  created_at: 2026-12-14T11:05:00.448763735Z
+  modified_at: 2026-12-14T11:05:00.448763735Z
+  session_id: 01a2741244c8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
