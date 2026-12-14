@@ -28,8 +28,10 @@ tags:
 - deferred-comment:finding-hash:15bf5194
 - deferred-comment:finding-hash:1f87bb45
 - deferred-comment:finding-hash:265619b7
+- deferred-comment:finding-hash:2bb21cb3
 - deferred-comment:finding-hash:3053f4b4
 - deferred-comment:finding-hash:330c0583
+- deferred-comment:finding-hash:42cb6012
 - deferred-comment:finding-hash:471124b0
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:515031fd
@@ -39,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:5554f4bd
 - deferred-comment:finding-hash:56c5b264
 - deferred-comment:finding-hash:599ebf32
+- deferred-comment:finding-hash:5f828095
 - deferred-comment:finding-hash:68f6c466
 - deferred-comment:finding-hash:701dd711
 - deferred-comment:finding-hash:7094bdc0
@@ -56,6 +59,7 @@ tags:
 - deferred-comment:finding-hash:c5df518b
 - deferred-comment:finding-hash:cef58aa1
 - deferred-comment:finding-hash:d1b5617c
+- deferred-comment:finding-hash:e299c1ea
 - deferred-comment:finding-hash:eb1bdba9
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
@@ -895,6 +899,54 @@ comments:
   modified_at: 2026-12-14T09:56:58.050658795Z
   session_id: 01a273ccefbf
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27403-d803-7e60-a52f-dad9fc396557
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2bb21cb3
+
+    from-review:PR-6023
+    Reviewed sha: 0f07f9441299194fe8b43223084782d51d851f18
+
+    aida-cli-lib/src/review_lockfile.rs:708–739 still treats some malformed edges as trustworthy. For the carried S-b requirement to parse the full edge identity and preserve fallback for malformed edges, use owner edge 'foo  1.0.0 (registry+https://example.test/index)' and global rows for foo 1.0.0 and 2.0.0, with the manifest requiring foo='2'. The checker collapses the empty field and restricts evidence to 1.0.0, emitting a definite mismatch instead of preserving uncertainty or global fallback. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 does the same, so there is no additional main regression. A malformed Git source joined to its version, such as 'foo 1.0.0(git+https://example.test/repo)', also misses the Git-unknown branch because no token starts with git+. With only a 1.0.0 row it reports Mismatch instead of the claimed unknown. Parse the serialized field boundaries once before deciding whether to match, fall back or skip, and cover both malformed forms.
+  created_at: 2026-12-14T10:05:38.691785126Z
+  modified_at: 2026-12-14T10:05:38.691785126Z
+  session_id: 01a27400242b
+- id: 01a27403-d898-76b3-a9b0-006ef2d71dad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5f828095
+
+    from-review:PR-6023
+    Reviewed sha: 0f07f9441299194fe8b43223084782d51d851f18
+
+    aida-cli-lib/src/review_lockfile.rs:655–661 keeps the earlier deferred Git selector equivalence gap. An edge at ?branch=release%2Fv1 and a same-source lock row at ?branch=release/v1#commit carry the same decoded branch, but the checker leaves the edge unresolved and can let a different row's version satisfy the requirement. Pinned main also falls back, so this is a follow-up beyond commit-fragment parity. Compare the parsed selector kind and decoded value. Cargo source: https://raw.githubusercontent.com/rust-lang/cargo/rust-1.92.0/src/cargo/core/source_id.rs
+  created_at: 2026-12-14T10:05:38.840183608Z
+  modified_at: 2026-12-14T10:05:38.840183608Z
+  session_id: 01a27400242b
+- id: 01a27403-d92e-7c60-8fe9-044ab4dc0398
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e299c1ea
+
+    from-review:PR-6023
+    Reviewed sha: 0f07f9441299194fe8b43223084782d51d851f18
+
+    aida-cli-lib/src/review_lockfile.rs:1242–1330 does not exercise rejection by the new workspace exclusion predicate. Every workspace in the matrix has an explicit path prefix, so deleting the exclusion check leaves the assertions green. Add a member admitted solely by a glob under an excluded prefix, plus a sibling whose directory shares the exclusion's text prefix without sharing the path component.
+  created_at: 2026-12-14T10:05:38.990908556Z
+  modified_at: 2026-12-14T10:05:38.990908556Z
+  session_id: 01a27400242b
+- id: 01a27403-d9c5-78e1-847b-e3c959b7013c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42cb6012
+
+    from-review:PR-6023
+    Reviewed sha: 0f07f9441299194fe8b43223084782d51d851f18
+
+    aida-cli-lib/src/review_lockfile.rs:1252–1328 uses equal displayed versions for its path and registry rows. The existing qualified and path-precedence assertions both pass if matching swaps those two rows. Add a fixture with both the unqualified path edge and the source-qualified registry edge on the owner, and assert the resulting two rows so that selecting one row for both edges fails.
+  created_at: 2026-12-14T10:05:39.141850193Z
+  modified_at: 2026-12-14T10:05:39.141850193Z
+  session_id: 01a27400242b
 - id: 01a27403-d9d5-79e2-be63-d3c16949bec9
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sb2-owner-scoped-uncertainty` at head `0f07f9441299194fe8b43223084782d51d851f18`.'
