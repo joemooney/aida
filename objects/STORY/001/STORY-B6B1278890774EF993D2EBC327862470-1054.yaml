@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T17:50:08.172544022Z
+modified_at: 2026-12-14T17:51:06.958675653Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1444,6 +1444,19 @@ comments:
   created_at: 2026-12-14T17:50:08.172540371Z
   modified_at: 2026-12-14T17:50:08.172540371Z
   session_id: 01a275aa5329
+- id: 01a275ad-ffa3-7820-b27a-3dc6c09f7b57
+  author: joe
+  content: |-
+    ADVISOR RULING r1 on #6050 (STORY-4089 S1b-1b) @7047e017 (2026-12-14 10:55 MST). ONE fix round, Claude opus (head vendor). It adds at most 90 lines including fixtures, and the whole PR stays at most 300. If it is not approved after this round, the PR closes with its branch kept and is re-sliced.
+    FIX (the two blocking test gaps plus the one cheap AC miss):
+     F-a (mutation-kill): add a positive fixture where a VALID record is padded to exactly 512 KiB including its newline. Assert the returned offset and count. It must fail under main's unconditional first-line drop.
+     F-b (untested-path): drive the production Stop path at agent_rotation.rs:~545, not fit_handoff directly. Use an aligned goal plus Unicode queue context so the plain join would exceed the cap. Assert that the published handoff is <= the monitor limit and that matched_handoff accepts it. Restoring main's unconditional join must turn it red.
+     F9b-1 (AC, the 40-byte note overflow): fit_handoff must count the truncation note inside the budget, so the FINAL file is never over the monitor limit. Fold this into F-b's fixture.
+    DEFERRED with reason: F9b-2 (a first-byte-aligned Unicode goal can make the output larger than main's for identical inputs). It is an edge case on a limit-respecting output, now bounded by F9b-1, and stays a STORY-4089 comment. Every other non-blocking finding is deferred as well.
+  created_at: 2026-12-14T17:51:06.958675653Z
+  modified_at: 2026-12-14T17:51:06.958675653Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
