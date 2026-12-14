@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T01:04:52.344429888Z
+modified_at: 2026-12-14T01:52:07.662485045Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1210,6 +1210,18 @@ comments:
     - Dispatched `work2` (`#232`, zero compile time on `v1`) on **`--agent codex --second-finder codex`** (`test25` Balanced `25/25`) to measure 2x Parallel GPT Dual-Finder vs single-finder `v1` (`70.37%`) and establish the exact baseline for Cross-Model (`GPT + Best Gemini-4`) Dual-Finder!
   created_at: 2026-12-14T01:04:52.344429888Z
   modified_at: 2026-12-14T01:04:52.344429888Z
+- id: 01a27240-03ee-73d0-8234-0d113e397ad2
+  author: joe
+  content: |-
+    2026-12-13 18:54 MST — Cross-Model Diversity Wave (`v1` `819092f7146`, `test25` Balanced): `gemini-4-hydrogen` FULL RESULT (`work1` `#1201`/`#1202`) + True Cross-Model Dual-Finder Launch (`bench/dual-finder-model` `af6cf023696`):
+    - `work1` `gemini-4-hydrogen` Finder + default GPT Challenger (`24/25` combined / `22/25` strict, `AIDA_NO_SECOND_LENS=1`):
+      - Standalone High F1 **`60.00%`** (`15/35`, `12/12 = 100.0%` High P, `88.00%` High AugP), H+M F1 `54.88%` (`59/156`, `49/49 = 100%` P), Overall AugP `87.59%`, True/False `127/18`, `5` traps, `0` unchallenged, wall `6,109s` (`1.74x` slower than Argon `3,501s`).
+      - Exact overlap vs GPT `v1` Thorough (`68.76%`, `19/35`): `14` shared / `5` GPT-only / `1` Hydrogen-only / `15` neither (`20/35` union).
+    - `work4` `gemini-4-neon` (`#1203`): `1/25` scored, `1` incomplete (giant case Finder batch hit 900s deadline), continuing roster.
+    - `work2` (`2x GPT` Dual-Finder on `test25` Balanced, `#1195`/`#1200`) and `work3` (`2x GPT` Dual-Finder on Unseen Large PRs, `#1196`): both passed smoke cleanly with zero secondary batch failures and are live-running.
+    - Built & pushed **`bench/dual-finder-model` (`af6cf023696`, `+54/-3` lines on `v1`, `--second-finder-model <MODEL>`)** and dispatched **`work1`** (`#233`) on **True Parallel Cross-Model Dual-Finder (`Primary GPT + PR-Wide Synthesis + Secondary gemini-4-argon -> GPT Challenger`)** on `test25` Balanced (choosing Argon over Hydrogen for `2x` complementarity `+2` vs `+1`, `94.12%` vs `88.00%` High AugP, and `1.74x` faster speed!).
+  created_at: 2026-12-14T01:52:07.662485045Z
+  modified_at: 2026-12-14T01:52:07.662485045Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
