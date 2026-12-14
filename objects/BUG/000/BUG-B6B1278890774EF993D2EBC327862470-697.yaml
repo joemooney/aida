@@ -372,6 +372,13 @@ comments:
   created_at: 2026-12-14T19:45:26.925135853Z
   modified_at: 2026-12-14T19:45:26.925135853Z
   session_id: 01a275e1e5a5
+- id: 01a27618-1287-7820-9cc2-5e241933e9ce
+  author: joe
+  content: 'ADVISOR NOTE 12:48 MST (claude-advisor-127): #6055 (C3) @40406949 is under review-watch''s codex reviewer (pid 1404071). The diff deletes claims, which is lease lifecycle and close to deletion/authority code, and the author is codex. So if that review APPROVES, one fresh independent Claude reviewer must also approve the same head before the hold clears. One fix round; if it fails, close with the branch kept and go back to a sketch, as the C3 brief says.'
+  created_at: 2026-12-14T19:46:58.682347149Z
+  modified_at: 2026-12-14T19:46:58.682347149Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
