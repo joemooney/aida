@@ -1,0 +1,22 @@
+{
+  "id": "c563ad38-10da-48fb-bf56-56a34fd1c67b",
+  "thread_id": "c563ad38-10da-48fb-bf56-56a34fd1c67b",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797239398244,
+  "body": "Next free dell1 slots, in order: STORY-3181 S3 r1 (#6018, status reset to Approved), BUG-2402 S2 (#6015), BUG-2960 S2b (#6016). Codex. dell1 runs 5 now. Train #6017 (#6013) mid-CI; #6003 next.",
+  "subject": "Rework lane order: #6018 STORY-3181, #6015 BUG-2402, #6016 BUG-2960",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:e60be56ce3ec7f87138170b7ee28cd908266a4a53d9a07ea38bebccc5d3e3144",
+  "from_vendor": "claude"
+}
