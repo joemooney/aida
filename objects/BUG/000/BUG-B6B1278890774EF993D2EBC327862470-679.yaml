@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T05:30:39.319694315Z
+modified_at: 2026-12-14T05:32:28.339003980Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -468,6 +468,13 @@ comments:
   created_at: 2026-12-14T05:30:39.556030912Z
   modified_at: 2026-12-14T05:30:39.556030912Z
   session_id: 01a27304e748
+- id: 01a27309-c00b-7702-be98-9ec7a9d66584
+  author: joe
+  content: 'ADVISOR RULING 22:45 MST (r1 triage, #6003 at cb37e5fb): ONE fix round, then land on approval. Both blocking findings are about the status collector behind AC2. (1) A malformed or out-of-range timestamp in an unrelated incoming record must not abort the status output: skip that record with a one-line warning and still print every healthy waiter and live train. Add a fixture with one poisoned record next to one healthy waiter. (2) Reads from the spool are bounded: cap the bytes read per record and the number of records scanned, and skip anything over the cap with a warning, never stall. Nothing else is in scope. Keep the completing (BUG-2952) trailer: these fixes complete AC2. LIGHT gate: one targeted cargo test filter on bug_2952 plus make check-ci-fast.'
+  created_at: 2026-12-14T05:32:28.339003980Z
+  modified_at: 2026-12-14T05:32:28.339003980Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
