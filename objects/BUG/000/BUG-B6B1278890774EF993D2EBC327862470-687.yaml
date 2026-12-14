@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T07:50:32.824944269Z
+modified_at: 2026-12-14T08:31:37.478496941Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -556,6 +556,19 @@ comments:
   modified_at: 2026-12-14T07:28:04.551845404Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273ad-c406-7340-84a9-d1e4ea93bf83
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dff1ed75ee31 (PR 6016, base integration).
+    Acceptance: the new-waiver audit is a reserved piece in report_pieces. comment_markdown subtracts the audit's bytes before placing any other piece, so the audit is never cut unless it alone exceeds the cap. Findings, then skip details, then inventory fill the remaining space, and the note counts both dropped findings and dropped skipped-finding details. The must-fail fixture (s5_comment_over_cap...) sets the sole waiver row to end at byte 59,915 of the pre-fix render and asserts three things: the closed attempt's render drops the row, the main-equivalent render keeps it, and the new comment keeps it.
+    Probes: 0 new waivers leaves behavior unchanged, with no reserved piece and the old note wording. With N new waivers there is one reserved piece. An audit larger than the cap falls back to a line-boundary cut. The note arithmetic cannot underflow. Once a piece is cut, smaller later pieces are not used to backfill, so priority order holds.
+    Residual: diagnostic() still appends the skip-count suffix when the first failure is the stop cause. That is now harmless to the audit; I left it unchanged. Deferred follow-ups 0a46c7a3 and f0bb5a80 remain deferred.
+    Gates: targeted test 120 passed, ci-guards 56 passed, story_1888/1728 81 passed, check-ci-fast exit 0, fmt and ratchets clean.
+  created_at: 2026-12-14T08:31:37.478496941Z
+  modified_at: 2026-12-14T08:31:37.478496941Z
+  session_id: 01a27387ec10
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
