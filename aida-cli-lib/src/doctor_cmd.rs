@@ -124,9 +124,10 @@ pub(crate) fn handle_doctor_command(
         cli::DoctorCommand::Check {
             category,
             all: sub_all,
-            json,
+            json: check_json,
             fail_on_findings,
         } => {
+            let json = &(*check_json || json);
             // trace:STORY-3095 | ai:codex
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
@@ -532,6 +533,45 @@ pub(crate) struct DoctorRunOptions {
 #[path = "tests/doctor_cmd_bug_2490_tests.rs"]
 mod bug_2490_tests;
 
+// trace:STORY-2859 | ai:codex
+#[derive(serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct HealthPolicy {
+    pub(crate) dispatch_failure_threshold: u32,
+    pub(crate) stopped_after_secs: u32,
+}
+
+impl Default for HealthPolicy {
+    fn default() -> Self {
+        Self {
+            dispatch_failure_threshold: 3,
+            stopped_after_secs: 120,
+        }
+    }
+}
+impl HealthPolicy {
+    fn load(root: &std::path::Path) -> Result<Self> {
+        let Some(sha) = crate::trusted_config::findings_default_branch_sha(root)? else {
+            return Ok(Self::default());
+        };
+        let text = crate::trusted_config::read_config_at_sha_for_merge(root, &sha)
+            .map_err(anyhow::Error::msg)?;
+        #[derive(serde::Deserialize)]
+        struct Config {
+            #[serde(default)]
+            controller_health: HealthPolicy,
+        }
+        let policy =
+            toml::from_str::<Config>(text.as_deref().unwrap_or_default())?.controller_health;
+        anyhow::ensure!(
+            policy.dispatch_failure_threshold > 0 && policy.stopped_after_secs >= 20,
+            "controller_health requires a positive dispatch_failure_threshold and stopped_after_secs of at least 20"
+        );
+        Ok(policy)
+    }
+}
+
+// trace:STORY-2859 | ai:codex
 pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // The post-ship GC (the quiet run) shares one deadline between the scan
     // and the heal that removes what the scan found.
@@ -542,6 +582,29 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // trace:STORY-2630 | ai:codex
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
+    let health_selected = doctor_category_selected(opts.category.as_deref(), "controller-health")?;
+    let health_findings = if health_selected && !opts.heal && !opts.quiet_output {
+        let policy = HealthPolicy::load(&project_root);
+        let now = chrono::Utc::now();
+        let review = crate::review_watch::service::health_receipt(&project_root, now, &policy);
+        let train = crate::review_watch::train_service::health_receipt(&project_root, now, &policy);
+        let findings = [review.finding(), train.finding()].into_iter().flatten();
+        if opts.category.is_some() {
+            if opts.json {
+                println!("{}", serde_json::to_string_pretty(&(&review, &train))?);
+            } else {
+                println!("{review}\n{train}");
+            }
+            anyhow::ensure!(
+                !opts.fail_on_findings || findings.count() == 0,
+                "advisor loop health finding"
+            );
+            return Ok(());
+        }
+        findings.collect()
+    } else {
+        Vec::new()
+    };
     // trace:TASK-3903 | ai:codex
     if opts.category.is_none() && !opts.quiet_output {
         if let Some(message) = crate::landing_policy::load(&project_root)
@@ -575,6 +638,7 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     let mut remote_drift_info = Vec::new();
     let mut landing_health_unknown = Vec::new();
     let mut findings = collect_doctor_findings(&project_root, &store, opts.category.as_deref())?;
+    findings.extend(health_findings);
     // Keep the locked journal scan out of routine status reads.
     // trace:BUG-2722 | ai:codex
     if doctor_category_selected(opts.category.as_deref(), "repair-reservations")? {
