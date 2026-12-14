@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T02:01:47.240091327Z
+modified_at: 2026-12-14T02:02:10.968685241Z
 req_type: Story
 tags:
 - area:review-engine
@@ -601,6 +601,13 @@ comments:
   created_at: 2026-12-14T02:01:47.240087653Z
   modified_at: 2026-12-14T02:01:47.240087653Z
   session_id: 01a272448dac
+- id: 01a27249-3993-77e3-a776-120f7b70b763
+  author: joe
+  content: 'ADVISOR RULING 19:07 on #5990 r1 CR at f6c75065: ONE fix round, same branch (codex). All six blocking findings in review_lockfile.rs must be fixed, each with a fixture: (1) bounded work: index/dedupe edge identities by (name, version, source), plus a repeated-name regression; (2) an explicit Cargo member under an excluded dir keeps precedence (prefix exclusion only for glob members); (3) normalize Git sources as Cargo does (drop #commit, keep repo plus branch/tag/rev selector); (4) a dep moved to optionalDependencies keeps the lock''s stale regular request as evidence when no overriding optional request exists; (5) include legacy [root] in the owner lookup; (6) an unresolved owner (manifest version not in lock) → report the missing owner or an explicit partial check, never CONSISTENT. Principle: never report CONSISTENT where pinned main reports a disagreement. Deferred follow-ups (non-blocking): npm github:/git:// and path shorthand counted as skipped; Cargo [ab] character-class globs; a review-prepare fixture carrying a lockfile disagreement into the bundle and prompt. If r2 is not clean → close with the branch kept and re-slice smaller.'
+  created_at: 2026-12-14T02:02:10.968685241Z
+  modified_at: 2026-12-14T02:02:10.968685241Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
