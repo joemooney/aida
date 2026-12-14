@@ -5,3 +5,22 @@ last_by:
   session: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6032.
+
+  land #6040 (the reconciler shows READY: add to next train) (#6040 is approved at 56f0bdcb and has not landed for 22 min (approved at 56f0bdcb278b))
+  rule on #6038: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration (#6038 has changes requested at c3c1d787 (round 1) and no lane or session on it for 31 min)
+due_since: 2026-12-14T14:24:39.790606089Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T14:24:39Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6032.
+
+    land #6040 (the reconciler shows READY: add to next train) (#6040 is approved at 56f0bdcb and has not landed for 22 min (approved at 56f0bdcb278b))
+    rule on #6038: changes requested at this content (round 1); a promotion is never reworked by a lane: cut it again from integration (#6038 has changes requested at c3c1d787 (round 1) and no lane or session on it for 31 min)
