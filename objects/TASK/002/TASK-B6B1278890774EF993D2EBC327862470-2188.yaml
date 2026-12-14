@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T03:22:17.324605990Z
+modified_at: 2026-12-14T03:31:51.968176413Z
 req_type: Task
 tags:
 - adopter
@@ -496,6 +496,12 @@ comments:
   modified_at: 2026-12-14T03:22:17.324605990Z
   session_id: 01a2726df544
   harness_version: codex-cli 0.167.0
+- id: 01a2729b-5420-7231-a644-5a2cfd41ae4a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2188-s2-ruling-delivery` at head `763026210ad4676554b0c17d59b694aed8985545`.'
+  created_at: 2026-12-14T03:31:51.968173569Z
+  modified_at: 2026-12-14T03:31:51.968173569Z
+  session_id: 01a2726df544
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
