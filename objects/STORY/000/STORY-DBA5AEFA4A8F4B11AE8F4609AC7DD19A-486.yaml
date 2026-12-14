@@ -1,0 +1,34 @@
+id: 01a275fb-eae8-7412-bc1a-17508a0e1c30
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-486
+title: 'Review PR-6053: [AI:codex] perf(show): the default-branch linkage overlap is accepted only whole, at one pinned point, else reruns serially (Refs BUG-2402)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a275cf`) for branch `bug-2402-s3-overlap-all-or-nothing`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6053>
+  - Branch: `bug-2402-s3-overlap-all-or-nothing` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2402
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6053` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T19:16:13.672732626Z
+modified_at: 2026-12-14T19:16:13.672732626Z
+req_type: Story
+filed_at:
+  code_sha: fbdb67adea64ae32b15850f1d6603c619969782e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fbdb67adea6
+  session: 01a275cf572e
