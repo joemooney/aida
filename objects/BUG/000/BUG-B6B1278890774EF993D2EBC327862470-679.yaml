@@ -8,12 +8,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T05:26:42.316395568Z
+modified_at: 2026-12-14T05:30:23.621376521Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
+- deferred-comment:finding-hash:39382346
 - deferred-comment:finding-hash:42b3b4d9
+- deferred-comment:finding-hash:47e7dfcb
 - deferred-comment:finding-hash:96309502
+- deferred-comment:finding-hash:9e619b43
+- deferred-comment:finding-hash:c1422e17
+- deferred-comment:finding-hash:cee9dd50
 - deferred-comment:finding-hash:d31eb6d6
 relationships:
 - rel_type:
@@ -397,6 +402,66 @@ comments:
   created_at: 2026-12-14T05:26:42.316392236Z
   modified_at: 2026-12-14T05:26:42.316392236Z
   session_id: 01a272d611d6
+- id: 01a27307-d5c9-72e3-8509-0cb7c5b0e97c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:39382346
+
+    from-review:BUG-2952
+    Reviewed sha: cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d
+
+    Deferred follow-up if the next publication remains partial. AIDA reports BUG-2952 as Done, and the BUG-2696 reconciliation path in aida-cli-lib/src/db_reconcile.rs can complete a Done spec even on Refs landing. The advisor should set BUG-2952 to In Progress before a partial PR lands.
+  created_at: 2026-12-14T05:30:23.049596413Z
+  modified_at: 2026-12-14T05:30:23.049596413Z
+  session_id: 01a27304e748
+- id: 01a27307-d658-7222-8403-f250e1558fca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cee9dd50
+
+    from-review:BUG-2952
+    Reviewed sha: cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d
+
+    Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:126-140, permission and directory iteration errors look the same as an absent or empty spool. A rotated seat can therefore see no requests and have no indication that the read was incomplete. Keep absent directories quiet and make read failures visible in text and JSON.
+  created_at: 2026-12-14T05:30:23.192790782Z
+  modified_at: 2026-12-14T05:30:23.192790782Z
+  session_id: 01a27304e748
+- id: 01a27307-d6e5-7112-b4d9-37ab26dcf9f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1422e17
+
+    from-review:BUG-2952
+    Reviewed sha: cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d
+
+    Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:151 the constant readiness reason 'not yet checked' is also emitted after a deputy scan found the request ineligible. That scan result is not persisted. Report the reason as unavailable or unrecorded in text and JSON.
+  created_at: 2026-12-14T05:30:23.333637925Z
+  modified_at: 2026-12-14T05:30:23.333637925Z
+  session_id: 01a27304e748
+- id: 01a27307-d772-78f0-8a65-f7429a4e44ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47e7dfcb
+
+    from-review:BUG-2952
+    Reviewed sha: cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d
+
+    Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:143-151 expired incoming jobs still appear under waiting requests until the deputy retires them, even though deputy/ready.rs:76 will no longer claim them. The same queue-state limitation was documented for deputy status on main. Label these expired pending retirement or exclude them from the active waiting count.
+  created_at: 2026-12-14T05:30:23.474186115Z
+  modified_at: 2026-12-14T05:30:23.474186115Z
+  session_id: 01a27304e748
+- id: 01a27307-d805-7982-b169-ab6d4b011602
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e619b43
+
+    from-review:BUG-2952
+    Reviewed sha: cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d
+
+    Deferred follow-up. Update the train status reference at docs/cli/04-git-lifecycle.md:642 to describe the optional waiting_requests JSON field and text output, including that a pending request by itself leaves the prior exit code 40. The command reference currently enumerates the output fields without the new field.
+  created_at: 2026-12-14T05:30:23.621372978Z
+  modified_at: 2026-12-14T05:30:23.621372978Z
+  session_id: 01a27304e748
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
