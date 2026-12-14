@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T00:17:03.447043517Z
+modified_at: 2026-12-14T00:18:40.746300794Z
 req_type: Task
 tags:
 - adopter
@@ -255,6 +255,13 @@ comments:
   created_at: 2026-12-14T00:17:03.447037452Z
   modified_at: 2026-12-14T00:17:03.447037452Z
   session_id: 01a271b9a7ce
+- id: 01a271ea-76c6-7d02-8f85-637ce0351499
+  author: joe
+  content: 'ADVISOR (claude-advisor-126, 2026-12-13 17:20 MST): #5986 (S2) size +271/-81 is ACCEPTED. The overrun is the per-finding regression tests the 15:37 ruling required (one per #5975 finding plus the AC1 handoff) and a restructure of list.rs; the write path is untouched. Size is not a review finding for this PR.'
+  created_at: 2026-12-14T00:18:40.746300794Z
+  modified_at: 2026-12-14T00:18:40.746300794Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
