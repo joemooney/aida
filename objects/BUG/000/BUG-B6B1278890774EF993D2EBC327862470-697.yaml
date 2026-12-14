@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T18:48:03.733192027Z
+modified_at: 2026-12-14T19:33:10.235551132Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -342,6 +342,24 @@ comments:
   modified_at: 2026-12-14T18:25:13.426487971Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2760b-6f24-7c12-83a6-440e67c908a0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `3ef9ab224a8487432be19da2f751ddfc6eb82868` with the pending native-seat diff SHA-256 `56190cb749085180eec961b697068657a49ce28f6fb1f23c9453949ebd6efa8e`. I reviewed both the merge-base diff from origin/main and the pending worktree diff. The round adds 97 lines.
+
+    - F1 [evidence: behavioral-test] `aida-cli-lib/src/coordination.rs:1716` publishes after a successful non-manual refresh. The fixture commits the lane's comment with the launcher store-write helper, checks that origin is the commit's parent, and verifies the exact deletion on origin before reacquisition. Restoring the old equality check fails the ahead assertion.
+    - F2 [evidence: behavioral-test] The fixture goes through `aida-cli-lib/src/queue_cmd/work.rs:8197` and the real child command at `aida-cli-lib/src/standalone_implementer.rs:465`. Matching releases. Stale and missing preserve the replacement and finish local cleanup. Passing None retains the matching claim, and dropping the environment call deletes the stale replacement. Both mutations fail the fixture.
+    - Prior F4 remains deferred. A sibling's deferred write can still dirty the non-manual store before refresh and cause a typed refusal.
+
+    The generation travels as a command environment value without shell interpolation. Session end compares scope, clone, lease and generation, then the store compares the full record again under its writer lock. Empty generations select no claim, a refreshed replacement survives the compare-and-delete, and a competing push is subject to ordinary fast-forward checks. Manual policy keeps the exact deletion local. Transport failures use the existing local fallback and warning.
+
+    The restored tree passed the targeted light gate (3 tests), formatting, the 419-test ratchet manifest, all 11 structural checks, all 51 fast gates, and both Rust guard suites (56 and 81 tests).
+  created_at: 2026-12-14T19:33:10.235551132Z
+  modified_at: 2026-12-14T19:33:10.235551132Z
+  session_id: 01a275e1e5a5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
