@@ -562,12 +562,21 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
         let current: crate::SessionLease = toml::from_str(&std::fs::read_to_string(
             crate::lease_path(root, &lease.id),
         )?)?;
+        let why = review_finished_reason(lease)?;
         anyhow::ensure!(
-            review_finished_reason(&current)? == review_finished_reason(lease)?,
+            review_finished_reason(&current)? == why,
             "review lease changed before completion receipt"
         );
         let record = lease_record(root, lease)?
             .ok_or_else(|| anyhow::anyhow!("review ownership missing"))?;
+        // Another finisher may have published this exact receipt while we waited.
+        // trace:BUG-2863 | ai:codex
+        if matches!(record.key, WorkKey::Review { .. })
+            && matches!(&record.phase, Phase::Closed { why: completed } if completed == &why)
+            && record.holder.is_none()
+        {
+            return Ok(());
+        }
         anyhow::ensure!(
             matches!(record.key, WorkKey::Review { .. })
                 && matches!(record.phase, Phase::Reviewing { .. })
@@ -577,7 +586,6 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
                     .is_some_and(|h| h.session == lease.id),
             "review ownership changed before completion receipt"
         );
-        let why = review_finished_reason(lease)?;
         OwnershipStore::for_project(root)?
             .ok_or_else(|| anyhow::anyhow!("ownership store unavailable"))?
             .update(

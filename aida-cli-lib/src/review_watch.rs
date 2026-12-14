@@ -2878,6 +2878,11 @@ fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
         if crate::lease_path(root, &lease.id).exists()
             && !crate::ownership::reader::review_lease_ended(root, &lease)
         {
+            // trace:BUG-2863 | ai:codex
+            #[cfg(all(test, target_os = "linux"))]
+            if let Some(finish) = tests::FINISH_REVIEW_RECEIPT.take() {
+                return finish(root, &lease);
+            }
             crate::ownership::reader::review_finished(root, &lease)?;
         }
     }

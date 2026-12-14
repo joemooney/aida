@@ -1981,15 +1981,11 @@ pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLeas
 
 // trace:BUG-2863 | ai:codex
 #[cfg(target_os = "linux")]
-fn bug2863_s1b_stalled_receipt(while_stalled: impl FnOnce(&Store, &Attempt)) -> Attempt {
-    use std::os::unix::fs::MetadataExt;
-
-    let (temp, store) = fixture();
-    let root = temp.path();
-    let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+fn bug2863_s1b_dead_attempt(store: &Store) -> (Attempt, crate::SessionLease) {
+    let root = &store.root;
     forge::git(root, &["init"]).unwrap();
     let change = change(1, 1, false);
-    let attempt = dispatch(select(&store, &change, None, 1).unwrap());
+    let attempt = dispatch(select(store, &change, None, 1).unwrap());
     let mut child = Command::new("sleep").arg("30").spawn().unwrap();
     let dead = Identity::child(&child).unwrap();
     child.kill().unwrap();
@@ -2024,7 +2020,23 @@ fn bug2863_s1b_stalled_receipt(while_stalled: impl FnOnce(&Store, &Attempt)) -> 
             Ok(())
         })
         .unwrap();
-    let before = store.load().unwrap().entries["PR-1"].attempts[0].clone();
+    (
+        store.load().unwrap().entries["PR-1"].attempts[0].clone(),
+        lease,
+    )
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_s1b_stalled_receipt(while_stalled: impl FnOnce(&Store, &Attempt)) -> Attempt {
+    use std::os::unix::fs::MetadataExt;
+
+    let (temp, store) = fixture();
+    let root = temp.path();
+    let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+    let (before, lease) = bug2863_s1b_dead_attempt(&store);
+    let path = crate::lease_path(root, &lease.id);
+    let sessions = path.parent().unwrap();
 
     std::thread::scope(|scope| {
         // On panic the writer unlocks before the scope joins the worker.
@@ -2099,6 +2111,81 @@ fn bug2863_s1b_stale_finisher_preserves_replaced_snapshot() {
     assert_eq!(pending.phase, Phase::Superseding);
     assert_eq!(pending.review_lease, expected);
     assert!(pending.diagnostic.is_none());
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+type ReviewReceiptFinisher = Box<dyn FnOnce(&Path, &crate::SessionLease) -> Result<()>>;
+
+#[cfg(target_os = "linux")]
+thread_local! {
+    pub(super) static FINISH_REVIEW_RECEIPT: Cell<Option<ReviewReceiptFinisher>> =
+        const { Cell::new(None) };
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_s1b_second_finisher_commits_first() {
+    use crate::ownership::{reader, store::OwnershipStore};
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    let (temp, store) = fixture();
+    let root = temp.path();
+    let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+    let (_, mut lease) = bug2863_s1b_dead_attempt(&store);
+    let (first_ready, wait_first) = channel();
+    let (second_committed, wait_receipt) = channel();
+    let (first_settled, wait_settled) = channel();
+    let timeout = Duration::from_secs(10);
+    std::thread::scope(|scope| {
+        let store = &store;
+        scope.spawn(move || {
+            FINISH_REVIEW_RECEIPT.set(Some(Box::new(move |root, lease| {
+                first_ready.send(()).unwrap();
+                wait_receipt.recv_timeout(timeout).unwrap();
+                reader::review_finished(root, lease)
+            })));
+            settle_while_yielded(store).unwrap();
+            first_settled.send(()).unwrap();
+        });
+        wait_first.recv_timeout(timeout).unwrap();
+        FINISH_REVIEW_RECEIPT.set(Some(Box::new(move |root, lease| {
+            reader::review_finished(root, lease)?;
+            second_committed.send(()).unwrap();
+            // The first finisher must publish the terminal state, so the
+            // second cannot mask a false refusal with its own settlement.
+            wait_settled.recv_timeout(timeout).unwrap();
+            Ok(())
+        })));
+        settle_while_yielded(store).unwrap();
+    });
+    let terminal = &store.load().unwrap().entries["PR-1"].attempts[0];
+    assert_eq!(terminal.phase, Phase::Superseded);
+    assert!(terminal.review_lease.is_none());
+    assert_eq!(terminal.diagnostic, None);
+    assert!(reader::review_lease_ended(root, &lease));
+    lease.started_at += chrono::Duration::seconds(1);
+    std::fs::write(
+        crate::lease_path(root, &lease.id),
+        toml::to_string(&lease).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        reader::review_finished(root, &lease)
+            .unwrap_err()
+            .to_string(),
+        "review ownership changed before completion receipt"
+    );
+    let journal = OwnershipStore::for_project(root)
+        .unwrap()
+        .unwrap()
+        .journal();
+    assert_eq!(
+        journal.iter().filter(|e| e.op == "review_finished").count(),
+        1
+    );
 }
 
 // trace:TASK-1993.ac55aab8 | ai:claude
