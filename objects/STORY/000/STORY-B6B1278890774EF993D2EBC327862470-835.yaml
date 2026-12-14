@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T09:00:22.156092929Z
+modified_at: 2026-12-14T09:01:02.624523182Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -1036,6 +1036,12 @@ comments:
   modified_at: 2026-12-14T09:00:21.933177055Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273c8-b320-79e3-9751-90faf1430410
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3181-s3-post-checkpoint-recheck` at head `9004da55e3880e4dd349f96c79be2d269d1477f4`.'
+  created_at: 2026-12-14T09:01:02.624519050Z
+  modified_at: 2026-12-14T09:01:02.624519050Z
+  session_id: 01a273900475
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
