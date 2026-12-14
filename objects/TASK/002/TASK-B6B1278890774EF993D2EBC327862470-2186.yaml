@@ -14,27 +14,35 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T07:33:46.955410222Z
+modified_at: 2026-12-14T08:04:58.619964783Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:061b7463
+- deferred-comment:finding-hash:0e7d9978
+- deferred-comment:finding-hash:29aa9715
 - deferred-comment:finding-hash:2a9f298a
 - deferred-comment:finding-hash:2cb87a43
 - deferred-comment:finding-hash:2f51e30b
 - deferred-comment:finding-hash:40f48d17
 - deferred-comment:finding-hash:4cba3333
+- deferred-comment:finding-hash:51cebb48
 - deferred-comment:finding-hash:7340fc1c
 - deferred-comment:finding-hash:76c650c4
 - deferred-comment:finding-hash:84484530
 - deferred-comment:finding-hash:89a1a1b3
 - deferred-comment:finding-hash:8dc7984a
+- deferred-comment:finding-hash:8eb4d57f
 - deferred-comment:finding-hash:91a01ef6
 - deferred-comment:finding-hash:97bf2e68
 - deferred-comment:finding-hash:985a6dee
 - deferred-comment:finding-hash:a52c5204
+- deferred-comment:finding-hash:ac13e95e
+- deferred-comment:finding-hash:afcb80b6
 - deferred-comment:finding-hash:d7f6205b
 - deferred-comment:finding-hash:d8b01464
 - deferred-comment:finding-hash:e9b97a57
+- deferred-comment:finding-hash:eb122fd0
 - deferred-comment:finding-hash:f7c23b7a
 - integration-feeder
 - track:integration
@@ -768,6 +776,102 @@ comments:
   created_at: 2026-12-14T07:33:46.955406945Z
   modified_at: 2026-12-14T07:33:46.955406945Z
   session_id: 01a2734d9ed1
+- id: 01a27395-5aa0-72d0-b862-c88433683ce5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29aa9715
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred AC1 addressing follow-up. AC1 says “the entry is addressed to the implementer role or seat, not to the caller’s personal identity.” With a validated advisor grant and a blank or unset AIDA_SESSION_ROLE, queue add X --for implementer should write to role:implementer. add.rs:252–283 and :545–554 still select the personal queue and skip the stamp. Pinned main c095ced261c86 also uses the personal queue. Exercise the grant-only add with distinct identities and retain matching queue controls.
+  created_at: 2026-12-14T08:04:57.632898419Z
+  modified_at: 2026-12-14T08:04:57.632898419Z
+  session_id: 01a2739180ef
+- id: 01a27395-5b2d-73d0-a53c-104564aebe35
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e7d9978
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred AC1 visibility follow-up. AC1 says “An implementer session’s aida queue lists it.” With a scope-A advisor handoff and a scope-B implementer grant with an unset or blank role label, default TOON should list X. list.rs:377–380 and :596–708 still use label-only role fallback, as on c095ced261c86. A labeled implementer’s personal row for X addressed to reviewer also shadows the implementer route in TOON, as on main. A grant-only caller still misses a foreign unscoped handoff in human and JSON views because :1240–1250 of git_backend.rs requires a stamp. Cover these cases through default command dispatch.
+  created_at: 2026-12-14T08:04:57.773152985Z
+  modified_at: 2026-12-14T08:04:57.773152985Z
+  session_id: 01a2739180ef
+- id: 01a27395-5bb9-7443-b105-d8582c476123
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb122fd0
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred provenance follow-up. A product or integrator session that already has dispatch authority and uses AIDA_SESSION_ROLE=advisor can mint advisor_scope_stamp at add.rs:545–554. In c095ced261c86 the same session can route the row, and the scoped human view at list.rs:809 hides it from another lease. This PR appends it across leases based on the display label. Set advisor provenance from the validated seat. The existing dispatch and claim authority checks are independent of this list metadata.
+  created_at: 2026-12-14T08:04:57.913339007Z
+  modified_at: 2026-12-14T08:04:57.913339007Z
+  session_id: 01a2739180ef
+- id: 01a27395-5c45-7c30-a4d2-53ba3bf62263
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac13e95e
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred JSON scope follow-up. Resolve active_role_scope once for the JSON request. list.rs:480–524 adds a read for each appended candidate after the existing load-decision and base-row reads. A role configuration edit during a single request can give different scope predicates to different rows. Pinned main c095ced261c86 applies one captured predicate to all selected rows after the initial load decision.
+  created_at: 2026-12-14T08:04:58.053473872Z
+  modified_at: 2026-12-14T08:04:58.053473872Z
+  session_id: 01a2739180ef
+- id: 01a27395-5cd1-7280-a22c-2cdf5abf8f4c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:061b7463
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred JSON terminal eligibility follow-up. With a grant-only implementer, no filters and a Completed or Rejected stamped row still in the foreign role queue, list.rs:510–524 accepts the row when filter_store is None and :529–531 serializes it. The pinned main grant-only list reads only its own queue, and this head’s new human branch drops the terminal row. Apply default terminal eligibility to new JSON candidates using the cached summary and cover include-terminal.
+  created_at: 2026-12-14T08:04:58.193415514Z
+  modified_at: 2026-12-14T08:04:58.193415514Z
+  session_id: 01a2739180ef
+- id: 01a27395-5d5f-75d2-b1aa-d8464c2318c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8eb4d57f
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred AC1 trace follow-up. The handoff test at bug_774_queue_role_fallback_tests.rs:554–556 uses TASK-HOME-2186.AC1. The generated worksheet uses TASK-b6b1278890774ef993d2ebc327862470-2186.AC1. Use the criterion ID consumed by the trace scanner to make the test discoverable.
+  created_at: 2026-12-14T08:04:58.335195764Z
+  modified_at: 2026-12-14T08:04:58.335195764Z
+  session_id: 01a2739180ef
+- id: 01a27395-5deb-76e0-afc6-8edd47bc39e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51cebb48
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred list and next consistency follow-up. For a pickable handoff at scope A, a labeled implementer leased at a different scope B can now see the handoff among ordinary pending rows via list.rs:927–931, while queue next still excludes it by next.rs:98–113 or pins the leased spec. At c095ced261c86 the human list also applied the implicit lease-scope filter. Make a cross-scope display-only handoff distinguishable from work eligible in the current lease. Preserve pickup and ownership checks.
+  created_at: 2026-12-14T08:04:58.475867693Z
+  modified_at: 2026-12-14T08:04:58.475867693Z
+  session_id: 01a2739180ef
+- id: 01a27395-5e7b-7ad0-aaae-d858a103594e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afcb80b6
+
+    from-review:PR-6013
+    Reviewed sha: eb60ba1a65fcf7b38c026ab468bbdb2889201e12
+
+    Deferred JSON grouping-flag follow-up. In the same grant-only fixture, queue list --local --json emits the appended route, while adding --tree or --by-batch suppresses it at list.rs:432–438. The JSON branch returns before grouping, and c095ced261c86 produced the same flat output with or without either flag. Apply the group-size preservation restriction only when a grouped view is rendered.
+  created_at: 2026-12-14T08:04:58.619960800Z
+  modified_at: 2026-12-14T08:04:58.619960800Z
+  session_id: 01a2739180ef
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
