@@ -6161,30 +6161,6 @@ pub(crate) fn handle_queue_work(
         // findings become superseded context instead of the authoritative round.
         // The assembly is a pure function so the whole path is testable.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-        let implementer_item = !role.eq_ignore_ascii_case("reviewer")
-            && !plan_only
-            && !guided
-            && plan.mode == QueueWorkMode::Item;
-        let spec_comments = if review_findings.findings().is_some() || implementer_item {
-            let spec_id = plan
-                .entries
-                .first()
-                .map(|entry| entry.spec_id.as_str())
-                .unwrap_or(plan.anchor_display.as_str());
-            storage
-                .load()
-                .ok()
-                .and_then(|store| {
-                    store
-                        .requirements
-                        .iter()
-                        .find(|r| spec_matches(r, spec_id))
-                        .map(|r| r.comments.clone())
-                })
-                .unwrap_or_default()
-        } else {
-            Vec::new()
-        };
         // A rework lane is contained and cannot download CI logs, so the launcher
         // leads its prompt with the PR head's failing tests and panic lines.
         // trace:BUG-2380 | ai:claude
@@ -6211,8 +6187,9 @@ pub(crate) fn handle_queue_work(
                 explicit_brief.as_ref(),
             )?
             .is_empty();
-        let mut prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
+        let mut prompt = crate::rework_direction::assemble_stored_pickup_prompt(
+            storage,
+            crate::rework_direction::PickupInputs {
                 plan: &plan,
                 role: &role,
                 plan_only,
@@ -6220,7 +6197,8 @@ pub(crate) fn handle_queue_work(
                 review_findings: review_findings.as_deref(),
                 selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
                 change_state: &|key| pickup_findings_state(&project_root, key),
-                spec_comments: &spec_comments,
+                spec_comments: &[],
+                spec: None,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
                 brief_leads,

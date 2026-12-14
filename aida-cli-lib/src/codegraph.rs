@@ -731,6 +731,7 @@ mod tests {
                     selected_change: None,
                     change_state: &|_| Some(crate::forge::ChangeState::Open),
                     spec_comments: &[],
+                    spec: None,
                     conflict: None,
                     ci_failures: None,
                     brief_leads: false,

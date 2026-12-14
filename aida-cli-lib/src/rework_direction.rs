@@ -293,12 +293,26 @@ fn bug_2679_host_conflict_contract_distinguishes_git_ownership() {
     }
 }
 
+// trace:TASK-4399 | ai:codex
+fn truncate_chars(text: &str, max: usize) -> (&str, bool) {
+    match text.char_indices().nth(max) {
+        Some((end, _)) => (&text[..end], true),
+        None => (text, false),
+    }
+}
+
 fn comment_block(label: &str, comment: &aida_core::Comment, scope: &str) -> String {
+    // trace:TASK-4399 | ai:codex
+    let (body, truncated) = truncate_chars(comment.content.trim(), 4000);
+    let note = if truncated {
+        "\n[direction truncated]"
+    } else {
+        ""
+    };
     format!(
-        "{label} ({} by {}) — {scope}:\n{}",
+        "{label} ({} by {}) — {scope}:\n{body}{note}",
         comment.created_at.format("%Y-%m-%d %H:%M UTC"),
         comment.author,
-        comment.content.trim()
     )
 }
 
@@ -521,6 +535,7 @@ pub(crate) struct PickupInputs<'a> {
     pub change_state: &'a dyn Fn(ChangeKey) -> Option<ChangeState>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
+    pub spec: Option<&'a aida_core::Requirement>,
     /// The rework PR's conflict with main, if any.
     pub conflict: Option<&'a MainConflict>,
     /// The PR head's failing CI tests (BUG-2380), when the spec is in rework.
@@ -529,6 +544,55 @@ pub(crate) struct PickupInputs<'a> {
     /// A brief file is delivered with this launch and leads the final prompt
     /// (`brief::lead_with_pickup_briefs`), so no spec comment is binding.
     pub brief_leads: bool,
+}
+
+impl PickupInputs<'_> {
+    fn implementer_item(&self) -> bool {
+        !self.role.eq_ignore_ascii_case("reviewer")
+            && !self.plan_only
+            && !self.guided
+            && self.plan.mode == crate::queue_cmd::QueueWorkMode::Item
+    }
+}
+
+// trace:TASK-4399 | ai:codex
+pub(crate) fn assemble_stored_pickup_prompt(
+    storage: &aida_core::Storage,
+    inputs: PickupInputs<'_>,
+) -> String {
+    let store = (matches!(inputs.review_findings, ReviewResult::Available(_))
+        || inputs.implementer_item())
+    .then(|| storage.load().ok())
+    .flatten();
+    let id = inputs
+        .plan
+        .entries
+        .first()
+        .map_or(inputs.plan.anchor_display.as_str(), |e| &e.spec_id);
+    let spec = store.as_ref().and_then(|store| {
+        store
+            .requirements
+            .iter()
+            .find(|req| crate::queue_cmd::spec_matches(req, id))
+    });
+    assemble_pickup_prompt(&PickupInputs {
+        spec,
+        spec_comments: spec.map_or(&[], |req| req.comments.as_slice()),
+        ..inputs
+    })
+}
+
+// trace:TASK-4399 | ai:codex
+fn description_block(spec: &aida_core::Requirement) -> Option<String> {
+    let (body, truncated) = truncate_chars(spec.description.trim(), 8000);
+    if truncated {
+        Some(format!(
+            "SPEC DESCRIPTION\n{body}\n[description truncated; run aida show {}]",
+            spec.friendly_id()
+        ))
+    } else {
+        (!body.is_empty()).then(|| format!("SPEC DESCRIPTION\n{body}"))
+    }
 }
 
 /// The newest advisor comment and the review findings under a delivered brief
@@ -595,10 +659,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
             durable.map(|c| c.content.as_str())
         }
     };
-    let implementer_item = !inputs.role.eq_ignore_ascii_case("reviewer")
-        && !inputs.plan_only
-        && !inputs.guided
-        && inputs.plan.mode == crate::queue_cmd::QueueWorkMode::Item;
+    let implementer_item = inputs.implementer_item();
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
@@ -659,6 +720,27 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         prompt
     } else {
         append_before_skill_line(prompt, &history.join("\n"))
+    };
+    // trace:TASK-4399 | ai:codex
+    let prompt = if let Some(description) = inputs
+        .spec
+        .filter(|_| implementer_item && !gate)
+        .and_then(description_block)
+    {
+        // Keep the conflict task or a leading skill invocation at the front.
+        let offset = match inputs.conflict {
+            Some(conflict) => conflict_task(conflict).len(),
+            None if prompt.starts_with("/aida-") => prompt.lines().next().unwrap_or_default().len(),
+            None => 0,
+        };
+        let (lead, rest) = prompt.split_at(offset);
+        [lead, &description, rest.trim_start_matches('\n')]
+            .into_iter()
+            .filter(|block| !block.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    } else {
+        prompt
     };
     // Preserve leading slash invocations for native expansion and skill inlining.
     // Append after assembly so existing rework context ordering is unchanged.

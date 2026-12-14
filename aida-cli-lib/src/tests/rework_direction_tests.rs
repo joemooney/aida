@@ -56,6 +56,7 @@ fn assemble_led(
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: comments,
+        spec: None,
         conflict,
         ci_failures: None,
         brief_leads,
@@ -87,6 +88,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: &comments,
+        spec: None,
         conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
         brief_leads: false,
@@ -710,6 +712,7 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             selected_change: None,
             change_state: &|_| Some(crate::forge::ChangeState::Open),
             spec_comments: &comments,
+            spec: None,
             conflict: None,
             ci_failures: None,
             brief_leads: false,
@@ -792,6 +795,7 @@ fn bug_2891_durable_findings_follow_the_named_change() {
             selected_change: selected,
             change_state: observe,
             spec_comments: comments,
+            spec: None,
             conflict: None,
             ci_failures: None,
             brief_leads: false,
@@ -951,4 +955,179 @@ fn bug_2918_codex_keeps_the_pickup_workflow_below_the_brief() {
     assert!(prompt.starts_with("PICKUP BRIEF — "), "{prompt}");
     let workflow = prompt.find("Pick Up Next Queued Item").expect("workflow");
     assert!(prompt.find("Do slice S2b.").unwrap() < workflow, "{prompt}");
+}
+
+fn task_home_2188_s2_format(
+    description: &str,
+    findings: Option<&str>,
+    comments: &[aida_core::Comment],
+) -> String {
+    let mut spec = aida_core::Requirement::new("pickup fixture".into(), description.into());
+    spec.spec_id = Some("TASK-2188".into());
+    assemble_pickup_prompt(&PickupInputs {
+        plan: &item_plan(),
+        role: "implementer",
+        plan_only: false,
+        guided: false,
+        review_findings: findings.map_or(ReviewResult::Unavailable, ReviewResult::Available),
+        selected_change: None,
+        change_state: &|_| None,
+        spec_comments: comments,
+        spec: Some(&spec),
+        conflict: None,
+        ci_failures: None,
+        brief_leads: false,
+    })
+}
+
+// trace:TASK-HOME-2188.AC1 | ai:codex
+#[test]
+fn task_home_2188_s2_description_and_direction_bounds() {
+    let _env = no_gate();
+    let description = "🧪".repeat(8000);
+    let direction = format!(
+        "ADVISOR RULING: {}",
+        "é".repeat(4000 - "ADVISOR RULING: ".len())
+    );
+    for suffix in ["", "🧪beyond the inline limit"] {
+        let prompt = task_home_2188_s2_format(
+            &format!("{description}{suffix}"),
+            None,
+            &[comment(1, &format!("{direction}{suffix}"))],
+        );
+        assert!(prompt.starts_with(&format!("SPEC DESCRIPTION\n{description}\n")));
+        assert!(prompt.contains(&format!("\n{direction}\n")));
+        assert!(!prompt.contains("beyond the inline limit"));
+        for note in [
+            "[description truncated; run aida show TASK-2188]",
+            "[direction truncated]",
+        ] {
+            assert_eq!(prompt.contains(note), !suffix.is_empty(), "{note}");
+        }
+    }
+    let prompt = task_home_2188_s2_format("Context with no direction", None, &[]);
+    assert!(
+        prompt.starts_with("/aida-pickup BUG-051\n\nSPEC DESCRIPTION\nContext with no direction")
+    );
+}
+
+// trace:TASK-HOME-2188.AC1 | ai:codex
+#[test]
+fn task_home_2188_s2_disposition_keeps_verdict_relative_standing() {
+    let _env = no_gate();
+    let disposition = "ADVISOR DISPOSITION: retry the merge only";
+    for (age, supersedes) in [(10, true), (90, false)] {
+        let comments = [comment(age, disposition), comment(60, FINDINGS)];
+        let prompt = task_home_2188_s2_format("Spec context", Some(FINDINGS), &comments);
+        let at = |needle: &str| {
+            prompt
+                .find(needle)
+                .unwrap_or_else(|| panic!("{needle}: {prompt}"))
+        };
+        assert!(at("Spec context") < at(disposition));
+        assert_eq!(at(disposition) < at("run the bwrap tests"), supersedes);
+        assert_eq!(prompt.contains("SUPERSEDED CONTEXT"), supersedes);
+        assert_eq!(prompt.contains("OLDER CONTEXT"), !supersedes);
+        assert_eq!(prompt.contains("AUTHORITATIVE TASK"), !supersedes);
+    }
+}
+
+// trace:TASK-HOME-2188.AC1 | ai:codex
+#[test]
+fn task_home_2188_s2_rosterless_queue_delivers_stored_direction() {
+    use aida_core::DatabaseBackend;
+
+    let _env = no_gate();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join(".aida-store");
+    let backend = crate::test_env::home_fixture_backend(&root).unwrap();
+    let storage = aida_core::Storage::new(&root);
+    assert!(!dir.path().join("registry/team.toml").exists());
+    assert!(!root.join("registry/team.toml").exists());
+
+    let rulings = [
+        "ADVISOR RULING: use the stored environment",
+        "ADVISOR SIGNOFF: use the replacement environment",
+    ];
+    for (index, expected) in rulings.iter().enumerate() {
+        let id = format!("TASK-{}", 2188 + index);
+        let mut req =
+            aida_core::Requirement::new("queue fixture".into(), "Stored spec text".into());
+        req.spec_id = Some(id.clone());
+        req.status = aida_core::RequirementStatus::Approved;
+        // Newer first in storage to exercise timestamp selection.
+        req.comments = (0..=index)
+            .rev()
+            .map(|i| comment(90 - 60 * i as i64, rulings[i]))
+            .collect();
+        let requirement_id = req.id;
+        let mut store = aida_core::RequirementsStore::default();
+        store.requirements.push(req);
+        backend.save(&store).unwrap();
+        storage
+            .queue_add(aida_core::QueueEntry {
+                user_id: "u".into(),
+                requirement_id,
+                position: 1,
+                added_by: "u".into(),
+                note: None,
+                added_at: Utc::now(),
+                for_role: Some("implementer".into()),
+                for_scope: None,
+                for_session: None,
+                added_by_machine: None,
+            })
+            .unwrap();
+        let plan = crate::queue_cmd::resolve_queue_work_plan(
+            &storage,
+            "u",
+            Some(&id),
+            None,
+            true,
+            true,
+            false,
+            Some("implementer"),
+        )
+        .unwrap();
+        assert_eq!(plan.entries[0].queue.requirement_id, requirement_id);
+        for (findings, brief_leads) in [
+            (None, false),
+            (Some(FINDINGS), false),
+            (Some(FINDINGS), true),
+        ] {
+            let prompt = assemble_stored_pickup_prompt(
+                &storage,
+                PickupInputs {
+                    plan: &plan,
+                    role: "implementer",
+                    plan_only: false,
+                    guided: false,
+                    review_findings: findings
+                        .map_or(ReviewResult::Unavailable, ReviewResult::Available),
+                    selected_change: None,
+                    change_state: &|_| None,
+                    spec_comments: &[],
+                    spec: None,
+                    conflict: None,
+                    ci_failures: None,
+                    brief_leads,
+                },
+            );
+            let at = |needle: &str| {
+                prompt
+                    .find(needle)
+                    .unwrap_or_else(|| panic!("{needle}: {prompt}"))
+            };
+            assert!(at("Stored spec text") < at(expected));
+            assert_eq!(prompt.contains("OTHER DIRECTION ON THE SPEC"), brief_leads);
+            assert_eq!(
+                prompt.contains("AUTHORITATIVE TASK"),
+                findings.is_some() && !brief_leads
+            );
+            assert_eq!(prompt.contains("— binding;"), !brief_leads);
+            if index == 1 {
+                assert!(!prompt.contains(rulings[0]), "{prompt}");
+            }
+        }
+    }
 }
