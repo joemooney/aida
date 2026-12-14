@@ -336,6 +336,104 @@ fn story_3181_stopped_mandate_refuses_at_final_merge() {
 }
 
 // trace:STORY-3181 | ai:codex
+fn during_final_hold_history(f: &Fixture, change: impl FnOnce(u64, &str) + Send) -> String {
+    use crate::gate::merge_hold_core as hold;
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::time::{Duration, Instant};
+
+    prepare_scan(f);
+    let root = f.root();
+    let forge = GitHubForge::new(root);
+    let mut live = f.live(&forge);
+    let member = live.gate(11).unwrap();
+    let base = live.fetch_main().unwrap();
+    let train = live.build(&base, &[member]).unwrap();
+    let target = live.open(&train, "train/story3181-history").unwrap();
+    let archive = crate::events::events_archive_path(&hold::hold_store_root(root));
+    assert!(!archive.exists());
+    let mut state = transport_state(f);
+    state["final_base"] = json!("main");
+    state["hold_history_fifo"] = json!(archive);
+    save(root, &state);
+    let lease = live.lease(target.id).unwrap();
+    let result = std::thread::scope(|scope| {
+        let worker = scope.spawn(|| {
+            let deadline = Instant::now() + Duration::from_secs(30);
+            // Only the final metadata read installs the FIFO. Opening its
+            // writer succeeds once the real archive reader enters the scan.
+            let writer = loop {
+                match fs::OpenOptions::new()
+                    .write(true)
+                    .custom_flags(libc::O_NONBLOCK)
+                    .open(&archive)
+                {
+                    Ok(writer) => break writer,
+                    Err(error)
+                        if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::ENXIO))
+                            && Instant::now() < deadline =>
+                    {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(error) => {
+                        eprintln!("final hold history reader did not open the FIFO: {error}");
+                        std::process::exit(1); // Bound the isolated child even if open is blocked.
+                    }
+                }
+            };
+            fs::remove_file(&archive).unwrap();
+            change(target.id, &train.tip);
+            drop(writer);
+        });
+        let result = live.merge_verified(&target, &train, lease.as_ref());
+        worker.join().unwrap();
+        result
+    });
+    assert!(
+        calls(root).is_empty(),
+        "forge merge issued during final hold gate"
+    );
+    format!("{:#}", result.unwrap_err())
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_mandate_expires_during_final_hold_history() {
+    drive_case(true, true, |f, id| {
+        let id = id.unwrap();
+        let path = mandate::mandate_dir().unwrap().join(format!("{id}.json"));
+        let why = during_final_hold_history(f, |_, _| {
+            assert!(crate::gate::mandate_ship::mandate_still_active(id));
+            let mut record: mandate::Mandate =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let remaining = std::time::Duration::from_millis(200);
+            record.expires_at = chrono::Utc::now() + remaining;
+            mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
+            std::thread::sleep(remaining);
+            assert!(
+                matches!(mandate::current_state(), mandate::MandateState::Expired(m) if m.id == id)
+            );
+        });
+        assert!(why.contains("automatic train mandate expired"), "{why}");
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_ledger_hold_placed_during_final_hold_history_refuses() {
+    drive_case(true, true, |f, _| {
+        use crate::gate::merge_hold_core as hold;
+        let root = f.root().to_owned();
+        let why = during_final_hold_history(f, move |pr, head| {
+            let record = hold_on(pr, head);
+            assert!(hold::read_hold_record(&root, pr).is_none());
+            hold::place_hold(&root, &record).unwrap();
+            assert!(!hold::hold_path(&root, pr).exists());
+        });
+        assert!(why.contains("fixture supervision hold on PR-77"), "{why}");
+    });
+}
+
+// trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
     let path = "aida-cli-lib/src/gate/fixture.rs";
