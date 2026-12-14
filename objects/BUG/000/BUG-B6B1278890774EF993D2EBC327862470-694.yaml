@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:22:52.287035424Z
+modified_at: 2026-12-14T06:23:12.652485076Z
 req_type: Bug
 tags:
 - adr-602
@@ -57,6 +57,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2967-vendor-json` at head `5eee56c52c0c4f3be625c2be974a98dbcc6445d4`.'
   created_at: 2026-12-14T06:22:52.287032210Z
   modified_at: 2026-12-14T06:22:52.287032210Z
+  session_id: 01a273124b9f
+- id: 01a27338-330c-7f22-b2bd-11ece8ca6704
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2967-vendor-json` at head `unavailable`.'
+  created_at: 2026-12-14T06:23:12.652481787Z
+  modified_at: 2026-12-14T06:23:12.652481787Z
   session_id: 01a273124b9f
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
