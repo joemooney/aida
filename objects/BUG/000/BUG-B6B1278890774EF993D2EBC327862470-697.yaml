@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:54:40.542860180Z
+modified_at: 2026-12-14T16:55:54.101207176Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:d7fbda29
@@ -222,6 +222,23 @@ comments:
   created_at: 2026-12-14T16:54:40.542856320Z
   modified_at: 2026-12-14T16:54:40.542856320Z
   session_id: 01a27576a115
+- id: 01a2757b-08fb-7662-9510-a2892150ce3a
+  author: joe
+  content: |-
+    ADVISOR RULING r1 on #6048 @e7380e89 (2026-12-14 09:58 MST). ONE fix round (codex, head vendor); not approved after it -> close with branch kept, re-slice here.
+    BLOCKING, fix: F1 (a store transport/fetch failure must fall back to main's local-only exact-generation delete so lane recovery restores Approved; typed store refusals stay fail-closed; add a fetch-failure fixture beside the push-failure one). F2 (never commit or push unrelated pending store edits to publish the claim deletion; under auto_push=manual the release is local-only as on main; regression fixture asserts origin does not get the other spec's edit). F3 (one fixture through the changed path with a stale and a missing pickup generation: a replacement claim on the same scope/lease survives locally and on origin, local teardown still runs).
+    DEFERRED (no change): F4, already a tracked follow-up (comment 16). Cap: this round adds at most 120 lines; whole PR at most 320.
+  created_at: 2026-12-14T16:55:27.085089510Z
+  modified_at: 2026-12-14T16:55:27.085089510Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2757b-7168-7c80-9538-109228de4f4e
+  author: joe
+  content: 'ADVISOR RULING r1 on #6048 (09:58 MST): fix F1 F2 F3, F4 deferred; brief .aida/tmp/brief-BUG-2970-c2-r1.md; one round'
+  created_at: 2026-12-14T16:55:53.960010457Z
+  modified_at: 2026-12-14T16:55:53.960010457Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
