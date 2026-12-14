@@ -1,0 +1,21 @@
+{
+  "id": "db980adf-368a-47ea-8395-697d92f67e90",
+  "thread_id": "db980adf-368a-47ea-8395-697d92f67e90",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797274115432,
+  "body": "pushed: #6049 @a64759b38c5 (STORY-4170 r1 lane exited after SIGTERM; no further push, head still a64759b3; self_review=missing-comment, fast_gate skipped(infrastructure)). STORY-4170 left in-progress and held, no lane. BUG-2970 C3 started 11:48 (codex, d119f57e7816). TASK-4361 r1 hold lifted (next slot); BUG-2960/STORY-3181 held behind it. dell1 5/5.\n",
+  "subject": "pushed: #6049 @a64759b38c5 (head unchanged); C3 started",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
