@@ -312,21 +312,19 @@ A single approved PR still ships with `aida pr ship N`. Never ship two PRs back
 to back on greens computed against an older main; train them.
 <!-- trace:STORY-1690 | ai:claude -->
 
-### 6. Wait without polling
+### 6. Leave waiting trains with the deputy
 
-For each PR in flight, start **one background watcher** that exits on a
-terminal state or a 540-second timeout, then act on its notification. Do not loop `gh pr checks` in
-the foreground:
+For a PR selected for a train that is still waiting for readiness, submit a
+request to the command deputy:
 
 ```bash
-# run_in_background: true
-timeout 540 gh pr checks N --watch --fail-fast >/dev/null 2>&1; gh pr view N --json number,mergeStateStatus,statusCheckRollup --jq '{n:.number,state:.mergeStateStatus}'
+aida pr train-request N --when-ready  # optional: --expires DUR
+aida pr train --status
 ```
 
-<!-- trace:BUG-2492 | ai:codex -->
-A timeout (exit 124) is a bounded snapshot, not CI failure. Inspect hold labels
-and the current checks; report a pending merge hold and stop for clearance.
-If ordinary CI is still running, start another bounded watcher.
+The request stays with the deputy across seat rotations and applies to the
+head present at submission. Report pending merge holds for operator clearance.
+<!-- trace:BUG-2952 | ai:codex -->
 
 After every merge wave, also watch **main**:
 

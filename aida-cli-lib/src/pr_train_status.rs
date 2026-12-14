@@ -3,9 +3,10 @@
 //! Reads the journals under `.aida/train`, the step clock beside each one and
 //! the driver record in the run lock. It takes no train lock, runs no gate and
 //! changes nothing; the one forge call is a bounded read of the train PR's CI
-//! rows.
+//! rows. Waiting train requests come from the local deputy spool.
 // trace:STORY-2823 | ai:claude
 use super::*;
+use crate::deputy;
 use aida_core::proc_identity::{HolderRecord, Verdict};
 use serde::Serialize;
 
@@ -104,6 +105,58 @@ pub(super) struct TrainStatus {
     #[serde(skip_serializing_if = "Option::is_none")]
     last_merge: Option<super::timing::Report>,
     pub(super) trains: Vec<TrainView>,
+    // trace:BUG-2952 | ai:codex
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    waiting_requests: Vec<WaitingRequest>,
+}
+
+// trace:BUG-2952 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+struct WaitingRequest {
+    pr: u64,
+    head: String,
+    age_secs: u64,
+    expires_at: chrono::DateTime<chrono::Utc>,
+    reason: &'static str,
+}
+
+// trace:BUG-2952 | ai:codex
+fn waiting_requests(root: &Path, now: chrono::DateTime<chrono::Utc>) -> Vec<WaitingRequest> {
+    let mut requests = Vec::new();
+    let Ok(deputies) = std::fs::read_dir(deputy::deputy_incoming_base(root)) else {
+        return requests;
+    };
+    for entry in deputies.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
+        let Some(name) = entry.file_name().into_string().ok() else {
+            continue;
+        };
+        let Ok(spool) = deputy::spool_for(root, &name) else {
+            continue;
+        };
+        for id in spool.list_ids("incoming") {
+            let Ok(job) = deputy::read_job_file(&spool.job_path("incoming", &id), &id) else {
+                continue;
+            };
+            if let (Some(pr), Some(wait)) = (deputy::ready::well_formed(&job), job.wait_until_ready)
+            {
+                requests.push(WaitingRequest {
+                    pr,
+                    head: wait.head,
+                    age_secs: (now - job.created_at).num_seconds().max(0) as u64,
+                    expires_at: wait.expires_at,
+                    // The deputy does not persist per-request readiness reasons.
+                    reason: "not yet checked",
+                });
+            }
+        }
+    }
+    requests.sort_unstable_by(|a, b| {
+        (a.pr, &a.head, a.expires_at, a.age_secs).cmp(&(b.pr, &b.head, b.expires_at, b.age_secs))
+    });
+    requests
 }
 
 /// What the status reads from outside the journal directory, so tests script it.
@@ -314,7 +367,15 @@ pub(super) fn collect(dir: &Path, probes: &Probes<'_>) -> Result<TrainStatus> {
             .iter()
             .map(|(path, entry)| train_view(path, entry, probes))
             .collect(),
+        waiting_requests: Vec::new(),
     })
+}
+
+// trace:BUG-2952 | ai:codex
+fn collect_status(root: &Path, probes: &Probes<'_>) -> Result<TrainStatus> {
+    let mut status = collect(&root.join(".aida/train"), probes)?;
+    status.waiting_requests = waiting_requests(root, probes.now);
+    Ok(status)
 }
 
 fn span(secs: u64) -> String {
@@ -352,6 +413,22 @@ pub(super) fn render(status: &TrainStatus) -> String {
     }
     if let Some(report) = &status.last_merge {
         out.push(report.summary());
+    }
+    // trace:BUG-2952 | ai:codex
+    if !status.waiting_requests.is_empty() {
+        out.push("Waiting deputy train requests:".into());
+        for request in &status.waiting_requests {
+            out.push(format!(
+                "  PR #{} @ {}  {} old, expires {}  ({})",
+                request.pr,
+                request.head,
+                span(request.age_secs),
+                request
+                    .expires_at
+                    .to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true),
+                request.reason
+            ));
+        }
     }
     for train in &status.trains {
         let pr = match train.train_pr {
@@ -496,8 +573,8 @@ fn status_main_worktree(root: &Path) -> Result<PathBuf> {
 pub(crate) fn train_status(json: bool) -> Result<()> {
     let root = crate::find_project_root()?;
     let main_worktree = status_main_worktree(&root)?;
-    let status = collect(
-        &main_worktree.join(".aida/train"),
+    let status = collect_status(
+        &main_worktree,
         &Probes {
             now: chrono::Utc::now(),
             observe: &|holder| holder.observe().ok(),
