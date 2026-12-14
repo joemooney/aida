@@ -1,0 +1,22 @@
+{
+  "id": "456954a4-b18f-42fb-ae17-b8e229146acf",
+  "thread_id": "456954a4-b18f-42fb-ae17-b8e229146acf",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797224872082,
+  "body": "Please run AIDA_TRACK=integration aida queue rework TASK-4395 --for implementer: the Needs Attention -> Approved flip needs advisor authority. Brief 7eb98610ca65 + salvage on dell1; old lease ended; launcher waits on approved.",
+  "subject": "TASK-4395 r2 needs advisor rework",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b2cce567853093855802ad06a997b1856272e668edb9cc52927262d37be79c02",
+  "from_vendor": "claude"
+}
