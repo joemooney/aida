@@ -915,6 +915,7 @@ pub(crate) fn enqueue_groomed_for(
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage.queue_add(entry)?;
 

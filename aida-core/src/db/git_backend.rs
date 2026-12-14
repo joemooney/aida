@@ -1236,6 +1236,21 @@ impl GitBackend {
         crate::git_ops::add(&self.root, &["oplog.yaml"])
     }
 
+    // trace:TASK-4395 | ai:codex
+    pub(crate) fn advisor_stamped_implementer_queue(&self) -> Result<Vec<QueueEntry>> {
+        let user = self.resolve_queue_user("role:implementer");
+        Ok(Self::read_queue_file(&queue_file_path(&self.root, &user))?
+            .into_iter()
+            .filter(|row| {
+                row.user_id == "role:implementer"
+                    && row.for_role.as_deref() == Some("implementer")
+                    && row.for_session.is_none()
+                    && row.advisor_scope_stamp.is_some()
+                    && row.advisor_scope_stamp == row.for_scope
+            })
+            .collect())
+    }
+
     /// Read a user's queue file, PROPAGATING any parse error instead of
     /// swallowing it into an empty `Vec`.
     ///
@@ -3627,7 +3642,7 @@ impl DatabaseBackend for GitBackend {
         // trace:TASK-712 — abort on parse error rather than overwrite with [].
         let entries = Self::read_queue_file(&path)?;
         let original_len = entries.len();
-        let kept: Vec<QueueEntry> = entries
+        let kept: Vec<_> = entries
             .into_iter()
             .filter(|entry| {
                 // Keep unless the spec exists AND is Completed.
@@ -3684,7 +3699,7 @@ impl DatabaseBackend for GitBackend {
         // trace:TASK-712 — abort on parse error rather than overwrite with [].
         let entries = Self::read_queue_file(&path)?;
         let mut removed: Vec<QueueEntry> = Vec::new();
-        let mut kept: Vec<QueueEntry> = Vec::new();
+        let mut kept = Vec::new();
         for entry in entries.into_iter() {
             if dead.contains(&entry.requirement_id) {
                 removed.push(entry);
@@ -4381,6 +4396,7 @@ mod tests {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         }
     }
 
@@ -5432,6 +5448,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
         backend
@@ -5446,6 +5463,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
         let before = backend.queue_list(user, true).unwrap();
@@ -5498,6 +5516,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
 

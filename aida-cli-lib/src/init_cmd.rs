@@ -2761,6 +2761,7 @@ fn enqueue_initial_scaffold_task(root: &std::path::Path, db_path: &std::path::Pa
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     // Best-effort queue_add — the spec exists either way; queue-add failure
     // is a softer error than the substrate write being unrecoverable.

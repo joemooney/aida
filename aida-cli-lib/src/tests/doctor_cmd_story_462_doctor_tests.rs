@@ -3849,6 +3849,7 @@ fn doctor_detects_orphan_queue_entries() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage.queue_add(entry).unwrap();
 
@@ -3892,6 +3893,7 @@ fn doctor_heals_orphan_queue_entries() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     storage.queue_add(entry).unwrap();
 
