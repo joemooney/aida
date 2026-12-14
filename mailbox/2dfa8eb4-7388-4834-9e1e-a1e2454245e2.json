@@ -1,0 +1,22 @@
+{
+  "id": "2dfa8eb4-7388-4834-9e1e-a1e2454245e2",
+  "thread_id": "2dfa8eb4-7388-4834-9e1e-a1e2454245e2",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797217641300,
+  "body": "Promotion 174 open: PR #5995 @ae9ee0a493b from main 34c61ea0e75. Members: #5983 (Refs TASK-4400, ruling-landed, flagged in the body) and #5992 (DOC-210, completing; merged as 21db5c65f11). Integration is 10626f3ff20. Review queued; ci:full run 49202980409.\n",
+  "subject": "Promotion 174 open: PR #5995 (Refs TASK-4400 DOC-210)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:e52264bdedf5cce70df251c09851fbde077afb50ca81fead31a1f201cd49e6af",
+  "from_vendor": "claude"
+}
