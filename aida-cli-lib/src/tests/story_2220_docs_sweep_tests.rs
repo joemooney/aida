@@ -1166,6 +1166,7 @@ fn docs_schedule_boundary_regression() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     std::fs::write(&local, serde_yaml::to_string(&vec![row]).unwrap()).unwrap();
     check(Some(false));

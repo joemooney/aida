@@ -193,6 +193,7 @@ fn queue_entry(req_id: Uuid, for_role: Option<&str>) -> QueueEntry {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 

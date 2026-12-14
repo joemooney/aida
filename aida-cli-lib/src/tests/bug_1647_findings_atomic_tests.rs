@@ -274,6 +274,7 @@ fn bug_1647_promote_restores_an_earlier_queue_entry_when_the_write_fails() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
     let fired = arm_race(|s| concurrently_set(s, RequirementStatus::Superseded));
