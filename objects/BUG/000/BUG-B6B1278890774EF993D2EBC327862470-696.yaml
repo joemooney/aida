@@ -1,0 +1,39 @@
+id: 01a273c3-22ef-7351-b114-ee8c3714529a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-696
+agreed_id: BUG-2969
+title: agy lanes stop with 'Output retries exhausted' in herdr; nothing classifies it, counts it or retries once
+description: |
+  ## Problem
+  Antigravity (agy) lanes driven through herdr sometimes stop with "Output retries exhausted". Joe saw this in herdr on 2026-12-13. The lane ends and its work is left in the seat. Nothing records how often it happens, which specs were hit, or whether any output had been produced first.
+
+  ## Evidence so far
+  - Joe reported it from herdr on 2026-12-13 and left the handling to the advisor and product seats.
+  - agy version on the primary host: 1.5.30.
+  - No log excerpt was captured. `grep "Output retries exhausted"` found nothing in the dell1 lane logs (~/lane-*.log), the product-queue logs or ~/.config/herdr. The next occurrence must be captured: time, spec, agy version, whether output had started, and the herdr log lines.
+
+  ## Interim handling (advisor recommendation, 2026-12-14 01:58)
+  Treat it as a vendor-side transient that ends the lane, not a code failure. Salvage the seat diff, then relaunch the same agy brief ONCE. A second occurrence on the same spec falls back to a Claude lane from the salvage, as with the codex cyber filter. If it hits more than 2 specs in one day, stop routing new work to agy until this bug is diagnosed.
+
+  ## Acceptance
+  1. When an agy lane ends with "Output retries exhausted", the lane log records a classified line with the time, spec, agy version and whether output had started, so the occurrences can be counted with grep.
+  2. The launcher (or lane-run) treats that ending as a transient: it salvages the seat diff and requeues the same brief once. A second occurrence on the same spec is marked for a Claude fallback, not retried on agy.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T08:54:58.031000443Z
+modified_at: 2026-12-14T08:54:58.031000443Z
+req_type: Bug
+tags:
+- agy
+- herdr
+- lanes
+filed_at:
+  code_sha: 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c095ced261c
+  vendor: claude
+  session: 01a273c1-34d4-7970-9a7a-cee01b623305
+  harness_version: 2.1.346 (Claude Code)
