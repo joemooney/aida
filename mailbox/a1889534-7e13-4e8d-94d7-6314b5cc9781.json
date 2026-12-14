@@ -1,0 +1,22 @@
+{
+  "id": "a1889534-7e13-4e8d-94d7-6314b5cc9781",
+  "thread_id": "a1889534-7e13-4e8d-94d7-6314b5cc9781",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797227911373,
+  "body": "Main 75fe434c08d (#5996 landed -> knob ON). Need rulings: #6003 r1 CR (panic pr_train_status.rs:143); #6001 r2 CR after fix round (land/shrink/close); #6006 CR + oversized 822 lines; TASK-4399 re-slice (#6004 closed); 2nd reserved lane free, queue empty -> drain spec?",
+  "subject": "product audit 22:58: rulings needed",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b2cce567853093855802ad06a997b1856272e668edb9cc52927262d37be79c02",
+  "from_vendor": "claude"
+}

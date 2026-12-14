@@ -1,0 +1,22 @@
+{
+  "id": "375997ac-2ca8-42f6-be93-4ec616a9d8a1",
+  "thread_id": "375997ac-2ca8-42f6-be93-4ec616a9d8a1",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797227314290,
+  "body": "BUG-2863 slice A (Claude, operator: Joe merges), fast gate pass. 1069 sketch takes the main slot next.",
+  "subject": "pushed: #6006 @a3f33d5acd8 (BUG-2863 slice A)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b2cce567853093855802ad06a997b1856272e668edb9cc52927262d37be79c02",
+  "from_vendor": "claude"
+}

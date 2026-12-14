@@ -1,0 +1,18 @@
+{
+  "id": "main-red-b1f11d54ffda56bb6e977a92a62a52a38919aaf4-confirmed-advisor",
+  "thread_id": "main-red-b1f11d54ffda56bb6e977a92a62a52a38919aaf4-confirmed",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797228034762,
+  "body": "The red at b1f11d54ffda56bb6e977a92a62a52a38919aaf4 ([AI:codex] fix(review): the Cargo lockfile check indexes edges once and finds legacy [root] and [project] owners (Refs STORY-3758) (#6000)) survived its re-run or 30 minutes.\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/49214294706/job/151410079948)\n  failed steps: Require every CI lane\n  | 2026-12-14T05:08:19.3986624Z ##[error]Process completed with exit code 1.\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/49214294706/job/151401041359)\n  failed steps: Run tests\n  | 2026-12-14T05:06:42.0876380Z     review-watch supervisor refused: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; last recorded activity checking deputy binding, age 2s; no admission holder receipt; holder PID/start identity/purpose unknown: review-watc\n  | 2026-12-14T05:06:42.0895127Z     review-watch supervisor refused: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; activity and age unknown; no admission holder receipt; holder PID/start identity/purpose unknown: review-watch lock busy: admission.lock; a\n  | 2026-12-14T05:06:42.0905557Z     thread 'review_watch::service::loop_tests::bug2746_busy_alert_carries_activity_and_age' (491416) panicked at aida-cli-lib/src/advisor_loop_service.rs:1952:14:\n  | 2026-12-14T05:08:08.0802409Z     test review_watch::service::loop_tests::bug2746_busy_alert_carries_activity_and_age ... FAILED\n  | 2026-12-14T05:08:08.0813066Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16552 filtered out; finished in 3.04s\n  | 2026-12-14T05:08:08.0822738Z     review-watch supervisor refused: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; last recorded activity checking deputy binding, age 1s; no admission holder receipt; holder PID/start identity/purpose unknown: review-watc\n  | 2026-12-14T05:08:08.0830699Z     review-watch supervisor refused: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; last recorded activity checking deputy binding, age 2s; no admission holder receipt; holder PID/start identity/purpose unknown: review-watc\n  | 2026-12-14T05:08:08.0837869Z     review-watch supervisor refused: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; activity and age unknown; no admission holder receipt; holder PID/start identity/purpose unknown: review-watch lock busy: admission.lock; a\n  | 2026-12-14T05:08:08.0843250Z     thread 'review_watch::service::loop_tests::bug2746_busy_alert_carries_activity_and_age' (491416) panicked at aida-cli-lib/src/advisor_loop_service.rs:1952:14:\n  | 2026-12-14T05:08:08.1224138Z error: test run failed\n  | 2026-12-14T05:08:08.2881954Z ##[error]Process completed with exit code 1.\n  | 2026-12-14T05:08:10.0063961Z (node:543848) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\nThe live binary stays on the last green commit, 60b1224249d4.",
+  "subject": "main red at b1f11d54ffda is confirmed",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
