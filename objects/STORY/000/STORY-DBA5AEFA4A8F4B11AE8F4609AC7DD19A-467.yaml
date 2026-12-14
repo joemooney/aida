@@ -1,5 +1,6 @@
 id: 01a27448-e8da-7533-a38d-18bdb47a874f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-467
+agreed_id: STORY-4189
 title: 'Review PR-6025: [AI:codex] feat(controller): read-only controller and supervisor health probes that take no lock and explain every Unknown (Refs STORY-2859)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27423`) for branch `story-2859-1c-p1a-readonly-probes`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T11:21:15.342293754Z
   session_id: 01a27423bd1f
+  changes: []
+- id: 01a27478-3437-7970-8964-04f228a370bd
+  author: joe
+  timestamp: 2026-12-14T12:12:44.471248928Z
   changes: []
 filed_at:
   code_sha: 684e4e0325c71408b31734ce272756ee3f9419e6

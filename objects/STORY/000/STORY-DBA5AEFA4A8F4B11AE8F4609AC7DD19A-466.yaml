@@ -1,5 +1,6 @@
 id: 01a27404-0793-7cd3-ba05-cbcdcc730eea
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-466
+agreed_id: STORY-4187
 title: 'Review PR-6023: [AI:claude] fix(review): the Cargo lockfile check keeps workspace-wide comparisons when one owner edge is malformed (Refs STORY-3758)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a273cc`) for branch `story-3758-sb2-owner-scoped-uncertainty`.
@@ -54,6 +55,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a27478-33d0-7662-8542-730e44947b72
+  author: joe
+  timestamp: 2026-12-14T12:12:44.368882333Z
+  changes: []
 filed_at:
   code_sha: bea574248313c6a6d7f12a6a8ef96f23451ddc16
   branch: main

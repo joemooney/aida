@@ -1,5 +1,6 @@
 id: 01a2746e-36ee-7c42-9a59-6eb93bc8cb7b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-472
+agreed_id: STORY-4193
 title: 'Review PR-6030: [AI:codex] fix(ci): the review-import guard reads Unicode and raw identifiers and reports scanner errors by file and line (Refs TASK-4400)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27455`) for branch `task-4400-f1-guard-valid-rust`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T12:02:02.177909255Z
   session_id: 01a274552f2f
+  changes: []
+- id: 01a27478-34e2-7c92-a1d2-ae28e8ee00df
+  author: joe
+  timestamp: 2026-12-14T12:12:44.642143275Z
   changes: []
 filed_at:
   code_sha: c28848596b7c33d8b072cb5088fe65747b29807e

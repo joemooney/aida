@@ -1,5 +1,6 @@
 id: 01a27450-31dd-7a91-a7a6-4d62b5dc8164
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-468
+agreed_id: STORY-4192
 title: 'Review PR-6024: [AI:claude] docs(plans): the review-watch admission sketch writes output after commit and adopts a pre-claim receipt (Refs BUG-2863)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2743d`) for branch `bug-2863-a2-sketch-amend`.
@@ -69,6 +70,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-14T12:12:17.775385464Z","completion_sha":"ef4129d8eef8068048fd96449439bc36f7f90606"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-14T12:12:10.035526300Z"}'
+- id: 01a27478-349d-7e32-af41-3f31558fa591
+  author: joe
+  timestamp: 2026-12-14T12:12:44.573204452Z
+  changes: []
 filed_at:
   code_sha: 684e4e0325c71408b31734ce272756ee3f9419e6
   branch: main

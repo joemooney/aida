@@ -1,5 +1,6 @@
 id: 01a2745b-63ec-7dc3-86f6-b29b59dd0b64
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-470
+agreed_id: STORY-4190
 title: 'Review PR-6027: [AI:claude] docs(plans): one byte-budget allocator for the posted review comment, design note (Refs BUG-2960)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a27449`) for branch `bug-2960-budget-design-note`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T11:41:26.871791890Z
   session_id: 01a27449cde3
+  changes: []
+- id: 01a27478-3440-7e00-9785-18066dcf5a63
+  author: joe
+  timestamp: 2026-12-14T12:12:44.480418993Z
   changes: []
 filed_at:
   code_sha: c28848596b7c33d8b072cb5088fe65747b29807e

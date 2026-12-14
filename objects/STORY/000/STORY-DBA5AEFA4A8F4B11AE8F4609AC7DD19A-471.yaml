@@ -1,5 +1,6 @@
 id: 01a2746b-db41-7ad3-8be9-7b1c30f3eb9e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-471
+agreed_id: STORY-4188
 title: 'Review PR-6028: [AI:claude] docs(plans): the train''s post-checkpoint snapshot, per-kind state and merge-attempt persistence, sketch (Refs STORY-3181)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a27452`) for branch `story-3181-s3-snapshot-sketch`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T11:59:26.769825664Z
   session_id: 01a2745237cd
+  changes: []
+- id: 01a27478-33f1-7fc0-9908-75b20ad6a67f
+  author: joe
+  timestamp: 2026-12-14T12:12:44.401172993Z
   changes: []
 filed_at:
   code_sha: c28848596b7c33d8b072cb5088fe65747b29807e

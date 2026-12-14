@@ -1,5 +1,6 @@
 id: 01a27458-4532-7a53-90f4-73d2ba3fd3c0
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-469
+agreed_id: STORY-4185
 title: 'Review PR-6026: [AI:claude] docs(plans): the default-branch linkage overlap is all-or-nothing with a serial fallback, design note (Refs BUG-2402)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a27445`) for branch `bug-2402-overlap-design-note`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T11:38:05.483018370Z
   session_id: 01a27445ab22
+  changes: []
+- id: 01a27478-338b-7323-90a3-24c1dc630c85
+  author: joe
+  timestamp: 2026-12-14T12:12:44.299239761Z
   changes: []
 filed_at:
   code_sha: c28848596b7c33d8b072cb5088fe65747b29807e
