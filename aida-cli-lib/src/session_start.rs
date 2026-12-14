@@ -1605,6 +1605,15 @@ impl SessionStartReceipt {
     pub(crate) fn shared_claim(&self) -> Option<&coordination::Claim> {
         self.cleanup.as_ref()?.claim.as_ref()
     }
+    #[cfg(test)] // trace:BUG-2970 | ai:codex
+    pub(crate) fn test_claim_receipt(root: &std::path::Path, claim: coordination::Claim) -> Self {
+        let mut cleanup = SessionStartCleanup::new(root, &claim.scope);
+        cleanup.armed = false;
+        let mut receipt = Self::existing(claim.lease_id.clone());
+        cleanup.claim = Some(claim);
+        receipt.cleanup = Some(cleanup);
+        receipt
+    }
     pub(crate) fn disarm(&mut self) {
         if let Some(cleanup) = self.cleanup.as_mut() {
             cleanup.armed = false;

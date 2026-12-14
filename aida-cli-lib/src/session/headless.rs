@@ -2596,8 +2596,6 @@ pub(crate) struct HeadlessChildHooks<'a> {
     /// BUG-044: while true, a vendor still alive after its final result is
     /// left running rather than reaped (its own background build is going).
     pub(crate) hold_reap: Option<&'a dyn Fn() -> bool>,
-    // The standalone host settles the claim after publication. trace:BUG-2970 | ai:codex
-    pub(crate) defer_claim_release: bool,
 }
 
 /// BUG-044: `args` (a composed `--session-id <id>` launch) rewritten to
@@ -2877,7 +2875,6 @@ fn run_vendor_headless_child(
                 log_path,
                 lease_id,
                 result.as_ref().ok().copied(),
-                hooks.defer_claim_release,
             );
         }
         tee.stop();
@@ -2979,7 +2976,6 @@ fn run_vendor_headless_child(
         log_path,
         lease_id,
         status.as_ref().ok().copied(),
-        hooks.defer_claim_release,
     );
     // BUG-2386: bind the thread a fresh Codex run started to its lease, so a
     // later resume (background wait, `queue work --resume`) continues it.

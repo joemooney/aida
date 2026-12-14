@@ -2255,14 +2255,22 @@ pub(crate) fn session_end_with_discard_unpushed(
     // deadlocks. trace:STORY-637 | ai:claude
     // trace:BUG-2868 | ai:codex
     use coordination::ReleaseClaimOutcome;
-    // Standalone cleanup delegates the store write back to the host holding
-    // the admission receipt. This selector can only suppress this write.
     // trace:BUG-2970 | ai:codex
-    if aida_core::exec_context::Environment::capture()
-        .var(crate::standalone_implementer::LANE_LOCAL_END)
-        .ok()
-        != Some(target.id.as_str())
-    {
+    let environment = aida_core::exec_context::Environment::capture();
+    let exact = environment.get(crate::standalone_implementer::LANE_LOCAL_END);
+    if let Some(receipt) = exact.filter(|value| !value.is_empty()) {
+        let claim: coordination::Claim = serde_json::from_slice(receipt.as_encoded_bytes())?;
+        anyhow::ensure!(
+            claim.scope == target.scope
+                && claim.lease_id.as_deref() == Some(&target.id)
+                && claim.clone_path == coordination::canonical_clone_path(&project_root),
+            "standalone claim receipt does not match the ending lease"
+        );
+        anyhow::ensure!(removal.is_ok(), "the lane lease could not be removed");
+        let store = project_root.join(".aida-store");
+        aida_core::git_ops::commit_pending_store_changes_on_host(&store)?;
+        coordination::release_claim_receipt(&store, &claim)?;
+    } else if exact.is_none() {
         match coordination::release_claim(
             &project_root.join(".aida-store"),
             &target.scope,

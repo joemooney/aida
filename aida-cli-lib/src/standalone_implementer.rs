@@ -443,22 +443,25 @@ fn timed_session_end(cmd: std::process::Command, limit: Duration) -> EndRun {
 /// releases the lease, returns the tree, and queues the PR's review. Best
 /// effort: a cleanup warning leaves the lane's result in place.
 // trace:BUG-2436 | ai:claude
-pub(crate) fn end_finished_lease(project_root: &Path, lease_id: &str) -> Result<()> {
+fn end_finished_lease(project_root: &Path, lease_id: &str, receipt: Option<&str>) -> Result<()> {
     let main = crate::main_worktree_root_from(project_root);
-    run_session_end(&main, lease_id, timed_session_end, std::io::stderr())
+    use std::io::stderr;
+    run_session_end(&main, lease_id, receipt, timed_session_end, stderr())
 }
 
 // trace:BUG-2436 BUG-2868 | ai:codex
-fn run_session_end(
+pub(crate) fn run_session_end(
     main: &Path,
     lease_id: &str,
+    receipt: Option<&str>, // trace:BUG-2970 | ai:codex
     run: impl FnOnce(std::process::Command, Duration) -> EndRun,
     mut log: impl std::io::Write,
 ) -> Result<()> {
     let mut cmd = std::process::Command::new(crate::kernel::aida_exe_path());
     cmd.current_dir(main)
         .args(["session", "end", lease_id, "--yes", "--skip-ci"])
-        .env(LANE_LOCAL_END, lease_id)
+        .env_remove(LANE_LOCAL_END) // trace:BUG-2970 | ai:codex
+        .envs(receipt.map(|value| (LANE_LOCAL_END, value)))
         .stdin(std::process::Stdio::null());
     let (out, stderr, elapsed) = run(cmd, FINISHED_LEASE_END_LIMIT);
     let seconds = elapsed.as_secs_f64();
@@ -527,27 +530,20 @@ pub(crate) fn record_finished_end(
 // The result receipt has been persisted before this runs. The old lease must
 // be gone before a peer can acquire the scope. trace:BUG-2970 | ai:codex
 pub(crate) fn end_settled_lane(
-    root: &Path,
-    lease_id: &str,
     claim: Option<&crate::coordination::Claim>,
     clean: bool,
+    kind: crate::lane_result::Kind,
     outcome: &Outcome,
     seat: &SeatState,
-    end: impl FnOnce() -> Result<()>,
+    end: impl FnOnce(Option<&str>) -> Result<()>,
 ) -> Result<()> {
-    if !clean || !finished_lease_ends(outcome, seat) {
+    use crate::lane_result::Kind;
+    let finished = matches!(kind, Kind::Pushed | Kind::NoChangeWithReason);
+    if !finished || !finished_lease_ends(outcome, seat) {
         return Ok(());
     }
-    end()?;
-    if let Some(claim) = claim.filter(|c| c.lease_id.as_deref() == Some(lease_id)) {
-        anyhow::ensure!(
-            leases::read_exact_lease(root, lease_id)?.is_none(),
-            "lane lease {lease_id} remains; its shared claim was kept"
-        );
-        crate::coordination::release_claim_receipt(&root.join(".aida-store"), claim)
-            .context("could not confirm release of the finished lane's shared claim")?;
-    }
-    Ok(())
+    let receipt = claim.map(serde_json::to_string).transpose()?;
+    end(clean.then(|| receipt.as_deref().unwrap_or_default()))
 }
 
 // trace:BUG-2868 | ai:codex
@@ -1999,7 +1995,6 @@ fn run(
                 on_terminal_quote: Some(&capture_quote),
                 resume,
                 hold_reap: Some(hold),
-                defer_claim_release: true, // trace:BUG-2970 | ai:codex
                 before_spawn: Some(&|| {
                     if !resume {
                         provision_attempt_signals(&main_root, &worktree, launch.spec)?;
@@ -2381,24 +2376,16 @@ fn run(
     // BUG-2436: end the finished lane's lease before the result line goes
     // out, so whoever reads it can launch the review at once.
     // trace:BUG-2436 | ai:claude
-    let end_lease = || end_finished_lease(launch.project_root, launch.lease_id);
+    let end_lease =
+        |receipt: Option<&str>| end_finished_lease(launch.project_root, launch.lease_id, receipt);
     let mut cleanup_failed = false;
     // trace:BUG-2970 | ai:codex
-    if let Err(e) = record_finished_end(&main_root, launch.lease_id, &worktree, attempt, || {
-        end_settled_lane(
-            launch.project_root,
-            launch.lease_id,
-            shared_claim,
-            status.success()
-                && matches!(
-                    kind,
-                    crate::lane_result::Kind::Pushed | crate::lane_result::Kind::NoChangeWithReason
-                ),
-            &outcome,
-            &seat,
-            end_lease,
-        )
-    }) {
+    let clean = status.success();
+    let teardown = |receipt: Option<&str>| {
+        let end = || end_lease(receipt);
+        record_finished_end(&main_root, launch.lease_id, &worktree, attempt, end)
+    };
+    if let Err(e) = end_settled_lane(shared_claim, clean, kind, &outcome, &seat, teardown) {
         cleanup_failed = true;
         eprintln!("Warning: finished lane cleanup: {e:#}");
     }
@@ -2413,7 +2400,7 @@ fn run(
                     .canonicalize()
                     .context("could not resolve the canonical lease directory")?
                     .join(format!("{}.toml", launch.lease_id));
-                end_lease()?;
+                end_lease(None)?;
                 match std::fs::symlink_metadata(&path) {
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
                     Err(e) => Err(anyhow::anyhow!("could not verify {}: {e}", path.display())),

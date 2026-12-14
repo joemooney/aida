@@ -1174,7 +1174,7 @@ pub(crate) fn hostname() -> String {
 /// field, so the holder's claim and ours compare equal regardless of symlinks
 /// or `.`/`..` segments. Falls back to the lexical path when canonicalize fails
 /// (e.g. the path is being created).
-fn canonical_clone_path(clone_path: &Path) -> String {
+pub(crate) fn canonical_clone_path(clone_path: &Path) -> String {
     clone_path
         .canonicalize()
         .unwrap_or_else(|_| clone_path.to_path_buf())
@@ -2698,15 +2698,43 @@ mod tests {
 
     // trace:BUG-2970 | ai:codex
     #[cfg(unix)]
-    fn bug_2970_lane(code: i32, replace: Option<&str>, published: bool) {
-        use crate::standalone_implementer::{end_finished_lease, end_settled_lane, Outcome};
+    fn bug_2970_lane(code: i32, replace: Option<&str>, case: &str) {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::standalone_implementer::LANE_LOCAL_END;
+        use crate::standalone_implementer::{end_settled_lane, run_session_end, Outcome};
+        let published = case == "published";
         let (dir, store, mut claim) = bug_2902_fixture();
         let root = dir.path();
+        let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+        crate::test_env::write_project_config_fixture(root, config);
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        let gh = root.join("fake-gh");
+        crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
+        let legacy = "objects/BUG/000/BUG-node-1.yaml";
+        let object = "objects/BUG/000/BUG-NODE-1.yaml";
+        bug_2902_git(&store, &["mv", legacy, object]);
+        let draft = std::fs::read_to_string(store.join(object)).unwrap();
+        let active = draft.replace("status: Draft", "status: InProgress");
+        std::fs::write(store.join(object), active).unwrap();
+        bug_2902_git(&store, &["add", "objects"]);
         claim.clone_path = canonical_clone_path(root);
+        claim.pid_namespace = crate::agent_registry::current_pid_namespace();
         claim.started_at = Utc::now().to_rfc3339();
         claim.heartbeat_at = claim.started_at.clone();
         bug_2902_seed(&store, &claim);
         let id = claim.lease_id.as_deref().unwrap();
+        let tree = root.join("code");
+        bug_2902_git(root, &["init", "--bare", "code.git"]);
+        let origin = root.join("code.git");
+        bug_2902_git(root, &["remote", "add", "origin", origin.to_str().unwrap()]);
+        if published || matches!(case, "no-work" | "outage") {
+            crate::test_git::commit_fixture(root);
+            std::fs::remove_dir_all(&tree).unwrap();
+            bug_2902_git(root, &["worktree", "add", "-b", "work", "code"]);
+            bug_2902_git(root, &["push", "origin", "HEAD:main", "work"]);
+        }
         let lease: crate::leases::SessionLease = serde_json::from_value(serde_json::json!({
             "id": id, "scope": claim.scope, "slug": "bug", "owner": "test",
             "worktree_path": root.join("code"), "branch": "work", "started_at": Utc::now(),
@@ -2723,7 +2751,7 @@ mod tests {
             .unwrap();
         crate::lane_liveness::register_headless_lane_for_child(&log, Some(id), "codex", child.id());
         let status = child.wait().unwrap();
-        crate::lane_liveness::finish_headless_lane_for_child(&log, Some(id), Some(status), true);
+        crate::lane_liveness::finish_headless_lane_for_child(&log, Some(id), Some(status));
 
         let mut current = claim.clone();
         if let Some(field) = replace {
@@ -2740,30 +2768,26 @@ mod tests {
                 Some(claim.clone())
             );
         }
-        let head = "1".repeat(40);
+        let seat = crate::headless_background::SeatState::read(&tree, "work");
         let outcome = if published {
             Outcome::PrOpened {
                 pr: 7,
-                head: Some(head.clone()),
+                head: seat.head.clone(),
             }
+        } else if case == "no-work" {
+            Outcome::NoChange
         } else {
             Outcome::NoPr
-        };
-        let seat = crate::headless_background::SeatState {
-            head: Some(head.clone()),
-            origin: crate::headless_background::OriginHead::At(head),
-            uncommitted: Some(0),
-            head_has_unpushed: Some(false),
         };
         let attempt = crate::lane_result::Attempt::begin(root, "BUG-2586", None).unwrap();
         attempt.bind("BUG-2586", "work", None, Some("old")).unwrap();
         attempt.started(123);
-        attempt
+        let kind = attempt
             .finish_outcome(&outcome, status.success(), false, false)
             .unwrap();
-        let expected_release = code == 0 && published && replace.is_none();
+        let expected_release = case != "unpublished" && replace.is_none();
         let pending = "README.md";
-        if expected_release {
+        if code == 0 && expected_release && case != "outage" {
             // The old ordering attempts the release while deferred store
             // writes still make rebase refuse. Session end commits them later.
             std::fs::write(store.join(pending), "Store fixture\n").unwrap();
@@ -2772,40 +2796,43 @@ mod tests {
             bug_2902_git(&store, &["push", "origin", "HEAD"]);
             std::fs::write(store.join(pending), "Pending lane write\n").unwrap();
         }
-        let aida = root.join("session-end");
-        let selector = root.join("local-end-selector");
-        // Model session end's local teardown, optional legacy store release
-        // and final commit of deferred writes, in that order.
-        crate::test_exec::write_executable(
-            &aida,
-            format!(
-                "#!/bin/sh\nprintf '%s' \"${}\" > '{}'\nrm -- '{}'\n",
-                crate::standalone_implementer::LANE_LOCAL_END,
-                selector.display(),
-                lease_path.display(),
-            ),
-        );
-        let _aida = crate::kernel::test_aida_exe::set(aida);
-        end_settled_lane(
-            root,
-            id,
-            Some(&claim),
-            status.success(),
-            &outcome,
-            &seat,
-            || {
-                end_finished_lease(root, id)?;
-                if std::fs::read_to_string(&selector)? != id {
-                    release_claim(&store, &claim.scope, root, id);
-                }
-                if expected_release {
-                    git::add(&store, &[pending])?;
-                    git::commit(&store, "finish deferred lane store write")?;
-                }
+        #[rustfmt::skip]
+        let end = |receipt: Option<&str>| run_session_end(root, id, receipt, |cmd, _| {
+            let value = cmd.get_envs().find(|(key, _)| *key == LANE_LOCAL_END).unwrap().1;
+            let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[
+                (LANE_LOCAL_END, value.and_then(|v| v.to_str())),
+                ("AIDA_TEST_GH_BINARY", gh.to_str()),
+            ]);
+            use crate::session_end::session_end as end_lease;
+            end_lease(Some(id), None, None, true, false, false,
+                false, false, true, false, false, false).unwrap();
+            std::env::set_current_dir(root.parent().unwrap()).unwrap();
+            let ok = std::process::Command::new("true").output().unwrap();
+            (crate::BoundedCommandOutput::Completed(ok), vec![], std::time::Duration::ZERO)
+        }, std::io::sink());
+        let receipt =
+            crate::session_start::SessionStartReceipt::test_claim_receipt(root, claim.clone());
+        let (result, _) = crate::queue_cmd::run_pickup_launch(root, receipt, |agent| {
+            agent.starting();
+            if case == "outage" {
+                let (ended, note) = crate::vendor_outage::end_lane(seat.uncommitted, &|| end(None));
+                anyhow::ensure!(ended, "{note}");
                 Ok(())
-            },
-        )
-        .unwrap();
+            } else {
+                let claim = agent.shared_claim.as_ref();
+                end_settled_lane(claim, status.success(), kind, &outcome, &seat, end)
+            }
+        });
+        result.unwrap();
+        assert_eq!(lease_path.exists(), case == "unpublished");
+        assert_eq!(tree.exists(), case == "unpublished");
+        if case == "no-work" {
+            let snapshot = aida_core::Storage::new(&store).load().unwrap();
+            let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
+            use crate::session_start::{preflight_spec_status, PreflightDecision};
+            let decision = preflight_spec_status(&claim.scope, Some(&req.status), false);
+            assert_eq!(decision, PreflightDecision::AllowAndBump);
+        }
 
         let tip = bug_2902_origin_tip(root, &store);
         let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope));
@@ -2836,23 +2863,25 @@ mod tests {
     #[test]
     // trace:BUG-2970 | ai:codex
     fn bug_2970_clean_published_lane_admits_immediate_relaunch_without_force() {
-        bug_2970_lane(0, None, true);
+        bug_2970_lane(0, None, "published");
+        bug_2970_lane(0, None, "no-work");
     }
 
     #[cfg(unix)]
     #[test]
     // trace:BUG-2970 | ai:codex
-    fn bug_2970_failed_or_unpublished_lane_retains_claim_and_refuses_relaunch() {
-        bug_2970_lane(3, None, true);
-        bug_2970_lane(0, None, false);
+    fn bug_2970_outage_nonzero_and_unpublished_keep_main_teardown() {
+        bug_2970_lane(0, None, "outage");
+        bug_2970_lane(3, None, "published");
+        bug_2970_lane(0, None, "unpublished");
     }
 
     #[cfg(unix)]
     #[test]
     // trace:BUG-2970 | ai:codex
     fn bug_2970_clean_lane_keeps_replacement_on_origin() {
-        bug_2970_lane(0, Some("generation"), true);
-        bug_2970_lane(0, Some("lease"), true);
+        bug_2970_lane(0, Some("generation"), "published");
+        bug_2970_lane(0, Some("lease"), "published");
     }
 
     fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {

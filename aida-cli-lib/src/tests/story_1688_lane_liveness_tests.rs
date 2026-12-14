@@ -267,7 +267,7 @@ fn run_headless_child(log: &Path, lease_id: &str, script: &str) {
         .unwrap();
     register_headless_lane_for_child(log, Some(lease_id), "codex", child.id());
     let status = child.wait().unwrap();
-    finish_headless_lane_for_child(log, Some(lease_id), Some(status), false);
+    finish_headless_lane_for_child(log, Some(lease_id), Some(status));
 }
 
 fn seat_ledger_due(root: &Path, seat: &str) -> bool {
@@ -744,7 +744,7 @@ fn headless_lane_record_expires_with_its_lease_and_age() {
     register_headless_lane_for_child(&log, Some("a"), "codex", child.id());
     assert!(root.join(".aida/lanes/headless-a.json").exists());
     std::fs::remove_file(lease_path(root, "a")).unwrap();
-    finish_headless_lane_for_child(&log, Some("a"), Some(child.wait().unwrap()), false);
+    finish_headless_lane_for_child(&log, Some("a"), Some(child.wait().unwrap()));
     assert!(!root.join(".aida/lanes/headless-a.json").exists());
 
     // Exit with the lease held, then the lease is released later.

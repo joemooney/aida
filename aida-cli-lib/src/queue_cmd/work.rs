@@ -7051,8 +7051,6 @@ pub(crate) fn handle_queue_work(
         } else {
             crate::gate::review_authority::as_launcher(start)?
         };
-        // trace:BUG-2970 | ai:codex
-        let shared_claim = setup_receipt.shared_claim().cloned();
 
         // The lease this pickup minted, for the refused-delegation release below.
         let mut minted_lease_id: Option<String> = None;
@@ -7560,7 +7558,7 @@ pub(crate) fn handle_queue_work(
                         attempt.as_ref(),
                         Some(&|| agent.starting()),
                         on_brief_delivery,
-                        shared_claim.as_ref(),
+                        agent.shared_claim.as_ref(), // trace:BUG-2970 | ai:codex
                     );
                 }
             }
@@ -8171,6 +8169,7 @@ pub(crate) struct AgentLaunchMark {
     spawns_at_start: u64,
     /// The repair reservation this attempt wrote, if any. trace:BUG-2761 | ai:claude
     pub(crate) repair: std::cell::RefCell<Option<crate::repair_journal::AttemptReservation>>,
+    pub(crate) shared_claim: Option<crate::coordination::Claim>, // trace:BUG-2970 | ai:codex
 }
 
 impl Default for AgentLaunchMark {
@@ -8179,6 +8178,7 @@ impl Default for AgentLaunchMark {
             marked: std::cell::Cell::new(false),
             spawns_at_start: crate::review_watch::agent_spawn_count(),
             repair: Default::default(),
+            shared_claim: None, // trace:BUG-2970 | ai:codex
         }
     }
 }
@@ -8205,7 +8205,11 @@ pub(crate) fn run_pickup_launch(
     mut receipt: crate::session_start::SessionStartReceipt,
     launch: impl FnOnce(&AgentLaunchMark) -> Result<()>,
 ) -> (Result<()>, bool) {
-    let mark = AgentLaunchMark::default();
+    // trace:BUG-2970 | ai:codex
+    let mark = AgentLaunchMark {
+        shared_claim: receipt.shared_claim().cloned(),
+        ..AgentLaunchMark::default()
+    };
     let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| launch(&mark))) {
         Ok(result) => result,
         Err(panic) => {
