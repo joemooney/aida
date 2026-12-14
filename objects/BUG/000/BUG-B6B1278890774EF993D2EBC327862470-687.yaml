@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T07:12:19.482796290Z
+modified_at: 2026-12-14T07:24:50.567946517Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -30,7 +30,6 @@ tags:
 - deferred-comment:finding-hash:e4636c7f
 - deferred-comment:finding-hash:f0bb5a80
 - deferred-comment:finding-hash:f9cfc991
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -628,6 +627,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27370-9ffe-7f91-88ee-0ef8064552cc
+  author: aida-auto-bump
+  timestamp: 2026-12-14T07:24:50.558801367Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27370-a007-75b2-ad5f-28c51f834884
+  timestamp: 2026-12-14T07:24:50.567945168Z
+  agent: aida
+  commit_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
+  summary: Completed via merge 5cb2620c
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
@@ -638,3 +650,7 @@ filed_at:
   vendor: claude
   session: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T07:24:50.558794777Z
+  completion_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
