@@ -2,14 +2,26 @@ id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-962
 agreed_id: STORY-3758
 title: 'Review engine: Deterministic manifest-vs-lockfile consistency summary for excluded lockfiles'
-description: "## Problem\n`classify_path` in `aida-core/src/review_engine.rs` excludes lockfiles (`Cargo.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `uv.lock`, `poetry.lock`, etc.) as `GeneratedOrLockfile` to keep review batches focused and within token budgets. However, when a PR modifies a dependency manifest (`package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`) in a way that disagrees with its companion lockfile (or omits updating the lockfile), the review engine currently gives Finders and Challengers zero visibility into that mismatch under zero-tool confinement, leading to missed High-severity dependency/build bugs.\n\n## Acceptance\n1. Keep lockfiles excluded from raw diff batches (no token bloat), and add a bounded, deterministic, read-only manifest-vs-lockfile check in `aida review prepare` using only pinned git blobs from `base` and `head` (zero shell/network/external tool execution, honoring repo exclusions and size caps).\n2. When a PR changes a\
-  \ supported manifest (`package.json` / `package-lock.json`, `Cargo.toml` / `Cargo.lock`, `pyproject.toml` / `uv.lock` or `poetry.lock`, `go.mod` / `go.sum`), inject a compact **Manifest vs. Lockfile Check** section into the review prompt (and structured JSON output) reporting:\n   - whether the companion lockfile was modified in the PR, and\n   - any concrete dependency additions, removals, or version/spec disagreements between the head manifest and head lockfile (bounded to a fixed cap).\n3. Unit tests cover:\n   - `package.json` vs `package-lock.json` mismatch (added/changed dependency disagreeing with lockfile),\n   - `Cargo.toml` vs `Cargo.lock` mismatch,\n   - consistent manifest + lockfile producing no false alarm, and\n   - excluded or oversized lockfiles failing closed safely without leaking excluded content."
-status: Approved
+description: |-
+  ## Problem
+  `classify_path` in `aida-core/src/review_engine.rs` excludes lockfiles (`Cargo.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `uv.lock`, `poetry.lock`, etc.) as `GeneratedOrLockfile` to keep review batches focused and within token budgets. However, when a PR modifies a dependency manifest (`package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`) in a way that disagrees with its companion lockfile (or omits updating the lockfile), the review engine currently gives Finders and Challengers zero visibility into that mismatch under zero-tool confinement, leading to missed High-severity dependency/build bugs.
+
+  ## Acceptance
+  1. Keep lockfiles excluded from raw diff batches (no token bloat), and add a bounded, deterministic, read-only manifest-vs-lockfile check in `aida review prepare` using only pinned git blobs from `base` and `head` (zero shell/network/external tool execution, honoring repo exclusions and size caps).
+  2. When a PR changes a supported manifest (`package.json` / `package-lock.json`, `Cargo.toml` / `Cargo.lock`, `pyproject.toml` / `uv.lock` or `poetry.lock`, `go.mod` / `go.sum`), inject a compact **Manifest vs. Lockfile Check** section into the review prompt (and structured JSON output) reporting:
+     - whether the companion lockfile was modified in the PR, and
+     - any concrete dependency additions, removals, or version/spec disagreements between the head manifest and head lockfile (bounded to a fixed cap).
+  3. Unit tests cover:
+     - `package.json` vs `package-lock.json` mismatch (added/changed dependency disagreeing with lockfile),
+     - `Cargo.toml` vs `Cargo.lock` mismatch,
+     - consistent manifest + lockfile producing no false alarm, and
+     - excluded or oversized lockfiles failing closed safely without leaking excluded content.
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-08 17:28:27.195039+00:00
-modified_at: 2026-12-14 08:36:50.271287+00:00
+created_at: 2026-12-08T17:28:27.195039Z
+modified_at: 2026-12-14T09:05:56.906257989Z
 req_type: Story
 tags:
 - area:review-engine
@@ -48,940 +60,836 @@ tags:
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
-  content: 'ADVISOR (claude-advisor-125, 2026-12-08 10:35 MST): the gap is real and the direction is right, but this stays a Draft until a short sketch is here and signed. It comes after STORY-HOME-960.
-
+  content: |
+    ADVISOR (claude-advisor-125, 2026-12-08 10:35 MST): the gap is real and the direction is right, but this stays a Draft until a short sketch is here and signed. It comes after STORY-HOME-960.
 
     The sketch limits slice 1 to package.json with package-lock.json and Cargo.toml with Cargo.lock; Python and Go are later slices. It answers:
-
-    1. What counts as a disagreement without resolving versions? I expect only what can be read directly: a dependency is missing from the lockfile, or the lockfile''s own copy of the requested range differs from the manifest. Cargo.lock holds no such copy. If version ranges need to be compared, name the existing crate.
-
-    2. Workspaces: a member''s manifest belongs to the lockfile of the root. Renamed, optional, path and git dependencies must give no false alarm.
-
-    3. The limits: bytes read per file, entries shown, and what the section says if a limit is reached or a file can''t be parsed. "Not checked" must never look like "consistent".
-
+    1. What counts as a disagreement without resolving versions? I expect only what can be read directly: a dependency is missing from the lockfile, or the lockfile's own copy of the requested range differs from the manifest. Cargo.lock holds no such copy. If version ranges need to be compared, name the existing crate.
+    2. Workspaces: a member's manifest belongs to the lockfile of the root. Renamed, optional, path and git dependencies must give no false alarm.
+    3. The limits: bytes read per file, entries shown, and what the section says if a limit is reached or a file can't be parsed. "Not checked" must never look like "consistent".
     4. Names and versions from the PR go into the prompt. How are they bounded and marked as data?
-
-    '
-  created_at: 2026-12-08 17:31:24.003837+00:00
-  modified_at: 2026-12-08 17:31:24.003837+00:00
+  created_at: 2026-12-08T17:31:24.003837Z
+  modified_at: 2026-12-08T17:31:24.003837Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
 - id: 01a259be-41c1-7c01-a8fc-aebee08a57f6
   author: joe
-  content: "DESIGN SKETCH — STORY-HOME-962 Slice 1 (package.json/package-lock.json and Cargo.toml/Cargo.lock)\n\nAnswering Advisor's 4 questions (comments[0]) for Slice 1:\n\n1. What counts as a disagreement (no network/registry resolution):\n   - package.json vs package-lock.json (lockfileVersion 2/3, serde_json): reads the lockfile's workspace/root entry packages[rel_dir] (or packages[\"\"]) across dependencies, devDependencies, optionalDependencies, peerDependencies. Reports: (a) dep declared in head package.json missing from both packages[rel_dir].<section> and resolved node_modules entries; (b) lockfile's own recorded requested range in packages[rel_dir].<section>[name] differs literally from head package.json; (c) dep still in packages[rel_dir].<section> after removal from package.json. LockfileVersion 1 reports NotChecked (never Consistent).\n   - Cargo.toml vs Cargo.lock (toml + existing semver 1.0.27 already pinned in Cargo.lock — zero new crates fetched): Cargo.lock stores resolved\
-    \ [[package]] versions without requested ranges. Reports: (a) non-optional registry dep's real package name (honoring package = \"...\" rename) absent from Cargo.lock; (b) explicit semver::VersionReq from head Cargo.toml satisfied by zero [[package]] versions of that name in Cargo.lock. Unparseable version specs increment a skipped counter rather than false-alarming. Workspace-inherited deps ({ workspace = true }) resolve against root [workspace.dependencies].\n\n2. Workspaces, renamed, optional, path, and git deps (no false alarms):\n   - Walks up head-tree ancestor dirs from the changed manifest to find the nearest companion lockfile (verifying [workspace] for Cargo.toml or packages[rel_dir]/workspaces for package.json). Absent lockfile reports NotChecked(no_lockfile), never Consistent.\n   - Cargo renamed deps resolve via dep.package; npm alias specs (npm:...) compare exact requested strings in packages[rel_dir].\n   - Cargo optional = true and target-gated [target.*.dependencies]\
-    \ skip missing-from-lockfile checks (checking semver only if present); npm optionalDependencies flag only explicit range conflict in packages[rel_dir].\n   - Cargo path/git deps and npm file:/link:/workspace:/git+/github:/http(s): specs skip registry version-range checks (no false alarms).\n\n3. Hard limits & fail-closed reporting (NotChecked never looks like Consistent):\n   - Blob size checked via git cat-file -s before reading: MAX_MANIFEST_BYTES = 256 KiB, MAX_LOCKFILE_BYTES = 4 MiB.\n   - Exclusions: checks classify_raw_path_exclusion against custom/sensitive exclusions (bypassing ONLY GeneratedOrLockfile for the companion lockfile read, NEVER SensitiveOrSecret, CustomPattern, or path traversal). Excluded files report NotChecked(excluded) without reading bytes.\n   - Output caps: <= 16 manifest pairs/PR, <= 20 disagreements/pair (<= 60 total), with explicit truncated_count.\n   - Explicit 3-state status: Consistent | Mismatch | NotChecked(reason). Oversized, excluded, unparseable,\
-    \ unsupported lockfileVersion, or missing lockfile always render as NOT CHECKED (<reason>) — never Consistent.\n\n4. Untrusted PR data bounding in prompt:\n   - Every path, package name, and version string is stripped of control characters (CR/LF/TAB/ASCII ctrl -> space), backtick-escaped, and truncated at a UTF-8 char boundary to <= 120 bytes.\n   - Wrapped in explicit <<<BEGIN_MANIFEST_LOCKFILE_DATA>>> ... <<<END_MANIFEST_LOCKFILE_DATA>>> markers labeled as untrusted PR metadata, not instructions.\n\n5. Slicing (after STORY-HOME-960, <= 300 changed lines/PR):\n   - Slice 1a: shared data model, git-blob reader/caps/exclusions, package.json vs package-lock.json checker, prompt/JSON injection, tests (<= 300 lines).\n   - Slice 1b: Cargo.toml vs Cargo.lock checker (with workspace/rename/optional/path/git handling) + tests (<= 250 lines).\n\nAwaiting Advisor sign-off to approve STORY-HOME-962."
-  created_at: 2026-12-09 07:39:30.625777+00:00
-  modified_at: 2026-12-09 07:39:30.625777+00:00
+  content: |-
+    DESIGN SKETCH — STORY-HOME-962 Slice 1 (package.json/package-lock.json and Cargo.toml/Cargo.lock)
+
+    Answering Advisor's 4 questions (comments[0]) for Slice 1:
+
+    1. What counts as a disagreement (no network/registry resolution):
+       - package.json vs package-lock.json (lockfileVersion 2/3, serde_json): reads the lockfile's workspace/root entry packages[rel_dir] (or packages[""]) across dependencies, devDependencies, optionalDependencies, peerDependencies. Reports: (a) dep declared in head package.json missing from both packages[rel_dir].<section> and resolved node_modules entries; (b) lockfile's own recorded requested range in packages[rel_dir].<section>[name] differs literally from head package.json; (c) dep still in packages[rel_dir].<section> after removal from package.json. LockfileVersion 1 reports NotChecked (never Consistent).
+       - Cargo.toml vs Cargo.lock (toml + existing semver 1.0.27 already pinned in Cargo.lock — zero new crates fetched): Cargo.lock stores resolved [[package]] versions without requested ranges. Reports: (a) non-optional registry dep's real package name (honoring package = "..." rename) absent from Cargo.lock; (b) explicit semver::VersionReq from head Cargo.toml satisfied by zero [[package]] versions of that name in Cargo.lock. Unparseable version specs increment a skipped counter rather than false-alarming. Workspace-inherited deps ({ workspace = true }) resolve against root [workspace.dependencies].
+
+    2. Workspaces, renamed, optional, path, and git deps (no false alarms):
+       - Walks up head-tree ancestor dirs from the changed manifest to find the nearest companion lockfile (verifying [workspace] for Cargo.toml or packages[rel_dir]/workspaces for package.json). Absent lockfile reports NotChecked(no_lockfile), never Consistent.
+       - Cargo renamed deps resolve via dep.package; npm alias specs (npm:...) compare exact requested strings in packages[rel_dir].
+       - Cargo optional = true and target-gated [target.*.dependencies] skip missing-from-lockfile checks (checking semver only if present); npm optionalDependencies flag only explicit range conflict in packages[rel_dir].
+       - Cargo path/git deps and npm file:/link:/workspace:/git+/github:/http(s): specs skip registry version-range checks (no false alarms).
+
+    3. Hard limits & fail-closed reporting (NotChecked never looks like Consistent):
+       - Blob size checked via git cat-file -s before reading: MAX_MANIFEST_BYTES = 256 KiB, MAX_LOCKFILE_BYTES = 4 MiB.
+       - Exclusions: checks classify_raw_path_exclusion against custom/sensitive exclusions (bypassing ONLY GeneratedOrLockfile for the companion lockfile read, NEVER SensitiveOrSecret, CustomPattern, or path traversal). Excluded files report NotChecked(excluded) without reading bytes.
+       - Output caps: <= 16 manifest pairs/PR, <= 20 disagreements/pair (<= 60 total), with explicit truncated_count.
+       - Explicit 3-state status: Consistent | Mismatch | NotChecked(reason). Oversized, excluded, unparseable, unsupported lockfileVersion, or missing lockfile always render as NOT CHECKED (<reason>) — never Consistent.
+
+    4. Untrusted PR data bounding in prompt:
+       - Every path, package name, and version string is stripped of control characters (CR/LF/TAB/ASCII ctrl -> space), backtick-escaped, and truncated at a UTF-8 char boundary to <= 120 bytes.
+       - Wrapped in explicit <<<BEGIN_MANIFEST_LOCKFILE_DATA>>> ... <<<END_MANIFEST_LOCKFILE_DATA>>> markers labeled as untrusted PR metadata, not instructions.
+
+    5. Slicing (after STORY-HOME-960, <= 300 changed lines/PR):
+       - Slice 1a: shared data model, git-blob reader/caps/exclusions, package.json vs package-lock.json checker, prompt/JSON injection, tests (<= 300 lines).
+       - Slice 1b: Cargo.toml vs Cargo.lock checker (with workspace/rename/optional/path/git handling) + tests (<= 250 lines).
+
+    Awaiting Advisor sign-off to approve STORY-HOME-962.
+  created_at: 2026-12-09T07:39:30.625777Z
+  modified_at: 2026-12-09T07:39:30.625777Z
 - id: 01a259e7-f6c8-75e3-8b50-d7d91e04e61a
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 01:36 MST (claude-advisor), STORY-HOME-962 slice 1 sketch comments[1]: SIGNED as written. It answers all four questions: only directly readable disagreements, no false alarms for workspace, renamed, optional, path or git dependencies, NOT CHECKED never shown as consistent, and bounded, marked PR data in the prompt.
-
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 01:36 MST (claude-advisor), STORY-HOME-962 slice 1 sketch comments[1]: SIGNED as written. It answers all four questions: only directly readable disagreements, no false alarms for workspace, renamed, optional, path or git dependencies, NOT CHECKED never shown as consistent, and bounded, marked PR data in the prompt.
     Split into 1a (npm plus the shared plumbing and the three-state section) and 1b (Cargo), each at most 300 changed lines, base main, one commit, (Refs STORY-HOME-962), clean independent review, one fix round at most. No new crate: serde_json, toml and semver only. A test for each NOT CHECKED reason (oversize, excluded, unparseable, unsupported lockfileVersion, missing lockfile) asserts that the word "consistent" does not appear.
-
-    Order: after STORY-HOME-960 is on main (comments[0]). It touches no review_ui.rs or workbench file, so it does not wait for the 924/936 chain.'
-  created_at: 2026-12-09 08:25:03.749156+00:00
-  modified_at: 2026-12-09 08:25:03.749156+00:00
+    Order: after STORY-HOME-960 is on main (comments[0]). It touches no review_ui.rs or workbench file, so it does not wait for the 924/936 chain.
+  created_at: 2026-12-09T08:25:03.749156Z
+  modified_at: 2026-12-09T08:25:03.749156Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25cda-21fe-7a72-a468-e903bba4927f
   author: joe
-  content: 'SUB-SLICE NOTE — STORY-HOME-962 Slice 1a (staying strictly <= 300 changed lines/PR):
-
+  content: |-
+    SUB-SLICE NOTE — STORY-HOME-962 Slice 1a (staying strictly <= 300 changed lines/PR):
 
     After drafting Slice 1a cleanly formatted with rustfmt, shared plumbing + npm v2/v3 workspace checker + tests for all 5 NOT CHECKED reasons + consistent/mismatch/workspace/sanitization runs ~480 lines total, which exceeds the 300-line cap.
 
-
     Proposing to split Slice 1a cleanly into two <= 280-line PRs on main (both (Refs STORY-HOME-962)):
-
-    - Slice 1a-1 (<= 270 lines): shared 3-state types (Consistent | Mismatch | NotChecked(Oversize|Excluded|Unparseable|UnsupportedLockfileVersion|MissingLockfile)), pinned git blob reader with cat-file -s cap + exclusion/traversal guards, untrusted-data sanitizer (<= 120 bytes, control chars -> space, backticks escaped), <<<BEGIN_MANIFEST_LOCKFILE_DATA>>> 3-state markdown formatter, review_prepare.rs wiring (JSON bundle + Finder/Challenger prompt + fenced report), and unit tests asserting every NOT CHECKED reason omits the word ''consistent'' + sanitization + oversize/excluded blob caps.
-
+    - Slice 1a-1 (<= 270 lines): shared 3-state types (Consistent | Mismatch | NotChecked(Oversize|Excluded|Unparseable|UnsupportedLockfileVersion|MissingLockfile)), pinned git blob reader with cat-file -s cap + exclusion/traversal guards, untrusted-data sanitizer (<= 120 bytes, control chars -> space, backticks escaped), <<<BEGIN_MANIFEST_LOCKFILE_DATA>>> 3-state markdown formatter, review_prepare.rs wiring (JSON bundle + Finder/Challenger prompt + fenced report), and unit tests asserting every NOT CHECKED reason omits the word 'consistent' + sanitization + oversize/excluded blob caps.
     - Slice 1a-2 (<= 280 lines): npm package.json vs package-lock.json v2/v3 checker (workspace ancestor walk, optionalDependencies, non-registry skip, npm: alias, added/changed/removed disagreements + caps) + end-to-end git-repo tests for consistent, mismatch, workspace, and all 5 NOT CHECKED reasons.
-
     - Slice 1b (<= 280 lines): Cargo.toml vs Cargo.lock checker + tests (unchanged).
 
-
-    Awaiting quick Advisor OK on the 1a-1 / 1a-2 split before opening the 1a-1 PR.'
-  created_at: 2026-12-09 22:08:49.150593+00:00
-  modified_at: 2026-12-09 22:08:49.150593+00:00
+    Awaiting quick Advisor OK on the 1a-1 / 1a-2 split before opening the 1a-1 PR.
+  created_at: 2026-12-09T22:08:49.150593Z
+  modified_at: 2026-12-09T22:08:49.150593Z
 - id: 01a2617a-6450-70e3-bf9a-ad5aeaa70e10
   author: joe
-  content: '## Deferred review finding — finding-hash:56c5b264
-
+  content: |-
+    ## Deferred review finding — finding-hash:56c5b264
 
     from-review:PR-5672
-
     Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
 
-
-    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted package name, version or path containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (32 bytes, fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters (Cf) pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. No caller exists yet (the module is not wired into review prepare), so main at 251614e16d48 is unaffected: this is hardening ahead of the wiring slice. Fix before slice 1a-2 injects the section into Finder/Challenger prompts: neutralise the marker or <<< / >>>, map Zl/Zp/Cf to space, mark truncation, and test each. The reviewer seat could not file the linked Draft (read-only ID allocator). The advisor should file it.'
-  created_at: 2026-12-10 19:42:20.752484+00:00
-  modified_at: 2026-12-10 19:42:20.752484+00:00
+    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted package name, version or path containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (32 bytes, fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters (Cf) pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. No caller exists yet (the module is not wired into review prepare), so main at 251614e16d48 is unaffected: this is hardening ahead of the wiring slice. Fix before slice 1a-2 injects the section into Finder/Challenger prompts: neutralise the marker or <<< / >>>, map Zl/Zp/Cf to space, mark truncation, and test each. The reviewer seat could not file the linked Draft (read-only ID allocator). The advisor should file it.
+  created_at: 2026-12-10T19:42:20.752484Z
+  modified_at: 2026-12-10T19:42:20.752484Z
   session_id: 01a261779f31
 - id: 01a2617a-64d4-7f62-b21e-9b4cd0ce9282
   author: joe
-  content: '## Deferred review finding — finding-hash:701dd711
-
+  content: |-
+    ## Deferred review finding — finding-hash:701dd711
 
     from-review:PR-5672
-
     Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
 
-
-    Slice scope: the 2026-12-09 sub-slice note (comments[3]) put review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the library module (pub mod review_lockfile, unused) and makes git_bytes_bounded pub(crate). Because the module is `pub`, dead-code lints cannot catch an unwired module. The spec is still Draft, and the advisor has not answered the 1a-1/1a-2 split proposal on the spec. The advisor should confirm the split and that the wiring moves to 1a-2.'
-  created_at: 2026-12-10 19:42:20.884965+00:00
-  modified_at: 2026-12-10 19:42:20.884965+00:00
+    Slice scope: the 2026-12-09 sub-slice note (comments[3]) put review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the library module (pub mod review_lockfile, unused) and makes git_bytes_bounded pub(crate). Because the module is `pub`, dead-code lints cannot catch an unwired module. The spec is still Draft, and the advisor has not answered the 1a-1/1a-2 split proposal on the spec. The advisor should confirm the split and that the wiring moves to 1a-2.
+  created_at: 2026-12-10T19:42:20.884965Z
+  modified_at: 2026-12-10T19:42:20.884965Z
   session_id: 01a261779f31
 - id: 01a2617a-6559-7650-9601-aa0b8bd0da36
   author: joe
-  content: '## Deferred review finding — finding-hash:55384cbb
-
+  content: |-
+    ## Deferred review finding — finding-hash:55384cbb
 
     from-review:PR-5672
-
     Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
 
-
-    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive, .aida-store or other AIDA-substrate lockfile path to show that only GeneratedOrLockfile is bypassed, read_pinned_blob has no test for the BlobRead::Error path (bad rev) or BlobRead::Missing for an absent path or directory, and no test covers the oversize case where cat-file -s is under the cap but the read is truncated. The code behaves correctly on inspection.'
-  created_at: 2026-12-10 19:42:21.017167+00:00
-  modified_at: 2026-12-10 19:42:21.017167+00:00
+    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive, .aida-store or other AIDA-substrate lockfile path to show that only GeneratedOrLockfile is bypassed, read_pinned_blob has no test for the BlobRead::Error path (bad rev) or BlobRead::Missing for an absent path or directory, and no test covers the oversize case where cat-file -s is under the cap but the read is truncated. The code behaves correctly on inspection.
+  created_at: 2026-12-10T19:42:21.017167Z
+  modified_at: 2026-12-10T19:42:21.017167Z
   session_id: 01a261779f31
 - id: 01a261cd-fc79-7a22-a97f-bc2388c41c82
   author: joe
-  content: '## Deferred review finding — finding-hash:4c9ae5d9
-
+  content: |-
+    ## Deferred review finding — finding-hash:4c9ae5d9
 
     from-review:PR-5679
-
     Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
 
-
-    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted path, package name or version containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. The module has no caller in this PR, so no prompt is affected and behaviour matches main at cb3da0fa79e: this is hardening that must land in or before the slice that injects the section into Finder/Challenger prompts. Neutralise <<< and >>>, map Zl/Zp/Cf to a space, mark truncation, and test each. Already noted on STORY-3758 from PR 5672.'
-  created_at: 2026-12-10 21:13:39.193584+00:00
-  modified_at: 2026-12-10 21:13:39.193584+00:00
+    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted path, package name or version containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. The module has no caller in this PR, so no prompt is affected and behaviour matches main at cb3da0fa79e: this is hardening that must land in or before the slice that injects the section into Finder/Challenger prompts. Neutralise <<< and >>>, map Zl/Zp/Cf to a space, mark truncation, and test each. Already noted on STORY-3758 from PR 5672.
+  created_at: 2026-12-10T21:13:39.193584Z
+  modified_at: 2026-12-10T21:13:39.193584Z
   session_id: 01a261cb93dd
 - id: 01a261cd-fd8b-7af3-9510-b7c0da8ed549
   author: joe
-  content: '## Deferred review finding — finding-hash:8e2bf738
-
+  content: |-
+    ## Deferred review finding — finding-hash:8e2bf738
 
     from-review:PR-5679
-
     Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
 
-
-    review_lockfile.rs BlobRead::Error (git timeout, bad revision, unreadable object) has no matching NotCheckedReason, and ls_tree_blob_oid returns Ok(None), hence BlobRead::Missing, for a truncated ls-tree row, a symlink or a directory. A caller would have to report those as missing_lockfile or unparseable, which names the wrong cause. They still cannot read as consistent. Add a read-error reason (and one for a non-regular file if wanted) when the checker slice maps BlobRead to a status.'
-  created_at: 2026-12-10 21:13:39.467444+00:00
-  modified_at: 2026-12-10 21:13:39.467444+00:00
+    review_lockfile.rs BlobRead::Error (git timeout, bad revision, unreadable object) has no matching NotCheckedReason, and ls_tree_blob_oid returns Ok(None), hence BlobRead::Missing, for a truncated ls-tree row, a symlink or a directory. A caller would have to report those as missing_lockfile or unparseable, which names the wrong cause. They still cannot read as consistent. Add a read-error reason (and one for a non-regular file if wanted) when the checker slice maps BlobRead to a status.
+  created_at: 2026-12-10T21:13:39.467444Z
+  modified_at: 2026-12-10T21:13:39.467444Z
   session_id: 01a261cb93dd
 - id: 01a261cd-fe94-71b3-9a9a-ec8ca4031ef1
   author: joe
-  content: '## Deferred review finding — finding-hash:8f883147
-
+  content: |-
+    ## Deferred review finding — finding-hash:8f883147
 
     from-review:PR-5679
-
     Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
 
-
-    Slice scope: the sub-slice note on STORY-3758 (comments[3]) put the review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the unused `pub mod review_lockfile`; the PR body moves the wiring to 1a-2. No advisor answer to the 1a-1/1a-2 split is recorded on the spec. The advisor should confirm the split and that the wiring belongs to 1a-2.'
-  created_at: 2026-12-10 21:13:39.732056+00:00
-  modified_at: 2026-12-10 21:13:39.732056+00:00
+    Slice scope: the sub-slice note on STORY-3758 (comments[3]) put the review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the unused `pub mod review_lockfile`; the PR body moves the wiring to 1a-2. No advisor answer to the 1a-1/1a-2 split is recorded on the spec. The advisor should confirm the split and that the wiring belongs to 1a-2.
+  created_at: 2026-12-10T21:13:39.732056Z
+  modified_at: 2026-12-10T21:13:39.732056Z
   session_id: 01a261cb93dd
 - id: 01a261cd-ff9a-7d01-9e3d-3caead2930b5
   author: joe
-  content: '## Deferred review finding — finding-hash:5153d18d
-
+  content: |-
+    ## Deferred review finding — finding-hash:5153d18d
 
     from-review:PR-5679
-
     Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
 
-
-    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive or .aida-store path to show that only the lockfile exclusion is bypassed; read_pinned_blob has no test for BlobRead::Error (bad revision) or for BlobRead::Missing on an absent path or directory. The code behaves correctly on inspection.'
-  created_at: 2026-12-10 21:13:39.994160+00:00
-  modified_at: 2026-12-10 21:13:39.994160+00:00
+    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive or .aida-store path to show that only the lockfile exclusion is bypassed; read_pinned_blob has no test for BlobRead::Error (bad revision) or for BlobRead::Missing on an absent path or directory. The code behaves correctly on inspection.
+  created_at: 2026-12-10T21:13:39.994160Z
+  modified_at: 2026-12-10T21:13:39.994160Z
   session_id: 01a261cb93dd
 - id: 01a26235-e429-7e83-ab05-0b18ef8a06eb
   author: aida-auto-bump
-  content: '[aida:refs-landing] 6477504c5e4c
-
-    A reference merge (commit 6477504c5e4c, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-10 23:07:08.713117+00:00
-  modified_at: 2026-12-10 23:07:08.713117+00:00
+  content: |-
+    [aida:refs-landing] 6477504c5e4c
+    A reference merge (commit 6477504c5e4c, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-10T23:07:08.713117Z
+  modified_at: 2026-12-10T23:07:08.713117Z
 - id: 01a26238-d2a9-7fb2-9a33-5e122e4de433
   author: aida-auto-bump
-  content: '[aida:refs-landing] d3fafb78acbf
-
-    A reference merge (commit d3fafb78acbf, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-10 23:10:20.841071+00:00
-  modified_at: 2026-12-10 23:10:20.841071+00:00
+  content: |-
+    [aida:refs-landing] d3fafb78acbf
+    A reference merge (commit d3fafb78acbf, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-10T23:10:20.841071Z
+  modified_at: 2026-12-10T23:10:20.841071Z
 - id: 01a26259-5c52-7722-9168-8066ce339168
   author: joe
-  content: '## Deferred review finding — finding-hash:87f4ac11
-
+  content: |-
+    ## Deferred review finding — finding-hash:87f4ac11
 
     from-review:PR-5692
-
     Reviewed sha: 4ab32ccea9dd66a67433640fe489774c1d3cb572
 
-
-    review_lockfile.rs:154-163 sanitize_untrusted: the PR body says Unicode Cf characters map to space, but the hand-written list omits some, notably the invisible tag characters U+E0000-U+E007F (a known way to hide prompt text), plus U+180E and U+FFF9-U+FFFB. They reach the formatted section unchanged. Main at d3fafb78acb passes them too and the module still has no caller, so this is hardening, not a regression. Add these ranges and a test before slice 1a-2 wires the section into the Finder/Challenger prompts.'
-  created_at: 2026-12-10 23:45:53.234125+00:00
-  modified_at: 2026-12-10 23:45:53.234125+00:00
+    review_lockfile.rs:154-163 sanitize_untrusted: the PR body says Unicode Cf characters map to space, but the hand-written list omits some, notably the invisible tag characters U+E0000-U+E007F (a known way to hide prompt text), plus U+180E and U+FFF9-U+FFFB. They reach the formatted section unchanged. Main at d3fafb78acb passes them too and the module still has no caller, so this is hardening, not a regression. Add these ranges and a test before slice 1a-2 wires the section into the Finder/Challenger prompts.
+  created_at: 2026-12-10T23:45:53.234125Z
+  modified_at: 2026-12-10T23:45:53.234125Z
   session_id: 01a26257ffe5
 - id: 01a26259-5cd2-7090-905e-0a5186e82fa6
   author: joe
-  content: '## Deferred review finding — finding-hash:7094bdc0
-
+  content: |-
+    ## Deferred review finding — finding-hash:7094bdc0
 
     from-review:PR-5692
-
     Reviewed sha: 4ab32ccea9dd66a67433640fe489774c1d3cb572
 
-
-    review_lockfile.rs tests: no test covers the new Err on a truncated ls-tree row (:111-113), bracket runs longer than three such as `<<<<<` that need the repeat loop (:172-177), or the soft-hyphen, zero-width, U+2060-U+2069 and BOM mappings (:157-162). All are correct on inspection. This is prompt-formatting code, not gate, sandbox, authority, seat or containment code.'
-  created_at: 2026-12-10 23:45:53.362936+00:00
-  modified_at: 2026-12-10 23:45:53.362936+00:00
+    review_lockfile.rs tests: no test covers the new Err on a truncated ls-tree row (:111-113), bracket runs longer than three such as `<<<<<` that need the repeat loop (:172-177), or the soft-hyphen, zero-width, U+2060-U+2069 and BOM mappings (:157-162). All are correct on inspection. This is prompt-formatting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-10T23:45:53.362936Z
+  modified_at: 2026-12-10T23:45:53.362936Z
   session_id: 01a26257ffe5
 - id: 01a262a4-4c22-7772-a4f0-9c838fe3fcc5
   author: aida-auto-bump
-  content: '[aida:refs-landing] a1b918375505
-
-    A reference merge (commit a1b918375505, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 01:07:44.290348+00:00
-  modified_at: 2026-12-11 01:07:44.290348+00:00
+  content: |-
+    [aida:refs-landing] a1b918375505
+    A reference merge (commit a1b918375505, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T01:07:44.290348Z
+  modified_at: 2026-12-11T01:07:44.290348Z
 - id: 01a262a7-d94a-7dc2-9049-6bcea0106a2b
   author: aida-auto-bump
-  content: '[aida:refs-landing] 46061f513022
-
-    A reference merge (commit 46061f513022, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 01:11:37.034597+00:00
-  modified_at: 2026-12-11 01:11:37.034597+00:00
+  content: |-
+    [aida:refs-landing] 46061f513022
+    A reference merge (commit 46061f513022, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T01:11:37.034597Z
+  modified_at: 2026-12-11T01:11:37.034597Z
 - id: 01a262d3-b582-7871-86d1-30d2c7b84edf
   author: joe
-  content: '## Deferred review finding — finding-hash:9d9fa006
-
+  content: |-
+    ## Deferred review finding — finding-hash:9d9fa006
 
     from-review:PR-5707
-
     Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
 
-
-    aida-cli-lib/src/review_lockfile.rs find_ancestor_lockfile/check_npm: a package.json that is not a workspace member but sits below a directory with a package-lock.json (for example examples/foo/package.json, a test fixture, or a {"type":"module"} stub) takes the root lockfile and reports MISMATCH `[workspace] examples/foo: missing`. The signed sketch (comments[1], point 2) requires checking packages[rel_dir]/workspaces before choosing the lockfile and no false alarms. Check the root `workspaces` patterns, and report a non-member as NOT CHECKED.'
-  created_at: 2026-12-11 01:59:31.458959+00:00
-  modified_at: 2026-12-11 01:59:31.458959+00:00
+    aida-cli-lib/src/review_lockfile.rs find_ancestor_lockfile/check_npm: a package.json that is not a workspace member but sits below a directory with a package-lock.json (for example examples/foo/package.json, a test fixture, or a {"type":"module"} stub) takes the root lockfile and reports MISMATCH `[workspace] examples/foo: missing`. The signed sketch (comments[1], point 2) requires checking packages[rel_dir]/workspaces before choosing the lockfile and no false alarms. Check the root `workspaces` patterns, and report a non-member as NOT CHECKED.
+  created_at: 2026-12-11T01:59:31.458959Z
+  modified_at: 2026-12-11T01:59:31.458959Z
   session_id: 01a262d11c0c
 - id: 01a262d3-b609-76e2-9816-aea54a5442c8
   author: joe
-  content: '## Deferred review finding — finding-hash:82318f2c
-
+  content: |-
+    ## Deferred review finding — finding-hash:82318f2c
 
     from-review:PR-5707
-
     Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
 
-
-    aida-cli-lib/src/review_lockfile.rs check_npm: skipped dependencies still end as CONSISTENT. If the manifest changes `a` from `^1.0.0` to `file:../a` or `git+https://...` and the lockfile keeps `^1.0.0`, the first loop skips it (reg returns None) and the second loop skips it because the name is still in the manifest, so the status is CONSISTENT. A changed git+ ref is also missed. npm copies the requested string into packages[rel_dir], so compare the strings when both sides exist, or show a skipped count.'
-  created_at: 2026-12-11 01:59:31.593400+00:00
-  modified_at: 2026-12-11 01:59:31.593400+00:00
+    aida-cli-lib/src/review_lockfile.rs check_npm: skipped dependencies still end as CONSISTENT. If the manifest changes `a` from `^1.0.0` to `file:../a` or `git+https://...` and the lockfile keeps `^1.0.0`, the first loop skips it (reg returns None) and the second loop skips it because the name is still in the manifest, so the status is CONSISTENT. A changed git+ ref is also missed. npm copies the requested string into packages[rel_dir], so compare the strings when both sides exist, or show a skipped count.
+  created_at: 2026-12-11T01:59:31.593400Z
+  modified_at: 2026-12-11T01:59:31.593400Z
   session_id: 01a262d11c0c
 - id: 01a262d3-b691-7560-8dc7-5a70bb68c100
   author: joe
-  content: '## Deferred review finding — finding-hash:8d60a3d1
-
+  content: |-
+    ## Deferred review finding — finding-hash:8d60a3d1
 
     from-review:PR-5707
-
     Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
 
-
-    aida-cli-lib/src/review_lockfile.rs collect_manifest_lockfile_checks has no limit on manifests or on total disagreements. The signed sketch (comments[1], point 3) sets at most 16 manifest pairs per PR and 60 disagreements in total, with a 4 MiB lockfile cap; the code uses 16 MiB. A monorepo PR touching hundreds of package.json files re-reads and re-parses the same root lockfile for each one, plus a git process per ancestor directory. Add the caps with a visible omitted count and cache the parsed lockfile. Names and versions in the JSON bundle are also not length-bounded.'
-  created_at: 2026-12-11 01:59:31.729527+00:00
-  modified_at: 2026-12-11 01:59:31.729527+00:00
+    aida-cli-lib/src/review_lockfile.rs collect_manifest_lockfile_checks has no limit on manifests or on total disagreements. The signed sketch (comments[1], point 3) sets at most 16 manifest pairs per PR and 60 disagreements in total, with a 4 MiB lockfile cap; the code uses 16 MiB. A monorepo PR touching hundreds of package.json files re-reads and re-parses the same root lockfile for each one, plus a git process per ancestor directory. Add the caps with a visible omitted count and cache the parsed lockfile. Names and versions in the JSON bundle are also not length-bounded.
+  created_at: 2026-12-11T01:59:31.729527Z
+  modified_at: 2026-12-11T01:59:31.729527Z
   session_id: 01a262d11c0c
 - id: 01a262d3-b71a-70a3-a9ed-ff50649adbbd
   author: joe
-  content: '## Deferred review finding — finding-hash:68f6c466
-
+  content: |-
+    ## Deferred review finding — finding-hash:68f6c466
 
     from-review:PR-5707
-
     Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
 
-
-    aida-cli-lib/src/review_lockfile.rs check_npm: a package listed in both dependencies and optionalDependencies is a false MISMATCH. npm''s manifest normalisation removes the dependencies copy when an optional one exists, so the lockfile entry has it only under optionalDependencies and the check reports it missing from dependencies. Skip names that are also in the manifest''s optionalDependencies. This is from knowledge of npm''s behaviour; it was not reproduced here.'
-  created_at: 2026-12-11 01:59:31.866486+00:00
-  modified_at: 2026-12-11 01:59:31.866486+00:00
+    aida-cli-lib/src/review_lockfile.rs check_npm: a package listed in both dependencies and optionalDependencies is a false MISMATCH. npm's manifest normalisation removes the dependencies copy when an optional one exists, so the lockfile entry has it only under optionalDependencies and the check reports it missing from dependencies. Skip names that are also in the manifest's optionalDependencies. This is from knowledge of npm's behaviour; it was not reproduced here.
+  created_at: 2026-12-11T01:59:31.866486Z
+  modified_at: 2026-12-11T01:59:31.866486Z
   session_id: 01a262d11c0c
 - id: 01a262d3-b7a0-75a2-8828-8805817d80aa
   author: joe
-  content: '## Deferred review finding — finding-hash:15bf5194
-
+  content: |-
+    ## Deferred review finding — finding-hash:15bf5194
 
     from-review:PR-5707
-
     Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
 
-
-    Test gaps: nothing tests the new wiring in aida-cli-lib/src/review_prepare.rs (JSON bundle field, batch prompt, report section), and both test bundles use an empty vector. aida-cli-lib/src/review_lockfile.rs tests also do not cover the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true, or the workspace-missing result.'
-  created_at: 2026-12-11 01:59:32.000976+00:00
-  modified_at: 2026-12-11 01:59:32.000976+00:00
+    Test gaps: nothing tests the new wiring in aida-cli-lib/src/review_prepare.rs (JSON bundle field, batch prompt, report section), and both test bundles use an empty vector. aida-cli-lib/src/review_lockfile.rs tests also do not cover the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true, or the workspace-missing result.
+  created_at: 2026-12-11T01:59:32.000976Z
+  modified_at: 2026-12-11T01:59:32.000976Z
   session_id: 01a262d11c0c
 - id: 01a262e2-f692-7111-88c3-1bab3f283520
   author: joe
-  content: 'ADVISOR RULING (advisor-125, 2026-12-10 19:30 MST) on PR 5707 at 98e20244cb2: one fix round, same branch, one commit.
-
+  content: |-
+    ADVISOR RULING (advisor-125, 2026-12-10 19:30 MST) on PR 5707 at 98e20244cb2: one fix round, same branch, one commit.
     Must be fixed: (1) the p1: in the posted report every manifest path, lockfile path, dependency name and version goes through code_span or fenced, like the other untrusted text. Extend s5_posted_comment_renders_agent_text_inert with a real Mismatch check that has a scoped name (@babel/core) and a hostile name; do not empty the vector in that test. (2) Finding 9d9fa006: a package.json that is not matched by the root workspaces patterns is reported NOT CHECKED, never MISMATCH. The signed sketch asks for it, and a false alarm makes the whole check useless.
-
     May stay out, for the next slice: 82318f2c (file:/git+ references), 8d60a3d1 (caps and cache), 68f6c466 (optionalDependencies), 15bf5194 (other test gaps). List them in the PR text.
-
-    Cap: 350 changed lines for the PR in total. The PR stays ''(Refs STORY-3758)''. The merge hold stays until the new head has an approval.'
-  created_at: 2026-12-11 02:16:10.938635+00:00
-  modified_at: 2026-12-11 02:16:10.938635+00:00
+    Cap: 350 changed lines for the PR in total. The PR stays '(Refs STORY-3758)'. The merge hold stays until the new head has an approval.
+  created_at: 2026-12-11T02:16:10.938635Z
+  modified_at: 2026-12-11T02:16:10.938635Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
 - id: 01a2630a-c835-75e2-af49-da2a5e7cc898
   author: joe
-  content: '## Deferred review finding — finding-hash:5554f4bd
-
+  content: |-
+    ## Deferred review finding — finding-hash:5554f4bd
 
     from-review:PR-5707
-
     Reviewed sha: 5e092c193dc7baee28b8f3d4aa4a7455bad2b474
 
-
-    Remaining test gaps at 5e092c193dc: aida-cli-lib/src/review_lockfile.rs matches_npm_workspaces has no test for the object form {packages:[...]}, `!` negation or a brace pattern (only the array form packages/* and a non-member are tested). The JSON bundle field and the batch-prompt section in aida-cli-lib/src/review_prepare.rs, the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true and the workspace-missing result are also untested. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.'
-  created_at: 2026-12-11 02:59:40.725361+00:00
-  modified_at: 2026-12-11 02:59:40.725361+00:00
+    Remaining test gaps at 5e092c193dc: aida-cli-lib/src/review_lockfile.rs matches_npm_workspaces has no test for the object form {packages:[...]}, `!` negation or a brace pattern (only the array form packages/* and a non-member are tested). The JSON bundle field and the batch-prompt section in aida-cli-lib/src/review_prepare.rs, the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true and the workspace-missing result are also untested. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T02:59:40.725361Z
+  modified_at: 2026-12-11T02:59:40.725361Z
   session_id: 01a263092dd5
 - id: 01a26386-ded6-77c0-8450-725e52074bf5
   author: aida-auto-bump
-  content: '[aida:refs-landing] d6f019646f65
-
-    A reference merge (commit d6f019646f65, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 05:15:12.982285+00:00
-  modified_at: 2026-12-11 05:15:12.982285+00:00
+  content: |-
+    [aida:refs-landing] d6f019646f65
+    A reference merge (commit d6f019646f65, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T05:15:12.982285Z
+  modified_at: 2026-12-11T05:15:12.982285Z
 - id: 01a26389-74b0-7e12-b8f7-9ee6c18ea2da
   author: aida-auto-bump
-  content: '[aida:refs-landing] 0519a1f05aad
-
-    A reference merge (commit 0519a1f05aad, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 05:18:02.416040+00:00
-  modified_at: 2026-12-11 05:18:02.416040+00:00
+  content: |-
+    [aida:refs-landing] 0519a1f05aad
+    A reference merge (commit 0519a1f05aad, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T05:18:02.416040Z
+  modified_at: 2026-12-11T05:18:02.416040Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 - id: 01a26392-9ee3-7c50-b46e-83d65f013ad9
   author: joe
-  content: '## Deferred review finding — finding-hash:1f87bb45
-
+  content: |-
+    ## Deferred review finding — finding-hash:1f87bb45
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs check_cargo: a change to the root [workspace.dependencies] is not checked. Criterion 2 asks for ''any concrete ... version/spec disagreements between the head manifest and head lockfile''. Input: a virtual root Cargo.toml whose PR changes [workspace.dependencies] serde from "1.0" to "2.0", with Cargo.lock still at serde 1.0.210 and no member manifest changed. Expected: MISMATCH. Observed: only dependencies, dev-dependencies, build-dependencies and target tables of the changed manifest are read, so the root reports CONSISTENT. Members that inherit it with workspace = true are unchanged and so never checked. This repository keeps its shared versions there, so it is the usual kind of bump. Compare version conflicts for [workspace.dependencies] entries (skip missing ones, which may simply be unused), or report that the table was not checked. Main at 44b2348cabc has no Cargo check, so this is not a regression.'
-  created_at: 2026-12-11 05:28:03.043537+00:00
-  modified_at: 2026-12-11 05:28:03.043537+00:00
+    aida-cli-lib/src/review_lockfile.rs check_cargo: a change to the root [workspace.dependencies] is not checked. Criterion 2 asks for 'any concrete ... version/spec disagreements between the head manifest and head lockfile'. Input: a virtual root Cargo.toml whose PR changes [workspace.dependencies] serde from "1.0" to "2.0", with Cargo.lock still at serde 1.0.210 and no member manifest changed. Expected: MISMATCH. Observed: only dependencies, dev-dependencies, build-dependencies and target tables of the changed manifest are read, so the root reports CONSISTENT. Members that inherit it with workspace = true are unchanged and so never checked. This repository keeps its shared versions there, so it is the usual kind of bump. Compare version conflicts for [workspace.dependencies] entries (skip missing ones, which may simply be unused), or report that the table was not checked. Main at 44b2348cabc has no Cargo check, so this is not a regression.
+  created_at: 2026-12-11T05:28:03.043537Z
+  modified_at: 2026-12-11T05:28:03.043537Z
   session_id: 01a26390665e
 - id: 01a26392-9f88-74d3-ae1a-4f9e78026962
   author: joe
-  content: '## Deferred review finding — finding-hash:a353dab8
-
+  content: |-
+    ## Deferred review finding — finding-hash:a353dab8
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs check_cargo_table: entries whose requirement cannot be read are skipped silently and the result can still be CONSISTENT. Cases: VersionReq::parse fails, or { workspace = true } names a key that is absent from the root [workspace.dependencies] (Cargo rejects that manifest). The signed sketch (comments[1], point 1) asks for a skipped counter, and the advisor''s rule is that ''not checked'' must never look like ''consistent''. Report a skipped count or a disagreement. A [[package]] entry with an unparseable version is also dropped and then reads as ''missing''.'
-  created_at: 2026-12-11 05:28:03.208305+00:00
-  modified_at: 2026-12-11 05:28:03.208305+00:00
+    aida-cli-lib/src/review_lockfile.rs check_cargo_table: entries whose requirement cannot be read are skipped silently and the result can still be CONSISTENT. Cases: VersionReq::parse fails, or { workspace = true } names a key that is absent from the root [workspace.dependencies] (Cargo rejects that manifest). The signed sketch (comments[1], point 1) asks for a skipped counter, and the advisor's rule is that 'not checked' must never look like 'consistent'. Report a skipped count or a disagreement. A [[package]] entry with an unparseable version is also dropped and then reads as 'missing'.
+  created_at: 2026-12-11T05:28:03.208305Z
+  modified_at: 2026-12-11T05:28:03.208305Z
   session_id: 01a26390665e
 - id: 01a26392-a027-7142-8963-0eeabda2f0e1
   author: joe
-  content: '## Deferred review finding — finding-hash:ac0a5d56
-
+  content: |-
+    ## Deferred review finding — finding-hash:ac0a5d56
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs check_cargo matches each requirement against every [[package]] in Cargo.lock, not the member''s own entry. A dependency newly added to a member that is already in the lock through another crate reads CONSISTENT even when Cargo.lock was not updated (cargo --locked would fail). This PR''s own semver addition without its Cargo.lock line would be an example. Likewise a bump satisfied only by another crate''s copy, and a dependency removed from the manifest, are not reported. The signed sketch accepts name and version presence, so this is an improvement: compare names with the dependencies array of the member''s own [[package]] entry, which lists them offline.'
-  created_at: 2026-12-11 05:28:03.367012+00:00
-  modified_at: 2026-12-11 05:28:03.367012+00:00
+    aida-cli-lib/src/review_lockfile.rs check_cargo matches each requirement against every [[package]] in Cargo.lock, not the member's own entry. A dependency newly added to a member that is already in the lock through another crate reads CONSISTENT even when Cargo.lock was not updated (cargo --locked would fail). This PR's own semver addition without its Cargo.lock line would be an example. Likewise a bump satisfied only by another crate's copy, and a dependency removed from the manifest, are not reported. The signed sketch accepts name and version presence, so this is an improvement: compare names with the dependencies array of the member's own [[package]] entry, which lists them offline.
+  created_at: 2026-12-11T05:28:03.367012Z
+  modified_at: 2026-12-11T05:28:03.367012Z
   session_id: 01a26390665e
 - id: 01a26392-a0c2-7db2-84ac-d4525ab56ef4
   author: joe
-  content: '## Deferred review finding — finding-hash:265619b7
-
+  content: |-
+    ## Deferred review finding — finding-hash:265619b7
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs check_cargo: workspace exclude is matched as a whole-path glob, while Cargo treats it as a path prefix. With members = ["crates/**"] and exclude = ["crates/legacy"], crates/legacy/foo/Cargo.toml is treated as a member and can give a false MISMATCH instead of NOT CHECKED (missing_lockfile). CompiledGlob also lowercases and expands braces, which Cargo member globs do not. From knowledge of Cargo''s behaviour; not reproduced here.'
-  created_at: 2026-12-11 05:28:03.522940+00:00
-  modified_at: 2026-12-11 05:28:03.522940+00:00
+    aida-cli-lib/src/review_lockfile.rs check_cargo: workspace exclude is matched as a whole-path glob, while Cargo treats it as a path prefix. With members = ["crates/**"] and exclude = ["crates/legacy"], crates/legacy/foo/Cargo.toml is treated as a member and can give a false MISMATCH instead of NOT CHECKED (missing_lockfile). CompiledGlob also lowercases and expands braces, which Cargo member globs do not. From knowledge of Cargo's behaviour; not reproduced here.
+  created_at: 2026-12-11T05:28:03.522940Z
+  modified_at: 2026-12-11T05:28:03.522940Z
   session_id: 01a26390665e
 - id: 01a26392-a168-7131-b116-2b8a956e4180
   author: joe
-  content: '## Deferred review finding — finding-hash:3053f4b4
-
+  content: |-
+    ## Deferred review finding — finding-hash:3053f4b4
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs Cargo test gaps: cargo_lockfile_workspace_rename_optional_and_mismatch does not assert the disagreement text, and no Cargo test covers target-table version conflicts, dev/build dependencies, git dependencies, an unparseable or oversize Cargo.lock, a ReadError revision, an excluded root Cargo.toml, lockfile_modified_in_pr true, or the 20-entry truncation. The advisor''s signoff asks for a test per NOT CHECKED reason; the Cargo path covers only missing_lockfile and excluded. The code is correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.'
-  created_at: 2026-12-11 05:28:03.688277+00:00
-  modified_at: 2026-12-11 05:28:03.688277+00:00
+    aida-cli-lib/src/review_lockfile.rs Cargo test gaps: cargo_lockfile_workspace_rename_optional_and_mismatch does not assert the disagreement text, and no Cargo test covers target-table version conflicts, dev/build dependencies, git dependencies, an unparseable or oversize Cargo.lock, a ReadError revision, an excluded root Cargo.toml, lockfile_modified_in_pr true, or the 20-entry truncation. The advisor's signoff asks for a test per NOT CHECKED reason; the Cargo path covers only missing_lockfile and excluded. The code is correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T05:28:03.688277Z
+  modified_at: 2026-12-11T05:28:03.688277Z
   session_id: 01a26390665e
 - id: 01a26392-a201-72a2-b573-1338f6fe26e9
   author: joe
-  content: '## Deferred review finding — finding-hash:cef58aa1
-
+  content: |-
+    ## Deferred review finding — finding-hash:cef58aa1
 
     from-review:PR-5725
-
     Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
 
-
-    aida-cli-lib/src/review_lockfile.rs caps: the signed limits of 16 manifests per PR and 60 disagreements in total are still absent (already recorded as 8d60a3d1), and this PR extends them to Cargo: each changed member re-reads and re-parses the same root manifest and Cargo.lock. The new ''Cargo.lock has ...'' detail joins every locked version with no length limit; the markdown trims it to 120 bytes but the JSON bundle does not.'
-  created_at: 2026-12-11 05:28:03.841678+00:00
-  modified_at: 2026-12-11 05:28:03.841678+00:00
+    aida-cli-lib/src/review_lockfile.rs caps: the signed limits of 16 manifests per PR and 60 disagreements in total are still absent (already recorded as 8d60a3d1), and this PR extends them to Cargo: each changed member re-reads and re-parses the same root manifest and Cargo.lock. The new 'Cargo.lock has ...' detail joins every locked version with no length limit; the markdown trims it to 120 bytes but the JSON bundle does not.
+  created_at: 2026-12-11T05:28:03.841678Z
+  modified_at: 2026-12-11T05:28:03.841678Z
   session_id: 01a26390665e
 - id: 01a26394-daa0-75b2-83a2-1e0cb91a47b6
   author: joe
   content: 'ADVISOR RULING (2026-12-10 22:50 MST) on PR 5725 at 99db9a7d4a5: approved, lands as (Refs STORY-3758). Its six findings do not block: main has no Cargo check today. But two of them give a false CONSISTENT, which breaks the rule that ''not checked'' must never look like ''consistent''. The NEXT slice (1c) therefore does these first, before anything new: (1) the root [workspace.dependencies] table is compared, or the result says that it was not checked; (2) an entry whose requirement cannot be read, and a workspace = true key that the root does not have, are counted and shown as skipped, and the result is then not a plain CONSISTENT; (3) the limits of 16 manifests per PR and 60 disagreements in total. With a test for each. The comparison with the member''s own [[package]] entry, the exclude prefix and the other test gaps come after that.'
-  created_at: 2026-12-11 05:30:29.123534+00:00
-  modified_at: 2026-12-11 05:30:29.123534+00:00
+  created_at: 2026-12-11T05:30:29.123534Z
+  modified_at: 2026-12-11T05:30:29.123534Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 - id: 01a263d9-7ce3-7822-9126-3333f250ad31
   author: aida-auto-bump
-  content: '[aida:refs-landing] e9dfc3b80dde
-
-    A reference merge (commit e9dfc3b80dde, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 06:45:27.395837+00:00
-  modified_at: 2026-12-11 06:45:27.395837+00:00
+  content: |-
+    [aida:refs-landing] e9dfc3b80dde
+    A reference merge (commit e9dfc3b80dde, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T06:45:27.395837Z
+  modified_at: 2026-12-11T06:45:27.395837Z
 - id: 01a263da-4db9-71d2-88fb-0e1cf9faae4e
   author: aida-auto-bump
-  content: '[aida:refs-landing] 942bb58c040e
-
-    A reference merge (commit 942bb58c040e, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 06:46:20.857572+00:00
-  modified_at: 2026-12-11 06:46:20.857572+00:00
+  content: |-
+    [aida:refs-landing] 942bb58c040e
+    A reference merge (commit 942bb58c040e, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T06:46:20.857572Z
+  modified_at: 2026-12-11T06:46:20.857572Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 - id: 01a264ee-19f9-72b3-a2b0-d0b1c52a56e0
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-11 04:50 MST): slice 1c is the NEXT PR of the Antigravity implementer, as soon as #5731 is on main and before STORY-3936. Main can call a Cargo manifest CONSISTENT that was not fully checked. Content as ruled on 2026-12-10 22:50: the three points, a test for each, nothing new. Cap 300.'
-  created_at: 2026-12-11 11:47:35.366379+00:00
-  modified_at: 2026-12-11 11:47:35.366379+00:00
+  created_at: 2026-12-11T11:47:35.366379Z
+  modified_at: 2026-12-11T11:47:35.366379Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 - id: 01a26549-764a-7152-a5dc-32678da1d5d6
   author: joe
-  content: "ADVISOR RULING (claude-advisor-125, 2026-12-11 06:27 MST) on PR 5766 at 7ae2739f992: one fix round, same branch, ONE new commit (no amend, no force push), ending in (Refs STORY-3758). Both p1 findings are confirmed in the source.\n1. BLOCKING. An unused root [workspace.dependencies] entry gives a false MISMATCH (check_cargo, the call for \"workspace.dependencies\"). Leaving out only the missing names is not enough: an unused entry whose package is locked at another version through some other crate would still read MISMATCH. Do: compare a root entry only if a local package uses it. Local packages are the [[package]] entries of Cargo.lock without a \"source\" key; the first word of each string in their \"dependencies\" list is a used package name. An entry that no local package uses is legal and is passed over without a mismatch and without a skipped count. A used entry with a version conflict stays a MISMATCH.\n   Tests: unused and not in the lock file: CONSISTENT. Unused, but\
-    \ locked at another version through a crate that has a \"source\": CONSISTENT. Used with a conflict: MISMATCH. The test story3758_1c_root_workspace_deps_checked_against_lockfile asserts the wrong behaviour today; correct it.\n2. BLOCKING. Manifests over the limit of 16 vanish without a trace. Do: list each one as NOT CHECKED with a reason of its own (manifest limit) and read no blob for it, so that it shows in the JSON, in the batch text and in the report. Extend the test of the limit: the omitted manifests are visible.\n3. Not in this round: the p3 test gap and the cosmetic point. They stay as comments here.\nSize: the whole PR may grow to 380 changed lines for this. Then a fresh review of the new head."
-  created_at: 2026-12-11 13:27:22.753399+00:00
-  modified_at: 2026-12-11 13:27:22.753399+00:00
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 06:27 MST) on PR 5766 at 7ae2739f992: one fix round, same branch, ONE new commit (no amend, no force push), ending in (Refs STORY-3758). Both p1 findings are confirmed in the source.
+    1. BLOCKING. An unused root [workspace.dependencies] entry gives a false MISMATCH (check_cargo, the call for "workspace.dependencies"). Leaving out only the missing names is not enough: an unused entry whose package is locked at another version through some other crate would still read MISMATCH. Do: compare a root entry only if a local package uses it. Local packages are the [[package]] entries of Cargo.lock without a "source" key; the first word of each string in their "dependencies" list is a used package name. An entry that no local package uses is legal and is passed over without a mismatch and without a skipped count. A used entry with a version conflict stays a MISMATCH.
+       Tests: unused and not in the lock file: CONSISTENT. Unused, but locked at another version through a crate that has a "source": CONSISTENT. Used with a conflict: MISMATCH. The test story3758_1c_root_workspace_deps_checked_against_lockfile asserts the wrong behaviour today; correct it.
+    2. BLOCKING. Manifests over the limit of 16 vanish without a trace. Do: list each one as NOT CHECKED with a reason of its own (manifest limit) and read no blob for it, so that it shows in the JSON, in the batch text and in the report. Extend the test of the limit: the omitted manifests are visible.
+    3. Not in this round: the p3 test gap and the cosmetic point. They stay as comments here.
+    Size: the whole PR may grow to 380 changed lines for this. Then a fresh review of the new head.
+  created_at: 2026-12-11T13:27:22.753399Z
+  modified_at: 2026-12-11T13:27:22.753399Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 - id: 01a26561-adf8-7bf1-880d-1662f3931cd6
   author: joe
-  content: '## Deferred review finding — finding-hash:471124b0
-
+  content: |-
+    ## Deferred review finding — finding-hash:471124b0
 
     from-review:PR-5766
-
     Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
 
-
-    aida-cli-lib/src/review_lockfile.rs check_cargo, the [workspace.dependencies] call: ''used'' is decided by package name only, so an entry that nobody inherits still reads MISMATCH when a local package depends on the same package directly at another version. Input: root [workspace.dependencies] foo="2.0" that no member inherits, member a with its own foo="1.0", and Cargo.lock correctly holding only foo 1.x. Cargo accepts this; the check reports ''[workspace.dependencies] foo: manifest requires ^2.0, Cargo.lock has 1.x''. Cargo.lock does not record which members inherit an entry, so a precise answer needs the member manifests; otherwise the text could say ''the entry may be unused''. From knowledge of Cargo''s behaviour; not run.'
-  created_at: 2026-12-11 13:53:50.072958+00:00
-  modified_at: 2026-12-11 13:53:50.072958+00:00
+    aida-cli-lib/src/review_lockfile.rs check_cargo, the [workspace.dependencies] call: 'used' is decided by package name only, so an entry that nobody inherits still reads MISMATCH when a local package depends on the same package directly at another version. Input: root [workspace.dependencies] foo="2.0" that no member inherits, member a with its own foo="1.0", and Cargo.lock correctly holding only foo 1.x. Cargo accepts this; the check reports '[workspace.dependencies] foo: manifest requires ^2.0, Cargo.lock has 1.x'. Cargo.lock does not record which members inherit an entry, so a precise answer needs the member manifests; otherwise the text could say 'the entry may be unused'. From knowledge of Cargo's behaviour; not run.
+  created_at: 2026-12-11T13:53:50.072958Z
+  modified_at: 2026-12-11T13:53:50.072958Z
   session_id: 01a2655f975c
 - id: 01a26561-ae9d-7622-a943-6f11dc2a077b
   author: joe
-  content: '## Deferred review finding — finding-hash:eb1bdba9
-
+  content: |-
+    ## Deferred review finding — finding-hash:eb1bdba9
 
     from-review:PR-5766
-
     Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
 
-
-    aida-cli-lib/src/review_lockfile.rs tests: three paths added by this PR still have no test: the npm non-string value skip in check_npm, a result with both disagreements and skipped entries (MISMATCH that also prints the skipped line), and the Unparseable result for a [workspace] or [workspace.dependencies] that is not a table. Also untested: the rename case (package = "...") of the new used-name filter. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.'
-  created_at: 2026-12-11 13:53:50.237402+00:00
-  modified_at: 2026-12-11 13:53:50.237402+00:00
+    aida-cli-lib/src/review_lockfile.rs tests: three paths added by this PR still have no test: the npm non-string value skip in check_npm, a result with both disagreements and skipped entries (MISMATCH that also prints the skipped line), and the Unparseable result for a [workspace] or [workspace.dependencies] that is not a table. Also untested: the rename case (package = "...") of the new used-name filter. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T13:53:50.237402Z
+  modified_at: 2026-12-11T13:53:50.237402Z
   session_id: 01a2655f975c
 - id: 01a26561-af44-71d3-b7c1-f9d9c7122fc2
   author: joe
-  content: '## Deferred review finding — finding-hash:52f96ecf
-
+  content: |-
+    ## Deferred review finding — finding-hash:52f96ecf
 
     from-review:PR-5766
-
     Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
 
-
-    aida-cli-lib/src/review_lockfile.rs check_npm keeps its own `add` closure with the same cap and truncation logic as CheckBuf::push, then builds a CheckBuf by hand in two places. Using CheckBuf directly would leave one copy of the cap rule.'
-  created_at: 2026-12-11 13:53:50.404232+00:00
-  modified_at: 2026-12-11 13:53:50.404232+00:00
+    aida-cli-lib/src/review_lockfile.rs check_npm keeps its own `add` closure with the same cap and truncation logic as CheckBuf::push, then builds a CheckBuf by hand in two places. Using CheckBuf directly would leave one copy of the cap rule.
+  created_at: 2026-12-11T13:53:50.404232Z
+  modified_at: 2026-12-11T13:53:50.404232Z
   session_id: 01a2655f975c
 - id: 01a2659c-b428-75c0-ac17-73bd93ff31b9
   author: aida-auto-bump
-  content: '[aida:refs-landing] b7cc7bbf46a6
-
-    A reference merge (commit b7cc7bbf46a6, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 14:58:18.280530+00:00
-  modified_at: 2026-12-11 14:58:18.280530+00:00
+  content: |-
+    [aida:refs-landing] b7cc7bbf46a6
+    A reference merge (commit b7cc7bbf46a6, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T14:58:18.280530Z
+  modified_at: 2026-12-11T14:58:18.280530Z
 - id: 01a2659e-e655-77c3-a307-42cd925fbb2a
   author: aida-auto-bump
-  content: '[aida:refs-landing] fbae5e8771fe
-
-    A reference merge (commit fbae5e8771fe, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-11 15:00:42.197456+00:00
-  modified_at: 2026-12-11 15:00:42.197456+00:00
+  content: |-
+    [aida:refs-landing] fbae5e8771fe
+    A reference merge (commit fbae5e8771fe, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T15:00:42.197456Z
+  modified_at: 2026-12-11T15:00:42.197456Z
   session_id: 01a26514-19da-7a91-998b-16248ed8d69f
   harness_version: 2.1.345 (Claude Code)
 - id: 01a26a05-c9c4-7090-be26-2776d3ad3912
   author: joe
   content: 'ADVISOR RULING 2026-12-12 04:41 MST on the product seat''s completion check (main 30068c6de64): NOT complete; stays open. AC1, AC2 npm+Cargo, AC3 core and ruling 1c are met (PRs 5679 5692 5707 5725 5766). Remaining: AC2 Python (pyproject + uv.lock/poetry.lock) and Go (go.mod/go.sum), plus deferred findings 82318f2c 68f6c466 8d60a3d1 ac0a5d56 265619b7 471124b0 and test gaps 15bf5194 5554f4bd 3053f4b4 eb1bdba9. Finding 52f96ecf is DROPPED as cosmetic. No split: next slice is ONE follow-up that takes the correctness findings (82318f2c 68f6c466 and the three Cargo ones) with their test gaps; Python/Go after it. Not scheduled for dell1 now (behind the review-engine work in flight).'
-  created_at: 2026-12-12 11:31:33.764027+00:00
-  modified_at: 2026-12-12 11:31:33.764027+00:00
+  created_at: 2026-12-12T11:31:33.764027Z
+  modified_at: 2026-12-12T11:31:33.764027Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27223-fe14-7eb2-884f-83d8900f1575
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 63204bdfbe1b428332ffb1b12615fb1e46b8a149 and its pending worktree diff. Native-seat publication assigns the commit SHA after this process exits.
 
-
     AC1: [evidence: behavioral-test] The oversized Cargo.lock fixture at aida-cli-lib/src/review_lockfile.rs:1271 exercises the pinned checker’s existing size refusal. This slice changes comparison results within the existing exclusions.
-
 
     AC2: [evidence: behavioral-test] The tests at aida-cli-lib/src/review_lockfile.rs:1101–1271 cover exact npm request strings, optional overrides, Cargo member edges with distinct versions and source, case and brace handling, exclusion prefixes, ambiguous inheritance, removal, truncation, the modified-in-PR flag, and a missing npm workspace entry. Python and Go remain outside this slice.
 
-
     AC3: [evidence: behavioral-test] The fixtures assert inconsistent and consistent outcomes as well as explicit skipped and oversized outcomes.
 
-
     The cross-reference and format probes checked npm section precedence, Cargo package identity and edge tokens, and path-segment boundaries. The multiplicity probe followed missing edges, one member edge, two globally locked versions, and multiple output entries through their respective cases. The adversarial probe replaced recursive glob matching with the bounded regex-based review wildcard approach and moved the workspace inheritance qualifier before the version list so it survives prompt truncation. The production diff changes review reporting; authority and admission paths are outside this diff. The remaining gaps are recorded in the publication body.
-
-    '
-  created_at: 2026-12-14 01:21:30.989105+00:00
-  modified_at: 2026-12-14 01:21:30.989105+00:00
+  created_at: 2026-12-14T01:21:30.989105Z
+  modified_at: 2026-12-14T01:21:30.989105Z
   session_id: 01a2721ce291
   harness_version: codex-cli 0.167.0
 - id: 01a27242-1dba-7431-810d-ba2f7a6ade54
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-lockfile-correctness` at head `f6c7506579c7d306e667b8d570fb7614f2073347`.'
-  created_at: 2026-12-14 01:54:25.338008+00:00
-  modified_at: 2026-12-14 01:54:25.338008+00:00
+  created_at: 2026-12-14T01:54:25.338008Z
+  modified_at: 2026-12-14T01:54:25.338008Z
   session_id: 01a2721ce291
 - id: 01a27242-86cc-7d41-b37b-a7884bde143a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-lockfile-correctness` at head `unavailable`.'
-  created_at: 2026-12-14 01:54:52.236563+00:00
-  modified_at: 2026-12-14 01:54:52.236563+00:00
+  created_at: 2026-12-14T01:54:52.236563Z
+  modified_at: 2026-12-14T01:54:52.236563Z
   session_id: 01a2721ce291
 - id: 01a27248-da74-7d22-897a-8a7f1f9c7b81
   author: joe
-  content: '## Deferred review finding — finding-hash:599ebf32
-
+  content: |-
+    ## Deferred review finding — finding-hash:599ebf32
 
     from-review:PR-5990
-
     Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
 
-
-    AC2 and the PR''s scope promise an unrecorded non-registry request is counted as skipped. With dependencies.a=''github:owner/repo#ref'' and no comparand in the lock''s workspace entry, the prefix list fails to recognize a supported npm Git form and emits MISMATCH instead of incrementing skipped_entries. Plain git:// and path shorthand likewise fall outside the prefix list. This classification gap already exists at 63204bdfbe1b428332ffb1b12615fb1e46b8a149, so it is a deferred follow-up for the newly claimed skip behavior.'
-  created_at: 2026-12-14 02:01:46.868607+00:00
-  modified_at: 2026-12-14 02:01:46.868607+00:00
+    AC2 and the PR's scope promise an unrecorded non-registry request is counted as skipped. With dependencies.a='github:owner/repo#ref' and no comparand in the lock's workspace entry, the prefix list fails to recognize a supported npm Git form and emits MISMATCH instead of incrementing skipped_entries. Plain git:// and path shorthand likewise fall outside the prefix list. This classification gap already exists at 63204bdfbe1b428332ffb1b12615fb1e46b8a149, so it is a deferred follow-up for the newly claimed skip behavior.
+  created_at: 2026-12-14T02:01:46.868607Z
+  modified_at: 2026-12-14T02:01:46.868607Z
   session_id: 01a272448dac
 - id: 01a27248-db2d-78f2-8a30-49433c93526c
   author: joe
-  content: '## Deferred review finding — finding-hash:d1b5617c
-
+  content: |-
+    ## Deferred review finding — finding-hash:d1b5617c
 
     from-review:PR-5990
-
     Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
 
-
-    AC2''s disagreement reporting and this slice''s Cargo member-glob claim miss Cargo character-class patterns. Cargo 1.96 expands members=[''crates/[ab]pp''] with the glob crate, so crates/app is a member and its lockfile disagreement should be checked. The replacement escapes square brackets and reports NOT CHECKED (missing_lockfile). The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 already escaped them, so defer this behavior gap. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2274-L2282.'
-  created_at: 2026-12-14 02:01:47.053860+00:00
-  modified_at: 2026-12-14 02:01:47.053860+00:00
+    AC2's disagreement reporting and this slice's Cargo member-glob claim miss Cargo character-class patterns. Cargo 1.96 expands members=['crates/[ab]pp'] with the glob crate, so crates/app is a member and its lockfile disagreement should be checked. The replacement escapes square brackets and reports NOT CHECKED (missing_lockfile). The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 already escaped them, so defer this behavior gap. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2274-L2282.
+  created_at: 2026-12-14T02:01:47.053860Z
+  modified_at: 2026-12-14T02:01:47.053860Z
   session_id: 01a272448dac
 - id: 01a27248-dbe8-76f2-a797-eae2aa2bce7c
   author: joe
-  content: '## Deferred review finding — finding-hash:c3d528de
-
+  content: |-
+    ## Deferred review finding — finding-hash:c3d528de
 
     from-review:PR-5990
-
     Reviewed sha: f6c7506579c7d306e667b8d570fb7614f2073347
 
-
-    Deferred follow-up from the PR''s disclosed test gaps. Add a review-prepare fixture with a nonempty lockfile disagreement and assert that it reaches both the serialized bundle and the batch prompt. The new tests stop at the checker or its formatter, and the existing posted-comment fixture supplies its bundle directly. This reporting-path evidence gap predates the PR.'
-  created_at: 2026-12-14 02:01:47.240087+00:00
-  modified_at: 2026-12-14 02:01:47.240087+00:00
+    Deferred follow-up from the PR's disclosed test gaps. Add a review-prepare fixture with a nonempty lockfile disagreement and assert that it reaches both the serialized bundle and the batch prompt. The new tests stop at the checker or its formatter, and the existing posted-comment fixture supplies its bundle directly. This reporting-path evidence gap predates the PR.
+  created_at: 2026-12-14T02:01:47.240087Z
+  modified_at: 2026-12-14T02:01:47.240087Z
   session_id: 01a272448dac
 - id: 01a27249-3993-77e3-a776-120f7b70b763
   author: joe
-  content: 'ADVISOR RULING 19:07 on #5990 r1 CR at f6c75065: ONE fix round, same branch (codex). All six blocking findings in review_lockfile.rs must be fixed, each with a fixture: (1) bounded work: index/dedupe edge identities by (name, version, source), plus a repeated-name regression; (2) an explicit Cargo member under an excluded dir keeps precedence (prefix exclusion only for glob members); (3) normalize Git sources as Cargo does (drop #commit, keep repo plus branch/tag/rev selector); (4) a dep moved to optionalDependencies keeps the lock''s stale regular request as evidence when no overriding optional request exists; (5) include legacy [root] in the owner lookup; (6) an unresolved owner (manifest version not in lock) → report the missing owner or an explicit partial check, never CONSISTENT. Principle: never report CONSISTENT where pinned main reports a disagreement. Deferred follow-ups (non-blocking): npm github:/git:// and path shorthand counted as skipped; Cargo [ab] character-class
-    globs; a review-prepare fixture carrying a lockfile disagreement into the bundle and prompt. If r2 is not clean → close with the branch kept and re-slice smaller.'
-  created_at: 2026-12-14 02:02:10.968685+00:00
-  modified_at: 2026-12-14 02:02:10.968685+00:00
+  content: 'ADVISOR RULING 19:07 on #5990 r1 CR at f6c75065: ONE fix round, same branch (codex). All six blocking findings in review_lockfile.rs must be fixed, each with a fixture: (1) bounded work: index/dedupe edge identities by (name, version, source), plus a repeated-name regression; (2) an explicit Cargo member under an excluded dir keeps precedence (prefix exclusion only for glob members); (3) normalize Git sources as Cargo does (drop #commit, keep repo plus branch/tag/rev selector); (4) a dep moved to optionalDependencies keeps the lock''s stale regular request as evidence when no overriding optional request exists; (5) include legacy [root] in the owner lookup; (6) an unresolved owner (manifest version not in lock) → report the missing owner or an explicit partial check, never CONSISTENT. Principle: never report CONSISTENT where pinned main reports a disagreement. Deferred follow-ups (non-blocking): npm github:/git:// and path shorthand counted as skipped; Cargo [ab] character-class globs; a review-prepare fixture carrying a lockfile disagreement into the bundle and prompt. If r2 is not clean → close with the branch kept and re-slice smaller.'
+  created_at: 2026-12-14T02:02:10.968685Z
+  modified_at: 2026-12-14T02:02:10.968685Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2724b-53e5-7063-a73b-4cd2b4ed80d5
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #5990):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5990):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: f6c7506579c7
-
     Recorded: 2026-12-14T02:01:38.364582160+00:00
-
     Findings:
-
-    1. AC1 requires a ''bounded, deterministic, read-only manifest-vs-lockfile check''. The new member-edge lookup scans the entire same-name edge vector for each same-name package row. When both lists grow, comparison work grows as their product, even when no edge matches and no disagreement is emitted. The 16 MiB input cap and 20-row output cap do not bound this expansion usefully. On pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149, the same lockfile is traversed once to build the version index. Index and deduplicate edge identities by name, version and source, and cover repeated names with a bounded-work regression.
-
-    2. AC2 calls for reporting ''concrete dependency additions, removals, or version/spec disagreements''. An explicit Cargo member below an excluded directory loses its lockfile check. With members=[''crates/legacy/active''] and exclude=[''crates/legacy''], Cargo 1.96 gives the explicit member precedence. The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 selects Cargo.lock and can report a version conflict for active. The new unconditional prefix veto returns NOT CHECKED (missing_lockfile). Preserve Cargo''s explicit-member precedence while retaining the prefix exclusion for glob-only members. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2177-L2190.
-
-    3. The PR claims to check the member''s package IDs ''including locked version and source when specified'' under AC2. Cargo omits the precise Git revision from an edge''s source, while the target package source includes it. For a registry-style foo = ''1'' resolved through a Git patch, with another source of foo 1.0.0 in the lock, Cargo emits a source-qualified Git edge without #commit. The new exact comparison against the Git package row with #commit drops the valid edge and reports foo missing. Pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 accepts the matching 1.0.0 version. Normalize the Git source as Cargo does while preserving the repository and branch/tag/rev selector. The existing source-qualified fixture only exercises a registry URL. See https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#631-675.
-
-    4. AC2 calls for reporting ''concrete dependency additions, removals, or version/spec disagreements''. If a manifest moves a from dependencies at ''^1'' to optionalDependencies at ''^2'' while leaving the lockfile unchanged (dependencies.a=''^1'', no optionalDependencies.a), the new reverse-pass override hides the stale regular lock request and the forward pass tolerates the missing optional request. This returns CONSISTENT. Pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports the stale regular entry as removed. Ignore a shadowed manifest declaration, but retain evidence from the lock''s old regular request when the lock carries no overriding optional request.
-
-    5. AC2 calls for ''concrete dependency additions, removals, or version/spec disagreements''. Cargo''s historical lockfile supports the local owner in [root] and its registry dependencies in [[package]]. For [root] app 0.1.0 with a foo 1.0.0 edge and matching package row, pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports CONSISTENT for a manifest requiring foo = ''1''. The new owner lookup only scans [[package]], so it reports foo missing. Include [root] in the owner lookup and cover the legacy encoding. Cargo''s decoder includes [root] in the package set. See https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#166-171.
-
-    6. AC2 calls for reporting ''concrete dependency additions, removals, or version/spec disagreements''. When a manifest changes app from 0.1.0 to 0.2.0 and raises a target-only foo requirement from ''1'' to ''2'' against an unchanged lock (app 0.1.0 with foo 1.0.0), pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports the version conflict. The new owner filter finds no app 0.2.0, feeds an empty index to the target check, and returns CONSISTENT. Distinguish an unresolved owner from a resolved owner without a particular optional or target edge. Report the missing owner or an explicit partial check.
-
-    7. AC2 and the PR''s scope promise an unrecorded non-registry request is counted as skipped. With dependencies.a=''github:owner/repo#ref'' and no comparand in the lock''s workspace entry, the prefix list fails to recognize a supported npm Git form and emits MISMATCH instead of incrementing skipped_entries. Plain git:// and path shorthand likewise fall outside the prefix list. This classification gap already exists at 63204bdfbe1b428332ffb1b12615fb1e46b8a149, so it is a deferred follow-up for the newly claimed skip behavior.
-
-    8. AC2''s disagreement reporting and this slice''s Cargo member-glob claim miss Cargo character-class patterns. Cargo 1.96 expands members=[''crates/[ab]pp''] with the glob crate, so crates/app is a member and its lockfile disagreement should be checked. The replacement escapes square brackets and reports NOT CHECKED (missing_lockfile). The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 already escaped them, so defer this behavior gap. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2274-L2282.
-
-    9. Deferred follow-up from the PR''s disclosed test gaps. Add a review-prepare fixture with a nonempty lockfile disagreement and assert that it reaches both the serialized bundle and the batch prompt. The new tests stop at the checker or its formatter, and the existing posted-comment fixture supplies its bundle directly. This reporting-path evidence gap predates the PR.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 02:04:29.029493+00:00
-  modified_at: 2026-12-14 02:04:29.029493+00:00
+    1. AC1 requires a 'bounded, deterministic, read-only manifest-vs-lockfile check'. The new member-edge lookup scans the entire same-name edge vector for each same-name package row. When both lists grow, comparison work grows as their product, even when no edge matches and no disagreement is emitted. The 16 MiB input cap and 20-row output cap do not bound this expansion usefully. On pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149, the same lockfile is traversed once to build the version index. Index and deduplicate edge identities by name, version and source, and cover repeated names with a bounded-work regression.
+    2. AC2 calls for reporting 'concrete dependency additions, removals, or version/spec disagreements'. An explicit Cargo member below an excluded directory loses its lockfile check. With members=['crates/legacy/active'] and exclude=['crates/legacy'], Cargo 1.96 gives the explicit member precedence. The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 selects Cargo.lock and can report a version conflict for active. The new unconditional prefix veto returns NOT CHECKED (missing_lockfile). Preserve Cargo's explicit-member precedence while retaining the prefix exclusion for glob-only members. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2177-L2190.
+    3. The PR claims to check the member's package IDs 'including locked version and source when specified' under AC2. Cargo omits the precise Git revision from an edge's source, while the target package source includes it. For a registry-style foo = '1' resolved through a Git patch, with another source of foo 1.0.0 in the lock, Cargo emits a source-qualified Git edge without #commit. The new exact comparison against the Git package row with #commit drops the valid edge and reports foo missing. Pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 accepts the matching 1.0.0 version. Normalize the Git source as Cargo does while preserving the repository and branch/tag/rev selector. The existing source-qualified fixture only exercises a registry URL. See https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#631-675.
+    4. AC2 calls for reporting 'concrete dependency additions, removals, or version/spec disagreements'. If a manifest moves a from dependencies at '^1' to optionalDependencies at '^2' while leaving the lockfile unchanged (dependencies.a='^1', no optionalDependencies.a), the new reverse-pass override hides the stale regular lock request and the forward pass tolerates the missing optional request. This returns CONSISTENT. Pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports the stale regular entry as removed. Ignore a shadowed manifest declaration, but retain evidence from the lock's old regular request when the lock carries no overriding optional request.
+    5. AC2 calls for 'concrete dependency additions, removals, or version/spec disagreements'. Cargo's historical lockfile supports the local owner in [root] and its registry dependencies in [[package]]. For [root] app 0.1.0 with a foo 1.0.0 edge and matching package row, pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports CONSISTENT for a manifest requiring foo = '1'. The new owner lookup only scans [[package]], so it reports foo missing. Include [root] in the owner lookup and cover the legacy encoding. Cargo's decoder includes [root] in the package set. See https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#166-171.
+    6. AC2 calls for reporting 'concrete dependency additions, removals, or version/spec disagreements'. When a manifest changes app from 0.1.0 to 0.2.0 and raises a target-only foo requirement from '1' to '2' against an unchanged lock (app 0.1.0 with foo 1.0.0), pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 reports the version conflict. The new owner filter finds no app 0.2.0, feeds an empty index to the target check, and returns CONSISTENT. Distinguish an unresolved owner from a resolved owner without a particular optional or target edge. Report the missing owner or an explicit partial check.
+    7. AC2 and the PR's scope promise an unrecorded non-registry request is counted as skipped. With dependencies.a='github:owner/repo#ref' and no comparand in the lock's workspace entry, the prefix list fails to recognize a supported npm Git form and emits MISMATCH instead of incrementing skipped_entries. Plain git:// and path shorthand likewise fall outside the prefix list. This classification gap already exists at 63204bdfbe1b428332ffb1b12615fb1e46b8a149, so it is a deferred follow-up for the newly claimed skip behavior.
+    8. AC2's disagreement reporting and this slice's Cargo member-glob claim miss Cargo character-class patterns. Cargo 1.96 expands members=['crates/[ab]pp'] with the glob crate, so crates/app is a member and its lockfile disagreement should be checked. The replacement escapes square brackets and reports NOT CHECKED (missing_lockfile). The pinned base 63204bdfbe1b428332ffb1b12615fb1e46b8a149 already escaped them, so defer this behavior gap. See https://github.com/rust-lang/cargo/blob/rust-1.96.0/src/cargo/core/workspace.rs#L2274-L2282.
+    9. Deferred follow-up from the PR's disclosed test gaps. Add a review-prepare fixture with a nonempty lockfile disagreement and assert that it reaches both the serialized bundle and the batch prompt. The new tests stop at the checker or its formatter, and the existing posted-comment fixture supplies its bundle directly. This reporting-path evidence gap predates the PR.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T02:04:29.029493Z
+  modified_at: 2026-12-14T02:04:29.029493Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27274-7151-7c60-b53b-18deb17759df
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: f6c7506579c7d306e667b8d570fb7614f2073347; merge base `63204bdfbe1`. Also reviewed the pending round-2 worktree diff and verified that no untracked files will be included. Native host publication will create the new commit.
 
-
     AC1: [evidence: behavioral-test] The repeated-name fixture exercises 1,024 versions across 512 other owners and asserts 512 unique selected edges and the selected versions. Lookups use up to three ordered-set probes per package row. Pinned blob reads, exclusions and report limits still use their existing paths in `aida-cli-lib/src/review_lockfile.rs`. See `review_lockfile.rs:622` and `review_lockfile.rs:1233`.
-
 
     AC2: [evidence: behavioral-test] Covered Cargo member precedence, Git source identity, legacy owner lookup, unresolved owner reporting, and stale npm regular requests. See `review_lockfile.rs:361`, `review_lockfile.rs:760` and `review_lockfile.rs:810`. Python and Go remain deferred. The bundle and batch prompt disagreement fixture remains a follow-up under `c3d528de`.
 
-
     AC3: [evidence: behavioral-test] Existing lockfile fixtures and six new fixtures passed. The cap fixture at `review_lockfile.rs:1548` now provides owner rows and keeps the existing cap assertions. test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 16515 filtered out; finished in 0.48s
-
 
     Adversarial probes: cargo source normalization applies to both edge and package rows and preserves selector queries. Legacy and modern lock rows use the same lookup. An absent or ambiguous owner yields NOT CHECKED. Duplicated edge IDs deduplicate, and literal members can be checked alongside broad globs and path-component exclusions. Shadowed npm declarations and optional or target Cargo dependencies seen only globally produce partial evidence. This diff touches no authority paths.
 
-
     All requested local checks passed. Independent review and exact-head CI follow host publication.
-
-    '
-  created_at: 2026-12-14 02:49:23.446922+00:00
-  modified_at: 2026-12-14 02:49:23.446922+00:00
+  created_at: 2026-12-14T02:49:23.446922Z
+  modified_at: 2026-12-14T02:49:23.446922Z
   session_id: 01a2725027d5
   harness_version: codex-cli 0.167.0
 - id: 01a2727d-6dbc-7672-9508-56ada176d8b6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-lockfile-correctness` at head `058d3b8279a1b300bb2d9d8d30f2ede5f3583083`.'
-  created_at: 2026-12-14 02:59:12.444199+00:00
-  modified_at: 2026-12-14 02:59:12.444199+00:00
+  created_at: 2026-12-14T02:59:12.444199Z
+  modified_at: 2026-12-14T02:59:12.444199Z
   session_id: 01a2725027d5
 - id: 01a27284-9e96-7a31-a4ed-cf0087c8f2bf
   author: joe
-  content: 'ADVISOR RULING 20:10: #5990 r2 CR at 058d3b82, not clean → CLOSED, branch kept (story-3758-lockfile-correctness), per the 19:07 ruling. New blockers: (1) review_lockfile.rs:788-815 recognizes only [package], so legacy [project] (edition <2024) false-alarms where main is clean; (2) :810-813 returns before the independent workspace.dependencies check (:856-874), missing an inherited-dep disagreement main reports. RE-SLICE RULE: the r2 branch has good fixes for the six r1 items, so re-slice as SMALL slices (≤150 lines each), each starting fresh from main, cherry-picking from the kept branch. Every slice carries a MAIN-PARITY fixture set: run the old checker and the new one on the same corpus, and the new one is never more permissive (no CONSISTENT where main disagrees) and never noisier (no new false alarm where main is clean). Suggested order: S-a bounded edge indexing + [root] owner + [project]; S-b Git source normalization + explicit-member precedence; S-c optional-shadowing
-    + unresolved-owner + workspace.dependencies ordering. Deferrals unchanged.'
-  created_at: 2026-12-14 03:07:03.318706+00:00
-  modified_at: 2026-12-14 03:07:03.318706+00:00
+  content: 'ADVISOR RULING 20:10: #5990 r2 CR at 058d3b82, not clean → CLOSED, branch kept (story-3758-lockfile-correctness), per the 19:07 ruling. New blockers: (1) review_lockfile.rs:788-815 recognizes only [package], so legacy [project] (edition <2024) false-alarms where main is clean; (2) :810-813 returns before the independent workspace.dependencies check (:856-874), missing an inherited-dep disagreement main reports. RE-SLICE RULE: the r2 branch has good fixes for the six r1 items, so re-slice as SMALL slices (≤150 lines each), each starting fresh from main, cherry-picking from the kept branch. Every slice carries a MAIN-PARITY fixture set: run the old checker and the new one on the same corpus, and the new one is never more permissive (no CONSISTENT where main disagrees) and never noisier (no new false alarm where main is clean). Suggested order: S-a bounded edge indexing + [root] owner + [project]; S-b Git source normalization + explicit-member precedence; S-c optional-shadowing + unresolved-owner + workspace.dependencies ordering. Deferrals unchanged.'
+  created_at: 2026-12-14T03:07:03.318706Z
+  modified_at: 2026-12-14T03:07:03.318706Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
 - id: 01a272b9-1649-7dc0-afd7-dd91d9ea747e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 34c61ea0e752303ee261727e2700c2bbe0b244aa and the pending native-seat worktree diff. The host assigns the new commit SHA after seat exit.
 
-
     AC1: [evidence: behavioral-test] The fixture at aida-cli-lib/src/review_lockfile.rs:1097 exercises 1,024 same-name lock rows, 512 other owner rows, and 512 duplicated edge identities. The check indexes 512 unique edges and reports only the selected 512 versions. The lookup loop at review_lockfile.rs:750 makes up to three ordered probes per row.
-
 
     AC2: [evidence: behavioral-test] The same corpus exercises ordinary, legacy [root], and legacy [project] ownership. The indexed edges and the public checker verdict are asserted for each case. The remaining ecosystems and slices are out of scope for S-a.
 
-
     AC3: [evidence: behavioral-test] All six verdicts match pinned main. The reduced version list in the repeated-name fixture describes the selected member’s evidence.
-
 
     Cross-reference probe checked exact name and version token comparison in the edge index and lock rows. Format probe checked unqualified and qualified edge forms plus both legacy tables. Multiplicity probe checked same-name rows, repeated edge tokens, and the unique-owner lookup. Adversarial probe checked ambiguity and unresolved or source-mismatched edges. Those paths use the global evidence for the affected dependency. No authority paths are touched.
 
-
     Final local validation exited 0. Eight targeted tests, 50 FAST checks, 56 CI guard tests, 81 gate-path and command-registry tests, and 11 structural tests passed. Formatting and ratchet selection passed. The runner reported a stale target overlay after the targeted run and recorded the executed-test result with exit 0.
-
-    '
-  created_at: 2026-12-14 04:04:21.954184+00:00
-  modified_at: 2026-12-14 04:04:21.954184+00:00
+  created_at: 2026-12-14T04:04:21.954184Z
+  modified_at: 2026-12-14T04:04:21.954184Z
   session_id: 01a27295f438
   harness_version: codex-cli 0.167.0
 - id: 01a272c3-6289-71e3-af81-5e29bfe7d13b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sa-edge-index` at head `29d8bd89cc333d631143517cf48eb7538532821a`.'
-  created_at: 2026-12-14 04:15:37.097073+00:00
-  modified_at: 2026-12-14 04:15:37.097073+00:00
+  created_at: 2026-12-14T04:15:37.097073Z
+  modified_at: 2026-12-14T04:15:37.097073Z
   session_id: 01a27295f438
 - id: 01a272c3-bcb4-7f40-8ec0-2d17e25f42ae
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sa-edge-index` at head `unavailable`.'
-  created_at: 2026-12-14 04:16:00.180513+00:00
-  modified_at: 2026-12-14 04:16:00.180513+00:00
+  created_at: 2026-12-14T04:16:00.180513Z
+  modified_at: 2026-12-14T04:16:00.180513Z
   session_id: 01a27295f438
 - id: 01a272ca-dee7-7ff1-b5bb-9d76bc3ff4af
   author: joe
-  content: '## Deferred review finding — finding-hash:330c0583
-
+  content: |-
+    ## Deferred review finding — finding-hash:330c0583
 
     from-review:PR-6000
-
     Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
 
-
-    aida-cli-lib/src/review_lockfile.rs:751–759 (STORY-3758 AC2 and S-a''s promise to index and match owner edges by name, version and source). For app''s source-less edge ''foo 1.0.0'', with both a source-less path row and a registry row for foo 1.0.0, Cargo resolves the edge to the path row. The middle probe selects both rows, so an app range of ''2'' prints ''1.0.0, 1.0.0'' as owner evidence. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 lists both global rows too. Resolve an omitted source using Cargo''s path precedence, with global fallback when the identity stays ambiguous. Cargo decoder: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#255-288.'
-  created_at: 2026-12-14 04:23:47.687054+00:00
-  modified_at: 2026-12-14 04:23:47.687054+00:00
+    aida-cli-lib/src/review_lockfile.rs:751–759 (STORY-3758 AC2 and S-a's promise to index and match owner edges by name, version and source). For app's source-less edge 'foo 1.0.0', with both a source-less path row and a registry row for foo 1.0.0, Cargo resolves the edge to the path row. The middle probe selects both rows, so an app range of '2' prints '1.0.0, 1.0.0' as owner evidence. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 lists both global rows too. Resolve an omitted source using Cargo's path precedence, with global fallback when the identity stays ambiguous. Cargo decoder: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#255-288.
+  created_at: 2026-12-14T04:23:47.687054Z
+  modified_at: 2026-12-14T04:23:47.687054Z
   session_id: 01a272c7501c
 - id: 01a272ca-dfa6-7cd0-9969-53c72e58f19f
   author: joe
-  content: '## Deferred review finding — finding-hash:bdeaf5b8
-
+  content: |-
+    ## Deferred review finding — finding-hash:bdeaf5b8
 
     from-review:PR-6000
-
     Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
 
-
-    aida-cli-lib/src/review_lockfile.rs:681–691 and :798–805. The fallback only sees edges retained by filter_map. For app requiring foo = ''2'' and lock rows for foo 1.0.0 and 2.0.0, owner edges [''foo 1.0.0'', ''foo 2.0.0 bad-source''] drop the second edge before the fallback and report a definite mismatch against 1.0.0 alone. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 uses both global rows. A malformed edge should not authorize narrower evidence. Conversely, a valid-looking parenthesized source followed by a trailing token is silently accepted as exact because the parser stops at the third token. Parse the full identity and preserve fallbacks for malformed or unresolved same-name entries, or report the lockfile as unparseable. Cargo parser: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo_util_schemas/lockfile.rs.html#234-257.'
-  created_at: 2026-12-14 04:23:47.878387+00:00
-  modified_at: 2026-12-14 04:23:47.878387+00:00
+    aida-cli-lib/src/review_lockfile.rs:681–691 and :798–805. The fallback only sees edges retained by filter_map. For app requiring foo = '2' and lock rows for foo 1.0.0 and 2.0.0, owner edges ['foo 1.0.0', 'foo 2.0.0 bad-source'] drop the second edge before the fallback and report a definite mismatch against 1.0.0 alone. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 uses both global rows. A malformed edge should not authorize narrower evidence. Conversely, a valid-looking parenthesized source followed by a trailing token is silently accepted as exact because the parser stops at the third token. Parse the full identity and preserve fallbacks for malformed or unresolved same-name entries, or report the lockfile as unparseable. Cargo parser: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo_util_schemas/lockfile.rs.html#234-257.
+  created_at: 2026-12-14T04:23:47.878387Z
+  modified_at: 2026-12-14T04:23:47.878387Z
   session_id: 01a272c7501c
 - id: 01a272ca-e089-71c0-9c5c-3480830b6038
   author: joe
-  content: '## Deferred review finding — finding-hash:c5df518b
-
+  content: |-
+    ## Deferred review finding — finding-hash:c5df518b
 
     from-review:PR-6000
-
     Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
 
-
-    aida-cli-lib/src/review_lockfile.rs:1097–1153. The six parity cases exercise name-only and name-plus-version edges. None takes the source-qualified probe or verifies that an unresolved same-name edge restores the global list after a successful probe. Add fixtures that distinguish equal name/version rows by source and exercise the mixed matched/unmatched fallback. The current corpus could pass with either branch removed.'
-  created_at: 2026-12-14 04:23:48.105382+00:00
-  modified_at: 2026-12-14 04:23:48.105382+00:00
+    aida-cli-lib/src/review_lockfile.rs:1097–1153. The six parity cases exercise name-only and name-plus-version edges. None takes the source-qualified probe or verifies that an unresolved same-name edge restores the global list after a successful probe. Add fixtures that distinguish equal name/version rows by source and exercise the mixed matched/unmatched fallback. The current corpus could pass with either branch removed.
+  created_at: 2026-12-14T04:23:48.105382Z
+  modified_at: 2026-12-14T04:23:48.105382Z
   session_id: 01a272c7501c
 - id: 01a272cb-5acf-7502-9c4f-0cf2d67df92a
   author: joe
-  content: 'ADVISOR RULING (2026-12-13 21:28 MST): PR #6000 (S-a) @29d8bd89 LANDS ON THIS RULING (Joe 12-06/12-07 rules), as (Refs STORY-3758), not on a review approval. The codex r1 review recorded request-changes with three findings; none is lost work, a security problem or a break of main for a Cargo-generated lockfile. (F1) a source-less edge that matches both a path row and a registry row of the same name and version prints both as owner evidence; pinned main also lists both global rows, so nothing regresses. (F2) a MALFORMED owner edge (''foo 2.0.0 bad-source'') is dropped before the fallback, so the evidence narrows to the other row where main uses both. A trailing token after a parenthesized source is accepted as exact. Cargo never writes either form, and the tool is advisory review evidence. (F3) the parity corpus lacks source-qualified and mixed matched/unmatched fixtures. All three go to S-b: resolve an omitted source with Cargo''s path precedence and fall back globally when the
-    edge stays ambiguous (review_lockfile.rs:751-759); parse the full edge identity and keep the global fallback for malformed or unresolved same-name edges, or report the lockfile unparseable (:681-691, :798-805); add the F3 fixtures (:1097-1153). Lands once the ci:full run at 29d8bd89 is green.'
-  created_at: 2026-12-14 04:24:19.072348+00:00
-  modified_at: 2026-12-14 04:24:19.072348+00:00
+  content: 'ADVISOR RULING (2026-12-13 21:28 MST): PR #6000 (S-a) @29d8bd89 LANDS ON THIS RULING (Joe 12-06/12-07 rules), as (Refs STORY-3758), not on a review approval. The codex r1 review recorded request-changes with three findings; none is lost work, a security problem or a break of main for a Cargo-generated lockfile. (F1) a source-less edge that matches both a path row and a registry row of the same name and version prints both as owner evidence; pinned main also lists both global rows, so nothing regresses. (F2) a MALFORMED owner edge (''foo 2.0.0 bad-source'') is dropped before the fallback, so the evidence narrows to the other row where main uses both. A trailing token after a parenthesized source is accepted as exact. Cargo never writes either form, and the tool is advisory review evidence. (F3) the parity corpus lacks source-qualified and mixed matched/unmatched fixtures. All three go to S-b: resolve an omitted source with Cargo''s path precedence and fall back globally when the edge stays ambiguous (review_lockfile.rs:751-759); parse the full edge identity and keep the global fallback for malformed or unresolved same-name edges, or report the lockfile unparseable (:681-691, :798-805); add the F3 fixtures (:1097-1153). Lands once the ci:full run at 29d8bd89 is green.'
+  created_at: 2026-12-14T04:24:19.072348Z
+  modified_at: 2026-12-14T04:24:19.072348Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2730e-a2f1-7d81-80c7-649af8666af4
   author: aida-auto-bump
-  content: '[aida:refs-landing] b1f11d54ffda
-
-    A reference merge (commit b1f11d54ffda, `(Refs STORY-3758)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-14 05:37:48.785393+00:00
-  modified_at: 2026-12-14 05:37:48.785393+00:00
+  content: |-
+    [aida:refs-landing] b1f11d54ffda
+    A reference merge (commit b1f11d54ffda, `(Refs STORY-3758)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-14T05:37:48.785393Z
+  modified_at: 2026-12-14T05:37:48.785393Z
 - id: 01a27321-3a63-7562-a3e1-ac5ba8f4365e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: b1f11d54ffda56bb6e977a92a62a52a38919aaf4 (origin/main, includes S-a). Reviewed the full pending native-seat diff and verified the worktree contains no untracked additions. The host creates the S-b commit on seat exit.
 
-
-    AC1: [evidence: behavioral-test] The existing repeated-name parity test keeps 512 indexed edges. The new lookup performs up to three ordered probes per valid lock row and scans a package''s versions once at most for a name-only edge. The 149-line diff is confined to aida-cli-lib/src/review_lockfile.rs.
-
+    AC1: [evidence: behavioral-test] The existing repeated-name parity test keeps 512 indexed edges. The new lookup performs up to three ordered probes per valid lock row and scans a package's versions once at most for a name-only edge. The 149-line diff is confined to aida-cli-lib/src/review_lockfile.rs.
 
     AC2: [evidence: behavioral-test] The source parity corpus exercises explicit members under an excluded prefix, Git fragment and selector identity, source qualification, path precedence, ambiguous and unmatched edges, malformed tokens, and trailing tokens. See aida-cli-lib/src/review_lockfile.rs:1195. S-c remains deferred.
 
-
     AC3: [evidence: behavioral-test] Recorded origin/main with the fixture-only change before installing S-b. Assertions compare each verdict with main and inspect the reported version list for each mismatch. Narrowed lists come from the unique Git or path row. Malformed and unresolved edges recover all same-name rows.
-
 
     Cross-reference probe checked normalization on both package rows and edge keys. Format probe checked full-token consumption, source URLs, and component-aware workspace exclusion. Multiplicity probe checked duplicate identities and ambiguous omitted sources. Adversarial probe checked malformed tokens and the combination of a matched edge with an unresolved one. The diff grants no authority.
 
-
     Validation exited 0 for all gates. Targeted lockfile tests: 9. FAST: 51 gates. CI guard tests: 56. CLI gate-path and command-registry tests: 81. Structural tests: 11. Formatting and ratchet selection passed.
-
-    '
-  created_at: 2026-12-14 05:58:07.105845+00:00
-  modified_at: 2026-12-14 05:58:07.105845+00:00
+  created_at: 2026-12-14T05:58:07.105845Z
+  modified_at: 2026-12-14T05:58:07.105845Z
   session_id: 01a27306d66b
   harness_version: codex-cli 0.167.0
 - id: 01a27329-d518-7ae2-a2f6-d071d298abb9
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sb-git-source` at head `aaa6e98338a9a92039a0ad889c30f63468ed7a09`.'
-  created_at: 2026-12-14 06:07:31.096863+00:00
-  modified_at: 2026-12-14 06:07:31.096863+00:00
+  created_at: 2026-12-14T06:07:31.096863Z
+  modified_at: 2026-12-14T06:07:31.096863Z
   session_id: 01a27306d66b
 - id: 01a2732a-3d46-7ac3-b07f-0eca99efa147
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sb-git-source` at head `unavailable`.'
-  created_at: 2026-12-14 06:07:57.766821+00:00
-  modified_at: 2026-12-14 06:07:57.766821+00:00
+  created_at: 2026-12-14T06:07:57.766821Z
+  modified_at: 2026-12-14T06:07:57.766821Z
   session_id: 01a27306d66b
 - id: 01a27333-f134-7671-b2e7-db42107dc013
   author: joe
-  content: '## Deferred review finding — finding-hash:515031fd
-
+  content: |-
+    ## Deferred review finding — finding-hash:515031fd
 
     from-review:PR-6008
-
     Reviewed sha: aaa6e98338a9a92039a0ad889c30f63468ed7a09
 
-
-    review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo''s parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.'
-  created_at: 2026-12-14 06:18:33.652533+00:00
-  modified_at: 2026-12-14 06:18:33.652533+00:00
+    review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo's parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.
+  created_at: 2026-12-14T06:18:33.652533Z
+  modified_at: 2026-12-14T06:18:33.652533Z
   session_id: 01a2732fa6e0
 - id: 01a27333-f20f-7890-a86e-0383d080ec98
   author: joe
-  content: '## Deferred review finding — finding-hash:a8e8776c
-
+  content: |-
+    ## Deferred review finding — finding-hash:a8e8776c
 
     from-review:PR-6008
-
     Reviewed sha: aaa6e98338a9a92039a0ad889c30f63468ed7a09
 
-
-    review_lockfile.rs:1195–1246 — The matrix uses the same explicit member for every case. Add a control with a member matched only by a glob under an excluded prefix, expecting NOT CHECKED, and a sibling whose path merely shares the prefix text, expecting the lockfile check to run. The current matrix would also pass if the exclusion predicate were disabled entirely.'
-  created_at: 2026-12-14 06:18:33.871058+00:00
-  modified_at: 2026-12-14 06:18:33.871058+00:00
+    review_lockfile.rs:1195–1246 — The matrix uses the same explicit member for every case. Add a control with a member matched only by a glob under an excluded prefix, expecting NOT CHECKED, and a sibling whose path merely shares the prefix text, expecting the lockfile check to run. The current matrix would also pass if the exclusion predicate were disabled entirely.
+  created_at: 2026-12-14T06:18:33.871058Z
+  modified_at: 2026-12-14T06:18:33.871058Z
   session_id: 01a2732fa6e0
 - id: 01a27335-9d95-7bc0-9345-7a8b2e4378b9
   author: joe
   content: 'ADVISOR RULING 23:24 MST (#6008 S-b r1 at aaa6e983): ONE fix round, scoped to the two AC2b/AC3c findings: (1) review_lockfile.rs:744-752: explicit ancestor membership must keep a real nested workspace member (members=[''crates/legacy'',''crates/legacy/a*'']) and surface its concrete mismatch; (2) a malformed Git edge must not invent a mismatch: treat it as unknown and say so, never as a disagreement. Add both scenarios to the new fixture matrix as must-fail cases. Nothing else is in scope; S-c stays deferred. If r2 finds a blocking issue: close with the branch kept.'
-  created_at: 2026-12-14 06:20:22.861595+00:00
-  modified_at: 2026-12-14 06:20:22.861595+00:00
+  created_at: 2026-12-14T06:20:22.861595Z
+  modified_at: 2026-12-14T06:20:22.861595Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27335-f238-75f3-a482-d45fa2e2735f
   author: joe
   content: 'ADVISOR RULING 23:24 MST (#6008 S-b r1 at aaa6e983): ONE fix round, scoped to the two AC2b/AC3c findings: (1) review_lockfile.rs:744-752: explicit ancestor membership must keep a real nested workspace member (members=[''crates/legacy'',''crates/legacy/a*'']) and surface its concrete mismatch; (2) a malformed Git edge must not invent a mismatch: treat it as unknown and say so, never as a disagreement. Add both scenarios to the new fixture matrix as must-fail cases. Nothing else is in scope; S-c stays deferred. If r2 finds a blocking issue: close with the branch kept.'
-  created_at: 2026-12-14 06:20:44.984644+00:00
-  modified_at: 2026-12-14 06:20:44.984644+00:00
+  created_at: 2026-12-14T06:20:44.984644Z
+  modified_at: 2026-12-14T06:20:44.984644Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27336-4bb1-7d73-8e0a-c4cd7e1d0a11
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6008):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6008):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: aaa6e98338a9
-
     Recorded: 2026-12-14T06:18:21.746232065+00:00
-
     Findings:
-
-    1. review_lockfile.rs:744–752 — Explicit ancestor membership no longer preserves a real Cargo workspace member. In a virtual workspace with members=[''crates/legacy'',''crates/legacy/a*''] and exclude=[''crates/legacy''], put valid packages in crates/legacy and crates/legacy/app. Have app require foo=''2'' and leave its locked foo at 1.0.0. Cargo''s explicit-member prefix includes app through crates/legacy, and the glob admits app to the member list. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 matches app with the glob, uses the root lock, and reports MISMATCH. The landed code requires an exact literal match for the exclusion override and returns NOT CHECKED (missing_lockfile) before reading the lock, dropping AC2''s concrete version disagreement. Evaluate the explicit-member path prefix independently of membership matching and cover this nested member. Upstream precedence: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/workspace.rs#L2003-L2020.
-
-    2. review_lockfile.rs:688–708 — The promised global fallback for malformed same-name edges is bypassed by whitespace normalization. For app requiring foo=''2'', use edge ''foo  1.0.0 (git+https://example.test/repo?branch=main)'' (two spaces after foo), a foo 1.0.0 Git row with that source and a #commit fragment, and foo 2.0.0 from the registry for another owner. Cargo''s space-delimited parser rejects the malformed edge. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 cannot match the unfragmented source to the row and retains both global versions, satisfying the requirement. The landed parser collapses the empty field via split_whitespace, then its new Git normalization resolves the edge, discards 2.0.0, and emits a definite MISMATCH. Validate the serialized field boundaries before normalizing the source and preserve the unresolved marker for foo. Cargo parser: https://github.com/rust-lang/cargo/blob/rust-1.92.0/crates/cargo-util-schemas/src/lockfile.rs#L234-L257.
-
-    3. review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo''s parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.
-
+    1. review_lockfile.rs:744–752 — Explicit ancestor membership no longer preserves a real Cargo workspace member. In a virtual workspace with members=['crates/legacy','crates/legacy/a*'] and exclude=['crates/legacy'], put valid packages in crates/legacy and crates/legacy/app. Have app require foo='2' and leave its locked foo at 1.0.0. Cargo's explicit-member prefix includes app through crates/legacy, and the glob admits app to the member list. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 matches app with the glob, uses the root lock, and reports MISMATCH. The landed code requires an exact literal match for the exclusion override and returns NOT CHECKED (missing_lockfile) before reading the lock, dropping AC2's concrete version disagreement. Evaluate the explicit-member path prefix independently of membership matching and cover this nested member. Upstream precedence: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/workspace.rs#L2003-L2020.
+    2. review_lockfile.rs:688–708 — The promised global fallback for malformed same-name edges is bypassed by whitespace normalization. For app requiring foo='2', use edge 'foo  1.0.0 (git+https://example.test/repo?branch=main)' (two spaces after foo), a foo 1.0.0 Git row with that source and a #commit fragment, and foo 2.0.0 from the registry for another owner. Cargo's space-delimited parser rejects the malformed edge. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 cannot match the unfragmented source to the row and retains both global versions, satisfying the requirement. The landed parser collapses the empty field via split_whitespace, then its new Git normalization resolves the edge, discards 2.0.0, and emits a definite MISMATCH. Validate the serialized field boundaries before normalizing the source and preserve the unresolved marker for foo. Cargo parser: https://github.com/rust-lang/cargo/blob/rust-1.92.0/crates/cargo-util-schemas/src/lockfile.rs#L234-L257.
+    3. review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo's parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.
     4. review_lockfile.rs:1195–1246 — The matrix uses the same explicit member for every case. Add a control with a member matched only by a glob under an excluded prefix, expecting NOT CHECKED, and a sibling whose path merely shares the prefix text, expecting the lockfile check to run. The current matrix would also pass if the exclusion predicate were disabled entirely.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 06:21:07.889983+00:00
-  modified_at: 2026-12-14 06:21:07.889983+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T06:21:07.889983Z
+  modified_at: 2026-12-14T06:21:07.889983Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27398-f561-7ea2-b2ea-6baa6506b47c
   author: dirtlab
-  content: '## Implementer self-review
+  content: |
+    ## Implementer self-review
 
+    Reviewed HEAD: d24d01e15ddb688fed84be6ed2e420baa6921882, plus the native seat's pending review_lockfile.rs blob 03e7dca9f17a57ab3433adce06784fd036199b16. Reviewed the merge-base diff and the pending HEAD diff. The pending worktree has one modified source file and no untracked additions.
 
-    Reviewed HEAD: d24d01e15ddb688fed84be6ed2e420baa6921882, plus the native seat''s pending review_lockfile.rs blob 03e7dca9f17a57ab3433adce06784fd036199b16. Reviewed the merge-base diff and the pending HEAD diff. The pending worktree has one modified source file and no untracked additions.
-
-
-    AC2b: [evidence: behavioral-test] The explicit ancestor in members=[''crates/legacy'',''crates/legacy/a*''] overrides the excluded prefix. The glob admits the app, and its changed manifest reports locked foo 1.0.0 against required foo 2. See aida-cli-lib/src/review_lockfile.rs:779 and :1237.
-
+    AC2b: [evidence: behavioral-test] The explicit ancestor in members=['crates/legacy','crates/legacy/a*'] overrides the excluded prefix. The glob admits the app, and its changed manifest reports locked foo 1.0.0 against required foo 2. See aida-cli-lib/src/review_lockfile.rs:779 and :1237.
 
     AC3c: [evidence: behavioral-test] The double space in the Git edge leaves the foo comparison unknown. The fixture asserts one skip, zero disagreements, and a rendered NOT CHECKED (skipped_entries) result. See aida-cli-lib/src/review_lockfile.rs:624, :723 and :1237.
 
-
     Cross-reference probe checked component-based path prefixes and the point where Git source normalization runs. Format probe checked separators, complete source fields, and semver validation. Multiplicity probe checked distinct lock rows and the effect of a malformed edge on the same package name. Adversarial probe checked the two original failure modes by mutation. The diff grants no authority. S-c and the other deferred review findings are outside this round.
 
-
     The targeted Rust test run on the pending source passed all 8 tests. In the mutation snapshot, exact-only membership returned MissingLockfile for the nested member and omitting field validation returned Mismatch for the malformed Git edge. Both results failed their fixture assertions as expected.
-
-    '
-  created_at: 2026-12-14 08:08:53.663194+00:00
-  modified_at: 2026-12-14 08:08:53.663194+00:00
+  created_at: 2026-12-14T08:08:53.663194Z
+  modified_at: 2026-12-14T08:08:53.663194Z
   session_id: 01a2737d0a41
   harness_version: codex-cli 0.167.0
 - id: 01a273ad-c8ad-7b13-8be1-391fd884716a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3758-sb-git-source` at head `957dbd6ebf763ee6f0313d2d8dd98f7361154e4d`.'
-  created_at: 2026-12-14 08:31:38.669215+00:00
-  modified_at: 2026-12-14 08:31:38.669215+00:00
+  created_at: 2026-12-14T08:31:38.669215Z
+  modified_at: 2026-12-14T08:31:38.669215Z
   session_id: 01a2737d0a41
 - id: 01a273b2-053a-79b2-aae5-81fb6823b7c2
   author: joe
   content: 'ADVISOR RULING 01:42 MST: #6008 (S-b r2 at 957dbd6e) CLOSED under the one-shot rule, branch kept. r2 fixed both r1 findings but introduced a regression against main: one malformed root-package edge marks the package name unknown globally and suppresses an independent [workspace.dependencies] mismatch that main reports. RE-SLICE S-b2 (main, Claude, drive, <=300 lines, start from the closed branch): scope malformed owner-edge uncertainty to owner-specific comparisons only, so workspace-wide comparisons still use the evidence they have. Add a fixture with distinct Git and registry consumers of the same package name (the reviewer''s exact case), alongside the S-b fixtures. One fix round at most.'
-  created_at: 2026-12-14 08:36:16.115738+00:00
-  modified_at: 2026-12-14 08:36:16.115738+00:00
+  created_at: 2026-12-14T08:36:16.115738Z
+  modified_at: 2026-12-14T08:36:16.115738Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b2-5ef7-7a82-be5c-d59ac41416c4
   author: joe
   content: 'ADVISOR RULING 01:42 MST: #6008 (S-b r2 at 957dbd6e) CLOSED under the one-shot rule, branch kept. r2 fixed both r1 findings but introduced a regression against main: one malformed root-package edge marks the package name unknown globally and suppresses an independent [workspace.dependencies] mismatch that main reports. RE-SLICE S-b2 (main, Claude, drive, <=300 lines, start from the closed branch): scope malformed owner-edge uncertainty to owner-specific comparisons only, so workspace-wide comparisons still use the evidence they have. Add a fixture with distinct Git and registry consumers of the same package name (the reviewer''s exact case), alongside the S-b fixtures. One fix round at most.'
-  created_at: 2026-12-14 08:36:39.287152+00:00
-  modified_at: 2026-12-14 08:36:39.287152+00:00
+  created_at: 2026-12-14T08:36:39.287152Z
+  modified_at: 2026-12-14T08:36:39.287152Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b2-e0dc-7bb2-986d-ea44f0c724fb
   author: lane-recovery
   content: Reference merge `b1f11d54ffda56bb6e977a92a62a52a38919aaf4` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-14 08:37:12.540276+00:00
-  modified_at: 2026-12-14 08:37:12.540276+00:00
+  created_at: 2026-12-14T08:37:12.540276Z
+  modified_at: 2026-12-14T08:37:12.540276Z
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
-  timestamp: 2026-12-08 21:46:44.507575+00:00
+  timestamp: 2026-12-08T21:46:44.507575Z
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a2619e-004a-7bc1-aae0-5525a8b5363f
   author: joe
-  timestamp: 2026-12-10 20:21:14.442811+00:00
+  timestamp: 2026-12-10T20:21:14.442811Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -990,26 +898,26 @@ history:
     new_value: Approved
 - id: 01a270ba-70c9-7fa0-bea0-e54c6254e2b2
   author: joe
-  timestamp: 2026-12-13 18:46:36.489827+00:00
+  timestamp: 2026-12-13T18:46:36.489827Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a270cd-b517-75c1-a44d-86cb58443770
   author: joe
-  timestamp: 2026-12-13 19:07:39.159374+00:00
+  timestamp: 2026-12-13T19:07:39.159374Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a2721d-1c4c-7ce0-beb2-6afe842a6bef
   author: aida-session-start
-  timestamp: 2026-12-14 01:14:00.140467+00:00
+  timestamp: 2026-12-14T01:14:00.140467Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2724b-4141-79f1-a3e0-d1decb195b11
   author: joe
-  timestamp: 2026-12-14 02:04:24.257535+00:00
+  timestamp: 2026-12-14T02:04:24.257535Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1018,20 +926,20 @@ history:
     new_value: Approved
 - id: 01a2724b-76a8-7223-81f2-c9e15471f219
   author: joe
-  timestamp: 2026-12-14 02:04:37.928837+00:00
+  timestamp: 2026-12-14T02:04:37.928837Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a27250-7de4-7b90-8685-78e66e21a143
   author: aida-session-start
-  timestamp: 2026-12-14 02:10:07.460486+00:00
+  timestamp: 2026-12-14T02:10:07.460486Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27286-aa9b-7c23-bbb5-a3c5c7b177ea
   author: joe
-  timestamp: 2026-12-14 03:09:17.851713+00:00
+  timestamp: 2026-12-14T03:09:17.851713Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1040,32 +948,32 @@ history:
     new_value: Approved
 - id: 01a27296-a6bb-7841-b812-31ee41a10571
   author: aida-session-start
-  timestamp: 2026-12-14 03:26:45.435111+00:00
+  timestamp: 2026-12-14T03:26:45.435111Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a272dd-6e29-7860-9a13-d9f6654592b5
   author: dirtlab
-  timestamp: 2026-12-14 04:44:04.009109+00:00
+  timestamp: 2026-12-14T04:44:04.009109Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a272dd-f82b-7bc0-9b11-838e3f24586b
   author: dirtlab
-  timestamp: 2026-12-14 04:44:39.339780+00:00
+  timestamp: 2026-12-14T04:44:39.339780Z
   changes: []
 - id: 01a27307-10a3-78b2-b844-78f2da77266d
   author: aida-session-start
-  timestamp: 2026-12-14 05:29:32.579090+00:00
+  timestamp: 2026-12-14T05:29:32.579090Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27336-3508-7a23-87a2-e677323365d7
   author: joe
-  timestamp: 2026-12-14 06:21:02.088027+00:00
+  timestamp: 2026-12-14T06:21:02.088027Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1074,14 +982,14 @@ history:
     new_value: Approved
 - id: 01a2737d-48e0-7223-84da-d8da950433d1
   author: aida-session-start
-  timestamp: 2026-12-14 07:38:40.224844+00:00
+  timestamp: 2026-12-14T07:38:40.224844Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a273b2-8b0c-77a2-91f4-562b34c18e3c
   author: joe
-  timestamp: 2026-12-14 08:36:50.572214+00:00
+  timestamp: 2026-12-14T08:36:50.572214Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1090,11 +998,18 @@ history:
     new_value: Approved
 - id: 01a273b2-e0dc-7bb2-986d-ea5d35507c66
   author: lane-recovery
-  timestamp: 2026-12-14 08:37:12.540282+00:00
+  timestamp: 2026-12-14T08:37:12.540282Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a273cd-30aa-7ec3-8923-b107e7d5cf51
+  author: aida-session-start
+  timestamp: 2026-12-14T09:05:56.906254606Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
