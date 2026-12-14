@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T20:00:16.157945142Z
+modified_at: 2026-12-14T20:20:01.982278602Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1437,6 +1437,11 @@ comments:
   content: 'bench/host-multihop-investigator v1 (ce45124139d) Unseen Large PRs Part 2 COMPLETE on work3 (5/5 all exit=0, Thorough xhigh/xhigh, confined judges, #1363): High Grounded F1 93.33% (7/8, 7 kept / 0 gained / 0 lost vs v1 & Structural), High AugP 100.0% (27/27, up from 96.43% v1 and 97.06% Structural!), H+M F1 69.71% (+6.99 pp vs v1 62.72%!), overall AugP 94.53%, true/false 121/7 (vs Structural 112/18: +9 true / -11 fewer FPs!), 0 unchallenged, wall 3,119s (+24.3% vs v1). CRITICAL DIAGNOSTIC: across all 5 PRs, multihop receipts were rounds=10 (2 per PR), reqs=30 (6/PR), fetched=18 (129.6 KiB evidence), yet proposed=0 novel=0 confirmed=0 added=0 refuted=0! Same pattern on work2 interim (#1359: rounds=16 across 8 PRs, reqs=46, fetched=36, 196 KiB evidence, proposed=4 novel=1 added=0). Root cause identified: Round 1 is stateless and had NO hypotheses/reason field in its JSON schema, so Round 1s reasoning was discarded and Round 2 woke up with total amnesia staring at a 75 KiB wall of text (48 KiB full PR dump + 27 KiB fetched files) with zero explanation of why those files were fetched — plus Round 2/3 parse failures were silently swallowed. Designing v2: explicit hypothesis-carrying schema + laser-focused Round 2 prompt (only hypotheses + suspect modified files + tagged fetched evidence, cutting Round 2 prompt ~60%) + explicit r2/r3 parse telemetry.'
   created_at: 2026-12-14T20:00:16.157945142Z
   modified_at: 2026-12-14T20:00:16.157945142Z
+- id: 01a27636-553f-7922-8d17-edecc2179e68
+  author: joe
+  content: 'bench/host-multihop-investigator v1 (ce45124139d) test25 Balanced FINAL on work2 (25/25 attempted: 21 original strict + 1 labeled judge-only retry + 2 binary-only exit-6 diagnostics + 1 shared inactive-CodeGraph, confined judge, #1364/#1365): High Grounded F1 67.92% (R 18/35, P 16/16 = 100.0%, kept/gained/lost 17/1/2 vs v1 70.37%), High AugP 90.54% (+1.13 pp vs v1 89.41%), H+M F1 66.37% strict / 66.09% diag-24, overall AugP 91.03% strict / 91.08% diag-24 (+1.32 pp vs v1), true/false 274/27 strict (286/28 diag-24), 0 unchallenged, wall 3,881s strict / 4,103s diag-24 (+14% vs v1). Multihop telemetry across 18 eligible multi-batch PRs: rounds=36 (exactly 2/PR), reqs/fetched=106/88, ev_bytes=441,093, proposed/novel/confirmed/added/refuted = 4/1/0/0/1! 100% confirmed the stateless Round-2 amnesia + 75 KiB dump diagnosis. Upgraded to v2 (bbb04653166: explicit H1..H4 hypothesis-carrying schema, hypothesis_id-tagged evidence, laser-focused Round-2/3 suspect-file packets cutting Round-2 context ~60%, fenced-JSON extraction, path normalization, explicit parse_err/raw_proposed telemetry) and dispatched immediately to work2 (test25 Balanced) + pre-queued on work3 (Unseen Large Thorough).'
+  created_at: 2026-12-14T20:20:01.982278602Z
+  modified_at: 2026-12-14T20:20:01.982278602Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
