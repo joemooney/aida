@@ -48,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:92c3abdd
 - deferred-comment:finding-hash:94684cba
 - deferred-comment:finding-hash:9b25327b
+- deferred-comment:finding-hash:9f309a7c
 - deferred-comment:finding-hash:a1244cc3
 - deferred-comment:finding-hash:a2f22070
 - deferred-comment:finding-hash:aeffc2e1
@@ -1364,6 +1365,18 @@ comments:
   modified_at: 2026-12-14T16:29:44.312128563Z
   session_id: 01a2753b5727
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27568-fdcb-70d2-9083-2b116036a70f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f309a7c
+
+    from-review:PR-6044
+    Reviewed sha: 7b632663fe7d1fe94a2806326527626bd1fa735e
+
+    Deferred to S1b-2 by the advisor's r0 ruling. The fixture-only F8 parser at seat_rotation.rs:109–119 drops a newest PLANNER_RESPONSE with input_tokens=1e400 when Value deserialization fails, then returns the older valid response's count. Recognize the event before converting its usage and add the deserialization-overflow fixture when wiring production reads. Pinned main has no planner parser.
+  created_at: 2026-12-14T16:35:44.715986058Z
+  modified_at: 2026-12-14T16:35:44.715986058Z
+  session_id: 01a27566c545
 - id: 01a2756b-6848-79c1-8c5e-e8cc58d70519
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `7b632663fe7d1fe94a2806326527626bd1fa735e`.'
