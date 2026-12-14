@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T20:33:49.078094786Z
+modified_at: 2026-12-14T21:10:11.753857205Z
 req_type: Story
 tags:
 - core-boundary
@@ -1102,6 +1102,18 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1aA1-seal-issuance` at head `a64759b38c5cc7481b1379ea1863f10cf9c7d208`.'
   created_at: 2026-12-14T20:27:30.139606803Z
   modified_at: 2026-12-14T20:27:30.139606803Z
+- id: 01a27664-4229-7820-b40f-1b7aea77058d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2a4b20a768521994084d49cfc0b2b3dbda2480de (PR 6062, S1a-A2, Refs only).
+    Evidence: gate_publish refuses on missing seal / lookup error / non-'publishable' verdict / other head, typed SealRefusal (exit 2); tests (a)-(e) in story_4170_seal_tests + the Jira fixture; mutations (F4 cap removed, Jira back to None, gate fail-open on missing seal) each failed their test. Final targeted run rc=0 (21 passed) with one lane-sandbox-only test skipped (dash owned by nobody under userns); check-ci-fast rc=0; ci-guards and gate-path/registry tests ok.
+    Probe findings: verdict match is exact and case-sensitive (fail-closed); passwd-home failure is a refusal; seal_name rejects non-lowercase-hex heads, which then refuse.
+    Residual risks: F2 refuses on any auto-detected provider error (not only Jira status); deadline/budget-omitted keys are not counted; the 503->prepare->seal chain is tested in two halves (Jira base must be https).
+  created_at: 2026-12-14T21:10:11.753857205Z
+  modified_at: 2026-12-14T21:10:11.753857205Z
+  session_id: 01a276424ecb
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
