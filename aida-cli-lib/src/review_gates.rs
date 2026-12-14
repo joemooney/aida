@@ -1223,6 +1223,79 @@ fn reviewed_head_summary(key: &str, head: &str, body: &str) -> Option<String> {
     Some(format!("{key} at {}: {next}", rv::short_sha(head)))
 }
 
+// trace:BUG-2885 | ai:codex
+fn local_review_at_head(root: &std::path::Path, key: &str, head: &str) -> Option<String> {
+    use gate::ledger::{checked, project, store_root, ChangeKey};
+    use gate::review_verdict::{self as rv, VerdictKind};
+
+    let legacy = rv::verdict_path(root, key);
+    let dir = rv::open_verdict_directory(legacy.parent()?).ok()?;
+    if !rv::read_verdict_entry(&dir, legacy.file_name()?)
+        .is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+    {
+        return None;
+    }
+
+    let mut budget = checked::Budget::default();
+    #[cfg(test)]
+    if let Some((bytes, events)) = LOCAL_BUDGET.with(std::cell::Cell::get) {
+        budget = checked::Budget::with_limits(bytes, events);
+    }
+    let events =
+        checked::read_change_events(&store_root(root).ok()?, ChangeKey::parse(key)?, &mut budget)
+            .ok()?;
+    // An unstamped review leaves the current head's disposition uncertain.
+    let newest = project::change_verdict_events(events, key)
+        .into_iter()
+        .rev()
+        .find(|event| {
+            event
+                .head
+                .as_deref()
+                .is_none_or(|sha| sha.eq_ignore_ascii_case(head))
+        })?;
+    if !newest.head.as_deref()?.eq_ignore_ascii_case(head) {
+        return None;
+    }
+    let record = newest.verdict_record()?;
+    // A present delivery marker must explicitly confirm delivery.
+    if record
+        .get("sweep_pending")
+        .is_some_and(|value| value.as_bool() != Some(false))
+    {
+        return None;
+    }
+    let body = serde_json::to_string(record).ok()?;
+    let verdict = rv::parse_recorded_verdict(&body)?;
+    // The parser can downgrade an approval or omit malformed findings.
+    // Require the original decision and validate the findings it carries.
+    if verdict.kind != VerdictKind::parse(&verdict.raw) {
+        return None;
+    }
+    let mut findings = None;
+    for value in rv::FINDINGS_KEYS.iter().filter_map(|key| record.get(*key)) {
+        let items = value.as_array()?;
+        if items.len() != verdict.findings.len() || findings.is_some_and(|prior| prior != items) {
+            return None;
+        }
+        findings = Some(items);
+    }
+    if record.get("finding_dispositions").is_some_and(|value| {
+        !value.as_array().is_some_and(|items| {
+            items.len() == verdict.findings.len()
+                && items.iter().all(|item| item.is_null() || item.is_object())
+        })
+    }) {
+        return None;
+    }
+    reviewed_head_summary(key, head, &body)
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LOCAL_BUDGET: std::cell::Cell<Option<(u64, usize)>> = const { std::cell::Cell::new(None) };
+}
+
 // BUG-1944: callers use `live_work::try_auto_queue_pr_review`, which wraps
 // this and moves the PR's specs to In Progress. trace:BUG-1944 | ai:claude
 pub(crate) fn try_auto_queue_pr_review_unbumped(
@@ -1411,10 +1484,12 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
         };
         let key = format_review_label(review_forge, pr.number);
         let summary = live_head.and_then(|head| {
-            let current =
-                gate::review_publication::checked_current_at_head(project_root, &[&key], &head)
-                    .ok()??;
-            reviewed_head_summary(&key, &head, &current.body)
+            // trace:BUG-2885 | ai:codex
+            match gate::review_publication::checked_current_at_head(project_root, &[&key], &head) {
+                Ok(Some(current)) => reviewed_head_summary(&key, &head, &current.body),
+                Ok(None) => local_review_at_head(project_root, &key, &head),
+                Err(_) => None,
+            }
         });
         if let Some(summary) = summary {
             let mut outcome = AutoQueueOutcome::already_exists(summary).with_specs(spec_ids);
