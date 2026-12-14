@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T13:17:49.444550132Z
+modified_at: 2026-12-14T13:53:37.749368592Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -24,12 +24,14 @@ tags:
 - deferred-comment:finding-hash:46aa0f33
 - deferred-comment:finding-hash:509c15a1
 - deferred-comment:finding-hash:53071c41
+- deferred-comment:finding-hash:57388d81
 - deferred-comment:finding-hash:724d3b59
 - deferred-comment:finding-hash:76558483
 - deferred-comment:finding-hash:81866074
 - deferred-comment:finding-hash:92d2bbfd
 - deferred-comment:finding-hash:a6c05560
 - deferred-comment:finding-hash:b3241143
+- deferred-comment:finding-hash:bcc79585
 - deferred-comment:finding-hash:c2abadb8
 - deferred-comment:finding-hash:cbd4b710
 - deferred-comment:finding-hash:ccdbe2ce
@@ -496,6 +498,30 @@ comments:
   modified_at: 2026-12-14T13:17:49.444550132Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a274d4-9144-7af1-bd73-a5a404be175a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bcc79585
+
+    from-review:PR-6038
+    Reviewed sha: c3c1d7870e1903594f76f7076c35c0da834c61b5
+
+    Deferred follow-up from the advisor’s PR #6030 round-2 ruling. Preserve existing ledger encoding for Unicode identifiers or supply a compatible migration. Main separates the ASCII and non-ASCII parts of a name such as `café`, while scripts/check-exec-context.py:99–104 groups them. `identifier_name` strips raw markers and does not restore main’s Unicode token boundaries, so an ExecContext fingerprint containing that name can change. A Unicode gate item can also change from the old ASCII prefix to the complete identifier via scripts/check-gate-dependencies.py:74–83. The reviewed real-tree ledgers have no affected entry. Add a main-format compatibility fixture before allowing such entries.
+  created_at: 2026-12-14T13:53:37.604617757Z
+  modified_at: 2026-12-14T13:53:37.604617757Z
+  session_id: 01a274d146c3
+- id: 01a274d4-91d5-7f71-b361-775bcbc68319
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57388d81
+
+    from-review:PR-6038
+    Reviewed sha: c3c1d7870e1903594f76f7076c35c0da834c61b5
+
+    Deferred follow-up from the advisor’s PR #6030 round-2 ruling. Review-import baseline keys still retain raw markers on keyword aliases. A main-format baseline for `use crate::launch::review_runner as r#type;` contains `as type`, while scripts/check-review-imports.py:38–44 and :189–192 emit `as r#type` on head. The committed baseline has no such entry. Canonicalize baseline identity after syntax recognition and add a main-format compatibility fixture.
+  created_at: 2026-12-14T13:53:37.749364512Z
+  modified_at: 2026-12-14T13:53:37.749364512Z
+  session_id: 01a274d146c3
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
