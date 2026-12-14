@@ -1,0 +1,21 @@
+{
+  "id": "fcad5f68-f855-4503-8bbc-dc8604cdf42a",
+  "thread_id": "fcad5f68-f855-4503-8bbc-dc8604cdf42a",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797249306880,
+  "body": "Product rotating (context ceiling). STORY-4170 S1a-A REFUSED before start: stale claim lease 01a2741244c8 (primary checkout, holder Unknown). Next product session heals that one claim and re-queues S1a-A. Handoff written.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:41d436ec5a50b5cce6db94c457ab407c2751f8550c4fe977edcbbb6a201bfd3f",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-71b4b626665ec5395b0a682424ed078d84266f18ea2ebd749b67bc0506cc8f0f",
+  "thread_id": "review-watch-71b4b626665ec5395b0a682424ed078d84266f18ea2ebd749b67bc0506cc8f0f",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797249312175,
+  "body": "PR-6022 at 55f63a4e26e597d2bd3a688e46a9417d551f6071 is ready to ship: an authorized approval of 55f63a4e26e597d2bd3a688e46a9417d551f6071 covers the head, every CI check on 55f63a4e26e597d2bd3a688e46a9417d551f6071 passed, it is 1 commit(s) behind `main` on paths it does not touch, and no merge hold or review in progress is recorded. Update the branch with `gh pr update-branch 6022`, then run `aida pr ship 6022` once CI on the new head is green. The watcher only reports; it did not merge or update the branch.",
+  "subject": "PR-6022: ready to ship after its branch is updated",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
