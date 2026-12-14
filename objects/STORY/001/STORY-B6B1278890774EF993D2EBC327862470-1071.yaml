@@ -11,13 +11,22 @@ created_at: 2026-12-14T13:44:45.113115Z
 modified_at: 2026-12-14T19:39:40.606217985Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:22e04373
 - deferred-comment:finding-hash:25dcdad4
+- deferred-comment:finding-hash:296dc1d3
+- deferred-comment:finding-hash:2c3871ab
 - deferred-comment:finding-hash:4b3de6d2
 - deferred-comment:finding-hash:5b7c1c16
 - deferred-comment:finding-hash:5ceb2630
+- deferred-comment:finding-hash:630f52e8
 - deferred-comment:finding-hash:66b2d65f
+- deferred-comment:finding-hash:73dd9c98
 - deferred-comment:finding-hash:7a3eae46
+- deferred-comment:finding-hash:8be3a269
+- deferred-comment:finding-hash:af9b2893
+- deferred-comment:finding-hash:c9cf3a1a
 - deferred-comment:finding-hash:cedde749
+- deferred-comment:finding-hash:d7fa4b0d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -240,6 +249,114 @@ comments:
   modified_at: 2026-12-14T19:39:40.606217985Z
   session_id: 01a275f355de
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27614-5c78-7ab1-97c3-ee46cb7002f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8be3a269
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. The signed requirement says “No new git subprocesses.” On a committed range with a modified A→B CodeGraph edge among the first three samples, main fbdb67adea64 skipped the body read. review_prepare.rs:9545–9562 and 9597–9611 now invoke slice_external_symbol_body, which uses git ls-tree and git cat-file via lines 9733–9734 and 7420–7446 even when both files share a batch. B is already in the screened content cache. Slice the cached source and verify the invocation count.
+  created_at: 2026-12-14T19:42:55.608624109Z
+  modified_at: 2026-12-14T19:42:55.608624109Z
+  session_id: 01a27611d395
+- id: 01a27614-5d07-7d11-8e06-cbbe6238a413
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d7fa4b0d
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred follow-up. “No new git subprocesses” also fails in the round-two Pass-0 change even without CodeGraph. With an eligible committed-range Rust batch and a tracked Cargo.toml, main fbdb67adea64 compacted its already-rendered prompt. review_prepare.rs:4138–4140 now calls the full renderer again, repeating manifest, guideline, entrypoint and convention discovery at 3733–3801. The Cargo.toml read alone adds an ls-tree/cat-file pair at 9807 and 7420–7446. Render both prompt forms from one set of repository reads and verify no added invocations.
+  created_at: 2026-12-14T19:42:55.751808419Z
+  modified_at: 2026-12-14T19:42:55.751808419Z
+  session_id: 01a27611d395
+- id: 01a27614-5d97-7cc1-a413-53d45b25c509
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c3871ab
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. AC2 says “batch(A) renders B’s body snippet.” With three same-batch caller sites in front of the only cross-batch caller B, the first three slots are filled before batch membership is known (review_prepare.rs:9547–9562). The renderer then drops those three bodies (review_engine.rs:2475–2481), so B contributes no body despite ample bytes. Outgoing samples have the same selection issue, and repeated snippets can also consume the per-batch quota. Main fbdb67adea64 had no modified-body enrichment. Select and deduplicate eligible cross-batch bodies before charging the quota.
+  created_at: 2026-12-14T19:42:55.895403921Z
+  modified_at: 2026-12-14T19:42:55.895403921Z
+  session_id: 01a27611d395
+- id: 01a27614-5e27-7133-a0b7-97757523cb46
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:22e04373
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. AC3 says “up to 6 touched symbols per sibling file.” The parser at review_prepare.rs:9664–9706 reports r for Rust fn r#type() and s for Go func (s S) Run(), and misses pub(super) fn and const fn. Main fbdb67adea64 emitted the filename. Parse the declared name or omit forms the heuristic cannot recognize.
+  created_at: 2026-12-14T19:42:56.039824970Z
+  modified_at: 2026-12-14T19:42:56.039824970Z
+  session_id: 01a27611d395
+- id: 01a27614-5eb8-7783-b814-d698c6b5b65b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73dd9c98
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. AC3 calls for the digest on enabled sibling entries. An oversized reviewable sibling that splits successfully drops its patch at review_prepare.rs:678–685, so the ordinary batch’s lookup at 3708 finds no digest even if the sibling adds a declaration. Window prompts also return at 3685 before the sibling section. Main fbdb67adea64 had plain sibling entries for ordinary batches and no manifest for window batches. Retain the bounded digest before splitting and cover both paths.
+  created_at: 2026-12-14T19:42:56.184193551Z
+  modified_at: 2026-12-14T19:42:56.184193551Z
+  session_id: 01a27611d395
+- id: 01a27614-5f48-7b12-9cda-63237c0a23f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9cf3a1a
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. AC5 requires “a total added-bytes cap per batch.” The 12,288-byte limit applies to fenced body bytes at review_engine.rs:2475–2485. The suffix at review_prepare.rs:3708–3717 bypasses it. A reviewable sibling adding a 13,000-byte Rust identifier can itself add more than the cap with no CodeGraph index. Main fbdb67adea64 added zero bytes for these annotations or bodies. Share one cap across both and verify it with a batch prompt at the limit.
+  created_at: 2026-12-14T19:42:56.328413454Z
+  modified_at: 2026-12-14T19:42:56.328413454Z
+  session_id: 01a27611d395
+- id: 01a27614-5fd9-74f1-940f-b24d60718cf2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:296dc1d3
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred to S2. Whole-PR JSON includes modified-edge bodies even with --run-review absent. review_prepare.rs:835–846 populates the context, line 1453 puts it in the report bundle, and lines 1584–1597 serialize it. The Markdown formatter suppresses these bodies, while main fbdb67adea64 left their JSON body_snippet empty. Keep the snippets in batch-only state.
+  created_at: 2026-12-14T19:42:56.473724151Z
+  modified_at: 2026-12-14T19:42:56.473724151Z
+  session_id: 01a27611d395
+- id: 01a27614-606a-7213-90fa-01a9be43ae2d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:630f52e8
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Round-one scope follow-up. The advisor accepted the 345 changed lines of the initial S1 diff. The fix commit adds 69 lines and removes 24 (45 net), beyond the round-one allowance of at most 40 added lines. The cumulative diff has 395 additions and 41 deletions across the two Rust files and ratchet manifest. Obtain an explicit variance or reduce the delta.
+  created_at: 2026-12-14T19:42:56.618889639Z
+  modified_at: 2026-12-14T19:42:56.618889639Z
+  session_id: 01a27611d395
+- id: 01a27614-60fb-7710-a216-0a5aad7ecef1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af9b2893
+
+    from-review:STORY-4198
+    Reviewed sha: e82992afce5b7648c678b1ad40ad19fa52d8764d
+
+    Deferred follow-up for the review context fixture. The four-batch test at review_prepare.rs:17697–17720 injects a synthetic prompt that honors the switch. Reverting the production stripping of modified bodies or the production digest guard at 994–1021 alone leaves this test green. Exercise the real prompt wiring with both enrichment types and verify that leaking either into Pass-0 changes the lookup input.
+  created_at: 2026-12-14T19:42:56.763134906Z
+  modified_at: 2026-12-14T19:42:56.763134906Z
+  session_id: 01a27611d395
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
