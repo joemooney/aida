@@ -1445,6 +1445,12 @@ jobs:
           python3 -m unittest tests/test_ci_structural_guards.py
           cargo test -p aida-ci-guards --lib
 
+      - name: Origin main literal ratchet
+        if: matrix.shard == 'gates'
+        run: |
+          python3 -m unittest tests/test_origin_main_guard.py
+          python3 scripts/check-origin-main.py
+
       # The ratchet set's test lists, checked from source with no build, so
       # check-ci-fast catches an unlisted ratchet test before push.
       # trace:TASK-3937 | ai:claude
