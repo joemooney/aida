@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T20:41:51.299661055Z
+modified_at: 2026-12-14T20:48:57.587789190Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
@@ -28,6 +28,11 @@ tags:
 - deferred-comment:finding-hash:3ccc5a99
 - deferred-comment:finding-hash:3ccd62b4
 - deferred-comment:finding-hash:53bb687b
+- deferred-comment:finding-hash:5c4a7e5c
+- deferred-comment:finding-hash:65dabc83
+- deferred-comment:finding-hash:7dd6d032
+- deferred-comment:finding-hash:a42c7273
+- deferred-comment:finding-hash:b5c90871
 - deferred-comment:finding-hash:be3f831a
 - deferred-comment:finding-hash:d0faa2fe
 - deferred-comment:finding-hash:e2ab9a48
@@ -617,6 +622,66 @@ comments:
   created_at: 2026-12-14T20:41:51.299655899Z
   modified_at: 2026-12-14T20:41:51.299655899Z
   session_id: 01a2761ac1f0
+- id: 01a27650-cec2-7170-94fc-bbe5725128fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5c90871
+
+    from-review:PR-6053
+    Reviewed sha: b74891febb7a652335a426d5147cd194f1c41db0
+
+    aida-cli-lib/src/shipped_linkage.rs:673–684 — Carry per-side completeness through TOON rendering. If both readers time out, the renderer emits commits=0 even though the history count is unknown. Distinguish this from a complete empty history with a failed grep and cover both cases.
+  created_at: 2026-12-14T20:48:57.026955263Z
+  modified_at: 2026-12-14T20:48:57.026955263Z
+  session_id: 01a2764d938d
+- id: 01a27650-cf50-7953-a9df-b07ff69bdb0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65dabc83
+
+    from-review:PR-6053
+    Reviewed sha: b74891febb7a652335a426d5147cd194f1c41db0
+
+    aida-cli-lib/src/shipped_linkage.rs:138–144 and :687–688 — Distinguish read failure from deadline exhaustion. Two immediate grep exits of 128 correctly leave shipping unknown, but the renderer emits reason=scan-timeout even with budget remaining.
+  created_at: 2026-12-14T20:48:57.168254490Z
+  modified_at: 2026-12-14T20:48:57.168254490Z
+  session_id: 01a2764d938d
+- id: 01a27650-cfdb-70b1-8de8-2fb89cc581b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7dd6d032
+
+    from-review:PR-6053
+    Reviewed sha: b74891febb7a652335a426d5147cd194f1c41db0
+
+    aida-cli-lib/src/bounded_process.rs:478–487 and aida-cli-lib/src/shipped_linkage.rs:576–587 — A serial retry can start with an overlap reader still holding a task slot. Stderr-reader startup failure reaps the child but can drop the stdout handle after 50 ms while a delayed reader or inherited pipe remains live. Confirm reader cleanup before retry or return the verified floor and an incomplete result within the deadline.
+  created_at: 2026-12-14T20:48:57.307010401Z
+  modified_at: 2026-12-14T20:48:57.307010401Z
+  session_id: 01a2764d938d
+- id: 01a27650-d067-7971-a82a-f129d635da5c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a42c7273
+
+    from-review:PR-6053
+    Reviewed sha: b74891febb7a652335a426d5147cd194f1c41db0
+
+    aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:103–195 — Add a case where an exit-zero child supplies malformed or incomplete output and a same-SHA mixed-floor fixture where overlap grep succeeds, overlap log fails, retry log succeeds and retry grep fails. Assert both positive counts survive in the second case.
+  created_at: 2026-12-14T20:48:57.447627489Z
+  modified_at: 2026-12-14T20:48:57.447627489Z
+  session_id: 01a2764d938d
+- id: 01a27650-d0f3-7d00-8e80-36393095a2c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c4a7e5c
+
+    from-review:PR-6053
+    Reviewed sha: b74891febb7a652335a426d5147cd194f1c41db0
+
+    The first BUG-2402 slice exceeded the advisor's original 300-addition scope estimate. Reconcile the overage with the advisor when closing out the slice.
+  created_at: 2026-12-14T20:48:57.587785555Z
+  modified_at: 2026-12-14T20:48:57.587785555Z
+  session_id: 01a2764d938d
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
