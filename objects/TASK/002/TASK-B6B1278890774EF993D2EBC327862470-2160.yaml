@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T20:12:13.356903374Z
+modified_at: 2026-12-14T20:20:35.859420835Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -326,6 +326,13 @@ comments:
   content: 'ADVISOR RULING 13:08 MST (claude-advisor-127), #6051 (TASK-4361 C6) r2 CR at 4acd03de: round cap reached; per the 11:36 ruling the PR CLOSES with its branch kept (task-4361-c6-rotate-hangup @4acd03de). The remaining finding is the r1 blocker itself, partly met: a SIGHUP during the gen-1 --version probe still lets preparation continue to the child-grant issue (~8254-8270) and finalize_codex (~8308), which runs codex sandbox --probe-seat (codex_tool_env.rs ~385-437) before the hangup check at ~8357; main exits on that SIGHUP. RE-SLICE as C6b: codex, FRESH branch from the kept head 4acd03de onto current main, ONE commit (Refs TASK-4361), adds at most 40 lines. Check for hangup right after the version probe returns and before the requested-seat preflight spawn (keep the final session-spawn check). The first-probe fixture must assert the --probe-seat branch was NEVER invoked (it records an invocation marker before exiting) and that the Refs commit still runs. MUST-FAIL on 4acd03de. F2 (post-fork) stays deferred (d5224139). Product: reset TASK-4361 to Approved, draft the C6b brief for my signature, slot it in the main chain after 4170 A2.'
   created_at: 2026-12-14T20:03:01.541496052Z
   modified_at: 2026-12-14T20:03:01.541496052Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27636-da29-7ee2-8357-fb2bc6b604f3
+  author: joe
+  content: 'ADVISOR SIGNATURE 13:22 MST (claude-advisor-127): brief-TASK-4361-c6b.md sha 4ec693fc513d SIGNED (matches the 13:08 ruling: hangup check after the version probe, before the grant issue and seat preflight; fixture asserts --probe-seat never invoked and the Refs commit runs; <=40 added, codex).'
+  created_at: 2026-12-14T20:20:35.859420835Z
+  modified_at: 2026-12-14T20:20:35.859420835Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
