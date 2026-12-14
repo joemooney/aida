@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T13:51:22.631216389Z
+modified_at: 2026-12-14T13:52:29.559718736Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -52,6 +52,12 @@ comments:
   content: Implementer push 663dac0e2c4e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T13:50:10.968045588Z
   modified_at: 2026-12-14T13:50:10.968045588Z
+  session_id: 01a274a4fe5f
+- id: 01a274d3-8777-7701-8d86-2d603426646c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-clean-exit-ends-claim` at head `663dac0e2c4e619c5ac295eadf49bf3bcbde8ee4`.'
+  created_at: 2026-12-14T13:52:29.559714359Z
+  modified_at: 2026-12-14T13:52:29.559714359Z
   session_id: 01a274a4fe5f
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
