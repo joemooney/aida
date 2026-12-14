@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T13:01:55.182930351Z
+modified_at: 2026-12-14T13:09:05.203549545Z
 req_type: Bug
 comments:
 - id: 01a2748b-c2fc-7df3-ba44-3c70e5e9f287
@@ -17,6 +17,13 @@ comments:
   created_at: 2026-12-14T12:34:05.988840059Z
   modified_at: 2026-12-14T12:34:05.988840059Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a274ab-cb11-7691-8721-f332c4416fc2
+  author: joe
+  content: 'Reverting option B (dell1 ~/lane-run.sh --force-claim, added 2026-12-14): write the restored script to a NEW file, bash -n it, then mv it over ~/lane-run.sh. Never edit it in place: running lane wrappers read it by byte offset and re-run lines (2026-12-14 06:00 incident re-ran a STORY-4089 lane). Backup of the pre-B script: ~/lane-run.sh.bak-0535-bug2970.'
+  created_at: 2026-12-14T13:09:05.203549545Z
+  modified_at: 2026-12-14T13:09:05.203549545Z
+  session_id: 01a27468-3c5d-7f83-b4da-d7f4738b8826
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
