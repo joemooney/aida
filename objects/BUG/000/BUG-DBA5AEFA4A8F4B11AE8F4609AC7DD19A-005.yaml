@@ -15,7 +15,7 @@ description: |-
   - Regression: a supervising worker in a drain with a stalled read, plus a waiter: the waiter acquires the lock within its bound.
 
   First step: confirm on main which code holds the lock and for how long, and record file:line evidence here. If the fix needs a design choice, post a sketch for advisor signoff before any code.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -1782,6 +1782,15 @@ history:
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a274ed-2a5f-72a2-9f8b-03b372b98adb
+  author: joe
+  timestamp: 2026-12-14T14:20:29.663159902Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
