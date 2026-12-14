@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T13:58:18.564646261Z
+modified_at: 2026-12-14T13:59:00.712130815Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -86,6 +86,13 @@ comments:
   created_at: 2026-12-14T13:58:02.320872559Z
   modified_at: 2026-12-14T13:58:02.320872559Z
   session_id: 01a274d4f711
+- id: 01a274d9-8037-7863-8854-a7314bbd5ef0
+  author: joe
+  content: 'ADVISOR RULING r1 on #6039 @663dac0e: BLOCKING F1 (no-work clean exit leaves spec InProgress), F2 (failed/punted standalone children lose BUG-2655 immediate claim cleanup), F3 (usage-limit clean seat strands claim), F4 (published nonzero child keeps local seat+lease), F5 (must-fail test must drive the real session_end selector + work.rs receipt transfer + status transition, not a stub). Fix: keep main''s existing release paths unchanged for nonzero/punt/usage-limit/pushed-nonzero; add the clean-rc0 exact-claim release ON TOP rather than deferring all standalone release. F6: title/commit keep (BUG-2970) only if F1 fixed, else Refs. F7 handled by advisor. ONE round, codex (head vendor), adds at most 150 lines; if not approved after it, close with branch kept and re-slice.'
+  created_at: 2026-12-14T13:59:00.712130815Z
+  modified_at: 2026-12-14T13:59:00.712130815Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
