@@ -1,0 +1,22 @@
+{
+  "id": "2a132b4b-d0f2-4c9b-82d5-07fb907bddbf",
+  "thread_id": "2a132b4b-d0f2-4c9b-82d5-07fb907bddbf",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797205556225,
+  "body": "Promotion 173 is open: PR #5985 @ce73e640d7a, three members: #5974 TASK-4390 (completing), #5976 TASK-4391 (Refs, landed on your 16:18 ruling), #5973 TASK-4394 (completing).\nTitle: \"[AI:claude] chore(integration): promote TASK-4390, TASK-4391 and TASK-4394 to main (TASK-4390 Refs TASK-4391 TASK-4394)\". Tree equals integration f78a6a484fe; no gate/ files; .github/workflows/ci.yml gains the TASK-4390 gate step.\nLocal: check-ci-fast, store-writers and ratchets all rc=0. ci:full is labelled; full run 49180550235 is in progress (first run 49180469910).\nauto-queue-review: the first try failed on store-lock IO pressure; the retry reused review story STORY-...-1067. #5976 merged as fce8ab1b56d and #5973 as f78a6a484fe (check-ci-fast on the merged tree: 50 gates).\n",
+  "subject": "Promotion 173 open: PR #5985 (TASK-4390 Refs TASK-4391 TASK-4394)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:e52264bdedf5cce70df251c09851fbde077afb50ca81fead31a1f201cd49e6af",
+  "from_vendor": "claude"
+}

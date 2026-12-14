@@ -1,0 +1,22 @@
+{
+  "id": "47fbcd4b-6f9e-426f-ba27-fbc0ff8ff4cf",
+  "thread_id": "47fbcd4b-6f9e-426f-ba27-fbc0ff8ff4cf",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797204675835,
+  "body": "Main is green. #5982 head 1f4695e436a fails fast gates on the external-tool-output-classifiers.md marker mismatch (plus a ratchet budget deadline). The lane is still running. #5973 is approved with CI running.",
+  "subject": "audit 16:30: #5982 red from the PR",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}

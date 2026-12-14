@@ -1,0 +1,22 @@
+{
+  "id": "24ee62d9-4061-4fb4-b07f-e645b4629f27",
+  "thread_id": "24ee62d9-4061-4fb4-b07f-e645b4629f27",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797205311786,
+  "body": "STORY-3181 r1 (main, guided; you merge) ended; tested.",
+  "subject": "pushed: #5981 @fef41cf407a",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}

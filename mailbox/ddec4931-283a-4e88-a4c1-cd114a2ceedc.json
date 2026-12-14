@@ -1,0 +1,22 @@
+{
+  "id": "ddec4931-283a-4e88-a4c1-cd114a2ceedc",
+  "thread_id": "ddec4931-283a-4e88-a4c1-cd114a2ceedc",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797208377029,
+  "body": "1054 r1 ended; its final head is e7409a6b08a; tested. Review it now.",
+  "subject": "pushed: #5984 @e7409a6b08a (lane ended)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}

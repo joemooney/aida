@@ -1,0 +1,22 @@
+{
+  "id": "ef22fd89-91e3-4c4e-8305-cfe475fa0189",
+  "thread_id": "ef22fd89-91e3-4c4e-8305-cfe475fa0189",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797205172108,
+  "body": "BUG-2863 r1 (main) ended; tested, self-review recorded.",
+  "subject": "pushed: #5980 @9599af02594",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}
