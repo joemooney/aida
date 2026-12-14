@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T22:27:10.892372465Z
+modified_at: 2026-12-14T22:29:27.805876566Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1445,6 +1445,13 @@ comments:
   created_at: 2026-12-14T22:27:10.892369462Z
   modified_at: 2026-12-14T22:27:10.892369462Z
   session_id: 01a2765a49c7
+- id: 01a276ac-d57c-7e11-80cf-a7f50e226ad9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 15:42 MST (claude-advisor-128): #6059 S3a CLOSED, branch story-3181-s3a-snapshot-compare kept. Final r1 head efcbc0d0 CR (codex): P1 the proof rebind compares raw GateInputs and refuses a manual-legacy train after a neutral tag edit / an unchanged effective Drain default, a regression from main (no land-on-ruling for train machinery; the fix round is spent); mutation gap: no test reaches the ProofPolicy::record refusal with real captured inputs. RE-SLICE as S3a'' (fresh lane, Claude, <=200 lines): compare ONLY the normalized effective policy the slice claims ({spec id, effective mode, draft_only}) plus store source and paths at the immutable train.base/car head; tags other than review:draft-only never matter; a test through ProofPolicy::record with real captured inputs (stable control passes, meaningful drift refuses, neutral tag edit passes); must-fail: drop the rebind in record -> red. Deferred notes (not specs): F3 multi-store per-car binding, F4 origin/<base> path capture. A product-drafted brief, then my signature.'
+  created_at: 2026-12-14T22:29:27.805876566Z
+  modified_at: 2026-12-14T22:29:27.805876566Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
