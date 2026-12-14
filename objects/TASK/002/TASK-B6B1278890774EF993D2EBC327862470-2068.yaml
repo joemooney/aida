@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-14T14:46:27.684124339Z
+modified_at: 2026-12-14T14:46:37.270406981Z
 req_type: Task
 tags:
 - strict
@@ -399,6 +399,13 @@ comments:
   created_at: 2026-12-06T03:43:05.031766480Z
   modified_at: 2026-12-06T03:43:05.031766480Z
   session_id: 01a24934289b
+- id: 01a27505-16b7-7ca0-8535-4db3727ec627
+  author: joe
+  content: 'Advisor burndown 07:47 (Joe 12-14 07:38): Completed. Landed in promotion 103 (2fe5e0bd5, #5081): pr train hold/release, landing_policy.promotion_holds, train --check reason + tests.'
+  created_at: 2026-12-14T14:46:37.270406981Z
+  modified_at: 2026-12-14T14:46:37.270406981Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
