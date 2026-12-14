@@ -55,12 +55,12 @@ description: |
   Measured excluding `target/`, `node_modules/`, `.aida/`, `.aida-store/`, `_ignore/`, `.git/`, `backups/`, `.codegraph/`:
   - **Full workspace:** 1,905,972 total lines (1,476,146 code / 299,047 comments / 130,779 blanks across 3,560 files; **1,302,080** lines of Rust code across 2,089 files).
   - **`aida-core/` alone:** 203,039 total lines (152,706 code / 33,607 comments / 16,726 blanks across 444 files; **148,905** lines of Rust code across 215 files).
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-13T18:46:54.328952082Z
+modified_at: 2026-12-14T02:05:23.191288738Z
 req_type: Doc
 tags:
 - messaging
@@ -84,6 +84,13 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2724c-2777-72b1-ae9c-ad611eef4085
+  author: aida-session-start
+  timestamp: 2026-12-14T02:05:23.191286537Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
