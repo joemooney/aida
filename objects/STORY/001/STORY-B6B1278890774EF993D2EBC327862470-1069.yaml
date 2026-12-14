@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T21:23:07.985025632Z
+modified_at: 2026-12-14T21:24:00.581666371Z
 req_type: Story
 tags:
 - core-boundary
@@ -1165,6 +1165,13 @@ comments:
   created_at: 2026-12-14T21:23:07.985017764Z
   modified_at: 2026-12-14T21:23:07.985017764Z
   session_id: 01a2766cc6bf
+- id: 01a27670-e924-73d3-a72d-fe594eb736dd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 14:27 MST (claude-advisor-128) on #6062 S1a-A2 r1 @2a4b20a7, codex CR: trust-boundary seal code needs a clean independent review, so the two blocking gaps go to ONE fix round (r1), Claude (head vendor; trust-boundary), same branch, one commit (Refs STORY-4170), adds at most 150 lines incl. tests. F-a: fixture (a) positive control through REAL prepare with a controlled publish-eligible producer (no deleted refusal, no hand-issued seal); assert its untouched JSON passes the gate; keep changed-byte/changed-head refusals. F-d: fixture (d) drive a Jira 503 on an auto-detected key through real prepare (injected provider seam OK; do not relax the HTTPS policy) to a refused seal naming the key + gate diagnostic; must-fail: drop the key at review_prepare.rs:8016-8018 or pass an empty unavailable list at :1594 -> test red. F2 repeat-prepare (prior publishable seal survives a failed-provider prepare with identical bytes): fix IN this round only if it fits the cap by binding the failed-provider outcome to the issued seal/report; otherwise leave it as a spec note, since S1b''s publish path re-checks before any forge write. Deferred notes (not new specs): fixture-hang bound in review_work_items.rs, style items. Not approved -> close with branch kept + re-slice.'
+  created_at: 2026-12-14T21:24:00.581666371Z
+  modified_at: 2026-12-14T21:24:00.581666371Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
