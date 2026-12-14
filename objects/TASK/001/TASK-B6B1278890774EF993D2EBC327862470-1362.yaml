@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:44:23.786790901Z
-modified_at: 2026-12-14T14:50:27.221405742Z
+modified_at: 2026-12-14T14:50:29.220039405Z
 req_type: Task
 tags:
 - review
@@ -339,6 +339,13 @@ comments:
   content: "FOLDED REVIEW FINDINGS (backlog cleanup 2026-11-25 14:10, product-15 under Joe's full authorization; advisor-122 pre-read 14:02; findings are not requirements, STORY-3118). These 2 stand-alone finding-specs are recorded here and rejected:\n\n- TASK-3406: Review follow-up: aida-cli-lib/src/stalled_reviews.rs:60–67 and repair_journal.rs:228–245 hold an exclusive \n  From TASK-3878 Reviewed sha: 2161550dbc3e121e18305b3811c7917e8e6bd93f aida-cli-lib/src/stalled_reviews.rs:60–67 and repair_journal.rs:228–245 hold an exclusive repository-wide directory lock across queue children and advisor delivery, while existing journal readers and writers fail immediately on contention. An unrelated supported repair can lose its publication attempt when recording validation after compilation (seat_clone.rs:5639–5665). Limit exclusion to the repair admission boundary or make contention an explicit recoverable outcome for existing callers, and cover overlap between a sweep and in-flight publication.\n\n- TASK-3414: Review follow-up: aida-cli-lib/src/stalled_reviews.rs:166–171,197–204 conflates dead or unverified lease own\n  From TASK-3878 Reviewed sha: 2161550dbc3e121e18305b3811c7917e8e6bd93f aida-cli-lib/src/stalled_reviews.rs:166–171,197–204 conflates dead or unverified lease ownership with a retained journal reservation and always directs the operator to inspect repair reservations. The dead-lease fixture has no reservation for that PR, so this recovery action cannot identify or clear its blocker. Keep the required blocked status and provide the lease identity and lease recovery action when that is the cause."
   created_at: 2026-11-25T21:06:12.923144707Z
   modified_at: 2026-11-25T21:06:12.923144707Z
+- id: 01a27508-a0ae-7100-996e-75a38de0064b
+  author: joe
+  content: 'Advisor burndown 07:50: In Progress -> Approved. No open PR or live lane; last PR closed unmerged or the remaining ACs are unbuilt (audit 07:45). Next lane takes a fresh slice from main.'
+  created_at: 2026-12-14T14:50:29.220039405Z
+  modified_at: 2026-12-14T14:50:29.220039405Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20e73-975e-78c0-a723-be2674242d46
   author: joe
