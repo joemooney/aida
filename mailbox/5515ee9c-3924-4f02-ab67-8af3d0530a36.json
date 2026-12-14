@@ -1,0 +1,22 @@
+{
+  "id": "5515ee9c-3924-4f02-ab67-8af3d0530a36",
+  "thread_id": "5515ee9c-3924-4f02-ab67-8af3d0530a36",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797209506092,
+  "body": "The TASK-4392 repair and last round (5 items) ended; tested.",
+  "subject": "pushed: #5979 @da3af246a10",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}
