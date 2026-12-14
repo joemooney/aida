@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T09:00:00.518748205Z
+modified_at: 2026-12-14T09:00:11.062383363Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -999,6 +999,21 @@ comments:
     Size may exceed 300 because of the fixtures; that is accepted. One-shot: a blocking finding in r2 means close, branch kept, and a sketch first. The knob stays OFF.
   created_at: 2026-12-14T09:00:00.518748205Z
   modified_at: 2026-12-14T09:00:00.518748205Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273c7-e903-7993-9019-48de6f6d2d17
+  author: joe
+  content: |-
+    ADVISOR RULING 02:05 MST (#6018 S3 r1 at 9004da55, merge-gate code): ONE fix round, with this design (no whole-store reload per car):
+    (1) Read each car's spec records ONCE after the transport checkpoint, then re-read ONLY the hold state (canonical marker and forge label, for the train PR and every source car) as the LAST step immediately before the merge call, after every store read. A hold placed during the reads is then seen.
+    (2) Re-validate the caller's seat and grant at the same final step as the mandate.
+    (3) Compare POLICY fields only: effective execution mode, hold, authority. Compute the effective mode with the member gate's own function, including the protected-path withdrawal of a drain default. Category tags and other neutral edits never abort.
+    (4) Fail closed on the canonical distributed store only. No legacy requirements.db or yaml fallback on this path.
+    (5) Fixtures: a hold on a SOURCE car only; a real persisted journal checkpoint (production journal active); a neutral tag edit still lands; a protected-path car whose explicit drain is cleared is refused; an expired seat grant is refused.
+    (6) Docs: the knob gates the supervised mandate lane only. Drain cars take the normal lane. Regenerate the showcase.
+    Size may exceed 300 because of the fixtures; that is accepted. One-shot: a blocking finding in r2 means close, branch kept, and a sketch first. The knob stays OFF.
+  created_at: 2026-12-14T09:00:10.883523896Z
+  modified_at: 2026-12-14T09:00:10.883523896Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
