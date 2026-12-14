@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T06:21:01.558037070Z
+modified_at: 2026-12-14T06:21:08.292147591Z
 req_type: Story
 tags:
 - area:review-engine
@@ -818,6 +818,23 @@ comments:
   content: 'ADVISOR RULING 23:24 MST (#6008 S-b r1 at aaa6e983): ONE fix round, scoped to the two AC2b/AC3c findings: (1) review_lockfile.rs:744-752: explicit ancestor membership must keep a real nested workspace member (members=[''crates/legacy'',''crates/legacy/a*'']) and surface its concrete mismatch; (2) a malformed Git edge must not invent a mismatch: treat it as unknown and say so, never as a disagreement. Add both scenarios to the new fixture matrix as must-fail cases. Nothing else is in scope; S-c stays deferred. If r2 finds a blocking issue: close with the branch kept.'
   created_at: 2026-12-14T06:20:44.984644233Z
   modified_at: 2026-12-14T06:20:44.984644233Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27336-4bb1-7d73-8e0a-c4cd7e1d0a11
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6008):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: aaa6e98338a9
+    Recorded: 2026-12-14T06:18:21.746232065+00:00
+    Findings:
+    1. review_lockfile.rs:744–752 — Explicit ancestor membership no longer preserves a real Cargo workspace member. In a virtual workspace with members=['crates/legacy','crates/legacy/a*'] and exclude=['crates/legacy'], put valid packages in crates/legacy and crates/legacy/app. Have app require foo='2' and leave its locked foo at 1.0.0. Cargo's explicit-member prefix includes app through crates/legacy, and the glob admits app to the member list. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 matches app with the glob, uses the root lock, and reports MISMATCH. The landed code requires an exact literal match for the exclusion override and returns NOT CHECKED (missing_lockfile) before reading the lock, dropping AC2's concrete version disagreement. Evaluate the explicit-member path prefix independently of membership matching and cover this nested member. Upstream precedence: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/workspace.rs#L2003-L2020.
+    2. review_lockfile.rs:688–708 — The promised global fallback for malformed same-name edges is bypassed by whitespace normalization. For app requiring foo='2', use edge 'foo  1.0.0 (git+https://example.test/repo?branch=main)' (two spaces after foo), a foo 1.0.0 Git row with that source and a #commit fragment, and foo 2.0.0 from the registry for another owner. Cargo's space-delimited parser rejects the malformed edge. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 cannot match the unfragmented source to the row and retains both global versions, satisfying the requirement. The landed parser collapses the empty field via split_whitespace, then its new Git normalization resolves the edge, discards 2.0.0, and emits a definite MISMATCH. Validate the serialized field boundaries before normalizing the source and preserve the unresolved marker for foo. Cargo parser: https://github.com/rust-lang/cargo/blob/rust-1.92.0/crates/cargo-util-schemas/src/lockfile.rs#L234-L257.
+    3. review_lockfile.rs:639–643,699–708,772–778 — Git source equivalence remains narrower than Cargo's parsed identity. For example, an edge with ?branch=release%2Fv1 and a same-repo row with ?branch=release/v1#commit refer to the same selector in Cargo. This checker matches raw query spellings after removing the fragment and falls back to all same-name rows. Retain the selector kind and decoded value in the key and add an equivalent-spelling fixture if expanding Cargo parity beyond commit fragments. Cargo parses query pairs before comparing source identities: https://github.com/rust-lang/cargo/blob/rust-1.92.0/src/cargo/core/source_id.rs#L153-L165.
+    4. review_lockfile.rs:1195–1246 — The matrix uses the same explicit member for every case. Add a control with a member matched only by a glob under an excluded prefix, expecting NOT CHECKED, and a sibling whose path merely shares the prefix text, expecting the lockfile check to run. The current matrix would also pass if the exclusion predicate were disabled entirely.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T06:21:07.889983036Z
+  modified_at: 2026-12-14T06:21:07.889983036Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
