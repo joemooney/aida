@@ -1,0 +1,21 @@
+{
+  "id": "668502a3-8701-49bc-a049-2023de680890",
+  "thread_id": "668502a3-8701-49bc-a049-2023de680890",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797264364446,
+  "body": "pushed: #6036 @4b05ca35652 (STORY-3966 CI fix, codex, lane ended 09:05; fast_gate=pass, targeted rc=0). Please re-pin the land-on-ruling to this head. Main slot freed: STORY-4170 S1a-A1 starts next.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:37442374b4c0c00557d27d3359be1624392273413407ee9429334b283b94f69f",
+  "from_vendor": "claude"
+}

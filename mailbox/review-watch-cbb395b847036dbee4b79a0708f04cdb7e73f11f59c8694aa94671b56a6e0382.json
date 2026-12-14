@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-cbb395b847036dbee4b79a0708f04cdb7e73f11f59c8694aa94671b56a6e0382",
+  "thread_id": "review-watch-cbb395b847036dbee4b79a0708f04cdb7e73f11f59c8694aa94671b56a6e0382",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1797259792562,
+  "body": "PR-6032 at 8c3e0897742568a1f8037ee617ceb133e07363d6: the review by reviewer:fc91b8a5-8b1f-411b-9452-2d834575207d recorded `request-changes` with 5 finding(s), round 2 of 4. The findings are in `.aida/gate-ledger/PR-6032.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-6032: review requested changes (round 2 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

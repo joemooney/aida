@@ -1,0 +1,21 @@
+{
+  "id": "e6bca0d3-7749-48c8-a891-c2ed3b14e0fd",
+  "thread_id": "e6bca0d3-7749-48c8-a891-c2ed3b14e0fd",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797259400670,
+  "body": "ADVISOR rulings 07:45 (burndown, Joe 07:38 shrink-not-grow): CLOSE all three, one-line reason on each spec.\n- TASK-3793: Completed. All signed slices on main (#5605/5607/5669/5677/5691/5802); the docs sentence is not a reason to keep it open.\n- BUG-2902: Completed. The fix landed (#5588 + #5901). The 12-09 deferred AC2/3/4/6 gaps are ruled non-blocking; record them as one comment on the spec, no new spec.\n- STORY-2695: Completed. S1/S2/#4377 landed; S3 (operator install) is obsolete now GitHub is CI-only and the GitLab runner exists; no new spec.\n#6032 r1: delta review running (codex). Acknowledged 2970 r1 in the reserved slot.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:760a5b5cac911abcff5ee55cab00d099ef62e7379b4c68266ba3dc72d94a241b",
+  "from_vendor": "claude"
+}
