@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T02:10:07.460487517Z
+modified_at: 2026-12-14T02:49:23.446922363Z
 req_type: Story
 tags:
 - area:review-engine
@@ -630,6 +630,26 @@ comments:
   modified_at: 2026-12-14T02:04:29.029493269Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27274-7151-7c60-b53b-18deb17759df
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f6c7506579c7d306e667b8d570fb7614f2073347; merge base `63204bdfbe1`. Also reviewed the pending round-2 worktree diff and verified that no untracked files will be included. Native host publication will create the new commit.
+
+    AC1: [evidence: behavioral-test] The repeated-name fixture exercises 1,024 versions across 512 other owners and asserts 512 unique selected edges and the selected versions. Lookups use up to three ordered-set probes per package row. Pinned blob reads, exclusions and report limits still use their existing paths in `aida-cli-lib/src/review_lockfile.rs`. See `review_lockfile.rs:622` and `review_lockfile.rs:1233`.
+
+    AC2: [evidence: behavioral-test] Covered Cargo member precedence, Git source identity, legacy owner lookup, unresolved owner reporting, and stale npm regular requests. See `review_lockfile.rs:361`, `review_lockfile.rs:760` and `review_lockfile.rs:810`. Python and Go remain deferred. The bundle and batch prompt disagreement fixture remains a follow-up under `c3d528de`.
+
+    AC3: [evidence: behavioral-test] Existing lockfile fixtures and six new fixtures passed. The cap fixture at `review_lockfile.rs:1548` now provides owner rows and keeps the existing cap assertions. test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 16515 filtered out; finished in 0.48s
+
+    Adversarial probes: cargo source normalization applies to both edge and package rows and preserves selector queries. Legacy and modern lock rows use the same lookup. An absent or ambiguous owner yields NOT CHECKED. Duplicated edge IDs deduplicate, and literal members can be checked alongside broad globs and path-component exclusions. Shadowed npm declarations and optional or target Cargo dependencies seen only globally produce partial evidence. This diff touches no authority paths.
+
+    All requested local checks passed. Independent review and exact-head CI follow host publication.
+  created_at: 2026-12-14T02:49:23.446922363Z
+  modified_at: 2026-12-14T02:49:23.446922363Z
+  session_id: 01a2725027d5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
