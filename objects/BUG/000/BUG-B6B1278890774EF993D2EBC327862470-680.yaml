@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-13T00:35:57.861349667Z
+modified_at: 2026-12-14T14:38:51.096379132Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -110,6 +110,13 @@ comments:
     A reference merge (commit 584a7a909d70, `(Refs BUG-2953)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T00:35:57.861343070Z
   modified_at: 2026-12-13T00:35:57.861343070Z
+- id: 01a274fd-f9b6-74b1-90fc-0b791f35e88e
+  author: joe
+  content: 'PRODUCT 2026-12-14 07:40: closing. Part 1 (refusal names the failing check) landed via #5897 (Refs merges 49d7551c, 584a7a90). Part 2 (herdr pane as operator terminal) was replaced by Joe''s committed-config choice, STORY-4076, Completed. Joe 07:36: the antigravity = "none" setting comes from the aida host onboard extension, not core. Nothing left here.'
+  created_at: 2026-12-14T14:38:51.096379132Z
+  modified_at: 2026-12-14T14:38:51.096379132Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
   author: joe
