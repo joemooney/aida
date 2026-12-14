@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T00:56:21.194873094Z
+modified_at: 2026-12-14T01:01:53.522789204Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -315,6 +315,13 @@ comments:
   created_at: 2026-12-14T00:56:21.551073961Z
   modified_at: 2026-12-14T00:56:21.551073961Z
   session_id: 01a2720a3f82
+- id: 01a27212-06c5-7202-88ea-bff0a33bc5d0
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 18:05 MST) on PR #5979 last-round CR at da3af246: CLOSE AND RE-SLICE, branch kept. Two lost-work cases persist from e2f856ad (init.defaultBranch=trunk with a real origin/master marks an unlanded worktree obsolete; an offline repo with local main drops the ahead count). A NEW regression in the landed #5976 path: remote_first=true makes the origin-only reports pick a stale origin/master where main refused. Every round so far has changed the SHARED default-branch walker, and each change has broken another caller. NEW SLICE TASK-4392 S2 (codex, FRESH branch from integration): default_branch.rs and its walker are NOT modified (reviewers check git diff --stat). All logic lives in a status-only resolver inside status_sections.rs (or a new status-only module) that calls the existing public helpers unchanged. When it cannot prove the default branch (origin/HEAD absent and no unambiguous origin/<default>), it reports ''unknown'' and never marks a worktree obsolete or landed, so the lost-work cases are impossible by construction. Tests: the two lost-work fixtures above and the stale-origin/master fixture (the reports unchanged from main). Keep the lowered origin-main baselines only for files this slice touches. At most ~250 lines. Trailer (TASK-4392) only if AC1 is fully met, else Refs.'
+  created_at: 2026-12-14T01:01:53.522789204Z
+  modified_at: 2026-12-14T01:01:53.522789204Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
