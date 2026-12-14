@@ -8,13 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T11:19:24.672486997Z
+modified_at: 2026-12-14T11:26:01.280148384Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
 - deferred-comment:finding-hash:0e1a50e6
 - deferred-comment:finding-hash:13d67d28
 - deferred-comment:finding-hash:161f8773
+- deferred-comment:finding-hash:178185ec
 - deferred-comment:finding-hash:1e5065e3
 - deferred-comment:finding-hash:212951a0
 - deferred-comment:finding-hash:2d35fbb4
@@ -46,9 +47,13 @@ tags:
 - deferred-comment:finding-hash:ad1f6d7c
 - deferred-comment:finding-hash:b71de761
 - deferred-comment:finding-hash:bc8a5c22
+- deferred-comment:finding-hash:ce046b02
+- deferred-comment:finding-hash:ddde41e8
+- deferred-comment:finding-hash:de9102ee
 - deferred-comment:finding-hash:e1660b6e
 - deferred-comment:finding-hash:e42d299a
 - deferred-comment:finding-hash:e5a20475
+- deferred-comment:finding-hash:e7a6cc61
 - deferred-comment:finding-hash:e9d327cf
 - lanes
 - machinery
@@ -1312,6 +1317,66 @@ comments:
   modified_at: 2026-12-14T11:19:24.672486997Z
   session_id: 01a274199a28
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2744d-6c0b-7d40-97f0-cf98b871d9da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7a6cc61
+
+    from-review:PR-6022
+    Reviewed sha: 55f63a4e26e597d2bd3a688e46a9417d551f6071
+
+    Deferred follow-up — S1a-1 is “READ ONLY.” In a fresh clone with an available aida-store ref and no attached worktree, host_halt.rs:199–203 continues through cli_entry.rs:724–763 and can trigger auto-attach before answering. Read-only status should leave refs and the checkout alone and report unavailable. The advisor deferred the no-attach path. Pinned main c28848596b7 already has generic auto-attach.
+  created_at: 2026-12-14T11:26:00.715843430Z
+  modified_at: 2026-12-14T11:26:00.715843430Z
+  session_id: 01a2744aa11a
+- id: 01a2744d-6c97-7140-ac08-9bc3bf63ab44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:178185ec
+
+    from-review:PR-6022
+    Reviewed sha: 55f63a4e26e597d2bd3a688e46a9417d551f6071
+
+    Deferred follow-up — AC5 and Q1 require that an expired halt stay halted “with an EXPIRED notice on every surface.” A v1 record with elapsed review_by is refused as unreadable by host_halt.rs:20–29 and :78–80, so it returns 38 without showing expiry. The advisor deferred expiry handling. Pinned main c28848596b7 has no host-status schema.
+  created_at: 2026-12-14T11:26:00.855777684Z
+  modified_at: 2026-12-14T11:26:00.855777684Z
+  session_id: 01a2744aa11a
+- id: 01a2744d-6d25-7132-8bf6-33eb03060f53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ddde41e8
+
+    from-review:PR-6022
+    Reviewed sha: 55f63a4e26e597d2bd3a688e46a9417d551f6071
+
+    Deferred follow-up — The S1a-1 reader promises fail-closed status “with the resolved store.” host_halt.rs:50–59 and :150–160 reopen the store for verification and for each probe. If the store changes between host and fleet reads, status can combine absences from different snapshots and report clear. Pin the store and common coordination directory across verification and both checks. The advisor deferred the single-pin change. Pinned main c28848596b7 has no host status clearance.
+  created_at: 2026-12-14T11:26:00.997645896Z
+  modified_at: 2026-12-14T11:26:00.997645896Z
+  session_id: 01a2744aa11a
+- id: 01a2744d-6db3-7683-a5d1-3130250821cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce046b02
+
+    from-review:PR-6022
+    Reviewed sha: 55f63a4e26e597d2bd3a688e46a9417d551f6071
+
+    Deferred follow-up — Advisor Q4 says an absent host-halts directory and fleet record is clear on non-Unix. On such a verified store, host_halt.rs:130–133 currently returns unreadable and check exits 38 even when both records are absent. The advisor deferred the absence-only behavior. Pinned main c28848596b7 has no host status command.
+  created_at: 2026-12-14T11:26:01.139421197Z
+  modified_at: 2026-12-14T11:26:01.139421197Z
+  session_id: 01a2744aa11a
+- id: 01a2744d-6e40-7eb0-ae01-2e2054712efb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de9102ee
+
+    from-review:PR-6022
+    Reviewed sha: 55f63a4e26e597d2bd3a688e46a9417d551f6071
+
+    Deferred follow-up — Before launch enforcement, validate that discovery selected the intended store. host_halt.rs:120–127 verifies only the presence of a plain objects directory. The existing resolver at aida-core/src/store_locate.rs:369–395 can continue to an enclosing project on an unreadable local config. A clear enclosing store can therefore answer for a nested project whose local store is halted. The configured resolver has the same fallback at pinned main c28848596b7. Include contained-seat and private-clone fixtures that resolve the same store as the primary.
+  created_at: 2026-12-14T11:26:01.280144787Z
+  modified_at: 2026-12-14T11:26:01.280144787Z
+  session_id: 01a2744aa11a
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
