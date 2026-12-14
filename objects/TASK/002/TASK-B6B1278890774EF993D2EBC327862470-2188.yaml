@@ -14,11 +14,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T00:35:03.545899496Z
+modified_at: 2026-12-14T00:39:30.390250712Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:04bf28b4
+- deferred-comment:finding-hash:19d5c0f5
 - deferred-comment:finding-hash:7b3bc9a9
 - deferred-comment:finding-hash:a0709158
 - deferred-comment:finding-hash:af1ad25b
@@ -325,6 +326,18 @@ comments:
   created_at: 2026-12-14T00:35:03.545896002Z
   modified_at: 2026-12-14T00:35:03.545896002Z
   session_id: 01a271d03d1d
+- id: 01a271fd-8756-7831-9a2c-e49c52d87c30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19d5c0f5
+
+    from-review:TASK-4399
+    Reviewed sha: 47615351d3286ce729f84bdb185220526785de09
+
+    Deferred follow-up: the supplied untraced row, TASK-b6b1278890774ef993d2ebc327862470-2188.AC1, has a new behavioral fixture but still lacks a recognized machine trace. The markers at rework_direction_tests.rs:983, :1014 and :1035 use TASK-HOME-2188.AC1. criteria.rs:1195–1205 matches the spec identity, and :137–151 uses exact uppercased criterion IDs. Even if the spec portion matches, the shortened criterion string cannot match the worksheet ID or the display ID TASK-4399.AC1. Use the exact criterion IDs required by the review and local reporting surfaces so the fixture is attributed automatically.
+  created_at: 2026-12-14T00:39:30.390245334Z
+  modified_at: 2026-12-14T00:39:30.390245334Z
+  session_id: 01a271faa29b
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
