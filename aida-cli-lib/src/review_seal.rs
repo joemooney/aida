@@ -92,6 +92,7 @@ pub(crate) fn issue_for_prepare(
     bundle: &ReviewPreparationBundle,
     unconfined: &[&str],
     resumed: bool,
+    lost: &[String],
 ) -> Result<()> {
     let (Some(head), Some(_)) = (&bundle.head_ref, &bundle.anchored_findings) else {
         return Ok(());
@@ -102,7 +103,13 @@ pub(crate) fn issue_for_prepare(
     let read = format!("{} could read local files", unconfined.join(" and "));
     let read = (!unconfined.is_empty()).then_some(read);
     let resume = resumed.then(|| "resumed results are not posted".to_string());
-    let why: Vec<String> = [read, resume, external].into_iter().flatten().collect();
+    // A failed provider leaves the context unknown: a refusal. trace:STORY-4170 | ai:claude
+    let gone = format!("work-item provider unavailable ({})", lost.join(", "));
+    let gone = (!lost.is_empty()).then_some(gone);
+    let why: Vec<String> = [read, resume, external, gone]
+        .into_iter()
+        .flatten()
+        .collect();
     let verdict = match why.is_empty() {
         true => "publishable".to_string(),
         false => format!("refused: {}", why.join("; ")),
@@ -142,7 +149,6 @@ fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<()> {
 
 /// The seal `prepare` issued for this bundle digest at this head, if any. Anything
 /// but a private regular file naming this bundle and head is an error.
-#[allow(dead_code)] // The publish gate (the next slice) is its caller.
 pub(crate) fn lookup(root: &Path, digest: &str, head: &str) -> Result<Option<SealRecord>> {
     lookup_in(&passwd_home()?, root, digest, head)
 }
@@ -159,13 +165,54 @@ fn read_seal(dir: &OwnedFd, name: &str, digest: &str, head: &str) -> Result<Opti
         opened => opened.with_context(|| format!("refusing review seal {name}"))?,
     };
     checked(&fd, name, FileType::RegularFile, true)?;
-    let mut body = Vec::new();
-    Read::read_to_end(&mut std::fs::File::from(fd).take(1 << 14), &mut body)?;
+    // Read one byte past the cap: a larger file refuses, never parses a prefix (F4).
+    let (mut body, cap) = (Vec::new(), SEAL_CAP);
+    Read::read_to_end(&mut std::fs::File::from(fd).take(cap + 1), &mut body)?;
+    anyhow::ensure!(
+        body.len() as u64 <= cap,
+        "review seal {name} is over {cap} bytes"
+    );
     let record: SealRecord = serde_json::from_slice(&body).context("not a review seal")?;
     if record.bundle_digest != digest || record.head_sha != head {
         bail!("{name} names another bundle or head");
     }
     Ok(Some(record))
+}
+
+const SEAL_CAP: u64 = 1 << 14;
+
+/// Why the publish gate refused a report; the caller exits [`SealRefusal::EXIT_CODE`].
+#[derive(Debug)]
+pub(crate) struct SealRefusal(pub String);
+impl SealRefusal {
+    pub(crate) const EXIT_CODE: i32 = 2;
+}
+impl std::fmt::Display for SealRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "publish refused: {}", self.0)
+    }
+}
+impl std::error::Error for SealRefusal {}
+
+/// Publish only the exact report bytes `prepare` sealed "publishable" at `head`.
+/// The context is never rebuilt from the report's own fields.
+// trace:STORY-4170 | ai:claude
+#[cfg_attr(not(test), allow(dead_code))] // the publish command (S1b) is its caller
+pub(crate) fn gate_publish(root: &Path, report: &[u8], head: &str) -> Result<(), SealRefusal> {
+    let home = passwd_home().map_err(|e| SealRefusal(format!("{e:#}")))?;
+    gate_in(&home, root, report, head)
+}
+
+fn gate_in(home: &Path, root: &Path, report: &[u8], head: &str) -> Result<(), SealRefusal> {
+    let digest = bundle_digest(report);
+    let seal = lookup_in(home, root, &digest, head).map_err(|e| SealRefusal(format!("{e:#}")))?;
+    let seal = seal.ok_or_else(|| {
+        SealRefusal("no seal from review prepare for this exact report at this head".into())
+    })?;
+    match seal.verdict.as_str() {
+        "publishable" => Ok(()),
+        why => Err(SealRefusal(format!("prepare sealed this report {why}"))),
+    }
 }
 
 #[cfg(test)]
@@ -267,11 +314,36 @@ mod story_4170_seal_tests {
             crate::review_prepare::handle_review_prepare(&args, &store).unwrap();
             std::fs::read(root.join("out.json")).unwrap()
         };
-        let digest = bundle_digest(&prepare(home));
+        let digest = bundle_digest(&prepare(home.clone()));
         let seal = lookup(&root, &digest, &head).unwrap().unwrap();
         let why = "the unknown runner behind --anchor-findings could read local files";
         assert_eq!(seal.verdict, format!("refused: {why}"));
         assert!(!local.join(".aida").exists());
+        // The gate: the real seal refuses with its reason. trace:STORY-4170 | ai:claude
+        let report = std::fs::read(root.join("out.json")).unwrap();
+        let refused = gate_publish(&root, &report, &head).unwrap_err().to_string();
+        assert!(refused.contains(why), "{refused}");
+        // Re-sealed from this bundle with no reason, exactly these bytes at this head pass.
+        let bundle: crate::review_prepare::ReviewPreparationBundle =
+            serde_json::from_slice(&report).unwrap();
+        let sealed = seal_path(&home, &root, &digest, &head).unwrap();
+        let reissue = |lost: &[String]| {
+            std::fs::remove_file(&sealed).unwrap();
+            issue_for_prepare(&root, &bundle, &[], false, lost).unwrap();
+        };
+        reissue(&[]);
+        gate_publish(&root, &report, &head).unwrap();
+        let (mut changed, other) = (report.clone(), "b".repeat(40));
+        changed[report.len() / 2] ^= 1;
+        for (bytes, at) in [(&changed, head.as_str()), (&report, other.as_str())] {
+            let e = gate_publish(&root, bytes, at).unwrap_err().to_string();
+            assert!(e.contains("no seal from review prepare"), "{e}");
+        }
+        // F2: an auto-detected key whose provider failed seals a refusal.
+        reissue(&["PAY-1".into()]);
+        let e = gate_publish(&root, &report, &head).unwrap_err().to_string();
+        let want = "refused: work-item provider unavailable (PAY-1)";
+        assert!(e.contains(want), "{e}");
         // A forged env-home record is never read; a checkout-local home warns, renders.
         let forged = seal_path(&local, &root, &digest, &head).unwrap();
         std::fs::create_dir_all(forged.parent().unwrap()).unwrap();
@@ -279,5 +351,30 @@ mod story_4170_seal_tests {
         std::fs::remove_file(root.join("out.json")).unwrap();
         assert!(!prepare(local.clone()).is_empty());
         assert!(lookup(&root, &digest, &head).is_err());
+    }
+
+    /// A `.aida`-only link, the inner dirs real, refuses; its target is untouched.
+    #[cfg(unix)]
+    #[test] // trace:STORY-4170 | ai:claude
+    fn story_4170_aida_only_link_refuses_and_target_is_untouched() {
+        let (tmp, home, root, record, _) = fixture();
+        let moved = tmp.path().join("elsewhere");
+        std::fs::rename(home.join(".aida"), &moved).unwrap();
+        std::os::unix::fs::symlink(&moved, home.join(".aida")).unwrap();
+        assert!(issue_in(&home, &root, &record).is_err());
+        assert!(gate_in(&home, &root, b"{}", &record.head_sha).is_err());
+        let inner = moved.join("review-seals").join(project_key(&root));
+        assert_eq!(std::fs::read_dir(inner).unwrap().count(), 0);
+    }
+
+    /// F4: valid JSON padded to the cap with trailing garbage refuses, never parses.
+    #[test] // trace:STORY-4170 | ai:claude
+    fn story_4170_seal_over_the_cap_refuses() {
+        let (_tmp, home, root, record, path) = fixture();
+        let mut body = serde_json::to_vec(&record).unwrap();
+        body.resize(SEAL_CAP as usize, b' ');
+        std::fs::write(&path, [&body[..], b"garbage"].concat()).unwrap();
+        let e = gate_in(&home, &root, b"{}", &record.head_sha).unwrap_err();
+        assert!(e.to_string().contains("over 16384 bytes"), "{e}");
     }
 }

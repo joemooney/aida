@@ -1503,19 +1503,17 @@ fn resolve_jira_issue_with_auth(
             return parse_jira_issue_json(clean_base, key, &bytes, ac_field)
         }
         JiraHttpResult::TryV2 => {}
-        JiraHttpResult::NotFound => return Ok(None),
     }
     let v2_url = format!("{clean_base}/rest/api/2/issue/{key}");
     match fetch_http_bounded(&v2_url, email, token)? {
         JiraHttpResult::Ok(bytes) => parse_jira_issue_json(clean_base, key, &bytes, ac_field),
-        JiraHttpResult::TryV2 | JiraHttpResult::NotFound => Ok(None),
+        JiraHttpResult::TryV2 => Ok(None),
     }
 }
 
 enum JiraHttpResult {
     Ok(Vec<u8>),
     TryV2,
-    NotFound,
 }
 
 fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Result<JiraHttpResult> {
@@ -1539,9 +1537,11 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
         if status.is_redirection() {
             bail!("the Jira address redirects elsewhere; set JIRA_BASE_URL to the final address");
         }
-        if !status.is_success() {
-            return Ok(JiraHttpResult::NotFound);
-        }
+        // 5xx, 401, 403, 429...: the provider failed, never "not found". trace:STORY-4170 | ai:claude
+        anyhow::ensure!(
+            status.is_success(),
+            "work-item provider unavailable: Jira HTTP {status}"
+        );
         let mut buf = Vec::new();
         while let Some(chunk) = resp.chunk().await.context("read Jira HTTP chunk")? {
             if buf.len().saturating_add(chunk.len()) > PROVIDER_OUTPUT_CAP {
@@ -2383,7 +2383,7 @@ esac
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let server = std::thread::spawn(move || {
-            for _ in 0..4 {
+            for _ in 0..7 {
                 let Ok((mut stream, _)) = listener.accept() else {
                     break;
                 };
@@ -2400,6 +2400,10 @@ esac
                         "200 OK",
                         r###"{"key":"DC-7","fields":{"summary":"Data Center Issue","status":{"name":"Open"},"description":"## Acceptance Criteria\n- Works on Jira v2","labels":["dc"]}}"###.to_string(),
                     )
+                } else if req.contains("/DOWN-1 ") {
+                    ("503 Service Unavailable", String::new()) // trace:STORY-4170 | ai:claude
+                } else if req.contains("/GONE-1 ") {
+                    ("404 Not Found", String::new())
                 } else if req.contains("/MOVED-1 ") {
                     let found = "302 Found\r\nLocation: /rest/api/2/issue/DC-7";
                     (found, String::new())
@@ -2424,6 +2428,12 @@ esac
 
         let moved = resolve_jira_issue_with_auth(&base, "MOVED-1", None, None, "pat-token");
         assert!(moved.unwrap_err().to_string().contains("redirects"));
+
+        // A failed provider is unavailable; a 404 on v3 and v2 stays "not found".
+        let down = resolve_jira_issue_with_auth(&base, "DOWN-1", None, None, "pat-token");
+        assert!(format!("{:#}", down.unwrap_err()).contains("provider unavailable: Jira HTTP 503"));
+        let gone = resolve_jira_issue_with_auth(&base, "GONE-1", None, None, "pat-token");
+        assert!(gone.unwrap().is_none());
 
         // 2. Oversized >64 KiB body must fail as an error, never truncate & succeed.
         let oversized = resolve_jira_issue_with_auth(&base, "BIG-1", None, None, "pat-token");

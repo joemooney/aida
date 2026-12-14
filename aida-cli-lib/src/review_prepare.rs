@@ -813,7 +813,7 @@ fn review_prepare(
     let wi_rules = crate::review_work_items::trusted_work_item_rules(&project_root);
     let wi_cfg =
         crate::review_work_items::EffectiveWorkItemConfig::load(&project_root, wi_rules.as_ref());
-    enrich_linked_specs_with_work_items(
+    let unavailable = enrich_linked_specs_with_work_items(
         &project_root,
         args,
         &wi_cfg,
@@ -1591,7 +1591,7 @@ fn review_prepare(
     }
     // A seal-write failure warns, as before. trace:STORY-4170 | ai:claude
     let (resumed, seal) = (resume.is_some(), crate::review_seal::issue_for_prepare);
-    if let Err(e) = seal(&project_root, &bundle, &unconfined, resumed) {
+    if let Err(e) = seal(&project_root, &bundle, &unconfined, resumed, &unavailable) {
         eprintln!("warning: review seal not issued: {e:#}");
     }
 
@@ -7890,7 +7890,7 @@ fn enrich_linked_specs_with_work_items(
     head_ref: Option<&str>,
     pr_context: Option<&(String, String)>,
     linked_specs: &mut Vec<LinkedSpecAcceptance>,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     let explicit = args.work_item.is_some();
     let mut keys: Vec<String> = Vec::new();
     if let Some(ref csv) = args.work_item {
@@ -7955,11 +7955,11 @@ fn enrich_linked_specs_with_work_items(
             .take(5)
             .collect();
     } else {
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     if keys.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     let mut seen: BTreeSet<String> = linked_specs
@@ -7967,6 +7967,7 @@ fn enrich_linked_specs_with_work_items(
         .map(|s| s.spec_id.to_ascii_uppercase())
         .collect();
     let aida_snapshot = crate::review_work_items::AidaStoreSnapshot::load_once(project_root);
+    let mut unavailable = Vec::new();
     let started = std::time::Instant::now();
     let mut total_external_bytes = 0usize;
     let mut omitted_count = 0usize;
@@ -8012,7 +8013,9 @@ fn enrich_linked_specs_with_work_items(
             Err(e) if explicit => {
                 return Err(e.context(format!("resolve --work-item `{key}`")));
             }
-            _ => {}
+            // An auto-detected key whose provider failed refuses the seal. trace:STORY-4170 | ai:claude
+            Err(_) => unavailable.push(key),
+            Ok(None) => {}
         }
     }
     if omitted_count > 0 {
@@ -8021,7 +8024,7 @@ fn enrich_linked_specs_with_work_items(
             crate::review_work_items::PREPARE_WORK_ITEM_DEADLINE.as_secs()
         );
     }
-    Ok(())
+    Ok(unavailable)
 }
 
 fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
