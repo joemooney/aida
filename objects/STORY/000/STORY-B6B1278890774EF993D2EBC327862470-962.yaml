@@ -16,12 +16,12 @@ description: |-
      - `Cargo.toml` vs `Cargo.lock` mismatch,
      - consistent manifest + lockfile producing no false alarm, and
      - excluded or oversized lockfiles failing closed safely without leaking excluded content.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T03:09:17.851737516Z
+modified_at: 2026-12-14T03:26:45.435113761Z
 req_type: Story
 tags:
 - area:review-engine
@@ -729,6 +729,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27296-a6bb-7841-b812-31ee41a10571
+  author: aida-session-start
+  timestamp: 2026-12-14T03:26:45.435111470Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
