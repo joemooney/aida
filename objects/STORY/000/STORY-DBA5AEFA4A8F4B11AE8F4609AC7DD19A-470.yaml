@@ -1,0 +1,34 @@
+id: 01a2745b-63ec-7dc3-86f6-b29b59dd0b64
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-470
+title: 'Review PR-6027: [AI:claude] docs(plans): one byte-budget allocator for the posted review comment, design note (Refs BUG-2960)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27449`) for branch `bug-2960-budget-design-note`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6027>
+  - Branch: `bug-2960-budget-design-note` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2960
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6027` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T11:41:16.140103838Z
+modified_at: 2026-12-14T11:41:16.140103838Z
+req_type: Story
+filed_at:
+  code_sha: c28848596b7c33d8b072cb5088fe65747b29807e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c28848596b7
+  session: 01a27449cde3
