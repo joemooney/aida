@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T22:33:26.210371445Z
+modified_at: 2026-12-14T22:45:19.158038308Z
 req_type: Story
 tags:
 - core-boundary
@@ -1282,6 +1282,13 @@ comments:
   created_at: 2026-12-14T22:33:26.210368019Z
   modified_at: 2026-12-14T22:33:26.210368019Z
   session_id: 01a276772d4a
+- id: 01a276bb-59c4-7f23-99d6-75322aa0477b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 15:47 MST (claude-advisor-128): #6062 S1a-A2 CLOSED, branch kept. r1 final head b13c26a8: F-a and F-d are resolved; ONE blocking mutation gap remains (leaf-symlink seal refusal not distinguished from bad target data; review_seal.rs:167-181 reader, fixture :274-281). Publish-authority code does not land on a ruling. RE-SLICE S1a-A2b: Claude, SAME branch (its commits carry over), a NEW PR, one Refs commit, adds at most 40 lines, TEST ONLY: a leaf symlink whose target is a valid, matching publishable seal for the exact head and report bytes -> the gate refuses; must-fail: drop O_NOFOLLOW on the leaf open -> that test goes red. Then ONE codex review of the whole PR diff. Deferred notes (not specs): F2 repeat-prepare under refuse-seal storage failure; F2 terminal Jira v2 4xx after v3 404; fixture-hang bound; duplicated passwd-home lookup; PR-description evidence refresh.'
+  created_at: 2026-12-14T22:45:19.158038308Z
+  modified_at: 2026-12-14T22:45:19.158038308Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
