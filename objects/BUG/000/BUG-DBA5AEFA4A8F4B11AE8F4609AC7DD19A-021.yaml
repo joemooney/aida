@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T22:34:37.995748679Z
+modified_at: 2026-12-14T23:04:15.685162437Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -399,6 +399,26 @@ comments:
   modified_at: 2026-12-14T22:29:31.446774034Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276cc-b0a1-7f40-80e0-c9677e7aba4f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 449d41c51cb3820f42c53f19bd3ce7238d1bd499 and pending native-seat diff (SHA-256 02360019704ede75a0a4051e49b029354581894d7d5ed4bd0db461607a99d6b9). I reviewed the merge-base diff and the pending changes. This is the Refs-only S2 r1 round for PR 6065.
+
+    - AC1: [evidence: behavioral-test] The SessionEnd fixture at aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:298 asserts suppression and a one-line summary for signed final decisions at the exact head. The verified reader at aida-cli-lib/src/review_gates.rs:1416 is the only source for suppression.
+    - AC2: [evidence: behavioral-test] The same fixture commits signed receipts from a separate node before creating any local verdict.
+    - AC3: [evidence: behavioral-test] The stale-head fixture at aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:301 asserts reviewer queue insertion.
+    - AC4: [evidence: behavioral-test] The absent and malformed shared receipts both file. The same-head unattested ledger fixture at aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:324 checks both the Filed outcome and reviewer queue command. With the original fallback present, this regression failed with exit 101 because it received APPROVED and merge guidance.
+    - AC5: [evidence: behavioral-test] The signed refusal fixture checks the exact fix-findings summary. The rejection summary says Do not merge at aida-cli-lib/src/tests/bug_2208_refs_only_review_tests.rs:378. The unchanged session-end dispatcher supplies workflow hints only for a filed or existing handoff.
+
+    The adversarial pass checked the PR label and exact SHA binding, malformed or missing publication input, zero/one/multiple-receipt selection through the existing authority reader, and the signed reviewer/author identity boundary. Removing the local projection removes every route described by the four review findings. Ledger-only suppression is deferred under the binding brief. The regression uses fixture doubles for the forge and queue, and the native seat leaves the final commit to the host launcher.
+
+    Validation on the pending tree passed formatting, the 419-test ratchet inventory, all 11 structural tests, 51 fast gates, 56 CI guards, and 81 CLI guard tests. Final job j20261214T225848839-2-0-66e611e25c8d ran last and reported `test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 16501 filtered out; finished in 2.09s` (exit 0).
+  created_at: 2026-12-14T23:04:15.685162437Z
+  modified_at: 2026-12-14T23:04:15.685162437Z
+  session_id: 01a276b1515f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
