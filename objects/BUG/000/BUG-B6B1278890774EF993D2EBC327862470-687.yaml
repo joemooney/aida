@@ -13,29 +13,38 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T11:45:16.006735617Z
+modified_at: 2026-12-14T11:48:32.554759279Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
 - deferred-comment:finding-hash:0a46c7a3
 - deferred-comment:finding-hash:0d83abe1
+- deferred-comment:finding-hash:0f9d4ee9
 - deferred-comment:finding-hash:14b40876
 - deferred-comment:finding-hash:2278cc27
+- deferred-comment:finding-hash:33adb09f
 - deferred-comment:finding-hash:40b414a0
 - deferred-comment:finding-hash:493e691f
 - deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:71b7df98
 - deferred-comment:finding-hash:7c0a5654
+- deferred-comment:finding-hash:7ded42ce
 - deferred-comment:finding-hash:7e75b931
+- deferred-comment:finding-hash:9f82b4f7
 - deferred-comment:finding-hash:a0fff9f5
 - deferred-comment:finding-hash:aaf353e3
+- deferred-comment:finding-hash:b317958c
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:b96b4ba8
+- deferred-comment:finding-hash:c2c0e4c4
 - deferred-comment:finding-hash:d03ed99b
 - deferred-comment:finding-hash:d08965c0
+- deferred-comment:finding-hash:d53e45f5
 - deferred-comment:finding-hash:e4636c7f
 - deferred-comment:finding-hash:eb731206
 - deferred-comment:finding-hash:f0bb5a80
+- deferred-comment:finding-hash:f0e2ba3f
 - deferred-comment:finding-hash:f9cfc991
 relationships:
 - rel_type:
@@ -793,6 +802,114 @@ comments:
   modified_at: 2026-12-14T11:44:51.518746301Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27462-0848-7fb1-9e81-9c285552c7e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2c0e4c4
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:69–89. Specify the full-fit and footer-too-large cases in the main-preservation proof. On pinned main, review_prepare.rs:8406–8419 returns every piece without a footer when the bundle fits. If the last finding ends less than R bytes before the cap and new skip text pushes the candidate over the cap, charging the footer first can force out bytes main kept. The stated proof also assumes cap >= R + 20, while the proposed API accepts any usize cap and an arbitrary note function. Use the actual uncapped main output as the baseline, define when optional text or its footer may be omitted, and cover exact full-fit and caps below the footer.
+  created_at: 2026-12-14T11:48:31.432031684Z
+  modified_at: 2026-12-14T11:48:31.432031684Z
+  session_id: 01a2745fa215
+- id: 01a27462-08d4-7800-af95-e7ae93318f17
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f9d4ee9
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:42, 46, 69–89. Protect the actual per-piece source span in a cut finding. Pinned main's cut_balanced at review_prepare.rs:8436–8457 can return a source prefix plus a synthetic closing fence. The length of that balanced output is not a source offset, and a set of finding IDs or whole messages cannot detect a shortened partial finding. Record the original prefix boundary and closure cost separately, replace the synthetic closer when extending the cut, and assert original bytes by piece and offset with a cut inside a fenced multiline finding.
+  created_at: 2026-12-14T11:48:31.572741647Z
+  modified_at: 2026-12-14T11:48:31.572741647Z
+  session_id: 01a2745fa215
+- id: 01a27462-0961-7131-9eee-c083e5ddd55c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d53e45f5
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:42–48, 74–83, 112. Define the baseline projection after the last finding. Claim 1 runs legacy_cut on the candidate pieces and reserves even trailing inventory and batches. If pinned main's original pieces fit at 60,000 and leave fewer bytes than one skip detail, claim 1 can consume the room that claim 6 is supposed to get in row 1. If newly inserted skip pieces participate in legacy_cut, they can also be promoted into claim 1 ahead of the audit. Compute the oracle on original main pieces and say which non-finding bytes are floor-protected, then make row 1's skip-detail bound agree with that choice.
+  created_at: 2026-12-14T11:48:31.713134868Z
+  modified_at: 2026-12-14T11:48:31.713134868Z
+  session_id: 01a2745fa215
+- id: 01a27462-09ee-7cf2-9727-38ef6c60d95f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f82b4f7
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:113–120, 145–148. Recalculate the tight-cap matrix from actual remaining bytes. In row 4, raising C1 by the audit size also raises main's legacy budget by that size. A later finding line can spend those bytes first, and a sufficiently large increase can keep finding 21 whole. C1 + audit bytes therefore does not guarantee exactly 20 findings or a whole audit. Row 5 budgets 60,000 minus the footer to the audit even though the nonempty report header is protected, so the real report cannot fit both. Row 9 likewise assumes the floor spends down to its 20-byte margin, but a single oversized message line can leave enough room for a whole audit. Define the caps from measured floor bytes and choose fixtures that make the expected boundaries true.
+  created_at: 2026-12-14T11:48:31.854766825Z
+  modified_at: 2026-12-14T11:48:31.854766825Z
+  session_id: 01a2745fa215
+- id: 01a27462-0a7c-70b0-977f-74090c54d67b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71b7df98
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:44–55, 112–120, 128–137. Specify which matrix expectations are about structured state and which are visible in the comment. Rows 2–4 list 39 skipped, but the only proposed comment subtotal is a lower-priority heading that may not fit after the floor. Rows 1–4 also assert skip presentation in S3 while S4 introduces the skip section and runtime bookkeeping. Define the heading-omitted behavior and explicitly feed synthetic tagged skip pieces to S3 allocator tests or move the end-to-end skip assertions to S4. Resolve whether claim 4 drops an oversized acceptance piece whole or cuts it under the generic rule.
+  created_at: 2026-12-14T11:48:31.996072461Z
+  modified_at: 2026-12-14T11:48:31.996072461Z
+  session_id: 01a2745fa215
+- id: 01a27462-0b08-79e1-ac83-132675b165a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33adb09f
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:93–100, 118, 151–153. Carry the advisor's exact-head signoff into the skip identity contract. The note still keys without category, and row 7 exercises severity and fix only. Two rows identical in those fields but with different categories would render as one repeat, contrary to the signoff. Include category in the key and visible detail, and add a category-only pair. State explicitly that row 7 has 201 skipped rows and 200 unique keys.
+  created_at: 2026-12-14T11:48:32.136458434Z
+  modified_at: 2026-12-14T11:48:32.136458434Z
+  session_id: 01a2745fa215
+- id: 01a27462-0b94-7101-bf64-936b753c0100
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0e2ba3f
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:81–83, 96–99. Specify inert rendering for the new skip text. A message containing a newline and a Markdown link or fence cannot be copied verbatim into the promised one-line detail. Main uses code_span or fenced for runner-supplied fields at review_prepare.rs:8508–8548. Reuse those rendering rules for skip fields before byte measurement and add a multiline or backtick-heavy detail to the cap fixture.
+  created_at: 2026-12-14T11:48:32.276970197Z
+  modified_at: 2026-12-14T11:48:32.276970197Z
+  session_id: 01a2745fa215
+- id: 01a27462-0c20-7500-a503-2e0b3c2eaa38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ded42ce
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md:5, 29–30, 64, 81–83, 143–159. Refresh the implementation handoff against the exact-head advisor signoff and distinguish the two Adversarial lines. On pinned main, review_prepare.rs:8126–8133 renders adv.note and adv.challenger_unavailable separately. The kept head assigns diagnostic() to challenger_unavailable, so fixing the Note alone would leave the expanded unavailable cause ahead of the findings. Name the exact field and replace the pending signoff and resolved questions with the signed decisions.
+  created_at: 2026-12-14T11:48:32.416586913Z
+  modified_at: 2026-12-14T11:48:32.416586913Z
+  session_id: 01a2745fa215
+- id: 01a27462-0caa-73e1-b60e-9fe5bd490688
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b317958c
+
+    from-review:PR-6027
+    Reviewed sha: 6003ca681ddc4dfebc6ca80fc9c6f13c45514c9f
+
+    Deferred follow-up. docs/plans/2026-12-14-bug-2960-comment-budget-design.md. BUG-2960 (bug protocol): missing. The landed diff adds one design Markdown file and touches zero test files. The stated docs-only scope defers executable evidence to the S3/S4 code slices. Carry the named test-file requirement into the implementation handoff and verify it again on those heads.
+  created_at: 2026-12-14T11:48:32.554756019Z
+  modified_at: 2026-12-14T11:48:32.554756019Z
+  session_id: 01a2745fa215
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
