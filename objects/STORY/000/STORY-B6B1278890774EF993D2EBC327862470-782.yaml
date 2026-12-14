@@ -8,23 +8,34 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T13:21:44.044395331Z
+modified_at: 2026-12-14T14:01:59.727414792Z
 req_type: Story
 tags:
 - advisor-loop
+- deferred-comment:finding-hash:01020890
 - deferred-comment:finding-hash:12bd4edf
 - deferred-comment:finding-hash:15931305
+- deferred-comment:finding-hash:1c3fd452
 - deferred-comment:finding-hash:2b2d0653
 - deferred-comment:finding-hash:3326575e
 - deferred-comment:finding-hash:3758bf45
 - deferred-comment:finding-hash:3f1b139c
+- deferred-comment:finding-hash:61f0cd5c
 - deferred-comment:finding-hash:6d0234c8
+- deferred-comment:finding-hash:78f6e1b2
+- deferred-comment:finding-hash:8d413e27
+- deferred-comment:finding-hash:9e637059
 - deferred-comment:finding-hash:ae183dc2
 - deferred-comment:finding-hash:b143be17
 - deferred-comment:finding-hash:b4418f06
+- deferred-comment:finding-hash:bbb9602f
 - deferred-comment:finding-hash:c52896fd
+- deferred-comment:finding-hash:cee9870e
+- deferred-comment:finding-hash:d2021d7e
+- deferred-comment:finding-hash:d3cc23ad
 - deferred-comment:finding-hash:d51401fb
 - deferred-comment:finding-hash:d8c31ba6
+- deferred-comment:finding-hash:e3a0de10
 - deferred-comment:finding-hash:fd33fff8
 - story-2691-slice
 - train
@@ -447,6 +458,138 @@ comments:
   created_at: 2026-12-14T13:21:44.044387811Z
   modified_at: 2026-12-14T13:21:44.044387811Z
   session_id: 01a2747d649b
+- id: 01a274dc-350e-7c13-92fd-cdb785b53106
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2021d7e
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F2. The P1a claim ‘deputy queue pause reports Disabled’ fails for a dangling pause-marker symlink. With live components, advisor_loop_health.rs:49–55 follows the dangling link and can report Healthy, while Queue::paused at deputy_shell/mod.rs:615 recognizes the marker and the supervisor honors it. Use the same marker semantics and distinguish an absent marker from an unreadable one.
+  created_at: 2026-12-14T14:01:58.286994746Z
+  modified_at: 2026-12-14T14:01:58.286994746Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-359f-71f1-9026-f1931f1464ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78f6e1b2
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F3. The P1a claim ‘The supervisor uses its checked_at heartbeat’ fails when a valid supervisor heartbeat is written between doctor_cmd.rs:588 and the service read. advisor_loop_health.rs:72–75 calls it a future heartbeat and can fail the command with --fail-on-findings. Sample the observation clock after each receipt read and cover a concurrent heartbeat alongside a genuinely future timestamp.
+  created_at: 2026-12-14T14:01:58.431248520Z
+  modified_at: 2026-12-14T14:01:58.431248520Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-362f-79f2-82e6-26c37246adc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:01020890
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F4. The P1a trusted default-branch policy requirement fails when Git repository selectors or replacement objects substitute the config read by doctor_cmd.rs:553–565. A configured project with a live controller and a failure count between the two configurations’ thresholds can receive the other configuration’s Healthy/NoProgress result. Use a repository-scoped, replacement-disabled boundary for both the ref and blob, with strict UTF-8 decoding. This policy affects doctor diagnostics and exit status.
+  created_at: 2026-12-14T14:01:58.575331005Z
+  modified_at: 2026-12-14T14:01:58.575331005Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-36bf-7be0-a8b5-f0c0bda88cd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1c3fd452
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F5. The receipt fixture at story_2859_p1a_tests.rs:8–58 supplies default policy and an absent failure ledger, so ignoring the threshold passes. It also leaves the dead-supervisor and occupied failures.lock paths without direct coverage. For both services test below, at and above a non-default threshold, a malformed failure receipt beside a healthy supervisor, a dead supervisor beside a healthy controller, and a held failures.lock.
+  created_at: 2026-12-14T14:01:58.719579047Z
+  modified_at: 2026-12-14T14:01:58.719579047Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-374f-7e73-ae98-0337a1250e5d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61f0cd5c
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F6. The fixtures exercise the shared probe and serialize its result, leaving the reporting routes at doctor_cmd.rs:124–131,359–369,585–602 without command-level tests. Cover both focused routes in text and JSON, preserving a definite result for one service when the other receipt is malformed, and emitting both receipts before exiting nonzero with --fail-on-findings.
+  created_at: 2026-12-14T14:01:58.863066054Z
+  modified_at: 2026-12-14T14:01:58.863066054Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-37de-7ad2-87c7-7a17dda0d92f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3cc23ad
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6025 F7. The focused command returns at doctor_cmd.rs:602 before the existing --since validation at 616–619. With healthy receipts, aida doctor --since invalid --category controller-health succeeds. Validate the flag before returning or refuse it explicitly for this category.
+  created_at: 2026-12-14T14:01:59.006814445Z
+  modified_at: 2026-12-14T14:01:59.006814445Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-386e-7fe2-bc9c-6944dab80a95
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cee9870e
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    Previously deferred in #6012 F6. advisor_loop_health.rs:72–76 ignores host_active. A stopped supervisor thread whose host process stays alive remains Healthy until the last heartbeat ages out. The service tick already withdraws host_active and host_refusal immediately recognizes the withdrawal. Interpret this state in the report and cover orderly shutdown alongside image handoff.
+  created_at: 2026-12-14T14:01:59.150254613Z
+  modified_at: 2026-12-14T14:01:59.150254613Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-3900-73e1-a5e0-8764afa36033
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e3a0de10
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    The P1a claim ‘The controller uses recorded dispatch failures’ is broader in advisor_loop_health.rs:62–69. settle records supervisor tick and review recovery errors in the same Failures.count as controller dispatch errors. If review recovery fails three times while a live worker is still progressing, the probe reports controller NoProgress using those supervisor-side failures. Use receipt evidence specific to controller dispatch, or report the aggregate failure episode without attributing it to controller progress.
+  created_at: 2026-12-14T14:01:59.296100908Z
+  modified_at: 2026-12-14T14:01:59.296100908Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-398f-7981-b6d1-2bfe9dcbf9a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bbb9602f
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    The P1a claim ‘An active drain ... reports Disabled’ fails for an initialized service with an unreadable receipt during a verified active global drain. advisor_loop_health.rs:43–49 reads the service first and exits Unknown before inspecting the project-wide drain. Evaluate global drain evidence independently of the service receipt and cover the precedence, retaining a receipt diagnostic if useful.
+  created_at: 2026-12-14T14:01:59.439419760Z
+  modified_at: 2026-12-14T14:01:59.439419760Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-3a1f-7b43-8f06-841b01e43fc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d413e27
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    admission_drain.rs:235–239 treats every future expiry as an active drain. After a backward clock jump beyond the rollback tolerance, doctor can report both services Disabled and suppress their health findings even though the existing expiry_at path would retire that drain on its next successful locked observation. Report the clock discrepancy as Unknown until normal admission records it, while keeping the doctor path read-only.
+  created_at: 2026-12-14T14:01:59.583451661Z
+  modified_at: 2026-12-14T14:01:59.583451661Z
+  session_id: 01a274d8cbc6
+- id: 01a274dc-3aaf-74e2-a8ba-787205e1a15f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e637059
+
+    from-review:PR-6040
+    Reviewed sha: 56f0bdcb278b6a8a9d25a8b0b16d571ca260f89b
+
+    For an auto-train finding, advisor_loop_health.rs:132–143 recommends aida advisor loops status. advisor_cmd_root.rs:159–166 routes that command to review-watch. Use aida advisor loops train-status for auto-train.
+  created_at: 2026-12-14T14:01:59.727410603Z
+  modified_at: 2026-12-14T14:01:59.727410603Z
+  session_id: 01a274d8cbc6
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
