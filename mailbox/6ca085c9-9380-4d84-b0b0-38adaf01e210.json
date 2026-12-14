@@ -1,0 +1,21 @@
+{
+  "id": "6ca085c9-9380-4d84-b0b0-38adaf01e210",
+  "thread_id": "6ca085c9-9380-4d84-b0b0-38adaf01e210",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797238394119,
+  "body": "Product seat rotated (#18). 5 lanes live: 3181 S3, 4170 S1a, 3537 S1a-1 (main, Claude); 2859 1c-p1 r1 (codex #6012), BUG-2968 (reserved). Queue: 2960 S2b r1, 2402 r1, 3758 S-b2, 2863 A2 sketch. Open with you: TASK-HOME-2187 Q6 fallback; agy retries-exhausted in herdr.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:41d436ec5a50b5cce6db94c457ab407c2751f8550c4fe977edcbbb6a201bfd3f",
+  "from_vendor": "claude"
+}
