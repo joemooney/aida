@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "DOC-211",
+  "publishes": [
+    {
+      "at": "2026-12-14T22:39:58.930341491Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-14T20:45:13.818993919Z",
+      "spec": "DOC-211",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6058,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627"
+      }
+    },
+    {
+      "ts": "2026-12-14T20:46:15.144369587Z",
+      "spec": "DOC-211",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision.\n\nDOC-211 worksheet scope — completing spec. The worksheet has no formal Acceptance or Verify section. The rows below cover the signed brief (SHA-256 prefix 9417718dd20f) and the requirement description.\n1. New architecture page and one book navigation entry — verified by the landed page and the single added link in docs/SUMMARY.md.\n2a. Explain shipped deterministic analysis — unverified. The Finder skip policy and runner provenance descriptions fail the source comparison below.\n2b. Explain shipped focused LLM passes — verified by review_prepare.rs:5500–6173 and :6205–6631 for same-context Finders, optional Challenger, unchallenged results, and the bounded sibling follow-up.\n2c. Explain the six prompt-tailoring layers — verified by review_engine.rs:407–724 and review_prepare.rs:3540–3798, :982–1027, :5533–5610, and :7885–8021.\n2d. Check every claim against main, cite source paths, and cut or mark unshipped claims — unverified. All 22 pinned source ranges resolve to identical protected-base blobs and STORY-4198 is correctly under Planned. The file-accounting and confinement claims below still need correction.\n3. Plain engineering prose, visible limits, and sourced metrics only — verified by reading the page. It omits benchmark numbers and states coverage, context, runner, and Challenger limits, with the technical corrections below.\n4. No internal seat or lane references, with spec IDs in the Planned list apart from the required source trace — verified by the landed Markdown.\n5. Trace, docs-only scope and size, and reported checks — verified by the DOC-211 trace, two-file diff with 164 added lines, commit and PR validation notes, and successful FAST CI at the exact head (GitHub run 49383767640). No local tests or builds were run.\n6. Completing subject and title — unverified. Both use (DOC-211), which is valid for a complete revision. The current partial revision needs (Refs DOC-211) if it ships before the accuracy issues are fixed.",
+        "recovery_hint": "address the review findings, move DOC-211 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-14T21:36:06.868186074Z",
+      "spec": "DOC-211",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6058,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a7b7fda5c1c3b14cd90627c1c02343f50e632cbb"
+      }
+    },
+    {
+      "ts": "2026-12-14T22:34:48.471765832Z",
+      "spec": "DOC-211",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6058
+      }
+    },
+    {
+      "ts": "2026-12-14T22:39:57.815376563Z",
+      "spec": "DOC-211",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4d8739d91c18e9645388bc7c85665b44fae2162b",
+        "pr": 6058,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
