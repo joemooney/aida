@@ -1451,6 +1451,12 @@ jobs:
           python3 -m unittest tests/test_origin_main_guard.py
           python3 scripts/check-origin-main.py
 
+      - name: Review import ratchet
+        if: matrix.shard == 'gates'
+        run: |
+          python3 -m unittest tests/test_review_imports_guard.py
+          python3 scripts/check-review-imports.py
+
       # The ratchet set's test lists, checked from source with no build, so
       # check-ci-fast catches an unlisted ratchet test before push.
       # trace:TASK-3937 | ai:claude
