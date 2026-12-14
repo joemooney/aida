@@ -9,6 +9,6 @@ note: 're-run 20:05: total 0; unknowns only on integration PRs (no required-chec
 due_since: 2026-12-14T08:28:40.554027852Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-14T08:21:07.904463062Z
+  trip_id: landing-health-guard@2026-12-14T08:37:08.121531615Z
   job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 100 minutes; 7 open PRs; #6014: awaiting review; #6013: awaiting review; #6012: merge hold; #6009: awaiting review; #6008: merge hold; #6006: merge hold; #6003: awaiting review'
+  error: 'exit 1: landing-health: main tip age 116 minutes; 7 open PRs; #6016: merge hold; #6015: merge hold; #6014: awaiting review; #6013: awaiting review; #6012: merge hold; #6009: awaiting review; #6003: awaiting review'
