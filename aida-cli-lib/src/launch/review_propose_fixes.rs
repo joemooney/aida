@@ -317,6 +317,7 @@ where
         deadline: base_call.deadline,
         stdout_cap: base_call.stdout_cap,
         stderr_cap: base_call.stderr_cap,
+        sign_in_elapsed: base_call.sign_in_elapsed,
         tuning: base_call.tuning.clone(),
     };
 
