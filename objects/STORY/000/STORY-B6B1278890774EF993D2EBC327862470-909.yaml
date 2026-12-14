@@ -18,6 +18,7 @@ tags:
 - deferred-comment:finding-hash:1e5065e3
 - deferred-comment:finding-hash:212951a0
 - deferred-comment:finding-hash:2d35fbb4
+- deferred-comment:finding-hash:315d3cdf
 - deferred-comment:finding-hash:33951b84
 - deferred-comment:finding-hash:3486e37d
 - deferred-comment:finding-hash:34b83f35
@@ -30,15 +31,19 @@ tags:
 - deferred-comment:finding-hash:5fb8e682
 - deferred-comment:finding-hash:60ec9735
 - deferred-comment:finding-hash:6453d3bc
+- deferred-comment:finding-hash:6a88cccb
 - deferred-comment:finding-hash:6f0e1718
 - deferred-comment:finding-hash:71df2f87
+- deferred-comment:finding-hash:745b94a6
 - deferred-comment:finding-hash:768b7515
+- deferred-comment:finding-hash:7ce6cb78
 - deferred-comment:finding-hash:8813c2a9
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
 - deferred-comment:finding-hash:9284ec4f
 - deferred-comment:finding-hash:a286b30d
 - deferred-comment:finding-hash:a72ee213
+- deferred-comment:finding-hash:ad1f6d7c
 - deferred-comment:finding-hash:b71de761
 - deferred-comment:finding-hash:bc8a5c22
 - deferred-comment:finding-hash:e1660b6e
@@ -1181,6 +1186,66 @@ comments:
   created_at: 2026-12-14T09:58:35.296885634Z
   modified_at: 2026-12-14T09:58:35.296885634Z
   session_id: 01a273b5fc04
+- id: 01a273fe-0ba4-7973-a4c2-a6fe0a2b8bd7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ce6cb78
+
+    from-review:PR-6022
+    Reviewed sha: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a
+
+    S1a-1 promises status through the top-level CLI “with the resolved store.” aida-cli-lib/src/host_halt.rs:158–169 treats any Distributed path as a verified store, while cli_entry.rs:652–669 accepts any explicit directory and aida-core/src/store_locate.rs:377–393 checks only that a configured path is a directory. An empty placeholder at the configured store path after an incomplete restore, or an arbitrary directory via --file, is reported clear with exit 0. The walk also skips unreadable local configuration and can adopt a clear enclosing store while the local store holds a halt. Refuse unresolved or unverified store identity instead of granting clear based on an empty or unrelated directory. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has the generic discovery and no host check that treats those results as clearance.
+  created_at: 2026-12-14T09:59:18.692262493Z
+  modified_at: 2026-12-14T09:59:18.692262493Z
+  session_id: 01a273fa9c76
+- id: 01a273fe-0c39-7681-a5fc-bca8bedfc867
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:315d3cdf
+
+    from-review:PR-6022
+    Reviewed sha: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a
+
+    S1a-1 is “READ ONLY,” but aida-cli-lib/src/host_halt.rs:158–160 continues through cli_entry.rs:724–763, which calls try_attach_store_worktree when a fresh clone has an aida-store ref and lacks an attached worktree. On a reachable origin that can fetch into a local ref and create a worktree before answering status. In the store-branch checkout recovery case, store_sync.rs:640–654 can switch the current checkout first. Tell the caller the store is unavailable without running attach or recovery, and check the clone's refs and checkout stay untouched. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has generic auto-attach for existing commands and no host status command.
+  created_at: 2026-12-14T09:59:18.841540550Z
+  modified_at: 2026-12-14T09:59:18.841540550Z
+  session_id: 01a273fa9c76
+- id: 01a273fe-0ce0-79a1-91ea-52ce763a7cc2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6a88cccb
+
+    from-review:PR-6022
+    Reviewed sha: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a
+
+    AC5 and advisor Q1 say an expired halt “stays halted until an explicit resume, with an EXPIRED notice on every surface.” The signed schema defines optional review_by. A well-formed v1 record with review_by is rejected as unknown at aida-cli-lib/src/host_halt.rs:19–28 and :75–77, so status reports unreadable rather than displaying the expired halt, actor and reason. Parse and validate review_by and show the expiry while preserving exit 38. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 has no host-status schema.
+  created_at: 2026-12-14T09:59:19.008361798Z
+  modified_at: 2026-12-14T09:59:19.008361798Z
+  session_id: 01a273fa9c76
+- id: 01a273fe-0d8c-70b2-a9ea-b7a934b6ea29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad1f6d7c
+
+    from-review:PR-6022
+    Reviewed sha: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a
+
+    The S1a-1 fail-closed reader can combine two stores into one false clear. aida-cli-lib/src/host_halt.rs:53–59 calls read_record twice, and :109–119 reopens the accepted store symlink and coordination on each call. If the selected store link is changed between probes from a store with only a fleet halt to one with only the current-host halt, both opens can report absence even though either store by itself refuses. Pin the resolved store and shared coordination directory once per status call. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 had no equivalent host-status clearance.
+  created_at: 2026-12-14T09:59:19.180231639Z
+  modified_at: 2026-12-14T09:59:19.180231639Z
+  session_id: 01a273fa9c76
+- id: 01a273fe-0e27-7b13-8b72-547ef7c1153f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:745b94a6
+
+    from-review:PR-6022
+    Reviewed sha: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a
+
+    Advisor Q4 requires clear on a non-Unix target when both the host-halts directory and the fleet file are absent. The unconditional error at aida-cli-lib/src/host_halt.rs:145–148 produces exit 38 even on a pristine store. Implement the absence-only fallback before using the reader as a launch gate on a non-Unix target. Pinned main 684e4e0325c71408b31734ce272756ee3f9419e6 contains no host status path, and the repository's Linux support policy limits current runtime impact.
+  created_at: 2026-12-14T09:59:19.335055570Z
+  modified_at: 2026-12-14T09:59:19.335055570Z
+  session_id: 01a273fa9c76
 - id: 01a273fe-9357-7ce1-8d4f-c9a6e0f30302
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3537-s1a1-halt-status` at head `unavailable`.'
