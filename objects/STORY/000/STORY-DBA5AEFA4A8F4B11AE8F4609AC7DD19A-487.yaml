@@ -1,0 +1,34 @@
+id: 01a27614-bcbc-7192-a8d2-864fe90c5775
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-487
+title: 'Review PR-6055: [AI:codex] fix(lanes): a clean exit publishes its exact claim deletion under non-manual push policy, and the child''s generation handoff is tested end to end (Refs BUG-2970)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a275e1`) for branch `bug-2970-c3-publish-and-handoff`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6055>
+  - Branch: `bug-2970-c3-publish-and-handoff` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2970
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6055` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T19:43:20.252704858Z
+modified_at: 2026-12-14T19:43:20.252704858Z
+req_type: Story
+filed_at:
+  code_sha: fbdb67adea64ae32b15850f1d6603c619969782e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fbdb67adea6
+  session: 01a275e1e5a5
