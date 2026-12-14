@@ -143,6 +143,15 @@ if a[0]=='api':
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
     if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
+        # trace:STORY-3181 | ai:codex — readiness reads CI again after its hold read.
+        if late_hold := s.get('hold_on_readiness_ci'):
+            late_hold['remaining'] -= 1
+            if late_hold['remaining'] == 0:
+                marker = pathlib.Path(late_hold['path'])
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text(json.dumps(late_hold['record']))
+                del s['hold_on_readiness_ci']
+            (r/'transport.json').write_text(json.dumps(s))
         # trace:STORY-2905 | ai:claude — a grant lapsing during the CI wait.
         if s.get('revoke_dir') and not s.get('revoke_on'):
             if s.get('revoke_skip',0)>0: s['revoke_skip']-=1
@@ -1564,6 +1573,52 @@ fn hold_on(pr: u64, head: &str) -> crate::gate::merge_hold_core::MergeHoldRecord
         placed_by: Some("fixture reviewer".into()),
         absorbed: vec![],
     }
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_automatic_train_refuses_hold_placed_during_readiness() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::forge_observed::Observed;
+    use crate::gate::merge_hold_core as hold;
+
+    let f = Fixture::new(true);
+    let root = f.root();
+    plant_mandate();
+    let mut state: Value =
+        serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap();
+    let head = state["prs"]["11"]["headRefOid"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    g(
+        f._origin.path(),
+        &["update-ref", "refs/pull/11/head", &head],
+    );
+    state["prs"]["11"]["author"] = json!({"login": "fixture-implementer"});
+    let record = hold_on(11, &head);
+    state["hold_on_readiness_ci"] = json!({
+        "remaining": 2,
+        "path": hold::hold_path(root, 11),
+        "record": record,
+    });
+    save(root, &state);
+    assert!(!hold::hold_is_open(root, 11));
+
+    let forge = GitHubForge::new(root);
+    ADVISOR_LOOP.with(|flag| flag.set(true));
+    let result = f.live(&forge).observe_gate(11);
+    ADVISOR_LOOP.with(|flag| flag.set(false));
+
+    assert!(
+        matches!(&result, Observed::Known(Err(why)) if why.contains("the automatic train only admits unheld members")),
+        "{result:?}"
+    );
+    let open = hold::read_hold_record(root, 11).unwrap();
+    assert_eq!(open.reason_kind, hold::HoldReasonKind::Supervision);
+    assert_eq!(open.target_head_sha.as_deref(), Some(head.as_str()));
 }
 
 /// An active ship-held mandate in the fixture's isolated HOME.

@@ -2623,7 +2623,8 @@ fn typed_gate_member_with(
     // Apply at the typed gate too: recovery and pre-land confirmations use it
     // directly. Compare the authoritative evidence with this metadata snapshot.
     // trace:STORY-2691 | ai:codex
-    if ADVISOR_LOOP.with(std::cell::Cell::get) {
+    let automatic = ADVISOR_LOOP.with(std::cell::Cell::get);
+    if automatic {
         let observed = crate::review_watch::advisor_train_eligible(checks.marker_root(), pr)?;
         if observed != head {
             return Err(MemberGateError::Unavailable(
@@ -2645,6 +2646,14 @@ fn typed_gate_member_with(
     at_gate(Gate::Hold);
     let held = checks.hold_marker(pr);
     if let Some(reason) = &held {
+        // A hold may have appeared since automatic readiness last read it.
+        // trace:STORY-3181 | ai:codex
+        if automatic {
+            return Err(MemberGateError::Refused(format!(
+                "it is under a merge hold ({}); the automatic train only admits unheld members",
+                reason.trim()
+            )));
+        }
         if !checks.mandate_active() {
             return Err(MemberGateError::Refused(format!(
                 "it is under a merge hold ({}); the train never releases a hold",
