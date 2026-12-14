@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T05:56:58.273415588Z
-modified_at: 2026-12-14T14:46:13.889799942Z
+modified_at: 2026-12-14T14:46:22.960088657Z
 req_type: Story
 comments:
 - id: 01a20c6c-4a4a-7591-b135-7e709b8ac7f7
@@ -177,6 +177,13 @@ comments:
   content: 'NOTE FOR JOE (product-15 2026-11-24 02:18): S1 (#4506) MERGED into integration (3ecf8d43; advisor override of an independent CR with 16 p2/p3 findings on the reference engine). Those findings are captured as TASK-3866 (H1, content-selection safety: credential dirs at any depth, both rename sides, exact .aida components, invalid-config errors; BLOCKS S2''s merge) and TASK-3867 (H2, LOW, after S2: digest framing, ambiguity reporting, arithmetic, globs, CRLF, anchors, batching scope, budget cap, citations, facet keying). Nothing in your branch is changed.'
   created_at: 2026-11-24T09:12:49.059049725Z
   modified_at: 2026-11-24T09:12:49.059049725Z
+- id: 01a27504-dec4-7f03-b535-165de688eea8
+  author: joe
+  content: 'Advisor burndown 07:47 (Joe 12-14 07:38): Completed. Engine #4506, review prepare TASK-3862, skills TASK-3863, docs TASK-3864, hardening TASK-3866/3867 all on main.'
+  created_at: 2026-12-14T14:46:22.960088657Z
+  modified_at: 2026-12-14T14:46:22.960088657Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20c6f-d3d0-7262-85d6-f61f4d82947a
   author: joe
