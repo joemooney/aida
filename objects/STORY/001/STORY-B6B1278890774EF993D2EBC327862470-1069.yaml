@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T17:24:26.938453551Z
+modified_at: 2026-12-14T17:24:35.725415656Z
 req_type: Story
 tags:
 - core-boundary
@@ -992,6 +992,13 @@ comments:
   created_at: 2026-12-14T17:08:11.195157643Z
   modified_at: 2026-12-14T17:08:11.195157643Z
   session_id: 01a275507265
+- id: 01a27595-b7d8-7e93-96ac-305649543efc
+  author: joe
+  content: 'ADVISOR 10:25: status back to Approved; the S1a-A1 lane exit left it In Progress, which held the r1 lane (launcher waits on in-progress). No live claim: lane exited 10:08.'
+  created_at: 2026-12-14T17:24:35.725415656Z
+  modified_at: 2026-12-14T17:24:35.725415656Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
