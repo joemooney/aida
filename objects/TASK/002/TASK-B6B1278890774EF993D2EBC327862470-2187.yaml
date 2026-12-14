@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-14T00:27:14.806022964Z
+modified_at: 2026-12-14T00:54:32.988427021Z
 req_type: Task
 tags:
 - adopter-experience
@@ -420,6 +420,18 @@ comments:
   modified_at: 2026-12-14T00:02:34.021478030Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2720b-4d1c-79e1-a9e0-4424931bcfd5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 44323058c4e (PR 5982, r2 last round). Scope: F4 and §4 only. The function is still unwired.
+    Acceptance evidence [behavioral-test]: 14 task_home_2187_* tests pass in the lane runner (rc=0). F4: the header is parsed with Git's grammar (section_header). The same-line reftable setting with a trailing comment holding quotes and ']' is refused as reftable. A subsection whose escaped quote is followed by ']' is still read as a subsection. Unclassifiable forms refuse: '[extensions refStorage = reftable]', '[extensions"x"]', '[ extensions]', an unterminated subsection, a quoted value cut by '#', and a bare key. §4: task_home_2187_refuses_a_symlinked_main_dot_git uses main/.git as a symlink to C, with the pointer and backlink on real paths. It refuses with 'its path cannot be granted exactly'; before this round it returned a write set. check-ci-fast rc=0; aida-ci-guards 56/56; story_1888/1728 81/81; fmt and ratchets --only-set rc=0.
+    Probes: the supplied spelling is lstat-checked by exact() before canonicalize, and the canonical common dir must equal it, which also refuses a '..' spelling. A missing main/.git still reports the foreign-pointer reason, as before. Fail-open sweep: every new None path refuses.
+    Residual for Joe: F7/F8 are still deferred. A non-alphanumeric refStorage value now refuses where it used to be read leniently; Git would reject such a value anyway.
+  created_at: 2026-12-14T00:54:32.988427021Z
+  modified_at: 2026-12-14T00:54:32.988427021Z
+  session_id: 01a271f1de9f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
