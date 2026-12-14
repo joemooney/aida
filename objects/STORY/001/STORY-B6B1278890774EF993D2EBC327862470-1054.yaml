@@ -13,12 +13,12 @@ description: |
   AC3: no silent ignore remains: every agy launch flag is honoured or refused; a test asserts the warn-and-ignore table has no agy entries for --rotate and --permission-mode.
 
   Design question for the advisor before slicing: the Antigravity rotation signal (AC1) and the native no-approval flag name (AC2) need a short spike on the installed agy CLI.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T16:40:21.840401614Z
+modified_at: 2026-12-14T16:48:34.422807197Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1725,6 +1725,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27574-bc76-7c91-81a1-1634b1c9141b
+  author: aida-session-start
+  timestamp: 2026-12-14T16:48:34.422804327Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
