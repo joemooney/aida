@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T03:52:11.874155868Z
+modified_at: 2026-12-14T04:26:00.297270317Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -235,6 +235,24 @@ comments:
     A reference merge (commit 5cb2620cf766, `(Refs BUG-2960)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T21:31:20.903197762Z
   modified_at: 2026-12-13T21:31:20.903197762Z
+- id: 01a272cc-e546-7e60-aaad-23eaff615aa0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7e56b1365c6bf8667de010e8a711b2b66dda85ca and the pending native worktree diff (SHA-256 1ac37c4edbd18bc118e34d800c68c19f66c5db70fe2044f4edef3e988bfd2ac2).
+
+    AC1: [evidence: behavioral-test] `bug_2960_no_verdict_only_leaves_its_batch_unchallenged` exercises the four-batch sequence at review_prepare.rs:17609. In the exhausted-allowance case batch 1 has no findings, batch 2 replies with “No verdict” as its clock expires, and batches 3 and 4 each still receive a Challenger call. The recorded calls prove that batch 2's repair was never dispatched.
+
+    AC2: [evidence: behavioral-test] The same fixture checks exit 4 and only b.rs unchallenged after the exhausted allowance. Its later authentication stop case preserves the earlier parse error, the login guidance, and the skipped d.rs finding in both the JSON report and the exit diagnostic. Quota uses the same typed terminal classification at review_prepare.rs:6076. The signed-out preflight fixture at review_prepare.rs:14566 checks full coverage with zero findings, exit success, a retained preflight diagnostic, and zero Challenger calls.
+
+    [evidence: documentation-inspection] docs/review-process.md:359 describes continuation, stopping conditions, and when exit 4 applies.
+
+    Checked verdict and diagnostic handling for malformed replies, zero and multiple rows, and the boundary between pending chunks and further batches. The initial zero-row test assertion assumed an empty JSON array; the current assertion uses the report type's default for an omitted empty list. The final targeted run passed all 120 tests. The 56 CI guard tests, 81 gate-path and command-registry tests, 51 fast gates, 11 structural tests, 419-entry ratchet manifest and formatting check passed. This is the implementer's review of the pending worktree. Independent review follows host publication.
+  created_at: 2026-12-14T04:26:00.297270317Z
+  modified_at: 2026-12-14T04:26:00.297270317Z
+  session_id: 01a272ad9cd7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
