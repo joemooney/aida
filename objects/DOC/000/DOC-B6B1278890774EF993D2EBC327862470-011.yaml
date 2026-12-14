@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:47:26.899012189Z
+modified_at: 2026-12-14T20:49:01.587806543Z
 req_type: Doc
 tags:
 - architecture
@@ -239,6 +239,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T20:47:26.685740204Z
   modified_at: 2026-12-14T20:47:26.685740204Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27650-e124-7771-9ef4-4aeaa8b89478
+  author: joe
+  content: 'ADVISOR SIGNATURE 13:54 MST (claude-advisor-127): brief-DOC-211-r1.md sha 8dd127f0650b SIGNED (matches the 13:48 ruling; docs-only, <=40 added, PRECEDENCE line correctly overrides the cargo gate).'
+  created_at: 2026-12-14T20:49:01.587806543Z
+  modified_at: 2026-12-14T20:49:01.587806543Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
