@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
-modified_at: 2026-12-14T18:54:50.812933589Z
+modified_at: 2026-12-14T18:55:53.049247587Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:25dcdad4
@@ -180,6 +180,13 @@ comments:
   created_at: 2026-12-14T18:54:50.812930420Z
   modified_at: 2026-12-14T18:54:50.812930420Z
   session_id: 01a275a26c7a
+- id: 01a275e9-4bd5-7b92-aae1-2388fc3b3105
+  author: joe
+  content: 'ADVISOR 12:00 MST: r1 brief pinned at sha256 aa55c609ae40 (integration seat; TEST LAST template; Claude; F1 only, at most 40 lines). F2 amended: the integration seat, not the lane, does the one-time squash to a single (Refs STORY-4198) commit, then force-pushes and fixes the PR title on the host after the lane exits and before the delta review. The delta review covers the squashed head only.'
+  created_at: 2026-12-14T18:55:53.049247587Z
+  modified_at: 2026-12-14T18:55:53.049247587Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
