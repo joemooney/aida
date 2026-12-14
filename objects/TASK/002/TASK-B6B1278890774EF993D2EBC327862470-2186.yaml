@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T01:50:18.148425511Z
+modified_at: 2026-12-14T01:50:34.893894893Z
 req_type: Task
 tags:
 - adopter
@@ -380,6 +380,13 @@ comments:
   created_at: 2026-12-14T01:50:18.436610365Z
   modified_at: 2026-12-14T01:50:18.436610365Z
   session_id: 01a2723b8e8e
+- id: 01a2723e-9a58-7d81-86f4-d823957339ca
+  author: joe
+  content: 'ADVISOR RULING 18:55: #5986 r2 CR at 9615dbad after its ONE fix round. Three P1 regressions vs main in queue_cmd/list.rs: (1) TOON with a lease drops an advisor''s role:implementer handoff stamped with another scope; (2) grant-only implementers lose unrouted personal rows that main shows; (3) the human list shows explicitly scope-a-routed rows in scope-b. These break behaviour that works on main → CLOSE with the branch kept, RE-SLICE. Re-slice rule (pattern: shared-helper changes keep failing): main''s list/filter path in list.rs stays byte-identical for every existing row. Add the implementer role-route as a purely ADDITIVE union of rows main would hide, only for role-file rows whose scope came from the advisor''s automatic stamp (not an explicit --scope). Must-pass fixtures: the reviewer''s three repros, each matching main''s output, plus AC1 via a real labeled advisor ''queue add --for implementer'' viewed from an implementer seat in another scope. Spec back to Approved.'
+  created_at: 2026-12-14T01:50:34.893894893Z
+  modified_at: 2026-12-14T01:50:34.893894893Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
