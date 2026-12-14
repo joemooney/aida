@@ -9,12 +9,12 @@ description: |
   - AC1: the publish step's inspection probes (unpushed commit count and similar git queries in the seat) retry with a bounded backoff and/or get a budget sized for a loaded host, instead of failing the lane on one slow probe.
   - AC2: if the probes still can't complete, the lane ends in an explicit, visible 'publish deferred' state that names the seat, its commit(s) and a single retry command (and the lease stays usable for that retry), never a generic lane failure that silently leaves committed work unpublished.
   - Tests: a probe that times out once and then succeeds → the lane publishes; a probe that keeps timing out → 'publish deferred' with the seat, commit and retry command.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-01T23:10:56.517079644Z
+modified_at: 2026-12-14T14:49:21.482978692Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -115,6 +115,15 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a27507-974a-74d1-b00c-76cf36e47522
+  author: joe
+  timestamp: 2026-12-14T14:49:21.482971601Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
