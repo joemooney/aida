@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-a2bfdd6a0515fec3b328303d",
+  "thread_id": "schedule-due-a5a505e7f6283531b8e37808",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797268471096,
+  "body": "Route job: disk-headroom-guard-route\nFailed job: disk-headroom-guard\nTrip: disk-headroom-guard@2026-12-14T16:57:02.059564778Z\nError: exit 1: 24h disk growth is 30.6 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested\n\nFor a disk growth warning, inspect which files or caches are growing. If free space is still below the configured floor after the guard ran `aida worktree reclaim --apply` itself (the routed evidence says how much it freed), remove finished worktrees with `aida session reap`, or raise [doctor.disk_headroom] min_free_gib deliberately. Note `cargo clean` is NOT the reclaim for this: inside a worktree it clears the shared CARGO_TARGET_DIR, which points at the main checkout, so it deletes the live cache and leaves the stale ones.\n\nWhen handled: aida schedule done disk-headroom-guard-route\n",
+  "subject": "Scheduled check failed: disk-headroom-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
