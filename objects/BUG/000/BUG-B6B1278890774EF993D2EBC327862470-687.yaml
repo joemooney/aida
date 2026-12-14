@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:38:39.901591553Z
+modified_at: 2026-12-14T08:38:49.770750284Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -619,6 +619,13 @@ comments:
   content: 'ADVISOR RULING 01:47 MST (#6016 S2b r1 at dff1ed75): the ONE allowed fix round. Make the capped comment''s priority explicit, measured against the real cap: (1) new-waiver audit, (2) existing waiver diagnostics, (3) linked acceptance criteria, (4) findings, (5) skip details, de-duplicated and last, each skip detail carrying the finding span so distinct rows stay distinct. The truncation note''s exact length is reserved, with no extra 20-byte margin, which also settles the deferred cut-audit case cheaply. Fixture: the reviewer''s case (auth stop on finding 1 of 40, 850-byte distinct messages, one new waiver, one malformed marker, short linked acceptance), where every section main keeps is still present. Other deferrals stay deferred. One-shot: a blocking finding in r2 means close, branch kept, and BUG-2960 parks for a design note.'
   created_at: 2026-12-14T08:38:39.901591553Z
   modified_at: 2026-12-14T08:38:39.901591553Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273b4-5c11-7e61-adf1-cd69cf3b1300
+  author: joe
+  content: 'ADVISOR RULING 01:47 MST (#6016 S2b r1 at dff1ed75): the ONE allowed fix round. Make the capped comment''s priority explicit, measured against the real cap: (1) new-waiver audit, (2) existing waiver diagnostics, (3) linked acceptance criteria, (4) findings, (5) skip details, de-duplicated and last, each skip detail carrying the finding span so distinct rows stay distinct. The truncation note''s exact length is reserved, with no extra 20-byte margin, which also settles the deferred cut-audit case cheaply. Fixture: the reviewer''s case (auth stop on finding 1 of 40, 850-byte distinct messages, one new waiver, one malformed marker, short linked acceptance), where every section main keeps is still present. Other deferrals stay deferred. One-shot: a blocking finding in r2 means close, branch kept, and BUG-2960 parks for a design note.'
+  created_at: 2026-12-14T08:38:49.617455738Z
+  modified_at: 2026-12-14T08:38:49.617455738Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
