@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T09:01:20.290099330Z
+modified_at: 2026-12-14T10:54:50.663749973Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1360,6 +1360,18 @@ comments:
     - Built, tested (`6/6` passing), pushed, and dispatched **`bench/super-stack-v2` (`33cb84339ee`)** to **`work2`** (`#246`): combines ALL THREE full-panel `72.73%` winners (`Stage-0 Semantic Triage` + `#1229` fallback mod/unmod fix + `Before/After Structural Contract Delta` + `Parallel Cross-Model Dual-Finder & Cross-Model PR-Wide Synthesis` on `GPT + gemini-4-argon`) for direct ablation against `work4` `bench/super-stack-v1` (`f22f12afc52`)!
   created_at: 2026-12-14T09:01:20.290099330Z
   modified_at: 2026-12-14T09:01:20.290099330Z
+- id: 01a27430-e327-7662-bbe2-25d7219a5e28
+  author: joe
+  content: |-
+    2026-12-14 03:56 MST — `bench/super-stack-v1` (`work4` `#1284`/`#1285`) & `GPT + Argon` Pooled 8 (`work3` `#1286`/`#1287`) COMPLETE + Clean Single-Finder Isolation Wave Dispatched:
+    - `work4` `bench/super-stack-v1` (`f22f12afc52`, `Structural Contract Delta` + `GPT + Argon` Dual-Finder + Parallel Cross-Model PR-Wide Synthesis, `25/25` combined / `21/25` strict): High F1 `64.08%` (`17/35`, `16/17 = 94.12%` P — first non-100% High P), High AugP `89.87%`, H+M `67.18%` (`67.84%` strict), Overall AugP `90.62%`, True/False `309/32`, `19/19` synthesis `secondary_status=ok` (`secondary_proposed=8`), `1` secondary 900s timeout cleanly rerun (`8,967s` initial). Underperformed both single-finder `Structural Contract Delta` (`72.73%`, `94.59%` High AugP) and clean `GPT + Argon` (`72.73%`, `91.95%` High AugP).
+    - `work2` `bench/super-stack-v2` (`33cb84339ee`, ALL-3 + Dual-Finder + Cross-Model Synthesis, `10/25` interim `#1281`): `9` scored, `1` secondary-Finder skip; High F1 `68.75%` (`11/21` vs `v1` `76.47%` `13/21`), High AugP `84.21%`, continuing to `25/25`.
+    - `work3` `GPT + Argon` (`af6cf0236`, Unseen Large PRs Pooled 8 `#1286`/`#1287`, `7` exit-0 + `1` pre-BUG-2960 exit-4 on Part 1 Case 2 leaving `13` unchallenged & skipping synthesis): High F1 `74.07%` (`10/17` vs `v1` `78.57%` `11/17`), **High AugP `80.65% -> 90.16%` (`+9.51 pp`!)**, H+M `62.89% -> 64.44%` (`+1.55 pp`), wall `+40.5%` (Part 2 held exact `93.33%` `7/8`, `+3.72 pp` H+M).
+    - Next clean single-finder wave dispatched (zero secondary Argon synthesis overload!):
+      - **`work3` (`#247`):** **`bench/structural-contract-delta` (`4c5dce596dc`, zero extra LLM calls!)** on Unseen Large PRs (`8/8`, single-finder GPT) to test cross-panel replication of `72.73%` / `94.59%` High AugP!
+      - **`work4` (`#248`):** **Single-Finder `bench/super-stack-v2` (`33cb84339ee`, NO `--second-finder`!)** = `Stage-0 Semantic Triage + Structural Contract Delta` (our two fast `72.73%` / `94.6–96.2%` High AugP single-finder winners combined, expected faster than `v1`!) on `test25` Balanced (`25/25`).
+  created_at: 2026-12-14T10:54:50.663749973Z
+  modified_at: 2026-12-14T10:54:50.663749973Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
