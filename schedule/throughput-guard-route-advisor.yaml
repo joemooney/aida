@@ -5,3 +5,10 @@ last_by:
   session: 01a2765f-0f94-7150-85c3-143323a84e8e
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6068 is approved at b3344bf3 and has not landed for 25 min (approved at b3344bf3f1f7) -> land #6068 (the reconciler shows READY: add to next train)'
+due_since: 2026-12-14T23:30:33.017757608Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T23:30:33Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6068 is approved at b3344bf3 and has not landed for 25 min (approved at b3344bf3f1f7) -> land #6068 (the reconciler shows READY: add to next train)'
