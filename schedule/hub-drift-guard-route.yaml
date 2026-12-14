@@ -1,13 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-13T21:20:37.987947601Z
+last_run: 2026-12-14T01:05:29.686646721Z
 last_by:
   seat: advisor
-  session: 01a270f7-a95f-7c03-95df-99f263a0303a
+  session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   vendor: claude
 result: done
-due_since: 2026-12-14T00:59:10.724917580Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-14T00:53:17.122423367Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: aida-store union ff87061 pushed to origin+gitlab; in sync
