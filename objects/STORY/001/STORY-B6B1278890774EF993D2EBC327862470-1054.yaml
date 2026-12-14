@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T18:24:33.779979791Z
+modified_at: 2026-12-14T19:01:27.472494609Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:22cc8d8b
 - deferred-comment:finding-hash:2722daf7
 - deferred-comment:finding-hash:2b3a9b23
+- deferred-comment:finding-hash:390b5b0f
 - deferred-comment:finding-hash:397b92fd
 - deferred-comment:finding-hash:3aa19380
 - deferred-comment:finding-hash:41177c05
@@ -68,6 +69,7 @@ tags:
 - deferred-comment:finding-hash:eeb53295
 - deferred-comment:finding-hash:f6910951
 - deferred-comment:finding-hash:f8b7f928
+- deferred-comment:finding-hash:f953864f
 - deferred-comment:finding-hash:fa678eb3
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -1486,6 +1488,30 @@ comments:
   modified_at: 2026-12-14T17:58:37.459437382Z
   session_id: 01a2759a-928c-7703-958d-2cbca9b6bb35
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275ee-64a1-73a0-be1d-d9c7619332bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f953864f
+
+    from-review:PR-6050
+    Reviewed sha: 5fcb149d35b4da2c7a8638304ba298ffac9f24a5
+
+    F-b asks to “use an aligned goal plus Unicode queue context so the plain join would exceed the cap.” The new Stop test at aida-cli-lib/src/tests/agent_rotation_tests.rs:816–845 stores a one-character handoff and rewrites its stamped file with about 31 KiB of Unicode body, above the normal 16,000-byte writer limit. It creates no deputy jobs. The Unicode queued-job fixture at lines 791–800 calls the fitter directly. Source inspection shows the Stop fixture exercises the production sizing branch, and main fbdb67adea64ae32b15850f1d6603c619969782e at agent_rotation.rs:515–521 has no comparable production-boundary coverage. The remaining fixture claim is to use a writer-valid handoff plus isolated Unicode queue previews and confirm that Stop publishes the updated handoff.
+  created_at: 2026-12-14T19:01:27.329651431Z
+  modified_at: 2026-12-14T19:01:27.329651431Z
+  session_id: 01a275ec55c1
+- id: 01a275ee-6530-7c60-ae7a-44ee6256ad7f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:390b5b0f
+
+    from-review:PR-6050
+    Reviewed sha: 5fcb149d35b4da2c7a8638304ba298ffac9f24a5
+
+    F9b-2, explicitly deferred by the advisor. The original slice said “the whole output is never larger than main’s for the same inputs.” Place a create_goal record with 1,500 é characters at the first byte of the 512 KiB tail and no other goal records in the window. With 29,000 bytes of fixed sections, main fbdb67adea64ae32b15850f1d6603c619969782e drops the first line and emits about 29,142 bytes (agent_rotation.rs:593–610). This head retains the record (seat_rotation.rs:107–117) and can approach 32,000 bytes (agent_rotation.rs:278–287). Both outputs are monitor-readable. The title and both commits are Refs-only.
+  created_at: 2026-12-14T19:01:27.472490700Z
+  modified_at: 2026-12-14T19:01:27.472490700Z
+  session_id: 01a275ec55c1
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
