@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T08:35:26.895367983Z
+modified_at: 2026-12-14T08:35:30.258096619Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -257,6 +257,22 @@ comments:
   content: 'ADVISOR RULING 01:37 MST (#6015 BUG-2402 S2 r1 at f5c56357): ONE fix round. (1) Resolve the ref to a commit SHA ONCE before forking, and pass that SHA to both git log and git grep, so both read the same tip even if a fetch moves the ref. (2) A failed spawn of the second runner or its reader threads (task-slot or cgroup exhaustion) never panics: fall back to the old serial path and return the bounded TOON result. Add a fixture that forces the spawn failure. (3) Also add the two timeout fixtures the reviewer listed (a slow log renders history unknown even if grep finished; a slow grep keeps positive commit evidence and leaves files unknown). They are cheap and pin the new path. Still Refs BUG-2402. One-shot: a blocking finding in r2 means close with the branch kept.'
   created_at: 2026-12-14T08:35:16.060365661Z
   modified_at: 2026-12-14T08:35:16.060365661Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273b1-5082-7c21-ab42-bef59694dc53
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6015):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f5c5635702a8
+    Recorded: 2026-12-14T08:34:31.545692534+00:00
+    Findings:
+    1. Preserve a bounded TOON result when the host has room for one Git read but not two. At shipped_linkage.rs:479–481 the new scoped worker makes both bounded runners compete for task slots. Each runner needs a Git child and two pipe-reader threads (bounded_process.rs:347–393). For example, with four task slots free in a Linux cgroup after starting aida, one simple single-threaded Git command and its readers fit. With overlap, the worker and both Git children can consume three slots before the readers start, and the next reader spawn after the last slot fills panics. If the first runner gets its readers first, the second Git spawn can instead fail with EAGAIN, which git_out_until converts to empty evidence at shipped_linkage.rs:118–124. A trace-only match can then render shipped=false. The same fixed task ceiling allows the serial reads at pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a (shipped_linkage.rs:472–477) to complete and report the trace. This is a source-derived regression against AC2's truthful bounded/incomplete linkage requirement. Make overlap resource failures recover to the bounded serial path when time remains, or report incomplete, and ensure any partially started child gets cleaned up.
+    2. Make history and trace evidence refer to a consistent ref tip when a fetch moves it. At shipped_linkage.rs:473–481 both commands resolve the same mutable ref name independently, and the worker can finish grep before the log resolves the ref. Consider origin/main initially containing a trace for TASK-7 and no commit message naming it. Grep reads that tip while the log is delayed before resolving its revision. A fetch advances origin/main to a commit that removes the trace, with no matching history, then the log resolves the new tip. The PR combines zero commits with the obsolete trace and emits shipped=true. In the same schedule on pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a (shipped_linkage.rs:472–477), grep runs after the delayed log and reads the already-updated tip, so the result is shipped=false. This source-derived regression falls within AC2's truthful linkage requirement. Read both from one resolved object ID and check whether the ref moved before accepting the combined result, or return incomplete if it cannot be rescanned within the deadline.
+    3. Deferred follow-up. Cover both timeout outcomes in the new parallel TOON path. The added FIFO fixture checks successful overlap, the existing TOON timeout fixture stops during ref resolution, and bug_1993_shipped_scan_tests.rs:69 constructs a partial result directly. Add controlled slow-log and slow-grep cases that assert a history timeout renders unknown even if grep finished, and a trace timeout retains positive commit evidence while files remain unknown.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T08:35:30.050210237Z
+  modified_at: 2026-12-14T08:35:30.050210237Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
