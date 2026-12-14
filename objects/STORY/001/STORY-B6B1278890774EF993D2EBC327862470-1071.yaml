@@ -8,16 +8,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T20:45:56.537962289Z
+modified_at: 2026-12-14T20:51:10.566046516Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06336b54
+- deferred-comment:finding-hash:06d124c1
+- deferred-comment:finding-hash:18b3a906
 - deferred-comment:finding-hash:22e04373
+- deferred-comment:finding-hash:236962c7
+- deferred-comment:finding-hash:248f5221
 - deferred-comment:finding-hash:25dcdad4
 - deferred-comment:finding-hash:296dc1d3
 - deferred-comment:finding-hash:299ee562
 - deferred-comment:finding-hash:2c3871ab
+- deferred-comment:finding-hash:3e5de778
 - deferred-comment:finding-hash:4b3de6d2
+- deferred-comment:finding-hash:512429e1
 - deferred-comment:finding-hash:5b7c1c16
 - deferred-comment:finding-hash:5ceb2630
 - deferred-comment:finding-hash:630f52e8
@@ -25,9 +31,12 @@ tags:
 - deferred-comment:finding-hash:6b52585c
 - deferred-comment:finding-hash:73dd9c98
 - deferred-comment:finding-hash:7a3eae46
+- deferred-comment:finding-hash:7f4fa6a3
 - deferred-comment:finding-hash:849ab6c3
 - deferred-comment:finding-hash:8be3a269
+- deferred-comment:finding-hash:9d03e310
 - deferred-comment:finding-hash:a33fd89b
+- deferred-comment:finding-hash:ab5669da
 - deferred-comment:finding-hash:af9b2893
 - deferred-comment:finding-hash:c9cf3a1a
 - deferred-comment:finding-hash:cedde749
@@ -503,6 +512,114 @@ comments:
     Ready to accept any Advisor edits or defer until S1 deferred cleanups land first.
   created_at: 2026-12-14T20:45:56.537962289Z
   modified_at: 2026-12-14T20:45:56.537962289Z
+- id: 01a27652-d3fa-7350-84c4-74bd8214828f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab5669da
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. “No new git subprocesses”: for a committed range with a sampled modified edge, review_prepare.rs:9552–9565 and 9604–9617 call the blob reader through slice_external_symbol_body, adding ls-tree and cat-file even when the body will be dropped for a same-batch edge. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab skipped that read. Slice from the screened cache.
+  created_at: 2026-12-14T20:51:09.434982403Z
+  modified_at: 2026-12-14T20:51:09.434982403Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d487-72f1-9c8e-d7bb0ae267d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:512429e1
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. “No new git subprocesses”: with an eligible committed Rust batch and a tracked Cargo.toml, the second render at review_prepare.rs:4144 repeats the manifest lookup at 3738, including the Git tree/blob reads. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab compacts its existing renderer output. Reuse one snapshot of the renderer inputs.
+  created_at: 2026-12-14T20:51:09.575573655Z
+  modified_at: 2026-12-14T20:51:09.575573655Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d513-75d0-a5ee-8f3d3067b25a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:248f5221
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. AC2 says “batch(A) renders B's body snippet.” With three same-batch caller sites ahead of the sole cross-batch caller, review_prepare.rs:9552–9567 fills the body slots before review_engine.rs:2475–2485 removes the same-batch bodies. B receives no body even with space remaining. Outbound samples have the same selection problem, and duplicate bodies can consume the quota. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab supplies no modified bodies. Select and deduplicate eligible snippets before charging limits.
+  created_at: 2026-12-14T20:51:09.715323139Z
+  modified_at: 2026-12-14T20:51:09.715323139Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d5a0-7df3-bf6e-1f57ac596158
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:236962c7
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. AC3 calls for “up to 6 touched symbols per sibling file.” The heuristic at review_prepare.rs:9669–9706 reports the Rust raw identifier prefix or the Go method receiver as the name, misses declarations with pub(super) or const, and accepts prose beginning with a keyword in a Markdown patch. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab uses plain sibling filenames. Parse intermediate syntax and recognized declaration forms, and omit unknown forms.
+  created_at: 2026-12-14T20:51:09.856337375Z
+  modified_at: 2026-12-14T20:51:09.856337375Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d62c-79f0-97cd-b63f6bb5fc8c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d03e310
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. AC3 calls for touched-symbol names on enabled sibling entries. For a reviewable sibling that adds a declaration and splits into windows, review_prepare.rs:678–685 discards its patch before the lookup at 3713, and a window prompt also returns before the sibling list (3689). Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab had plain sibling entries in ordinary prompts and omitted the window manifest. Retain a bounded digest before windowing and cover both prompt paths.
+  created_at: 2026-12-14T20:51:09.996346483Z
+  modified_at: 2026-12-14T20:51:09.996346483Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d6b8-7993-8349-d294f27cd04c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e5de778
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. AC5 requires “a total added-bytes cap per batch.” The 12,288-byte budget at review_engine.rs:2475–2485 excludes the digest suffix at review_prepare.rs:3713–3722. A sibling with a valid 13,000-byte identifier can exceed the limit without a CodeGraph index. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab adds neither annotation nor body bytes. Share the budget and assert the actual whole-prompt delta at the limit.
+  created_at: 2026-12-14T20:51:10.136803564Z
+  modified_at: 2026-12-14T20:51:10.136803564Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d746-7fe2-a540-b4d5c9a06742
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:06d124c1
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. Plain review prepare --json for a committed range with a sampled modified edge now serializes that edge's body (review_prepare.rs:835–846, 1453, 1584–1597). Against 3d4e42ae69b2ef093cec38fc62c225417eccc6ab, this extends the report with text intended for batch prompts. Keep the new snippets in batch-only state or explicitly document report publication.
+  created_at: 2026-12-14T20:51:10.278678333Z
+  modified_at: 2026-12-14T20:51:10.278678333Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d7d8-7440-b22e-3be388f7579a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f4fa6a3
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred to S2 under the advisor ruling on PR #6052. The Pass-0 fixture in review_prepare.rs:17697–17723 uses a synthetic prompt closure. Removing the production body stripping or digest switch at 994–1021 leaves the fixture green. Exercise the production prompt wiring and verify that leaking either data source changes the input.
+  created_at: 2026-12-14T20:51:10.424888776Z
+  modified_at: 2026-12-14T20:51:10.424888776Z
+  session_id: 01a2764f8c8f
+- id: 01a27652-d866-7d71-a2bd-bc40b5be173e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18b3a906
+
+    from-review:PR-6060
+    Reviewed sha: 0a80e21d95f38fc1392e4639a412bb6b5b5f1c14
+
+    Deferred follow-up for AC2. The trusted primary-worktree CodeGraph records source line numbers. When B's reviewed commit inserts lines before the indexed function, review_prepare.rs:9552–9565 and 9604–9617 use those old coordinates against B's head blob. They can label a different function as B's call edge. Main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab provides no modified B body. Validate or relocate modified symbols before attaching the snippet.
+  created_at: 2026-12-14T20:51:10.566042958Z
+  modified_at: 2026-12-14T20:51:10.566042958Z
+  session_id: 01a2764f8c8f
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
