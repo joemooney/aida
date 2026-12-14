@@ -20,13 +20,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T14:41:02.856457962Z
+modified_at: 2026-12-14T14:49:05.651297688Z
 req_type: Bug
 tags:
 - data-integrity
 - deferred-comment:finding-hash:12639005
 - deferred-comment:finding-hash:47216689
 - deferred-comment:finding-hash:6022defc
+- deferred-comment:finding-hash:64b2f4f4
 - deferred-comment:finding-hash:6db2f6da
 - deferred-comment:finding-hash:7ef32730
 - deferred-comment:finding-hash:89fe0a3d
@@ -435,6 +436,18 @@ comments:
   created_at: 2026-12-14T14:41:02.856454437Z
   modified_at: 2026-12-14T14:41:02.856454437Z
   session_id: 01a274d2459a
+- id: 01a27507-5973-7642-b1a0-8dc7912761ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:64b2f4f4
+
+    from-review:PR-6032
+    Reviewed sha: 8c3e0897742568a1f8037ee617ceb133e07363d6
+
+    Deferred follow-up for AC1. “A Done set after the hold (for example by a lane publish) does not satisfy it.” Combine the later-Done same-pass replay fixture with a transient failure of only the point lookup git log -1 --format=%B for that SHA. The bulk scan succeeds and knows the exact held Refs SHA at db_reconcile.rs:2555–2581. At 2803–2805, the lookup failure keeps the row but leaves the replay flip eligible. At 2990 the flip displaces that row and completes the spec once the holder closes. Use the exact spec/SHA Refs evidence the bulk scan already supplied. Trusted main df4bff687d1cb3279c0d084e30f751ef9f2624d9 also completes in this scenario.
+  created_at: 2026-12-14T14:49:05.651293424Z
+  modified_at: 2026-12-14T14:49:05.651293424Z
+  session_id: 01a275039397
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
