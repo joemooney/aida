@@ -961,6 +961,7 @@ pub(crate) fn finish_headless_lane_for_child(
     log_path: &Path,
     lease_id: Option<&str>,
     status: Option<std::process::ExitStatus>,
+    defer_claim_release: bool, // trace:BUG-2970 | ai:codex
 ) {
     let Some(lease_id) = lease_id.map(str::trim).filter(|s| !s.is_empty()) else {
         return;
@@ -1022,7 +1023,15 @@ pub(crate) fn finish_headless_lane_for_child(
                     None,
                     &lease.worktree_path,
                 )
-                .and_then(|_| crate::coordination::release_claim_receipt(&store, claim));
+                .and_then(|_| {
+                    // Standalone lanes keep the claim with failed/punted work.
+                    // trace:BUG-2970 | ai:codex
+                    if defer_claim_release {
+                        Ok(false)
+                    } else {
+                        crate::coordination::release_claim_receipt(&store, claim)
+                    }
+                });
                 if let Err(error) = result {
                     eprintln!("warning: exited lane shared claim retained: {error:#}");
                 }

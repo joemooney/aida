@@ -7051,6 +7051,8 @@ pub(crate) fn handle_queue_work(
         } else {
             crate::gate::review_authority::as_launcher(start)?
         };
+        // trace:BUG-2970 | ai:codex
+        let shared_claim = setup_receipt.shared_claim().cloned();
 
         // The lease this pickup minted, for the refused-delegation release below.
         let mut minted_lease_id: Option<String> = None;
@@ -7558,6 +7560,7 @@ pub(crate) fn handle_queue_work(
                         attempt.as_ref(),
                         Some(&|| agent.starting()),
                         on_brief_delivery,
+                        shared_claim.as_ref(),
                     );
                 }
             }

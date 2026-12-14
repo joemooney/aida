@@ -371,7 +371,12 @@ print('exact env outer and inner')
     run.release().unwrap();
     let status = run.child.wait().unwrap();
     assert!(status.success());
-    crate::lane_liveness::finish_headless_lane_for_child(&log_path, Some(lease_id), Some(status));
+    crate::lane_liveness::finish_headless_lane_for_child(
+        &log_path,
+        Some(lease_id),
+        Some(status),
+        false,
+    );
     // Positive controls: each production writer really wrote its artifact.
     let lease = std::fs::read_to_string(crate::leases::lease_path(&root, lease_id)).unwrap();
     assert!(lease.contains(&format!("active_pid = {worker}")), "{lease}");

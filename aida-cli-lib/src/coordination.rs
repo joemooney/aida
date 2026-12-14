@@ -2696,6 +2696,165 @@ mod tests {
         (dir, store, holder)
     }
 
+    // trace:BUG-2970 | ai:codex
+    #[cfg(unix)]
+    fn bug_2970_lane(code: i32, replace: Option<&str>, published: bool) {
+        use crate::standalone_implementer::{end_finished_lease, end_settled_lane, Outcome};
+        let (dir, store, mut claim) = bug_2902_fixture();
+        let root = dir.path();
+        claim.clone_path = canonical_clone_path(root);
+        claim.started_at = Utc::now().to_rfc3339();
+        claim.heartbeat_at = claim.started_at.clone();
+        bug_2902_seed(&store, &claim);
+        let id = claim.lease_id.as_deref().unwrap();
+        let lease: crate::leases::SessionLease = serde_json::from_value(serde_json::json!({
+            "id": id, "scope": claim.scope, "slug": "bug", "owner": "test",
+            "worktree_path": root.join("code"), "branch": "work", "started_at": Utc::now(),
+            "hostname": hostname(),
+        }))
+        .unwrap();
+        let lease_path = crate::leases::lease_path(root, id);
+        std::fs::create_dir_all(lease_path.parent().unwrap()).unwrap();
+        std::fs::write(&lease_path, toml::to_string(&lease).unwrap()).unwrap();
+        let log = root.join(".aida/headless-logs/worker.jsonl");
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", &format!("exit {code}")])
+            .spawn()
+            .unwrap();
+        crate::lane_liveness::register_headless_lane_for_child(&log, Some(id), "codex", child.id());
+        let status = child.wait().unwrap();
+        crate::lane_liveness::finish_headless_lane_for_child(&log, Some(id), Some(status), true);
+
+        let mut current = claim.clone();
+        if let Some(field) = replace {
+            if field == "generation" {
+                current.claim_id = Some("successor".into());
+            } else {
+                current.lease_id = Some("successor".into());
+            }
+            bug_2902_seed(&store, &current);
+            let tip = git::head_sha(&store).unwrap();
+            assert!(git::rollback_commit_if_head_matches(&store, &tip).unwrap());
+            assert_eq!(
+                read_claim(&claim_path(&store, &claim.scope)),
+                Some(claim.clone())
+            );
+        }
+        let head = "1".repeat(40);
+        let outcome = if published {
+            Outcome::PrOpened {
+                pr: 7,
+                head: Some(head.clone()),
+            }
+        } else {
+            Outcome::NoPr
+        };
+        let seat = crate::headless_background::SeatState {
+            head: Some(head.clone()),
+            origin: crate::headless_background::OriginHead::At(head),
+            uncommitted: Some(0),
+            head_has_unpushed: Some(false),
+        };
+        let attempt = crate::lane_result::Attempt::begin(root, "BUG-2586", None).unwrap();
+        attempt.bind("BUG-2586", "work", None, Some("old")).unwrap();
+        attempt.started(123);
+        attempt
+            .finish_outcome(&outcome, status.success(), false, false)
+            .unwrap();
+        let expected_release = code == 0 && published && replace.is_none();
+        let pending = "README.md";
+        if expected_release {
+            // The old ordering attempts the release while deferred store
+            // writes still make rebase refuse. Session end commits them later.
+            std::fs::write(store.join(pending), "Store fixture\n").unwrap();
+            bug_2902_git(&store, &["add", pending]);
+            bug_2902_git(&store, &["commit", "-m", "track store fixture"]);
+            bug_2902_git(&store, &["push", "origin", "HEAD"]);
+            std::fs::write(store.join(pending), "Pending lane write\n").unwrap();
+        }
+        let aida = root.join("session-end");
+        let selector = root.join("local-end-selector");
+        // Model session end's local teardown, optional legacy store release
+        // and final commit of deferred writes, in that order.
+        crate::test_exec::write_executable(
+            &aida,
+            format!(
+                "#!/bin/sh\nprintf '%s' \"${}\" > '{}'\nrm -- '{}'\n",
+                crate::standalone_implementer::LANE_LOCAL_END,
+                selector.display(),
+                lease_path.display(),
+            ),
+        );
+        let _aida = crate::kernel::test_aida_exe::set(aida);
+        end_settled_lane(
+            root,
+            id,
+            Some(&claim),
+            status.success(),
+            &outcome,
+            &seat,
+            || {
+                end_finished_lease(root, id)?;
+                if std::fs::read_to_string(&selector)? != id {
+                    release_claim(&store, &claim.scope, root, id);
+                }
+                if expected_release {
+                    git::add(&store, &[pending])?;
+                    git::commit(&store, "finish deferred lane store write")?;
+                }
+                Ok(())
+            },
+        )
+        .unwrap();
+
+        let tip = bug_2902_origin_tip(root, &store);
+        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope));
+        assert_eq!(
+            read_claim_at_tip(&store, &tip, &rel).unwrap(),
+            (!expected_release).then_some(current)
+        );
+        let next = acquire_claim_bound(
+            &store,
+            &claim.scope,
+            root,
+            "codex",
+            false,
+            false,
+            Some("next"),
+        );
+        if expected_release {
+            assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
+        } else {
+            assert!(next
+                .unwrap_err()
+                .to_string()
+                .contains("implementer admission refused"));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_clean_published_lane_admits_immediate_relaunch_without_force() {
+        bug_2970_lane(0, None, true);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_failed_or_unpublished_lane_retains_claim_and_refuses_relaunch() {
+        bug_2970_lane(3, None, true);
+        bug_2970_lane(0, None, false);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_clean_lane_keeps_replacement_on_origin() {
+        bug_2970_lane(0, Some("generation"), true);
+        bug_2970_lane(0, Some("lease"), true);
+    }
+
     fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {
         let mut command = crate::test_git::git_command();
         let out = command.current_dir(root).args(args).output().unwrap();

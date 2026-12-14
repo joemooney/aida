@@ -428,6 +428,9 @@ pub(crate) fn finished_lease_ends(outcome: &Outcome, seat: &SeatState) -> bool {
 const FINISHED_LEASE_END_LIMIT: Duration = Duration::from_secs(300);
 type EndRun = (crate::BoundedCommandOutput, Vec<u8>, Duration);
 
+// The host owns shared teardown for this exact lease. trace:BUG-2970 | ai:codex
+pub(crate) const LANE_LOCAL_END: &str = "AIDA_LANE_LOCAL_END";
+
 fn timed_session_end(cmd: std::process::Command, limit: Duration) -> EndRun {
     let start = Instant::now();
     let (out, _, stderr) = crate::bounded_process::run_bounded(cmd, limit, 64 * 1024, false, true)
@@ -455,6 +458,7 @@ fn run_session_end(
     let mut cmd = std::process::Command::new(crate::kernel::aida_exe_path());
     cmd.current_dir(main)
         .args(["session", "end", lease_id, "--yes", "--skip-ci"])
+        .env(LANE_LOCAL_END, lease_id)
         .stdin(std::process::Stdio::null());
     let (out, stderr, elapsed) = run(cmd, FINISHED_LEASE_END_LIMIT);
     let seconds = elapsed.as_secs_f64();
@@ -518,6 +522,32 @@ pub(crate) fn record_finished_end(
         eprintln!("Warning: could not record the lane's cleanup: {e:#}");
     }
     Err(error)
+}
+
+// The result receipt has been persisted before this runs. The old lease must
+// be gone before a peer can acquire the scope. trace:BUG-2970 | ai:codex
+pub(crate) fn end_settled_lane(
+    root: &Path,
+    lease_id: &str,
+    claim: Option<&crate::coordination::Claim>,
+    clean: bool,
+    outcome: &Outcome,
+    seat: &SeatState,
+    end: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    if !clean || !finished_lease_ends(outcome, seat) {
+        return Ok(());
+    }
+    end()?;
+    if let Some(claim) = claim.filter(|c| c.lease_id.as_deref() == Some(lease_id)) {
+        anyhow::ensure!(
+            leases::read_exact_lease(root, lease_id)?.is_none(),
+            "lane lease {lease_id} remains; its shared claim was kept"
+        );
+        crate::coordination::release_claim_receipt(&root.join(".aida-store"), claim)
+            .context("could not confirm release of the finished lane's shared claim")?;
+    }
+    Ok(())
 }
 
 // trace:BUG-2868 | ai:codex
@@ -1695,7 +1725,7 @@ fn retained_merge(main: &Path, tree: &Path, outcome: &Outcome) -> Option<String>
 #[cfg(test)]
 pub(crate) fn run_for_test(launch: Launch<'_>) -> Result<()> {
     let slot = crate::lane_admission::Startup::reserve_pickup()?;
-    run_recorded(launch, slot, None, None, None)
+    run_recorded(launch, slot, None, None, None, None)
 }
 
 // trace:STORY-2690 BUG-2740 | ai:codex
@@ -1705,6 +1735,7 @@ pub(crate) fn run_recorded(
     attempt: Option<&crate::lane_result::Attempt>,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
+    shared_claim: Option<&crate::coordination::Claim>, // trace:BUG-2970 | ai:codex
 ) -> Result<()> {
     let owns_attempt = attempt.is_none();
     let owned;
@@ -1730,7 +1761,7 @@ pub(crate) fn run_recorded(
         }
     }
     let spec = launch.spec;
-    let result = run(launch, slot, attempt, on_started, on_delivery);
+    let result = run(launch, slot, attempt, on_started, on_delivery, shared_claim);
     // Explicit signals outrank later publication/wait failures. Never reuse a
     // previous attempt's veto when this attempt never spawned.
     // trace:STORY-2690 | ai:codex
@@ -1794,6 +1825,7 @@ fn run(
     attempt: &crate::lane_result::Attempt,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
+    shared_claim: Option<&crate::coordination::Claim>, // trace:BUG-2970 | ai:codex
 ) -> Result<()> {
     let child_grant_guard = ChildGrantGuard(launch.child_grant);
     let main_root = crate::main_worktree_root_from(launch.project_root);
@@ -1967,6 +1999,7 @@ fn run(
                 on_terminal_quote: Some(&capture_quote),
                 resume,
                 hold_reap: Some(hold),
+                defer_claim_release: true, // trace:BUG-2970 | ai:codex
                 before_spawn: Some(&|| {
                     if !resume {
                         provision_attempt_signals(&main_root, &worktree, launch.spec)?;
@@ -2350,17 +2383,24 @@ fn run(
     // trace:BUG-2436 | ai:claude
     let end_lease = || end_finished_lease(launch.project_root, launch.lease_id);
     let mut cleanup_failed = false;
-    if matches!(
-        kind,
-        crate::lane_result::Kind::Pushed | crate::lane_result::Kind::NoChangeWithReason
-    ) && finished_lease_ends(&outcome, &seat)
-    {
-        if let Err(e) =
-            record_finished_end(&main_root, launch.lease_id, &worktree, attempt, end_lease)
-        {
-            cleanup_failed = true;
-            eprintln!("Warning: finished lane cleanup: {e:#}");
-        }
+    // trace:BUG-2970 | ai:codex
+    if let Err(e) = record_finished_end(&main_root, launch.lease_id, &worktree, attempt, || {
+        end_settled_lane(
+            launch.project_root,
+            launch.lease_id,
+            shared_claim,
+            status.success()
+                && matches!(
+                    kind,
+                    crate::lane_result::Kind::Pushed | crate::lane_result::Kind::NoChangeWithReason
+                ),
+            &outcome,
+            &seat,
+            end_lease,
+        )
+    }) {
+        cleanup_failed = true;
+        eprintln!("Warning: finished lane cleanup: {e:#}");
     }
     // A usage-limit stop ends with no retained lease once its committed work
     // is on the side branch. trace:STORY-3134 | ai:claude

@@ -1601,6 +1601,10 @@ impl SessionStartReceipt {
     pub(crate) fn owns_setup(&self) -> bool {
         self.cleanup.is_some()
     }
+    // trace:BUG-2970 | ai:codex
+    pub(crate) fn shared_claim(&self) -> Option<&coordination::Claim> {
+        self.cleanup.as_ref()?.claim.as_ref()
+    }
     pub(crate) fn disarm(&mut self) {
         if let Some(cleanup) = self.cleanup.as_mut() {
             cleanup.armed = false;

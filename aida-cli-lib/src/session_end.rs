@@ -2255,19 +2255,28 @@ pub(crate) fn session_end_with_discard_unpushed(
     // deadlocks. trace:STORY-637 | ai:claude
     // trace:BUG-2868 | ai:codex
     use coordination::ReleaseClaimOutcome;
-    match coordination::release_claim(
-        &project_root.join(".aida-store"),
-        &target.scope,
-        &project_root,
-        &target.id,
-    ) {
-        ReleaseClaimOutcome::OtherLease => {
-            eprintln!("Shared claim kept because it names a different lease.");
+    // Standalone cleanup delegates the store write back to the host holding
+    // the admission receipt. This selector can only suppress this write.
+    // trace:BUG-2970 | ai:codex
+    if aida_core::exec_context::Environment::capture()
+        .var(crate::standalone_implementer::LANE_LOCAL_END)
+        .ok()
+        != Some(target.id.as_str())
+    {
+        match coordination::release_claim(
+            &project_root.join(".aida-store"),
+            &target.scope,
+            &project_root,
+            &target.id,
+        ) {
+            ReleaseClaimOutcome::OtherLease => {
+                eprintln!("Shared claim kept because it names a different lease.");
+            }
+            ReleaseClaimOutcome::OtherClone => {
+                eprintln!("Shared claim kept because it belongs to a different clone.");
+            }
+            ReleaseClaimOutcome::NoNotice => {}
         }
-        ReleaseClaimOutcome::OtherClone => {
-            eprintln!("Shared claim kept because it belongs to a different clone.");
-        }
-        ReleaseClaimOutcome::NoNotice => {}
     }
     // trace:BUG-2549 | ai:codex — a retained sibling lease or open PR keeps
     // the spec claimed; the last PR-less lease returns unfinished work.

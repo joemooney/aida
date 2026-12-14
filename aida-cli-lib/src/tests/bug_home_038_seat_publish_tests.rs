@@ -7100,6 +7100,7 @@ fn run_refused_launch(
         attempt,
         None,
         None,
+        None, // trace:BUG-2970 | ai:codex
     )
     .unwrap_err()
 }
