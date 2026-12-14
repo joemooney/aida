@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:06:30.526480776Z
+modified_at: 2026-12-14T16:06:33.326709545Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -172,6 +172,13 @@ comments:
   created_at: 2026-12-14T16:05:49.336778472Z
   modified_at: 2026-12-14T16:05:49.336778472Z
   session_id: 01a2754a13be
+- id: 01a2754e-454d-7873-8b72-c6f7b51078dc
+  author: joe
+  content: 'ADVISOR 09:08: #6039 (option C) closed after its one round; branch kept. The --force-claim stopgap (option B) stays on dell1. Re-slice C2, ONE codex slice from main, <=200 changed lines total incl. salvage, title (Refs BUG-2970): salvage the clean-rc0 exact-claim release from the kept branch, but make the release BEST-EFFORT like main''s release_claim: on a store refresh/push refusal it records a durable warning and session end continues every remaining cleanup step (F1); one must-fail fixture that fails the store push at that boundary and asserts cleanup completes + warning recorded (F3). Keep main''s release paths for nonzero/punt/usage-limit/pushed-nonzero unchanged. F2 (sibling deferred store write race) is accepted as a known gap, comment only.'
+  created_at: 2026-12-14T16:06:33.326709545Z
+  modified_at: 2026-12-14T16:06:33.326709545Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
