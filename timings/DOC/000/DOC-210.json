@@ -5,11 +5,58 @@
     {
       "at": "2026-12-14T04:32:15.867799276Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-14T04:33:47.630021022Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
     {
+      "ts": "2026-12-14T02:44:14.519762820Z",
+      "spec": "DOC-210",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5992,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7723e854873ed0417ad117d4f04fe90fb01ebd14"
+      }
+    },
+    {
+      "ts": "2026-12-14T03:14:49.221240611Z",
+      "spec": "DOC-210",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5995,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ae9ee0a493b0ee98a007654fe453342b01e51207"
+      }
+    },
+    {
+      "ts": "2026-12-14T03:15:03.340729458Z",
+      "spec": "DOC-210",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR #5995. Reviewed all eight files in the supplied landed diff from protected main 34c61ea0e752303ee261727e2700c2bbe0b244aa to tree cbc1327ea12c9e8b71f251db207e92178bbb8fe2, which matches the tree of the attested PR head ae9ee0a493b0ee98a007654fe453342b01e51207. Request changes for two independently reproducible source-level regressions in the new FAST guard. CI pending at review time, with nine jobs pending and no failures reported at the exact head. Review evidence consists of source inspection, read-only Git measurements, and existing implementer and forge evidence. No local tests or builds were run.\n\nDOC-210 has no formal acceptance section. Reviewed the completing documentation against all applicable parts of the description.\n- Agreed README opening copy — verified by matching README.md:3–7 to DOC-210 section 1, including the retained alpha notice.\n- Suggested self-hosting proof block — verified by the recorded implementer snapshot and independent read-only spot checks of 10,755 committed object files, 7,043 Completed or Done, 2,097 Rejected, 5,473 pinned main commits, 2,566 in a 90-day window, all three harness families in the commit subjects, and at least 20,300 Rust test-attribute lines. Review-volume statistics are omitted as described in the PR. The wording of the 79% trailer-based measurement carries the existing deferred follow-up below.\n- Editorial guardrails — verified by the README-only constituent diff, which keeps the existing product bullets, adds no LOC headline or merge enforcement promise, and leaves the internal metrics snapshot as reference material.\n\nTASK-4400 is a Refs-only slice. The worksheet has no valid declared slice block. The PR body and the advisor ruling on TASK-4400 identify the intended scope. The mixed title parses as completion for DOC-210 and a reference for TASK-4400 under BUG-2635. Commit ac8f933a4ad carries Refs TASK-4400 and ae9ee0a493b carries DOC-210. TASK-4400 is Approved, so the Done-to-Completed Refs rule does not apply.\n- TASK-4400.AC1 — unverified. Source and fixtures cover ordinary #[path] children, the real storage roots and re-export, relative paths, and separation of use declarations and qualified references. The new scanner still misclassifies valid Rust input in the claimed scan surface, as detailed in findings 1 and 2.\n- TASK-4400.AC2 — verified by source inspection of the copied-engine must-fail fixture, nested must-fail fixture and zero-exit shrink fixture in tests/test_review_imports_guard.py, supported by the implementer's reported Python unittest run.\n- TASK-4400.AC3 — verified by the workflow's gates-shard step, the FAST tier table, both Make entry points' shared workflow reader, and the structural wiring assertion in tests/test_ci_structural_guards.py. The PR reports a green make check-ci-fast run.\n- AC1 carry-forward scope — not-applicable-because the advisor and promotion explicitly deferred cfg-disabled missing #[path] sources, cfg_attr-selected paths, crate aliases, and separate inline-scope re-imports, along with trusted-base baseline enforcement. The completing DOC-210 constituent does not claim those changes.\n",
+        "recovery_hint": "address the review findings, move DOC-210 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
       "ts": "2026-12-14T04:32:15.646769635Z",
+      "spec": "DOC-210",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c",
+        "pr": 5995,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-14T04:33:46.933301963Z",
       "spec": "DOC-210",
       "kind": {
         "event": "SpecCompleted",
