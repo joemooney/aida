@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T21:55:23.929221972Z
+modified_at: 2026-12-14T22:04:37.464670073Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1424,6 +1424,21 @@ comments:
   created_at: 2026-12-14T21:55:23.929218258Z
   modified_at: 2026-12-14T21:55:23.929218258Z
   session_id: 01a2768a155c
+- id: 01a27696-16d8-7ed0-8592-3424fdf9951f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: efcbc0d0fae (S3a r1, PR 6059).
+    F1: the proof pass's member gates record what they read, through a capture slot (snapshot::capture_gates / note). LiveChecks::spec_records reads through snapshot::gate_spec_records (one store load, so it notes the store identity, requested ids and records). withdraw_unset_defaults pins the changed paths while capturing; pinned=Some means the gate was off a consenting tty. ProofPolicy::record now builds the proof from those captures. First rebind() re-reads through the same reader plus the current tty flag and refuses on any difference. No fresh read decides the record any more; the old evidence-sources and train.base path reads are gone. Paths now use origin/<base>, which is what the gate used.
+    F2: story_3181_the_proof_binds_its_gate_reads_and_refuses_a_change drives the real LiveChecks reader on the BUG-2406 fixture. It asserts the store real path, the effective policy (drive), the pinned paths [car11] and the off-tty evidence. It refuses when the tty flips and when the spec goes Drive->Guided between gate and record.
+    F3: story_3181_t13_a_protected_path_project_default_drain_refuses refuses for a protected path; a safe path and a consenting tty are the controls.
+    Must-fail: both tests failed with rebind's refusal disabled and the merge_policy withdrawal removed (run twice, the second time on the final test form); fixes restored.
+    Probes: (multiplicity) record requires one capture per car, and the proof store is the first car's; every car's rebind must equal the current read, which implies they agree. (Fail-open) a missing capture leaves len != cars, which refuses; an unreadable store is recorded as None and compare refuses it.
+    Residual risks: the capture is a thread-local, so a nested capture_gates would reset it (none today). Under capture, off-tty paths are read eagerly: one git diff per proof member. The S3a non-test overage stays as accepted; snapshot() is not wired (S3b).
+  created_at: 2026-12-14T22:04:37.464670073Z
+  modified_at: 2026-12-14T22:04:37.464670073Z
+  session_id: 01a2765a49c7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
