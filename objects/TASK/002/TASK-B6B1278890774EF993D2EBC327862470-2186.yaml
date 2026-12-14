@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T01:04:39.770544817Z
+modified_at: 2026-12-14T01:34:49.096354051Z
 req_type: Task
 tags:
 - adopter
@@ -333,6 +333,22 @@ comments:
   modified_at: 2026-12-14T00:31:59.852601051Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27230-2c81-7a02-8bd8-104cb9b24f2d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `9397cf6cfebd30c14523cf955c6f6c391e97f853`, the merge-base diff from `63204bdfbe1b428332ffb1b12615fb1e46b8a149`, and the native working-tree diff (SHA-256 `1c5fa09c26b274dc75981f10ccfea58ef7974ba108de2d3af9a010cb79a94e58`). The checkout had no untracked additions.
+
+    AC1: [evidence: behavioral-test] `task_home_2186_s2_operator_handoff_crosses_lease_scopes` drives the advisor's parsed add command with default scope stamping, confirms the operator row is addressed to the implementer role, and checks the implementer view both by default and with the advisor's explicit scope (queue role fallback tests, line 750). `task_home_2186_s2_blank_role_uses_grant_for_foreign_handoff` checks a different advisor queue identity and a blank display role (line 717). `task_home_2186_s2_json_keeps_unrouted_personal_work` checks the TUI's JSON read under an implementer label (line 694).
+
+    The JSON route uses the same role resolution and UUID merge as main. The text route applies eligibility before deduplication, and the cross-scope operator handoff uses the existing role matcher while honoring session targets. I checked role precedence, empty and whitespace labels, mixed-case scopes, UTF-8 session-prefix boundaries, and same-spec rows across multiple queues. The grant lookup is for display and goes through the existing validated-seat resolver. The diff has no queue-write or claim path changes. The environment-read inventory dropped one retired read.
+
+    All 23 targeted tests passed after correcting the advisor fixture grant identity and JSON capture. The separate Rust guards passed 56 and 81 tests, and all 50 FAST gates passed. Independent review follows the host push.
+  created_at: 2026-12-14T01:34:49.096354051Z
+  modified_at: 2026-12-14T01:34:49.096354051Z
+  session_id: 01a27213f0f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
