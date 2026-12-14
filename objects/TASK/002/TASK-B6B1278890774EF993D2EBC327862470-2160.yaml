@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T18:08:40.775689823Z
+modified_at: 2026-12-14T18:20:02.612814929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e05fade7
@@ -231,6 +231,12 @@ comments:
   modified_at: 2026-12-14T18:08:40.775689823Z
   session_id: 01a275891247
   harness_version: codex-cli 0.167.0
+- id: 01a275c8-7ab4-70f1-9175-a78341e66a60
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4361-c6-rotate-hangup` at head `39b2ca9a466cb1c32f9f5258b9895133481e9a99`.'
+  created_at: 2026-12-14T18:20:02.612810735Z
+  modified_at: 2026-12-14T18:20:02.612810735Z
+  session_id: 01a275891247
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
