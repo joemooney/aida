@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T11:50:30.764778619Z
+modified_at: 2026-12-14T12:43:14.889745171Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1135,6 +1135,22 @@ comments:
   modified_at: 2026-12-14T10:50:15.024597768Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27494-2249-7363-82ad-7203900ede55
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 64f1f8c1b00 (S1b, PR #6034). Refs slice; covers SEC1 (confined transcript read) and the checked token sum.
+    - Confined read [evidence: behavioral-test]: vendors/agy_rotation.rs read_transcript opens brain/ once and uses it as the trust root. Each step is an openat with O_NOFOLLOW; the file is opened O_NONBLOCK and accepted only when fstat says it is a regular file. Failures are refused with a typed TranscriptRefusal and never fall back to an unchecked path. Tests: story_4089_a_brain_id_symlink_pointing_outside_is_refused, story_4089_a_fifo_transcript_is_refused_promptly (20 s child deadline), story_4089_refusals_are_typed_and_never_fall_back.
+    - Bound [evidence: behavioral-test]: the read takes only the last 512 KiB; a larger file is truncated to its tail (story_4089_a_transcript_larger_than_the_bound_is_truncated_to_its_tail).
+    - One open shared: emit_notice_time_line reads once and passes TranscriptRead::Confined to the token reader (notice_from_hook_payload) and to the Stop reader (hook_turn -> rotation_context). An agy relay whose gate refused gets Confined(None) and opens nothing.
+    - Tokens [evidence: behavioral-test]: the latest PLANNER_RESPONSE gives input_tokens + cache_read_tokens. checked_add refuses an overflow; it does not saturate (story_4089_tokens_sum_..., story_4089_token_overflow_is_refused_without_panic).
+    - Probe 5 (fail-open): a refusal or a missing transcript produces no count, so no notice and no arming. No existing test was weakened; the 11 hook_turn test calls only gained TranscriptRead::Payload.
+    - Must-fail: all five fixes were reverted in one scratch build and all five tests went red (3 passed; 5 failed); they are green with the fixes restored.
+    Residual risks: the brain root itself is opened following links (it is in the operator's HOME). A symlinked HOME that differs lexically from agy's transcriptPath fails closed as Outside. Claude/Codex reads are unchanged and unconfined. hook_turn still keys on snake_case session_id, so agy arming waits for S1c. The diff is 402+/57-, over the ~300 cap: ~140 lines are tests, ~260 are production.
+  created_at: 2026-12-14T12:43:14.889745171Z
+  modified_at: 2026-12-14T12:43:14.889745171Z
+  session_id: 01a274639777
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe

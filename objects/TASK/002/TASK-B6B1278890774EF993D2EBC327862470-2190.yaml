@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T12:39:45.817580001Z
+modified_at: 2026-12-14T12:42:53.111287428Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -465,6 +465,22 @@ comments:
   modified_at: 2026-12-14T12:14:49.808399691Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27493-cda2-7c81-bc34-5d9c87fd9590
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: af0f12e9576ee0b184635e77991669c94fb916b2 with the native seat's four pending tracked edits. Inspected the merge-base diff against origin/main and the pending diff against HEAD. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] This Refs slice covers the two blockers on PR 6030. Both guards now use legacy identifier spellings for alias keys and path identity while retaining raw keywords through syntax checks (scripts/check-exec-context.py:47, :167, :170 and scripts/check-gate-dependencies.py:36, :40, :83). Both mixed spellings were missed before the correction, and the main-format ledger fixture failed with changed binding and expression hashes. Those fixtures now pass (tests/test_exec_context_ratchet.py:20, :29 and tests/test_gate_dependency_ratchet.py:23). The existing Unicode, raw keyword, and file-and-line diagnostic fixtures passed (tests/test_review_imports_guard.py:101, :112, :120).
+    AC2: [evidence: behavioral-test] The existing restricted-import refusal and shrink fixtures passed in the review-import suite, including tests/test_review_imports_guard.py:37 and :45. Both live dependency ledgers passed with origin/integration as their base. The review-import baseline scan passed.
+    AC3: [evidence: configuration-validation] The workflow and tier map still select the review-import guard for fast runs (.github/workflows/ci.yml:1454 and scripts/ci-gate-tiers.toml:51). All 11 structural harness tests passed.
+
+    Probed grouped and extern imports, raw keyword boundaries, raw strings in fingerprinted calls, and single and multiple alias references. No baseline, import-policy, or authority change. The five findings deferred by the advisor remain outside this Refs slice. Independent review follows host publication.
+  created_at: 2026-12-14T12:42:53.111287428Z
+  modified_at: 2026-12-14T12:42:53.111287428Z
+  session_id: 01a27490a553
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
