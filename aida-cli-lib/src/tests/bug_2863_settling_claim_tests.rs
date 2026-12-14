@@ -409,3 +409,79 @@ fn bug2863_unclaimed_paths_keep_main_behaviour() {
     }
     assert_eq!(store.release("PR-1").unwrap(), 1);
 }
+
+/// ADR-76 receipt publication: a finisher that reaches the lease lock after
+/// another published the SAME binding's receipt succeeds and writes nothing;
+/// a changed binding is still refused. Must-fail: drop the already-completed
+/// acceptance in `review_finished_until`. trace:BUG-2863 | ai:claude
+#[test]
+fn bug2863_second_finisher_accepts_published_receipt_for_same_binding() {
+    setup!(temp, store, _env);
+    let root = temp.path();
+    let lease = confirmed_superseding(&store, true);
+    let journal = || {
+        crate::ownership::store::OwnershipStore::for_project(root)
+            .unwrap()
+            .unwrap()
+            .journal()
+            .iter()
+            .filter(|e| e.op == "review_finished")
+            .count()
+    };
+    crate::ownership::reader::review_finished(root, &lease).unwrap();
+    assert!(crate::ownership::reader::review_lease_ended(root, &lease));
+    crate::ownership::reader::review_finished(root, &lease).unwrap();
+    assert_eq!(journal(), 1, "the second finisher writes nothing");
+    let mut replaced = lease.clone();
+    replaced.active_pid = Some(std::process::id());
+    assert!(crate::ownership::reader::review_finished(root, &replaced).is_err());
+    assert_eq!(journal(), 1);
+}
+
+/// ADR-76 durable claim validation: every persisted claim must bind its
+/// attempt's exact lease, stay under the cap and name a real owner and nonce;
+/// a write carrying a bad claim is refused and leaves state.json untouched.
+/// Must-fail: drop the settling clause in `validate_state`.
+/// trace:BUG-2863 | ai:claude
+#[test]
+fn bug2863_invalid_settling_claim_is_refused() {
+    setup!(temp, store, _env);
+    confirmed_superseding(&store, true);
+    edit_pr1(&store, |a| a.settling = Some(Settling::new(a, 0).unwrap()));
+    let valid = store.load().unwrap();
+    assert!(valid.entries["PR-1"].attempts[0].settling.is_some());
+    let bad: [fn(&mut Settling); 5] = [
+        |s| s.lease = lease_hash("another snapshot"),
+        |s| s.attempt = uuid::Uuid::new_v4().to_string(),
+        |s| s.reclaims = RECLAIM_CAP,
+        |s| s.owner.pid = 0,
+        |s| s.claim = "not a nonce".into(),
+    ];
+    let path = temp.path().join(".aida/review-watch/state.json");
+    let on_disk = std::fs::read(&path).unwrap();
+    for (i, corrupt) in bad.into_iter().enumerate() {
+        let mut state = valid.clone();
+        corrupt(
+            state.entries.get_mut("PR-1").unwrap().attempts[0]
+                .settling
+                .as_mut()
+                .unwrap(),
+        );
+        assert!(
+            validate_state(&state, &store.repository).is_err(),
+            "case {i}"
+        );
+        // A persisted bad claim is refused on load.
+        std::fs::write(&path, serde_json::to_vec(&state).unwrap()).unwrap();
+        assert!(store.load().is_err(), "case {i} loads");
+        std::fs::write(&path, &on_disk).unwrap();
+    }
+    // A transaction that would persist an over-cap claim writes nothing.
+    let refused = store.transaction("PR-1", |state| {
+        let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
+        a.settling.as_mut().unwrap().reclaims = RECLAIM_CAP;
+        Ok(())
+    });
+    assert!(refused.is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), on_disk);
+}

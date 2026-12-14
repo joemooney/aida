@@ -2853,6 +2853,7 @@ enum Step {
     Signal(Option<signal::Signal>, String, bool, Attempt),
     Settle(Attempt),
     Held(String),
+    Capped(String),
 }
 
 fn advance_within(
@@ -2877,9 +2878,11 @@ fn advance_within(
             let reclaims = held.reclaims + 1;
             if reclaims >= RECLAIM_CAP {
                 let note = format!("completion receipt unsettled after {RECLAIM_CAP} claims; retained checkout requires recovery");
-                eprintln!("{key}: {note}");
-                settle_claimed(a, Some(note));
-                return Ok(None);
+                settle_claimed(a, Some(note.clone()));
+                // Printed after admission is released, like every other
+                // outcome: a stalled stderr reader never holds the lock.
+                // trace:BUG-2863 | ai:claude
+                return Ok(Some(Step::Capped(note)));
             }
             a.settling = Some(Settling::new(a, reclaims)?);
             return Ok(Some(Step::Settle(a.clone())));
@@ -2922,6 +2925,10 @@ fn advance_within(
     let (signal, cause, killed, attempt) = match claim {
         None => return Ok(None),
         Some(Step::Held(cause)) => return Ok(Some(cause)),
+        Some(Step::Capped(note)) => {
+            eprintln!("{key}: {note}");
+            return Ok(None);
+        }
         Some(Step::Settle(attempt)) => return settle_receipt(store, &key, &attempt, budget),
         Some(Step::Signal(signal, cause, killed, attempt)) => (signal, cause, killed, attempt),
     };
