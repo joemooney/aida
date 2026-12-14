@@ -1,0 +1,49 @@
+{
+  "aida-cli-lib/src/review_finder_bundle.rs": {
+    "use": [
+      "crate::launch::review_runner::RunnerCall"
+    ]
+  },
+  "aida-cli-lib/src/review_prepare.rs": {
+    "qualified": [
+      "crate::launch::review_runner::passthrough_bwrap",
+      "crate::launch::review_tuning::TrustedBase::default",
+      "crate::launch::review_tuning::resolve_challenger_with_profile",
+      "crate::launch::review_tuning::trusted_default_vendor",
+      "crate::launch::review_tuning::trusted_review_base",
+      "crate::vendors::review_runner::review_vendor"
+    ],
+    "use": [
+      "crate::Storage",
+      "crate::launch::review_challenger as challenger",
+      "crate::launch::review_challenger::AdversarialSummary",
+      "crate::launch::review_challenger::RefutedFinding",
+      "crate::launch::review_propose_fixes as propose_fixes",
+      "crate::launch::review_propose_fixes::ProposeFixesSummary",
+      "crate::launch::review_runner::DeadlineExceeded",
+      "crate::launch::review_runner::RunnerCall",
+      "crate::launch::review_runner::RunnerExitFailure",
+      "crate::launch::review_runner::STDERR_CAP",
+      "crate::launch::review_runner::STDOUT_CAP",
+      "crate::launch::review_tuning::TrustedBase",
+      "crate::launch::review_tuning::committed_review_rules",
+      "crate::launch::review_tuning::resolve_for_run",
+      "crate::launch::review_tuning::resolve_for_run_with_profile",
+      "crate::launch::review_tuning::trusted_default_vendor",
+      "crate::launch::review_tuning::trusted_review_base",
+      "crate::launch::review_tuning::trusted_review_base_for",
+      "crate::vendors::review_runner::AuthRequired",
+      "crate::vendors::review_runner::DEFAULT_REVIEW_VENDOR",
+      "crate::vendors::review_runner::QuotaExceeded",
+      "crate::vendors::review_runner::REVIEW_VENDORS",
+      "crate::vendors::review_runner::ReviewVendor",
+      "crate::vendors::review_runner::review_vendor",
+      "crate::vendors::review_runner::review_vendor_ext"
+    ]
+  },
+  "aida-core/src/review_engine.rs": {
+    "qualified": [
+      "crate::vendors::review_vendor_token_rates_per_1m"
+    ]
+  }
+}
