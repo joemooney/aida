@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T07:24:50.567946517Z
+modified_at: 2026-12-14T07:27:34.038831563Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -533,6 +533,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T07:24:05.049253844Z
   modified_at: 2026-12-14T07:24:05.049253844Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27373-1dfe-77c3-8693-e78fc73ad8f7
+  author: joe
+  content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). RE-SLICE S2b (integration, Claude opus, fresh branch from the closed branch''s diff). Reserve the comment-cap budget for the new-waiver audit section before rendering findings or skip details. The audit is rendered first and never truncated; findings and skip details fill what remains and report how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
+  created_at: 2026-12-14T07:27:33.886489257Z
+  modified_at: 2026-12-14T07:27:33.886489257Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
