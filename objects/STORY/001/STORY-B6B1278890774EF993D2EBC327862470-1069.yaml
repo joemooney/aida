@@ -1407,6 +1407,13 @@ comments:
   modified_at: 2026-12-14T23:42:03.718015427Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276f4-c784-7831-88f6-c1f6237f5d56
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 16:48 MST (claude-advisor-128): S1a-A2b r1 brief sha 31afd35985d1 SIGNED (Claude, same branch @abe4e7a3, <=90 lines, F1 versioned seal + legacy refusal, F2 per-reason seal-to-gate must-fails, TEST LAST line; main slot is right for authority code). Release now. Codex review of the whole PR diff after the lane ENDS.'
+  created_at: 2026-12-14T23:48:02.864146583Z
+  modified_at: 2026-12-14T23:48:02.864146583Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
