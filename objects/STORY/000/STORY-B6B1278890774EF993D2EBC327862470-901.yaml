@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-14T14:50:18.186247432Z
+modified_at: 2026-12-14T14:50:19.810557965Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-05T22:42:53.815639004Z
   modified_at: 2026-12-05T22:42:53.815639004Z
   session_id: 01a2483124b9
+- id: 01a27508-7bec-71f2-8935-503ecfd65896
+  author: joe
+  content: 'Advisor burndown 07:50: In Progress -> Approved. No open PR or live lane; last PR closed unmerged or the remaining ACs are unbuilt (audit 07:45). Next lane takes a fresh slice from main.'
+  created_at: 2026-12-14T14:50:19.810557965Z
+  modified_at: 2026-12-14T14:50:19.810557965Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24798-146d-7b60-8aef-58d490d11038
   author: joe
