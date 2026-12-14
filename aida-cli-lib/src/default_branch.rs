@@ -179,20 +179,31 @@ pub(crate) fn resolve_default_branch_ref_until(
 pub(crate) fn origin_default_branch_ref(project_root: &std::path::Path) -> anyhow::Result<String> {
     let git = |args: &[&str]| {
         let mut cmd = std::process::Command::new("git");
-        let out = cmd.arg("-C").arg(project_root).args(args).output().ok()?;
+        let Ok(out) = cmd.arg("-C").arg(project_root).args(args).output() else {
+            return Ok(None);
+        };
         let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
-        (out.status.success() && !text.is_empty()).then_some(text)
+        Ok((out.status.success() && !text.is_empty()).then_some(text))
     };
+    origin_default_branch_ref_with(git)
+}
+
+// trace:TASK-4391 | ai:codex
+pub(crate) fn origin_default_branch_ref_with(
+    mut git: impl FnMut(&[&str]) -> anyhow::Result<Option<String>>,
+) -> anyhow::Result<String> {
     let head = "refs/remotes/origin/HEAD";
-    git(&["symbolic-ref", "--quiet", "--short", head])
+    for name in git(&["symbolic-ref", "--quiet", "--short", head])?
         .into_iter()
         .chain(["origin/main".to_string()])
         .filter(|name| name.starts_with("origin/"))
-        .find(|name| {
-            let commit = format!("{name}^{{commit}}");
-            git(&["rev-parse", "--verify", "--quiet", &commit]).is_some()
-        })
-        .or_else(|| resolve_default_branch_ref(project_root))
+    {
+        let commit = format!("{name}^{{commit}}");
+        if git(&["rev-parse", "--verify", "--quiet", &commit])?.is_some() {
+            return Ok(name);
+        }
+    }
+    walk_default_branch_candidates(git)?
         .filter(|name| name.starts_with("origin/"))
         .ok_or_else(|| anyhow::anyhow!("the project's default branch on origin could not be found"))
 }
