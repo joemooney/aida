@@ -17,6 +17,9 @@ from pathlib import Path
 
 
 VERIFIED = {
+    # trace:BUG-2967 | ai:codex
+    "aida vendor list": "vendor list",
+    "aida vendor check": "vendor check unknown-discovery-fixture (structured refusal; exit 10)",
     # trace:TASK-3813 | ai:codex
     "aida land metrics": "land metrics --since 1h (local main history)",
     # trace:STORY-2571 | ai:codex
