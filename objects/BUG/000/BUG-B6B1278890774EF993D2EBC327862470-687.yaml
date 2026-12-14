@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T05:40:15.228051286Z
+modified_at: 2026-12-14T05:40:23.322099655Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -412,6 +412,13 @@ comments:
   modified_at: 2026-12-14T05:40:15.070926224Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27310-fe9a-7f62-ae24-cf919f51b246
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 source review at 49f5d0d99a5c09ef74a655f3300d960b215e52df. Compared the integration merge-base diff b202064b173320d4e6495750f3bf1bb4e15b85b8 against trusted main 75fe434c08d0df406451a6014b5c5242d45336e6. BUG-2960 AC1 PASS: after a malformed runner reply, expiration of the repair allowance no longer triggers the dispatch circuit breaker, and the four-batch fixture verifies later calls. AC2 PASS: the same fixture checks exit 4 and exact unchallenged rows, the zero-finding preflight fixture checks success, and the capped-comment fixture checks retention of the stop cause, skipped count and first finding. The completion trailers match the passing acceptance criteria. Request changes for a separate capped-comment regression: duplicated skip details can hide a new-waiver audit row that fits on main. Two existing nonblocking follow-ups remain on BUG-2960 for duplicate row identities and unverified-probe report coverage. CI pending at review time (fast gates and compile). No local builds or tests were run.. No triage reason was given.'
+  created_at: 2026-12-14T05:40:23.322098447Z
+  modified_at: 2026-12-14T05:40:23.322098447Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -549,6 +556,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27310-fe9a-7f62-ae24-cf8181f77e89
+  author: joe
+  timestamp: 2026-12-14T05:40:23.322084128Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
@@ -559,11 +575,3 @@ filed_at:
   vendor: claude
   session: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 2 source review at 49f5d0d99a5c09ef74a655f3300d960b215e52df. Compared the integration merge-base diff b202064b173320d4e6495750f3bf1bb4e15b85b8 against trusted main 75fe434c08d0df406451a6014b5c5242d45336e6. BUG-2960 AC1 PASS: after a malformed runner reply, expiration of the repair allowance no longer triggers the dispatch circuit breaker, and the four-batch fixture verifies later calls. AC2 PASS: the same fixture checks exit 4 and exact unchallenged rows, the zero-finding preflight fixture checks success, and the capped-comment fixture checks retention of the stop cause, skipped count and first finding. The completion trailers match the passing acceptance criteria. Request changes for a separate capped-comment regression: duplicated skip details can hide a new-waiver audit row that fits on main. Two existing nonblocking follow-ups remain on BUG-2960 for duplicate row identities and unverified-probe report coverage. CI pending at review time (fast gates and compile). No local builds or tests were run.'
-  recovery_hint: address the review findings, move BUG-2960 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T05:37:29.291007412Z
