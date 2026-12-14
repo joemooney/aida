@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:38:04.932453420Z
+modified_at: 2026-12-14T08:38:21.195085109Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -608,6 +608,12 @@ comments:
   created_at: 2026-12-14T08:38:04.932449693Z
   modified_at: 2026-12-14T08:38:04.932449693Z
   session_id: 01a273b10a5c
+- id: 01a273b3-ee2e-7211-9f01-e89f44a05f69
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-14T08:38:21.486218827Z
+  modified_at: 2026-12-14T08:38:21.486218827Z
+  session_id: 01a273b10a5c
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -809,6 +815,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a273b3-ee2e-7211-9f01-e8807af12cd7
+  author: aida-orchestrator
+  timestamp: 2026-12-14T08:38:21.486216251Z
+  session_id: 01a273b10a5c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 processing_record:
 - id: 01a27370-a007-75b2-ad5f-28c51f834884
   timestamp: 2026-12-14T07:24:50.567945168Z
@@ -829,3 +843,20 @@ implementation_info:
   implemented: false
   completion_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
   reopened_at_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 source review of dff1ed75ee31602cfa9b2f5c55bb6527791e98db. Reviewed the whole three-file PR diff from merge base d1faf65f0c4e9226af58341c7f942c12a84e28c4 (integration) and compared the affected paths against pinned default-branch main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. The changed paths were identical between those two bases.
+
+    BUG-b6b1278890774ef993d2ebc327862470-687.AC1 — verified by source inspection of `cargo test -p aida-cli-lib --lib bug_2960_no_verdict_only_leaves_its_batch_unchallenged` (review_prepare.rs:17783–17930). The changed fixture checks the exact Challenger calls after a batch-2 no-verdict reply and after an exhausted repair allowance. Both continue through batches 3 and 4 and leave only b.rs unchallenged. The typed authentication case separately checks that dispatch stops and reports the skipped row.
+
+    BUG-b6b1278890774ef993d2ebc327862470-687.AC2 — verified by the same four-batch fixture's exact JSON unchallenged paths and exit-4 assertions, and by the changed zero-finding case in `cargo test -p aida-cli-lib --lib task3955_signed_out_codex_is_refused_before_any_batch` (review_prepare.rs:14740–14751). The latter checks success, an empty unchallenged array and a retained diagnostic. These changed fixtures supply coverage for both criteria listed as untraced in the launch worksheet.
+
+    BUG-2960 (bug protocol) — the PR touches at least one test file: met. The protocol counts changed inline Rust tests, which are present in review_prepare.rs. The PR title and sole PR commit subject both carry (BUG-2960), consistent with the verified criteria. The source spec is in-progress.
+
+    The documented 59,915-byte must-fail case is covered by the changed `cargo test -p aida-cli-lib --lib s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced` fixture. Its assertions check that the earlier render loses the new waiver row and the reserved render keeps it exactly once. Changes are requested for a separate capped-comment regression in other review evidence. The audit-versus-note boundary and the two previously deferred follow-ups are also listed. CI pending at review time (fast gates and fast compile). The PR reports 120 passing targeted tests. Review used source and existing CI evidence without local build or test execution.
+  recovery_hint: address the review findings, move BUG-2960 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-14T08:38:21.195085109Z
