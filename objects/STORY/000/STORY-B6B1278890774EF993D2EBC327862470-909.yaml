@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T08:41:22.267321417Z
+modified_at: 2026-12-14T09:50:15.001128918Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
@@ -1152,6 +1152,29 @@ comments:
   created_at: 2026-12-14T07:33:04.092494940Z
   modified_at: 2026-12-14T07:33:04.092494940Z
   session_id: 01a2732d43ba
+- id: 01a273f5-bfd9-79a3-a061-a382fd457aad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3a3dbc927adeed1d55084fe99b7e14d5206e5d9a (PR 6022, S1a-1 read-only, Refs only)
+
+    Acceptance evidence (S1a-1 scope only; AC1 writes, AC2 enforcement, AC3 surfaces and AC5 resume are deferred to S1a-2, S1a-3 and S3):
+    - Schema and reader: [evidence: behavioral-test] aida-cli-lib/src/host_halt.rs status()/read_record()/parse(). Lib test host_halt::story_3537_host_halt_tests covers wrong host, wrong scope, unknown field and host-name validation.
+    - aida host status [--check] through the real CLI with the resolved store: [evidence: behavioral-test] aida-cli/tests/story_3537_host_status_cli.rs runs the real binary. Absent record exits 0, a fleet halt exits 38, and malformed, FIFO, dangling link and linked coordination dir all exit 38 naming the store path. The handler returns Continue on the storeless early call (the PR 6011 ctx.store=None finding) and answers on StoreCtx::Distributed/Git.
+
+    Probes:
+    1) Cross-reference: the host stem is lowercased once, and the record's host must equal it exactly. An uppercase host in a record refuses (fail closed).
+    2) Format: a bare TOML datetime for started_at is refused (fail closed); the S1a-2 writer must emit a quoted RFC 3339 string.
+    3) Multiplicity: host and fleet records are both read; the host record is reported first; either one halts.
+    4) Adversarial: links, a FIFO (O_NONBLOCK, fstat regular-only), an oversize file (4 KiB) and a linked intermediate directory (O_NOFOLLOW|O_DIRECTORY per component) all refuse.
+    5) Authority/fail-open: read-only, no grant. A missing store root fails the openat and refuses. A legacy store errors (non-zero). A missing coordination/ or host-halts/ directory is clear by design (no record).
+    Fixes during self-review: aida init does not create coordination/, so the fixture creates it; the store-writer inventory needed the cli:host operation row (only that row added).
+    Residual risks: Windows always refuses (sketch Q4) and needs an advisor call before S1a-3 enforces; the store root path itself is followed if it is a link (intentional for seats and clones).
+    Gates: lib filter 82 passed; CLI test 1 passed; bug_1502 14 passed; aida-ci-guards 56 passed; fmt, ratchets --only-set and make check-ci-fast rc=0. Size: 300 hand-written lines (golden excluded per Q5).
+  created_at: 2026-12-14T09:50:15.001128918Z
+  modified_at: 2026-12-14T09:50:15.001128918Z
+  session_id: 01a273b5fc04
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
