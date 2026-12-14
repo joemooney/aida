@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T10:40:47.194710058Z
+modified_at: 2026-12-14T11:13:08.420029510Z
 req_type: Story
 tags:
 - advisor-loop
@@ -241,6 +241,60 @@ comments:
   modified_at: 2026-12-14T09:47:28.524559179Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27441-a39d-7da2-a240-47021e3d4fcc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 52c4cb38062a32ecca478eab0923d28b30d52336 plus the tracked and untracked native working diff. HEAD is the integration base. The host owns the publication commit.
+
+    - AC1: [evidence: behavioral-test] The receipt fixture runs for both services. It covers verified live and dead identities, unconfigured and initialized-but-missing receipts, malformed receipts, active drain, queue pause, stale and missing heartbeat, and a reused PID. The healthy probe completes on the same thread while both exclusive locks remain held. See aida-cli-lib/src/tests/story_2859_p1a_tests.rs.
+    - AC2: [evidence: behavioral-test] The fixture checks the missing heartbeat and start-time mismatch reasons in the text and JSON representations. Both outcomes survive an independent failure.
+    - AC3: [evidence: configuration-validation] The doctor pins the default-branch health policy once. The trusted inventory registers dispatch_failure_threshold and stopped_after_secs with built-in defaults of 3 and 120. Category and JSON routing were inspected in aida-cli-lib/src/doctor_cmd.rs and aida-cli-lib/src/doctor_root.rs.
+    - Deep pass checked receipt and marker semantics, legacy and foreign identities, missing and malformed evidence, active and expired drains, concurrent receipt replacement, and the no-lock call chain. The lock scan found one added hit, inside the test fixture. Existing production lock sites are outside the probes.
+    - Refs-only slice. P1b alert persistence, contention observation, BUG-2631 delivery, and F4–F7 and F9 remain open.
+
+    Final validation
+
+    ```text
+    $ AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- story_2859_p1a
+    test review_watch::service::story_2859_p1a_receipts ... ok
+    test review_watch::train_service::story_2859_p1a_receipts ... ok
+    test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16558 filtered out; finished in 0.00s
+    exit 0
+
+    $ cargo test --profile agent -p aida-ci-guards --lib
+    test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+    exit 0
+
+    $ cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests
+    test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16479 filtered out; finished in 4.00s
+    exit 0
+
+    $ umask 022; make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    exit 0
+
+    $ cargo fmt --all -- --check
+    (no output)
+    exit 0
+
+    $ python3 scripts/check-ratchets.py --only-set
+    ratchets: --only-set: the manifest matches the 419 tests cargo would run (no build)
+    exit 0
+
+    $ python3 -m unittest tests/test_ci_structural_guards.py
+    ...........
+    ----------------------------------------------------------------------
+    Ran 11 tests in 4.512s
+
+    OK
+    exit 0
+    ```
+  created_at: 2026-12-14T11:13:08.420029510Z
+  modified_at: 2026-12-14T11:13:08.420029510Z
+  session_id: 01a27423bd1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
