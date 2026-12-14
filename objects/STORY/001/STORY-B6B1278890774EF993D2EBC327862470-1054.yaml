@@ -993,6 +993,13 @@ comments:
   created_at: 2026-12-14T00:36:36.632909444Z
   modified_at: 2026-12-14T00:36:36.632909444Z
   session_id: 01a271f7fcad
+- id: 01a27203-1595-7f03-b6bd-f0b80a404030
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:50 MST) on PR #5984 (S1a-3) r2 CR at e7409a6b: ONE NARROW FINAL ITEM, then land or close. F1 and F3-F6 pass. The one blocking finding: an existing custom SessionStart entry that calls the upgraded handler can still redirect rotation writes to another project. Fix it at the WRITE, not at the hook wiring: bind_agy_conversation (or the handler path that reaches it) resolves the checkout from its own cwd and refuses, with a diagnostic, when the target project root differs, whatever AIDA_SESSION_PROJECT or the entry''s arguments say. Add a test with a custom entry and an inherited foreign AIDA_SESSION_PROJECT. Nothing else, ~30 lines plus the test, codex, same branch, a new commit. F7-F9 stay deferred. If it isn''t clean, the PR closes with the branch kept.'
+  created_at: 2026-12-14T00:45:34.284672559Z
+  modified_at: 2026-12-14T00:45:34.284672559Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
