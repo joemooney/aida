@@ -14,14 +14,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T00:49:06.729697067Z
+modified_at: 2026-12-14T00:56:06.482879404Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
 - deferred-comment:finding-hash:066c6128
+- deferred-comment:finding-hash:23b03820
 - deferred-comment:finding-hash:4093550e
 - deferred-comment:finding-hash:4bac7e70
 - deferred-comment:finding-hash:eeb6970f
+- deferred-comment:finding-hash:f78313d0
 - integration-feeder
 - track:integration
 relationships:
@@ -283,6 +285,30 @@ comments:
   created_at: 2026-12-14T00:49:06.729694131Z
   modified_at: 2026-12-14T00:49:06.729694131Z
   session_id: 01a271ebc6ac
+- id: 01a2720c-b9c6-7840-8767-9395829bb1cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f78313d0
+
+    from-review:TASK-4392
+    Reviewed sha: da3af246a10d4de97ae3f182c78cdf0c7323ae79
+
+    Deferred follow-up for TASK-4392 scope. The worksheet says 'At most 300 changed lines.' The diff from the PR merge base c32ceb1f60834405aac0e971a3e0d98f54638723 has 247 insertions and 75 deletions, for 322 changed lines. Reduce the change to the specified limit or keep the spec open as partial work. The previous review measured 319 changed lines.
+  created_at: 2026-12-14T00:56:06.342888323Z
+  modified_at: 2026-12-14T00:56:06.342888323Z
+  session_id: 01a2720a3f82
+- id: 01a2720c-ba52-71f2-892a-b32124b01af8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:23b03820
+
+    from-review:TASK-4392
+    Reviewed sha: da3af246a10d4de97ae3f182c78cdf0c7323ae79
+
+    Deferred follow-up for the advisor. TASK-4392 is Done. If the PR lands as partial work with a Refs trailer, return the spec to In Progress before landing. BUG-2696 can complete a Done spec from a same-spec Refs commit.
+  created_at: 2026-12-14T00:56:06.482875749Z
+  modified_at: 2026-12-14T00:56:06.482875749Z
+  session_id: 01a2720a3f82
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
