@@ -15,11 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T20:59:34.973310760Z
+modified_at: 2026-12-14T21:44:46.747316674Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
+- deferred-comment:finding-hash:2e6ac113
 - deferred-comment:finding-hash:399d4876
 - deferred-comment:finding-hash:3f0da7c6
 - deferred-comment:finding-hash:48c549af
@@ -39,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
 - deferred-comment:finding-hash:f8decabe
+- deferred-comment:finding-hash:fd1252a8
 - landing
 - mandate
 - process-policy
@@ -1372,6 +1374,30 @@ comments:
   modified_at: 2026-12-14T20:55:02.989384810Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27683-eae1-7b21-96e9-30b0ca36b4ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e6ac113
+
+    from-review:PR-6059
+    Reviewed sha: 80daf733a7ec58ceeff5c0264d59626d1014e674
+
+    Deferred follow-up for the S3a store provenance claim, 'the store source identity ... of ONE load_store_for_lookup_with_path read.' ProofPolicy::record takes only seen[0].store (aida-cli-lib/src/pr_train_snapshot.rs:95–103), then independently rebinds each car against its own read. If car A reads distributed source A and car B reads a different source B, and each source is visible again for that car's rebind, both checks pass and the proof names A for both cars. compare can then accept records from A for both if their merge-policy fields match. Bind every applicable car to the recorded identity and add a two-source fixture. Pinned main 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2 has no post-checkpoint comparison, and this comparison is unwired in the reviewed slice.
+  created_at: 2026-12-14T21:44:46.561266316Z
+  modified_at: 2026-12-14T21:44:46.561266316Z
+  session_id: 01a2767fd1ca
+- id: 01a27683-eb9b-7873-9e34-9d60306fc3e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd1252a8
+
+    from-review:PR-6059
+    Reviewed sha: 80daf733a7ec58ceeff5c0264d59626d1014e674
+
+    Deferred follow-up for the S3a path claim, 'changed_paths ... computed eagerly whatever the car’s mode' against '<proof base_tip>'. Capture and rebind use origin/<base> (aida-cli-lib/src/pr_train.rs:3180–3185 and aida-cli-lib/src/pr_train_snapshot.rs:94–100,169–170). With a train based at X, move the tracking ref to Y that includes the car's source head before both path reads. They can both return an empty path set and the proof accepts it even though the path set at X contains the car's change. On a consenting tty the proof instead stores None without making the claimed read. Record paths against train.base and the checked head. Pinned main 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2 has no separate policy proof; this issue concerns the new proof's input contract.
+  created_at: 2026-12-14T21:44:46.747305761Z
+  modified_at: 2026-12-14T21:44:46.747305761Z
+  session_id: 01a2767fd1ca
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
