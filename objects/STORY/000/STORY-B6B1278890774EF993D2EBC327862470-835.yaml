@@ -15,11 +15,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T08:51:12.660888699Z
+modified_at: 2026-12-14T08:59:31.458248085Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:54f07cc3
+- deferred-comment:finding-hash:8f838ed4
+- deferred-comment:finding-hash:9c331719
+- deferred-comment:finding-hash:a9b4c2fc
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:f8decabe
@@ -947,6 +950,42 @@ comments:
   modified_at: 2026-12-14T08:51:12.660888699Z
   session_id: 01a273900475
   harness_version: 2.1.337 (Claude Code)
+- id: 01a273c7-4de7-70a0-adca-ee30037bcb07
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9b4c2fc
+
+    from-review:PR-6018
+    Reviewed sha: 9004da55e3880e4dd349f96c79be2d269d1477f4
+
+    The claimed fail-closed store re-read can fall back to a stale project-local legacy store. The PR says an unreadable store refuses the merge, but pr_train_verified.rs:218 uses ship_gate_spec_records_for_ids, whose lookup falls through from a failed distributed load to requirements.db or requirements.yaml (gate/dispatch_deps.rs:147-185). In a migrated clone retaining a legacy copy, lose access to the canonical store after refresh while the legacy copy still matches the proof. The post-checkpoint equality passes, although the current Drive authority is unknown. Pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 has no post-checkpoint store read and also proceeds in this scenario. Pin and verify the canonical source for this final check and refuse unavailable evidence.
+  created_at: 2026-12-14T08:59:31.175759490Z
+  modified_at: 2026-12-14T08:59:31.175759490Z
+  session_id: 01a273c3bbb5
+- id: 01a273c7-4e74-7ec3-95dc-15b067abafa0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f838ed4
+
+    from-review:PR-6018
+    Reviewed sha: 9004da55e3880e4dd349f96c79be2d269d1477f4
+
+    The claim that the automatic train rechecks each car's execution mode fails when explicit Drain is cleared on a protected-path car. With a trusted drain default for bugs, begin with an eligible explicit-Drain bug car touching a protected path, then clear its execution mode during the final fetch. pr_train_verified.rs:218-226 serializes both the old explicit and new defaulted mode as drain (gate/unset_mode.rs:508-513) without the protected-path default withdrawal that the member gate applies (pr_train.rs:2754-2759). Both JSON values match and the merge proceeds, whereas the new unset mode requires supervision for this car. Pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 likewise proceeds after a late edit; this is a gap in the claimed recheck. Compare the actual authority-bearing mode and provenance, or apply the same path-aware withdrawal before comparing.
+  created_at: 2026-12-14T08:59:31.316851189Z
+  modified_at: 2026-12-14T08:59:31.316851189Z
+  session_id: 01a273c3bbb5
+- id: 01a273c7-4f02-7da3-b4da-994325e72ea0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c331719
+
+    from-review:PR-6018
+    Reviewed sha: 9004da55e3880e4dd349f96c79be2d269d1477f4
+
+    The new wording in docs/configuration-guide.md:69 and its generated showcase says enabling the knob makes the automatic train land only Drive PRs and only with a mandate. The knob gates the supervised mandate lane. A ready Drain car still takes the normal lane without mandate coverage (pr_train.rs:2524-2549 and 2765-2773). Qualify the Drive, mandate and protected-path constraints as conditions for the supervised lane in the guide and regenerate the showcase.
+  created_at: 2026-12-14T08:59:31.458235658Z
+  modified_at: 2026-12-14T08:59:31.458235658Z
+  session_id: 01a273c3bbb5
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
