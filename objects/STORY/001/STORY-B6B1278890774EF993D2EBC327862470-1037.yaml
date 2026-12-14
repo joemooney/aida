@@ -19,13 +19,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T14:45:22.575460644Z
+modified_at: 2026-12-14T14:52:09.961580744Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - deferred-comment:finding-hash:03594ef9
 - deferred-comment:finding-hash:0439e010
+- deferred-comment:finding-hash:128ea46d
 - deferred-comment:finding-hash:23df5179
 - deferred-comment:finding-hash:34890a6c
 - deferred-comment:finding-hash:351bc993
@@ -941,6 +942,18 @@ comments:
   created_at: 2026-12-14T14:45:22.575456841Z
   modified_at: 2026-12-14T14:45:22.575456841Z
   session_id: 01a274d7582f
+- id: 01a2750a-2969-7d03-a555-b97d3faae245
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:128ea46d
+
+    from-review:PR-6036
+    Reviewed sha: c22a3c9f192fb08d41e854f0ba173c19e8c0f951
+
+    Deferred follow-up for STORY-3966 AC2 (“A caller can only tighten limits”) and the signed F1 requirement for one absolute cutoff beginning before sign-in. review_runner.rs:633–651 saves only the probe duration. review_prepare.rs:1113–1119 checks sign-in before batch preparation at :5521–5524, and :5541–5544 copies the duration into Pass-0. vendor_run.rs:292 and :313–317 start a new clock, debit the probe, and exclude intervening preparation. A 45-second Pass-0 call with 10 seconds of sign-in, 10 seconds of context preparation, and a 34-second model reply can finish around second 54 instead of timing out at second 45. The direct-run deadline fixture covers a probe inside run_review and the reuse fixture only checks that no second probe starts. Cover the cached public path and either retain a cutoff anchored before preflight or narrow the claimed contract to accumulated sign-in plus runner time.
+  created_at: 2026-12-14T14:52:09.961576836Z
+  modified_at: 2026-12-14T14:52:09.961576836Z
+  session_id: 01a275071b2b
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
