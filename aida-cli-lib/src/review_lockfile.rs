@@ -633,6 +633,65 @@ fn check_cargo_table(
     }
 }
 
+// trace:STORY-3758 | ai:codex
+type CargoEdge<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
+
+fn cargo_lock_edges(p: &toml::Table) -> impl Iterator<Item = &str> {
+    p.get("dependencies")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+}
+
+fn cargo_owner_edges<'a>(
+    manifest: &toml::Table,
+    workspace: &toml::Table,
+    lock: &'a toml::Table,
+    packages: &'a [toml::Value],
+) -> BTreeMap<CargoEdge<'a>, bool> {
+    let Some(package) = manifest.get("package").or_else(|| manifest.get("project")) else {
+        return BTreeMap::new();
+    };
+    let name = package.get("name").and_then(toml::Value::as_str);
+    let version = match package.get("version") {
+        Some(v) if v.get("workspace").and_then(toml::Value::as_bool) == Some(true) => workspace
+            .get("workspace")
+            .and_then(|w| w.get("package"))
+            .and_then(|p| p.get("version"))
+            .and_then(toml::Value::as_str),
+        Some(v) => v.as_str(),
+        None => Some("0.0.0"),
+    };
+    let mut owners = lock
+        .get("root")
+        .and_then(toml::Value::as_table)
+        .into_iter()
+        .chain(packages.iter().filter_map(toml::Value::as_table))
+        .filter(|p| {
+            name.is_some()
+                && version.is_some()
+                && p.get("source").is_none()
+                && p.get("name").and_then(toml::Value::as_str) == name
+                && p.get("version").and_then(toml::Value::as_str) == version
+        });
+    let (Some(owner), None) = (owners.next(), owners.next()) else {
+        return BTreeMap::new();
+    };
+    cargo_lock_edges(owner)
+        .filter_map(|dep| {
+            let mut parts = dep.split_whitespace();
+            let name = parts.next()?;
+            let version = parts.next();
+            let source = match parts.next() {
+                Some(source) => Some(source.strip_prefix('(')?.strip_suffix(')')?),
+                None => None,
+            };
+            Some(((name, version, source), false))
+        })
+        .collect()
+}
+
 fn check_cargo(
     r: &Path,
     rev: &str,
@@ -676,6 +735,9 @@ fn check_cargo(
             .get("package")
             .and_then(toml::Value::as_array)
             .ok_or(R::Unparseable)?;
+        // trace:STORY-3758 | ai:codex
+        let mut edges = cargo_owner_edges(&mt, &wt, &lt, pkgs);
+        let mut member_lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
         let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
         let mut local_used: BTreeSet<String> = BTreeSet::new();
         for p in pkgs.iter().filter_map(toml::Value::as_table) {
@@ -684,19 +746,24 @@ fn check_cargo(
                 p.get("version").and_then(toml::Value::as_str),
             ) {
                 if let Ok(v) = semver::Version::parse(vs) {
+                    let source = p.get("source").and_then(toml::Value::as_str);
+                    let mut selected = false;
+                    for id in [(n, None, None), (n, Some(vs), None), (n, Some(vs), source)] {
+                        if let Some(matched) = edges.get_mut(&id) {
+                            *matched = true;
+                            selected = true;
+                        }
+                    }
+                    if selected {
+                        member_lv.entry(n.into()).or_default().push(v.clone());
+                    }
                     lv.entry(n.into()).or_default().push(v);
                 }
             }
             // Local packages omit `source`; first token of each dep names a used package.
             // trace:STORY-3758 | ai:antigravity
             if p.get("source").is_none() {
-                for dep in p
-                    .get("dependencies")
-                    .and_then(toml::Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(toml::Value::as_str)
-                {
+                for dep in cargo_lock_edges(p) {
                     if let Some(name) = dep.split_whitespace().next() {
                         local_used.insert(name.into());
                     }
@@ -728,6 +795,14 @@ fn check_cargo(
                 );
             }
         }
+        // Keep the global evidence when any same-name owner edge fails to resolve.
+        // trace:STORY-3758 | ai:codex
+        for ((name, _, _), matched) in edges {
+            if !matched {
+                member_lv.remove(name);
+            }
+        }
+        lv.extend(member_lv);
         for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
             if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
                 check_cargo_table(sec, t, ws, &lv, false, None, &mut buf);
@@ -1015,6 +1090,67 @@ mod tests {
     fn check_paths(root: &Path, ms: &[String]) -> Vec<ManifestLockfileCheck> {
         let chg: BTreeSet<String> = ms.iter().cloned().collect();
         collect_manifest_lockfile_checks(root, "HEAD", ms, &chg, &[])
+    }
+
+    // trace:STORY-3758 | ai:codex
+    #[test]
+    fn story3758_cargo_main_parity() {
+        use LockfileCheckStatus::{Consistent, Mismatch};
+        let d = tempfile::tempdir().unwrap();
+        let workspace = "[workspace]\nmembers=['app']";
+        let owner = "name='app'\nversion='0.1.0'";
+        let foo = "[[package]]\nname='foo'\nversion='1.0.0'";
+        let modern = format!("[[package]]\n{owner}\ndependencies=['foo']\n{foo}");
+        let legacy = format!("[root]\n{owner}\ndependencies=['foo 1.0.0']\n{foo}");
+        let mut repeated = format!("[[package]]\n{owner}\ndependencies=[\n");
+        for version in (1..=1024).step_by(2) {
+            writeln!(repeated, "'foo {version}.0.0', 'foo {version}.0.0',").unwrap();
+        }
+        repeated.push_str("]\n");
+        for version in 1..=1024 {
+            writeln!(repeated, "[[package]]\nname='foo'\nversion='{version}.0.0'").unwrap();
+            if version % 2 == 0 {
+                writeln!(repeated, "[[package]]\nname='member-{version}'\nversion='0.1.0'\ndependencies=['foo {version}.0.0']").unwrap();
+            }
+        }
+        for (label, header, req, lock, main) in [
+            ("clean workspace", "package", "1", &modern, Consistent),
+            ("real disagreement", "package", "2", &modern, Mismatch),
+            ("legacy project", "project", "2", &modern, Mismatch),
+            ("legacy root", "package", "2", &legacy, Mismatch),
+            (
+                "legacy project and root",
+                "project",
+                "1",
+                &legacy,
+                Consistent,
+            ),
+            ("repeated names", "package", "2048", &repeated, Mismatch),
+        ] {
+            let manifest = format!("[{header}]\n{owner}\n[dependencies]\nfoo='{req}'");
+            git_repo_commit(
+                d.path(),
+                &[
+                    ("Cargo.toml", workspace),
+                    ("app/Cargo.toml", &manifest),
+                    ("Cargo.lock", lock),
+                ],
+            );
+            let check = &check_paths(d.path(), &["app/Cargo.toml".into()])[0];
+            println!("{label}: {:?}", check.status);
+            assert_eq!(check.status, main, "{label}");
+            let parsed: toml::Table = lock.parse().unwrap();
+            let rows = parsed["package"].as_array().unwrap();
+            let manifest_table = manifest.parse().unwrap();
+            let edges = cargo_owner_edges(&manifest_table, &toml::Table::new(), &parsed, rows);
+            if label == "repeated names" {
+                assert_eq!(edges.len(), 512);
+                let (_, versions) = check.disagreements[0].detail.split_once(" has ").unwrap();
+                assert!(versions.ends_with("1023.0.0") && versions.split(", ").count() == 512);
+            } else {
+                assert_eq!(edges.len(), 1, "{label}");
+            }
+        }
     }
 
     // trace:STORY-3758 | ai:antigravity
