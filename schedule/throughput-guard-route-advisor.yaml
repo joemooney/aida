@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-14T21:33:55.460791718Z
+last_run: 2026-12-14T22:14:23.047332348Z
 last_by:
   seat: advisor
   session: 01a2765f-0f94-7150-85c3-143323a84e8e
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6058 is approved at a7b7fda5 and has not landed for 22 min (approved at a7b7fda5c1c3) -> land #6058 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE-RED] #6055 is approved at 30d9e51c but its CI is red (Build (ubuntu-latest) run 49395692985 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 49395692985 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 49390833263 tested base 3d4e42ae69b2, current base is 8e7b4a616172), for 43 min; failing tests: queue_cmd::bug_2428_launch_rollback_tests::every_spawning_launch_is_marked_and_no_exec_is; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/queue_cmd/mod.rs`, which failing test `queue_cmd::bug_2428_launch_rollback_tests::every_spawning_launch_is_marked_and_no_exec_is` of `CI (lib-1)` covers (matched by module path) -> route rework of #6055 for the failing tests'
-due_since: 2026-12-14T22:00:23.365338788Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-14T22:00:23Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6058 is approved at a7b7fda5 and has not landed for 22 min (approved at a7b7fda5c1c3) -> land #6058 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE-RED] #6055 is approved at 30d9e51c but its CI is red (Build (ubuntu-latest) run 49395692985 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 49395692985 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 49390833263 tested base 3d4e42ae69b2, current base is 8e7b4a616172), for 43 min; failing tests: queue_cmd::bug_2428_launch_rollback_tests::every_spawning_launch_is_marked_and_no_exec_is; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/queue_cmd/mod.rs`, which failing test `queue_cmd::bug_2428_launch_rollback_tests::every_spawning_launch_is_marked_and_no_exec_is` of `CI (lib-1)` covers (matched by module path) -> route rework of #6055 for the failing tests'
