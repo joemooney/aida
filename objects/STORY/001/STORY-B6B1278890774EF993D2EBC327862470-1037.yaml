@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T12:05:38.599674084Z
+modified_at: 2026-12-14T12:27:58.646539389Z
 req_type: Story
 tags:
 - architecture
@@ -820,6 +820,28 @@ comments:
   modified_at: 2026-12-14T10:50:16.329653577Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27486-2793-7310-b3a1-f3c60eaf8b71
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c28848596b7c33d8b072cb5088fe65747b29807e and the pending V3b-1 worktree diff.
+
+    AC5: [evidence: behavioral-test] `aida-cli-lib/src/launch/review_runner.rs:1672`, `:1695`, and `:1715` exercise signed-out, oversized stdout limit, and forbidden start repository through `RunnerCall::run`. Each failed on the old runner and passed on the pending tree (combined run: 29 passed). The signed-out fixture allows the login status probe and observes zero review starts. The existing V3a success fixture also passed its byte-for-byte comparison.
+
+    Deep pass
+
+    1. Both paths reuse `within`, `start_repository`, and the shared sign-in/start step. Sign-in preserves the typed auth refusal. The runner still returns review text directly, and the publication check stays on the existing `may_post` path.
+    2. The reviewer rounds only for limit validation. A positive sub-millisecond duration remains valid, a duration above the ceiling is refused, and execution keeps the exact supplied duration and cutoff.
+    3. The repository discovery passes its entire root list to both the probe and the review. Existing path validation also checks the checkout and each extra root.
+    4. The forbidden-path fixture supplies a separate checkout and launches the test from the repository that contains the runner. A stale or absent PWD cannot remove the real current directory from validation.
+    5. The diff adds no grants. Limit refusal occurs before the probe. The same forbidden roots reach both runner invocations, so an inconclusive probe cannot relax the review's path checks. No existing fixture was weakened.
+
+    The structural guard required explicit exclusions for the three runtime regressions. They remain in FULL and ran in the targeted gate. The existing vendor policy can now issue a login status probe for each reviewer invocation. This is a Refs slice covering the three reviewer checks.
+  created_at: 2026-12-14T12:27:58.646539389Z
+  modified_at: 2026-12-14T12:27:58.646539389Z
+  session_id: 01a274717366
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
