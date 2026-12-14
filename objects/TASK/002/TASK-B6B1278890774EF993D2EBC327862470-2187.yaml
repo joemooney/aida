@@ -9,12 +9,12 @@ description: |
   AC1: `aida queue work <SPEC> --vendor codex` in a git-worktree project launches the implementer so that it can create its branch, commit and push from its worktree. The contained launch gives write access to exactly the git metadata the worktree needs (that worktree's admin directory plus the shared refs and objects), and nothing broader. If it cannot, it refuses BEFORE launch and names the missing permission. A test covers the worktree case: one commit and a branch ref created from inside the launched sandbox.
 
   Supervised: sandbox and permission scope. Claude, STRICT review; a human merges. Sketch first if the write set is not obvious.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-14T02:15:49.765936190Z
+modified_at: 2026-12-14T02:52:05.074243881Z
 req_type: Task
 tags:
 - adopter-experience
@@ -465,6 +465,11 @@ comments:
   modified_at: 2026-12-14T02:15:49.765936190Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27276-e852-7322-a12d-ec9b582d930c
+  author: lane-recovery
+  content: Reference merge `907eb35e8f65b493a871d23a997fb33c74f2c93b` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T02:52:05.074237113Z
+  modified_at: 2026-12-14T02:52:05.074237113Z
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
@@ -542,6 +547,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27276-e852-7322-a12d-ecacb343651c
+  author: lane-recovery
+  timestamp: 2026-12-14T02:52:05.074243756Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
