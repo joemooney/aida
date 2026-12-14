@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T01:21:30.989105055Z
+modified_at: 2026-12-14T01:54:25.338010920Z
 req_type: Story
 tags:
 - area:review-engine
@@ -550,6 +550,12 @@ comments:
   modified_at: 2026-12-14T01:21:30.989105055Z
   session_id: 01a2721ce291
   harness_version: codex-cli 0.167.0
+- id: 01a27242-1dba-7431-810d-ba2f7a6ade54
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3758-lockfile-correctness` at head `f6c7506579c7d306e667b8d570fb7614f2073347`.'
+  created_at: 2026-12-14T01:54:25.338008022Z
+  modified_at: 2026-12-14T01:54:25.338008022Z
+  session_id: 01a2721ce291
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
