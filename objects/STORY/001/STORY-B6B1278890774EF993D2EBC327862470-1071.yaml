@@ -1,5 +1,6 @@
 id: 01a274cc-7139-7383-96f9-4cd4da5949c9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1071
+agreed_id: STORY-4198
 title: Review prepare gives each batch the modified bodies of cross-batch callers/callees and a PR touched-symbol digest (Candidate A slice 1), default on with a trusted-base opt-out
 description: 'Signed sketch: agy-implementer-02 mail 2332d71c (2026-12-13 09:30), ~220 lines across aida-core/src/review_engine.rs and aida-cli-lib/src/review_prepare.rs. Evidence in DOC-209 (test25 Balanced High F1 54.17% -> 66.51% for XCTX v1; Panel 1 +2.37 pp H+M; unseen large PRs). ACs: AC1 trusted-base review-rules cross_batch_context defaults ON; false on the trusted base suppresses both the cross-batch bodies and the touched-symbol annotations; uncommitted worktree overrides are ignored (STORY-3936 rule). AC2 in a multi-batch PR where modified file A calls/is called by modified file B, batch(A) renders B''s body snippet, and it is omitted when A and B share a batch. AC3 ''Other Files Modified in This Change'' lists up to 6 touched symbols per sibling file when enabled, plain filenames when disabled. AC4 (advisor) with cross_batch_context=false the batch prompt is byte-identical to main''s for the same input (must-fail test). AC5 (advisor) the added cross-batch context is bounded: at most 3 callers + 3 callees x 70 lines per batch, and a total added-bytes cap per batch (state the number) with a test at the cap. No new git subprocesses, no extra model calls, no new files read; existing excludes and slice_external_symbol_body confinement unchanged.'
 status: Draft
@@ -9,6 +10,13 @@ feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
 modified_at: 2026-12-14T13:44:45.113115041Z
 req_type: Story
+history:
+- id: 01a274cd-287c-7580-9c08-8748ec158add
+  author: joe
+  timestamp: 2026-12-14T13:45:32.028318276Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
   branch: main
