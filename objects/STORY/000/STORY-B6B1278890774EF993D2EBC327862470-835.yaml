@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T10:02:13.427909671Z
+modified_at: 2026-12-14T10:54:11.497210134Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -1048,6 +1048,18 @@ comments:
   created_at: 2026-12-14T09:02:41.353713820Z
   modified_at: 2026-12-14T09:02:41.353713820Z
   session_id: 01a273900475
+- id: 01a27430-4a29-77f1-93bd-65d54fe13b1c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3ee6727489f (PR #6018 r1 fix round, per advisor ruling 02:05 MST).
+    Acceptance evidence: before_merge_call now (1) reads every car's spec records ONCE from the canonical distributed store only (refuses when unavailable; no requirements.db/yaml fallback), compares only {effective mode after the member gate's own withdraw_unset_defaults, draft_only} against the proof's new sources[].policy; (2) re-reads hold labels for train + every car; (3) mandate, then caller seat/floor (floor_lapse_refusal + advisor_merge_refusal) when the policy has the advisor merge; (4) LAST: canonical hold markers for train + every car. Fixtures (a) source-car hold after persisted journal checkpoint, (b) neutral tag still merges, (c) cleared drain on protected path refused, (d) grant expiry during final reads refused, (e) unreadable canonical store + matching legacy copy refused. All five verified to FAIL with their parts reverted (one combined mutation build: 0 passed, 5 failed), restored byte-identical. Gate: cargo test -p aida-cli-lib --lib -- pr_train story_3181 story3181 -> 424 passed, exit 0.
+    Probe findings fixed in-round: the first ordering (labels after the seat check) let a grant revoked during the last car's label read slip; the existing r4 fixture caught it; labels now precede the seat check, markers stay last.
+    Residual risks: legacy-only (non-distributed) projects now refuse every verified train merge on this path (ruling's choice); a forge label added during the seat check is not re-read (canonical marker is); process-spawn race after the final marker read remains; the missing-marker history scan is not repeated post-checkpoint. No gate/ file changed; knob unchanged.
+  created_at: 2026-12-14T10:54:11.497210134Z
+  modified_at: 2026-12-14T10:54:11.497210134Z
+  session_id: 01a274002baf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
