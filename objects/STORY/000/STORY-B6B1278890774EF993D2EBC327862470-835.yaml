@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T09:00:18.529970894Z
+modified_at: 2026-12-14T09:00:22.156092929Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -1014,6 +1014,26 @@ comments:
     Size may exceed 300 because of the fixtures; that is accepted. One-shot: a blocking finding in r2 means close, branch kept, and a sketch first. The knob stays OFF.
   created_at: 2026-12-14T09:00:10.883523896Z
   modified_at: 2026-12-14T09:00:10.883523896Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273c8-142d-71d2-8689-ca1b308e256e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6018):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9004da55e388
+    Recorded: 2026-12-14T08:59:23.820149987+00:00
+    Findings:
+    1. Aida merge-hold enforcement regresses in the new post-checkpoint store-read interval. aida-cli-lib/src/pr_train_verified.rs:196-235 reads every hold at entry, then reloads the entire requirements store once per car (gate/dispatch_deps.rs:130-155). If a canonical hold is placed on the train or a source car while one of these loads is in progress, the gate still issues the merge from forge.rs:2443 using the earlier no-hold result. On pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7, the same post-checkpoint interval contains no store loads and transport starts before the hold placement in this ordering. This extends the interval in which an authoritative hold can be missed beyond spawn. Put the hold decision after slow policy loads or validate a stable hold/policy snapshot before launching, with a regression that places a hold during the new read.
+    2. The new whole-store reads run after the existing final seat and integrity-floor checks. For a train whose caller must remain an eligible advisor, let the grant expire after the checkpoint while a store load is in progress and keep the mandate active. before_merge_call at aida-cli-lib/src/pr_train_verified.rs:196-238 checks the mandate but never rechecks the caller seat, and forge.rs:2443 still starts the merge. Pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 launches directly after the same checkpoint, while the grant is still valid in this ordering. Preserve the existing last-mile caller authority check after the new slow reads and cover grant expiry during the reads.
+    3. The new mode check rejects policy-neutral edits on manual trains. aida-cli-lib/src/forge.rs:2431 calls before_merge_call for all verified trains; pr_train_verified.rs:218-226 compares every tag as part of JSON equality. Add an ordinary categorization tag to an otherwise landable manual car after refresh, leaving its execution mode, hold and authority unchanged. The new code falsely reports an execution-mode change and aborts; pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 issues the merge in the same situation. This also contradicts docs/configuration-guide.md:69, “A manual aida pr train is unchanged.” Scope the new mode check to the automatic path or compare only actual merge-policy inputs.
+    4. The claimed fail-closed store re-read can fall back to a stale project-local legacy store. The PR says an unreadable store refuses the merge, but pr_train_verified.rs:218 uses ship_gate_spec_records_for_ids, whose lookup falls through from a failed distributed load to requirements.db or requirements.yaml (gate/dispatch_deps.rs:147-185). In a migrated clone retaining a legacy copy, lose access to the canonical store after refresh while the legacy copy still matches the proof. The post-checkpoint equality passes, although the current Drive authority is unknown. Pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 has no post-checkpoint store read and also proceeds in this scenario. Pin and verify the canonical source for this final check and refuse unavailable evidence.
+    5. The claim that the automatic train rechecks each car's execution mode fails when explicit Drain is cleared on a protected-path car. With a trusted drain default for bugs, begin with an eligible explicit-Drain bug car touching a protected path, then clear its execution mode during the final fetch. pr_train_verified.rs:218-226 serializes both the old explicit and new defaulted mode as drain (gate/unset_mode.rs:508-513) without the protected-path default withdrawal that the member gate applies (pr_train.rs:2754-2759). Both JSON values match and the merge proceeds, whereas the new unset mode requires supervision for this car. Pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 likewise proceeds after a late edit; this is a gap in the claimed recheck. Compare the actual authority-bearing mode and provenance, or apply the same path-aware withdrawal before comparing.
+    6. The new post-checkpoint gate has no fixture for a source-car-only hold or for a real persisted checkpoint. aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:458-506 calls merge_verified directly and places the only new hold on train PR 77. It never activates the production journal (pr_train.rs:6014-6017), so journal::before has no active entry to persist (pr_train_journal.rs:374-389). Dropping the source-car iteration from the new check still passes all three new fixtures and their reported whole-check mutations. Older fixtures at pinned main 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7 exercise the earlier hold checks. Add a fixture with a persisted merge-intent journal and a canonical hold placed only on a source car after that checkpoint; require zero forge writes.
+    7. The new wording in docs/configuration-guide.md:69 and its generated showcase says enabling the knob makes the automatic train land only Drive PRs and only with a mandate. The knob gates the supervised mandate lane. A ready Drain car still takes the normal lane without mandate coverage (pr_train.rs:2524-2549 and 2765-2773). Qualify the Drive, mandate and protected-path constraints as conditions for the supervised lane in the guide and regenerate the showcase.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T09:00:21.933177055Z
+  modified_at: 2026-12-14T09:00:21.933177055Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
