@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T15:24:21.219122361Z
+modified_at: 2026-12-14T15:39:19.868544397Z
 req_type: Story
 tags:
 - architecture
@@ -983,6 +983,20 @@ comments:
   modified_at: 2026-12-14T15:15:59.515253822Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27535-5860-7673-abe0-67bb27f16f3f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 67c1b14940079383af0c96adbb57d8bae504ac6d and the pending worktree diff on story-3966-v3b1-reviewer-checks.
+
+    AC2: [evidence: behavioral-test] The existing deadline fixture in aida-cli-lib/src/launch/review_runner.rs:1730 passed in 0.78 s. The caller cutoff still stops the run before model startup. The 250 ms sign-in and 500 ms model fit individually within 650 ms, and the full run starts the model and returns DeadlineExceeded within the asserted 650–800 ms interval.
+
+    I reviewed the merge-base diff and the pending patch. The patch changes only fixture timing. Shell sleeps and Rust durations use the same units after conversion, and the fixture clears the first probe marker before testing the second run. Both refusal assertions still execute. The pending diff adds five lines and changes no parser, authority check or production path. CI scheduling can affect the elapsed-time assertion. The three V3b-2 follow-ups recorded by the advisor remain outside this Refs round.
+  created_at: 2026-12-14T15:39:19.868544397Z
+  modified_at: 2026-12-14T15:39:19.868544397Z
+  session_id: 01a275275630
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
