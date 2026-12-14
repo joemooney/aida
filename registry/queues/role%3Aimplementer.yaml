@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a19691-251a-7503-85a6-9323aa409a91
+  position: -2342000
+  added_by: role:implementer
+  added_at: 2026-12-14T08:35:31.052971355Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a1e59d-9cf2-74b2-bf32-2b2d912beb88
   position: -2341000
   added_by: role:implementer
@@ -557,13 +563,6 @@
   position: -939000
   added_by: role:implementer
   added_at: 2026-11-20T23:11:43.543199349Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a19691-251a-7503-85a6-9323aa409a91
-  position: -840000
-  added_by: role:implementer
-  note: 'Advisor 18:46 hygiene re-dispatch (stale needs-attention note): resume the concrete remaining work per the 2026-11-18 Refs-landed sweep (.aida/tmp/refs-sweep-2026-11-18.md, group D) from current main. Lane: codex unless STRICT.'
-  added_at: 2026-11-19T01:47:02.590387905Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1b10b-ae36-75f1-b87d-5279082346c1
