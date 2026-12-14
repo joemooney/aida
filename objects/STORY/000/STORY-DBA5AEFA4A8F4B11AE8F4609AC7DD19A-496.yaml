@@ -1,0 +1,34 @@
+id: 01a276f7-38d8-7b32-9399-b570597d6f09
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-496
+title: 'Review PR-6072: [AI:claude] feat(train): the train proof binds the effective policy, store and paths its gate checked, and refuses only when they meaningfully change (Refs STORY-3181)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a276b4`) for branch `story-3181-s3a2-policy-rebind`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6072>
+  - Branch: `story-3181-s3a2-policy-rebind` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3181
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6072` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T23:50:43.160954536Z
+modified_at: 2026-12-14T23:50:43.160954536Z
+req_type: Story
+filed_at:
+  code_sha: 8724a4242665a99cfb3e0314454ff733884e5b71
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8724a424266
+  session: 01a276b468e8
