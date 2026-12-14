@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T17:43:40.726982192Z
+modified_at: 2026-12-14T17:50:08.172544022Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -55,6 +55,7 @@ tags:
 - deferred-comment:finding-hash:b84b53df
 - deferred-comment:finding-hash:c5647fe2
 - deferred-comment:finding-hash:c583dda3
+- deferred-comment:finding-hash:c8547adc
 - deferred-comment:finding-hash:c8566ede
 - deferred-comment:finding-hash:d6857abd
 - deferred-comment:finding-hash:dac1ea57
@@ -65,6 +66,7 @@ tags:
 - deferred-comment:finding-hash:e4f7187d
 - deferred-comment:finding-hash:e8632225
 - deferred-comment:finding-hash:eeb53295
+- deferred-comment:finding-hash:f6910951
 - deferred-comment:finding-hash:f8b7f928
 - deferred-comment:finding-hash:fa678eb3
 comments:
@@ -1418,6 +1420,30 @@ comments:
   modified_at: 2026-12-14T17:43:40.726982192Z
   session_id: 01a275746be0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a275ad-189d-7c92-a138-61757662dc37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6910951
+
+    from-review:PR-6050
+    Reviewed sha: 7047e017ea5e2cc6ef12b747beb99ab46704e485
+
+    F9b can still publish a handoff the monitor refuses. The S1b-1b ruling says to “enforce the monitor's byte limit on the FINAL assembled handoff.” In fit_handoff (agent_rotation.rs:277–290), use a stored handoff and queued-job/process sections for which content + heading + rest is 31,980 bytes. There are 20 bytes for the goal, but the unconditional 40-byte note yields a 32,020-byte file after keep saturates to zero. Unicode job previews can reach this size with an ordinary stamped handoff. hook_turn at lines 545–552 publishes it and stamps Stop, then matched_handoff rejects it. Pinned main fbdb67adea64ae32b15850f1d6603c619969782e:515–525 also overflows, so this misses the slice claim. Bound the actual published file even when the note does not fit, with a bounded fallback when the fixed sections alone exceed the cap.
+  created_at: 2026-12-14T17:50:08.029825376Z
+  modified_at: 2026-12-14T17:50:08.029825376Z
+  session_id: 01a275aa5329
+- id: 01a275ad-192c-7703-b68b-54108620d07e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8547adc
+
+    from-review:PR-6050
+    Reviewed sha: 7047e017ea5e2cc6ef12b747beb99ab46704e485
+
+    F9b exceeds main's handoff size for identical inputs. The S1b-1b ruling says “the whole output is never larger than main's for the same inputs.” Put the only goal record (create_goal with 1,500 é characters) exactly at the first byte of the 512 KiB tail and fill the remainder with records that contain no goals. With the same stored content, heading and remaining sections totaling 29,000 bytes, pinned main fbdb67adea64ae32b15850f1d6603c619969782e at agent_rotation.rs:593–610 skips that first line and emits a 29,142-byte handoff. This head retains it at seat_rotation.rs:113–115, and agent_rotation.rs:277–290 fits the expanded goal to about 32,000 bytes. Both remain monitor-readable. The current assertion compares against the new reader's own plain join. Implement the same-input size bound or obtain an explicit advisor revision of that claim.
+  created_at: 2026-12-14T17:50:08.172540371Z
+  modified_at: 2026-12-14T17:50:08.172540371Z
+  session_id: 01a275aa5329
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
