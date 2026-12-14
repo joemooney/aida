@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T08:45:53.689548812Z
+modified_at: 2026-12-14T20:04:46.649921985Z
 req_type: Bug
 tags:
 - adr-602
@@ -192,6 +192,13 @@ comments:
   created_at: 2026-12-14T07:36:16.663967321Z
   modified_at: 2026-12-14T07:36:16.663967321Z
   session_id: 01a273514d0b
+- id: 01a27628-5f5a-77c0-84c5-9e8020bb66ae
+  author: joe
+  content: 'Product 2026-12-14 13:06 MST, follow-up note (not a new spec): at fbdb67a, `aida vendor list --format json` works (iMac and dell1). The operator saw it error, probably on an older binary. Remaining inconsistency: the default output and `--format toon` print a JSON document with a DIFFERENT schema from --format json. Default/toon: top-level vendors[] with efforts, sandboxed, confinement_verified, may_post, sign_in, install, plus top-level limits incl. request_max. json: schema:1, vendors[] with has_sign_in_check and per-vendor limits. Toon should print TOON, or the two shapes should share one schema. For the core team when vendor output is next touched.'
+  created_at: 2026-12-14T20:04:46.649921985Z
+  modified_at: 2026-12-14T20:04:46.649921985Z
+  session_id: 01a2759a-928c-7703-958d-2cbca9b6bb35
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
