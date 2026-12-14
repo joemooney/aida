@@ -262,6 +262,31 @@ fn bounded_rotation_file(path: &Path, limit: u64) -> std::io::Result<String> {
     Ok(content)
 }
 
+/// The largest handoff the rotation monitor reads.
+// trace:STORY-4089 | ai:claude
+const HANDOFF_READ_CAP: usize = 32_000;
+
+/// The marker and heading that open the appended rotation context.
+const ROTATION_CONTEXT_HEAD: &str =
+    "\n<!-- automatic rotation context -->\n## Session goal evidence\n";
+
+/// The assembled handoff: `content`, then the rotation context. Over the
+/// monitor's read limit, only the goal-evidence paragraph shrinks, last and
+/// at a char boundary, so the result is never longer than the plain join. The
+/// cut note counts inside the limit; the final file never exceeds it.
+// trace:STORY-4089 | ai:claude
+fn fit_handoff(content: &str, goal: &str, rest: &str) -> String {
+    const NOTE: &str = "\n[goal evidence cut to fit the handoff]\n";
+    let fixed = content.len() + ROTATION_CONTEXT_HEAD.len() + rest.len();
+    let room = HANDOFF_READ_CAP.saturating_sub(fixed);
+    let cut = goal.len() > room;
+    let note = if cut && room >= NOTE.len() { NOTE } else { "" };
+    let goal = &goal[..goal.floor_char_boundary(room - note.len())];
+    let out = format!("{content}{ROTATION_CONTEXT_HEAD}{goal}{note}{rest}");
+    // trace:STORY-4089 | ai:claude — fixed sections alone over the limit.
+    out[..out.floor_char_boundary(HANDOFF_READ_CAP)].to_string()
+}
+
 /// The handoff a relaunched generation loads: exactly the file the
 /// supervisor matched, and only while its header still carries the stamp the
 /// supervisor saw. `Err` is the one-line reason nothing is loaded. A newer
@@ -274,7 +299,7 @@ pub(crate) fn matched_handoff(path: &str, stamp: &str) -> std::result::Result<St
     let want = DateTime::parse_from_rfc3339(stamp.trim())
         .map(|t| t.with_timezone(&Utc))
         .map_err(|_| format!("the handoff stamp `{}` is not a timestamp", stamp.trim()))?;
-    let content = match bounded_rotation_file(Path::new(path), 32_000) {
+    let content = match bounded_rotation_file(Path::new(path), HANDOFF_READ_CAP as u64) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return Err(format!("the matched handoff {path} is gone"));
@@ -512,10 +537,9 @@ pub(crate) fn hook_turn(
             matched_handoff(&handoff_path.to_string_lossy(), &handoff.ts.to_rfc3339())
                 .map_err(anyhow::Error::msg)?;
         if !content.contains("<!-- automatic rotation context -->") {
-            content.push_str(&rotation_context(
-                &value,
-                crate::gate::seat_authority::current_grant_id().as_deref(),
-            ));
+            let grant = crate::gate::seat_authority::current_grant_id();
+            let (goal, rest) = rotation_context(&value, grant.as_deref());
+            content = fit_handoff(&content, &goal, &rest);
             let tmp = handoff_path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
             std::fs::write(&tmp, &content)?;
             std::fs::rename(tmp, &handoff_path)?;
@@ -551,9 +575,10 @@ pub(crate) fn hook_turn(
 
 /// Snapshot only goal tool arguments, never arbitrary transcript text or
 /// process environments. Missing evidence is explicit, not a claim of no goal.
+/// Returns the goal-evidence paragraph (after [`ROTATION_CONTEXT_HEAD`]) and
+/// the sections that follow it.
 // trace:STORY-2653 | ai:codex
-fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String {
-    use std::io::{Read, Seek, SeekFrom};
+fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> (String, String) {
     fn goals(value: &serde_json::Value, found: &mut Vec<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -584,28 +609,17 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
         }
     }
     let mut found = Vec::new();
-    if let Some(path) = payload.get("transcript_path").and_then(|v| v.as_str()) {
-        if let Ok(mut file) = std::fs::File::open(path) {
-            let start = file
-                .metadata()
-                .map(|m| m.len().saturating_sub(512 * 1024))
-                .unwrap_or(0);
-            if file.seek(SeekFrom::Start(start)).is_ok() {
-                let mut tail = String::new();
-                if file.take(512 * 1024).read_to_string(&mut tail).is_ok() {
-                    for (index, line) in tail.lines().enumerate() {
-                        if start > 0 && index == 0 {
-                            continue;
-                        }
-                        if let Ok(value) = serde_json::from_str(line) {
-                            goals(&value, &mut found);
-                        }
-                    }
-                }
-            }
+    // trace:STORY-4089 | ai:claude — the shared tail, at the literal path;
+    // any invalid UTF-8 in it leaves the goal state unknown.
+    let path = payload.get("transcript_path").and_then(|v| v.as_str());
+    let tail = path.and_then(|p| crate::seat_rotation::TranscriptTail::read(Path::new(p)));
+    let text = tail.as_ref().and_then(|t| t.strict_text()).unwrap_or("");
+    for line in text.lines() {
+        if let Ok(value) = serde_json::from_str(line) {
+            goals(&value, &mut found);
         }
     }
-    let mut out = String::from("\n<!-- automatic rotation context -->\n## Session goal evidence\n");
+    let mut out = String::new();
     if found.is_empty() {
         out.push_str("Goal state unknown: no goal tool record in the bounded transcript tail. Recover any session goal from the previous session before continuing.\n");
     } else {
@@ -622,19 +636,18 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
         }
         out.push('\n');
     }
+    let goal = out;
     // trace:BUG-2579 | ai:claude
-    out.push_str(&queued_deputy_jobs_section(
-        crate::deputy_shell::base_dir().ok().as_deref(),
-        grant,
-    ));
+    let mut out =
+        queued_deputy_jobs_section(crate::deputy_shell::base_dir().ok().as_deref(), grant);
     out.push_str("\n## Processes sharing the outgoing grant\nBest-effort local procfs snapshot; processes are not rebound. Restart needed watchers under the new grant.\n");
     let Some(grant) = grant else {
         out.push_str("Grant unavailable; process inventory unknown.\n");
-        return out;
+        return (goal, out);
     };
     let Ok(entries) = std::fs::read_dir("/proc") else {
         out.push_str("Procfs unavailable; process inventory unknown.\n");
-        return out;
+        return (goal, out);
     };
     let mut pids = Vec::new();
     for entry in entries.flatten() {
@@ -665,7 +678,7 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
     if pids.len() > 32 {
         out.push_str("[process list truncated]\n");
     }
-    out
+    (goal, out)
 }
 
 /// The handoff's list of deputy jobs the outgoing session queued and that
