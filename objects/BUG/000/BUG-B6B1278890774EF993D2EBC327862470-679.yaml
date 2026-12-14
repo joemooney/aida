@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T07:56:20.866805263Z
+modified_at: 2026-12-14T07:58:15.343815474Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -623,6 +623,13 @@ comments:
   created_at: 2026-12-14T07:56:21.213489270Z
   modified_at: 2026-12-14T07:56:21.213489270Z
   session_id: 01a2738ac45f
+- id: 01a2738f-3803-7852-8f64-5cc5da890859
+  author: joe
+  content: 'ADVISOR RULING 01:00 MST (#6003 r2 at 005cffaf): the code fix is accepted. The one blocking finding was a docs regression in the FIRE skill template (the bounded CI watcher for a directly shipped PR had been dropped). The advisor restored it as a docs-only fixup, dcbfe92a, keeping the new deputy wait for trains. The one-shot closure does not apply to a template paragraph. Needs a fresh review at dcbfe92a; no carried-over approval. All other findings stay deferred.'
+  created_at: 2026-12-14T07:58:15.343815474Z
+  modified_at: 2026-12-14T07:58:15.343815474Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
