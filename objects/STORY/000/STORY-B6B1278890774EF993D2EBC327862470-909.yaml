@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T02:53:01.665602437Z
+modified_at: 2026-12-14T03:48:48.792230010Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13d67d28
@@ -763,6 +763,18 @@ comments:
     A reference merge (commit 34c61ea0e752, `(Refs STORY-3537)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T02:52:09.926186570Z
   modified_at: 2026-12-14T02:52:09.926186570Z
+- id: 01a272aa-d818-7e53-8d62-9f7556387b8c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9d867e6bed8a (PR #5999, S1 the gate, Refs-only).
+    Acceptance evidence (behavioral-test): row A host_halt_spawn_agent_refuses_when_halted plus ratchet rule 1 with mutants (removed, after a return, in a comment); A via C host_halt_queue_work_spawns_no_vendor_while_halted (exit 38, no lease); B ratchet rule 2 (HALT_SITES pinned to the live 2326 marker counts) plus host_halt_legacy_resume_constructors_refuse; D host_halt_reviewer_keeps_prior_verdict; AC5 host_halt_unreadable_record_refuses (link, fifo, dir, bad toml, unknown field, wrong host, oversize, linked parent) and host_halt_expired_still_refuses; Q7 host_halt_seat_and_private_clone_share_the_primary_store plus a missing-store refusal. Gate command: 73 passed, rc=0. check-ci-fast rc=0. ci-guards 56 passed. registry/gate paths 81 passed.
+    Probe findings and fixes: (1) CI runs unit tests before .aida-store is attached and the checked-in config names it, so a fail-closed missing store would refuse every unit test whose launch root is in the checkout. Fix: under cfg(test) only, the gate is clear unless a test sets the TEST_HOST seam; production is unchanged. (2) The git-maintenance ratchet flagged an aliased test_git call; now called by full path.
+    Residual risks: an integration test that runs the real binary with cwd inside the CI checkout and launches an agent would now exit 38 (none found; the CI full tier decides). A fresh clone whose config names a store that does not exist refuses all launches, as the brief rules. Row C is skipped when the main worktree root cannot be resolved; row A still refuses. Diff is 836 insertions against the ~300 cap, mostly required tests; carried to the advisor as a process follow-up.
+  created_at: 2026-12-14T03:48:48.792230010Z
+  modified_at: 2026-12-14T03:48:48.792230010Z
+  session_id: 01a27276e3f2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
