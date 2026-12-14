@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T23:28:52.624805992Z
+modified_at: 2026-12-14T23:39:26.075170975Z
 req_type: Story
 tags:
 - core-boundary
@@ -1308,6 +1308,12 @@ comments:
   modified_at: 2026-12-14T23:28:52.624805992Z
   session_id: 01a276c495c3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a276ec-e3fb-7933-abd3-5796b97f319b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4170-s1aA2-publish-gate` at head `abe4e7a3968489c30a5ca9ae96a5884932e1b79b`.'
+  created_at: 2026-12-14T23:39:26.075166446Z
+  modified_at: 2026-12-14T23:39:26.075166446Z
+  session_id: 01a276c495c3
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
