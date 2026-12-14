@@ -376,6 +376,21 @@ fn task_home_2187_only_a_confirmed_files_backend_passes() {
         ("[extensions \"x\"] refStorage = reftable\n", true),
         ("[extensions.x]\n\trefStorage = reftable\n", true),
         ("[extensions] refStorage = files\n", true),
+        // trace:TASK-HOME-2187 | ai:claude — r2: Git closes the header at its
+        // first `]`; a trailing comment's quotes and `]` change nothing.
+        ("[extensions] refStorage = reftable # \"a\"]\n", false),
+        ("[extensions]refStorage=reftable;\"]\"]\n", false),
+        (
+            "[extensions \"x\\\"]\"] refStorage = reftable # \"]\n",
+            true,
+        ),
+        // Forms Git's header grammar rejects, or values it cannot read: unclassified.
+        ("[extensions refStorage = reftable]\n", false),
+        ("[extensions\"x\"] refStorage = files\n", false),
+        ("[ extensions] refStorage = files\n", false),
+        ("[extensions \"x] refStorage = files\n", false),
+        ("[extensions] refStorage = \"files#\"\n", false),
+        ("[extensions] refStorage\n", false),
     ] {
         std::fs::write(&config, format!("{base}{extra}")).unwrap();
         let got = run(tmp.path(), &request(&main, &wt, "l1"));
@@ -384,6 +399,24 @@ fn task_home_2187_only_a_confirmed_files_backend_passes() {
             assert_eq!(got, Err(refused.clone()), "{extra:?}");
         }
     }
+}
+
+// trace:TASK-HOME-2187 | ai:claude — r2 §4: the supplied main/.git spelling.
+#[test]
+fn task_home_2187_refuses_a_symlinked_main_dot_git() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    // The real common dir moves to C; main/.git becomes a symlink to it, while
+    // the worktree's pointer and A's backlink stay on real paths.
+    let c = tmp.path().canonicalize().unwrap().join("C");
+    std::fs::rename(main.join(".git"), &c).unwrap();
+    std::os::unix::fs::symlink(&c, main.join(".git")).unwrap();
+    let a = c.join("worktrees/main-wt1");
+    std::fs::write(wt.join(".git"), format!("gitdir: {}\n", a.display())).unwrap();
+    let backlink = std::fs::read_to_string(a.join("gitdir")).unwrap();
+    assert_eq!(backlink.trim_end(), wt.join(".git").display().to_string());
+    let want = refusal("Claude", &wt, false, &a, UNPINNABLE);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
 }
 
 #[test]

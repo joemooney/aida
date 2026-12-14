@@ -91,14 +91,23 @@ pub(crate) fn linked_worktree_git_write_set(
         return refuse(ADMIN_PERMISSION, &admin, RELATIVE);
     }
     let foreign = "the worktree's .git pointer does not lead to a worktree of this checkout";
+    let unpinnable = "its path cannot be granted exactly";
+    // trace:TASK-HOME-2187 | ai:claude — the supplied common-dir spelling is
+    // checked before canonicalising: a symlinked main/.git refuses.
+    let main_git = req.main.join(".git");
+    if !exact(&main_git) {
+        return refuse(ADMIN_PERMISSION, &admin, unpinnable);
+    }
     let in_worktrees = |c: &PathBuf| {
         std::fs::canonicalize(&admin).is_ok_and(|a| a.parent() == Some(&c.join("worktrees")))
     };
-    let common = std::fs::canonicalize(req.main.join(".git")).ok();
+    let common = std::fs::canonicalize(&main_git).ok();
     let Some(common) = common.filter(|c| pointer.is_some() && in_worktrees(c)) else {
         return refuse(ADMIN_PERMISSION, &admin, foreign);
     };
-    let unpinnable = "its path cannot be granted exactly";
+    if common != main_git {
+        return refuse(ADMIN_PERMISSION, &admin, unpinnable);
+    }
     // A symlink anywhere in A's path, or a hard-linked or non-regular pin (a
     // FIFO would block a read), would grant or pin another file. Checked
     // before any pin is read.
@@ -259,18 +268,11 @@ fn ref_storage(common: &Path) -> Option<String> {
             return None;
         }
         if let Some(header) = line.strip_prefix('[') {
-            // `[section]`, `[section.sub]` or `[section "sub"]`, then
-            // optionally the section's first `key = value` on the same line.
-            let end = match header.find('"') {
-                Some(open) => {
-                    let close = open + 1 + header[open + 1..].find('"')?;
-                    close + 1 + header[close + 1..].find(']')?
-                }
-                None => header.find(']')?,
-            };
-            let name = header[..end].trim();
-            in_extensions = name.eq_ignore_ascii_case("extensions");
-            line = header[end + 1..].trim();
+            // trace:TASK-HOME-2187 | ai:claude — the header ends where Git ends
+            // it; the section's first `key = value` may follow on the same line.
+            let (name, sub, rest) = section_header(header)?;
+            in_extensions = !sub && name.eq_ignore_ascii_case("extensions");
+            line = rest.trim();
         }
         if line.is_empty() || line.starts_with(['#', ';']) {
             continue;
@@ -283,11 +285,42 @@ fn ref_storage(common: &Path) -> Option<String> {
             return None;
         }
         if in_extensions && key.eq_ignore_ascii_case("refstorage") {
-            let value = value.split(['#', ';']).next().unwrap_or_default();
-            found = value.trim().trim_matches('"').to_ascii_lowercase();
+            // trace:TASK-HOME-2187 | ai:claude — a bare or fully quoted word, else unclassified.
+            let value = value.split(['#', ';']).next().unwrap_or_default().trim();
+            let word = value.strip_prefix('"').and_then(|v| v.strip_suffix('"'));
+            let word = word.unwrap_or(value);
+            if word.is_empty() || !word.chars().all(|c| c.is_ascii_alphanumeric()) {
+                return None;
+            }
+            found = word.to_ascii_lowercase();
         }
     }
     Some(found)
+}
+
+/// A section header after its `[`, by Git's grammar (config.c `get_base_var`):
+/// key characters and dots, then `]`, or whitespace and one quoted subsection
+/// (backslash escapes the next character) then `]`. Returns the name, whether
+/// a subsection followed, and the rest of the line; `None` for any other form.
+// trace:TASK-HOME-2187 | ai:claude
+fn section_header(header: &str) -> Option<(&str, bool, &str)> {
+    let end = header
+        .find(|c: char| !(c.is_ascii_alphanumeric() || "-.".contains(c)))
+        .unwrap_or(header.len());
+    let (name, mut rest) = header.split_at(end);
+    let sub = rest.starts_with(|c: char| c.is_ascii_whitespace());
+    if sub {
+        rest = rest.trim_start().strip_prefix('"')?;
+        let mut chars = rest.char_indices();
+        rest = loop {
+            match chars.next()? {
+                (_, '\\') => _ = chars.next()?,
+                (i, '"') => break &rest[i + 1..],
+                _ => {}
+            }
+        };
+    }
+    Some((name, sub, rest.strip_prefix(']')?))
 }
 
 #[cfg(test)]
