@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T22:13:11.994645123Z
+modified_at: 2026-12-14T22:53:19.135914059Z
 req_type: Bug
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
@@ -44,6 +44,22 @@ comments:
   modified_at: 2026-12-14T21:26:40.438638974Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276c2-ac04-7652-bf4d-4e339a8a4a42
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: f25bb547efd2ad3102c26efddac884a59eab770b plus the pending native patch (diff SHA-256 3f34f7383afbe1419eaa466630abbc9da1ae7fc1db2e9fd955e5dacb005b6644).
+
+    AC2: [evidence: behavioral-test] The two-tracked-file fixture failed at the summary assertion on origin/main. The corrected tree passed the real agent renderer test, including a quoted path with a space, and retained the session lease and edited file. The unpushed-commit and unreadable-probe fixtures passed. The ref-list fixture confirmed that session end can name a ref beyond the compact 50-ref summary.
+
+    The patch keeps the existing dirty classification and remote-coverage result and attaches evidence only on refusal. The existing probe cap bounds the added ref display. The session and clone lifecycle tests retained their existing teardown assertions.
+
+    All 51 fast gates passed. The requested targeted run had 133 passes and six failures in the existing Bash init trap fixtures under the lane sandbox (SIGINT inherited as ignored). The same tree was submitted for the last lane test with only those six fixtures excluded. AC1 remains open.
+  created_at: 2026-12-14T22:53:19.135914059Z
+  modified_at: 2026-12-14T22:53:19.135914059Z
+  session_id: 01a2769dbb79
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
