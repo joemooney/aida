@@ -654,8 +654,8 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida review blocking-tiers show` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review blocking-tiers set` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida vendor` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida vendor list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida vendor check` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida vendor list` | JSON honoured | vendor list |
+| `aida vendor check` | JSON honoured | vendor check unknown-discovery-fixture (structured refusal; exit 10) |
 | `aida vendor run` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida report` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida report bug` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -763,6 +763,8 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida history rejected` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida history approved` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida history closed` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+| `aida host` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida host status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida lint` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida lint constants` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida verify` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

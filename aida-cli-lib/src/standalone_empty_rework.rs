@@ -303,6 +303,7 @@ pub(super) fn route(
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })?;
     }
     Ok(second)

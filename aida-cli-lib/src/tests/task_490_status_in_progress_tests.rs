@@ -108,6 +108,7 @@ fn collect_queue_snapshot_pulls_in_progress_past_display_budget_with_lease() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         };
         backend.queue_add(entry).unwrap();
         store.requirements.push(r);
@@ -127,6 +128,7 @@ fn collect_queue_snapshot_pulls_in_progress_past_display_budget_with_lease() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     backend.queue_add(buried_entry).unwrap();
     store.requirements.push(buried);
