@@ -293,6 +293,9 @@ pub(crate) mod test_hooks {
         pub(super) static HOOK: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) };
         pub(super) static BEFORE_KILL: std::cell::Cell<Option<fn(u32)>> = const { std::cell::Cell::new(None) };
     }
+    // trace:BUG-2402 | ai:codex
+    pub(crate) static FAIL_STDERR_SPAWN: std::sync::atomic::AtomicU8 =
+        std::sync::atomic::AtomicU8::new(0);
     /// Every child [`super::run_bounded`] spawns while a scoped read deadline
     /// is active carries this variable, so a fixture's fake binary can count
     /// the spawns that ran without one.
@@ -301,11 +304,23 @@ pub(crate) mod test_hooks {
 
 // trace:BUG-2868 | ai:codex
 pub(super) fn run_bounded(
+    cmd: std::process::Command,
+    timeout: std::time::Duration,
+    cap: u64,
+    forward: bool,
+    retain_timeout_stderr: bool,
+) -> std::io::Result<(BoundedCommandOutput, Option<i32>, Vec<u8>)> {
+    run_bounded_inner(cmd, timeout, cap, forward, retain_timeout_stderr, false)
+}
+
+// trace:BUG-2402 | ai:codex
+pub(super) fn run_bounded_inner(
     mut cmd: std::process::Command,
     timeout: std::time::Duration,
     cap: u64,
     forward: bool,
     retain_timeout_stderr: bool,
+    require_complete: bool,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>, Vec<u8>)> {
     use std::io::Read;
 
@@ -370,19 +385,36 @@ pub(super) fn run_bounded(
         #[cfg(all(unix, test))]
         cap_leader.event("read");
         let mut buf = Vec::new();
-        let _ = pipe.take(cap.saturating_add(1)).read_to_end(&mut buf);
+        let read = pipe.take(cap.saturating_add(1)).read_to_end(&mut buf);
         if buf.len() as u64 > cap {
             #[cfg(unix)]
             cap_leader.kill(forward, None);
         }
         #[cfg(all(unix, test))]
         cap_leader.event("done");
-        buf
+        (!require_complete || read.is_ok()).then_some(buf)
+    };
+    // trace:BUG-2402 | ai:codex
+    let stop_child = |child: &mut std::process::Child| {
+        #[cfg(unix)]
+        {
+            leader.kill(forward, Some(child));
+            leader.reap(child);
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     };
     let read_stdout = read_capped.clone();
-    std::thread::spawn(move || {
-        let _ = stdout_tx.send(read_stdout(&mut stdout_pipe));
-    });
+    let stdout_reader = std::thread::Builder::new()
+        .spawn(move || {
+            if let Some(bytes) = read_stdout(&mut stdout_pipe) {
+                let _ = stdout_tx.send(bytes);
+            }
+        })
+        .inspect_err(|_| stop_child(&mut child))?;
     // A detached descendant can keep stderr open after the kill. Keep a
     // bounded snapshot while reading so the scheduled child can still report
     // its progress if the reader never reaches EOF.
@@ -390,7 +422,7 @@ pub(super) fn run_bounded(
     let stderr_snapshot =
         retain_timeout_stderr.then(|| std::sync::Arc::new(std::sync::Mutex::new(Vec::new())));
     let reader_snapshot = stderr_snapshot.clone();
-    std::thread::spawn(move || {
+    let read_stderr = move || {
         let stderr = if let Some(snapshot) = reader_snapshot {
             #[cfg(all(unix, test))]
             stderr_leader.event("read");
@@ -417,12 +449,43 @@ pub(super) fn run_bounded(
             }
             #[cfg(all(unix, test))]
             stderr_leader.event("done");
-            stderr
+            Some(stderr)
         } else {
             read_capped(&mut stderr_pipe)
         };
-        let _ = stderr_tx.send(stderr);
-    });
+        if let Some(bytes) = stderr {
+            let _ = stderr_tx.send(bytes);
+        }
+    };
+    #[cfg(all(unix, test))]
+    let fail_stderr = [("log", b'l'), ("grep", b'g')]
+        .into_iter()
+        .any(|(name, code)| {
+            use std::sync::atomic::Ordering::Relaxed;
+            cmd.get_program() == "git"
+                && cmd.get_args().nth(2).is_some_and(|arg| arg == name)
+                && test_hooks::FAIL_STDERR_SPAWN
+                    .compare_exchange(code, 0, Relaxed, Relaxed)
+                    .is_ok()
+        });
+    #[cfg(not(all(unix, test)))]
+    let fail_stderr = false;
+    let stderr_reader = if fail_stderr {
+        Err(std::io::Error::from(std::io::ErrorKind::WouldBlock))
+    } else {
+        std::thread::Builder::new().spawn(read_stderr)
+    };
+    if let Err(err) = stderr_reader {
+        stop_child(&mut child);
+        // Allow the first reader to release its task slot without letting an
+        // inherited pipe consume the remaining scan budget.
+        let grace =
+            std::time::Duration::from_millis(50).min(timeout.saturating_sub(start.elapsed()));
+        if stdout_rx.recv_timeout(grace).is_ok() {
+            let _ = stdout_reader.join();
+        }
+        return Err(err);
+    }
     // BUG-1993: back off from 1 ms to 20 ms. A flat 20 ms poll added up to
     // 20 ms to every short bounded call (most git probes finish in ~10 ms),
     // which `aida show` pays several times per run.
@@ -541,6 +604,16 @@ pub(super) fn run_bounded(
     }
     #[cfg(unix)]
     let status = leader.reap(&mut child).filter(|_| status.is_some());
+    // A received value means the reader has finished all pipe I/O.
+    if stdout.is_some() {
+        let _ = stdout_reader.join();
+    }
+    if let (Some(_), Ok(reader)) = (&stderr, stderr_reader) {
+        let _ = reader.join();
+    }
+    if require_complete && status.is_some() && (stdout.is_none() || stderr.is_none()) {
+        return Err(std::io::Error::other("incomplete subprocess output"));
+    }
     let stdout = stdout.unwrap_or_default();
     let stderr = stderr.unwrap_or_else(|| {
         stderr_snapshot
