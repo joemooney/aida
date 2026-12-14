@@ -5,3 +5,20 @@ last_by:
   session: 01a27299-2703-71e1-a37a-299cff7a08b5
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6009, 6003, 6001.
+
+  route rework of #6008 to a lane (#6008 has changes requested at aaa6e983 (round 1) and no lane or session on it for 37 min)
+due_since: 2026-12-14T06:56:06.830491617Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T06:56:06Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6009, 6003, 6001.
+
+    route rework of #6008 to a lane (#6008 has changes requested at aaa6e983 (round 1) and no lane or session on it for 37 min)
