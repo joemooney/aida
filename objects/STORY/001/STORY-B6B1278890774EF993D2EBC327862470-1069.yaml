@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T19:56:34.825792910Z
+modified_at: 2026-12-14T20:27:30.139610841Z
 req_type: Story
 tags:
 - core-boundary
@@ -1097,6 +1097,11 @@ comments:
   modified_at: 2026-12-14T19:56:34.825777445Z
   session_id: 01a2759a-928c-7703-958d-2cbca9b6bb35
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2763d-2bdb-7a11-97b3-39af789cde3a
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-4170-s1aA1-seal-issuance` at head `a64759b38c5cc7481b1379ea1863f10cf9c7d208`.'
+  created_at: 2026-12-14T20:27:30.139606803Z
+  modified_at: 2026-12-14T20:27:30.139606803Z
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
