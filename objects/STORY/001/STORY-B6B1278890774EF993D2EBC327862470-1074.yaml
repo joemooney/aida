@@ -1,5 +1,6 @@
 id: 01a2764a-e87f-7a92-ad53-1314f09a275a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1074
+agreed_id: STORY-4214
 title: 'Review PR-6060: [AI:claude] chore(promote): integration 178, review prepare adds cross-batch modified bodies and a touched-symbol digest (Refs STORY-4198)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-178`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-14T20:42:30.399858567Z
 modified_at: 2026-12-14T20:42:30.399858567Z
 req_type: Story
+history:
+- id: 01a2764c-5b8e-7960-bb92-f79ea0c3671e
+  author: joe
+  timestamp: 2026-12-14T20:44:05.390620575Z
+  session_id: 01a274c3-22f0-7d80-a288-a27b2ac69fd3
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e36d928db6422ebb5302edf9246f38374a6a159
   branch: integration
