@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T02:42:49.794242538Z
+modified_at: 2026-12-14T02:47:05.929316845Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -399,6 +399,13 @@ comments:
   created_at: 2026-12-14T02:42:49.794237873Z
   modified_at: 2026-12-14T02:42:49.794237873Z
   session_id: 01a2723f9a31
+- id: 01a27272-5899-76f3-a2c7-d4b374b3ce39
+  author: joe
+  content: 'ADVISOR RULING 19:55 on #5993 r1 CR at 2a35d41f: ONE fix round, same branch (codex). Governing principle: when the status-only resolver is not CERTAIN of the default branch, status behaves byte-for-byte like main. (1) A sole fetched topic ref (e.g. origin/trunk chosen via init.defaultBranch with no origin/HEAD) must not become the landing target: status_sections.rs:151-163 accepts only origin/HEAD or a ref naming the configured default, else falls back to main''s local-main comparison; zero ahead of an uncertain target is never proof of landing (:275-282, :350-356). (2) An ambiguous or unavailable comparison keeps main''s existing ahead/activity evidence; never None-out counts (status_sections.rs:151-172; dispatch_health_ps.rs:682-690 Moving vs Stalled; idle_in_progress.rs:273-285 recent commit). (3) Keep the batched for-each-ref ahead path: batch on full refs/heads names, retain batched zeros, and use per-branch rev-list ONLY where batch evidence is missing (status_sections.rs:535-543; no TASK-1056 regression). Fixtures: the reviewer''s three repros each match main. default_branch.rs stays untouched. If r2 is not clean → close, keep the branch, and rule on whether TASK-4392 is worth a third attempt.'
+  created_at: 2026-12-14T02:47:05.929316845Z
+  modified_at: 2026-12-14T02:47:05.929316845Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
