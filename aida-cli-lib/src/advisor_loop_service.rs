@@ -116,6 +116,8 @@ struct Service {
     image_handoff: bool,
 }
 
+include!("advisor_loop_health.rs"); // trace:STORY-2859 | ai:codex
+
 fn directory(root: &Path, create: bool) -> Result<Option<Directory>> {
     if create {
         let runtime = Directory::shared(&root.join(".aida"))?;

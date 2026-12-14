@@ -989,6 +989,7 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         crate::pr_train::ORPHANED_EXIT_CODE,
         "pr train --status: orphaned journal",
     ),
+    (crate::host_halt::EXIT_CODE, "launch refused: host halted"), // trace:STORY-3537 | ai:claude
     (vendor_outage::LAUNCH_REFUSED_EXIT_CODE, "vendor outage"),
     (drain_signal::SIGTERM_EXIT_CODE, "terminated by SIGTERM"),
 ];
@@ -1048,6 +1049,10 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
         .is_some()
     {
         return named_exit_code(crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE);
+    }
+    if err.chain().any(|e| e.is::<crate::host_halt::HostHalted>()) {
+        // trace:STORY-3537 | ai:claude
+        return named_exit_code(crate::host_halt::EXIT_CODE);
     }
     if err.is::<vendor_outage::LaunchRefused>() {
         return named_exit_code(vendor_outage::LAUNCH_REFUSED_EXIT_CODE);

@@ -19,6 +19,14 @@ def ledger(edges):
 
 
 class GateDependencies(unittest.TestCase):
+    # trace:TASK-4400 | ai:codex
+    def test_mixed_raw_alias_spellings_and_legacy_items(self):
+        for alias, reference in [('r#union', 'union'), ('union', 'r#union')]:
+            with self.subTest(alias=alias, reference=reference):
+                source = (f'use crate::session as {alias}; '
+                          f'fn f() {{ {reference}::launch(); {reference}::r#type(); }}')
+                self.assertEqual(gate.edges(source), {'crate::session::launch', 'crate::session::type'})
+
     def test_aliases_grouped_imports_references_and_deduplication(self):
         source = '''
         use crate::{pr_cmd::{self as pr, ship as send}, session as sess};
