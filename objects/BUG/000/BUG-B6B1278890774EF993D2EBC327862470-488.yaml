@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-14T14:48:53.983085706Z
+modified_at: 2026-12-14T14:49:17.754187870Z
 req_type: Bug
 tags:
 - agreed-id
@@ -247,6 +247,13 @@ comments:
   content: 'PARKED (advisor-122 2026-11-24 07:50): #4419 closed unmerged after 4 rounds (branch kept). Re-specced as BUG-2750 (fetch-only, bounded, lock-free pre-pass refresh). BUG-2727 stays open as the parent.'
   created_at: 2026-11-24T14:40:47.579299254Z
   modified_at: 2026-11-24T14:40:47.579299254Z
+- id: 01a27507-89be-7222-8d7e-e6d33bc9b6e7
+  author: joe
+  content: 'Advisor burndown 07:50: In Progress -> Approved. No open PR or live lane; last PR closed unmerged or the remaining ACs are unbuilt (audit 07:45). Next lane takes a fresh slice from main.'
+  created_at: 2026-12-14T14:49:17.754187870Z
+  modified_at: 2026-12-14T14:49:17.754187870Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
