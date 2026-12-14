@@ -345,9 +345,10 @@ pub(super) fn handle_queue_command(
             // view. No storage semantics change — see the module docs.
             // trace:BUG-774 | ai:claude
             // trace:TASK-4395 | ai:codex
-            let display_session_role = std::env::var("AIDA_SESSION_ROLE").ok();
+            let json_output = queue_list_json_requested(*json, output_format_override());
+            let display_session_role = queue_role_fallback::session_role_env();
             let session_role = display_session_role.as_deref().or_else(|| {
-                if *global || *all_users {
+                if json_output || *global || *all_users {
                     return None;
                 }
                 let (role, source) = crate::role::effective_role_with_roster();
@@ -407,9 +408,9 @@ pub(super) fn handle_queue_command(
                 )?;
                 return Ok(());
             }
-            let json_output = queue_list_json_requested(*json, output_format_override());
             let toon_output = !json_output && agent_output_mode();
-            let implementer_routes = queue_fallback_role.as_deref() == Some("implementer");
+            let implementer_routes =
+                !json_output && queue_fallback_role.as_deref() == Some("implementer");
             let self_lease_for_routing = if implementer_routes || (!json_output && !toon_output) {
                 std::env::current_dir().ok().and_then(|cwd| {
                     let project_root = storage.path().parent().unwrap_or(std::path::Path::new("."));
@@ -426,6 +427,24 @@ pub(super) fn handle_queue_command(
                     entry.for_role.as_deref(),
                     role_filter.as_deref(),
                     only_unrouted,
+                )
+            };
+            // An operator-file handoff addresses the role across seat scopes.
+            // Session-specific targets still use the ordinary routing check.
+            // trace:TASK-4395 | ai:codex
+            let matches_route = |entry: &aida_core::QueueEntry| {
+                let role_handoff = implementer_routes
+                    && entry_matches_role_filter(
+                        entry.for_role.as_deref(),
+                        Some("implementer"),
+                        false,
+                    )
+                    && !entry.user_id.starts_with("role:")
+                    && entry.for_session.is_none();
+                entry_scope_session_match(
+                    entry,
+                    self_lease_for_routing.as_ref(),
+                    *all || role_handoff,
                 )
             };
             let read_local_entries = || {
@@ -450,12 +469,7 @@ pub(super) fn handle_queue_command(
                                     }
                                 }
                             }
-                            matches_role(entry)
-                                && entry_scope_session_match(
-                                    entry,
-                                    self_lease_for_routing.as_ref(),
-                                    *all,
-                                )
+                            matches_role(entry) && matches_route(entry)
                         },
                     )
                 } else {
@@ -810,7 +824,7 @@ pub(super) fn handle_queue_command(
             let entries: Vec<&aida_core::QueueEntry> = raw_entries
                 .iter()
                 .filter(|e| matches_role(e))
-                .filter(|e| entry_scope_session_match(e, self_lease_for_routing.as_ref(), *all))
+                .filter(|e| matches_route(e))
                 .filter(|e| {
                     // TASK-46: hide Completed/Rejected entries by default.
                     // Counts them for the footer hint, so the user can

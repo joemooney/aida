@@ -660,13 +660,18 @@ fn task_home_2186_s2_other_scope_keeps_eligible_personal_row() {
     }
     let _implementer = s2_seat(&project, "implementer");
     s2_queue(&storage, &["list", "--local", "--all"]);
+    s2_write_lease(&project, "scope-a");
+    s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-4395 | ai:codex
+fn s2_write_lease(project: &tempfile::TempDir, scope: &str) {
     let path = crate::leases::lease_path(project.path(), "abcdef123456");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, format!(
-        "id = 'abcdef123456'\nscope = 'scope-a'\nslug = 'scope-a'\nowner = 'test'\nbranch = 'test'\nstarted_at = '2026-01-01T00:00:00Z'\nhostname = 'test'\nworktree_path = {:?}\n",
+        "id = 'abcdef123456'\nscope = '{scope}'\nslug = '{scope}'\nowner = 'test'\nbranch = 'test'\nstarted_at = '2026-01-01T00:00:00Z'\nhostname = 'test'\nworktree_path = {:?}\n",
         std::env::current_dir().unwrap().canonicalize().unwrap(),
     )).unwrap();
-    s2_queue(&storage, &["list", "--local"]);
 }
 
 // trace:TASK-HOME-2186.AC1 | ai:codex
@@ -682,4 +687,87 @@ fn task_home_2186_s2_grant_only_advisor_lists_unrouted_work() {
     let _advisor = s2_seat(&project, "advisor");
     s2_add(&storage, S2_SPEC, "any");
     s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-4395 | ai:codex
+#[test]
+fn task_home_2186_s2_json_keeps_unrouted_personal_work() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        let json = text
+            .lines()
+            .find_map(|line| line.find("[{").map(|start| &line[start..]))
+            .unwrap_or_else(|| panic!("expected a JSON row: {text}"));
+        let rows: Vec<serde_json::Value> = serde_json::from_str(json).unwrap();
+        assert_eq!(rows.len(), 1, "{text}");
+        assert_eq!(rows[0]["spec_id"], S2_SPEC);
+        assert!(rows[0]["for_role"].is_null());
+        return;
+    }
+    let (project, storage, spec) = s2_fixture();
+    storage
+        .queue_add(entry_for(HERMETIC_TEST_USER, spec, None, 1000))
+        .unwrap();
+    let _implementer = AmbientGuard::hermetic_with_seat(project.path(), "implementer", &[]);
+    s2_queue(&storage, &["list", "--local", "--json"]);
+}
+
+// trace:TASK-4395 | ai:codex
+#[test]
+fn task_home_2186_s2_blank_role_uses_grant_for_foreign_handoff() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("count: 1 for_user:"), "{text}");
+        assert!(text.contains("  TASK-218600,"), "{text}");
+        return;
+    }
+    let (project, storage, _) = s2_fixture();
+    {
+        use crate::gate::seat_authority::{test_support::mint_grant_for, GRANT_ENV};
+        let grant = mint_grant_for(project.path(), "operator-advisor", "advisor", &[]);
+        let _advisor = AmbientGuard::hermetic_and(
+            project.path(),
+            None,
+            &[
+                ("AIDA_USER", Some("operator-advisor")),
+                (GRANT_ENV, Some(&grant)),
+            ],
+        );
+        s2_add(&storage, S2_SPEC, "implementer");
+    }
+    assert_eq!(storage.queue_users().unwrap(), ["operator-advisor"]);
+    let _implementer = AmbientGuard::hermetic_with_seat_and(
+        project.path(),
+        "implementer",
+        &[],
+        &[("AIDA_SESSION_ROLE", Some(""))],
+    );
+    s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-4395 | ai:codex
+#[test]
+fn task_home_2186_s2_operator_handoff_crosses_lease_scopes() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(text.matches("count: 1 for_user:").count(), 2, "{text}");
+        assert_eq!(text.matches("  TASK-218600,").count(), 2, "{text}");
+        return;
+    }
+    let (project, storage, spec) = s2_fixture();
+    {
+        let _advisor = s2_seat(&project, "advisor");
+        s2_write_lease(&project, "scope-a");
+        s2_queue(&storage, &["add", S2_SPEC, "--for", "implementer"]);
+    }
+    let rows = storage.queue_list(HERMETIC_TEST_USER, false).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].requirement_id, spec);
+    assert_eq!(rows[0].for_role.as_deref(), Some("implementer"));
+    assert_eq!(rows[0].for_scope.as_deref(), Some("scope-a"));
+
+    let _implementer = s2_seat(&project, "implementer");
+    s2_write_lease(&project, "scope-b");
+    s2_queue(&storage, &["list", "--local"]);
+    s2_queue(&storage, &["list", "--local", "--scope", "scope-a"]);
 }
