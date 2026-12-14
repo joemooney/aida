@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T11:13:49.784977146Z
+modified_at: 2026-12-14T11:14:13.360254696Z
 req_type: Story
 tags:
 - core-boundary
@@ -604,6 +604,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1a-github-publish` at head `66c4d2292544865429244890db18243ae4cbe06e`.'
   created_at: 2026-12-14T11:13:49.784972181Z
   modified_at: 2026-12-14T11:13:49.784972181Z
+  session_id: 01a2741244c8
+- id: 01a27442-a0f0-7ce2-9c79-6431803e273d
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-4170-s1a-github-publish` at head `unavailable`.'
+  created_at: 2026-12-14T11:14:13.360251545Z
+  modified_at: 2026-12-14T11:14:13.360251545Z
   session_id: 01a2741244c8
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
