@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T07:38:40.224845923Z
+modified_at: 2026-12-14T08:08:53.663194437Z
 req_type: Story
 tags:
 - area:review-engine
@@ -837,6 +837,24 @@ comments:
   modified_at: 2026-12-14T06:21:07.889983036Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27398-f561-7ea2-b2ea-6baa6506b47c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d24d01e15ddb688fed84be6ed2e420baa6921882, plus the native seat's pending review_lockfile.rs blob 03e7dca9f17a57ab3433adce06784fd036199b16. Reviewed the merge-base diff and the pending HEAD diff. The pending worktree has one modified source file and no untracked additions.
+
+    AC2b: [evidence: behavioral-test] The explicit ancestor in members=['crates/legacy','crates/legacy/a*'] overrides the excluded prefix. The glob admits the app, and its changed manifest reports locked foo 1.0.0 against required foo 2. See aida-cli-lib/src/review_lockfile.rs:779 and :1237.
+
+    AC3c: [evidence: behavioral-test] The double space in the Git edge leaves the foo comparison unknown. The fixture asserts one skip, zero disagreements, and a rendered NOT CHECKED (skipped_entries) result. See aida-cli-lib/src/review_lockfile.rs:624, :723 and :1237.
+
+    Cross-reference probe checked component-based path prefixes and the point where Git source normalization runs. Format probe checked separators, complete source fields, and semver validation. Multiplicity probe checked distinct lock rows and the effect of a malformed edge on the same package name. Adversarial probe checked the two original failure modes by mutation. The diff grants no authority. S-c and the other deferred review findings are outside this round.
+
+    The targeted Rust test run on the pending source passed all 8 tests. In the mutation snapshot, exact-only membership returned MissingLockfile for the nested member and omitting field validation returned Mismatch for the malformed Git edge. Both results failed their fixture assertions as expected.
+  created_at: 2026-12-14T08:08:53.663194437Z
+  modified_at: 2026-12-14T08:08:53.663194437Z
+  session_id: 01a2737d0a41
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
