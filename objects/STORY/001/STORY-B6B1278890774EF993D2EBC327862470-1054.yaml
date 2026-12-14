@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T15:46:10.724758040Z
+modified_at: 2026-12-14T16:29:44.312128563Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1351,6 +1351,19 @@ comments:
   created_at: 2026-12-14T15:19:17.457762287Z
   modified_at: 2026-12-14T15:19:17.457762287Z
   session_id: 01a274f1252c
+- id: 01a27563-7df8-7f62-b803-10a069ee8b31
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7b632663fe7 (PR 6044, fix round r1).
+    Acceptance evidence: F7/F9a/F9b each have a boundary fixture (story_4089_an_invalid_byte_in_the_dropped_partial_line_leaves_the_goal_unknown, story_4089_an_overflowing_legacy_usage_sum_at_the_boundary_is_no_count, story_4089_a_large_boundary_goal_is_capped_to_the_handoff_room). All three go red with their fixes reverted (10 passed; 3 failed) and green with them (13 passed).
+    Probes: raw-window check covers start==0 and an empty window; the Codex token_count path is unchanged (zero still skips); the cap reserves the truncation note and the queued-job/process sections.
+    Residual risk: if the original handoff alone leaves less room than the fixed sections, the context still overflows, at about main's unknown-goal size. F8 and the F12 FIFO fixture are deferred to S1b-2 as ruled.
+    Gates: check-ci-fast rc=0 (51 gates), aida-ci-guards 56 ok, gate-paths/registry 81 ok, fmt/ratchets ok.
+  created_at: 2026-12-14T16:29:44.312128563Z
+  modified_at: 2026-12-14T16:29:44.312128563Z
+  session_id: 01a2753b5727
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
