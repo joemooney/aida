@@ -1,13 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-13T21:20:25.634404394Z
+last_run: 2026-12-14T02:21:06.449763173Z
 last_by:
   seat: advisor
-  session: 01a270f7-a95f-7c03-95df-99f263a0303a
+  session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   vendor: claude
 result: done
-due_since: 2026-12-14T02:16:14.390665248Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-14T02:04:03.117299316Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'cause: #5982 supervised (auto-train refuses unset mode) -> direct-landed 907eb35 at 19:21; #5981 lands on Joe''s decision after full CI'
