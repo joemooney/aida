@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T16:45:44.100624859Z
+modified_at: 2026-12-14T16:57:09.188998536Z
 req_type: Story
 tags:
 - core-boundary
@@ -914,6 +914,13 @@ comments:
     Residual risks: trust ends at the AIDA home (AIDA_HOME is operator env; ~/.aida itself is not checked, same as land_bindings); seals are never pruned; the same bundle bytes issued twice with a different verdict keep the first record (the second warns); the verdict reuses main's existing post-comment refusals only (F2 provider-unavailable is S1a-A2). Size: +199/-5.
   created_at: 2026-12-14T16:45:44.100624859Z
   modified_at: 2026-12-14T16:45:44.100624859Z
+  session_id: 01a275507265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2757c-9745-7772-a062-b07fda76f4d5
+  author: dirtlab
+  content: 'S1a-A1 published as PR 6049 at 31b08c5af4d (the reviewed 2330bb87f9e plus a formatting-only fix to the lib.rs mod line found by check-ci-fast; no code change). Gates: story_4170 3/3 ok, aida-ci-guards 56 ok, gate-paths/registry 81 ok, check-ci-fast 51 gates passed.'
+  created_at: 2026-12-14T16:57:09.188998536Z
+  modified_at: 2026-12-14T16:57:09.188998536Z
   session_id: 01a275507265
   harness_version: 2.1.337 (Claude Code)
 history:
