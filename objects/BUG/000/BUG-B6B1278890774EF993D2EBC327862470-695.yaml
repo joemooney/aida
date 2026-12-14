@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T16:35:18.234617041Z
+modified_at: 2026-12-14T17:02:43.773794722Z
 req_type: Bug
 tags:
 - data-integrity
@@ -538,6 +538,26 @@ comments:
   modified_at: 2026-12-14T16:26:34.918533402Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27581-b2df-7ad1-8972-9b65ba41c24f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 2783542780f85183ae0d17941222871a97f8c1e0 with the pending native-seat patch, against the merge bases with main and integration. The two modified files are aida-cli-lib/src/db_reconcile.rs and aida-cli-lib/src/tests/auto_bump_done_tests.rs.
+
+    - AC1: [evidence: behavioral-test] This Refs slice covers a held retry encountered again by the bulk scan. bug_2968_s2_held_refs_leaves_later_done_to_implementer at auto_bump_done_tests.rs:5291 exercises the failed point lookup and exact bulk evidence at db_reconcile.rs:2821. A narrow pass with no bulk evidence retains the row. A replay pass removes it, audits once, and leaves the spec Done.
+    - AC2: [evidence: behavioral-test] bug_2968_s2_released_closure_hold_survives_matching_held_refs at auto_bump_done_tests.rs:5337 exercises the persisted closure-source flag and the legacy-row revalidation at db_reconcile.rs:2815. Matching closure evidence completes the spec at the held SHA without a Refs-drop audit.
+    - AC3: [evidence: behavioral-test] The same later-Done regression models an open holder, a return to Done, and the holder closing without landing further code. Disabling the exact bulk fallback reproduces the replay.
+
+    Byte comparison against integration and main matched the covers collector, review candidate construction, closure-release ordering, and open-PR handling. The added distinct-SHA covers fixture was removed. The pending PR diff is 180 insertions and 20 deletions.
+
+    Probes covered ID aliases resolving to a common store UUID, lowercased full-SHA lookup keys and case-insensitive SHA comparison, legacy JSON with an absent source field, the difference between absent evidence and a confirmed Refs trailer, and multiple scan entries associated with a held SHA. The scope changes no grants, gates, leases, mandates, or transport.
+
+    Remaining on BUG-2968 are distinct-SHA closure projection, retained completion SHA X versus release B, retry-file write/removal observability (12639005), never-held first scans, cross-pull replay (ca2e9ee5), and upgraded-clone wording.
+  created_at: 2026-12-14T17:02:43.773794722Z
+  modified_at: 2026-12-14T17:02:43.773794722Z
+  session_id: 01a275684c5a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
