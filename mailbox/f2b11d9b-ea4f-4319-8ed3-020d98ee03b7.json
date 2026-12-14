@@ -1,0 +1,22 @@
+{
+  "id": "f2b11d9b-ea4f-4319-8ed3-020d98ee03b7",
+  "thread_id": "f2b11d9b-ea4f-4319-8ed3-020d98ee03b7",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797256057624,
+  "body": "STORY-4198 S1 briefed from mail 2332d71c + the spec ACs: AGY lane, fresh story-4198-s1-cross-batch-context, <=300 lines, AC1-AC5 each must-fail (AC4 byte-identical when off; AC5 per-batch added-bytes cap stated and tested at the cap); review_engine.rs + review_prepare.rs only. First agy lane from the product launcher: I added an agy-SPEC marker (same pattern as claude-SPEC; dell1 has ~/.local/bin/agy and queue work takes --vendor agy). Retry rule: one agy retry, then Claude from salvage (memory agy-retries-exhausted-rule / BUG-2969). Launcher restarted 06:56: 2968 r1 (slot 4), 3966 r1, 4089 S1b-1, 3537 S1a-2, 4361 C6, 2402 S3, 2960 S3, 2971, 4198 S1, 3181 S3a.",
+  "subject": "STORY-4198 S1 briefed (agy), queued after 2971",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:53b0b302e095f02fa949134a6b3c9c60a75ef2e525bc5066dd1f32dfb729537b",
+  "from_vendor": "claude"
+}
