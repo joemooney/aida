@@ -26,6 +26,7 @@ tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0a0b343d
+- deferred-comment:finding-hash:19916258
 - deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
 - deferred-comment:finding-hash:273b7683
@@ -35,9 +36,11 @@ tags:
 - deferred-comment:finding-hash:37673909
 - deferred-comment:finding-hash:38fc6940
 - deferred-comment:finding-hash:42b67ac2
+- deferred-comment:finding-hash:47b08071
 - deferred-comment:finding-hash:51ac9953
 - deferred-comment:finding-hash:5412b918
 - deferred-comment:finding-hash:5bded4ca
+- deferred-comment:finding-hash:5c572f47
 - deferred-comment:finding-hash:64c6c31b
 - deferred-comment:finding-hash:66c28ddf
 - deferred-comment:finding-hash:67cf547d
@@ -46,10 +49,12 @@ tags:
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
+- deferred-comment:finding-hash:a5fea4c1
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
 - deferred-comment:finding-hash:b1b5c845
 - deferred-comment:finding-hash:ba912df1
+- deferred-comment:finding-hash:bae18a4c
 - deferred-comment:finding-hash:c2cb3673
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
@@ -1314,6 +1319,66 @@ comments:
   created_at: 2026-12-14T23:39:26.075166446Z
   modified_at: 2026-12-14T23:39:26.075166446Z
   session_id: 01a276c495c3
+- id: 01a276ed-d0fa-7723-8047-dc031ae80fed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c572f47
+
+    from-review:PR-6071
+    Reviewed sha: abe4e7a3968489c30a5ca9ae96a5884932e1b79b
+
+    Deferred follow-up already tracked on STORY-4170, finding-hash:f137a496. F2 requires a refusal for an auto-detected Jira 503. When repeat prepare emits identical bytes after a previous publishable run, a storage failure such as ENOSPC leaves the previous publishable seal in place. The report is written before issuance and the error only warns (review_prepare.rs:1571–1596, review_seal.rs:128–152). The new gate still accepts it. The advisor explicitly deferred the storage-failure case, with the later publish command expected to recheck context before any forge write. Bind unavailable context to the emitted report identity or otherwise prevent reuse of a prior positive seal after failed persistence.
+  created_at: 2026-12-14T23:40:26.746185020Z
+  modified_at: 2026-12-14T23:40:26.746185020Z
+  session_id: 01a276e9c50c
+- id: 01a276ed-d191-7b82-a422-e0482bcc7b01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47b08071
+
+    from-review:PR-6071
+    Reviewed sha: abe4e7a3968489c30a5ca9ae96a5884932e1b79b
+
+    Deferred follow-up already tracked on STORY-4170, finding-hash:ececb793. If Jira v3 returns 404 and v2 returns 400 or 405, the fallback status is treated as absence (review_work_items.rs:1507–1510,1523–1526). This terminal behavior also exists on pinned main. Distinguish real v2 404 from terminal 400/405 while preserving the v3 compatibility fallback.
+  created_at: 2026-12-14T23:40:26.897195120Z
+  modified_at: 2026-12-14T23:40:26.897195120Z
+  session_id: 01a276e9c50c
+- id: 01a276ed-d227-79b0-9aff-0f33dea32bf6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19916258
+
+    from-review:PR-6071
+    Reviewed sha: abe4e7a3968489c30a5ca9ae96a5884932e1b79b
+
+    Deferred follow-up already tracked on STORY-4170, finding-hash:d57b6119. The Jira resolver test expands the fixed accept count from four to seven. A missing GONE-1 v2 request can let every client assertion pass and leave server.join blocked (review_work_items.rs:2400–2404,2450–2456). Bound server shutdown and assert the requested endpoints.
+  created_at: 2026-12-14T23:40:27.047277016Z
+  modified_at: 2026-12-14T23:40:27.047277016Z
+  session_id: 01a276e9c50c
+- id: 01a276ed-d2bc-7510-bb00-e12e7e137e26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5fea4c1
+
+    from-review:PR-6071
+    Reviewed sha: abe4e7a3968489c30a5ca9ae96a5884932e1b79b
+
+    Deferred follow-up already tracked on STORY-4170, finding-hash:76c315a2. The PR removes the dead-code allowance from lookup, while production gate_publish uses a parallel passwd-home wrapper through gate_in (review_seal.rs:158–164,207–214). Give the production lookup one entry point or mark the separate lookup wrapper test-only.
+  created_at: 2026-12-14T23:40:27.196628995Z
+  modified_at: 2026-12-14T23:40:27.196628995Z
+  session_id: 01a276e9c50c
+- id: 01a276ed-d354-7bd0-8a84-d35dd501c7ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bae18a4c
+
+    from-review:PR-6071
+    Reviewed sha: abe4e7a3968489c30a5ca9ae96a5884932e1b79b
+
+    Deferred follow-up. The changed seal writer reduces create-after-open, sync and rename failures to booleans (review_seal.rs:137–152). The prepare warning loses the underlying write, sync or rename error that pinned main preserved, which makes storage failures difficult to diagnose. Preserve the originating I/O error through cleanup and refusal replacement.
+  created_at: 2026-12-14T23:40:27.348824634Z
+  modified_at: 2026-12-14T23:40:27.348824634Z
+  session_id: 01a276e9c50c
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
