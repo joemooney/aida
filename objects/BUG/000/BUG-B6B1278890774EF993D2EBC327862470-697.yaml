@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:00:14.557339971Z
+modified_at: 2026-12-14T16:01:57.891602205Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -232,6 +232,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2754a-1083-74d3-95c2-c649f6efe32c
+  author: joe
+  timestamp: 2026-12-14T16:01:57.891588244Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
@@ -244,7 +253,7 @@ filed_at:
   harness_version: 2.1.346 (Claude Code)
 implementation_info:
   implemented: false
-  reopened_at_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
+  reopened_at_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
 failure_reason:
   phase: reviewer
   phase_index: 3
