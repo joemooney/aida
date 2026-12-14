@@ -1,79 +1,104 @@
 id: 01a271ca-6f9c-7321-9129-a4f6d4ba28a2
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1067
 title: 'Review PR-5985: [AI:claude] chore(integration): promote TASK-4390, TASK-4391 and TASK-4394 to main (TASK-4390 Refs TASK-4391 TASK-4394)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-173`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-173`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5985>
+
   - Branch: `promote/integration-173` → `main`
+
 
   ## Covers
 
+
   - TASK-4390
+
 
   ## Slice of (Refs only — not completed by this PR)
 
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
+
 
   - TASK-4391
+
   - TASK-4394
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5985` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5985` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-13T23:43:41.980588341Z
-modified_at: 2026-12-14T00:17:22.117801252Z
+created_at: 2026-12-13 23:43:41.980588+00:00
+modified_at: 2026-12-14 00:17:22.117801+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a270c4-87af-7983-936b-90d29cf64f52
-  created_at: 2026-12-13T23:45:25.949931328Z
+  created_at: 2026-12-13 23:45:25.949931+00:00
   created_by: joe
 - rel_type:
     custom: covers
   target_id: 01a270c6-66b5-7d00-a222-30be331d7a70
-  created_at: 2026-12-13T23:45:34.915498983Z
+  created_at: 2026-12-13 23:45:34.915498+00:00
   created_by: joe
 - rel_type:
     custom: covers
   target_id: 01a270db-4b56-7753-9724-9c9b3db5b69a
-  created_at: 2026-12-13T23:45:39.377675767Z
+  created_at: 2026-12-13 23:45:39.377675+00:00
   created_by: joe
 comments:
 - id: 01a271e9-42c6-72e2-8719-a5a1298467f6
   author: aida-auto-bump
   content: 'Auto-completed: PR #5985 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-14T00:17:22.118017054Z
-  modified_at: 2026-12-14T00:17:22.118017054Z
+  created_at: 2026-12-14 00:17:22.118017+00:00
+  modified_at: 2026-12-14 00:17:22.118017+00:00
+- id: 01a271ea-3fa1-70a0-87a1-24e312e3457b
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5985 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-14 00:18:26.849127+00:00
+  modified_at: 2026-12-14 00:18:26.849127+00:00
 history:
 - id: 01a271cc-0f89-7b92-8d7f-d168d3d5f77c
   author: joe
-  timestamp: 2026-12-13T23:45:28.457824674Z
+  timestamp: 2026-12-13 23:45:28.457824+00:00
   session_id: 01a27199-aac1-7092-8a91-90fef251ca68
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a271cc-327c-74d2-b8cb-b59aa2641c41
   author: joe
-  timestamp: 2026-12-13T23:45:37.404986164Z
+  timestamp: 2026-12-13 23:45:37.404986+00:00
   session_id: 01a27199-aac1-7092-8a91-90fef251ca68
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a271cc-43f5-7900-9add-7ee1c8a95b76
   author: joe
-  timestamp: 2026-12-13T23:45:41.877977846Z
+  timestamp: 2026-12-13 23:45:41.877977+00:00
   session_id: 01a27199-aac1-7092-8a91-90fef251ca68
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a271e9-42c6-72e2-8719-a5b513122b55
   author: aida-auto-bump
-  timestamp: 2026-12-14T00:17:22.118022721Z
+  timestamp: 2026-12-14 00:17:22.118022+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a271ea-3fa1-70a0-87a1-24f023ba211f
+  author: aida-auto-bump
+  timestamp: 2026-12-14 00:18:26.849135+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -89,4 +114,4 @@ filed_at:
   harness_version: 2.1.346 (Claude Code)
 implementation_info:
   implemented: false
-  completed_at: 2026-12-14T00:17:22.118015891Z
+  completed_at: 2026-12-14 00:17:22.118015+00:00
