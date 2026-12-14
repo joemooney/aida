@@ -60,7 +60,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-14T02:36:23.479189403Z
+modified_at: 2026-12-14T02:37:20.861031188Z
 req_type: Doc
 tags:
 - messaging
@@ -97,6 +97,12 @@ comments:
   content: Implementer push 7723e854873e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T02:35:08.422087897Z
   modified_at: 2026-12-14T02:35:08.422087897Z
+  session_id: 01a2724bfd96
+- id: 01a27269-6a5d-78a3-8e06-5512699cc597
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `doc-210-readme-opening` at head `7723e854873ed0417ad117d4f04fe90fb01ebd14`.'
+  created_at: 2026-12-14T02:37:20.861027532Z
+  modified_at: 2026-12-14T02:37:20.861027532Z
   session_id: 01a2724bfd96
 history:
 - id: 01a26b78-9def-7193-a9d7-1b1727e83219
