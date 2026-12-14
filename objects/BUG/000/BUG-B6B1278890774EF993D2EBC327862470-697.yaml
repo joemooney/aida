@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T17:04:54.551464987Z
+modified_at: 2026-12-14T17:46:24.085058617Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:d7fbda29
@@ -263,6 +263,24 @@ comments:
   modified_at: 2026-12-14T16:56:05.565281779Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275a9-ae42-7551-ab97-a086f224a666
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `235fdb8987be51987cc7c2f46384c6e9b0d12505` with pending native-seat diff SHA-256 `1484485bcb3bb347a1d8cc2edb930198aaafb463e8128b35b1c829237dfabfbd`.
+
+    - F1: [evidence: behavioral-test] The fetch-outage case removes the exact local claim and recovers Approved. The push-refusal case retains the local deletion and records a warning. See `aida-cli-lib/src/coordination.rs:1700` and the fixture at line 2742.
+    - F2: [evidence: behavioral-test] The manual-policy case stages a title edit on a separate canonical object, runs teardown and verifies the exact origin tip is unchanged. The release commits only the claim path, and the final store cleanup leaves the edit committed locally. See `aida-cli-lib/src/session_end.rs:2267` and `aida-cli-lib/src/coordination.rs:1741`.
+    - F3: [evidence: behavioral-test] The stale and missing generation cases use the pickup receipt handoff and preserve a replacement on the same scope and lease locally and on origin. Both remove the worktree, lease and needs-human marker. The healthy case inspects origin before reacquisition. See `aida-cli-lib/src/queue_cmd/work.rs:8210` and `aida-cli-lib/src/coordination.rs:2742`.
+
+    The exact selector checks bytes, scope, lease and canonical checkout. The deletion rechecks the full record under the store writer lock. The store config uses its existing parser. Non-manual publication requires the local parent to match the refreshed tip, and Git refusal preserves the warned local result. Failed and usage-limit teardown retain their original path. F4 remains deferred for dirty non-manual stores.
+
+    The targeted suite passed 27 tests. The fast gate passed 51 checks, the Rust guard suites passed 56 and 81 tests, and formatting, the 419-test ratchet manifest and all 11 structural checks passed.
+  created_at: 2026-12-14T17:46:24.085058617Z
+  modified_at: 2026-12-14T17:46:24.085058617Z
+  session_id: 01a275836519
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
