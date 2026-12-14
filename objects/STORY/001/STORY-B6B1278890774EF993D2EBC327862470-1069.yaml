@@ -878,6 +878,13 @@ comments:
   created_at: 2026-12-14T14:56:39.686069629Z
   modified_at: 2026-12-14T14:56:39.686069629Z
   session_id: 01a2750b69b4
+- id: 01a2750e-a3f1-7111-abca-f9929e6189fd
+  author: joe
+  content: 'ADVISOR 07:58: #6035 (S1a-A) closed after its one fix round; branch kept. Re-slice as TWO small Claude slices from main (trust-boundary work stays on Claude): S1a-A1 (<=200 lines) = seal ISSUANCE the caller cannot forge: prepare writes the seal into AIDA-owned state outside the checkout (or MACs it with a key the checkout cannot read), atomic no-follow create (O_NOFOLLOW|O_EXCL + rename), never truncates an existing file; must-fail fixtures for a forged checkout record and a symlinked seal path. Seal-write failure WARNS and still renders the report (main''s behaviour). S1a-A2 (<=150) = the publish gate consumes only that issued seal; F2 (Jira 5xx mapped to NotFound gives a clean seal) becomes a refusal there. The 246-vs-180 overage on #6035 is moot. F7 stays deferred.'
+  created_at: 2026-12-14T14:57:03.268246761Z
+  modified_at: 2026-12-14T14:57:03.268246761Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a2750f-427c-7473-adc8-b84838e12d5e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `7c07691381ba882be84f30159092dcbcac091156`.'
