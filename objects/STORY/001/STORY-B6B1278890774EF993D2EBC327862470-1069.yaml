@@ -26,14 +26,19 @@ tags:
 - core-boundary
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:333aedc2
+- deferred-comment:finding-hash:38fc6940
 - deferred-comment:finding-hash:42b67ac2
 - deferred-comment:finding-hash:5412b918
+- deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:972ab7d1
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
 - deferred-comment:finding-hash:b1b5c845
 - deferred-comment:finding-hash:c2cb3673
+- deferred-comment:finding-hash:cc37fce8
+- deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
+- deferred-comment:finding-hash:ff337fff
 - review
 - workbench
 comments:
@@ -461,6 +466,66 @@ comments:
   modified_at: 2026-12-14T09:37:05.203955435Z
   session_id: 01a273b0a601
   harness_version: 2.1.337 (Claude Code)
+- id: 01a273fb-d467-7500-8a8e-059254d3d1be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff337fff
+
+    from-review:PR-6021
+    Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
+
+    Overlapping publishes can both send the same fingerprint. review_comments.rs:262–315 takes one listing snapshot and then creates comments without serializing concurrent requests to the same target. Two CLI calls that finish listing before either posts will each report posted. Protect the list-and-create interval per publishing target or document the concurrency boundary and ensure the workbench serializes retries.
+  created_at: 2026-12-14T09:56:53.479475260Z
+  modified_at: 2026-12-14T09:56:53.479475260Z
+  session_id: 01a273f87cff
+- id: 01a273fb-d4f4-7d03-b7b8-e418fc7f7bef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38fc6940
+
+    from-review:PR-6021
+    Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
+
+    The signed sketch caps GitHub listing at 100 pages, but forge.rs:4038–4072 waits for three complete --paginate outputs and only then checks the total object count. A large listing can consume substantial memory or keep publish and dry run waiting after the declared limit has been exceeded. Bound pages, response bytes and elapsed time during enumeration, and retain fail-closed behavior for incomplete listings. The command also buffers the entire input file or stdin before it applies the batch and body limits (review_comments.rs:344–349). Apply an input byte bound before allocating the whole document.
+  created_at: 2026-12-14T09:56:53.620373515Z
+  modified_at: 2026-12-14T09:56:53.620373515Z
+  session_id: 01a273f87cff
+- id: 01a273fb-d57f-7080-8f13-51cba7c58633
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fad99f31
+
+    from-review:PR-6021
+    Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
+
+    AC7 documents exit 2 for bad input. A readable file or stdin containing malformed UTF-8 fails read_to_string at review_comments.rs:344–348 and exits 1 because the ReviewCommentsExit(2) mapping only wraps parse_input. Separate I/O errors from invalid encoding and cover the latter at the CLI boundary.
+  created_at: 2026-12-14T09:56:53.759980260Z
+  modified_at: 2026-12-14T09:56:53.759980260Z
+  session_id: 01a273f87cff
+- id: 01a273fb-d60b-74c3-bd6d-c419d456ce39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc37fce8
+
+    from-review:PR-6021
+    Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
+
+    review_comments.rs:313–321 marks every POST error as forge_rejected. A timeout in forge.rs:2643–2672 or an unreadable response after GitHub accepts a POST leaves the outcome unknown, yet the result tells the workbench the comment was refused. Distinguish confirmed API refusal from an ambiguous write, then reconcile against the pinned listing before advising a retry.
+  created_at: 2026-12-14T09:56:53.899523250Z
+  modified_at: 2026-12-14T09:56:53.899523250Z
+  session_id: 01a273f87cff
+- id: 01a273fb-d696-75d1-b1eb-d7f68309b8c5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ff2321e
+
+    from-review:PR-6021
+    Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
+
+    AC2 calls the fingerprint marker hidden, but review_comments.rs:289 appends it verbatim after arbitrary Markdown. An input ending in an unclosed fenced code block displays the marker as literal code on GitHub. Preserve a hidden marker across supported Markdown bodies or refuse a body whose Markdown would expose it, and cover the rendering edge.
+  created_at: 2026-12-14T09:56:54.038953559Z
+  modified_at: 2026-12-14T09:56:54.038953559Z
+  session_id: 01a273f87cff
 - id: 01a273fd-0507-7482-977d-0e837eda9e01
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1a-github-publish` at head `f54f865159894ce116bd225d04cd501e14410180`.'
