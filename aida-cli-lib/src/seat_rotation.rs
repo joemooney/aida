@@ -732,6 +732,24 @@ mod tests {
         assert_eq!(tokens(&body), None);
     }
 
+    // trace:STORY-4089 | ai:claude
+    #[test]
+    fn story_4089_a_valid_record_exactly_on_the_tail_boundary_is_read_whole() {
+        let usage = r#""input_tokens":7,"cache_read_input_tokens":400001"#;
+        let fixed = format!(r#"{{"pad":"","message":{{"usage":{{{usage}}}}}}}"#).len() + 1;
+        let pad = "x".repeat(TAIL_BYTES as usize - fixed);
+        let last = format!("{{\"pad\":\"{pad}\",\"message\":{{\"usage\":{{{usage}}}}}}}\n");
+        let (dir, head) = (tempfile::tempdir().unwrap(), claude_line(1, 1, 1));
+        let t = dir.path().join("t.jsonl");
+        std::fs::write(&t, format!("{head}\n{last}")).unwrap();
+        let tail = TranscriptTail::read(&t).unwrap();
+        // The tail starts at the record's first byte, one past the prior newline.
+        let offset = std::fs::metadata(&t).unwrap().len() - tail.bytes.len() as u64;
+        assert_eq!(offset, head.len() as u64 + 1);
+        assert!(tail.bytes == last.as_bytes() && last.len() == TAIL_BYTES as usize);
+        assert_eq!(tail.context_tokens(), Some(400_008));
+    }
+
     #[test]
     fn missing_or_usage_free_transcript_is_none() {
         let dir = tempfile::tempdir().unwrap();

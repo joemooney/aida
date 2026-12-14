@@ -272,22 +272,19 @@ const ROTATION_CONTEXT_HEAD: &str =
 
 /// The assembled handoff: `content`, then the rotation context. Over the
 /// monitor's read limit, only the goal-evidence paragraph shrinks, last and
-/// at a char boundary, so the result is never longer than the plain join.
+/// at a char boundary, so the result is never longer than the plain join. The
+/// cut note counts inside the limit; the final file never exceeds it.
 // trace:STORY-4089 | ai:claude
 fn fit_handoff(content: &str, goal: &str, rest: &str) -> String {
     const NOTE: &str = "\n[goal evidence cut to fit the handoff]\n";
-    let full = content.len() + ROTATION_CONTEXT_HEAD.len() + goal.len() + rest.len();
-    let over = full.saturating_sub(HANDOFF_READ_CAP);
-    let mut keep = goal.len().saturating_sub(over + NOTE.len());
-    while !goal.is_char_boundary(keep) {
-        keep -= 1;
-    }
-    let goal = if over == 0 || goal.len() < NOTE.len() {
-        goal.to_string()
-    } else {
-        format!("{}{NOTE}", &goal[..keep])
-    };
-    format!("{content}{ROTATION_CONTEXT_HEAD}{goal}{rest}")
+    let fixed = content.len() + ROTATION_CONTEXT_HEAD.len() + rest.len();
+    let room = HANDOFF_READ_CAP.saturating_sub(fixed);
+    let cut = goal.len() > room;
+    let note = if cut && room >= NOTE.len() { NOTE } else { "" };
+    let goal = &goal[..goal.floor_char_boundary(room - note.len())];
+    let out = format!("{content}{ROTATION_CONTEXT_HEAD}{goal}{note}{rest}");
+    // trace:STORY-4089 | ai:claude — fixed sections alone over the limit.
+    out[..out.floor_char_boundary(HANDOFF_READ_CAP)].to_string()
 }
 
 /// The handoff a relaunched generation loads: exactly the file the
