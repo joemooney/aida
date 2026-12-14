@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T13:44:04.644821671Z
+modified_at: 2026-12-14T14:35:31.293622403Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1402,6 +1402,11 @@ comments:
     - Dispatched `work3` (`#252`, zero compile time reusing `af6cf0236` `726fdf60...`) on **`GPT + gemini-4-hydrogen` Dual-Finder** across Unseen Large PRs (`8/8`). `work4` running `bench/structural-contract-delta` on `test25` Thorough (`#1308`).
   created_at: 2026-12-14T13:44:04.644821671Z
   modified_at: 2026-12-14T13:44:04.644821671Z
+- id: 01a274fa-ec5d-79d2-8be3-6cc7c194fe9a
+  author: joe
+  content: 'Clean Stage-0 Triage + GPT + gemini-4-hydrogen ablation FINAL on work2 (33cb84339ee, AIDA_NO_SECOND_SYNTHESIS=1 AIDA_NO_CONTRACT_DELTA=1, test25 Balanced, 25/25 attempted, 22 strict + 2 binary-only exit-6 diagnostics, 1 shared inactive-CodeGraph preflight incomplete, confined judge, #1320/#1321): High Grounded F1 69.02% (R 19/35, P 18/19 = 94.74%, kept/gained/lost 17/2/2 vs v1 70.37%), High AugP 86.46% strict / 86.60% diag-24 (-2.81 pp vs v1 89.41%), H+M F1 69.54% strict (+3.77 pp vs v1 65.77%) / 68.29% diag-24, overall AugP 89.46% strict / 89.19% diag-24, true/false 314/37 strict (330/40 diag-24), 0 unchallenged, wall 7,283s strict / 7,744s diag-24. Telemetry: triage 19/24 ok (71 groups, 179->169 batches, 210/260 extra contexts), structural delta disabled 24/24, secondary synthesis off 16/16 eligible. Key finding: even without Structural Delta or Secondary Synthesis, giving BOTH Finders Triage extra_context still dropped below BOTH Semantic Triage alone (72.73%, 18/18 P, 96.20% High AugP) AND clean GPT+Hydrogen alone (72.73%, 18/18 P, 70.00% H+M) — directly motivating bench/split-view-dual-finder where each Finder gets a single clean view (no shared-prompt stacking) and Challenger sees both.'
+  created_at: 2026-12-14T14:35:31.293622403Z
+  modified_at: 2026-12-14T14:35:31.293622403Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
