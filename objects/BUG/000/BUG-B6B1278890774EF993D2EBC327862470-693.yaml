@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T22:53:19.135914059Z
+modified_at: 2026-12-14T23:19:40.540706593Z
 req_type: Bug
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-14T22:53:19.135914059Z
   session_id: 01a2769dbb79
   harness_version: codex-cli 0.167.0
+- id: 01a276da-ccfc-7c72-bf16-82082ea92e73
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2966-s1-refusal-names-paths` at head `275389f886e65ac00d2f92e05215f410ee3f84ee`.'
+  created_at: 2026-12-14T23:19:40.540702935Z
+  modified_at: 2026-12-14T23:19:40.540702935Z
+  session_id: 01a2769dbb79
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
