@@ -1,0 +1,22 @@
+{
+  "id": "6fdf1233-679c-4beb-9bc4-61bfb0207e8e",
+  "thread_id": "6fdf1233-679c-4beb-9bc4-61bfb0207e8e",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797215121450,
+  "body": "1054 fixture ended 19:24 -> #5984 @d23a40b1a38 (+570/-103). 4399 r2 patch brief 02b0f896af6a first in reserved queue. 3537 S1 brief 87b999b665f9 (Claude, fresh branch story-3537-s1-host-halt-gate) queued main. BUG-2863 has no execution mode. Launcher pid 1671568.",
+  "subject": "pushed: #5984 @d23a40b1a38; 4399 patch + 3537 S1 queued",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:3be4684bd6b17a54fa564068458d7d5d7382c333e96870c2d371858977aa4802",
+  "from_vendor": "claude"
+}
