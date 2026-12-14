@@ -23,6 +23,7 @@ def edges(source):
     letting a nested import conceal a dependency. Module imports alone are not
     item edges; uses through those imports are. Tests are included.
     """
+    # trace:TASK-4400 | ai:codex
     ts = lexer.tokens(source)
     imports, excluded = [], set()
     for i, token in enumerate(ts):
@@ -30,13 +31,13 @@ def edges(source):
         # Current-crate aliases must participate in the same fixed-point
         # expansion as use bindings, including imports preceding the alias.
         if (ts[i:i + 4] == ['extern', 'crate', 'self', 'as']
-                and i + 5 < len(ts) and lexer.IDENT.fullmatch(ts[i + 4])
+                and i + 5 < len(ts) and lexer.is_ident(ts[i + 4])
                 and ts[i + 5] == ';'):
-            imports.append((ts[i + 4], ('crate',)))
+            imports.append((lexer.identifier_name(ts[i + 4]), ('crate',)))
             excluded.update(range(i, i + 6))
         if token == 'use':
             end = ts.index(';', i)
-            imports.extend((alias, normalize(path, import_binding=True))
+            imports.extend((lexer.identifier_name(alias), normalize(path, import_binding=True))
                            for alias, path in lexer.use_paths(ts[i + 1:end]))
             excluded.update(range(i, end + 1))
     aliases = {name: {(name,)} for name in TARGETS | {'crate'}}
@@ -65,12 +66,12 @@ def edges(source):
     for _, path in imports:
         record(path)
     for i, token in enumerate(ts):
-        if i in excluded or not lexer.IDENT.fullmatch(token):
+        if i in excluded or not lexer.is_ident(token):
             continue
-        if i >= 2 and ts[i - 1] == '::' and lexer.IDENT.fullmatch(ts[i - 2]) and ts[i - 2] not in lexer.RUST_KEYWORDS:
+        if i >= 2 and ts[i - 1] == '::' and lexer.is_ident(ts[i - 2]) and ts[i - 2] not in lexer.RUST_KEYWORDS:
             continue
         path, end = [token], i + 1
-        while end + 1 < len(ts) and ts[end] == '::' and lexer.IDENT.fullmatch(ts[end + 1]):
+        while end + 1 < len(ts) and ts[end] == '::' and lexer.is_ident(ts[end + 1]):
             path.append(ts[end + 1])
             end += 2
         record(normalize(tuple(path)))
@@ -78,6 +79,8 @@ def edges(source):
 
 
 def normalize(path, *, import_binding=False):
+    # trace:TASK-4400 | ai:codex
+    path = tuple(map(lexer.identifier_name, path))
     # Relative ancestor paths into a watched root module are also upward edges.
     original = path
     while path and path[0] in {'self', 'super'}:

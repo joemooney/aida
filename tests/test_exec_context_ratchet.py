@@ -16,6 +16,25 @@ SPEC.loader.exec_module(GUARD)
 
 
 class ExecContextRatchetTests(unittest.TestCase):
+    # trace:TASK-4400 | ai:codex
+    def test_mixed_raw_alias_spellings(self):
+        for alias, reference in [("r#union", "union"), ("union", "r#union")]:
+            with self.subTest(alias=alias, reference=reference):
+                source = f'use std::env as {alias}; fn f() {{ {reference}::var("X"); }}'
+                self.assertEqual(GUARD.rust_sites(source), GUARD.rust_sites(
+                    'use std::env as union; fn f() { union::var("X"); }'
+                ))
+
+    # trace:TASK-4400 | ai:codex
+    def test_raw_keyword_fingerprints_match_main_ledger(self):
+        source = 'use std::env as r#type; fn f() { let _ = r#type::var("X"); }'
+        # Captured with the scanner at main c28848596b7c.
+        base = {"version": 1, "owner": "STORY-2538", "ceiling": 2, "sites": {
+            "fixture.rs:<import>:binding:46b43ca8aa06b127b76f": 1,
+            "fixture.rs:f:var:090437fb91606e0b80f4": 1,
+        }}
+        GUARD.check(Counter(f"fixture.rs:{site}" for site in GUARD.rust_sites(source)), base)
+
     def test_rust_site_golden_key(self):
         self.assertEqual(
             ["f:var:196145c86d8506ab9d01"],
