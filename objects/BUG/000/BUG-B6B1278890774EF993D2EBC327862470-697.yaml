@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T22:44:59.980038558Z
+modified_at: 2026-12-14T22:52:25.269836173Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -554,6 +554,13 @@ comments:
   created_at: 2026-12-14T22:32:07.756644524Z
   modified_at: 2026-12-14T22:32:07.756644524Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276c1-da46-7f33-bf1d-0d3149eef903
+  author: joe
+  content: 'STRANDED-CLAIM INSTANCE (product, 2026-12-14 15:55 MST): TASK-4361 C6b r1 lane (attempt a5e7af35) was refused-before-start at 15:30 on dell1 with "the unpushed claim commit 042beba134 for TASK-4361 was not dropped (a rebase rewrote it...)". The claim commit had been published by a rebase as eb8ef2d6ff3, so the release could not drop it; the claim (lease 01a276ad316a, claim beeebd80, holder pid 3182875 dead, process_backed=false) stayed in the store. doctor heal stale-leases --id refuses it until its 1800s TTL passes (16:00). Plan: back up the lease toml, heal that one claim after the TTL, requeue r1. C4a is the fix.'
+  created_at: 2026-12-14T22:52:25.269836173Z
+  modified_at: 2026-12-14T22:52:25.269836173Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
