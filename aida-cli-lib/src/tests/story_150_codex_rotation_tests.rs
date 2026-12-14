@@ -666,8 +666,14 @@ fn story_4089_agy_ignores_readable_bindings_and_handoffs_from_an_earlier_run() {
             generations(&fx)
         );
         assert_eq!(
-            crate::agent_rotation::bound_conversation(&fx.project, "advisor", HANDLE, 1, old_run)
-                .as_deref(),
+            crate::agent_rotation::bound_conversation(
+                &fx.project,
+                "advisor",
+                HANDLE,
+                1,
+                Some(old_run)
+            )
+            .as_deref(),
             Some(stale)
         );
     }
@@ -727,14 +733,16 @@ fn story_4089_agy_linked_checkout_shares_one_rotation_root() {
         aida_core::work_binding::shell_quote(exe.to_str().unwrap())
     );
     assert_eq!(supervise_agy(&fx, &body), 2);
-    let log = std::fs::read_to_string(main.join(".aida/handoff/advisor/log.jsonl")).unwrap();
+    // trace:STORY-4089 | ai:codex
+    let log =
+        std::fs::read_to_string(main.join(".aida/handoff/advisor/binding-refusals.jsonl")).unwrap();
     let records = crate::agent_rotation::read_handoff_log(&main, "advisor");
-    assert_eq!(records[0].event, "binding-refused");
+    assert_eq!(records.len(), 1);
     assert!(
         log.contains("refused to rebind") && log.contains("fedcba"),
         "{log}"
     );
-    assert_eq!(records[1].native_session_id.as_deref(), Some("abcdef"));
+    assert_eq!(records[0].native_session_id.as_deref(), Some("abcdef"));
     assert!(crate::agent_rotation::read_handoff_log(&fx.project, "advisor").is_empty());
 }
 

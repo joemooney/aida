@@ -7852,8 +7852,13 @@ fn run_rotating_agent(
         // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
         // trace:STORY-4089 | ai:codex
         let session_id = if let Some(run) = run_id {
-            let bound =
-                agent_rotation::bound_conversation(&state_root, &seat, &plan.name, generation, run);
+            let bound = agent_rotation::bound_conversation(
+                &state_root,
+                &seat,
+                &plan.name,
+                generation,
+                run_id,
+            );
             agent_rotation::clear_binding(&state_root, &seat, &plan.name, generation, run);
             bound
         } else {
