@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T00:31:38.930940786Z
+modified_at: 2026-12-14T00:31:48.914936889Z
 req_type: Task
 tags:
 - adopter
@@ -299,6 +299,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:36 MST) on PR #5986 (S2) r1 CR at 5a3b2c36: ONE fix round (codex, same branch, a new commit). It cannot land as Refs, because finding 2 breaks behaviour that works on main. BLOCKING: (F2) queue list --json (the TUI''s path) must return the same rows as main for every caller: do not push the implicit implementer filter into the common read; apply the implementer-route union only to the default text list, or merge it on top of main''s JSON rows. Add a JSON regression test with an unrouted personal entry and AIDA_SESSION_ROLE=implementer. (F3) treat a blank AIDA_SESSION_ROLE as unset and fall back to the validated grant, like the existing role helper. (F1) scope: an implementer leased to scope B must see an operator-file row routed for_role=implementer that was stamped with the advisor''s scope A. The route is addressed to the role, so scope must not hide it, matching main''s text-list behaviour. Test it. Trailer: (TASK-4395) only if AC1 is fully met after this round; otherwise Refs on the title and the new commit subject, and I set the spec in-progress.'
   created_at: 2026-12-14T00:31:38.930940786Z
   modified_at: 2026-12-14T00:31:38.930940786Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a271f6-7c17-7542-8ccb-e9a9f906417b
+  author: joe
+  content: 'Advisor ruling: One fix round on #5986: JSON list must match main (no implicit implementer filter in the common read); blank AIDA_SESSION_ROLE falls back to the grant; scope must not hide a role-routed row. Full text: advisor comment 17:36 MST on TASK-4395.'
+  created_at: 2026-12-14T00:31:48.759450910Z
+  modified_at: 2026-12-14T00:31:48.759450910Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
