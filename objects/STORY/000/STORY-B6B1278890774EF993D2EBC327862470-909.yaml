@@ -8,17 +8,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T18:51:54.691623464Z
+modified_at: 2026-12-14T18:58:37.244549638Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
 - deferred-comment:finding-hash:0c522edf
 - deferred-comment:finding-hash:0e1a50e6
 - deferred-comment:finding-hash:13d67d28
+- deferred-comment:finding-hash:155bcde5
 - deferred-comment:finding-hash:161f8773
 - deferred-comment:finding-hash:178185ec
 - deferred-comment:finding-hash:1e5065e3
 - deferred-comment:finding-hash:212951a0
+- deferred-comment:finding-hash:28e55ff4
 - deferred-comment:finding-hash:2d35fbb4
 - deferred-comment:finding-hash:315d3cdf
 - deferred-comment:finding-hash:33951b84
@@ -28,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:3a0da76e
 - deferred-comment:finding-hash:3ccd3081
 - deferred-comment:finding-hash:4378c396
+- deferred-comment:finding-hash:4c920a6c
 - deferred-comment:finding-hash:4cef20bc
 - deferred-comment:finding-hash:4ea12a0c
 - deferred-comment:finding-hash:57f177a4
@@ -47,12 +50,17 @@ tags:
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
 - deferred-comment:finding-hash:9284ec4f
+- deferred-comment:finding-hash:9e99404b
+- deferred-comment:finding-hash:9f927258
 - deferred-comment:finding-hash:a286b30d
 - deferred-comment:finding-hash:a2fa4999
+- deferred-comment:finding-hash:a52a3470
 - deferred-comment:finding-hash:a72ee213
 - deferred-comment:finding-hash:ad1f6d7c
 - deferred-comment:finding-hash:b71de761
+- deferred-comment:finding-hash:b854dd8f
 - deferred-comment:finding-hash:bc8a5c22
+- deferred-comment:finding-hash:c24a0523
 - deferred-comment:finding-hash:ce046b02
 - deferred-comment:finding-hash:d86bf024
 - deferred-comment:finding-hash:ddde41e8
@@ -1612,6 +1620,102 @@ comments:
   modified_at: 2026-12-14T18:51:54.691623464Z
   session_id: 01a27575c3bd
   harness_version: 2.1.337 (Claude Code)
+- id: 01a275eb-c84f-7f71-89b4-86ac00f5e763
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e99404b
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    F8 follow-up on lock identity. The PR claims 'the temporary file, fsync, rename and unlink all run inside' the shared lock that stages the same store. host_halt.rs:314 locks pin.path through a path-based API, while :331 writes through pin.dir. If the canonical path points elsewhere when the lock is acquired and returns to the pinned store before authorize, the ownership checks can pass with a lock acquired in a different store. Pinned main fbdb67adea64a has no pinned halt writer. Tie lock identity to the pinned destination. The current fixture swaps an alias after pinning and only verifies contention at an unchanged canonical path.
+  created_at: 2026-12-14T18:58:36.239494883Z
+  modified_at: 2026-12-14T18:58:36.239494883Z
+  session_id: 01a275e8f423
+- id: 01a275eb-c8df-7f21-a6c8-bf59454306a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c24a0523
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F3. With no attached store the mutation dispatch continues into generic automatic store attachment before host authorization (host_halt.rs:382 and cli_entry.rs:724–763). Cover the real CLI's no-write refusal.
+  created_at: 2026-12-14T18:58:36.383038218Z
+  modified_at: 2026-12-14T18:58:36.383038218Z
+  session_id: 01a275e8f423
+- id: 01a275eb-c96e-7302-8cde-e0379422a5f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a52a3470
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F4. host_halt.rs:254 guesses the canonical store's immediate parent. An owner with a configured store outside the project or below an intermediate directory can be refused. Preserve the configured ownership relationship.
+  created_at: 2026-12-14T18:58:36.526830684Z
+  modified_at: 2026-12-14T18:58:36.526830684Z
+  session_id: 01a275e8f423
+- id: 01a275eb-c9fd-7cf0-bec4-773ec27cc22d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:155bcde5
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F5. host_halt.rs:281–294 and :354–365 inspect an entry before a separate rename or unlink. Replacing it between those operations can overwrite a nonregular entry or remove an unreadable replacement.
+  created_at: 2026-12-14T18:58:36.669860269Z
+  modified_at: 2026-12-14T18:58:36.669860269Z
+  session_id: 01a275e8f423
+- id: 01a275eb-ca8d-7912-9cd8-175f7e5eaccd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28e55ff4
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F6. A linked or unreadable parent fails at host_halt.rs:331 before the typed exit-38 recovery diagnostic at :360–362. The record stays in place.
+  created_at: 2026-12-14T18:58:36.813381593Z
+  modified_at: 2026-12-14T18:58:36.813381593Z
+  session_id: 01a275e8f423
+- id: 01a275eb-cb1d-77c1-adbc-af8257d6f4d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f927258
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F7. The two status probes still open coordination separately (host_halt.rs:62–69 and :185–188). Replacing the common directory between them can make both probes miss their respective halt record. Pinned main already performs separate opens.
+  created_at: 2026-12-14T18:58:36.957899060Z
+  modified_at: 2026-12-14T18:58:36.957899060Z
+  session_id: 01a275e8f423
+- id: 01a275eb-cbad-7e13-b9d6-86b56dcd92b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c920a6c
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F9. First-use parent directory creation isn't synced, and clear can unlink the halt then report an error on directory fsync (host_halt.rs:223–226, :365–367).
+  created_at: 2026-12-14T18:58:37.101049724Z
+  modified_at: 2026-12-14T18:58:37.101049724Z
+  session_id: 01a275e8f423
+- id: 01a275eb-cc3c-7802-9bf7-9c49bb1b7e33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b854dd8f
+
+    from-review:PR-6047
+    Reviewed sha: 85ee7ecd2ee5b4be9bdf1e50eaf6c477704b072e
+
+    Deferred to S1a-3 by advisor ruling 113, F13. The clear success message interpolates the operator actor without the validation used on halt (host_halt.rs:344–345 and :368). Render the actor safely.
+  created_at: 2026-12-14T18:58:37.244546027Z
+  modified_at: 2026-12-14T18:58:37.244546027Z
+  session_id: 01a275e8f423
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
