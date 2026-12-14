@@ -9,12 +9,12 @@ description: |
   AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
 
   Scope: pickup prompt assembly only.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T00:23:05.964512678Z
+modified_at: 2026-12-14T00:32:06.295298856Z
 req_type: Task
 tags:
 - adopter
@@ -302,6 +302,12 @@ comments:
   modified_at: 2026-12-14T00:23:05.964512678Z
   session_id: 01a271d03d1d
   harness_version: codex-cli 0.167.0
+- id: 01a271f6-c097-78e3-a6ec-01a14abefcf9
+  author: aida-publication-done
+  content: Implementer push 47615351d328 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T00:32:06.295298334Z
+  modified_at: 2026-12-14T00:32:06.295298334Z
+  session_id: 01a271d03d1d
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
@@ -433,6 +439,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a271f6-c097-78e3-a6ec-019703978cbb
+  author: aida-publication-done
+  timestamp: 2026-12-14T00:32:06.295296538Z
+  session_id: 01a271d03d1d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
