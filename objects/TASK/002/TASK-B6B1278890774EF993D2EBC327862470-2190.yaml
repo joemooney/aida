@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T00:38:06.322525823Z
+modified_at: 2026-12-14T00:47:53.942367837Z
 req_type: Task
 tags:
 - ci
@@ -207,6 +207,24 @@ comments:
   modified_at: 2026-12-13T22:47:41.390995346Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27205-37ca-7631-8690-cf81d7ce4a0b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4119dbf1d3aef51a7310a29bd2ba4ad824c89308 plus the native seat's pending changes. Reviewed the origin/main merge-base diff and the pending changes on the PR's integration branch.
+
+    AC1: [evidence: behavioral-test] The real-tree scan exited 0. tests/test_review_imports_guard.py:52–156 covers real storage roots, unrelated Store types, macro token trees, path children with transitive relative imports, and an import that shares a path with an existing qualified reference.
+
+    AC2: [evidence: behavioral-test] tests/test_review_imports_guard.py:37 and :45 name the added file and path on refusal. The stale-entry fixture prints a shrink hint and returns 0. The combined Python unittest run passed all 22 tests.
+
+    AC3: [evidence: configuration-validation] tests/test_ci_structural_guards.py:142 pins the FAST classification, workflow shard and scan command. The first local make check-ci-fast run passed both the review import and structural ratchet steps. The store writer inventory then named two in-memory operations. I added just those two rows, and the direct inventory check reconciled 4,118 sink sites. The full local FAST rerun is in progress.
+
+    Checked that macro contents cannot add module declarations, that a missing explicit child fails closed, and that a real import after a macro is still detected. Checked baseline kind separation and the zero-, one- and nested-child cases. The guard uses lexical module and path resolution. F7 remains deferred under the binding ruling.
+  created_at: 2026-12-14T00:47:53.942367837Z
+  modified_at: 2026-12-14T00:47:53.942367837Z
+  session_id: 01a271fbf977
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
