@@ -8,9 +8,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T22:20:30.446057587Z
+modified_at: 2026-12-14T22:31:34.628298050Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:00f7dac9
 - deferred-comment:finding-hash:06336b54
 - deferred-comment:finding-hash:06d124c1
 - deferred-comment:finding-hash:18b3a906
@@ -27,20 +28,30 @@ tags:
 - deferred-comment:finding-hash:5b7c1c16
 - deferred-comment:finding-hash:5ceb2630
 - deferred-comment:finding-hash:630f52e8
+- deferred-comment:finding-hash:6540beb9
 - deferred-comment:finding-hash:66b2d65f
 - deferred-comment:finding-hash:6b52585c
 - deferred-comment:finding-hash:73dd9c98
 - deferred-comment:finding-hash:7a3eae46
 - deferred-comment:finding-hash:7f4fa6a3
 - deferred-comment:finding-hash:849ab6c3
+- deferred-comment:finding-hash:84a219dc
+- deferred-comment:finding-hash:854b4c37
 - deferred-comment:finding-hash:8be3a269
+- deferred-comment:finding-hash:8db98e5f
 - deferred-comment:finding-hash:9d03e310
 - deferred-comment:finding-hash:a33fd89b
+- deferred-comment:finding-hash:a788d7c8
+- deferred-comment:finding-hash:a9cea073
 - deferred-comment:finding-hash:ab5669da
 - deferred-comment:finding-hash:af9b2893
+- deferred-comment:finding-hash:c783249f
 - deferred-comment:finding-hash:c9cf3a1a
+- deferred-comment:finding-hash:cedb7892
 - deferred-comment:finding-hash:cedde749
 - deferred-comment:finding-hash:d7fa4b0d
+- deferred-comment:finding-hash:db9319ab
+- deferred-comment:finding-hash:e42b0b17
 - deferred-comment:finding-hash:eb145b21
 - deferred-comment:finding-hash:f2a3b200
 - deferred-comment:finding-hash:fb819064
@@ -634,6 +645,138 @@ comments:
   modified_at: 2026-12-14T22:20:30.446057587Z
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276ae-bc69-7c30-933d-199934b377ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6540beb9
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC5 says 'No new git subprocesses'. At review_prepare.rs:9574–9640 a sampled modified edge in a committed range uses slice_external_symbol_body, adding ls-tree/cat-file even when the edge is later omitted because it shares a batch. Pinned main f25bb547efd2a skipped the modified-edge body read. Slice from screened cached content.
+  created_at: 2026-12-14T22:31:32.713872905Z
+  modified_at: 2026-12-14T22:31:32.713872905Z
+  session_id: 01a276ab75df
+- id: 01a276ae-bd14-75f0-9cd6-618ab6ea59bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a788d7c8
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC5 says 'No new git subprocesses'. At review_prepare.rs:5597–5601 and :5622–5623 a committed Rust batch with a tracked Cargo.toml can run the manifest reads for both the full and attachment render, and eligible Pass-0 batches render the base a third time at :4166. Even with Pass-0 and Challenger disabled the attachment render repeats reads. Main f25bb547efd2a compacts the existing render. Reuse the pre-enrichment render or share one snapshot of its inputs.
+  created_at: 2026-12-14T22:31:32.884249333Z
+  modified_at: 2026-12-14T22:31:32.884249333Z
+  session_id: 01a276ab75df
+- id: 01a276ae-bdb4-7820-80fa-5b774776251e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9cea073
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC2 says 'batch(A) renders B’s body snippet'. Three sampled same-batch callers sorting before the only cross-batch caller can consume all body slots before review_engine.rs:2475–2485 filters them. The outbound selection and duplicate bodies also waste quota. Main f25bb547efd2a included no modified-body enrichment. Filter and deduplicate eligible bodies before reserving slots.
+  created_at: 2026-12-14T22:31:33.044444318Z
+  modified_at: 2026-12-14T22:31:33.044444318Z
+  session_id: 01a276ab75df
+- id: 01a276ae-be5c-73b0-b6e8-a21c6f35873a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:84a219dc
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC3 calls for touched symbols. At review_prepare.rs:9691–9729, Rust fn r#type() and Go func (s S) Run() report r and s, pub(super) and const declarations can be missed, and keyword-leading Markdown prose can be treated as a declaration. Main f25bb547efd2a emitted plain sibling filenames. Parse supported forms or omit entries the heuristic cannot recognize.
+  created_at: 2026-12-14T22:31:33.212589461Z
+  modified_at: 2026-12-14T22:31:33.212589461Z
+  session_id: 01a276ab75df
+- id: 01a276ae-bf0b-7f52-b435-8553d1783fb6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c783249f
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC3 calls for enabled sibling annotations. A large reviewable B patch that splits is discarded at review_prepare.rs:681–685 before the digest lookup at :3713, and window prompts return at :3690 without a sibling list. Main f25bb547efd2a emits plain sibling entries for ordinary batches and none for windows. Retain a bounded digest before splitting and cover both prompt paths.
+  created_at: 2026-12-14T22:31:33.387212403Z
+  modified_at: 2026-12-14T22:31:33.387212403Z
+  session_id: 01a276ab75df
+- id: 01a276ae-bfdb-7980-8bb5-38e02b562c42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:854b4c37
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. AC5 calls for a total added-byte cap. The 12,288-byte budget at review_engine.rs:2475–2485 excludes digest additions at review_prepare.rs:3713–3722. A 13,000-byte declared identifier can alone exceed the limit without CodeGraph. Main f25bb547efd2a adds zero bytes for either enrichment. Apply a single budget and test the full prompt delta.
+  created_at: 2026-12-14T22:31:33.595068008Z
+  modified_at: 2026-12-14T22:31:33.595068008Z
+  session_id: 01a276ab75df
+- id: 01a276ae-c08e-74d3-bde8-937f8417c54c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cedb7892
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. At review_prepare.rs:835–847, :1453 and :1584–1597, report-only JSON includes newly sliced modified-edge text, including with no review runner. Pinned main f25bb547efd2a left the body field empty for modified edges. Keep the new snippets in batch-only state.
+  created_at: 2026-12-14T22:31:33.774267826Z
+  modified_at: 2026-12-14T22:31:33.774267826Z
+  session_id: 01a276ab75df
+- id: 01a276ae-c16d-7821-9131-94d3a7809916
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8db98e5f
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. The four-batch fixture at review_prepare.rs:17725–17745 uses a synthetic closure and stays green if production digest guarding or modified-body stripping at :994–1021 is removed. Add a production-path fixture that captures lookup requests. The guarded production call sites were inspected at this head.
+  created_at: 2026-12-14T22:31:33.997953713Z
+  modified_at: 2026-12-14T22:31:33.997953713Z
+  session_id: 01a276ab75df
+- id: 01a276ae-c22b-73e2-8e8e-6a5cd46eed4a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e42b0b17
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up for S2. At review_prepare.rs:9574–9640 an insertion above a modified B symbol leaves trusted-index coordinates pointing into older line offsets, so the head snippet labeled as B's caller or callee can be the wrong body. Main f25bb547efd2a supplied no modified-edge body. Validate or relocate the coordinates before attaching a snippet.
+  created_at: 2026-12-14T22:31:34.187495322Z
+  modified_at: 2026-12-14T22:31:34.187495322Z
+  session_id: 01a276ab75df
+- id: 01a276ae-c318-7702-9f8d-ebc44895c1e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00f7dac9
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up. AC2 says B’s body 'is omitted when A and B share a batch'. If Finder covers B but omits A in a planned batch containing both, review_prepare.rs:5912–5916 removes B from the retry target list, which review_engine.rs:2475 also uses for batch membership. B is then attached on the retry under the same planned batch index if it is sampled and fits. Main f25bb547efd2a supplied no modified-edge body. Keep planned membership separate from the retry's narrowed review targets.
+  created_at: 2026-12-14T22:31:34.424033359Z
+  modified_at: 2026-12-14T22:31:34.424033359Z
+  session_id: 01a276ab75df
+- id: 01a276ae-c3e4-7ff2-8c4e-a1a93aa1484f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db9319ab
+
+    from-review:PR-6067
+    Reviewed sha: 2c91f946aed3e4b2ae78cfd9f5aa846f2461db00
+
+    Deferred follow-up. The S1b mutation fixture at review_prepare.rs:17752–17798 exercises helpers separately. It stays green if the runtime dedup or challenger call at :5633 or :6028 is switched back to the enriched context, or if the append to the attachment context at :5672 is deleted. Capture the actual Pass-0 request and challenger evidence in the production path, including one genuine attachment and one body-only mention.
+  created_at: 2026-12-14T22:31:34.628260819Z
+  modified_at: 2026-12-14T22:31:34.628260819Z
+  session_id: 01a276ab75df
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
