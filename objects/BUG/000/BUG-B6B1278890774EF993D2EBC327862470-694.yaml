@@ -10,12 +10,12 @@ description: |
   AC2: `aida vendor check <vendor> --format json` prints one versioned JSON object: schema, vendor, whether it can run here, program, sandbox state, sign_in, and the reason when it cannot. Exit code as today.
   AC3: The human and toon output are unchanged.
   AC4: A contract test in core fails when a field of either object goes away (ADR-602 point 4), alongside the existing vendor run contract test.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:33:39.658453980Z
+modified_at: 2026-12-14T06:33:49.451986878Z
 req_type: Bug
 tags:
 - adr-602
@@ -136,6 +136,13 @@ comments:
   modified_at: 2026-12-14T06:33:39.410506302Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27341-ea8b-7ab0-a4f8-f2fbefbd9b59
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR 6009 at 5eee56c52c0c4f3be625c2be974a98dbcc6445d4. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 is the merge base. The checked-out head tree equals landed tree d114351e86efa7baddd11e990695e19f427545cb. Reviewed all seven files in the supplied landed diff.. No triage reason was given.'
+  created_at: 2026-12-14T06:33:49.451984693Z
+  modified_at: 2026-12-14T06:33:49.451984693Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
@@ -177,6 +184,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27341-ea8b-7ab0-a4f8-f2ed811d1f6e
+  author: joe
+  timestamp: 2026-12-14T06:33:49.451961433Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
@@ -187,21 +203,3 @@ filed_at:
   vendor: claude
   session: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR 6009 at 5eee56c52c0c4f3be625c2be974a98dbcc6445d4. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 is the merge base. The checked-out head tree equals landed tree d114351e86efa7baddd11e990695e19f427545cb. Reviewed all seven files in the supplied landed diff.
-    BUG-2967 bug protocol, the PR touches at least one test file: met. Both aida-cli/tests/story_3966_vendor_run.rs and aida-cli/tests/bug_1502_format_json_audit.rs changed.
-    The launcher listed AC1 through AC4 as untraced. The diff provides tests for all four at the fixture level, with the AC2 gaps below.
-    BUG-b6b1278890774ef993d2ebc327862470-694.AC1 verified by source inspection of vendor_check.rs:84 and the whole-stdout list assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes`.
-    BUG-b6b1278890774ef993d2ebc327862470-694.AC2 unverified. The diff covers ordinary success and refusal in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes` and an unknown selector in `cargo test -p aida-cli --test bug_1502_format_json_audit checked_in_audit_is_exhaustive_and_every_honoured_probe_parses`, but static inspection shows two invocations that fail to emit the required discovery object.
-    BUG-b6b1278890774ef993d2ebc327862470-694.AC3 verified by comparison against the pinned base legacy serialization and dispatch paths, plus the source assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_human_and_toon_keep_legacy_bytes` for stdout and exit status. The fixture accounts for live duration.
-    BUG-b6b1278890774ef993d2ebc327862470-694.AC4 verified by source inspection of the full-object equality assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes`, beside the existing vendor-run contract test in the core CLI integration target. Presence is checked even for fields with expected null values.
-    AC2 can fail before dispatch with an option terminator or during serialization for an admitted non-UTF-8 program path. The completing title and commit subject make the incomplete acceptance a blocking publication issue. BUG-2967 is Done, so a partial republication also needs the status follow-up to keep the spec open.
-    CI pending at review time. The fast-tier marker and merge-hold check succeeded, with fast gates and fast compile still running at this head. The acceptance judgments use source inspection and existing evidence. The implementer reported 27 passing tests on the pending diff. No local tests were run by this reviewer.
-    The launcher already held the review claim. The redundant claim command could not write through the read-only filesystem.
-  recovery_hint: address the review findings, move BUG-2967 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T06:30:59.550377418Z
