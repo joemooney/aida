@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-680
 agreed_id: BUG-2953
 title: aida agent new with Antigravity picked from the vendor menu still refuses under containment instead of asking to start without it
 description: 'Operator, 2026-12-12 14:59 MST, live binary 043a841eba5 (includes BUG-2908''s fix, #5566): ran plain ''aida agent new'', chose Antigravity at the vendor prompt, then the role picker, and the launch ended with ''agy shared AIDA boundary is pending fresh all-tool conformance ... refusing to launch''. BUG-2908 made ''aida agent new agy'' ask ''Antigravity can''t run inside AIDA''s containment yet. You can start this one session without it.'' before the role picker (agent_launch.rs ~3118 may_ask). That question never appeared on the vendor-menu path: either the menu path does not reach that branch, or a picker default makes may_ask false. ACCEPTANCE: (1) choosing Antigravity from the vendor menu at an operator terminal with containment on asks the same question as ''aida agent new agy'', before the role picker; yes starts a posture-none session with TASK-4292''s audit event and warning; no/Enter/Ctrl-C ends without an error and starts nothing. (2) A test drives the vendor-menu path, not only the vendor argument. (3) Non-terminal and headless launches still refuse as today.'
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-14T14:38:51.096379132Z
+modified_at: 2026-12-14T14:38:54.802883864Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -147,6 +147,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a274fe-0752-70c3-9baf-b37eb35f5eed
+  author: joe
+  timestamp: 2026-12-14T14:38:54.802873546Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 6126a2700318af04ac8ca68bce4e236261b1b3c8
@@ -157,3 +166,6 @@ filed_at:
   vendor: claude
   session: 01a26baa-65ec-7ef1-be0d-6f295e438be5
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T14:38:54.575411686Z
