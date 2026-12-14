@@ -20,9 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T18:20:26.317584109Z
+modified_at: 2026-12-14T18:26:25.442628279Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:d5224139
 - deferred-comment:finding-hash:e05fade7
 - machinery
 relationships:
@@ -243,6 +244,18 @@ comments:
   created_at: 2026-12-14T18:20:26.317578681Z
   modified_at: 2026-12-14T18:20:26.317578681Z
   session_id: 01a275891247
+- id: 01a275ce-5222-71c2-aeff-265446246a84
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5224139
+
+    from-review:PR-6051
+    Reviewed sha: 39b2ca9a466cb1c32f9f5258b9895133481e9a99
+
+    The late relaunch check does not enforce the Change 6 claim that SIGHUP 'starts no new generation' through vendor exec. If generation 2 has forked but is paused before exec and the launcher receives SIGHUP, launch/spawn.rs:103–107 reads the child's fork-time copy of SEEN. A handler that runs in the launcher after fork cannot update that private copy. The child can therefore exec Codex after the launcher received SIGHUP, and the launcher only handles it at the subsequent child wait. Pinned main fbdb67adea64ae32b15850f1d6603c619969782e also has no cross-process cancellation after fork, so this is a gap in the slice's claimed behavior. Use a parent-observable cancellation decision at the startup boundary, or define and obtain agreement on where a generation is already considered started. Exercise this boundary explicitly. The three reported mutations cover guard installation and stopping the two waits. Those tests do not enter the late spawn guard.
+  created_at: 2026-12-14T18:26:25.442623827Z
+  modified_at: 2026-12-14T18:26:25.442623827Z
+  session_id: 01a275ca7349
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
