@@ -75,12 +75,12 @@ description: |
   - `STORY-3120` — `aida review prepare` engine roadmap
   - `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A Slice 1)
   - `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826Z
-modified_at: 2026-12-14T21:10:27.388591534Z
+modified_at: 2026-12-14T22:39:29.231443684Z
 req_type: Doc
 tags:
 - architecture
@@ -339,6 +339,22 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a276b6-0188-7920-a5b6-76c315b436dc
+  author: aida-auto-bump
+  timestamp: 2026-12-14T22:39:29.160855539Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a276b6-01cf-74b0-86b6-01324a0731a5
+  timestamp: 2026-12-14T22:39:29.231439642Z
+  agent: aida
+  commit_sha: 4d8739d91c18e9645388bc7c85665b44fae2162b
+  summary: 'Round 2 reviewed PR #6058 at original head a7b7fda5c1c3b14cd90627c1c02343f50e632cbb as landed on protected main 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2 (tree f98c281245804f938e4be3430092f516cecb8af4). The supplied landed diff matched Git byte-for-byte. PASS — Coverage. The page distinguishes ordinary --run-review, which requires reviewed coverage for every window, from a separately supplied --verify-coverage ledger, which accepts skips with a nonblank reason. Persistent skips and missing windows fail ordinary review (review_prepare.rs:854–863, 1343–1355, 5819–5894, 5993–6007 and review_engine.rs:1436–1510). PASS — Claude provenance. The page identifies bwrap-zero-tool as the reported label and describes the built-in Claude runner as a direct, tool-disabled launch (review_prepare.rs:973–979, vendors/review_runner.rs:373–405 and launch/review_runner.rs:872–882). PASS — Bubblewrap filesystem view. The page describes read-only system mounts and the absence of a dedicated checkout mount. A checkout beneath a mounted system path can appear through that mount (launch/review_runner.rs:95–110, 535–563). PASS — Architecture brief and completion. The page covers deterministic preparation, the Finder and Challenger, the optional sibling pass, anchoring, consolidation and prompt tailoring. The DOC-211 trace, single book entry and all 24 pinned source ranges resolve. STORY-4198 is identified as planned. The round adds 21 lines to the architecture page. The completing (DOC-211) trailer is consistent with the completed scope in the PR title and implementation commit subjects. The head is one commit behind. The newer base changes PR comment budgeting and leaves the documented opt-in and producer eligibility behavior intact. FAST CI and Build (ubuntu-latest) passed at the reviewed head. The merge-hold status was pending at review time. Review evidence was source inspection and existing CI.'
+  punted:
+  - 'punted: Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision. DOC-211 worksheet scope — completing spec. The worksheet has no formal Acceptance or Verify section. The rows below cover the signed brief (SHA-256 prefix 9417718dd20f) and the requirement description. 1. New architecture page and one book navigation entry — verified by the landed page and the single added link in docs/SUMMARY.md. 2a. Explain shipped deterministic analysis — unverified. The Finder skip policy and runner provenance descriptions fail the source comparison below. 2b. Explain shipped focused LLM passes — verified by review_prepare.rs:5500–6173 and :6205–6631 for same-context Finders, optional Challenger, unchallenged results, and the bounded sibling follow-up. 2c. Explain the six prompt-tailoring layers — verified by review_engine.rs:407–724 and review_prepare.rs:3540–3798, :982–1027, :5533–5610, and :7885–8021. 2d. Check every claim against main, cite source paths, and cut or mark unshipped claims — unverified. All 22 pinned source ranges resolve to identical protected-base blobs and STORY-4198 is correctly under Planned. The file-accounting and confinement claims below still need correction. 3. Plain engineering prose, visible limits, and sourced metrics only — verified by reading the page. It omits benchmark numbers and states coverage, context, runner, and Challenger limits, with the technical corrections below. 4. No internal seat or lane references, with spec IDs in the Planned list apart from the required source trace — verified by the landed Markdown. 5. Trace, docs-only scope and size, and reported checks — verified by the DOC-211 trace, two-file diff with 164 added lines, commit and PR validation notes, and successful FAST CI at the exact head (GitHub run 49383767640). No local tests or builds were run. 6. Completing subject and title — unverified. Both use (DOC-211), which is valid for a complete revision. The current partial revision needs (Refs DOC-211) if it ships before the accuracy issues are fixed.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
@@ -350,3 +366,7 @@ filed_at:
 custom_fields:
   audience: user,developer,agent
   scenario: executive-and-architecture-brief
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T22:39:29.160847845Z
+  completion_sha: 4d8739d91c18e9645388bc7c85665b44fae2162b
