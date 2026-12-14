@@ -82,6 +82,46 @@ fn slow_git_on_path(tmp: &Path, slow: &[&str], secs: f64) -> crate::test_env::En
     crate::test_env::EnvVarGuard::set("PATH", std::env::join_paths(paths).unwrap())
 }
 
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_toon_show_overlaps_history_and_trace_reads() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo(tmp.path());
+    std::fs::write(repo.join("tracked.rs"), "// trace:TASK-7\n").unwrap();
+    git(&repo, &["add", "tracked.rs"]);
+    git(&repo, &["commit", "-qm", "add trace"]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    assert!(std::process::Command::new("mkfifo")
+        .arg(repo.join("grep-started"))
+        .status()
+        .unwrap()
+        .success());
+
+    // The log cannot return until grep starts. The normal scan deadline
+    // releases both commands if a regression puts these reads in series.
+    crate::test_exec::write_executable(
+        &tmp.path().join("git"),
+        format!(
+            "#!/bin/sh\n\
+             case \"$3\" in\n\
+               log) read -r signal < \"$2/grep-started\" || exit 1 ;;\n\
+               grep) printf 'ready\\n' > \"$2/grep-started\" || exit 1 ;;\n\
+             esac\n\
+             exec '{}' \"$@\"\n",
+            real_git().display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(tmp.path());
+
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-7".into()]);
+    assert!(line.contains("shipped=true"), "{line}");
+    assert!(line.contains("commits=1 files=1 on=origin/main"), "{line}");
+}
+
 /// The shared resolvers have no deadline: a slow `git worktree list` /
 /// `git symbolic-ref` still yields the main root and `origin/main`. The
 /// show-only resolver, whose deadline passes while the slow call is in

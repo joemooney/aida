@@ -423,7 +423,7 @@ pub(crate) fn scan_default_branch_linkage_within(
     let deadline = std::time::Instant::now() + budget;
     // trace:BUG-1958 | ai:claude
     let refs = refs_worth_scanning(project_root, &default_branch_refs(project_root), deadline);
-    scan_refs_until(project_root, ids, refs, deadline)
+    scan_refs_until(project_root, ids, refs, deadline, false)
 }
 
 /// The `aida show` scan: default-branch resolution is bounded by `deadline`
@@ -444,7 +444,7 @@ pub(crate) fn scan_default_branch_linkage_until(
     };
     // trace:BUG-1958 | ai:claude
     let refs = refs_worth_scanning(project_root, &branch_refs, deadline);
-    scan_refs_until(project_root, ids, refs, deadline)
+    scan_refs_until(project_root, ids, refs, deadline, true)
 }
 
 fn scan_refs_until(
@@ -452,6 +452,7 @@ fn scan_refs_until(
     ids: &[String],
     refs: Vec<String>,
     deadline: std::time::Instant,
+    parallel: bool,
 ) -> DefaultBranchLinkage {
     let wanted: HashSet<String> = ids
         .iter()
@@ -469,12 +470,24 @@ fn scan_refs_until(
         // BUG-1993: a timed-out log ends the scan unknown. A timed-out grep
         // after the log found commits still corroborates; only the file count
         // is then partial. trace:BUG-1993 | ai:claude
-        let Ok(commits) = referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline)
-        else {
+        let read_commits = || referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline);
+        let read_traces = || trace_files_on_ref(project_root, &git_ref, &wanted, deadline);
+        // Overlap the history and tip-tree reads for show. Both use the same
+        // absolute deadline, and refs are still checked in priority order.
+        // trace:BUG-2402 | ai:codex
+        let result = if parallel {
+            std::thread::scope(|scope| {
+                let traces = scope.spawn(read_traces);
+                read_commits().map(|commits| (commits, traces.join().unwrap()))
+            })
+        } else {
+            read_commits().map(|commits| (commits, read_traces()))
+        };
+        let Ok((commits, traces)) = result else {
             out.scan_incomplete = true;
             break;
         };
-        let trace_files = match trace_files_on_ref(project_root, &git_ref, &wanted, deadline) {
+        let trace_files = match traces {
             Ok(n) => n,
             Err(ScanTimedOut) => {
                 out.scan_incomplete = true;
