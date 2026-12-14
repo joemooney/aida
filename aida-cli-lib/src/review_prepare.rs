@@ -8069,7 +8069,10 @@ fn enrich_linked_specs_with_work_items(
 }
 
 fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
-    report_pieces(bundle).into_iter().map(|p| p.text).collect()
+    report_pieces(bundle, true)
+        .into_iter()
+        .map(|p| p.text)
+        .collect()
 }
 
 /// A slice of the rendered report with balanced fences, and how many
@@ -8083,7 +8086,7 @@ struct ReportPiece {
 /// The report in priority order: summary and coverage, then findings, then
 /// the inventory, so a capped comment trims the inventory first.
 // trace:STORY-3120 | ai:claude
-fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
+fn report_pieces(bundle: &ReviewPreparationBundle, include_skip_details: bool) -> Vec<ReportPiece> {
     let mut pieces = Vec::new();
     let mut push = |text: String, findings: usize| pieces.push(ReportPiece { text, findings });
     let mut out = String::new();
@@ -8202,15 +8205,18 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         for f in &adv.unchallenged {
             push(finding_markdown("- **Unchallenged**", f), 1);
         }
-        // trace:BUG-2960 | ai:codex
-        for (rows, reason) in [
-            (&adv.skipped_after_stop, SKIPPED_AFTER_STOP),
-            (&adv.skipped_unverified, SKIPPED_UNVERIFIED),
-        ] {
-            if !rows.is_empty() {
-                push(format!("\n**Skipped {reason}**\n\n"), 0);
-                for row in rows {
-                    push(format!("- {}\n", code_span(row)), 0);
+        // Keep repeated finding text in the full report so the posted comment
+        // has room for the waiver audit. trace:BUG-2960 | ai:codex
+        if include_skip_details {
+            for (rows, reason) in [
+                (&adv.skipped_after_stop, SKIPPED_AFTER_STOP),
+                (&adv.skipped_unverified, SKIPPED_UNVERIFIED),
+            ] {
+                if !rows.is_empty() {
+                    push(format!("\n**Skipped {reason}**\n\n"), 0);
+                    for row in rows {
+                        push(format!("- {}\n", code_span(row)), 0);
+                    }
                 }
             }
         }
@@ -8472,7 +8478,7 @@ pub(crate) const COMMENT_CAP: usize = 60_000;
 /// behind a note naming the omitted findings and where the full report is.
 // trace:STORY-3120 | ai:claude
 pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
-    let pieces = report_pieces(bundle);
+    let pieces = report_pieces(bundle, false);
     if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= COMMENT_CAP {
         return pieces.into_iter().map(|p| p.text).collect();
     }
@@ -13955,7 +13961,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             dispatch_stop: Some("use /login".into()),
             ..Default::default()
         };
-        let rows: Vec<_> = (0..80)
+        let rows: Vec<_> = (0..40)
             .map(|i| finding(i, format!("skip detail {i}: {}", "ü".repeat(425))))
             .collect();
         skipped.skip(&rows, true);
@@ -13966,18 +13972,34 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             skipped_after_stop: skipped.skipped_after_stop,
             ..Default::default()
         });
+        bundle.waivers = Some(WaiverAuditSummary {
+            new_pr_waivers: vec![InCodeWaiver {
+                path: "src/waived.rs".into(),
+                line: 12,
+                category: "bug".into(),
+                reason: "handled by the caller".into(),
+                is_new_in_pr: Some(true),
+            }],
+            ..Default::default()
+        });
         let body = comment_markdown(&bundle, "report.md");
         assert!(body.len() <= COMMENT_CAP);
         prose_outside_code(&body);
-        assert!(body.contains("truncated:"));
+        assert!(!body.contains("truncated:"));
         assert!(
-            body.contains("use /login; skipped 80 finding(s) after Challenger dispatch stopped")
+            body.contains("use /login; skipped 40 finding(s) after Challenger dispatch stopped")
         );
         assert!(body.contains("- **Unchallenged** `high` `bug` in `src/f0.rs`"));
-        assert!(body.contains(&rows[0].message));
+        for row in &rows {
+            assert_eq!(body.matches(&row.message).count(), 1);
+        }
+        assert!(body.contains("### New Waivers Introduced in This Change (Audit Required: 1)"));
+        assert!(body.contains("- `src/waived.rs`:12 [`bug`]: `handled by the caller`"));
         let full = render_bundle_markdown(&bundle);
+        assert!(full.len() > COMMENT_CAP);
         assert!(full.contains(SKIPPED_AFTER_STOP));
-        assert!(full.contains(&format!("{:?} ({:?})", rows[79].path, rows[79].message)));
+        let last = rows.last().unwrap();
+        assert!(full.contains(&format!("{:?} ({:?})", last.path, last.message)));
     }
 
     /// A pinned client names its repository on `gh pr comment`, and a hung
