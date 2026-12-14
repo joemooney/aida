@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T12:36:36.498838578Z
+modified_at: 2026-12-14T17:10:56.431805319Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -925,6 +925,13 @@ comments:
   created_at: 2026-12-14T12:36:36.498828329Z
   modified_at: 2026-12-14T12:36:36.498828329Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27589-3781-7d21-afca-d6a989729ab9
+  author: joe
+  content: 'ADVISOR 10:14 MST: re-pin. The queued brief brief-BUG-2960-s3.md is now at sha256 b87683514441. The only change from the version signed or queued is the appended standard TEST LAST paragraph from the brief template (run the targeted test last, on the exact pushed tree). Scope, cap and vendor are unchanged.'
+  created_at: 2026-12-14T17:10:56.431805319Z
+  modified_at: 2026-12-14T17:10:56.431805319Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
