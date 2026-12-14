@@ -26,13 +26,13 @@
 
 use crate::scan_completed_without_commit;
 use crate::{
-    command_output_with_timeout_detail, completed_without_commit_expects_code,
-    completed_without_commit_opted_out, parse_squash_pr_number, referenced_spec_ids_from_messages,
-    resolve_default_branch_ref, resolve_default_branch_ref_until, BoundedCommandOutput,
+    completed_without_commit_expects_code, completed_without_commit_opted_out,
+    parse_squash_pr_number, referenced_spec_ids_from_messages, resolve_default_branch_ref,
+    resolve_default_branch_ref_until, BoundedCommandOutput,
 };
 use anyhow::Result;
 use colored::Colorize;
-use std::collections::HashSet;
+use std::{collections::HashSet, path::Path, time::Instant};
 
 /// The default-branch refs a linkage scan consults, in scan order:
 /// remote-tracking first (the merged-on-GitHub truth), local second.
@@ -96,7 +96,7 @@ impl DefaultBranchLinkage {
 // trace:BUG-1993 | ai:claude
 pub(crate) const SHIPPED_SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
 
-/// BUG-1993: the scan deadline passed before a git call finished.
+/// A Git read ran out of time or failed the pinned scan’s completeness checks.
 #[derive(Debug)]
 pub(crate) struct ScanTimedOut;
 
@@ -105,21 +105,42 @@ pub(crate) struct ScanTimedOut;
 /// before the spawn or while git ran.
 // trace:BUG-1993 | ai:claude
 fn git_out_until(
-    project_root: &std::path::Path,
+    project_root: &Path,
     args: &[&str],
-    deadline: std::time::Instant,
+    deadline: Instant,
+    strict: bool,
 ) -> Result<Option<String>, ScanTimedOut> {
-    let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+    let remaining = deadline.saturating_duration_since(Instant::now());
     if remaining.is_zero() {
         return Err(ScanTimedOut);
     }
     let mut cmd = std::process::Command::new("git");
     cmd.arg("-C").arg(project_root).args(args);
-    match command_output_with_timeout_detail(cmd, remaining) {
-        BoundedCommandOutput::Completed(o) if o.status.success() => Ok(Some(
-            String::from_utf8_lossy(&o.stdout).trim_end().to_string(),
-        )),
+    // trace:BUG-2402 | ai:codex
+    let output =
+        crate::bounded_process::run_bounded_inner(cmd, remaining, u64::MAX, false, false, strict)
+            .map_or(BoundedCommandOutput::SpawnFailed, |(output, _, _)| output);
+    if strict && Instant::now() >= deadline {
+        return Err(ScanTimedOut);
+    }
+    match output {
+        BoundedCommandOutput::Completed(o)
+            if o.status.success() && (!strict || args[0] != "grep" || !o.stdout.is_empty()) =>
+        {
+            let text = String::from_utf8_lossy(&o.stdout);
+            Ok(Some(if strict {
+                text.into_owned()
+            } else {
+                text.trim_end().into()
+            }))
+        }
         BoundedCommandOutput::TimedOut => Err(ScanTimedOut),
+        BoundedCommandOutput::Completed(o)
+            if args[0] == "grep" && o.status.code() == Some(1) && o.stdout.is_empty() =>
+        {
+            Ok(None)
+        }
+        _ if strict => Err(ScanTimedOut),
         _ => Ok(None),
     }
 }
@@ -152,6 +173,7 @@ fn ref_exists_until(
         project_root,
         &["rev-parse", "--verify", "--quiet", full_ref],
         deadline,
+        false,
     )?
     .is_some())
 }
@@ -238,6 +260,7 @@ fn referencing_commits_on_ref(
     git_ref: &str,
     wanted: &HashSet<String>,
     deadline: std::time::Instant,
+    strict: bool,
 ) -> Result<Vec<(String, String)>, ScanTimedOut> {
     let mut args: Vec<&str> = vec!["log", git_ref, "-F", "--pretty=format:%h%x1f%s%x1f%B%x1e"];
     for id in wanted {
@@ -249,9 +272,23 @@ fn referencing_commits_on_ref(
     // ambiguous — a swallowed error here would read as "nothing shipped".
     // trace:BUG-1958 | ai:claude
     args.push("--");
-    let Some(log) = git_out_until(project_root, &args, deadline)? else {
+    let Some(log) = git_out_until(project_root, &args, deadline, strict)? else {
         return Ok(Vec::new());
     };
+    // trace:BUG-2402 | ai:codex
+    if strict && !log.is_empty() {
+        let records = log.strip_suffix('\u{1e}').ok_or(ScanTimedOut)?;
+        for record in records.split('\u{1e}') {
+            let mut fields = record.trim_start_matches(['\n', '\r']).splitn(3, '\u{1f}');
+            let sha = fields.next().unwrap_or_default();
+            if sha.is_empty()
+                || !sha.bytes().all(|b| b.is_ascii_hexdigit())
+                || fields.nth(1).is_none()
+            {
+                return Err(ScanTimedOut);
+            }
+        }
+    }
     Ok(log
         .split('\u{1e}')
         .filter_map(|record| {
@@ -281,6 +318,7 @@ fn trace_files_on_ref(
     git_ref: &str,
     wanted: &HashSet<String>,
     deadline: std::time::Instant,
+    strict: bool,
 ) -> Result<usize, ScanTimedOut> {
     // BUG-1958: `-z` NUL-terminates the `<ref>:<path>` head so a path that
     // itself contains ':' parses intact, and `--` keeps a path named like the
@@ -293,10 +331,29 @@ fn trace_files_on_ref(
     args.push(git_ref.to_string());
     args.push("--".into());
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let Some(hits) = git_out_until(project_root, &arg_refs, deadline)? else {
+    let Some(hits) = git_out_until(project_root, &arg_refs, deadline, strict)? else {
         return Ok(0);
     };
-    Ok(count_trace_hit_files(&hits, git_ref, wanted))
+    if !strict {
+        return Ok(count_trace_hit_files(&hits, git_ref, wanted));
+    }
+    // trace:BUG-2402 | ai:codex
+    let prefix = format!("{git_ref}:");
+    let mut files = HashSet::new();
+    let mut rest = hits.as_str();
+    while !rest.is_empty() {
+        let (head, tail) = rest.split_once('\0').ok_or(ScanTimedOut)?;
+        let path = head
+            .strip_prefix(&prefix)
+            .filter(|p| !p.is_empty())
+            .ok_or(ScanTimedOut)?;
+        let (content, next) = tail.split_once('\n').ok_or(ScanTimedOut)?;
+        if trace_tokens(content).iter().any(|id| wanted.contains(id)) {
+            files.insert(path);
+        }
+        rest = next;
+    }
+    Ok(files.len())
 }
 
 /// Distinct files in `git grep -z <ref>` output (`<ref>:<path>\0<line>` per
@@ -353,6 +410,7 @@ pub(crate) fn refs_worth_scanning(
             project_root,
             &["merge-base", "--is-ancestor", local, remote],
             deadline,
+            false,
         ),
         Ok(Some(_))
     );
@@ -405,7 +463,8 @@ pub(crate) fn has_shipped_commit_on_default_branch(
     let Some(git_ref) = branch_refs.remote.or(branch_refs.local) else {
         return false;
     };
-    let Ok(commits) = referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline) else {
+    let Ok(commits) = referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline, false)
+    else {
         return false;
     };
     !commits.is_empty()
@@ -423,7 +482,7 @@ pub(crate) fn scan_default_branch_linkage_within(
     let deadline = std::time::Instant::now() + budget;
     // trace:BUG-1958 | ai:claude
     let refs = refs_worth_scanning(project_root, &default_branch_refs(project_root), deadline);
-    scan_refs_until(project_root, ids, refs, deadline)
+    scan_refs_until(project_root, ids, refs, deadline, false)
 }
 
 /// The `aida show` scan: default-branch resolution is bounded by `deadline`
@@ -444,14 +503,95 @@ pub(crate) fn scan_default_branch_linkage_until(
     };
     // trace:BUG-1958 | ai:claude
     let refs = refs_worth_scanning(project_root, &branch_refs, deadline);
-    scan_refs_until(project_root, ids, refs, deadline)
+    scan_refs_until(project_root, ids, refs, deadline, true)
+}
+
+// trace:BUG-2402 | ai:codex
+type Commits = Vec<(String, String)>;
+
+#[derive(Default)]
+struct RefEvidence {
+    commits: Option<Commits>,
+    trace_files: Option<usize>,
+}
+
+struct Rejected {
+    floor: RefEvidence,
+}
+
+fn accept_overlap(
+    commits: Option<Commits>,
+    trace_files: Option<usize>,
+) -> Result<RefEvidence, Rejected> {
+    if commits.is_some() && trace_files.is_some() {
+        return Ok(RefEvidence {
+            commits,
+            trace_files,
+        });
+    }
+    Err(Rejected {
+        floor: RefEvidence {
+            commits: commits.filter(|commits| !commits.is_empty()),
+            trace_files: trace_files.filter(|&files| files > 0),
+        },
+    })
+}
+
+fn read_ref(
+    root: &Path,
+    git_ref: &str,
+    wanted: &HashSet<String>,
+    deadline: Instant,
+    overlap: bool,
+) -> RefEvidence {
+    let pin = overlap
+        .then(|| {
+            let commit = format!("{git_ref}^{{commit}}");
+            let args = ["rev-parse", "--verify", "--end-of-options", &commit];
+            git_out_until(root, &args, deadline, false)
+        })
+        .unwrap_or(Ok(None));
+    let Ok(pin) = pin else {
+        return RefEvidence::default();
+    };
+    let revision = pin.as_deref().unwrap_or(git_ref);
+    let history =
+        || referencing_commits_on_ref(root, revision, wanted, deadline, pin.is_some()).ok();
+    let trace = || trace_files_on_ref(root, revision, wanted, deadline, pin.is_some()).ok();
+    let serial = || {
+        let commits = history();
+        RefEvidence {
+            trace_files: commits.as_ref().and_then(|_| trace()),
+            commits,
+        }
+    };
+    if pin.is_none() {
+        return serial();
+    }
+    let (commits, trace_files) = std::thread::scope(|scope| {
+        let Ok(worker) = std::thread::Builder::new().spawn_scoped(scope, trace) else {
+            return (None, None);
+        };
+        let commits = std::panic::catch_unwind(history).ok().flatten();
+        (commits, worker.join().ok().flatten())
+    });
+    let floor = match accept_overlap(commits, trace_files) {
+        Ok(evidence) => return evidence,
+        Err(rejected) => rejected.floor,
+    };
+    let retry = serial();
+    RefEvidence {
+        commits: floor.commits.or(retry.commits),
+        trace_files: floor.trace_files.or(retry.trace_files),
+    }
 }
 
 fn scan_refs_until(
     project_root: &std::path::Path,
     ids: &[String],
     refs: Vec<String>,
-    deadline: std::time::Instant,
+    deadline: Instant,
+    overlap: bool,
 ) -> DefaultBranchLinkage {
     let wanted: HashSet<String> = ids
         .iter()
@@ -466,21 +606,11 @@ fn scan_refs_until(
         return out;
     }
     for git_ref in refs {
-        // BUG-1993: a timed-out log ends the scan unknown. A timed-out grep
-        // after the log found commits still corroborates; only the file count
-        // is then partial. trace:BUG-1993 | ai:claude
-        let Ok(commits) = referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline)
-        else {
-            out.scan_incomplete = true;
-            break;
-        };
-        let trace_files = match trace_files_on_ref(project_root, &git_ref, &wanted, deadline) {
-            Ok(n) => n,
-            Err(ScanTimedOut) => {
-                out.scan_incomplete = true;
-                0
-            }
-        };
+        // trace:BUG-2402 | ai:codex
+        let evidence = read_ref(project_root, &git_ref, &wanted, deadline, overlap);
+        out.scan_incomplete = evidence.commits.is_none() || evidence.trace_files.is_none();
+        let trace_files = evidence.trace_files.unwrap_or_default();
+        let commits = evidence.commits.unwrap_or_default();
         if commits.is_empty() && trace_files == 0 {
             if out.scan_incomplete {
                 break;
@@ -538,12 +668,20 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
     if let Some((short, _)) = linkage.commits.first() {
         parts.push(format!("commit={short}"));
     }
-    parts.push(format!("commits={}", linkage.commits.len()));
-    if linkage.scan_incomplete {
+    // trace:BUG-2402 | ai:codex
+    // Incomplete with a file count means history is the missing side.
+    if linkage.scan_incomplete && linkage.trace_files > 0 {
+        parts.push("commits=unknown".to_string());
+    } else {
+        parts.push(format!("commits={}", linkage.commits.len()));
+    }
+    if linkage.scan_incomplete && linkage.trace_files == 0 {
         parts.push("files=unknown".to_string());
-        parts.push("reason=scan-timeout".to_string());
     } else {
         parts.push(format!("files={}", linkage.trace_files));
+    }
+    if linkage.scan_incomplete {
+        parts.push("reason=scan-timeout".to_string());
     }
     match linkage.found_on.as_deref() {
         Some(found) => parts.push(format!("on={found}")),
