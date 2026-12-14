@@ -11,7 +11,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T09:06:27.587006751Z
-modified_at: 2026-12-14T13:59:48.817441991Z
+modified_at: 2026-12-14T15:20:33.414898508Z
 req_type: Task
 tags:
 - architecture
@@ -700,6 +700,13 @@ comments:
   content: 'Advisor 07:02: session-hygiene flagged seat ...-658 (task-2708-ac1) as dirty. Checked: tracked tree clean, HEAD e1c8b80 is an ancestor of origin/task-2708-ac1; only ignored .aida runtime files. Nothing to salvage; left in place (no force-reap).'
   created_at: 2026-12-14T13:59:48.817441991Z
   modified_at: 2026-12-14T13:59:48.817441991Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27524-2868-7ef2-9f8c-3085ea4d8997
+  author: joe
+  content: 'Advisor 08:30: session end refuses the dead seat ...-658 with ''has uncommitted changes:'' and an EMPTY list, while git status --porcelain --untracked-files=all is empty and HEAD is on origin. A false positive in the dirty check; hygiene re-flags it hourly. Left in place (no --force). Not filing a new spec (Joe 12-14 shrink rule).'
+  created_at: 2026-12-14T15:20:33.414898508Z
+  modified_at: 2026-12-14T15:20:33.414898508Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 history:
