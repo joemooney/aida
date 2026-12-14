@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T23:51:05.076120152Z
+modified_at: 2026-12-14T00:23:05.964512678Z
 req_type: Task
 tags:
 - adopter
@@ -276,6 +276,32 @@ comments:
   modified_at: 2026-12-13T23:21:45.752743925Z
   session_id: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ee-83f4-7fd1-926e-6a50f5b9e5de
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD f78a6a484feff734f1eb4b6ca00d20dfa1844c28 and the pending native-seat diff on task-home-2188-s2-ruling-delivery. The origin/main merge-base diff includes the pre-existing integration commits. The round changes only prompt assembly, its queue-work call and test setup.
+
+    AC1: [evidence: behavioral-test] The task_home_2188_s2_rosterless_queue_delivers_stored_direction fixture persists and queues both a ruling-only spec and a spec whose newer signoff wins. It renders the fresh, active-review and pending-brief background prompts through the production store-to-prompt path. The other task_home_2188_s2 tests verify both UTF-8 limits and the standing of dispositions before and after a verdict. See aida-cli-lib/src/tests/rework_direction_tests.rs:985, :1016 and :1037.
+
+    Checked exact matches against the pre-existing selectors, timestamp ordering with multiple comments, and the empty and Unicode boundary cases. A leading skill invocation remains first when the base prompt uses one. The existing conflict and file-brief priority and the authoritative-review wording retain their standing. The native seat leaves the working tree for the host's publication commit.
+
+    Validated diff hash c24c421b978bcd482ad599987fb308d204e90de6.
+
+    cargo fmt --all -- --check: exit 0 (no output)
+    ratchets: --only-set: the manifest matches the 419 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py: Ran 11 tests — OK (exit 0)
+    Targeted pickup and rework (exit 0): test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 16497 filtered out; finished in 0.49s
+    FAST (exit 0): check-ci-gates: 50 gate(s) passed (fast tier).
+    CI guards (exit 0): test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+    CLI gate paths and command registry (exit 0): test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16444 filtered out; finished in 5.02s
+
+    The first targeted build exposed a missing fixture trait import. After correction, the targeted command exited 0.
+  created_at: 2026-12-14T00:23:05.964512678Z
+  modified_at: 2026-12-14T00:23:05.964512678Z
+  session_id: 01a271d03d1d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
