@@ -345,3 +345,129 @@ with a recovery diagnostic; none is silently Superseded with a receipt owed.
    (rollback clears state by hand, as the BUG-2425 note says)?
 4. The supervisor-side W1 (inline receipts in `reconcile_reviews`) and the
    old W2/W3 slice: should they get a follow-up spec, or stay on BUG-2863?
+
+## Amendment 2026-12-14: A2 output after commit and receipt adoption
+
+Required by the advisor ruling of 01:42 MST, which closed #6006. Citations:
+`@e4f94cb8` is the closed branch `bug-2863-a-settling-claim`.
+`als` means `advisor_loop_service.rs`. Every other path is `review_watch.rs`.
+
+**1. Output after commit.** I searched for `eprintln!`, `println!` and
+`writeln!` at `@e4f94cb8`. I checked every `transaction` closure (23 sites),
+the lock scope of `settle` (`:947-990`), `admission_quiescent` (`:6363`),
+`select_train_members` (`:6452`), and every function they call. Two sites
+write to stderr while a lock is held. No site writes to stdout.
+- **S1.** `Store::release`, at `:1033` inside the closure at `:1010-1039`,
+  prints the owed-receipt line. Admission and `<key>.lock` (`:894-897`) are
+  both held. This is the line the ruling names.
+- **S2.** `RuntimeLock::drop` (`:836`) prints when `unlock` fails. In
+  `transaction`, `_change` is dropped before `_global`, so the change lock's
+  failure is printed while admission is still held.
+
+The mechanism is a per-thread buffer of pending stderr lines,
+`DEFERRED: RefCell<Vec<String>>`, with one function to fill it,
+`defer_stderr(line)`. Its owner is a `Deferred` guard. `transaction`,
+`settle`, `admission_quiescent` and `select_train_members` each declare that
+guard *before* their first lock guard. Rust drops locals in reverse order, so
+the guard drops after both locks are released. That holds on success, on
+every `?` error path and on unwind. Its `Drop` takes the buffer and writes it
+to stderr, so the lines appear only after the state write has committed or
+been abandoned. S1 and S2 call `defer_stderr`. Outside any guard,
+`defer_stderr` writes at once, because no Store lock is held there. Nesting is
+counted, so only the outermost guard flushes. The only change to the closures
+is that S1's `eprintln!` becomes `defer_stderr`. `settle_receipt` and the
+`Capped` arm already print after release.
+
+**2. Receipt adoption.** Queue teardown (`queue_cmd/work.rs:8071`,
+`end_finished_review`) publishes `review_finished` for the reviewer's lease
+when the reviewer exits. It can then reap the lease. Pre-A main marked the
+attempt Superseded at `als:1520-1523`, without receipt I/O. Slice A added
+`review_lease.is_none()` to that marker (`als:1527`).
+- *Same binding.* The ownership record for the snapshot's review key
+  (`WorkKey::Review{change, head}`, derived from the snapshot through
+  `dual::key_for_lease`, with no spec-store lookup) has `holder == None` and
+  `phase == Closed{why}`, where `why == review_finished_reason(snapshot)`.
+  The snapshot is `attempt.review_lease`, not the current lease file, which
+  teardown may have removed. This is exactly the predicate behind the #5988
+  same-binding acceptance in `review_finished_until`
+  (`ownership/reader.rs:584-590`). A2 factors it into one function,
+  `receipt_published(record, why)`, used by both, so the two places cannot
+  disagree.
+- *The check.* A new reader, `review_receipt_published(root, snapshot)`, runs
+  under `within_wait_budget(Instant::now())`. That is a zero budget: one
+  try-lock with no sleep. It also refuses a non-review lease before it
+  derives a key. A busy lock, an unreadable record or a missing record
+  returns false, so the attempt is not adopted on this pass.
+- *Where.* `adopt_published_receipt(root, attempt)` in `review_watch.rs`
+  runs only on a `Superseding` attempt with `settling == None`,
+  `review_lease` set and `confirm` Ok. If the receipt is published, it sets
+  `review_lease = None` and `phase = Superseded` in the caller's write, with
+  no diagnostic. It has two callers:
+  1. The deputy marker (`als:1526`), as the marker's alternative to
+     `review_lease.is_none()`.
+  2. The worker's first hold in `advance_within`, before the claim at
+     `:2893`. The worker then neither claims nor opens a released window.
+
+  A claimed attempt is never adopted. Its owner's I/O meets the same-binding
+  acceptance and settles normally.
+- *A different binding.* If the record is `Closed` with another `why`,
+  `Reviewing` under another session, or missing, the check returns false.
+  The attempt keeps the slice A path: the deputy skips it, and a worker
+  claims it, and its receipt I/O refuses with the recovery diagnostic. Only
+  the exact receipt that the snapshot owes counts as settled.
+
+**3. The two #6006 r1 scenarios, rerun.**
+- *Stalled stderr.* `aida review watch --release PR-1` has stderr on a pipe
+  whose reader has stopped, and the pipe buffer is full. At `@e4f94cb8` the
+  closure blocks at `:1033`, so a land waiter in `admission_quiescent` misses
+  its bound. Now the closure only buffers. `transaction` writes the state,
+  `_change` and `_global` unlock, and then `Deferred` blocks on the pipe with
+  no lock held. The waiter gets admission. An S2 failure is deferred the same
+  way.
+- *Teardown first.* PR-1's attempt is `Superseding` with lease L, and its
+  reviewer exits. Teardown publishes `Closed{why(L)}` and reaps L. The worker
+  exits before its next `advance`, and its grant is retired. Then a drain
+  begins, so no worker respawns (`als:1280`). At `@e4f94cb8` the marker skips
+  the attempt, `review_blockers` holds the grant, and `admission_quiescent`
+  stays busy. The drain is stranded. Now the marker's check finds
+  `Closed{why(L)}` with no holder, so the attempt is adopted as Superseded
+  with its lease cleared. The blockers empty, the grant is revoked and the
+  land proceeds. If a yielded worker is still alive, its first hold adopts
+  the receipt instead, with no claim.
+
+**4. Slice A2** (operator mode; Joe merges). A2 starts from `@e4f94cb8`,
+rebased onto main. Its delta on top of that branch is at most about 300
+changed lines, including tests. The branch's own +905/-46 is the slice A
+mechanism that the 23:14 MST ruling accepted, and A2 adds nothing else. A2
+edits `review_watch.rs` (S1, S2, `Deferred`, adoption),
+`ownership/reader.rs` (the shared predicate and the reader) and the
+`als:1526` marker. It touches no file under `gate/`. Each of these tests
+must fail on `@e4f94cb8` and when its guard is removed:
+- `bug2863_release_output_waits_for_admission_release`. A test-only stderr
+  sink tries `admission_lock` from inside `write`. It fails at `@e4f94cb8`
+  and passes with the buffer.
+- `bug2863_deputy_adopts_teardown_receipt_during_drain`. The fixture
+  publishes the receipt through `review_finished`, holds a fixture drain and
+  has no worker. Assert that `reconcile_reviews` leaves the attempt
+  Superseded with no lease and no diagnostic, and that `admission_quiescent`
+  returns Ok.
+- `bug2863_watcher_adopts_receipt_without_claim`. Same fixture, and the test
+  holds the lease-write lock. Assert that `advance` returns promptly, that no
+  `settling` was ever persisted, and that the attempt is Superseded.
+- `bug2863_different_binding_receipt_is_not_adopted`. Publish a receipt for
+  a changed snapshot. Assert that the attempt stays Superseding with its lease
+  set.
+
+The five deferred follow-ups stay deferred.
+
+**5. Open questions for the advisor.**
+1. Is the size reading right: about 300 lines on top of the closed branch,
+   rather than about 300 against main?
+2. S2 prints only when `unlock(2)` fails. Should it be deferred as above, or
+   left as it is to keep the delta small?
+3. The zero-budget read can still replay a `.pending.json` ownership journal
+   under admission (`ownership/store.rs:480-492`). That is local I/O. Is that
+   acceptable, or should the reader return false while recovery is pending?
+4. Under a drain with no worker, a *different-binding* or *unpublished*
+   receipt still holds the attempt until the land bound. That is the orphan
+   case accepted in Q2 of the 2026-12-13 amendment. Does it stay accepted?
