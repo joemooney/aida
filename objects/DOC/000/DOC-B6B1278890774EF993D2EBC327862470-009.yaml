@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T07:42:41.621452183Z
+modified_at: 2026-12-14T07:56:01.517377780Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1318,6 +1318,14 @@ comments:
     - Live fleet: `work3` built `af6cf0236` (`GPT + Argon`) and started Part 2 Case-1 smoke (`#1258`); `work2` running `bench/semantic-triage` on `test25` Balanced (`1/25` scored, `#1257`).
   created_at: 2026-12-14T07:42:41.621452183Z
   modified_at: 2026-12-14T07:42:41.621452183Z
+- id: 01a2738d-2c6d-74b3-a72a-4240c4c114cf
+  author: joe
+  content: |-
+    2026-12-14 00:57 MST — `work4` 3-way overlap (`#1260`) & **`bench/super-stack-v1` (`f22f12afc52`)** dispatched:
+    - `work4` zero-LLM 3-way overlap (`24` matched, all `35` Highs): `Structural Contract Delta` (`20/35`) ∪ `GPT + Argon` (`20/35`) ∪ `GPT v1` (`19/35`) = **`23 / 35` (`65.71%` recall — `79.31%` High F1 at 100% P!)**: `17` shared (`15` also GPT, `2` not GPT), **`3` structural-only**, **`3` dual-only**, `0` GPT-`v1`-only; remaining `12` missed-by-all = `diff-plus-related-files` `8`, `broader-project-context` `3`, `diff-only` `1` (TS/JS `5`, Java/Kotlin `3`, Shell `2`, Python `1`, Go `1` — down from `16`!).
+    - Built, tested (`3/3` passing), pushed, and dispatched **`bench/super-stack-v1` (`f22f12afc52`)** to **`work4`** (`#244`): stacks `XCTX v1` + `Before/After Structural Contract Delta` (`72.73%` single-finder, `94.59%` High AugP) + Parallel Cross-Model Dual-Finder (`GPT + gemini-4-argon`, `72.73%`) + **Parallel Cross-Model PR-Wide Synthesis** (both GPT & Argon run holistic PR-Wide Synthesis in parallel into GPT Challenger!).
+  created_at: 2026-12-14T07:56:01.517377780Z
+  modified_at: 2026-12-14T07:56:01.517377780Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
