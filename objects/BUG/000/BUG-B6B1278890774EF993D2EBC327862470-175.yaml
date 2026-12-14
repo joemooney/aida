@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T07:44:23.035406145Z
+modified_at: 2026-12-14T08:17:57.632598794Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -202,6 +202,24 @@ comments:
     A reference merge (commit 7172ad933608, `(Refs BUG-2402)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T13:00:31.623576267Z
   modified_at: 2026-12-12T13:00:31.623576267Z
+- id: 01a273a1-41e7-7170-a66c-d4fead57c563
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 816c1a61af96d7cc9c91a52bc47ef67a141da0e7, the origin/integration base, plus the two pending native-seat files. Checked git diff origin/main...HEAD, git diff HEAD, and the untracked-file inventory (empty). The host will create the Refs commit after seat exit.
+
+    AC1: [evidence: manual-inspection] The Dec. 12–14 local log has 21 slow show calls in 1,279 readable events. Linkage led seven, at 1,416–3,022 ms. None of the seven retained a linkage sub-phase. Explicit TOON probes identified serial default-branch log and trace grep as the measured path. Individually the children took about 78–80 and 88 ms at the median.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/shipped_linkage.rs:473 overlaps the two reads per ref for TOON show. The existing absolute deadline, remote/local priority, timeout evidence, and matching rules remain in force. The change is downstream of the cache read. Checked alias/exact-token parsing, unusual path delimiters, empty and multiple results, timeout ordering and scoped subprocess cleanup. The existing test set exercises trace-only corroboration, ref fallback and unknown results. No authority path changed.
+
+    AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:88 uses a FIFO so the log can return only after grep starts, and asserts one commit and one traced file in the rendered output. The targeted command ran 31 passing tests. Seven natural pairs per shape reduced linkage medians from 190 to 118 ms (positive) and 189 to 116 ms (negative). Three pairs with an injected delay per Git read reduced medians from 2,459 to 1,303 ms and 2,458 to 1,302 ms. Linkage output agreed in all pairs. Historical Git-child attribution and a week of compliant guard data remain outstanding.
+
+    AC4: [evidence: configuration-validation] Formatting, the 419-test ratchet inventory, all 11 structural checks, all 51 fast gates, 56 CI guard tests, and 81 gate-path/command-registry tests passed. Independent review follows publication.
+  created_at: 2026-12-14T08:17:57.632598794Z
+  modified_at: 2026-12-14T08:17:57.632598794Z
+  session_id: 01a273824702
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
