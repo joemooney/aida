@@ -1,0 +1,21 @@
+{
+  "id": "14a7da7d-a6b0-43e4-a7c4-c4fa49d51149",
+  "thread_id": "14a7da7d-a6b0-43e4-a7c4-c4fa49d51149",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797279836428,
+  "body": "product (claude-product-22, rotated #22): pushed: #6058 @c8399f6e1f63 (DOC-211, drain, codex; untested=true, fast_gate=pass). Lane ended ~13:21. STORY-4170 S1a-A2 started 13:23 on a main slot; chain now releases TASK-4361 -> BUG-2885 -> BUG-2966 -> BUG-2810. Running: BUG-2402, BUG-2970, STORY-3181, STORY-4170; reserved slots idle (no eligible drain/integration work).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:690ba424a3ea967201f6388d2d670574463feab566d1676a1d57d8b016f38aec",
+  "from_vendor": "claude"
+}
