@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T01:14:00.140468467Z
+modified_at: 2026-12-14T01:21:30.989105055Z
 req_type: Story
 tags:
 - area:review-engine
@@ -532,6 +532,24 @@ comments:
   modified_at: 2026-12-12T11:31:33.764027708Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27223-fe14-7eb2-884f-83d8900f1575
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 63204bdfbe1b428332ffb1b12615fb1e46b8a149 and its pending worktree diff. Native-seat publication assigns the commit SHA after this process exits.
+
+    AC1: [evidence: behavioral-test] The oversized Cargo.lock fixture at aida-cli-lib/src/review_lockfile.rs:1271 exercises the pinned checker’s existing size refusal. This slice changes comparison results within the existing exclusions.
+
+    AC2: [evidence: behavioral-test] The tests at aida-cli-lib/src/review_lockfile.rs:1101–1271 cover exact npm request strings, optional overrides, Cargo member edges with distinct versions and source, case and brace handling, exclusion prefixes, ambiguous inheritance, removal, truncation, the modified-in-PR flag, and a missing npm workspace entry. Python and Go remain outside this slice.
+
+    AC3: [evidence: behavioral-test] The fixtures assert inconsistent and consistent outcomes as well as explicit skipped and oversized outcomes.
+
+    The cross-reference and format probes checked npm section precedence, Cargo package identity and edge tokens, and path-segment boundaries. The multiplicity probe followed missing edges, one member edge, two globally locked versions, and multiple output entries through their respective cases. The adversarial probe replaced recursive glob matching with the bounded regex-based review wildcard approach and moved the workspace inheritance qualifier before the version list so it survives prompt truncation. The production diff changes review reporting; authority and admission paths are outside this diff. The remaining gaps are recorded in the publication body.
+  created_at: 2026-12-14T01:21:30.989105055Z
+  modified_at: 2026-12-14T01:21:30.989105055Z
+  session_id: 01a2721ce291
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
