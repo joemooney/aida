@@ -75,12 +75,12 @@ description: |
   - `STORY-3120` — `aida review prepare` engine roadmap
   - `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A Slice 1)
   - `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T19:30:13.726154831Z
+modified_at: 2026-12-14T20:03:02.185040511Z
 req_type: Doc
 tags:
 - architecture
@@ -118,6 +118,13 @@ history:
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27626-c5a9-7952-971b-53b12ad0f357
+  author: aida-session-start
+  timestamp: 2026-12-14T20:03:02.185039594Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
