@@ -11,12 +11,12 @@ description: |
   2. If currentartifact stillbreaches, fix diagnosedpath preserving canonicalcorrectness, authoritychecks, useful truthfulbounded/incomplete linkage and BUG1801 zero-refresh-wait semantics. Budgets2000ms/10%/5000ms stayunchanged. For an architectural fork postsketch and seek independent signoff beforeimplementation; routineboundedfix mayproceed.
   3. Add decisive mechanism regression iffixneeded (fixtures/fakeHOME only); remeasure sameartifact/shapes/load and report before/after plus new-buildsamplecounts separately from old24hwindow. Never claimthreewarmcalls provefullSLO. Ifhistoricalonly, documentverifiedsupersedingmergedfix and representativefreshtelemetry instead ofcreatingunnecessarycode.
   4. Independentreview andnormalPRgates forcode. LIGHT one targetedregressionplusfast; >10files/sharedinfrastructure addsmandatorygates; no fullsuite/slotbypass/repeatedcappedcompiles. Longcargo background. Diagnosisfirst, nopollingloop, nouserconfigedits orbenchmarkbudgetrelaxation.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T20:49:41.562560986Z
+modified_at: 2026-12-14T22:03:26.098449445Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
@@ -689,6 +689,11 @@ comments:
   modified_at: 2026-12-14T20:49:41.562560986Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27695-0012-7b93-8577-b633bf44105b
+  author: lane-recovery
+  content: Reference merge `77c3b5997b6f627d6bbac0eaa715ca3a6ed22b69` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T22:03:26.098441058Z
+  modified_at: 2026-12-14T22:03:26.098441058Z
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
@@ -887,6 +892,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27695-0012-7b93-8577-b64de31edc1e
+  author: lane-recovery
+  timestamp: 2026-12-14T22:03:26.098449264Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6fefb63280c352be0194c2cfadf54a085eb55471
