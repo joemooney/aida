@@ -1,0 +1,21 @@
+{
+  "id": "a99d1c51-3468-4bf3-8e08-dae512e7cf76",
+  "thread_id": "a99d1c51-3468-4bf3-8e08-dae512e7cf76",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797276008735,
+  "body": "AUDIT 12:20. STUCK: #6049 approved + full green (all pass, CLEAN, hold cleared, ci:full) but no train/* PR and no pr train process seen on the iMac; main fbdb67adea6 is 3h old. Is the auto-train boarding it, or does it need your waiter? #6050 approved, ci:full run 4 pending; can ride the same train. #6053 BUG-2402 S3 new, CI run 2 in progress. Modes set, no work input, nothing due; dell1 5/5 load 6.9 mem 41G.\n",
+  "subject": "audit 12:20: #6049 green+CLEAN, no train seen; main 3h",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
