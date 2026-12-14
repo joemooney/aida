@@ -9769,3 +9769,26 @@ pub struct QueueEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added_by_machine: Option<String>,
 }
+
+// trace:TASK-4395 | ai:codex
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct StoredQueueEntry {
+    #[serde(flatten)]
+    pub entry: QueueEntry,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advisor_scope_stamp: Option<String>,
+}
+
+impl std::ops::Deref for StoredQueueEntry {
+    type Target = QueueEntry;
+
+    fn deref(&self) -> &QueueEntry {
+        &self.entry
+    }
+}
+
+impl std::borrow::Borrow<QueueEntry> for StoredQueueEntry {
+    fn borrow(&self) -> &QueueEntry {
+        &self.entry
+    }
+}

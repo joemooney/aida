@@ -540,7 +540,20 @@ pub(super) fn handle_queue_command(
                 for_session: for_session_routing.clone(),
                 added_by_machine: Some(this_machine),
             };
-            storage.queue_add(entry)?;
+            // trace:TASK-4395 | ai:codex
+            if user.is_none()
+                && user_id == "role:implementer"
+                && r#for.as_deref() == Some("implementer")
+                && scope.is_none()
+                && for_scope_routing.is_some()
+                && session_role_for_routing
+                    .as_deref()
+                    .is_some_and(|role| canonical_role_name(role) == "advisor")
+            {
+                storage.queue_add_with_advisor_stamp(entry)?;
+            } else {
+                storage.queue_add(entry)?;
+            }
             // BUG-65: bump role activity on queue-add so statusline tracks
             // "started caring about this spec" alongside edit/show/comment.
             // trace:BUG-65 | ai:claude

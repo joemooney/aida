@@ -2865,9 +2865,9 @@ fn resolve_oplog_conflict(repo: &Path, path: &str) -> Result<String> {
 #[cfg(feature = "native")]
 fn resolve_queue_conflict(repo: &Path, path: &str) -> Result<String> {
     use crate::conflict::merge_queue_three_way;
-    use crate::models::QueueEntry;
+    use crate::models::StoredQueueEntry;
 
-    let parse = |label: &str, yaml: Option<String>| -> Result<Vec<QueueEntry>> {
+    let parse = |label: &str, yaml: Option<String>| -> Result<Vec<StoredQueueEntry>> {
         match yaml {
             Some(y) if y.trim().is_empty() => Ok(Vec::new()),
             Some(y) => {

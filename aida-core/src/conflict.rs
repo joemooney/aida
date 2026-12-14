@@ -1230,20 +1230,24 @@ fn merge_dependencies_three_way(base: &[Uuid], ours: &[Uuid], theirs: &[Uuid]) -
 /// surviving entry is always one side's verbatim entry — the merge cannot
 /// corrupt or drop concurrently-queued work.
 // trace:BUG-725 | ai:claude
-pub fn merge_queue_three_way(
-    base: &[crate::models::QueueEntry],
-    ours: &[crate::models::QueueEntry],
-    theirs: &[crate::models::QueueEntry],
-) -> Vec<crate::models::QueueEntry> {
-    use crate::models::QueueEntry;
+// trace:TASK-4395 | ai:codex
+pub fn merge_queue_three_way<T>(base: &[T], ours: &[T], theirs: &[T]) -> Vec<T>
+where
+    T: std::borrow::Borrow<crate::models::QueueEntry>
+        + Clone
+        + PartialEq
+        + serde::Serialize
+        + std::fmt::Debug,
+{
     use std::collections::HashMap;
 
     // First occurrence per key within a side wins (files are position-sorted,
     // and queue_add's upsert keeps at most one entry per requirement anyway).
-    let index = |src: &[QueueEntry]| -> HashMap<Uuid, QueueEntry> {
-        let mut m: HashMap<Uuid, QueueEntry> = HashMap::new();
+    let index = |src: &[T]| -> HashMap<Uuid, T> {
+        let mut m: HashMap<Uuid, T> = HashMap::new();
         for e in src {
-            m.entry(e.requirement_id).or_insert_with(|| e.clone());
+            m.entry(e.borrow().requirement_id)
+                .or_insert_with(|| e.clone());
         }
         m
     };
@@ -1251,10 +1255,10 @@ pub fn merge_queue_three_way(
     let ours_by_id = index(ours);
     let theirs_by_id = index(theirs);
 
-    let mut out: Vec<QueueEntry> = Vec::new();
+    let mut out: Vec<T> = Vec::new();
     let mut emitted: std::collections::HashSet<Uuid> = std::collections::HashSet::new();
     for entry in ours.iter().chain(theirs.iter()) {
-        let id = entry.requirement_id;
+        let id = entry.borrow().requirement_id;
         if !emitted.insert(id) {
             continue;
         }
@@ -1286,6 +1290,7 @@ pub fn merge_queue_three_way(
         out.push(merged);
     }
     out.sort_by(|a, b| {
+        let (a, b) = (a.borrow(), b.borrow());
         a.position
             .cmp(&b.position)
             .then(a.added_at.cmp(&b.added_at))
@@ -1299,11 +1304,11 @@ pub fn merge_queue_three_way(
 /// greater stable YAML serialization (a pure data-function, so both clones
 /// converge no matter which side they call "ours").
 // trace:BUG-725 | ai:claude
-fn queue_entry_lww<'a>(
-    a: &'a crate::models::QueueEntry,
-    b: &'a crate::models::QueueEntry,
-) -> &'a crate::models::QueueEntry {
-    match a.added_at.cmp(&b.added_at) {
+fn queue_entry_lww<'a, T>(a: &'a T, b: &'a T) -> &'a T
+where
+    T: std::borrow::Borrow<crate::models::QueueEntry> + serde::Serialize + std::fmt::Debug,
+{
+    match a.borrow().added_at.cmp(&b.borrow().added_at) {
         std::cmp::Ordering::Greater => a,
         std::cmp::Ordering::Less => b,
         std::cmp::Ordering::Equal => {

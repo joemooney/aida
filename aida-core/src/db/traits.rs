@@ -530,6 +530,15 @@ pub trait DatabaseBackend: Send + Sync {
         anyhow::bail!("Queue not supported for this backend")
     }
 
+    // trace:TASK-4395 | ai:codex
+    fn queue_add_with_advisor_stamp(
+        &self,
+        entry: QueueEntry,
+        _advisor_scope_stamp: Option<String>,
+    ) -> Result<()> {
+        self.queue_add(entry)
+    }
+
     /// Removes an entry from a user's queue
     fn queue_remove(&self, _user_id: &str, _requirement_id: &Uuid) -> Result<()> {
         anyhow::bail!("Queue not supported for this backend")

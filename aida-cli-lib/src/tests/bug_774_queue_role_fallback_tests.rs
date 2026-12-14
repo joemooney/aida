@@ -528,3 +528,114 @@ fn counts_entries_under_other_queue_identities_for_empty_hint() {
         2
     );
 }
+
+fn s3_queue(storage: &Storage, args: &str) {
+    let cli = crate::TEST_CLI
+        .try_parse_from(
+            ["aida", "queue"]
+                .into_iter()
+                .chain(args.split_ascii_whitespace()),
+        )
+        .unwrap();
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+    crate::queue_cmd::handle_queue_command(&args.inner, storage, storage.path()).unwrap();
+}
+
+fn s3_lease(project: &std::path::Path, scope: &str) {
+    let path = crate::leases::lease_path(project, "abcdef123456");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, format!(
+        "id = 'abcdef123456'\nscope = '{scope}'\nslug = '{scope}'\nowner = 'test'\nbranch = 'test'\nstarted_at = '2026-01-01T00:00:00Z'\nhostname = 'test'\nworktree_path = {:?}\n",
+        std::env::current_dir().unwrap().canonicalize().unwrap(),
+    )).unwrap();
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s3_advisor_handoff() {
+    use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let out = String::from_utf8(output.stdout).unwrap();
+        let (_, toon) = out.split_once("S3 TOON\n").unwrap();
+        let (toon, human) = toon.split_once("S3 human\n").unwrap();
+        let (human, grant) = human.split_once("S3 grant\n").unwrap();
+        let (grant, json) = grant.split_once("S3 JSON\n").unwrap();
+        // Main's TOON shows both routes. Main's human view hides the explicit route.
+        assert!(
+            toon.contains("  TASK-218600,") && toon.contains("  TASK-218601,"),
+            "{toon}"
+        );
+        assert!(
+            human.contains("TASK-218600 title") && !human.contains("TASK-218601"),
+            "{human}"
+        );
+        // Main's grant-only view already shows the personal row.
+        assert!(
+            grant.contains("TASK-218602 title") && grant.contains("TASK-218600 title"),
+            "{grant}"
+        );
+        let json = json.lines().find(|line| line.starts_with("[{")).unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_str(json).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["spec_id"], "TASK-218602");
+        assert_eq!(rows[1]["spec_id"], "TASK-218600");
+        return;
+    }
+    let project = tempfile::tempdir().unwrap();
+    let storage = Storage::new(&project.path().join(".aida-store"));
+    let auto = seed_spec(storage.path(), "TASK-218600");
+    seed_spec(storage.path(), "TASK-218601");
+    let personal = seed_spec(storage.path(), "TASK-218602");
+    storage
+        .queue_add(entry_for(HERMETIC_TEST_USER, personal, None, 1000))
+        .unwrap();
+    {
+        let _advisor = AmbientGuard::hermetic_with_seat(project.path(), "advisor", &[]);
+        s3_lease(project.path(), "scope-a");
+        s3_queue(&storage, "add TASK-218600 --for implementer");
+        s3_queue(
+            &storage,
+            "add TASK-218601 --for implementer --scope scope-a",
+        );
+    }
+    let rows = storage.queue_list("role:implementer", false).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].requirement_id, auto);
+    assert!(rows
+        .iter()
+        .all(|row| row.for_scope.as_deref() == Some("scope-a")));
+    s3_lease(project.path(), "scope-b");
+    {
+        let _viewer = AmbientGuard::hermetic_with_seat_and(
+            project.path(),
+            "implementer",
+            &[],
+            &[("AIDA_AGENT_OUTPUT", Some("1"))],
+        );
+        println!("S3 TOON");
+        s3_queue(&storage, "list --local");
+    }
+    {
+        let _viewer = AmbientGuard::hermetic_with_seat_and(
+            project.path(),
+            "implementer",
+            &[],
+            &[("AIDA_AGENT_OUTPUT", Some("0"))],
+        );
+        println!("S3 human");
+        s3_queue(&storage, "list --local");
+    }
+    let _viewer = AmbientGuard::hermetic_with_seat_and(
+        project.path(),
+        "implementer",
+        &[],
+        &[
+            ("AIDA_SESSION_ROLE", Some("")),
+            ("AIDA_AGENT_OUTPUT", Some("0")),
+        ],
+    );
+    println!("S3 grant");
+    s3_queue(&storage, "list --local");
+    println!("S3 JSON");
+    s3_queue(&storage, "list --local --json");
+}
