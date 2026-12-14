@@ -356,9 +356,18 @@ The Challenger prompt and response byte figures in review telemetry are
 estimates, labeled `challenger_byte_counts_are_estimates` in JSON. A failed
 launch may contribute prompt bytes, and stdout from a failed call may be absent.
 
-When the challenger cannot run (signed out, rate-limited, not installed) or answers with output that cannot be parsed, the finder's work is kept. AIDA does not call the challenger again for the later batches. Every finding it did not judge is marked unchallenged: the report lists it as Unchallenged, and SARIF gives it the property `unchallenged: true`. The report also shows `challenger: unavailable (<cause>)`, with the cause as inert text.
+An unparseable reply leaves unresolved findings in its own batch unchallenged.
+Later batches still get Challenger calls, even if the reply used up the
+chunk's repair allowance. A failed preflight, a runner failure before the
+probe replies, or an authentication or quota error stops later dispatch.
+The report retains the first failure and identifies any later stop reason
+and the findings skipped. SARIF marks unchallenged findings with
+`unchallenged: true`.
 
-The `--write` report, the SARIF file and any permitted `--post-comment` are still written. The run then exits with code 4, so a partial review never reads as a clean adversarial pass. The error names the challenger, and for claude or codex it suggests `--challenger-agent` to pick another vendor.
+The `--write` report, SARIF file and any permitted `--post-comment` are still
+written. The run exits with code 4 if findings remain unchallenged and no
+earlier exit gate takes precedence. With zero findings, a preflight failure
+appears in the report and the run can succeed.
 
 ### Resuming the challenger (`--resume-challenger`)
 
