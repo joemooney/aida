@@ -2,35 +2,25 @@ id: 01a272d8-63ec-7ff1-b010-371612d14561
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1069
 agreed_id: STORY-4170
 title: 'Core posts the Review Workbench''s inline PR/MR comments: aida review comments publish and status (idempotent by fingerprint, head-pinned, private-tracker guard)'
-description: 'Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
+description: |
+  Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
 
-
-  WHY ENGINE (ADR-602 point 7): it uses core''s forge credentials (gh/glab) and core''s private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
-
+  WHY ENGINE (ADR-602 point 7): it uses core's forge credentials (gh/glab) and core's private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
 
   ## Acceptance criteria
-
-  AC1: `aida review comments publish --input <comments.json> [--dry-run] --format json` reads {schema, forge, pr, head_sha, comments:[{path, line, side, body, fingerprint}]}, refuses an unknown field, and posts each comment with core''s own gh/glab credentials. Output: one versioned JSON object with a per-comment state: posted (with URL or id), skipped_duplicate, or refused (with reason).
-
+  AC1: `aida review comments publish --input <comments.json> [--dry-run] --format json` reads {schema, forge, pr, head_sha, comments:[{path, line, side, body, fingerprint}]}, refuses an unknown field, and posts each comment with core's own gh/glab credentials. Output: one versioned JSON object with a per-comment state: posted (with URL or id), skipped_duplicate, or refused (with reason).
   AC2: Idempotent with no store write: each posted body carries a hidden fingerprint marker. A fingerprint already present on that PR is skipped_duplicate. Running the same input twice posts nothing the second time.
-
-  AC3: Refuses the whole batch, posting nothing, when the PR''s current head is not head_sha.
-
+  AC3: Refuses the whole batch, posting nothing, when the PR's current head is not head_sha.
   AC4: The private-tracker guard applies exactly as on the `--post-comment` path: text that would leak tracker or work-item prose to a public forge is redacted or refused, never posted. A test sends a private work-item key in a body to a public-forge fixture.
-
-  AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint''s state on that PR (posted with URL, or absent), read from the forge''s comments.
-
+  AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
-
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
-
-  '
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-14 04:38:33.708039+00:00
-modified_at: 2026-12-14 18:44:01.571311+00:00
+created_at: 2026-12-14T04:38:33.708039Z
+modified_at: 2026-12-14T19:54:32.246344448Z
 req_type: Story
 tags:
 - core-boundary
@@ -72,915 +62,1015 @@ comments:
 - id: 01a272ee-41d7-7573-89d9-d1d4e8744c04
   author: joe
   content: 'ADVISOR (2026-12-13 22:05 MST): APPROVED on Joe''s acceptance (22:01): posting stays in core, the review engine moves to the workbench, and core gets no whole-review command. Mode drive. A SKETCH comes first, because this adds a top-level command surface (ADR-602 point 7): the command names, the JSON schemas for input, output and status, how the hidden fingerprint marker reads back on GitHub and GitLab, and the reuse of the existing --post-comment posting path and its private-tracker guard (no second copy). Then S1 = publish (AC1-AC4, AC6, AC7) and S2 = status (AC5), each ~150 lines. The implementer is Claude (claude-opus-5-5), since the code handles forge credentials and the tracker guard. Review: a cross-vendor codex reviewer, and it must be clean (credentials rule). Queue after the current main work.'
-  created_at: 2026-12-14 05:02:26.526553+00:00
-  modified_at: 2026-12-14 05:02:26.526553+00:00
+  created_at: 2026-12-14T05:02:26.526553Z
+  modified_at: 2026-12-14T05:02:26.526553Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2731e-171e-70b1-9c78-47aa09d79a18
   author: dirtlab
-  content: "# Sketch: core posts the Review Workbench's inline PR/MR comments (STORY-4170)\n\nSpec: STORY-4170 (filed as STORY-HOME-1069). Status: design sketch, waits for\nadvisor signoff. No code until it is signed.\n\n## Why this is engine (ADR-602 point 7)\n\nThe workbench holds no forge credentials. Posting uses core's gh/glab sign-in\nand core's private-tracker guard. Both stay in core under the ADR-602 point 3\nveto. A copy of the guard in the workbench is what ADR-602 forbids. Core gets\nno whole-review command: these two commands post and read single comments.\n\n## 1. Commands, placement, exit codes\n\n- `aida review comments publish --input <file|-> [--dry-run] --format json`\n- `aida review comments status --pr <N> [--fingerprint <FP>]... --format json`\n\nBoth are nested under the existing `review` group. `review` is already in\n`command_registry::REGISTRY` (`&crate::review_cmd::REVIEW`), so the registry and\nthe legacy `Command` enum in `cli.rs` stay unchanged. New: clap types\
-    \ in\n`aida-cli-lib/src/review_comments_args.rs` (`ReviewCommentsArgs`, subcommands\n`Publish` and `Status`), handlers, schema types and marker code in\n`aida-cli-lib/src/review_comments.rs`, one `Comments(ReviewCommentsArgs)`\nvariant in `review_cmd_args.rs` and one dispatch arm in `review_cmd.rs`.\n\nExit codes. The two named codes are added to `orchestrator_leases::EXIT_CODES`\n(42 and 43 are unused today), so the existing exit-code table test covers them:\n\n| Code | Meaning | JSON on stdout |\n|---|---|---|\n| 0 | every comment posted, skipped as duplicate, or (dry run) would post | yes |\n| 1 | error: forge unreachable, not signed in, listing failed | no |\n| 2 | usage or input refused (clap, schema, unknown field, bad value) | no |\n| 42 | batch refused, nothing posted (head moved, forge mismatch, guard) | yes |\n| 43 | batch ran, at least one comment `refused` | yes |\n\n`status` uses 0, 1 and 2 only.\n\n## 2. JSON schemas\n\nInput (`schema: \"aida.review.comments.input/v1\"\
-    `). `#[serde(deny_unknown_fields)]`\napplies at both levels, so an unknown field exits 2 before any forge call:\n\n```json\n{\"schema\":\"aida.review.comments.input/v1\",\"forge\":\"github\",\"pr\":123,\n \"head_sha\":\"<40 or 64 hex>\",\n \"comments\":[{\"path\":\"src/a.rs\",\"line\":42,\"side\":\"RIGHT\",\n              \"body\":\"markdown\",\"fingerprint\":\"f1a2:b3\"}]}\n```\n\nValidation, all before any forge call (exit 2): `forge` is `github` or\n`gitlab`; `head_sha` passes `forge::is_full_commit_sha`; `path` is relative\nwith no `..`, leading `/` or NUL; `line` ≥ 1; `side` is `LEFT` or `RIGHT`;\n`fingerprint` matches `^[A-Za-z0-9][A-Za-z0-9._:]{0,127}$` (no `-`, so it\ncannot close an HTML comment) and is unique in the batch; 1 to 200 comments.\nA `forge` that differs from the origin's forge kind is a batch refusal\n(`forge_mismatch`, exit 42), not an input error.\n\nPublish output (`aida.review.comments.publish/v1`):\n\n```json\n{\"schema\":\"aida.review.comments.publish/v1\"\
-    ,\"forge\":\"github\",\"pr\":123,\n \"head_sha\":\"...\",\"dry_run\":false,\"batch_refusal\":null,\n \"counts\":{\"posted\":1,\"would_post\":0,\"skipped_duplicate\":1,\"refused\":1},\n \"comments\":[\n  {\"fingerprint\":\"a\",\"path\":\"…\",\"line\":42,\"side\":\"RIGHT\",\"state\":\"posted\",\"id\":\"987\",\"url\":\"https://…\"},\n  {\"fingerprint\":\"b\",\"path\":\"…\",\"line\":7,\"side\":\"RIGHT\",\"state\":\"skipped_duplicate\",\"id\":\"955\",\"url\":\"https://…\"},\n  {\"fingerprint\":\"c\",\"path\":\"…\",\"line\":9,\"side\":\"LEFT\",\"state\":\"refused\",\"reason\":\"private_work_item_key\"}]}\n```\n\n`state`: `posted`, `skipped_duplicate`, `refused`, or `would_post` (dry run\nonly). `reason`: `private_work_item_key`, `body_too_large`, `marker_in_body`,\n`forge_rejected`. `batch_refusal` is `null` or `{reason, detail}` with reason\n`head_moved`, `forge_mismatch` or `external_work_item_context`; when set, every\ncomment is `refused` with that reason and nothing is posted. `id` is\
-    \ a string\n(GitLab and GitHub ids differ in width).\n\nStatus output (`aida.review.comments.status/v1`):\n\n```json\n{\"schema\":\"aida.review.comments.status/v1\",\"forge\":\"github\",\"pr\":123,\"head_sha\":\"<current>\",\n \"comments\":[{\"fingerprint\":\"a\",\"state\":\"posted\",\"kind\":\"review_thread\",\"id\":\"987\",\"url\":\"https://…\",\"copies\":1},\n             {\"fingerprint\":\"z\",\"state\":\"absent\"}]}\n```\n\n`kind` is one of `review_thread`, `issue_comment`, `review_body`, `mr_note`.\nWithout `--fingerprint`, every marker found is listed. With it, each fingerprint\nasked for is listed, and one that is not found is `absent`.\n\n## 3. The hidden fingerprint marker\n\nThe exact text is its own last line of the posted body, after one blank line:\n\n`<!-- aida-fingerprint:v1 <FP> -->`\n\nWriting: `body + \"\\n\\n\" + marker`. A body that already holds the substring\n`aida-fingerprint:` is refused with `marker_in_body`, so a body cannot claim a\ndifferent fingerprint.\n\
-    \nReading: CR is stripped, then each line is matched whole against\n`^<!-- aida-fingerprint:v1 (FP-grammar) -->$`. A quoted reply (`> <!-- …`) or a\nmarker in the middle of a line does not count.\n\n- GitHub (pinned `GitHubForge::for_review` client): `gh api --paginate` over\n  `repos/{repo}/pulls/{n}/comments` (review threads), `.../issues/{n}/comments`\n  (issue comments) and `.../pulls/{n}/reviews` (review bodies), each with\n  `per_page=100` and `--jq '.[] | {id, html_url, body, user: .user.login}'`,\n  so pages come out one JSON object per line with no page boundary to parse.\n- GitLab: `glab api --paginate projects/:id/merge_requests/{iid}/notes?per_page=100`\n  returns both diff (discussion) notes and general notes. Notes with\n  `system: true` are ignored. The URL is built from the MR `web_url` plus\n  `#note_<id>`.\n- Edited bodies: both APIs return the current body. An edit that removes the\n  marker, or a deleted comment, counts as absent and publish posts it again\n  (documented,\
-    \ not prevented).\n- Listing fails closed: a failed page, or more than 100 pages, exits 1 and\n  never means \"absent\", since a partial list would let publish duplicate.\n- Several copies of one fingerprint: the lowest id is reported, with `copies: N`.\n\n## 4. Head pinning (AC3)\n\nPublish reads the head once, before anything else, with\n`pr_forge(root)?.change_metadata(pr, …)`. That is the same call\n`review prepare --pr` makes; its `head_sha` comes from gh `headRefOid` or\nGitLab `sha`. The read value and the input `head_sha` are compared after both\nare lowercased. If they differ, the batch is refused (`head_moved`, exit 42)\nbefore listing or posting. Each post is also pinned to that commit: GitHub\n`commit_id = head_sha`, GitLab `position.head_sha = head_sha`. So a push\nbetween the check and a post anchors the comment to the reviewed commit and\nnever to new code. On GitLab the MR's `diff_refs` (`base_sha`, `start_sha`) are\nread in the same call and must carry the same `head_sha`.\n\
-    \n## 5. Reuse: one posting path, one guard\n\n- Forge client: publish uses `review_prepare::pr_forge` (made `pub(crate)`,\n  1 line). That gives the same pinned GitHub client, the same glab runner and\n  the same `gh_stdin` (body on stdin, never argv). Today's `Forge::comment`\n  posts a top-level comment only and returns nothing, so two `Forge` trait\n  methods are added next to it in `forge.rs`. Their defaults bail with\n  \"unsupported by this forge\", which covers pure-git.\n  - `post_inline_comment(&ChangeRef, head_sha, &InlineComment) -> Result<PostedComment{id,url}>`\n  - `list_change_comments(&ChangeRef) -> Result<Vec<ForgeComment{id,url,kind,author,body}>>`\n  - GitHub posts with `gh api -X POST repos/{repo}/pulls/{n}/comments --input -`.\n  - GitLab posts with `glab api -X POST projects/:id/merge_requests/{iid}/discussions --input -`.\n  - `post_review_comment` and `comment_markdown` stay unchanged. Publish reuses\n    `COMMENT_CAP` (60,000 bytes) as the per-body limit, marker\
-    \ included. A body\n    over the limit is refused (`body_too_large`), not cut, because a cut could\n    drop the marker.\n- Private-tracker guard: there is no second copy, and both layers call existing\n  functions unchanged.\n  1. Batch: `review_work_items::ensure_no_external_work_items_for_post` on the\n     PR's linked items. Its error becomes `batch_refusal.external_work_item_context`.\n     This needs one extraction: `resolve_linked_specs` and\n     `enrich_linked_specs_with_work_items` take `&ReviewPrepareArgs` today. They\n     would take a small `LinkedSpecSource {specs, pr, work-item flags}` that\n     prepare builds from its args. That moves about 40 lines and changes no\n     behaviour; prepare's existing tests prove that.\n  2. Per comment: `extract_work_item_keys(body, &cfg.jira_projects)`, with\n     `cfg = EffectiveWorkItemConfig::load(root, trusted_work_item_rules(root))`.\n     It uses the trusted config, never the reviewed tree. A key that classifies\n     to a provider\
-    \ other than `aida` or the PR's own forge refuses that comment\n     (`private_work_item_key`).\n- The guard does not check whether the repository is public; nor does today's\n  `--post-comment`. Publish matches it (see Q2).\n\n## 6. Credentials\n\nOnly core's existing gh and glab sign-ins, through the existing forge clients.\nNothing is stored; the input holds no token and none is read beyond what gh\nand glab already use. `--dry-run` makes read calls only (head, listing, linked\nitems) and never reaches `post_inline_comment`; a test fake proves zero writes.\n\n## 7. Slices\n\nNone of this touches `aida-cli-lib/src/gate/`. The tests use the in-file `Forge`\ntest fake pattern in `forge.rs` (it records calls), not the network.\n\n**S1 publish** (AC1–AC4, AC6, AC7). This covers the args, input schema, the\ntwo forge methods for GitHub and GitLab, the marker, head pin, guard, output,\nexit codes and the contract test. It is about 150 production lines plus tests;\nsee Q4. Tests that must\
-    \ fail without the change:\n\n- An unknown field at the top level or in a comment exits 2 with zero forge calls.\n- Run 1 posts and run 2 sees the marker: every comment is `skipped_duplicate`,\n  with zero writes (AC2).\n- When the head differs from `head_sha`: exit 42, zero listing and zero writes\n  (AC3).\n- A body with configured Jira key `PAY-900`, sent to a fake GitHub forge: that\n  comment is `refused/private_work_item_key` and the others still post. A\n  linked external item refuses the whole batch (AC4).\n- `--dry-run`: `would_post`, skipped and refused are reported, and the fake\n  records zero writes (AC6).\n- Contract test: the exact key set of each output object and the schema string\n  are pinned. Removing a field fails it. 42 and 43 are in `EXIT_CODES` (AC7).\n- Marker: a quoted line is not counted, CRLF is, a `-` fingerprint is refused.\n- GitHub post: body on stdin, pinned repo, `commit_id` equals `head_sha`.\n\n**S2 status** (AC5), about 80 lines on top of `list_change_comments`.\
-    \ Tests\nthat must fail: the fake records zero writes; a posted fingerprint reports its\nURL and one asked for but not found is `absent`; two listing pages are joined;\na failed page exits 1 and never reports `absent`.\n\n## 8. Open questions for the advisor\n\n1. Batch guard: should publish refuse the whole batch whenever the PR links an\n   external work item (prepare's rule, fail-closed, with the 40-line\n   extraction)? Or should it scan only each body for keys (no extraction)? I\n   recommend both.\n2. Public versus private repository: the existing guard ignores visibility. AC4\n   says \"public forge\". Keep the existing behaviour (refuse on any forge), or\n   add a visibility read?\n3. Should duplicate detection count only comments written by the signed-in\n   account (one more read: `gh api user` or `glab api user`)? Without that, a\n   PR author could plant a marker and hide a finding. I recommend yes.\n4. S1 is closer to 220 lines once GitLab inline positions are in. Should\
-    \ GitLab\n   posting split into S1b (GitHub first), or should S1 run over the ~150 cap?\n5. Are 42 and 43 acceptable as new named exit codes, or should publish reuse 2\n   for the head-moved refusal?\n6. Should a per-comment `forge_rejected` (for example, a line outside the diff)\n   keep going, as proposed, or stop the rest of the batch?\n"
-  created_at: 2026-12-14 05:54:41.566919+00:00
-  modified_at: 2026-12-14 05:54:41.566919+00:00
+  content: |
+    # Sketch: core posts the Review Workbench's inline PR/MR comments (STORY-4170)
+
+    Spec: STORY-4170 (filed as STORY-HOME-1069). Status: design sketch, waits for
+    advisor signoff. No code until it is signed.
+
+    ## Why this is engine (ADR-602 point 7)
+
+    The workbench holds no forge credentials. Posting uses core's gh/glab sign-in
+    and core's private-tracker guard. Both stay in core under the ADR-602 point 3
+    veto. A copy of the guard in the workbench is what ADR-602 forbids. Core gets
+    no whole-review command: these two commands post and read single comments.
+
+    ## 1. Commands, placement, exit codes
+
+    - `aida review comments publish --input <file|-> [--dry-run] --format json`
+    - `aida review comments status --pr <N> [--fingerprint <FP>]... --format json`
+
+    Both are nested under the existing `review` group. `review` is already in
+    `command_registry::REGISTRY` (`&crate::review_cmd::REVIEW`), so the registry and
+    the legacy `Command` enum in `cli.rs` stay unchanged. New: clap types in
+    `aida-cli-lib/src/review_comments_args.rs` (`ReviewCommentsArgs`, subcommands
+    `Publish` and `Status`), handlers, schema types and marker code in
+    `aida-cli-lib/src/review_comments.rs`, one `Comments(ReviewCommentsArgs)`
+    variant in `review_cmd_args.rs` and one dispatch arm in `review_cmd.rs`.
+
+    Exit codes. The two named codes are added to `orchestrator_leases::EXIT_CODES`
+    (42 and 43 are unused today), so the existing exit-code table test covers them:
+
+    | Code | Meaning | JSON on stdout |
+    |---|---|---|
+    | 0 | every comment posted, skipped as duplicate, or (dry run) would post | yes |
+    | 1 | error: forge unreachable, not signed in, listing failed | no |
+    | 2 | usage or input refused (clap, schema, unknown field, bad value) | no |
+    | 42 | batch refused, nothing posted (head moved, forge mismatch, guard) | yes |
+    | 43 | batch ran, at least one comment `refused` | yes |
+
+    `status` uses 0, 1 and 2 only.
+
+    ## 2. JSON schemas
+
+    Input (`schema: "aida.review.comments.input/v1"`). `#[serde(deny_unknown_fields)]`
+    applies at both levels, so an unknown field exits 2 before any forge call:
+
+    ```json
+    {"schema":"aida.review.comments.input/v1","forge":"github","pr":123,
+     "head_sha":"<40 or 64 hex>",
+     "comments":[{"path":"src/a.rs","line":42,"side":"RIGHT",
+                  "body":"markdown","fingerprint":"f1a2:b3"}]}
+    ```
+
+    Validation, all before any forge call (exit 2): `forge` is `github` or
+    `gitlab`; `head_sha` passes `forge::is_full_commit_sha`; `path` is relative
+    with no `..`, leading `/` or NUL; `line` ≥ 1; `side` is `LEFT` or `RIGHT`;
+    `fingerprint` matches `^[A-Za-z0-9][A-Za-z0-9._:]{0,127}$` (no `-`, so it
+    cannot close an HTML comment) and is unique in the batch; 1 to 200 comments.
+    A `forge` that differs from the origin's forge kind is a batch refusal
+    (`forge_mismatch`, exit 42), not an input error.
+
+    Publish output (`aida.review.comments.publish/v1`):
+
+    ```json
+    {"schema":"aida.review.comments.publish/v1","forge":"github","pr":123,
+     "head_sha":"...","dry_run":false,"batch_refusal":null,
+     "counts":{"posted":1,"would_post":0,"skipped_duplicate":1,"refused":1},
+     "comments":[
+      {"fingerprint":"a","path":"…","line":42,"side":"RIGHT","state":"posted","id":"987","url":"https://…"},
+      {"fingerprint":"b","path":"…","line":7,"side":"RIGHT","state":"skipped_duplicate","id":"955","url":"https://…"},
+      {"fingerprint":"c","path":"…","line":9,"side":"LEFT","state":"refused","reason":"private_work_item_key"}]}
+    ```
+
+    `state`: `posted`, `skipped_duplicate`, `refused`, or `would_post` (dry run
+    only). `reason`: `private_work_item_key`, `body_too_large`, `marker_in_body`,
+    `forge_rejected`. `batch_refusal` is `null` or `{reason, detail}` with reason
+    `head_moved`, `forge_mismatch` or `external_work_item_context`; when set, every
+    comment is `refused` with that reason and nothing is posted. `id` is a string
+    (GitLab and GitHub ids differ in width).
+
+    Status output (`aida.review.comments.status/v1`):
+
+    ```json
+    {"schema":"aida.review.comments.status/v1","forge":"github","pr":123,"head_sha":"<current>",
+     "comments":[{"fingerprint":"a","state":"posted","kind":"review_thread","id":"987","url":"https://…","copies":1},
+                 {"fingerprint":"z","state":"absent"}]}
+    ```
+
+    `kind` is one of `review_thread`, `issue_comment`, `review_body`, `mr_note`.
+    Without `--fingerprint`, every marker found is listed. With it, each fingerprint
+    asked for is listed, and one that is not found is `absent`.
+
+    ## 3. The hidden fingerprint marker
+
+    The exact text is its own last line of the posted body, after one blank line:
+
+    `<!-- aida-fingerprint:v1 <FP> -->`
+
+    Writing: `body + "\n\n" + marker`. A body that already holds the substring
+    `aida-fingerprint:` is refused with `marker_in_body`, so a body cannot claim a
+    different fingerprint.
+
+    Reading: CR is stripped, then each line is matched whole against
+    `^<!-- aida-fingerprint:v1 (FP-grammar) -->$`. A quoted reply (`> <!-- …`) or a
+    marker in the middle of a line does not count.
+
+    - GitHub (pinned `GitHubForge::for_review` client): `gh api --paginate` over
+      `repos/{repo}/pulls/{n}/comments` (review threads), `.../issues/{n}/comments`
+      (issue comments) and `.../pulls/{n}/reviews` (review bodies), each with
+      `per_page=100` and `--jq '.[] | {id, html_url, body, user: .user.login}'`,
+      so pages come out one JSON object per line with no page boundary to parse.
+    - GitLab: `glab api --paginate projects/:id/merge_requests/{iid}/notes?per_page=100`
+      returns both diff (discussion) notes and general notes. Notes with
+      `system: true` are ignored. The URL is built from the MR `web_url` plus
+      `#note_<id>`.
+    - Edited bodies: both APIs return the current body. An edit that removes the
+      marker, or a deleted comment, counts as absent and publish posts it again
+      (documented, not prevented).
+    - Listing fails closed: a failed page, or more than 100 pages, exits 1 and
+      never means "absent", since a partial list would let publish duplicate.
+    - Several copies of one fingerprint: the lowest id is reported, with `copies: N`.
+
+    ## 4. Head pinning (AC3)
+
+    Publish reads the head once, before anything else, with
+    `pr_forge(root)?.change_metadata(pr, …)`. That is the same call
+    `review prepare --pr` makes; its `head_sha` comes from gh `headRefOid` or
+    GitLab `sha`. The read value and the input `head_sha` are compared after both
+    are lowercased. If they differ, the batch is refused (`head_moved`, exit 42)
+    before listing or posting. Each post is also pinned to that commit: GitHub
+    `commit_id = head_sha`, GitLab `position.head_sha = head_sha`. So a push
+    between the check and a post anchors the comment to the reviewed commit and
+    never to new code. On GitLab the MR's `diff_refs` (`base_sha`, `start_sha`) are
+    read in the same call and must carry the same `head_sha`.
+
+    ## 5. Reuse: one posting path, one guard
+
+    - Forge client: publish uses `review_prepare::pr_forge` (made `pub(crate)`,
+      1 line). That gives the same pinned GitHub client, the same glab runner and
+      the same `gh_stdin` (body on stdin, never argv). Today's `Forge::comment`
+      posts a top-level comment only and returns nothing, so two `Forge` trait
+      methods are added next to it in `forge.rs`. Their defaults bail with
+      "unsupported by this forge", which covers pure-git.
+      - `post_inline_comment(&ChangeRef, head_sha, &InlineComment) -> Result<PostedComment{id,url}>`
+      - `list_change_comments(&ChangeRef) -> Result<Vec<ForgeComment{id,url,kind,author,body}>>`
+      - GitHub posts with `gh api -X POST repos/{repo}/pulls/{n}/comments --input -`.
+      - GitLab posts with `glab api -X POST projects/:id/merge_requests/{iid}/discussions --input -`.
+      - `post_review_comment` and `comment_markdown` stay unchanged. Publish reuses
+        `COMMENT_CAP` (60,000 bytes) as the per-body limit, marker included. A body
+        over the limit is refused (`body_too_large`), not cut, because a cut could
+        drop the marker.
+    - Private-tracker guard: there is no second copy, and both layers call existing
+      functions unchanged.
+      1. Batch: `review_work_items::ensure_no_external_work_items_for_post` on the
+         PR's linked items. Its error becomes `batch_refusal.external_work_item_context`.
+         This needs one extraction: `resolve_linked_specs` and
+         `enrich_linked_specs_with_work_items` take `&ReviewPrepareArgs` today. They
+         would take a small `LinkedSpecSource {specs, pr, work-item flags}` that
+         prepare builds from its args. That moves about 40 lines and changes no
+         behaviour; prepare's existing tests prove that.
+      2. Per comment: `extract_work_item_keys(body, &cfg.jira_projects)`, with
+         `cfg = EffectiveWorkItemConfig::load(root, trusted_work_item_rules(root))`.
+         It uses the trusted config, never the reviewed tree. A key that classifies
+         to a provider other than `aida` or the PR's own forge refuses that comment
+         (`private_work_item_key`).
+    - The guard does not check whether the repository is public; nor does today's
+      `--post-comment`. Publish matches it (see Q2).
+
+    ## 6. Credentials
+
+    Only core's existing gh and glab sign-ins, through the existing forge clients.
+    Nothing is stored; the input holds no token and none is read beyond what gh
+    and glab already use. `--dry-run` makes read calls only (head, listing, linked
+    items) and never reaches `post_inline_comment`; a test fake proves zero writes.
+
+    ## 7. Slices
+
+    None of this touches `aida-cli-lib/src/gate/`. The tests use the in-file `Forge`
+    test fake pattern in `forge.rs` (it records calls), not the network.
+
+    **S1 publish** (AC1–AC4, AC6, AC7). This covers the args, input schema, the
+    two forge methods for GitHub and GitLab, the marker, head pin, guard, output,
+    exit codes and the contract test. It is about 150 production lines plus tests;
+    see Q4. Tests that must fail without the change:
+
+    - An unknown field at the top level or in a comment exits 2 with zero forge calls.
+    - Run 1 posts and run 2 sees the marker: every comment is `skipped_duplicate`,
+      with zero writes (AC2).
+    - When the head differs from `head_sha`: exit 42, zero listing and zero writes
+      (AC3).
+    - A body with configured Jira key `PAY-900`, sent to a fake GitHub forge: that
+      comment is `refused/private_work_item_key` and the others still post. A
+      linked external item refuses the whole batch (AC4).
+    - `--dry-run`: `would_post`, skipped and refused are reported, and the fake
+      records zero writes (AC6).
+    - Contract test: the exact key set of each output object and the schema string
+      are pinned. Removing a field fails it. 42 and 43 are in `EXIT_CODES` (AC7).
+    - Marker: a quoted line is not counted, CRLF is, a `-` fingerprint is refused.
+    - GitHub post: body on stdin, pinned repo, `commit_id` equals `head_sha`.
+
+    **S2 status** (AC5), about 80 lines on top of `list_change_comments`. Tests
+    that must fail: the fake records zero writes; a posted fingerprint reports its
+    URL and one asked for but not found is `absent`; two listing pages are joined;
+    a failed page exits 1 and never reports `absent`.
+
+    ## 8. Open questions for the advisor
+
+    1. Batch guard: should publish refuse the whole batch whenever the PR links an
+       external work item (prepare's rule, fail-closed, with the 40-line
+       extraction)? Or should it scan only each body for keys (no extraction)? I
+       recommend both.
+    2. Public versus private repository: the existing guard ignores visibility. AC4
+       says "public forge". Keep the existing behaviour (refuse on any forge), or
+       add a visibility read?
+    3. Should duplicate detection count only comments written by the signed-in
+       account (one more read: `gh api user` or `glab api user`)? Without that, a
+       PR author could plant a marker and hide a finding. I recommend yes.
+    4. S1 is closer to 220 lines once GitLab inline positions are in. Should GitLab
+       posting split into S1b (GitHub first), or should S1 run over the ~150 cap?
+    5. Are 42 and 43 acceptable as new named exit codes, or should publish reuse 2
+       for the head-moved refusal?
+    6. Should a per-comment `forge_rejected` (for example, a line outside the diff)
+       keep going, as proposed, or stop the rest of the batch?
+  created_at: 2026-12-14T05:54:41.566919Z
+  modified_at: 2026-12-14T05:54:41.566919Z
   session_id: 01a2731a0685
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2731f-3644-7b20-96b2-18b3176935ec
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
     Reviewed HEAD: c686d2656336 (PR #6007). Diff: one new file, docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md (220 lines); no code, tests or other docs.
-
     Acceptance: this is a design sketch, so its evidence is documentation inspection. It answers advisor points 1-8: commands and exit codes, input/publish/status schemas, the marker on GitHub and GitLab, head pinning, reuse, credentials, slices with must-fail tests, and open questions.
-
     Probe findings:
-
     (1) The existing tracker guard works from linked specs and does not scan bodies. The sketch therefore pairs the unchanged batch guard with a per-body key scan through the existing extract_work_item_keys, and asks the advisor about it (Q1).
-
     (2) The existing guard ignores repository visibility (Q2).
-
     (3) A marker planted by another user could hide a finding (Q3).
-
     (4) S1 is probably about 220 lines, not 150 (Q4).
-
-    (5) The marker grammar excludes ''-'' so a fingerprint cannot close an HTML comment. If the workbench''s fingerprints use ''-'', that is a schema conflict to confirm in S1.
-
+    (5) The marker grammar excludes '-' so a fingerprint cannot close an HTML comment. If the workbench's fingerprints use '-', that is a schema conflict to confirm in S1.
     Residual risks: the 220 lines are about 10% over the ~200 cap. The S1 sizes are estimates. The forge API shapes (glab :id placeholder, gh --paginate --jq) are not yet exercised by tests.
-
-    '
-  created_at: 2026-12-14 05:55:55.076636+00:00
-  modified_at: 2026-12-14 05:55:55.076636+00:00
+  created_at: 2026-12-14T05:55:55.076636Z
+  modified_at: 2026-12-14T05:55:55.076636Z
   session_id: 01a2731a0685
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2732c-13da-75a0-bca1-064c2d72492d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1069-comments-publish-sketch` at head `c686d2656336486e9267514c00e2961a85ef3d1a`.'
-  created_at: 2026-12-14 06:09:58.234082+00:00
-  modified_at: 2026-12-14 06:09:58.234082+00:00
+  created_at: 2026-12-14T06:09:58.234082Z
+  modified_at: 2026-12-14T06:09:58.234082Z
   session_id: 01a2731a0685
 - id: 01a2732c-8007-7371-9ec2-6d30a3d353e6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1069-comments-publish-sketch` at head `unavailable`.'
-  created_at: 2026-12-14 06:10:25.927586+00:00
-  modified_at: 2026-12-14 06:10:25.927586+00:00
+  created_at: 2026-12-14T06:10:25.927586Z
+  modified_at: 2026-12-14T06:10:25.927586Z
   session_id: 01a2731a0685
 - id: 01a2732e-3a1f-74b1-83d7-ef383fd8be0f
   author: joe
   content: 'ADVISOR SKETCH SIGNOFF 23:18 MST (#6007 at c686d265): SIGNED. Answers: Q1 both (whole-batch refusal on a linked external item with the 40-line LinkedSpecSource extraction, plus a per-body key scan). Q2 keep the existing behaviour: refuse on any forge, no visibility read. A visibility-aware relaxation is a follow-up and not in this spec. Q3 YES: only comments authored by the signed-in account count as duplicates (one user read, cached per run); a marker from anyone else is ignored. Q4 SPLIT: S1a GitHub publish (with the Forge trait methods, schema, marker, head pin, guard, exit codes, contract test); S1b GitLab inline posting and listing; S2 status. Q5 42 and 43 are accepted as named codes in EXIT_CODES. Q6 keep going: a forge_rejected comment is reported and the batch continues to exit 43. Lane order: S1a next (drive, Claude opus, cross-vendor review). The sketch PR lands on this signoff once CI is green.'
-  created_at: 2026-12-14 06:12:18.741132+00:00
-  modified_at: 2026-12-14 06:12:18.741132+00:00
+  created_at: 2026-12-14T06:12:18.741132Z
+  modified_at: 2026-12-14T06:12:18.741132Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27339-1630-7d21-96d6-3f95a89bbdad
   author: joe
-  content: '## Deferred review finding — finding-hash:972ab7d1
-
+  content: |-
+    ## Deferred review finding — finding-hash:972ab7d1
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:5 — Fold the advisor''s 23:18 MST signoff into the sketch. Sections 3 and 7 still describe an unrestricted marker inventory and a combined GitHub/GitLab S1, and section 8 leaves resolved decisions open. Record the signed-account rule, S1a/S1b/S2 split, and the other settled questions so the checked-in plan agrees with the story.'
-  created_at: 2026-12-14 06:24:10.800545+00:00
-  modified_at: 2026-12-14 06:24:10.800545+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:5 — Fold the advisor's 23:18 MST signoff into the sketch. Sections 3 and 7 still describe an unrestricted marker inventory and a combined GitHub/GitLab S1, and section 8 leaves resolved decisions open. Record the signed-account rule, S1a/S1b/S2 split, and the other settled questions so the checked-in plan agrees with the story.
+  created_at: 2026-12-14T06:24:10.800545Z
+  modified_at: 2026-12-14T06:24:10.800545Z
   session_id: 01a27335ed52
 - id: 01a27339-16ec-7532-ac82-db4b0067f903
   author: joe
-  content: '## Deferred review finding — finding-hash:a7e837ab
-
+  content: |-
+    ## Deferred review finding — finding-hash:a7e837ab
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:135 — Pin the API host and repository or project for every metadata, identity, list and write call. On the pinned base, review_prepare::pr_forge pins only the GitHub client, GitHubForge::gh and gh_stdin do not propagate metadata_repo, and GitLab :id expands from the current directory. The listed REST commands do not inherit the asserted pin. Reuse the pinned selectors, pass the explicit host and repo/project to each call, and cover another configured host or remote with argv fixtures.'
-  created_at: 2026-12-14 06:24:10.988642+00:00
-  modified_at: 2026-12-14 06:24:10.988642+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:135 — Pin the API host and repository or project for every metadata, identity, list and write call. On the pinned base, review_prepare::pr_forge pins only the GitHub client, GitHubForge::gh and gh_stdin do not propagate metadata_repo, and GitLab :id expands from the current directory. The listed REST commands do not inherit the asserted pin. Reuse the pinned selectors, pass the explicit host and repo/project to each call, and cover another configured host or remote with argv fixtures.
+  created_at: 2026-12-14T06:24:10.988642Z
+  modified_at: 2026-12-14T06:24:10.988642Z
   session_id: 01a27335ed52
 - id: 01a27339-17bf-7523-8ce9-800bb31f2e5c
   author: joe
-  content: '## Deferred review finding — finding-hash:abe3591f
-
+  content: |-
+    ## Deferred review finding — finding-hash:abe3591f
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:122 — Specify how GitLab positions are obtained. The existing ChangeMetadata mapper drops diff_refs.base_sha, diff_refs.start_sha and web_url, while the sketch asserts that the same call supplies them. A renamed file also needs distinct old_path and new_path, and context lines require both line numbers. Add a head-bound position/read contract and fixtures for rename, context and unavailable diff refs. Reference https://docs.gitlab.com/api/discussions/.'
-  created_at: 2026-12-14 06:24:11.199704+00:00
-  modified_at: 2026-12-14 06:24:11.199704+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:122 — Specify how GitLab positions are obtained. The existing ChangeMetadata mapper drops diff_refs.base_sha, diff_refs.start_sha and web_url, while the sketch asserts that the same call supplies them. A renamed file also needs distinct old_path and new_path, and context lines require both line numbers. Add a head-bound position/read contract and fixtures for rename, context and unavailable diff refs. Reference https://docs.gitlab.com/api/discussions/.
+  created_at: 2026-12-14T06:24:11.199704Z
+  modified_at: 2026-12-14T06:24:11.199704Z
   session_id: 01a27335ed52
 - id: 01a27339-18dc-7bd2-955f-86f22f5886b2
   author: joe
-  content: '## Deferred review finding — finding-hash:fbdb8e53
-
+  content: |-
+    ## Deferred review finding — finding-hash:fbdb8e53
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:104 — Make the 100-page listing ceiling enforceable. Both proposed --paginate invocations follow all pages, and the GitHub jq filter removes the page boundaries needed to count them. Retain pagination metadata or own the bounded page loop. Assert that a continuation after page 100 and a malformed or failed later page cannot produce absent or permit a write. References https://cli.github.com/manual/gh_api and https://docs.gitlab.com/cli/api/.'
-  created_at: 2026-12-14 06:24:11.484300+00:00
-  modified_at: 2026-12-14 06:24:11.484300+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:104 — Make the 100-page listing ceiling enforceable. Both proposed --paginate invocations follow all pages, and the GitHub jq filter removes the page boundaries needed to count them. Retain pagination metadata or own the bounded page loop. Assert that a continuation after page 100 and a malformed or failed later page cannot produce absent or permit a write. References https://cli.github.com/manual/gh_api and https://docs.gitlab.com/cli/api/.
+  created_at: 2026-12-14T06:24:11.484300Z
+  modified_at: 2026-12-14T06:24:11.484300Z
   session_id: 01a27335ed52
 - id: 01a27339-1a12-7f61-b900-e58a065a9602
   author: joe
-  content: '## Deferred review finding — finding-hash:5412b918
-
+  content: |-
+    ## Deferred review finding — finding-hash:5412b918
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:151 — Define how the batch guard handles unresolved external context. On the pinned base, enrich_linked_specs_with_work_items is best-effort for auto-detected links, caps candidates at five, and swallows lookup failures. ensure_no_external_work_items_for_post only sees successfully resolved entries. A known external link whose lookup fails or falls outside that budget can disappear before the guard, leaving a keyless quote eligible for posting. Specify publish-side handling for recognized and unavailable links, and test it separately from the per-body key fixture.'
-  created_at: 2026-12-14 06:24:11.794544+00:00
-  modified_at: 2026-12-14 06:24:11.794544+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:151 — Define how the batch guard handles unresolved external context. On the pinned base, enrich_linked_specs_with_work_items is best-effort for auto-detected links, caps candidates at five, and swallows lookup failures. ensure_no_external_work_items_for_post only sees successfully resolved entries. A known external link whose lookup fails or falls outside that budget can disappear before the guard, leaving a keyless quote eligible for posting. Specify publish-side handling for recognized and unavailable links, and test it separately from the per-body key fixture.
+  created_at: 2026-12-14T06:24:11.794544Z
+  modified_at: 2026-12-14T06:24:11.794544Z
   session_id: 01a27335ed52
 - id: 01a27339-1b10-7e61-bf07-2e12ee889dff
   author: joe
-  content: '## Deferred review finding — finding-hash:333aedc2
-
+  content: |-
+    ## Deferred review finding — finding-hash:333aedc2
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:122 — Clarify the stale-head boundary and verify it with a push during preflight. A push after the first read but before listing and guarding complete can leave publish sending an old commit while the PR head is already different. Recheck immediately before the first write and document the remaining non-atomic window and old-commit anchoring. Reference https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request.'
-  created_at: 2026-12-14 06:24:12.048350+00:00
-  modified_at: 2026-12-14 06:24:12.048350+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:122 — Clarify the stale-head boundary and verify it with a push during preflight. A push after the first read but before listing and guarding complete can leave publish sending an old commit while the PR head is already different. Recheck immediately before the first write and document the remaining non-atomic window and old-commit anchoring. Reference https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request.
+  created_at: 2026-12-14T06:24:12.048350Z
+  modified_at: 2026-12-14T06:24:12.048350Z
   session_id: 01a27335ed52
 - id: 01a27339-1c24-7bc1-afec-165a53680346
   author: joe
-  content: '## Deferred review finding — finding-hash:42b67ac2
-
+  content: |-
+    ## Deferred review finding — finding-hash:42b67ac2
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:113 — Define sequential retry and concurrent publish behavior. Two invocations can both list the fingerprint as absent before either posts. State whether simultaneous invocations can duplicate a comment or how the implementation will serialize the list-and-post window, and distinguish a definite forge rejection from an indeterminate transport failure after a POST.'
-  created_at: 2026-12-14 06:24:12.324238+00:00
-  modified_at: 2026-12-14 06:24:12.324238+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:113 — Define sequential retry and concurrent publish behavior. Two invocations can both list the fingerprint as absent before either posts. State whether simultaneous invocations can duplicate a comment or how the implementation will serialize the list-and-post window, and distinguish a definite forge rejection from an indeterminate transport failure after a POST.
+  created_at: 2026-12-14T06:24:12.324238Z
+  modified_at: 2026-12-14T06:24:12.324238Z
   session_id: 01a27335ed52
 - id: 01a27339-1d00-7332-94d3-26d3162b063e
   author: joe
-  content: '## Deferred review finding — finding-hash:b1b5c845
-
+  content: |-
+    ## Deferred review finding — finding-hash:b1b5c845
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:100 — Align marker reading with its stated terminal placement. Matching every standalone line also recognizes a marker within a fenced example or pasted review body from the signed-in account, potentially reporting an unpublished fingerprint as posted or suppressing a write. Define the eligible comment states and kinds and check terminal placement, with a fixture for a signed-account example followed by prose.'
-  created_at: 2026-12-14 06:24:12.544382+00:00
-  modified_at: 2026-12-14 06:24:12.544382+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:100 — Align marker reading with its stated terminal placement. Matching every standalone line also recognizes a marker within a fenced example or pasted review body from the signed-in account, potentially reporting an unpublished fingerprint as posted or suppressing a write. Define the eligible comment states and kinds and check terminal placement, with a fixture for a signed-account example followed by prose.
+  created_at: 2026-12-14T06:24:12.544382Z
+  modified_at: 2026-12-14T06:24:12.544382Z
   session_id: 01a27335ed52
 - id: 01a27339-1e2a-7af0-9af2-fd586f6adc31
   author: joe
-  content: '## Deferred review finding — finding-hash:273b7683
-
+  content: |-
+    ## Deferred review finding — finding-hash:273b7683
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:193 — Extend the versioned field-set contract check to S2. The publish test pins key sets, but the listed status fixtures would permit dropping fields such as schema, head_sha, kind or copies while the URL and absent assertions still pass.'
-  created_at: 2026-12-14 06:24:12.842674+00:00
-  modified_at: 2026-12-14 06:24:12.842674+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:193 — Extend the versioned field-set contract check to S2. The publish test pins key sets, but the listed status fixtures would permit dropping fields such as schema, head_sha, kind or copies while the URL and absent assertions still pass.
+  created_at: 2026-12-14T06:24:12.842674Z
+  modified_at: 2026-12-14T06:24:12.842674Z
   session_id: 01a27335ed52
 - id: 01a27339-1fa4-77f3-956e-f0749bdd3dc7
   author: joe
-  content: '## Deferred review finding — finding-hash:c2cb3673
-
+  content: |-
+    ## Deferred review finding — finding-hash:c2cb3673
 
     from-review:PR-6007
-
     Reviewed sha: c686d2656336486e9267514c00e2961a85ef3d1a
 
-
-    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:41 — Specify the validation and error-routing details the fixtures depend on. The shape shows a schema discriminator and change number but the value rules omit the exact discriminator, positive change number and the status fingerprint grammar. On the pinned base the main error router returns 1 for generic errors, so naming 42 and 43 in EXIT_CODES alone cannot produce the promised exit statuses or route handler validation to 2. Pin the actual CLI exit and stdout behavior in the contract fixtures.'
-  created_at: 2026-12-14 06:24:13.220418+00:00
-  modified_at: 2026-12-14 06:24:13.220418+00:00
+    docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md:41 — Specify the validation and error-routing details the fixtures depend on. The shape shows a schema discriminator and change number but the value rules omit the exact discriminator, positive change number and the status fingerprint grammar. On the pinned base the main error router returns 1 for generic errors, so naming 42 and 43 in EXIT_CODES alone cannot produce the promised exit statuses or route handler validation to 2. Pin the actual CLI exit and stdout behavior in the contract fixtures.
+  created_at: 2026-12-14T06:24:13.220418Z
+  modified_at: 2026-12-14T06:24:13.220418Z
   session_id: 01a27335ed52
 - id: 01a2734d-888f-7171-b422-ea81d58d6b11
   author: aida-auto-bump
-  content: '[aida:refs-landing] 8e7db7a4e85a
-
-    A reference merge (commit 8e7db7a4e85a, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-14 06:46:30.799907+00:00
-  modified_at: 2026-12-14 06:46:30.799907+00:00
+  content: |-
+    [aida:refs-landing] 8e7db7a4e85a
+    A reference merge (commit 8e7db7a4e85a, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-14T06:46:30.799907Z
+  modified_at: 2026-12-14T06:46:30.799907Z
 - id: 01a2734f-0aa4-7292-b3dd-fdb5758eaecf
   author: aida-auto-bump
-  content: '[aida:refs-landing] c095ced261c8
-
-    A reference merge (commit c095ced261c8, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-14 06:48:09.636099+00:00
-  modified_at: 2026-12-14 06:48:09.636099+00:00
+  content: |-
+    [aida:refs-landing] c095ced261c8
+    A reference merge (commit c095ced261c8, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-14T06:48:09.636099Z
+  modified_at: 2026-12-14T06:48:09.636099Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273e9-b2b3-70a3-b648-6c3bab0cae05
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: f54f8651598 (S1a, Refs-only slice; S1b GitLab and S2 status deferred).
-
     AC1 [evidence: behavioral-test] schema + deny_unknown_fields at both levels, per-comment states: story_4170_unknown_or_invalid_input_is_refused_before_any_forge_call, story_4170_second_run_posts_nothing_and_pins_the_head.
-
     AC2 [behavioral-test] marker + own-account dedup: second_run test; other-author marker ignored: story_4170_forge_rejection_keeps_going_and_other_authors_do_not_count; whole-line marker parsing: story_4170_marker_counts_only_whole_lines.
-
     AC3 [behavioral-test] head moved -> exit 42, zero listing, zero writes: story_4170_moved_head_refuses_the_batch_without_listing.
-
     AC4 [behavioral-test] PAY-900 per-body refusal, GL-N on GitHub refused, linked external item refuses batch via existing ensure_no_external_work_items_for_post: story_4170_private_tracker_guard_refuses_keys_and_linked_items.
-
     AC6 [behavioral-test] dry run: story_4170_dry_run_reports_every_state_and_writes_nothing.
-
     AC7 [behavioral-test] contract test pins key sets + schema; 42/43 in EXIT_CODES: story_4170_output_contract_pins_fields_and_exit_codes.
-
     AC5: deferred (S2).
-
     Probe findings fixed: gh --jq listing now stream-parsed (indented output no longer breaks parsing).
-
-    Residual risks: (1) the per-body scan flags any UPPER-123 token that is not on the ignore list (e.g. ADR-602) as a private key; this fails closed. (2) authenticated_user_login does not pass --hostname, so a GHE-pinned origin reads the login from gh''s default host. (3) The real gh post and list calls have no fake-gh test; the RecordingForge fixture covers the logic. (4) The diff is about 900 lines against a ~300 cap: rustfmt expansion, the regenerated help golden (+130) and tests (+233).'
-  created_at: 2026-12-14 09:37:05.203955+00:00
-  modified_at: 2026-12-14 09:37:05.203955+00:00
+    Residual risks: (1) the per-body scan flags any UPPER-123 token that is not on the ignore list (e.g. ADR-602) as a private key; this fails closed. (2) authenticated_user_login does not pass --hostname, so a GHE-pinned origin reads the login from gh's default host. (3) The real gh post and list calls have no fake-gh test; the RecordingForge fixture covers the logic. (4) The diff is about 900 lines against a ~300 cap: rustfmt expansion, the regenerated help golden (+130) and tests (+233).
+  created_at: 2026-12-14T09:37:05.203955Z
+  modified_at: 2026-12-14T09:37:05.203955Z
   session_id: 01a273b0a601
   harness_version: 2.1.337 (Claude Code)
 - id: 01a273fb-d467-7500-8a8e-059254d3d1be
   author: joe
-  content: '## Deferred review finding — finding-hash:ff337fff
-
+  content: |-
+    ## Deferred review finding — finding-hash:ff337fff
 
     from-review:PR-6021
-
     Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
 
-
-    Overlapping publishes can both send the same fingerprint. review_comments.rs:262–315 takes one listing snapshot and then creates comments without serializing concurrent requests to the same target. Two CLI calls that finish listing before either posts will each report posted. Protect the list-and-create interval per publishing target or document the concurrency boundary and ensure the workbench serializes retries.'
-  created_at: 2026-12-14 09:56:53.479475+00:00
-  modified_at: 2026-12-14 09:56:53.479475+00:00
+    Overlapping publishes can both send the same fingerprint. review_comments.rs:262–315 takes one listing snapshot and then creates comments without serializing concurrent requests to the same target. Two CLI calls that finish listing before either posts will each report posted. Protect the list-and-create interval per publishing target or document the concurrency boundary and ensure the workbench serializes retries.
+  created_at: 2026-12-14T09:56:53.479475Z
+  modified_at: 2026-12-14T09:56:53.479475Z
   session_id: 01a273f87cff
 - id: 01a273fb-d4f4-7d03-b7b8-e418fc7f7bef
   author: joe
-  content: '## Deferred review finding — finding-hash:38fc6940
-
+  content: |-
+    ## Deferred review finding — finding-hash:38fc6940
 
     from-review:PR-6021
-
     Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
 
-
-    The signed sketch caps GitHub listing at 100 pages, but forge.rs:4038–4072 waits for three complete --paginate outputs and only then checks the total object count. A large listing can consume substantial memory or keep publish and dry run waiting after the declared limit has been exceeded. Bound pages, response bytes and elapsed time during enumeration, and retain fail-closed behavior for incomplete listings. The command also buffers the entire input file or stdin before it applies the batch and body limits (review_comments.rs:344–349). Apply an input byte bound before allocating the whole document.'
-  created_at: 2026-12-14 09:56:53.620373+00:00
-  modified_at: 2026-12-14 09:56:53.620373+00:00
+    The signed sketch caps GitHub listing at 100 pages, but forge.rs:4038–4072 waits for three complete --paginate outputs and only then checks the total object count. A large listing can consume substantial memory or keep publish and dry run waiting after the declared limit has been exceeded. Bound pages, response bytes and elapsed time during enumeration, and retain fail-closed behavior for incomplete listings. The command also buffers the entire input file or stdin before it applies the batch and body limits (review_comments.rs:344–349). Apply an input byte bound before allocating the whole document.
+  created_at: 2026-12-14T09:56:53.620373Z
+  modified_at: 2026-12-14T09:56:53.620373Z
   session_id: 01a273f87cff
 - id: 01a273fb-d57f-7080-8f13-51cba7c58633
   author: joe
-  content: '## Deferred review finding — finding-hash:fad99f31
-
+  content: |-
+    ## Deferred review finding — finding-hash:fad99f31
 
     from-review:PR-6021
-
     Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
 
-
-    AC7 documents exit 2 for bad input. A readable file or stdin containing malformed UTF-8 fails read_to_string at review_comments.rs:344–348 and exits 1 because the ReviewCommentsExit(2) mapping only wraps parse_input. Separate I/O errors from invalid encoding and cover the latter at the CLI boundary.'
-  created_at: 2026-12-14 09:56:53.759980+00:00
-  modified_at: 2026-12-14 09:56:53.759980+00:00
+    AC7 documents exit 2 for bad input. A readable file or stdin containing malformed UTF-8 fails read_to_string at review_comments.rs:344–348 and exits 1 because the ReviewCommentsExit(2) mapping only wraps parse_input. Separate I/O errors from invalid encoding and cover the latter at the CLI boundary.
+  created_at: 2026-12-14T09:56:53.759980Z
+  modified_at: 2026-12-14T09:56:53.759980Z
   session_id: 01a273f87cff
 - id: 01a273fb-d60b-74c3-bd6d-c419d456ce39
   author: joe
-  content: '## Deferred review finding — finding-hash:cc37fce8
-
+  content: |-
+    ## Deferred review finding — finding-hash:cc37fce8
 
     from-review:PR-6021
-
     Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
 
-
-    review_comments.rs:313–321 marks every POST error as forge_rejected. A timeout in forge.rs:2643–2672 or an unreadable response after GitHub accepts a POST leaves the outcome unknown, yet the result tells the workbench the comment was refused. Distinguish confirmed API refusal from an ambiguous write, then reconcile against the pinned listing before advising a retry.'
-  created_at: 2026-12-14 09:56:53.899523+00:00
-  modified_at: 2026-12-14 09:56:53.899523+00:00
+    review_comments.rs:313–321 marks every POST error as forge_rejected. A timeout in forge.rs:2643–2672 or an unreadable response after GitHub accepts a POST leaves the outcome unknown, yet the result tells the workbench the comment was refused. Distinguish confirmed API refusal from an ambiguous write, then reconcile against the pinned listing before advising a retry.
+  created_at: 2026-12-14T09:56:53.899523Z
+  modified_at: 2026-12-14T09:56:53.899523Z
   session_id: 01a273f87cff
 - id: 01a273fb-d696-75d1-b1eb-d7f68309b8c5
   author: joe
-  content: '## Deferred review finding — finding-hash:7ff2321e
-
+  content: |-
+    ## Deferred review finding — finding-hash:7ff2321e
 
     from-review:PR-6021
-
     Reviewed sha: f54f865159894ce116bd225d04cd501e14410180
 
-
-    AC2 calls the fingerprint marker hidden, but review_comments.rs:289 appends it verbatim after arbitrary Markdown. An input ending in an unclosed fenced code block displays the marker as literal code on GitHub. Preserve a hidden marker across supported Markdown bodies or refuse a body whose Markdown would expose it, and cover the rendering edge.'
-  created_at: 2026-12-14 09:56:54.038953+00:00
-  modified_at: 2026-12-14 09:56:54.038953+00:00
+    AC2 calls the fingerprint marker hidden, but review_comments.rs:289 appends it verbatim after arbitrary Markdown. An input ending in an unclosed fenced code block displays the marker as literal code on GitHub. Preserve a hidden marker across supported Markdown bodies or refuse a body whose Markdown would expose it, and cover the rendering edge.
+  created_at: 2026-12-14T09:56:54.038953Z
+  modified_at: 2026-12-14T09:56:54.038953Z
   session_id: 01a273f87cff
 - id: 01a273fc-ad21-7a91-aa5a-1047cae1f18c
   author: joe
-  content: 'ADVISOR RULING 03:00 MST (#6021 STORY-4170 S1a r1 CR at f54f8651): ONE fix round, same branch, Claude opus (head author), main track. Blocking, must fix: (1) private-context publication bypass: publish must apply the SAME private-tracker context prepare uses and refuse (exit 2, nothing posted) when that context is absent or unreadable, never fall back to publishing keyless prose; (2) wrong-host identity: the own-account dedup check resolves the authenticated identity on the PINNED forge host (Enterprise included), not the default host; refuse if identity cannot be resolved there; (3) one end-to-end test through the CLI boundary against the recording forge: input file -> publish -> second run posts nothing, plus a private-context refusal. Non-blocking, NOT in this round (follow-ups on the spec): overlapping-run serialization, listing/input byte bounds, malformed-UTF-8 exit code, ambiguous-write vs refusal, unclosed-fence marker exposure. Size: +1024 is far over the 300 cap; accepted
-    for this one round only because a re-slice now would redo reviewed work; the round must add no more than ~150 lines. One-shot: a blocking finding at the next head = close, branch kept, re-slice into GitHub publish core + guards.'
-  created_at: 2026-12-14 09:57:48.734132+00:00
-  modified_at: 2026-12-14 09:57:48.734132+00:00
+  content: 'ADVISOR RULING 03:00 MST (#6021 STORY-4170 S1a r1 CR at f54f8651): ONE fix round, same branch, Claude opus (head author), main track. Blocking, must fix: (1) private-context publication bypass: publish must apply the SAME private-tracker context prepare uses and refuse (exit 2, nothing posted) when that context is absent or unreadable, never fall back to publishing keyless prose; (2) wrong-host identity: the own-account dedup check resolves the authenticated identity on the PINNED forge host (Enterprise included), not the default host; refuse if identity cannot be resolved there; (3) one end-to-end test through the CLI boundary against the recording forge: input file -> publish -> second run posts nothing, plus a private-context refusal. Non-blocking, NOT in this round (follow-ups on the spec): overlapping-run serialization, listing/input byte bounds, malformed-UTF-8 exit code, ambiguous-write vs refusal, unclosed-fence marker exposure. Size: +1024 is far over the 300 cap; accepted for this one round only because a re-slice now would redo reviewed work; the round must add no more than ~150 lines. One-shot: a blocking finding at the next head = close, branch kept, re-slice into GitHub publish core + guards.'
+  created_at: 2026-12-14T09:57:48.734132Z
+  modified_at: 2026-12-14T09:57:48.734132Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273fc-d34f-7352-b93f-30d97c1b611c
   author: joe
-  content: 'ADVISOR RULING 03:00 MST (#6021 STORY-4170 S1a r1 CR at f54f8651): ONE fix round, same branch, Claude opus (head author), main track. Blocking, must fix: (1) private-context publication bypass: publish must apply the SAME private-tracker context prepare uses and refuse (exit 2, nothing posted) when that context is absent or unreadable, never fall back to publishing keyless prose; (2) wrong-host identity: the own-account dedup check resolves the authenticated identity on the PINNED forge host (Enterprise included), not the default host; refuse if identity cannot be resolved there; (3) one end-to-end test through the CLI boundary against the recording forge: input file -> publish -> second run posts nothing, plus a private-context refusal. Non-blocking, NOT in this round (follow-ups on the spec): overlapping-run serialization, listing/input byte bounds, malformed-UTF-8 exit code, ambiguous-write vs refusal, unclosed-fence marker exposure. Size: +1024 is far over the 300 cap; accepted
-    for this one round only because a re-slice now would redo reviewed work; the round must add no more than ~150 lines. One-shot: a blocking finding at the next head = close, branch kept, re-slice into GitHub publish core + guards.'
-  created_at: 2026-12-14 09:57:58.735444+00:00
-  modified_at: 2026-12-14 09:57:58.735444+00:00
+  content: 'ADVISOR RULING 03:00 MST (#6021 STORY-4170 S1a r1 CR at f54f8651): ONE fix round, same branch, Claude opus (head author), main track. Blocking, must fix: (1) private-context publication bypass: publish must apply the SAME private-tracker context prepare uses and refuse (exit 2, nothing posted) when that context is absent or unreadable, never fall back to publishing keyless prose; (2) wrong-host identity: the own-account dedup check resolves the authenticated identity on the PINNED forge host (Enterprise included), not the default host; refuse if identity cannot be resolved there; (3) one end-to-end test through the CLI boundary against the recording forge: input file -> publish -> second run posts nothing, plus a private-context refusal. Non-blocking, NOT in this round (follow-ups on the spec): overlapping-run serialization, listing/input byte bounds, malformed-UTF-8 exit code, ambiguous-write vs refusal, unclosed-fence marker exposure. Size: +1024 is far over the 300 cap; accepted for this one round only because a re-slice now would redo reviewed work; the round must add no more than ~150 lines. One-shot: a blocking finding at the next head = close, branch kept, re-slice into GitHub publish core + guards.'
+  created_at: 2026-12-14T09:57:58.735444Z
+  modified_at: 2026-12-14T09:57:58.735444Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273fd-0507-7482-977d-0e837eda9e01
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1a-github-publish` at head `f54f865159894ce116bd225d04cd501e14410180`.'
-  created_at: 2026-12-14 09:58:11.463619+00:00
-  modified_at: 2026-12-14 09:58:11.463619+00:00
+  created_at: 2026-12-14T09:58:11.463619Z
+  modified_at: 2026-12-14T09:58:11.463619Z
   session_id: 01a273b0a601
 - id: 01a273fd-6582-7451-8fa5-2d14fdaea581
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6021):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6021):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: f54f86515989
-
     Recorded: 2026-12-14T09:56:39.663296537+00:00
-
     Findings:
-
     1. AC4 promises the same private-tracker guard as --post-comment. With work-item enrichment enabled, a PR whose commit subject links a resolved private item can generate a finding quoting its prose without its key. Pinned main bea574248313c6a6d7f12a6a8ef96f23451ddc16 supplies the merge base and head to enrichment and refuses posting that review bundle (review_prepare.rs:806–824, 2623–2639, 7909–7930). The new publisher passes None for both refs and rebuilds context from current title and branch alone (review_comments.rs:356–373). The body scan accepts keyless prose, so this new disclosure path can post material main would refuse. Carry or independently verify the review’s actual external-work-item context before publishing, including commit-subject and explicitly selected work items. Add a public-forge fixture that proves the CLI makes zero writes for a keyless comment from a privately enriched review.
-
     2. AC2 promises that a second run skips a fingerprint already posted by the publishing account. For a host-qualified GitHub Enterprise origin with a different gh default host, review_comments.rs:262–266 obtains the login through forge.rs:3276–3286 on the default host, while forge.rs:4006–4055 explicitly selects the target host for listing and posting. The publisher ignores its actual Enterprise comments and can accept a marker from a different Enterprise account whose login matches the unrelated default-host login. Pinned main bea574248313c6a6d7f12a6a8ef96f23451ddc16 uses the repo pin for prepare metadata and posting and has no inline publisher granting suppression authority on this mismatched evidence. Resolve the authenticated user on the same pinned API host and add a two-host fixture. The PR body already flags the host mismatch.
-
     3. The new public posting boundary has no test through command dispatch and the real GitHub forge client. review_comments.rs:338–384 reconstructs the privacy decision and forge.rs:4006–4072 controls the authenticated destination, pinned commit and listing integrity. The new RecordingForge tests supply an already-built Batch and implement their own transport, so they pass even if CLI guard inputs disappear or the real request loses its host or commit pin. This path is introduced after pinned main bea574248313c6a6d7f12a6a8ef96f23451ddc16. Cover the command with a fake gh transport asserting matching host and authenticated identity, private-context refusal before POST, stdin payload and exact commit pin, and a failed listing page that prevents all posts.
-
     4. Overlapping publishes can both send the same fingerprint. review_comments.rs:262–315 takes one listing snapshot and then creates comments without serializing concurrent requests to the same target. Two CLI calls that finish listing before either posts will each report posted. Protect the list-and-create interval per publishing target or document the concurrency boundary and ensure the workbench serializes retries.
-
     5. The signed sketch caps GitHub listing at 100 pages, but forge.rs:4038–4072 waits for three complete --paginate outputs and only then checks the total object count. A large listing can consume substantial memory or keep publish and dry run waiting after the declared limit has been exceeded. Bound pages, response bytes and elapsed time during enumeration, and retain fail-closed behavior for incomplete listings. The command also buffers the entire input file or stdin before it applies the batch and body limits (review_comments.rs:344–349). Apply an input byte bound before allocating the whole document.
-
     6. AC7 documents exit 2 for bad input. A readable file or stdin containing malformed UTF-8 fails read_to_string at review_comments.rs:344–348 and exits 1 because the ReviewCommentsExit(2) mapping only wraps parse_input. Separate I/O errors from invalid encoding and cover the latter at the CLI boundary.
-
     7. review_comments.rs:313–321 marks every POST error as forge_rejected. A timeout in forge.rs:2643–2672 or an unreadable response after GitHub accepts a POST leaves the outcome unknown, yet the result tells the workbench the comment was refused. Distinguish confirmed API refusal from an ambiguous write, then reconcile against the pinned listing before advising a retry.
-
     8. AC2 calls the fingerprint marker hidden, but review_comments.rs:289 appends it verbatim after arbitrary Markdown. An input ending in an unclosed fenced code block displays the marker as literal code on GitHub. Preserve a hidden marker across supported Markdown bodies or refuse a body whose Markdown would expose it, and cover the rendering edge.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 09:58:36.162652+00:00
-  modified_at: 2026-12-14 09:58:36.162652+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T09:58:36.162652Z
+  modified_at: 2026-12-14T09:58:36.162652Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273fd-6a18-73f3-8c7d-20463ccfd74f
   author: joe
   content: 'r1 CR on #6021'
-  created_at: 2026-12-14 09:58:37.336826+00:00
-  modified_at: 2026-12-14 09:58:37.336826+00:00
+  created_at: 2026-12-14T09:58:37.336826Z
+  modified_at: 2026-12-14T09:58:37.336826Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273fd-e84e-74d1-9509-9135763cf242
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1a-github-publish` at head `unavailable`.'
-  created_at: 2026-12-14 09:59:09.646231+00:00
-  modified_at: 2026-12-14 09:59:09.646231+00:00
+  created_at: 2026-12-14T09:59:09.646231Z
+  modified_at: 2026-12-14T09:59:09.646231Z
   session_id: 01a273b0a601
 - id: 01a2743a-3120-7562-8282-f5b8dfbadee5
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 66c4d229254 (r1 fix round on PR 6021).
-
     Acceptance evidence: [evidence: behavioral-test] story_4170_cli_publish_dedups_on_the_pinned_host_and_refuses_unreadable_context drives the parsed CLI and the real GitHubForge against a fake gh on a GHE origin whose default host is another account. It checks: a single POST on the pinned host with the exact commit_id sent on stdin; zero POSTs on the second run (dedup on the pinned-host login); every api user call carries --hostname of the pin; and an unreadable PR head exits 2 with zero writes. 10/10 story_4170 lib tests pass.
-
-    Fixes: F1 publish uses review_prepare::pr_work_item_context (prepare''s merge base, head, subject log, PR title/branch and explicit work_items from the input) in strict mode, and unreadable context or a failed lookup exits 2. F2 Forge::comment_author_login resolves the login on the pinned host.
-
+    Fixes: F1 publish uses review_prepare::pr_work_item_context (prepare's merge base, head, subject log, PR title/branch and explicit work_items from the input) in strict mode, and unreadable context or a failed lookup exits 2. F2 Forge::comment_author_login resolves the login on the pinned host.
     Probe finding fixed during self-review: enrichment silently skipped a detected key whose lookup failed or hit the deadline, which would have let publish post without that context. Publish now runs strict.
-
-    Residual risks: strict mode refuses when a lookup fails transiently at publish time (fail-closed). The private-enrichment refusal is proven at the CLI boundary through unreadable context; the external-linked refusal is proven at the Batch level (existing private_tracker test). Findings 4-8 are deferred per the ruling and listed in the PR body.'
-  created_at: 2026-12-14 11:05:00.448763+00:00
-  modified_at: 2026-12-14 11:05:00.448763+00:00
+    Residual risks: strict mode refuses when a lookup fails transiently at publish time (fail-closed). The private-enrichment refusal is proven at the CLI boundary through unreadable context; the external-linked refusal is proven at the Batch level (existing private_tracker test). Findings 4-8 are deferred per the ruling and listed in the PR body.
+  created_at: 2026-12-14T11:05:00.448763Z
+  modified_at: 2026-12-14T11:05:00.448763Z
   session_id: 01a2741244c8
   harness_version: 2.1.337 (Claude Code)
 - id: 01a27440-eb67-7fd3-b4d1-70bef9c925bc
   author: joe
-  content: '## Deferred review finding — finding-hash:51ac9953
-
+  content: |-
+    ## Deferred review finding — finding-hash:51ac9953
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred per the advisor ruling. Two publishes to the same target can both list before either posts and create two copies. Serialize list-and-create by target or explicitly constrain overlapping calls in the workbench.'
-  created_at: 2026-12-14 11:12:21.351207+00:00
-  modified_at: 2026-12-14 11:12:21.351207+00:00
+    Deferred per the advisor ruling. Two publishes to the same target can both list before either posts and create two copies. Serialize list-and-create by target or explicitly constrain overlapping calls in the workbench.
+  created_at: 2026-12-14T11:12:21.351207Z
+  modified_at: 2026-12-14T11:12:21.351207Z
   session_id: 01a2743df8e3
 - id: 01a27440-ebf2-7b20-a28d-a34f24c95cc1
   author: joe
-  content: '## Deferred review finding — finding-hash:32986c11
-
+  content: |-
+    ## Deferred review finding — finding-hash:32986c11
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred per the advisor ruling. The input is buffered before validation, and gh --paginate buffers all results before the aggregate object-count check. Enforce input and listing byte, page and elapsed bounds during acquisition and keep incomplete listings fail-closed.'
-  created_at: 2026-12-14 11:12:21.490760+00:00
-  modified_at: 2026-12-14 11:12:21.490760+00:00
+    Deferred per the advisor ruling. The input is buffered before validation, and gh --paginate buffers all results before the aggregate object-count check. Enforce input and listing byte, page and elapsed bounds during acquisition and keep incomplete listings fail-closed.
+  created_at: 2026-12-14T11:12:21.490760Z
+  modified_at: 2026-12-14T11:12:21.490760Z
   session_id: 01a2743df8e3
 - id: 01a27440-ec7f-79c3-b6e3-25e008f179de
   author: joe
-  content: '## Deferred review finding — finding-hash:0a0b343d
-
+  content: |-
+    ## Deferred review finding — finding-hash:0a0b343d
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred per the advisor ruling. AC7''s documented bad-input exit is 2, but a readable input with invalid UTF-8 fails at read_to_string before the handler maps validation errors and exits 1. Separate invalid encoding from an I/O failure.'
-  created_at: 2026-12-14 11:12:21.631141+00:00
-  modified_at: 2026-12-14 11:12:21.631141+00:00
+    Deferred per the advisor ruling. AC7's documented bad-input exit is 2, but a readable input with invalid UTF-8 fails at read_to_string before the handler maps validation errors and exits 1. Separate invalid encoding from an I/O failure.
+  created_at: 2026-12-14T11:12:21.631141Z
+  modified_at: 2026-12-14T11:12:21.631141Z
   session_id: 01a2743df8e3
 - id: 01a27440-ed0a-7f43-8a24-0007b07902e3
   author: joe
-  content: '## Deferred review finding — finding-hash:e779340e
-
+  content: |-
+    ## Deferred review finding — finding-hash:e779340e
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred per the advisor ruling. A timeout or malformed response after an accepted POST is reported as forge_rejected. Distinguish an unknown write outcome from a confirmed rejection and reconcile before suggesting retry.'
-  created_at: 2026-12-14 11:12:21.770893+00:00
-  modified_at: 2026-12-14 11:12:21.770893+00:00
+    Deferred per the advisor ruling. A timeout or malformed response after an accepted POST is reported as forge_rejected. Distinguish an unknown write outcome from a confirmed rejection and reconcile before suggesting retry.
+  created_at: 2026-12-14T11:12:21.770893Z
+  modified_at: 2026-12-14T11:12:21.770893Z
   session_id: 01a2743df8e3
 - id: 01a27440-ed95-7220-8290-2a08e21cf12c
   author: joe
-  content: '## Deferred review finding — finding-hash:37673909
-
+  content: |-
+    ## Deferred review finding — finding-hash:37673909
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred per the advisor ruling. AC2 calls the marker hidden, but appending it after a body ending in an unclosed Markdown code fence can display it literally. Preserve hidden rendering or refuse the body and cover the rendering case.'
-  created_at: 2026-12-14 11:12:21.909928+00:00
-  modified_at: 2026-12-14 11:12:21.909928+00:00
+    Deferred per the advisor ruling. AC2 calls the marker hidden, but appending it after a body ending in an unclosed Markdown code fence can display it literally. Preserve hidden rendering or refuse the body and cover the rendering case.
+  created_at: 2026-12-14T11:12:21.909928Z
+  modified_at: 2026-12-14T11:12:21.909928Z
   session_id: 01a2743df8e3
 - id: 01a27440-ee20-7c30-af7d-23a591fc54e0
   author: joe
-  content: '## Deferred review finding — finding-hash:64c6c31b
-
+  content: |-
+    ## Deferred review finding — finding-hash:64c6c31b
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred follow-up, also identified in the sketch review. AC2 expects a fingerprint to be skipped when its marker is present as a publication marker. body_fingerprints accepts any standalone marker line from the publishing account, so a nonterminal marker inside an example in that account''s review body can suppress a real inline comment. Enforce the written marker''s terminal placement and test a signed-account example followed by prose.'
-  created_at: 2026-12-14 11:12:22.048903+00:00
-  modified_at: 2026-12-14 11:12:22.048903+00:00
+    Deferred follow-up, also identified in the sketch review. AC2 expects a fingerprint to be skipped when its marker is present as a publication marker. body_fingerprints accepts any standalone marker line from the publishing account, so a nonterminal marker inside an example in that account's review body can suppress a real inline comment. Enforce the written marker's terminal placement and test a signed-account example followed by prose.
+  created_at: 2026-12-14T11:12:22.048903Z
+  modified_at: 2026-12-14T11:12:22.048903Z
   session_id: 01a2743df8e3
 - id: 01a27440-eeac-72e0-aa72-4ce3cb318d62
   author: joe
-  content: '## Deferred review finding — finding-hash:5bded4ca
-
+  content: |-
+    ## Deferred review finding — finding-hash:5bded4ca
 
     from-review:PR-6021
-
     Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
 
-
-    Deferred follow-up. The PR claims all input validation precedes forge calls. A matching-head input whose work_items list exceeds MAX_EXPLICIT_WORK_ITEMS passes parse_input, invokes PR metadata, and is refused only in enrichment. Move static work_items checks to parse_input and cover invalid keys and list size before forge access.'
-  created_at: 2026-12-14 11:12:22.188781+00:00
-  modified_at: 2026-12-14 11:12:22.188781+00:00
+    Deferred follow-up. The PR claims all input validation precedes forge calls. A matching-head input whose work_items list exceeds MAX_EXPLICIT_WORK_ITEMS passes parse_input, invokes PR metadata, and is refused only in enrichment. Move static work_items checks to parse_input and cover invalid keys and list size before forge access.
+  created_at: 2026-12-14T11:12:22.188781Z
+  modified_at: 2026-12-14T11:12:22.188781Z
   session_id: 01a2743df8e3
 - id: 01a27441-703e-7441-ac3e-52fb9b942a2f
   author: joe
-  content: 'ADVISOR RULING 04:16 MST: #6021 CLOSED after its one-shot r1 round (re-review at 66c4d229). Blocking (security): publish rebuilds private context from mutable/optional inputs rather than verifying the producer context, and strict mode swallows provider unavailability, so keyless private prose can be published. The Enterprise identity/host pin is fixed in the kept branch story-4170-s1a-github-publish; reuse it. RE-SLICE, each <=300 lines, Claude opus, main, Refs, one fix round each with an explicit added-line cap: (S1a-A) the private-context gate alone: prepare writes a sealed context digest into the comments bundle; publish refuses (exit 2, zero forge calls) unless the digest verifies against the bundle it was given, and any provider-unavailable result is a refusal in every mode. Must-fail fixtures: edited context, missing digest, provider unavailable. No forge code. (S1a-B) GitHub publish core on top of A: pinned host and identity (from the kept branch), head pin, marker and
-    idempotent second run, one end-to-end CLI test. (S1a-C) the deferred robustness items (overlap serialization, byte/page bounds, UTF-8 exit 2, ambiguous write, fence-safe marker, terminal marker placement, work_items checks in parse_input). S1a-B only after S1a-A is approved.'
-  created_at: 2026-12-14 11:12:55.157567+00:00
-  modified_at: 2026-12-14 11:12:55.157567+00:00
+  content: 'ADVISOR RULING 04:16 MST: #6021 CLOSED after its one-shot r1 round (re-review at 66c4d229). Blocking (security): publish rebuilds private context from mutable/optional inputs rather than verifying the producer context, and strict mode swallows provider unavailability, so keyless private prose can be published. The Enterprise identity/host pin is fixed in the kept branch story-4170-s1a-github-publish; reuse it. RE-SLICE, each <=300 lines, Claude opus, main, Refs, one fix round each with an explicit added-line cap: (S1a-A) the private-context gate alone: prepare writes a sealed context digest into the comments bundle; publish refuses (exit 2, zero forge calls) unless the digest verifies against the bundle it was given, and any provider-unavailable result is a refusal in every mode. Must-fail fixtures: edited context, missing digest, provider unavailable. No forge code. (S1a-B) GitHub publish core on top of A: pinned host and identity (from the kept branch), head pin, marker and idempotent second run, one end-to-end CLI test. (S1a-C) the deferred robustness items (overlap serialization, byte/page bounds, UTF-8 exit 2, ambiguous write, fence-safe marker, terminal marker placement, work_items checks in parse_input). S1a-B only after S1a-A is approved.'
+  created_at: 2026-12-14T11:12:55.157567Z
+  modified_at: 2026-12-14T11:12:55.157567Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27442-0c18-74f2-9fea-298993fc740b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1a-github-publish` at head `66c4d2292544865429244890db18243ae4cbe06e`.'
-  created_at: 2026-12-14 11:13:35.256042+00:00
-  modified_at: 2026-12-14 11:13:35.256042+00:00
+  created_at: 2026-12-14T11:13:35.256042Z
+  modified_at: 2026-12-14T11:13:35.256042Z
   session_id: 01a2741244c8
 - id: 01a27442-44d8-7bb0-9955-d0c31b7bad28
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1a-github-publish` at head `66c4d2292544865429244890db18243ae4cbe06e`.'
-  created_at: 2026-12-14 11:13:49.784972+00:00
-  modified_at: 2026-12-14 11:13:49.784972+00:00
+  created_at: 2026-12-14T11:13:49.784972Z
+  modified_at: 2026-12-14T11:13:49.784972Z
   session_id: 01a2741244c8
 - id: 01a27442-a0f0-7ce2-9c79-6431803e273d
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1a-github-publish` at head `unavailable`.'
-  created_at: 2026-12-14 11:14:13.360251+00:00
-  modified_at: 2026-12-14 11:14:13.360251+00:00
+  created_at: 2026-12-14T11:14:13.360251Z
+  modified_at: 2026-12-14T11:14:13.360251Z
   session_id: 01a2741244c8
 - id: 01a2749c-dddf-7c41-8039-88a5b882ec07
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 2b8e6778353 (S1a-A, Refs-only slice; PR 6035).
-
     Acceptance evidence [evidence: behavioral-test]: review_comments.rs tests. story_4170_edited_context_or_comment_refuses_with_zero_forge_calls, story_4170_missing_digest_refuses_with_zero_forge_calls and story_4170_provider_unavailable_refuses_in_both_modes (real enrichment, failing custom provider, both modes) each assert exit-2 ContextRefusal and zero calls on the recording stub. Control story_4170_valid_sealed_bundle_passes_the_gate. The fixtures were checked red by reverting the digest comparison and the Err arm (2 failed).
-
     Probes: the digest is computed over a serde_json Value with context_digest removed, and the typed bundle is parsed from that same verified Value (no duplicate-key divergence); a non-object, non-string, null or missing digest refuses (fail-closed); the budget-dropped private items and the linked_specs external items both mark private_item_resolved; an unreadable subject log is recorded as unavailable instead of becoming an empty string.
-
     Fixes during self-review: folded the --post-comment external rule into the seal, and trimmed the diff to +323/-4.
-
-    Residual risks: (1) the digest has no key: it detects edits but not an attacker who rewrites and re-hashes (a keyed MAC is suggested for S1a-B). (2) In non-pinned local mode, the checkout branch-name read still ignores errors (it only adds keys). (3) Not wired to a command yet (S1a-B); publish_entry is test-reachable only.'
-  created_at: 2026-12-14 12:52:47.199910+00:00
-  modified_at: 2026-12-14 12:52:47.199910+00:00
+    Residual risks: (1) the digest has no key: it detects edits but not an attacker who rewrites and re-hashes (a keyed MAC is suggested for S1a-B). (2) In non-pinned local mode, the checkout branch-name read still ignores errors (it only adds keys). (3) Not wired to a command yet (S1a-B); publish_entry is test-reachable only.
+  created_at: 2026-12-14T12:52:47.199910Z
+  modified_at: 2026-12-14T12:52:47.199910Z
   session_id: 01a2746ded9b
   harness_version: 2.1.337 (Claude Code)
 - id: 01a274a3-76c6-7f62-823a-6c2c02883dd0
   author: joe
-  content: '## Deferred review finding — finding-hash:da0f5618
-
+  content: |-
+    ## Deferred review finding — finding-hash:da0f5618
 
     from-review:PR-6035
-
     Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
 
-
-    aida-cli-lib/src/review_prepare.rs:8011–8052 — The S1a-A ruling says ‘any provider-unavailable result is a refusal in every mode.’ In auto-detection, an external key whose configured provider is unavailable can resolve to Ok(None), which leaves unavailable empty and lets the new verifier call the continuation. For example, a detected GitHub issue with a transient gh failure takes that branch via review_work_items.rs:1382–1385. A configured Jira provider missing credentials and a custom provider that exits nonzero can do the same. A failed earlier provider can also disappear behind a fallback hit. Protected main 68a3d1138a90 intentionally used best-effort lookup for prepare, without emitting a publication authorization from that outcome. Carry typed unavailable evidence through fallback and distinguish it from an authoritative miss, keeping ordinary report-only prepare best-effort. Add a production-resolver fixture for failure returned as an empty result.'
-  created_at: 2026-12-14 12:59:59.558350+00:00
-  modified_at: 2026-12-14 12:59:59.558350+00:00
+    aida-cli-lib/src/review_prepare.rs:8011–8052 — The S1a-A ruling says ‘any provider-unavailable result is a refusal in every mode.’ In auto-detection, an external key whose configured provider is unavailable can resolve to Ok(None), which leaves unavailable empty and lets the new verifier call the continuation. For example, a detected GitHub issue with a transient gh failure takes that branch via review_work_items.rs:1382–1385. A configured Jira provider missing credentials and a custom provider that exits nonzero can do the same. A failed earlier provider can also disappear behind a fallback hit. Protected main 68a3d1138a90 intentionally used best-effort lookup for prepare, without emitting a publication authorization from that outcome. Carry typed unavailable evidence through fallback and distinguish it from an authoritative miss, keeping ordinary report-only prepare best-effort. Add a production-resolver fixture for failure returned as an empty result.
+  created_at: 2026-12-14T12:59:59.558350Z
+  modified_at: 2026-12-14T12:59:59.558350Z
   session_id: 01a274a0bfab
 - id: 01a274a3-7757-77c0-8136-a296c1e71e66
   author: joe
-  content: '## Deferred review finding — finding-hash:cda617f9
-
+  content: |-
+    ## Deferred review finding — finding-hash:cda617f9
 
     from-review:PR-6035
-
     Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
 
-
-    aida-cli-lib/src/review_prepare.rs:8000–8035 — The PR promises resolved_external includes ‘every non-AIDA item that resolved,’ including items omitted from the prompt. Its recording is inside the canonical-ID dedup branch. For example, a custom provider can resolve a requested alias to a canonical ID already in linked_specs as a local AIDA spec. The external resolution succeeds, but dedup skips recording and the final linked-spec guard sees only the local entry. The seal reports no private resolution despite the stated conservative policy. Protected main 68a3d1138a90 deduplicates the prompt in the same way and does not claim to record the resolution. Record resolved external evidence before prompt dedup, and keep dedup for prompt construction.'
-  created_at: 2026-12-14 12:59:59.703613+00:00
-  modified_at: 2026-12-14 12:59:59.703613+00:00
+    aida-cli-lib/src/review_prepare.rs:8000–8035 — The PR promises resolved_external includes ‘every non-AIDA item that resolved,’ including items omitted from the prompt. Its recording is inside the canonical-ID dedup branch. For example, a custom provider can resolve a requested alias to a canonical ID already in linked_specs as a local AIDA spec. The external resolution succeeds, but dedup skips recording and the final linked-spec guard sees only the local entry. The seal reports no private resolution despite the stated conservative policy. Protected main 68a3d1138a90 deduplicates the prompt in the same way and does not claim to record the resolution. Record resolved external evidence before prompt dedup, and keep dedup for prompt construction.
+  created_at: 2026-12-14T12:59:59.703613Z
+  modified_at: 2026-12-14T12:59:59.703613Z
   session_id: 01a274a0bfab
 - id: 01a274a3-77e6-7383-bed7-43846af83b6d
   author: joe
-  content: '## Deferred review finding — finding-hash:ba912df1
-
+  content: |-
+    ## Deferred review finding — finding-hash:ba912df1
 
     from-review:PR-6035
-
     Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
 
-
-    Deferred follow-up. aida-cli-lib/src/review_prepare.rs:7964–7974 — Branch discovery still ignores a failed rev-parse in unpinned local mode, while an equivalent failure reading commit subjects marks the seal incomplete. The inherited limits also discard detected keys past five without recording that lookup was skipped. Protected main 68a3d1138a90 already uses best-effort discovery and these limits. Make discovery omissions explicit in the record, or restrict persistence of publishable bundles to modes with complete pinned discovery. This is separate from failure of an attempted provider lookup in the claimed path.'
-  created_at: 2026-12-14 12:59:59.846020+00:00
-  modified_at: 2026-12-14 12:59:59.846020+00:00
+    Deferred follow-up. aida-cli-lib/src/review_prepare.rs:7964–7974 — Branch discovery still ignores a failed rev-parse in unpinned local mode, while an equivalent failure reading commit subjects marks the seal incomplete. The inherited limits also discard detected keys past five without recording that lookup was skipped. Protected main 68a3d1138a90 already uses best-effort discovery and these limits. Make discovery omissions explicit in the record, or restrict persistence of publishable bundles to modes with complete pinned discovery. This is separate from failure of an attempted provider lookup in the claimed path.
+  created_at: 2026-12-14T12:59:59.846020Z
+  modified_at: 2026-12-14T12:59:59.846020Z
   session_id: 01a274a0bfab
 - id: 01a274a3-7873-7350-ad97-f48fead7dca6
   author: joe
-  content: '## Deferred review finding — finding-hash:011d7d4f
-
+  content: |-
+    ## Deferred review finding — finding-hash:011d7d4f
 
     from-review:PR-6035
-
     Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
 
-
-    Deferred follow-up. The 04:16 MST advisor ruling sets a cap of 300 added lines for S1a-A, and the pinned landing diff adds 323. Bring the rework within the stated cap or get the advisor to revise it.'
-  created_at: 2026-12-14 12:59:59.987514+00:00
-  modified_at: 2026-12-14 12:59:59.987514+00:00
+    Deferred follow-up. The 04:16 MST advisor ruling sets a cap of 300 added lines for S1a-A, and the pinned landing diff adds 323. Bring the rework within the stated cap or get the advisor to revise it.
+  created_at: 2026-12-14T12:59:59.987514Z
+  modified_at: 2026-12-14T12:59:59.987514Z
   session_id: 01a274a0bfab
 - id: 01a274a4-01ca-7271-888a-ddaa39c2fa97
   author: joe
-  content: "ADVISOR RULING (gen18, 2026-12-14 06:05 MST) on #6035 (STORY-4170 S1a-A) r1 CHANGES REQUESTED at 2b8e6778. ONE fix round (Claude opus, head author's vendor), adds at most 180 lines including fixtures. The 323/300 overshoot is accepted for this round only, because the fixes are gate hardening. If it doesn't approve after this round, the PR is closed with the branch kept and re-sliced.\nBLOCKING (the gate is bypassable, or a ruled AC is missed):\n F1 provenance (DESIGN PICK): the seal must be core-owned, not authenticated from caller JSON. prepare writes a seal record {bundle digest, verdict, head SHA} under the checkout's .aida run state (not inside the bundle), and verify recomputes the bundle digest and requires a matching record that prepare issued. A bundle with no record, or one whose digest has changed, refuses. Refusal fixture: clean context substituted into a bundle carrying keyless private prose, with the digest recomputed, is refused.\n F2 a provider-unavailable result\
-    \ is a refusal in every mode (the 04:16 ruling), including auto-detection: Ok(None) after a failed configured/detected provider and a failure hidden behind a fallback hit both carry typed unavailable evidence into the seal.\n F3 imported (--anchor-findings) or read-capable/unknown producers get a REFUSAL seal (main's ensure_no_read_producers semantics), never a clean one.\n F4 --resume-challenger output gets a refusal seal, keeping main's \"resumed results are not posted\" rule.\n F5 one prepare-to-verify fixture through production JSON with a counting continuation: a clean control, plus a non-AIDA linked item, including one present before enrichment. Must fail if the link-to-seal guard or the bundle.comments_bundle assignment is removed.\n F6 record resolved external evidence BEFORE canonical-ID dedup. Dedup stays for prompt construction only.\nDEFERRED (noted here, not this PR): F7 discovery omissions (rev-parse failure, the five-key limit) made explicit; F8 cap, superseded by this\
-    \ ruling."
-  created_at: 2026-12-14 13:00:34.815057+00:00
-  modified_at: 2026-12-14 13:00:34.815057+00:00
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 06:05 MST) on #6035 (STORY-4170 S1a-A) r1 CHANGES REQUESTED at 2b8e6778. ONE fix round (Claude opus, head author's vendor), adds at most 180 lines including fixtures. The 323/300 overshoot is accepted for this round only, because the fixes are gate hardening. If it doesn't approve after this round, the PR is closed with the branch kept and re-sliced.
+    BLOCKING (the gate is bypassable, or a ruled AC is missed):
+     F1 provenance (DESIGN PICK): the seal must be core-owned, not authenticated from caller JSON. prepare writes a seal record {bundle digest, verdict, head SHA} under the checkout's .aida run state (not inside the bundle), and verify recomputes the bundle digest and requires a matching record that prepare issued. A bundle with no record, or one whose digest has changed, refuses. Refusal fixture: clean context substituted into a bundle carrying keyless private prose, with the digest recomputed, is refused.
+     F2 a provider-unavailable result is a refusal in every mode (the 04:16 ruling), including auto-detection: Ok(None) after a failed configured/detected provider and a failure hidden behind a fallback hit both carry typed unavailable evidence into the seal.
+     F3 imported (--anchor-findings) or read-capable/unknown producers get a REFUSAL seal (main's ensure_no_read_producers semantics), never a clean one.
+     F4 --resume-challenger output gets a refusal seal, keeping main's "resumed results are not posted" rule.
+     F5 one prepare-to-verify fixture through production JSON with a counting continuation: a clean control, plus a non-AIDA linked item, including one present before enrichment. Must fail if the link-to-seal guard or the bundle.comments_bundle assignment is removed.
+     F6 record resolved external evidence BEFORE canonical-ID dedup. Dedup stays for prompt construction only.
+    DEFERRED (noted here, not this PR): F7 discovery omissions (rev-parse failure, the five-key limit) made explicit; F8 cap, superseded by this ruling.
+  created_at: 2026-12-14T13:00:34.815057Z
+  modified_at: 2026-12-14T13:00:34.815057Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 - id: 01a274a4-6c39-7cb3-9a51-3a94b7da475e
   author: joe
-  content: "ADVISOR RULING (gen18, 2026-12-14 06:05 MST) on #6035 (STORY-4170 S1a-A) r1 CHANGES REQUESTED at 2b8e6778. ONE fix round (Claude opus, head author's vendor), adds at most 180 lines including fixtures. The 323/300 overshoot is accepted for this round only, because the fixes are gate hardening. If it doesn't approve after this round, the PR is closed with the branch kept and re-sliced.\nBLOCKING (the gate is bypassable, or a ruled AC is missed):\n F1 provenance (DESIGN PICK): the seal must be core-owned, not authenticated from caller JSON. prepare writes a seal record {bundle digest, verdict, head SHA} under the checkout's .aida run state (not inside the bundle), and verify recomputes the bundle digest and requires a matching record that prepare issued. A bundle with no record, or one whose digest has changed, refuses. Refusal fixture: clean context substituted into a bundle carrying keyless private prose, with the digest recomputed, is refused.\n F2 a provider-unavailable result\
-    \ is a refusal in every mode (the 04:16 ruling), including auto-detection: Ok(None) after a failed configured/detected provider and a failure hidden behind a fallback hit both carry typed unavailable evidence into the seal.\n F3 imported (--anchor-findings) or read-capable/unknown producers get a REFUSAL seal (main's ensure_no_read_producers semantics), never a clean one.\n F4 --resume-challenger output gets a refusal seal, keeping main's \"resumed results are not posted\" rule.\n F5 one prepare-to-verify fixture through production JSON with a counting continuation: a clean control, plus a non-AIDA linked item, including one present before enrichment. Must fail if the link-to-seal guard or the bundle.comments_bundle assignment is removed.\n F6 record resolved external evidence BEFORE canonical-ID dedup. Dedup stays for prompt construction only.\nDEFERRED (noted here, not this PR): F7 discovery omissions (rev-parse failure, the five-key limit) made explicit; F8 cap, superseded by this\
-    \ ruling."
-  created_at: 2026-12-14 13:01:02.393686+00:00
-  modified_at: 2026-12-14 13:01:02.393686+00:00
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 06:05 MST) on #6035 (STORY-4170 S1a-A) r1 CHANGES REQUESTED at 2b8e6778. ONE fix round (Claude opus, head author's vendor), adds at most 180 lines including fixtures. The 323/300 overshoot is accepted for this round only, because the fixes are gate hardening. If it doesn't approve after this round, the PR is closed with the branch kept and re-sliced.
+    BLOCKING (the gate is bypassable, or a ruled AC is missed):
+     F1 provenance (DESIGN PICK): the seal must be core-owned, not authenticated from caller JSON. prepare writes a seal record {bundle digest, verdict, head SHA} under the checkout's .aida run state (not inside the bundle), and verify recomputes the bundle digest and requires a matching record that prepare issued. A bundle with no record, or one whose digest has changed, refuses. Refusal fixture: clean context substituted into a bundle carrying keyless private prose, with the digest recomputed, is refused.
+     F2 a provider-unavailable result is a refusal in every mode (the 04:16 ruling), including auto-detection: Ok(None) after a failed configured/detected provider and a failure hidden behind a fallback hit both carry typed unavailable evidence into the seal.
+     F3 imported (--anchor-findings) or read-capable/unknown producers get a REFUSAL seal (main's ensure_no_read_producers semantics), never a clean one.
+     F4 --resume-challenger output gets a refusal seal, keeping main's "resumed results are not posted" rule.
+     F5 one prepare-to-verify fixture through production JSON with a counting continuation: a clean control, plus a non-AIDA linked item, including one present before enrichment. Must fail if the link-to-seal guard or the bundle.comments_bundle assignment is removed.
+     F6 record resolved external evidence BEFORE canonical-ID dedup. Dedup stays for prompt construction only.
+    DEFERRED (noted here, not this PR): F7 discovery omissions (rev-parse failure, the five-key limit) made explicit; F8 cap, superseded by this ruling.
+  created_at: 2026-12-14T13:01:02.393686Z
+  modified_at: 2026-12-14T13:01:02.393686Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 - id: 01a274a4-9e1f-7b12-83c8-48c3da0254c5
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6035):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6035):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 2b8e67783539
-
     Recorded: 2026-12-14T12:59:52.063100575+00:00
-
     Findings:
-
     1. aida-cli-lib/src/review_comments.rs:68–71,96–124 — The digest does not authenticate prepare as the producer. All inputs to the SHA-256 check come from caller-controlled JSON, so a bundle retaining keyless private prose with a substituted clean context and matching digest passes verify and reaches the continuation. The claimed producer-context gate must distinguish the bundle prepare issued from caller-supplied data. Protected main 68a3d1138a90 only authorizes the existing posting path after checking in-process linked specs and has no external bundle authorization. This new verifier has no production forge caller in S1a-A, but S1a-B is explicitly expected to rely on it. Require core-authenticated or core-owned provenance before this result can authorize a writer. Add a refusal fixture for a rewritten bundle with a matching untrusted digest.
-
     2. aida-cli-lib/src/review_prepare.rs:8011–8052 — The S1a-A ruling says ‘any provider-unavailable result is a refusal in every mode.’ In auto-detection, an external key whose configured provider is unavailable can resolve to Ok(None), which leaves unavailable empty and lets the new verifier call the continuation. For example, a detected GitHub issue with a transient gh failure takes that branch via review_work_items.rs:1382–1385. A configured Jira provider missing credentials and a custom provider that exits nonzero can do the same. A failed earlier provider can also disappear behind a fallback hit. Protected main 68a3d1138a90 intentionally used best-effort lookup for prepare, without emitting a publication authorization from that outcome. Carry typed unavailable evidence through fallback and distinguish it from an authoritative miss, keeping ordinary report-only prepare best-effort. Add a production-resolver fixture for failure returned as an empty result.
-
-    3. aida-cli-lib/src/review_prepare.rs:929–944,1210–1215,1464–1472 — Prepare issues a clean seal for imported or read-capable producers whenever current work-item context is clean. For example, --anchor-findings can import keyless private prose from an earlier review, and the sealed bundle passes verify when this invocation resolved no private item. Protected main 68a3d1138a90 classifies imports as unknown producers and calls ensure_no_read_producers before --post-comment. This PR''s new standalone gate delegates publication for precisely that input. Omit a publishable bundle or seal a refusal for every producer this run cannot verify or that may read local files. Cover both imported findings and read-capable runners through the actual prepare-to-gate path.
-
-    4. aida-cli-lib/src/review_prepare.rs:884–904,1464–1472 — --resume-challenger can re-seal an earlier Finder''s rows under the current invocation''s context. The saved binding covers mode, Git endpoints, inventory and excludes, but has no original work-item evidence (review_finder_bundle.rs:17–36). A saved Finder that used private tracker prose can be resumed with enrichment disabled while the binding still matches. If the Challenger confirms a keyless finding, the new gate sees a clean context and can delegate it. Protected main 68a3d1138a90 explicitly refuses posting resumed results. Retain that refusal in the emitted bundle or require verified original context combined with the current Challenger context. Add a same-head resume fixture with changed tracker inputs.
-
-    5. aida-cli-lib/src/review_comments.rs:152–165,210–263 and review_prepare.rs:1462–1472 — No test exercises the new production seal emission with an actual external linked work item. The private fixture hand-builds PrivateContext with both refusal flags set, and the unavailable fixture calls enrichment directly and then test-local seal. Removing prepare''s link-to-seal guard or its assignment to bundle.comments_bundle would leave all four new tests green. Add a prepare-to-verify fixture using production JSON and a counting continuation, with a clean control and non-AIDA linked context (including an item present before enrichment). The S1a-A continuation is sufficient for this test.
-
+    3. aida-cli-lib/src/review_prepare.rs:929–944,1210–1215,1464–1472 — Prepare issues a clean seal for imported or read-capable producers whenever current work-item context is clean. For example, --anchor-findings can import keyless private prose from an earlier review, and the sealed bundle passes verify when this invocation resolved no private item. Protected main 68a3d1138a90 classifies imports as unknown producers and calls ensure_no_read_producers before --post-comment. This PR's new standalone gate delegates publication for precisely that input. Omit a publishable bundle or seal a refusal for every producer this run cannot verify or that may read local files. Cover both imported findings and read-capable runners through the actual prepare-to-gate path.
+    4. aida-cli-lib/src/review_prepare.rs:884–904,1464–1472 — --resume-challenger can re-seal an earlier Finder's rows under the current invocation's context. The saved binding covers mode, Git endpoints, inventory and excludes, but has no original work-item evidence (review_finder_bundle.rs:17–36). A saved Finder that used private tracker prose can be resumed with enrichment disabled while the binding still matches. If the Challenger confirms a keyless finding, the new gate sees a clean context and can delegate it. Protected main 68a3d1138a90 explicitly refuses posting resumed results. Retain that refusal in the emitted bundle or require verified original context combined with the current Challenger context. Add a same-head resume fixture with changed tracker inputs.
+    5. aida-cli-lib/src/review_comments.rs:152–165,210–263 and review_prepare.rs:1462–1472 — No test exercises the new production seal emission with an actual external linked work item. The private fixture hand-builds PrivateContext with both refusal flags set, and the unavailable fixture calls enrichment directly and then test-local seal. Removing prepare's link-to-seal guard or its assignment to bundle.comments_bundle would leave all four new tests green. Add a prepare-to-verify fixture using production JSON and a counting continuation, with a clean control and non-AIDA linked context (including an item present before enrichment). The S1a-A continuation is sufficient for this test.
     6. aida-cli-lib/src/review_prepare.rs:8000–8035 — The PR promises resolved_external includes ‘every non-AIDA item that resolved,’ including items omitted from the prompt. Its recording is inside the canonical-ID dedup branch. For example, a custom provider can resolve a requested alias to a canonical ID already in linked_specs as a local AIDA spec. The external resolution succeeds, but dedup skips recording and the final linked-spec guard sees only the local entry. The seal reports no private resolution despite the stated conservative policy. Protected main 68a3d1138a90 deduplicates the prompt in the same way and does not claim to record the resolution. Record resolved external evidence before prompt dedup, and keep dedup for prompt construction.
-
     7. Deferred follow-up. aida-cli-lib/src/review_prepare.rs:7964–7974 — Branch discovery still ignores a failed rev-parse in unpinned local mode, while an equivalent failure reading commit subjects marks the seal incomplete. The inherited limits also discard detected keys past five without recording that lookup was skipped. Protected main 68a3d1138a90 already uses best-effort discovery and these limits. Make discovery omissions explicit in the record, or restrict persistence of publishable bundles to modes with complete pinned discovery. This is separate from failure of an attempted provider lookup in the claimed path.
-
     8. Deferred follow-up. The 04:16 MST advisor ruling sets a cap of 300 added lines for S1a-A, and the pinned landing diff adds 323. Bring the rework within the stated cap or get the advisor to revise it.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 13:01:15.167220+00:00
-  modified_at: 2026-12-14 13:01:15.167220+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T13:01:15.167220Z
+  modified_at: 2026-12-14T13:01:15.167220Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 - id: 01a274a5-537c-7a91-ae73-52cc795987dc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `2b8e67783539d0cf9323698aa8e16ba3b80db97a`.'
-  created_at: 2026-12-14 13:02:01.596100+00:00
-  modified_at: 2026-12-14 13:02:01.596100+00:00
+  created_at: 2026-12-14T13:02:01.596100Z
+  modified_at: 2026-12-14T13:02:01.596100Z
   session_id: 01a2746ded9b
 - id: 01a274a5-d316-7890-95de-4a9adcc6aba3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `unavailable`.'
-  created_at: 2026-12-14 13:02:34.262529+00:00
-  modified_at: 2026-12-14 13:02:34.262529+00:00
+  created_at: 2026-12-14T13:02:34.262529Z
+  modified_at: 2026-12-14T13:02:34.262529Z
   session_id: 01a2746ded9b
 - id: 01a27507-5a5d-78e3-a9c8-ba51c641e61f
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 7c07691381b (r1 fix round on PR 6035, F1-F6 only).
-
     Acceptance evidence: [behavioral-test] F1 recomputed-digest fixture (story_4170_edited_context_or_comment_refuses_with_zero_forge_calls), F2 production resolver with a failing tracker (story_4170_provider_unavailable_refuses_in_both_modes), F3 bug2783 test with a codex challenger and an --anchor-findings import through real prepare, F4 bug2904 resume test, F5+F6 story_4170_prepare_to_verify_through_production_json. I mutation-checked every fix; each test went red when its fix was reverted (the table is in the PR comment).
-
     Probe findings fixed during the round: the shared test seal root briefly let the F1 fixture match a clean seal that another test legitimately issued for identical bytes. The private run now has its own head.
-
     Fail-open check: a missing, unreadable or unparsable record, or a digest or head mismatch, all refuse. Verify also re-evaluates the context, so the bundle and the record must both be clean.
-
-    Residual risks: records under .aida/review-seals are never pruned; trust ends at the checkout''s .aida directory; F2 is conservative (a custom provider miss refuses); F7 and F8 are deferred per the ruling. Size: +243/-66 (net +177), over the ~180 insertion cap because of rustfmt re-wrapping.'
-  created_at: 2026-12-14 14:49:05.885622+00:00
-  modified_at: 2026-12-14 14:49:05.885622+00:00
+    Residual risks: records under .aida/review-seals are never pruned; trust ends at the checkout's .aida directory; F2 is conservative (a custom provider miss refuses); F7 and F8 are deferred per the ruling. Size: +243/-66 (net +177), over the ~180 insertion cap because of rustfmt re-wrapping.
+  created_at: 2026-12-14T14:49:05.885622Z
+  modified_at: 2026-12-14T14:49:05.885622Z
   session_id: 01a274b5708d
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2750e-4678-73e2-942a-39abd64ceafa
   author: joe
-  content: '## Deferred review finding — finding-hash:67cf547d
-
+  content: |-
+    ## Deferred review finding — finding-hash:67cf547d
 
     from-review:PR-6035
-
     Reviewed sha: 7c07691381ba882be84f30159092dcbcac091156
 
-
-    STORY-4170 F2, aida-cli-lib/src/review_work_items.rs:1494–1537,1560–1569 and review_prepare.rs:8014–8052. The ruling says ''a provider-unavailable result is a refusal in every mode''. With auto-detected PAY-1, configured Jira credentials and a Jira HTTP 503, fetch_http_bounded maps the failure to NotFound. The changed resolver records no unavailable evidence and a run with otherwise clean context can issue a clean seal. Protected main df4bff687d1c uses the same best-effort Jira lookup for enrichment and issues no seal. Carry provider failures through to the seal separately from an authoritative miss, and cover an unavailable Jira response through enrichment and verification.'
-  created_at: 2026-12-14 14:56:39.544739+00:00
-  modified_at: 2026-12-14 14:56:39.544739+00:00
+    STORY-4170 F2, aida-cli-lib/src/review_work_items.rs:1494–1537,1560–1569 and review_prepare.rs:8014–8052. The ruling says 'a provider-unavailable result is a refusal in every mode'. With auto-detected PAY-1, configured Jira credentials and a Jira HTTP 503, fetch_http_bounded maps the failure to NotFound. The changed resolver records no unavailable evidence and a run with otherwise clean context can issue a clean seal. Protected main df4bff687d1c uses the same best-effort Jira lookup for enrichment and issues no seal. Carry provider failures through to the seal separately from an authoritative miss, and cover an unavailable Jira response through enrichment and verification.
+  created_at: 2026-12-14T14:56:39.544739Z
+  modified_at: 2026-12-14T14:56:39.544739Z
   session_id: 01a2750b69b4
 - id: 01a2750e-4706-76a0-9b19-0806c2dedf9d
   author: joe
-  content: '## Deferred review finding — finding-hash:f1966efe
-
+  content: |-
+    ## Deferred review finding — finding-hash:f1966efe
 
     from-review:PR-6035
-
     Reviewed sha: 7c07691381ba882be84f30159092dcbcac091156
 
-
-    STORY-4170 rework scope. The 06:05 MST advisor ruling caps the correction at 180 added lines including fixtures. The correction commit 7c07691381ba adds 246 lines and deletes 66, for a net increase of 180. Ask the advisor to resolve the addition cap before the re-slice proceeds.'
-  created_at: 2026-12-14 14:56:39.686069+00:00
-  modified_at: 2026-12-14 14:56:39.686069+00:00
+    STORY-4170 rework scope. The 06:05 MST advisor ruling caps the correction at 180 added lines including fixtures. The correction commit 7c07691381ba adds 246 lines and deletes 66, for a net increase of 180. Ask the advisor to resolve the addition cap before the re-slice proceeds.
+  created_at: 2026-12-14T14:56:39.686069Z
+  modified_at: 2026-12-14T14:56:39.686069Z
   session_id: 01a2750b69b4
 - id: 01a2750e-a3f1-7111-abca-f9929e6189fd
   author: joe
   content: 'ADVISOR 07:58: #6035 (S1a-A) closed after its one fix round; branch kept. Re-slice as TWO small Claude slices from main (trust-boundary work stays on Claude): S1a-A1 (<=200 lines) = seal ISSUANCE the caller cannot forge: prepare writes the seal into AIDA-owned state outside the checkout (or MACs it with a key the checkout cannot read), atomic no-follow create (O_NOFOLLOW|O_EXCL + rename), never truncates an existing file; must-fail fixtures for a forged checkout record and a symlinked seal path. Seal-write failure WARNS and still renders the report (main''s behaviour). S1a-A2 (<=150) = the publish gate consumes only that issued seal; F2 (Jira 5xx mapped to NotFound gives a clean seal) becomes a refusal there. The 246-vs-180 overage on #6035 is moot. F7 stays deferred.'
-  created_at: 2026-12-14 14:57:03.268246+00:00
-  modified_at: 2026-12-14 14:57:03.268246+00:00
+  created_at: 2026-12-14T14:57:03.268246Z
+  modified_at: 2026-12-14T14:57:03.268246Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2750f-427c-7473-adc8-b84838e12d5e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `7c07691381ba882be84f30159092dcbcac091156`.'
-  created_at: 2026-12-14 14:57:44.060101+00:00
-  modified_at: 2026-12-14 14:57:44.060101+00:00
+  created_at: 2026-12-14T14:57:44.060101Z
+  modified_at: 2026-12-14T14:57:44.060101Z
   session_id: 01a274b5708d
 - id: 01a2750f-b1ac-7fb1-ac7b-3304e6d3c4bb
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1aA-private-context-gate` at head `7c07691381ba882be84f30159092dcbcac091156`.'
-  created_at: 2026-12-14 14:58:12.524920+00:00
-  modified_at: 2026-12-14 14:58:12.524920+00:00
+  created_at: 2026-12-14T14:58:12.524920Z
+  modified_at: 2026-12-14T14:58:12.524920Z
   session_id: 01a274b5708d
 - id: 01a27510-489f-7173-ac3e-02e0d39be8ef
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4170-s1aA-private-context-gate` at head `unavailable`.'
-  created_at: 2026-12-14 14:58:51.167467+00:00
-  modified_at: 2026-12-14 14:58:51.167467+00:00
+  created_at: 2026-12-14T14:58:51.167467Z
+  modified_at: 2026-12-14T14:58:51.167467Z
   session_id: 01a274b5708d
 - id: 01a27572-2324-7902-96ca-324525313a66
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 2330bb87f9e (S1a-A1, Refs-only slice, seal issuance).
-
-    Acceptance evidence [evidence: behavioral-test], aida-cli-lib review_seal::story_4170_seal_tests: forged checkout record not found as issued and a body naming another bundle refused (story_4170_forged_checkout_record_is_not_issued); symlink at the seal path not followed, target unchanged; existing seal file neither replaced nor truncated (story_4170_symlink_or_file_at_seal_path_is_not_followed_or_truncated); prepare''s issuer seals the pretty JSON report with a refusal verdict for an unconfined producer, read back through lookup() (story_4170_prepare_seals_the_json_report_with_its_verdict).
-
+    Acceptance evidence [evidence: behavioral-test], aida-cli-lib review_seal::story_4170_seal_tests: forged checkout record not found as issued and a body naming another bundle refused (story_4170_forged_checkout_record_is_not_issued); symlink at the seal path not followed, target unchanged; existing seal file neither replaced nor truncated (story_4170_symlink_or_file_at_seal_path_is_not_followed_or_truncated); prepare's issuer seals the pretty JSON report with a refusal verdict for an unconfined producer, read back through lookup() (story_4170_prepare_seals_the_json_report_with_its_verdict).
     Must-fail check: one run with lookup rooted in the checkout and hard_link swapped for rename, plus a temporary file-only copy of (c): all fixtures red at their own asserts (forged L147, symlink L165, truncate L179). Reverted.
-
     Probes: seal key is validated lowercase hex (digest 64, head 40-64), so a caller digest cannot traverse paths; lookup refuses non-private, symlinked or mismatched records (error, never a seal); a link, unlike rename, never replaces, and a re-issue of the same record is accepted; a write failure only warns (prepare unchanged otherwise).
-
-    Residual risks: trust ends at the AIDA home (AIDA_HOME is operator env; ~/.aida itself is not checked, same as land_bindings); seals are never pruned; the same bundle bytes issued twice with a different verdict keep the first record (the second warns); the verdict reuses main''s existing post-comment refusals only (F2 provider-unavailable is S1a-A2). Size: +199/-5.'
-  created_at: 2026-12-14 16:45:44.100624+00:00
-  modified_at: 2026-12-14 16:45:44.100624+00:00
+    Residual risks: trust ends at the AIDA home (AIDA_HOME is operator env; ~/.aida itself is not checked, same as land_bindings); seals are never pruned; the same bundle bytes issued twice with a different verdict keep the first record (the second warns); the verdict reuses main's existing post-comment refusals only (F2 provider-unavailable is S1a-A2). Size: +199/-5.
+  created_at: 2026-12-14T16:45:44.100624Z
+  modified_at: 2026-12-14T16:45:44.100624Z
   session_id: 01a275507265
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2757c-9745-7772-a062-b07fda76f4d5
   author: dirtlab
   content: 'S1a-A1 published as PR 6049 at 31b08c5af4d (the reviewed 2330bb87f9e plus a formatting-only fix to the lib.rs mod line found by check-ci-fast; no code change). Gates: story_4170 3/3 ok, aida-ci-guards 56 ok, gate-paths/registry 81 ok, check-ci-fast 51 gates passed.'
-  created_at: 2026-12-14 16:57:09.188998+00:00
-  modified_at: 2026-12-14 16:57:09.188998+00:00
+  created_at: 2026-12-14T16:57:09.188998Z
+  modified_at: 2026-12-14T16:57:09.188998Z
   session_id: 01a275507265
   harness_version: 2.1.337 (Claude Code)
 - id: 01a27582-8b67-7c63-9187-994db1d90a1d
   author: joe
-  content: '## Deferred review finding — finding-hash:2038d656
-
+  content: |-
+    ## Deferred review finding — finding-hash:2038d656
 
     from-review:PR-6049
-
     Reviewed sha: 31b08c5af4d1f44f6fac10df32798885e3486bb2
 
-
-    Deferred follow-up. review_seal.rs:95–113 applies a 16 KiB take and parses the prefix without checking EOF or whole-file size. A record with valid JSON and padding through the cap followed by invalid trailing data is accepted even though the PR promises malformed records return an error. Pinned main fbdb67adea64 has no seal reader. Read one byte past the limit or verify the opened file''s exact size and EOF, and reject oversized records before deserializing. Cover trailing data past the cap before the publish consumer is wired.'
-  created_at: 2026-12-14 17:03:39.367977+00:00
-  modified_at: 2026-12-14 17:03:39.367977+00:00
+    Deferred follow-up. review_seal.rs:95–113 applies a 16 KiB take and parses the prefix without checking EOF or whole-file size. A record with valid JSON and padding through the cap followed by invalid trailing data is accepted even though the PR promises malformed records return an error. Pinned main fbdb67adea64 has no seal reader. Read one byte past the limit or verify the opened file's exact size and EOF, and reject oversized records before deserializing. Cover trailing data past the cap before the publish consumer is wired.
+  created_at: 2026-12-14T17:03:39.367977Z
+  modified_at: 2026-12-14T17:03:39.367977Z
   session_id: 01a2757fecb3
 - id: 01a27583-35f3-7641-b67d-10d5245ff1b4
   author: joe
-  content: "ADVISOR RULING r1 on #6049 (STORY-4170 S1a-A1) @31b08c5a (2026-12-14 10:08 MST). ONE fix round, Claude opus (head vendor; trust-boundary work stays on Claude), at most 150 added lines including fixtures. Whole-PR overshoot past 300 is accepted for this round only because every fix is gate hardening. If it isn't approved after this round, the PR is closed with the branch kept and the seal design goes back for a sketch before any further slice.\nBLOCKING:\n F1 (DESIGN PICK) seal root from trusted host state: resolve the seal store from the euid's passwd home (getpwuid_r, the pattern in store_hooks.rs:154), never AIDA_HOME or HOME. Refuse (warn, no seal) when that home is relative, inside the checkout, or not owned by the euid. A must-fail fixture sets AIDA_HOME/HOME to a checkout-local dir: prepare issues no seal there, and lookup does not read one there.\n F2 pinned walk: open the passwd home once, then walk .aida/review-seals/<project> with openat(O_NOFOLLOW|O_DIRECTORY) on pinned\
-    \ handles (reuse the gate/ledger/checked.rs openat pattern; mkdirat then re-open no-follow). Write the record via openat on the pinned dir handle (O_CREAT|O_EXCL|O_NOFOLLOW temp, then renameat in the same dir). Lookup goes through the same handles. Remove a temp entry only after this invocation created it. Must-fail fixture: a symlinked .aida or review-seals component refuses issuance and lookup.\n F3 production hook test: one fixture through the real prepare path (not issue_for_prepare called by hand). It checks the emitted JSON digest and issued status for a clean control, and asserts warn-and-render when the seal destination is refused. Removing the hook at review_prepare.rs:1592 must turn it red; say so in the PR body.\nDEFERRED: F4 (16 KiB prefix/EOF), already recorded as finding-hash:2038d656."
-  created_at: 2026-12-14 17:04:22.880842+00:00
-  modified_at: 2026-12-14 17:04:22.880842+00:00
+  content: |-
+    ADVISOR RULING r1 on #6049 (STORY-4170 S1a-A1) @31b08c5a (2026-12-14 10:08 MST). ONE fix round, Claude opus (head vendor; trust-boundary work stays on Claude), at most 150 added lines including fixtures. Whole-PR overshoot past 300 is accepted for this round only because every fix is gate hardening. If it isn't approved after this round, the PR is closed with the branch kept and the seal design goes back for a sketch before any further slice.
+    BLOCKING:
+     F1 (DESIGN PICK) seal root from trusted host state: resolve the seal store from the euid's passwd home (getpwuid_r, the pattern in store_hooks.rs:154), never AIDA_HOME or HOME. Refuse (warn, no seal) when that home is relative, inside the checkout, or not owned by the euid. A must-fail fixture sets AIDA_HOME/HOME to a checkout-local dir: prepare issues no seal there, and lookup does not read one there.
+     F2 pinned walk: open the passwd home once, then walk .aida/review-seals/<project> with openat(O_NOFOLLOW|O_DIRECTORY) on pinned handles (reuse the gate/ledger/checked.rs openat pattern; mkdirat then re-open no-follow). Write the record via openat on the pinned dir handle (O_CREAT|O_EXCL|O_NOFOLLOW temp, then renameat in the same dir). Lookup goes through the same handles. Remove a temp entry only after this invocation created it. Must-fail fixture: a symlinked .aida or review-seals component refuses issuance and lookup.
+     F3 production hook test: one fixture through the real prepare path (not issue_for_prepare called by hand). It checks the emitted JSON digest and issued status for a clean control, and asserts warn-and-render when the seal destination is refused. Removing the hook at review_prepare.rs:1592 must turn it red; say so in the PR body.
+    DEFERRED: F4 (16 KiB prefix/EOF), already recorded as finding-hash:2038d656.
+  created_at: 2026-12-14T17:04:22.880842Z
+  modified_at: 2026-12-14T17:04:22.880842Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27583-a04e-7881-86f4-7a135049b867
   author: joe
   content: 'ADVISOR RULING r1 on #6049 (10:08 MST): fix F1 F2 F3, F4 deferred; brief .aida/tmp/brief-STORY-4170-s1aA1-r1.md; one round, Claude opus'
-  created_at: 2026-12-14 17:04:50.254687+00:00
-  modified_at: 2026-12-14 17:04:50.254687+00:00
+  created_at: 2026-12-14T17:04:50.254687Z
+  modified_at: 2026-12-14T17:04:50.254687Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27583-ca74-72a0-98cf-d7bb1c0f3816
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6049):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6049):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 31b08c5af4d1
-
     Recorded: 2026-12-14T17:03:31.724546967+00:00
-
     Findings:
-
-    1. S1a-A1 promises ''seal ISSUANCE the caller cannot forge'' in ''AIDA-owned state outside the checkout''. review_seal.rs:24–31,62–63,90–92 uses kernel::aida_home_dir() for both issuance and lookup. gate/kernel_deps.rs:109–119 accepts any nonempty AIDA_HOME, including relative and checkout-local paths, then falls back to the environment-sensitive HOME. In a CLI invocation with a caller-selected checkout-local home, the selected seal store is writable by that caller. Lookup trusts matching JSON in that store as issued based on filesystem ownership and mode, which the caller can also satisfy. The fixed alternate root in the forged-checkout fixture bypasses this production decision. Protected main fbdb67adea64 authorizes --post-comment through in-process checks and has no on-disk authorization to forge. Resolve the seal store through trusted host state independent of caller environment, or authenticate seals with authority inaccessible to the caller, and cover production root selection
-    before A2 relies on it.
-
-    2. The new seal''s no-follow guarantee covers a leaf only. review_seal.rs:67–83 and 95–107 resolve the parent chain repeatedly by pathname. land_bindings.rs:211–225 creates directories before validating them and checks only review-seals and its project directory. With a fixed home whose .aida entry resolves through a symlink into a caller-writable tree, the two checked descendants and record can all pass, and issuance and lookup run in the redirected tree. A symlink at review-seals can also receive the new project directory before the helper detects the link. Pathname reopens leave the same check/use gap when a parent can be replaced. Protected main fbdb67adea64 has no seal writer or lookup using this chain. Validate all components below the trusted anchor before traversing them and operate through pinned directory handles. Clean up a temporary entry only after the invocation owns it. Add ancestor-link coverage as well as the existing leaf-link fixture.
-
+    1. S1a-A1 promises 'seal ISSUANCE the caller cannot forge' in 'AIDA-owned state outside the checkout'. review_seal.rs:24–31,62–63,90–92 uses kernel::aida_home_dir() for both issuance and lookup. gate/kernel_deps.rs:109–119 accepts any nonempty AIDA_HOME, including relative and checkout-local paths, then falls back to the environment-sensitive HOME. In a CLI invocation with a caller-selected checkout-local home, the selected seal store is writable by that caller. Lookup trusts matching JSON in that store as issued based on filesystem ownership and mode, which the caller can also satisfy. The fixed alternate root in the forged-checkout fixture bypasses this production decision. Protected main fbdb67adea64 authorizes --post-comment through in-process checks and has no on-disk authorization to forge. Resolve the seal store through trusted host state independent of caller environment, or authenticate seals with authority inaccessible to the caller, and cover production root selection before A2 relies on it.
+    2. The new seal's no-follow guarantee covers a leaf only. review_seal.rs:67–83 and 95–107 resolve the parent chain repeatedly by pathname. land_bindings.rs:211–225 creates directories before validating them and checks only review-seals and its project directory. With a fixed home whose .aida entry resolves through a symlink into a caller-writable tree, the two checked descendants and record can all pass, and issuance and lookup run in the redirected tree. A symlink at review-seals can also receive the new project directory before the helper detects the link. Pathname reopens leave the same check/use gap when a parent can be replaced. Protected main fbdb67adea64 has no seal writer or lookup using this chain. Validate all components below the trusted anchor before traversing them and operate through pinned directory handles. Clean up a temporary entry only after the invocation owns it. Add ancestor-link coverage as well as the existing leaf-link fixture.
     3. ADR-76. The new production issuance hook at landed review_prepare.rs:1592–1596 is outside all three added fixtures. review_seal.rs:176–183 manually calls issue_for_prepare with a prebuilt report and a literal producer label. Removing the production hook, or passing empty producer evidence or a false resume marker there, leaves the new suite green. The reader fixture also bypasses production root selection. Protected main fbdb67adea64 has no equivalent issuance or refusal decision to exercise. Add a production prepare fixture with a clean control and representative refusal inputs, verify the actual emitted JSON digest and issued status, and assert the warn-and-render behavior when the seal destination is refused. The test must fail if the production hook is removed.
-
-    4. Deferred follow-up. review_seal.rs:95–113 applies a 16 KiB take and parses the prefix without checking EOF or whole-file size. A record with valid JSON and padding through the cap followed by invalid trailing data is accepted even though the PR promises malformed records return an error. Pinned main fbdb67adea64 has no seal reader. Read one byte past the limit or verify the opened file''s exact size and EOF, and reject oversized records before deserializing. Cover trailing data past the cap before the publish consumer is wired.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 17:05:01.044188+00:00
-  modified_at: 2026-12-14 17:05:01.044188+00:00
+    4. Deferred follow-up. review_seal.rs:95–113 applies a 16 KiB take and parses the prefix without checking EOF or whole-file size. A record with valid JSON and padding through the cap followed by invalid trailing data is accepted even though the PR promises malformed records return an error. Pinned main fbdb67adea64 has no seal reader. Read one byte past the limit or verify the opened file's exact size and EOF, and reject oversized records before deserializing. Cover trailing data past the cap before the publish consumer is wired.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T17:05:01.044188Z
+  modified_at: 2026-12-14T17:05:01.044188Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27583-d108-7c61-9ecf-e14d345fa03e
   author: joe
   content: 'CR on #6049 @31b08c5a'
-  created_at: 2026-12-14 17:05:02.728101+00:00
-  modified_at: 2026-12-14 17:05:02.728101+00:00
+  created_at: 2026-12-14T17:05:02.728101Z
+  modified_at: 2026-12-14T17:05:02.728101Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27586-0deb-72d0-8e60-ec8bf05ea3c4
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA1-seal-issuance` at head `31b08c5af4d1f44f6fac10df32798885e3486bb2`.'
-  created_at: 2026-12-14 17:07:29.387501+00:00
-  modified_at: 2026-12-14 17:07:29.387501+00:00
+  created_at: 2026-12-14T17:07:29.387501Z
+  modified_at: 2026-12-14T17:07:29.387501Z
   session_id: 01a275507265
 - id: 01a27586-b13b-7693-bfd9-28b7502f4b7f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA1-seal-issuance` at head `unavailable`.'
-  created_at: 2026-12-14 17:08:11.195157+00:00
-  modified_at: 2026-12-14 17:08:11.195157+00:00
+  created_at: 2026-12-14T17:08:11.195157Z
+  modified_at: 2026-12-14T17:08:11.195157Z
   session_id: 01a275507265
 - id: 01a27595-b7d8-7e93-96ac-305649543efc
   author: joe
   content: 'ADVISOR 10:25: status back to Approved; the S1a-A1 lane exit left it In Progress, which held the r1 lane (launcher waits on in-progress). No live claim: lane exited 10:08.'
-  created_at: 2026-12-14 17:24:35.725415+00:00
-  modified_at: 2026-12-14 17:24:35.725415+00:00
+  created_at: 2026-12-14T17:24:35.725415Z
+  modified_at: 2026-12-14T17:24:35.725415Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275d4-ec79-7ac1-b8c9-178d6c07ae72
   author: joe
-  content: '## Deferred review finding — finding-hash:20057610
-
+  content: |-
+    ## Deferred review finding — finding-hash:20057610
 
     from-review:PR-6049
-
     Reviewed sha: a64759b38c5cc7481b1379ea1863f10cf9c7d208
 
-
-    Deferred follow-up. review_seal.rs:155–165 still parses only the first 16 KiB. A valid JSON prefix padded to the cap with whitespace can pass even when the file contains invalid trailing data. Read past the cap by one byte and reject oversized records before deserializing. This is the previously deferred F4, finding-hash:2038d656.'
-  created_at: 2026-12-14 18:33:38.169457+00:00
-  modified_at: 2026-12-14 18:33:38.169457+00:00
+    Deferred follow-up. review_seal.rs:155–165 still parses only the first 16 KiB. A valid JSON prefix padded to the cap with whitespace can pass even when the file contains invalid trailing data. Read past the cap by one byte and reject oversized records before deserializing. This is the previously deferred F4, finding-hash:2038d656.
+  created_at: 2026-12-14T18:33:38.169457Z
+  modified_at: 2026-12-14T18:33:38.169457Z
   session_id: 01a275d2a330
 - id: 01a275d4-ed07-73e2-bb3e-29ec3085b98c
   author: joe
-  content: '## Deferred review finding — finding-hash:e2f5f050
-
+  content: |-
+    ## Deferred review finding — finding-hash:e2f5f050
 
     from-review:PR-6049
-
     Reviewed sha: a64759b38c5cc7481b1379ea1863f10cf9c7d208
 
-
-    Deferred follow-up. The PR description still attributes the seal root to kernel::aida_home_dir and describes hard-link publication. The current head uses the passwd home, pinned descriptors, and a no-replace rename. Its reported mutation and test outputs identify the earlier head. Refresh the description with the current mechanism and per-guard mutation evidence tied to the reviewed head.'
-  created_at: 2026-12-14 18:33:38.311544+00:00
-  modified_at: 2026-12-14 18:33:38.311544+00:00
+    Deferred follow-up. The PR description still attributes the seal root to kernel::aida_home_dir and describes hard-link publication. The current head uses the passwd home, pinned descriptors, and a no-replace rename. Its reported mutation and test outputs identify the earlier head. Refresh the description with the current mechanism and per-guard mutation evidence tied to the reviewed head.
+  created_at: 2026-12-14T18:33:38.311544Z
+  modified_at: 2026-12-14T18:33:38.311544Z
   session_id: 01a275d2a330
 - id: 01a275d5-72ca-7da2-9ae4-73e11cd259fc
   author: joe
-  content: "ADVISOR RULING 11:40 MST on #6049 r2 CR @a64759b3 (SUPERSEDES the 10:08 'not approved -> close' clause for this head only). The r2 review PASSES the security fixes themselves: F1 issuance and lookup use the passwd home, and checkout-local and relative homes are refused; the pinned no-follow walk and the no-replace write are present. What remains is test ISOLATION, not a defect in the guarded code:\n (a) mutation-kill: the symlink fixture does not isolate the .aida guard from the inner review-seals guard;\n (b) untested-path: no integrated prepare run covers the clean-issued control or warn-and-render.\nUnder the 11-18 blocking tier, neither is a P1, data loss, security bypass or a missed AC in the code. Both are DEFERRED to S1a-A2 (the publish-gate slice, which must add a real prepare -> issued-seal -> verify fixture and a .aida-only symlink case). The PR description refresh (p3) is folded into the same deferral, and F4 stays deferred. Per the standing practice for strict work\
-    \ at its round cap: ONE more independent review (Claude opus, fresh) with this scope. If it still blocks on anything else, the PR goes to the operator, not to another round."
-  created_at: 2026-12-14 18:34:12.338072+00:00
-  modified_at: 2026-12-14 18:34:12.338072+00:00
+  content: |-
+    ADVISOR RULING 11:40 MST on #6049 r2 CR @a64759b3 (SUPERSEDES the 10:08 'not approved -> close' clause for this head only). The r2 review PASSES the security fixes themselves: F1 issuance and lookup use the passwd home, and checkout-local and relative homes are refused; the pinned no-follow walk and the no-replace write are present. What remains is test ISOLATION, not a defect in the guarded code:
+     (a) mutation-kill: the symlink fixture does not isolate the .aida guard from the inner review-seals guard;
+     (b) untested-path: no integrated prepare run covers the clean-issued control or warn-and-render.
+    Under the 11-18 blocking tier, neither is a P1, data loss, security bypass or a missed AC in the code. Both are DEFERRED to S1a-A2 (the publish-gate slice, which must add a real prepare -> issued-seal -> verify fixture and a .aida-only symlink case). The PR description refresh (p3) is folded into the same deferral, and F4 stays deferred. Per the standing practice for strict work at its round cap: ONE more independent review (Claude opus, fresh) with this scope. If it still blocks on anything else, the PR goes to the operator, not to another round.
+  created_at: 2026-12-14T18:34:12.338072Z
+  modified_at: 2026-12-14T18:34:12.338072Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275da-94fe-7b82-a552-31ea7cf3ba08
   author: joe
-  content: '## Deferred review finding — finding-hash:66c28ddf
-
+  content: |-
+    ## Deferred review finding — finding-hash:66c28ddf
 
     from-review:PR-6049
-
     Reviewed sha: a64759b38c5cc7481b1379ea1863f10cf9c7d208
 
-
-    Deferred follow-up. The diff widens visibility that no code in this PR uses: land_bindings.rs `private`, `private_dirs` and `open_nofollow` become pub(crate), and review_report.rs `mod tests` and `sample_bundle` become pub(crate). review_seal.rs uses rustix and its own `checked` helper instead, and rg finds no caller outside the defining files. These are leftovers from the first round. Revert them, or use them in S1a-A2.'
-  created_at: 2026-12-14 18:39:48.990406+00:00
-  modified_at: 2026-12-14 18:39:48.990406+00:00
+    Deferred follow-up. The diff widens visibility that no code in this PR uses: land_bindings.rs `private`, `private_dirs` and `open_nofollow` become pub(crate), and review_report.rs `mod tests` and `sample_bundle` become pub(crate). review_seal.rs uses rustix and its own `checked` helper instead, and rg finds no caller outside the defining files. These are leftovers from the first round. Revert them, or use them in S1a-A2.
+  created_at: 2026-12-14T18:39:48.990406Z
+  modified_at: 2026-12-14T18:39:48.990406Z
   session_id: 01a275d8a90b
 - id: 01a275de-7078-7d40-a2de-8b6bb719aa39
   author: joe
   content: 'ADVISOR 11:48 MST: #6049 (S1a-A1) APPROVED at a64759b3 by the fresh independent round-3 review (Claude opus). Merge hold cleared via the deputy, ci:full added, and the auto-train lands it once the full run is green. The r1 lane''s Claude child was still working 47 min after its push, so it was terminated with SIGTERM to protect the approved head; the head is unchanged. Next: S1a-A2, the publish gate, which carries the deferred .aida-only symlink case and the integrated prepare -> issued-seal -> verify fixture.'
-  created_at: 2026-12-14 18:44:01.571311+00:00
-  modified_at: 2026-12-14 18:44:01.571311+00:00
+  created_at: 2026-12-14T18:44:01.571311Z
+  modified_at: 2026-12-14T18:44:01.571311Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275df-4125-7b22-ae38-9e43e796d273
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA1-seal-issuance` at head `a64759b38c5cc7481b1379ea1863f10cf9c7d208`.'
-  created_at: 2026-12-14 18:44:55.205533+00:00
-  modified_at: 2026-12-14 18:44:55.205533+00:00
+  created_at: 2026-12-14T18:44:55.205533Z
+  modified_at: 2026-12-14T18:44:55.205533Z
   session_id: 01a275b3b63b
+- id: 01a2761e-fdb6-70c1-9d93-843b71ac2f32
+  author: lane-recovery
+  content: Reference merge `64f34048d2b8c6bcde440c4a2de29e3784c7e815` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T19:54:32.246333156Z
+  modified_at: 2026-12-14T19:54:32.246333156Z
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
-  timestamp: 2026-12-14 05:02:18.554828+00:00
+  timestamp: 2026-12-14T05:02:18.554828Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -989,24 +1079,24 @@ history:
     new_value: Approved
 - id: 01a272ee-341d-7cc0-9410-ac1ad02e939e
   author: joe
-  timestamp: 2026-12-14 05:02:23.261969+00:00
+  timestamp: 2026-12-14T05:02:23.261969Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a2730c-cd4f-7591-b447-c996d4b2c78f
   author: joe
-  timestamp: 2026-12-14 05:35:48.559709+00:00
+  timestamp: 2026-12-14T05:35:48.559709Z
   changes: []
 - id: 01a2731a-4000-77f1-9cf0-d3f055df2886
   author: aida-session-start
-  timestamp: 2026-12-14 05:50:29.888131+00:00
+  timestamp: 2026-12-14T05:50:29.888131Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2734c-f4ee-7691-8a2e-715c7947c95d
   author: joe
-  timestamp: 2026-12-14 06:45:53.006170+00:00
+  timestamp: 2026-12-14T06:45:53.006170Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1015,14 +1105,14 @@ history:
     new_value: Approved
 - id: 01a273b0-e392-7ba1-bdde-53c588daa7fd
   author: aida-session-start
-  timestamp: 2026-12-14 08:35:02.162538+00:00
+  timestamp: 2026-12-14T08:35:02.162538Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a273fd-5a96-78e2-add9-c92fa81c4608
   author: joe
-  timestamp: 2026-12-14 09:58:33.366627+00:00
+  timestamp: 2026-12-14T09:58:33.366627Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1031,20 +1121,20 @@ history:
     new_value: Approved
 - id: 01a273fd-7cb3-76e0-90d4-b4f15a1809f9
   author: joe
-  timestamp: 2026-12-14 09:58:42.099401+00:00
+  timestamp: 2026-12-14T09:58:42.099401Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a27412-82f6-78c2-b896-a13dfc3d0655
   author: aida-session-start
-  timestamp: 2026-12-14 10:21:39.958467+00:00
+  timestamp: 2026-12-14T10:21:39.958467Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27441-7541-7712-ad5d-788fe7b07026
   author: joe
-  timestamp: 2026-12-14 11:12:56.641783+00:00
+  timestamp: 2026-12-14T11:12:56.641783Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1053,20 +1143,20 @@ history:
     new_value: Approved
 - id: 01a2746e-2630-7ae1-84ee-e35dc9d935af
   author: aida-session-start
-  timestamp: 2026-12-14 12:01:45.520155+00:00
+  timestamp: 2026-12-14T12:01:45.520155Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2746e-b8ed-7993-bb62-f0f93be17191
   author: dirtlab
-  timestamp: 2026-12-14 12:02:23.085330+00:00
+  timestamp: 2026-12-14T12:02:23.085330Z
   session_id: 01a2746ded9b
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a274a4-8fa9-7a13-a571-52a62b9f4013
   author: joe
-  timestamp: 2026-12-14 13:01:11.465827+00:00
+  timestamp: 2026-12-14T13:01:11.465827Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1075,14 +1165,14 @@ history:
     new_value: Approved
 - id: 01a274b5-ba02-7bb3-a01a-f61478ca70ef
   author: aida-session-start
-  timestamp: 2026-12-14 13:19:56.418666+00:00
+  timestamp: 2026-12-14T13:19:56.418666Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2750e-9e97-71b0-8c6b-23d837e266e8
   author: joe
-  timestamp: 2026-12-14 14:57:02.103297+00:00
+  timestamp: 2026-12-14T14:57:02.103297Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1091,7 +1181,7 @@ history:
     new_value: Approved
 - id: 01a2750f-b1ac-7fb1-ac7b-331f999c6c06
   author: lane-recovery
-  timestamp: 2026-12-14 14:58:12.524929+00:00
+  timestamp: 2026-12-14T14:58:12.524929Z
   session_id: 01a274b5708d
   changes:
   - field_name: status
@@ -1099,14 +1189,14 @@ history:
     new_value: Approved
 - id: 01a27550-af24-79f0-b662-cf694b977864
   author: aida-session-start
-  timestamp: 2026-12-14 16:09:11.716654+00:00
+  timestamp: 2026-12-14T16:09:11.716654Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27583-bedd-7a00-94e8-c44d175cae74
   author: joe
-  timestamp: 2026-12-14 17:04:58.077036+00:00
+  timestamp: 2026-12-14T17:04:58.077036Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1115,7 +1205,7 @@ history:
     new_value: Approved
 - id: 01a27586-8621-7bb0-ac46-8de806c15a43
   author: aida-pr-open
-  timestamp: 2026-12-14 17:08:00.161291+00:00
+  timestamp: 2026-12-14T17:08:00.161291Z
   session_id: 01a275507265
   changes:
   - field_name: status
@@ -1123,7 +1213,7 @@ history:
     new_value: InProgress
 - id: 01a27595-94ba-74e0-b2fa-10c64eb086dd
   author: joe
-  timestamp: 2026-12-14 17:24:26.938445+00:00
+  timestamp: 2026-12-14T17:24:26.938445Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1132,11 +1222,18 @@ history:
     new_value: Approved
 - id: 01a275b4-1029-7190-88d9-d86e6c4a15c4
   author: aida-session-start
-  timestamp: 2026-12-14 17:57:44.617164+00:00
+  timestamp: 2026-12-14T17:57:44.617164Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2761e-fdb6-70c1-9d93-84447b5568b3
+  author: lane-recovery
+  timestamp: 2026-12-14T19:54:32.246344376Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
