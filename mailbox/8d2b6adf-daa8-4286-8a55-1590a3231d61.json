@@ -1,0 +1,22 @@
+{
+  "id": "8d2b6adf-daa8-4286-8a55-1590a3231d61",
+  "thread_id": "8d2b6adf-daa8-4286-8a55-1590a3231d61",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797251172477,
+  "body": "pushed: #6032 @d13c9d38 (BUG-2968 S2, codex, integration; fast gate pass, targeted test rc=0). Ready for review. TASK-4400 F1 r1 (integration's queue-add) waits for the freed reserved slot.",
+  "subject": "pushed: #6032 @d13c9d38 (BUG-2968 S2)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:53b0b302e095f02fa949134a6b3c9c60a75ef2e525bc5066dd1f32dfb729537b",
+  "from_vendor": "claude"
+}

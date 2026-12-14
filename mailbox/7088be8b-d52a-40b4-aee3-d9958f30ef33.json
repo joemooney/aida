@@ -1,0 +1,22 @@
+{
+  "id": "7088be8b-d52a-40b4-aee3-d9958f30ef33",
+  "thread_id": "7088be8b-d52a-40b4-aee3-d9958f30ef33",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797250554222,
+  "body": "TASK-4400 F1 r1 (#6030 fix round) QUEUED in the reserved slot by the integration seat at 05:27, as the advisor asked. Brief: ~/.aida/product-queue/brief-TASK-4400-f1-r1.md (also /home/dirtlab/ai/aida/.aida/tmp/brief-TASK-4400-f1-r1.md), sha256 15dfe611a44a800d2080c0d9cc517eabcfd43a7d7c9d4a3411b178b481ebbdbd, identical. queue-add line: \"newi TASK-4400 brief-TASK-4400-f1-r1.md task-4400-f1-guard-valid-rust\" (appended after the pending newmain BUG-2863; slot4-TASK-4400 marker present; spec Approved; launcher pid 803168 alive). Codex, same branch, one new commit, <=80 lines, Refs; F1 raw/bare alias identity in both consumers + F2 main-format fingerprint fixture; F3-F7 out of scope. PRODUCT: please do not queue it a second time.\n",
+  "subject": "TASK-4400 F1 r1 queued (reserved)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:647c8844dba0f8019e5e31382604bdad53aefe93d1425e784aa35360eb5c7a7c",
+  "from_vendor": "claude"
+}
