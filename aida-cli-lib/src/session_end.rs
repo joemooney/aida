@@ -2260,15 +2260,16 @@ pub(crate) fn session_end_with_discard_unpushed(
     let environment = aida_core::exec_context::Environment::capture();
     let outcome = if let Some(claim_id) = environment.get(LANE_END_CLAIM_ID) {
         let release = || -> Result<()> {
-            if let Some(claim) = coordination::ending_claim(&project_root, &target, claim_id) {
+            if !claim_id.is_empty() {
                 anyhow::ensure!(removal.is_ok(), "the lane lease could not be removed");
                 let store = project_root.join(".aida-store");
                 let sync = crate::store_sync::read_store_sync_config_strict(&project_root)?;
                 let manual = sync.auto_push == StoreAutoPushMode::Manual;
-                anyhow::ensure!(
-                    coordination::release_claim_with_policy(&store, &claim, Some(manual))?,
-                    "exact claim compare-delete refused"
-                );
+                coordination::release_claim_with_policy(
+                    &store,
+                    || coordination::ending_claim(&project_root, &target, claim_id),
+                    Some(manual),
+                )?;
             }
             Ok(())
         };

@@ -1691,15 +1691,14 @@ pub(crate) fn ending_claim(
 /// adopted claims never produce a rollback receipt.
 // trace:BUG-2188 | ai:codex
 pub(crate) fn release_claim_receipt(store_root: &Path, expected: &Claim) -> Result<bool> {
-    release_claim_with_policy(store_root, expected, None)
+    release_claim_with_policy(store_root, || Some(expected.clone()), None)
 }
 
-/// Session end supplies its manual-push policy and allows local transport
-/// fallback. Rollback requires a successful refresh.
+/// Select the expected claim after the locked refresh, with local fallback for session end.
 // trace:BUG-2970 | ai:codex
 pub(crate) fn release_claim_with_policy(
     store_root: &Path,
-    expected: &Claim,
+    expected: impl FnOnce() -> Option<Claim>,
     manual_push: Option<bool>,
 ) -> Result<bool> {
     let branch = aida_core::git_ops::current_branch(store_root)?;
@@ -1718,7 +1717,10 @@ pub(crate) fn release_claim_with_policy(
                 Err(error) => anyhow::bail!("cannot refresh claim before rollback: {error}"),
             }
         }
-        if delete_claim_receipt_locked(store_root, expected)? {
+        let Some(expected) = expected() else {
+            return Ok(None);
+        };
+        if delete_claim_receipt_locked(store_root, &expected)? {
             Ok(Some(aida_core::git_ops::head_sha(store_root)?))
         } else {
             Ok(None)
@@ -2740,22 +2742,29 @@ mod tests {
     #[test]
     // trace:BUG-2970 | ai:codex
     fn bug_2970_clean_exit_relaunch_and_push_refusal() {
+        bug_2970_clean_exit(&["healthy", "lost-ack", "ahead", "push", "fetch", "manual"]);
+    }
+
+    #[test]
+    // trace:BUG-2970 | ai:codex
+    fn bug_2970_production_claim_handoff() {
+        bug_2970_clean_exit(&["matching", "stale", "missing"]);
+    }
+
+    fn bug_2970_clean_exit(cases: &[&str]) {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        use crate::standalone_implementer::end_finished_lease;
+        use crate::standalone_implementer::{self as lane, Launch};
         use std::fs;
-        // trace:BUG-2970 | ai:codex
-        for case in [
-            "healthy", "stale", "missing", "ahead", "push", "fetch", "manual",
-        ] {
+        for &case in cases {
             let (dir, store, mut claim) = bug_2902_fixture();
             let root = dir.path();
             let policy = match case {
                 "manual" => "manual",
                 _ => "per-write",
             };
-            let config = format!("store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n[store.sync]\nauto_push = \"{policy}\"\n");
+            let config = format!("store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n[store.sync]\nauto_push = \"{policy}\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n[contained]\nos_wrap = false\n");
             crate::test_env::write_project_config_fixture(root, &config);
             let gh = root.join("fake-gh");
             crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
@@ -2765,15 +2774,25 @@ mod tests {
             claim.clone_path = canonical_clone_path(root);
             claim.started_at = Utc::now().to_rfc3339();
             claim.heartbeat_at = claim.started_at.clone();
-            let draft = fs::read_to_string(store.join(object)).unwrap();
-            let active = draft.replace("status: Draft", "status: InProgress");
-            assert_ne!(active, draft);
-            fs::write(store.join(object), active).unwrap();
+            let mut active: aida_core::Requirement =
+                serde_yaml::from_str(&fs::read_to_string(store.join(object)).unwrap()).unwrap();
+            active.status = aida_core::RequirementStatus::InProgress;
+            active.owner = "test".into();
+            fs::write(store.join(object), serde_yaml::to_string(&active).unwrap()).unwrap();
             let other = store.join("objects/BUG/000/BUG-NODE-2.yaml");
             let mut unrelated = aida_core::Requirement::new("admission".into(), "fixture".into());
             unrelated.spec_id = Some("BUG-node-2".into());
             fs::write(&other, serde_yaml::to_string(&unrelated).unwrap()).unwrap();
             bug_2902_git(&store, &["add", "objects"]);
+            // Origin accepted the successor before local rollback. trace:BUG-2970 | ai:codex
+            let lost_ack = matches!(case, "lost-ack" | "matching");
+            let publish = lost_ack || matches!(case, "healthy" | "ahead");
+            if lost_ack {
+                let mut predecessor = claim.clone();
+                predecessor.claim_id = Some("predecessor".into());
+                predecessor.lease_id = Some("predecessor-lease".into());
+                bug_2902_seed(&store, &predecessor);
+            }
             bug_2902_seed(&store, &claim);
             let mut picked_up = claim.clone();
             picked_up.claim_id = picked_up.claim_id.filter(|_| case != "missing");
@@ -2781,6 +2800,9 @@ mod tests {
             if matches!(case, "stale" | "missing") {
                 claim.claim_id = Some("replacement".into());
                 bug_2902_seed(&store, &claim);
+            }
+            if lost_ack || case == "stale" {
+                bug_2902_git(&store, &["reset", "--hard", "HEAD^"]);
             }
             let origin_tip = bug_2902_origin_tip(root, &store);
             // trace:BUG-2970 | ai:codex
@@ -2811,6 +2833,7 @@ mod tests {
             }
 
             crate::test_git::commit_fixture(root);
+            fs::write(root.join(".git/info/exclude"), ".aida/\n").unwrap();
             fs::remove_dir_all(root.join("code")).unwrap();
             bug_2902_git(root, &["worktree", "add", "-b", "work", "code"]);
             bug_2902_git(root, &["init", "--bare", "code.git"]);
@@ -2841,18 +2864,57 @@ mod tests {
             .unwrap();
             let _exe = crate::kernel::test_aida_exe::set(session_end);
             crate::queue_cmd::run_pickup_launch(root, receipt, |mark| {
-                mark.starting();
-                crate::queue_cmd::launch_with_pickup_claim(mark, |generation| {
-                    end_finished_lease(root, id, Some(generation.unwrap_or_default()))
-                })
+                if !matches!(case, "matching" | "stale" | "missing") {
+                    mark.starting();
+                    return lane::end_finished_lease(root, id, claim.claim_id.as_deref());
+                }
+                let cmd = root.join("vendor");
+                crate::test_exec::write_executable(
+                    &cmd,
+                    "#!/bin/sh\nset -eu\ncd \"$(dirname \"$0\")/code\"\ngit -c maintenance.auto=false -c gc.auto=0 -c user.name=Test -c user.email=test@example.invalid commit --allow-empty -m published\ngit -c maintenance.auto=false -c gc.auto=0 push origin HEAD:work\n",
+                );
+                let pins = [("AIDA_AGENT_CMD", cmd.to_str()), ("AIDA_TEST_GH_BINARY", gh.to_str())];
+                let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
+                let _cwd = crate::session::contained_cwd_seam::pin(&root.join("code"));
+                lane::TEST_PR_AT_ORIGIN.with(|pr| pr.replace(Some((1, origin))));
+                let started = || mark.starting();
+                let grant = crate::gate::seat_authority::HeadlessChildGrant::Baseline {
+                    cause: "fixture".into(),
+                };
+                let launch = lane::prepare_recorded(
+                    Launch {
+                        project_root: root,
+                        vendor: crate::session::HeadlessVendor::Codex,
+                        prompt: "go",
+                        session_id: "fixture",
+                        spec: &claim.scope,
+                        lease_id: id,
+                        branch: "work",
+                        contained: false,
+                        child_grant: &grant,
+                        host_main: Some(root),
+                    },
+                    crate::lane_admission::Startup::reserve_pickup()?,
+                    None,
+                    Some(&started),
+                    None,
+                );
+                let result = crate::queue_cmd::launch_with_pickup_claim(mark, launch);
+                lane::TEST_PR_AT_ORIGIN.with(|pr| pr.replace(None));
+                result
             })
             .0
             .unwrap();
             assert!(!path.exists() && !root.join("code").exists() && !marker.exists());
             let warning = path.with_extension("claim-warning");
             let local = claim_path(&store, &claim.scope);
-            if !matches!(case, "healthy" | "ahead") {
-                assert_eq!(bug_2902_origin_tip(root, &store), origin_tip, "{case}");
+            let remote = root.join("origin.git");
+            let tip = bug_2902_origin_tip(root, &store);
+            if publish {
+                let entries = bug_2902_git(&remote, &["ls-tree", &tip, LEASES_SUBDIR]);
+                assert!(entries.is_empty(), "{case}: claim remains on origin");
+            } else {
+                assert_eq!(tip, origin_tip, "{case}");
             }
             if matches!(case, "stale" | "missing") {
                 assert_eq!(read_claim(&local), Some(claim));
@@ -2868,17 +2930,11 @@ mod tests {
             let snapshot = aida_core::Storage::new(&store).load().unwrap();
             let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
             assert_eq!(req.status, aida_core::RequirementStatus::Approved);
-            if !matches!(case, "healthy" | "ahead") {
+            if !publish {
                 assert!(case != "manual" || !git::has_changes_checked(&store).unwrap());
                 continue;
             }
             assert!(!warning.exists());
-            let remote = root.join("origin.git");
-            let tip = bug_2902_origin_tip(root, &store);
-            assert!(
-                bug_2902_git(&remote, &["ls-tree", &tip, LEASES_SUBDIR]).is_empty(),
-                "{case}"
-            );
             if case == "ahead" {
                 let contents = bug_2902_git(&remote, &["show", &format!("{tip}:{object}")]);
                 assert!(String::from_utf8_lossy(&contents).contains("content: comment"));
