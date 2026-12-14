@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T14:46:40.842379964Z
+modified_at: 2026-12-14T14:59:59.138563826Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -111,6 +111,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T13:59:18.406488064Z
   modified_at: 2026-12-14T13:59:18.406488064Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27511-52fa-7e43-8734-a7dccda6f50d
+  author: joe
+  content: 'Advisor 08:01 (throughput guard flagged #6039 stuck-rework): the r1 fix lane runs on dell1 since 07:45 (reserved slot, product launcher); the guard cannot see dell1 lanes. Not stuck.'
+  created_at: 2026-12-14T14:59:59.138563826Z
+  modified_at: 2026-12-14T14:59:59.138563826Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 history:
