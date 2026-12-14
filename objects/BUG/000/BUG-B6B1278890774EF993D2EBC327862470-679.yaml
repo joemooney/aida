@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T07:19:22.276185943Z
+modified_at: 2026-12-14T07:39:49.479190739Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -518,6 +518,15 @@ comments:
   created_at: 2026-12-14T06:35:34.305150325Z
   modified_at: 2026-12-14T06:35:34.305150325Z
   session_id: 01a2733f45a3
+- id: 01a2737e-5767-7712-8668-69ffb3016183
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 005cffaf04e. AC2 evidence: story_2823 bug_2952_status_shows_only_incoming_waiting_train_requests now holds a poisoned (created_at MAX_UTC) and an oversized (64KiB+1) record next to a healthy waiter and a live train; status exits 0 and renders both in text and JSON. Probes: symlinked or FIFO job files are refused by O_NOFOLLOW|O_NONBLOCK plus fstat on the opened fd; dot entries are rejected by deputy name/ID validation; the shared 1024-entry budget bounds the scan across all deputies. Residual risks: the scan-limit warning also fires when the spool holds exactly 1024 entries; a deputy directory that cannot be read is still skipped silently (finding 7, deferred); finding 4 (FIRE CI watcher) is deferred per the ruling. Gates: bug_2952 12 passed, check-ci-fast rc=0, ci-guards 56 passed, 1888/1728 81 passed.
+  created_at: 2026-12-14T07:39:49.479190739Z
+  modified_at: 2026-12-14T07:39:49.479190739Z
+  session_id: 01a2736b589e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
