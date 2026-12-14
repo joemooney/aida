@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T17:22:07.475000128Z
+modified_at: 2026-12-14T17:27:46.582350959Z
 req_type: Bug
 tags:
 - data-integrity
@@ -564,6 +564,13 @@ comments:
   created_at: 2026-12-14T17:22:07.474994001Z
   modified_at: 2026-12-14T17:22:07.474994001Z
   session_id: 01a275684c5a
+- id: 01a27598-a163-7e31-9cc1-f847fafc512e
+  author: joe
+  content: 'ADVISOR 10:30 MST: #6046 (S3) CLOSED after its one fix round. The r1 review at 5158db8a found a P1 against main (a same-SHA legacy held row loses the BUG-113 covers completion). Three slices (#6020, #6032, #6046) each failed their single round, and none landed. Per the 09:26 ruling the remainder is accepted as a known limitation: a held Refs completion can still fire on a Done set by a later unmerged slice. Branches are kept for salvage: bug-2968-s3-held-refs-closure-evidence, plus the S1/S2 branches. Closed as Rejected (won''t fix now; core scope shrinks, per Joe 12-14). Re-open only with a sketch that keeps the covers projection byte-identical to main.'
+  created_at: 2026-12-14T17:27:46.582350959Z
+  modified_at: 2026-12-14T17:27:46.582350959Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
