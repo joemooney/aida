@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T20:20:01.982278602Z
+modified_at: 2026-12-14T21:28:24.329194573Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1442,6 +1442,11 @@ comments:
   content: 'bench/host-multihop-investigator v1 (ce45124139d) test25 Balanced FINAL on work2 (25/25 attempted: 21 original strict + 1 labeled judge-only retry + 2 binary-only exit-6 diagnostics + 1 shared inactive-CodeGraph, confined judge, #1364/#1365): High Grounded F1 67.92% (R 18/35, P 16/16 = 100.0%, kept/gained/lost 17/1/2 vs v1 70.37%), High AugP 90.54% (+1.13 pp vs v1 89.41%), H+M F1 66.37% strict / 66.09% diag-24, overall AugP 91.03% strict / 91.08% diag-24 (+1.32 pp vs v1), true/false 274/27 strict (286/28 diag-24), 0 unchallenged, wall 3,881s strict / 4,103s diag-24 (+14% vs v1). Multihop telemetry across 18 eligible multi-batch PRs: rounds=36 (exactly 2/PR), reqs/fetched=106/88, ev_bytes=441,093, proposed/novel/confirmed/added/refuted = 4/1/0/0/1! 100% confirmed the stateless Round-2 amnesia + 75 KiB dump diagnosis. Upgraded to v2 (bbb04653166: explicit H1..H4 hypothesis-carrying schema, hypothesis_id-tagged evidence, laser-focused Round-2/3 suspect-file packets cutting Round-2 context ~60%, fenced-JSON extraction, path normalization, explicit parse_err/raw_proposed telemetry) and dispatched immediately to work2 (test25 Balanced) + pre-queued on work3 (Unseen Large Thorough).'
   created_at: 2026-12-14T20:20:01.982278602Z
   modified_at: 2026-12-14T20:20:01.982278602Z
+- id: 01a27674-ee09-7080-9293-53b7ec72aa75
+  author: joe
+  content: '2026-12-14 14:28 MST — TWO COMPLETED RUNS + KEY STATISTICAL INSIGHT: (1) Clean Cross-Model Split-View (cb64811cf14, Primary GPT=Structural Contract Delta, Secondary gemini-4-argon=Clean v1, AIDA_NO_SEMANTIC_TRIAGE=1, GPT-only Synthesis) test25 Balanced FINAL on work4 (24/25 scored: 21 strict + 2 diagnostics + 1 offline empty recovery; 1 unscored SIGPIPE/timeout case with 0 Highs, #1372/#1373): High Grounded F1 67.92% (R 18/35, P 17/17 = 100.0%, High AugP 92.41% +3.00 pp vs v1), H+M 65.74% strict / 63.83% combined, overall AugP 90.21%, true/false 315/34, 0 unchallenged, wall 9,768s. Paired overlap vs BOTH Structural Balanced (72.73%) and GPT+Argon (72.73%): shared 16 / baseline-only 4 / split-only 2 / missed 13! (2) bench/host-multihop-investigator v1 (ce45124139d) Unseen Large PRs Part 1 & Pooled 8 COMPLETE on work3 (8/8 all exit=0, Thorough xhigh/xhigh, #1374/#1375): Part 1 50.00% (3/9, tied Structural), Pooled 8 High F1 74.07% (10/17, tied Structural), High AugP 84.75%, H+M 67.16% (+4.27 pp vs v1 62.89%!), overall AugP 91.02%, true/false 233/23 (vs Structural 231/36: -13 fewer FPs), wall 7,279s (+13.2%); across all 8 PRs rounds=16, reqs=48, fetched=31, 193.9 KiB evidence, proposed=1 novel=0 added=0 (confirming v1 amnesia 8-for-8). work3 immediately picked up v2 (bbb04653166, #1376). KEY INSIGHT: Across all 7 test25 Balanced runs (68-73%), 16 Highs are core (always caught), 7 are frontier-stochastic (each clean single run catches 2-4, while 2 independent Challenger-verified arms union to 23/35 = 79.31% at 100% P!), and 12 are multi-batch blind spots (targeted by Multi-Hop v2). Pre-Challenger merging (Split-View) floods one Challenger and loses frontier Highs (18-19/35); moving to Post-Challenger Independent Dual-Arm Ensemble (Arm 1 Structural + Arm 2 Semantic Triage running concurrently with independent Challengers, unioning Arm 2 Critical/Highs after Challenger!).'
+  created_at: 2026-12-14T21:28:24.329194573Z
+  modified_at: 2026-12-14T21:28:24.329194573Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
