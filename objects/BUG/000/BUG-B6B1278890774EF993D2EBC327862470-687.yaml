@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T11:22:23.726349390Z
+modified_at: 2026-12-14T11:33:03.865757048Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -761,6 +761,19 @@ comments:
   modified_at: 2026-12-14T10:36:12.885062842Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27453-e0f9-73e0-9fed-1605a95de545
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6003ca681dd (PR #6027). This is a design note only: one new file, docs/plans/2026-12-14-bug-2960-comment-budget-design.md, with no code.
+    [evidence: documentation-inspection] The note covers the six items the brief asks for. §2 describes one allocator that claims bytes in a stated order: footer note, then main's floor, then the audit, waivers, acceptance, findings, skips, and the rest. §2 also lists five sites on main and on the kept branch that measure or trim on their own: comment_markdown, report_pieces, the review_ui.rs:3617 preview copy, diagnostic(), and chars().take(2000), which stays because it bounds input size. §3 proves the never-worse-than-main invariant, using a legacy_cut oracle and a property test. The proof holds only if every piece up to the last finding renders byte-identical to main. §4 keys skipped rows on (path, span, message, severity, fix) and counts them apart from the details. §5 is a nine-row cap matrix with the must-fail heads named. §6 splits the work into S3 (fresh: allocator and matrix) and S4 (ported runtime from the kept branch), and the trailer stays Refs. §7 holds five open questions.
+    I checked the note's claims against the code on main. The note format is identical to main's, so dropping the +20 margin leaves the floor at least 20 bytes of slack. New text sits only after the unchallenged finding pieces, which are the last finding pieces in document order.
+    Residual risks: Q1, the conflict between audit-first and main's floor at tight caps, needs an advisor ruling. The matrix rows that give expected values as formulas (C1) are computed in the test, not fixed in the note.
+    Gate: umask 022; make check-ci-fast rc=0 (51 gates passed, fast tier).
+  created_at: 2026-12-14T11:33:03.865757048Z
+  modified_at: 2026-12-14T11:33:03.865757048Z
+  session_id: 01a27449cde3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
