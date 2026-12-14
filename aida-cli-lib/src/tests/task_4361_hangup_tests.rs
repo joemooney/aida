@@ -67,12 +67,18 @@ fn fixture(mode: &str) -> ! {
     } else {
         ""
     };
+    // trace:TASK-4361 | ai:codex
+    let probe_hangup = if mode == "first-probe" {
+        "kill -HUP \"$PPID\""
+    } else {
+        ":"
+    };
     let agent = dir.join("agent");
     crate::test_exec::write_executable(
         &agent,
         format!(
             "#!/bin/sh\ncase \" $* \" in\n\
-             *\" --version \"*) echo 'codex-cli 0.0.0'; exit 0;;\n\
+             *\" --version \"*) {probe_hangup}; echo 'codex-cli 0.0.0'; exit 0;;\n\
              *\" --probe-seat \"*) echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
              esac\n{trap}\n\
              echo work >> pending.txt\necho $$ > {d}/child-pid\n\
@@ -89,6 +95,10 @@ fn fixture(mode: &str) -> ! {
     let tree = dir.join("tree");
     std::fs::create_dir_all(&tree).unwrap();
     crate::test_git::commit_fixture(&tree);
+    // trace:TASK-4361 | ai:codex
+    if mode == "first-probe" {
+        std::fs::write(tree.join("pending.txt"), "before launch\n").unwrap();
+    }
     let config = AgentLaunchConfig {
         delegate_seats: Vec::new(),
         agent_type: "codex",
@@ -122,7 +132,7 @@ fn fixture(mode: &str) -> ! {
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
     // trace:TASK-4361 | ai:codex
-    let rotate = matches!(mode, "rotate" | "countdown" | "grant-wait");
+    let rotate = matches!(mode, "rotate" | "countdown" | "grant-wait" | "first-probe");
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
             if mode == "on_spawn" || rotate {
@@ -280,6 +290,17 @@ fn task_4361_hangup() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // trace:TASK-4361 | ai:codex
+    let mut run = Run::start("first-probe", None);
+    let (status, subject) = run.end();
+    assert!(!run.path("child-pid").exists(), "vendor started: {subject}");
+    assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
+    assert_eq!(status.signal(), Some(libc::SIGHUP), "{subject}");
+    assert_eq!(
+        git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
+        "before launch"
+    );
+
     // 1. The terminal closes while the child runs.
     let (mut master, mut slave) = (-1, -1);
     let opened = unsafe {

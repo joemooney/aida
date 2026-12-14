@@ -93,10 +93,10 @@ pub(crate) fn spawn_agent(ctx: &LaunchContext) -> Result<Command> {
     Ok(cmd)
 }
 
-/// Recheck for a hangup on each fork, including retries after ETXTBSY.
+/// Recheck the signal state inherited at each fork, including retries after ETXTBSY.
 // trace:TASK-4361 | ai:codex
 #[cfg(unix)]
-pub(crate) fn guard_rotation_relaunch(command: &mut Command) {
+pub(crate) fn guard_rotation_spawn(command: &mut Command) {
     use std::os::unix::process::CommandExt;
     // SAFETY: the callback only loads an atomic and creates an errno value.
     unsafe {
