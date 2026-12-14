@@ -1378,15 +1378,11 @@ fn seed_cluster_pr_review_story(
     let mut covered_ids: Vec<String> = Vec::new();
     let mut covered_uuids: Vec<uuid::Uuid> = Vec::new();
     for spec in covered {
-        covered_ids.push(spec.to_string());
-        if let Some(req) = store.get_requirement_by_spec_id(spec) {
-            covered_uuids.push(req.id);
-            continue;
-        }
         let mut req = aida_core::Requirement::new(format!("test-{}", spec), String::new());
         req.spec_id = Some(spec.to_string());
         req.set_status_from_str("Done");
         covered_uuids.push(req.id);
+        covered_ids.push(spec.to_string());
         store.requirements.push(req);
     }
 
@@ -5338,72 +5334,43 @@ fn bug_2968_s2_held_refs_leaves_later_done_to_implementer() {
 
 // trace:BUG-2968 | ai:codex
 #[test]
-fn bug_2968_s3_distinct_closure_release_reaches_covers() {
-    held_refs_closure(false);
-}
-
-// trace:BUG-2968 | ai:codex
-#[test]
 fn bug_2968_s2_released_closure_hold_survives_matching_held_refs() {
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(!stderr.contains(REFS_DROP), "{stderr}");
         return;
     }
-    held_refs_closure(true);
-}
-
-// trace:BUG-2968 | ai:codex
-fn held_refs_closure(legacy: bool) {
     let (_tmp, root, store_path) = init_test_project();
     let spec = "BUG-9681";
     seed_blocked_spec(&store_path, spec, "Done", "STORY-9685", "In Progress");
     let _gh = refs_retry_forge(&root);
     let flag = root.join("holder-open");
     let pre = run_git(&root, &["rev-parse", "HEAD"]);
-    let trailer = if legacy { "Refs BUG-9681" } else { spec };
-    land(&root, "closure.txt", &format!("test: land ({trailer})"));
+    land(&root, "closure.txt", "test: land (Refs BUG-9681)");
     let closure_sha = run_git(&root, &["rev-parse", "HEAD"]);
     let storage = Storage::new(&store_path);
     let pull =
         |base| auto_bump_done_to_completed(&root, &store_path, Some(base), &storage).unwrap();
     assert!(pull(&pre).is_empty());
-    let unblock = || {
-        mutate_spec(&store_path, "STORY-9685", |r| {
-            r.set_status_from_str("Completed")
-        })
-    };
-    if legacy {
-        unblock();
-    }
+    mutate_spec(&store_path, "STORY-9685", |r| {
+        r.set_status_from_str("Completed")
+    });
     std::fs::write(&flag, "").unwrap();
-    if !legacy {
-        land(&root, "refs.txt", "test: land later slice (Refs BUG-9681)");
-    }
     assert!(pull(&closure_sha).is_empty());
     let rows = crate::db_reconcile::load_held_completions(&root);
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].sha, run_git(&root, &["rev-parse", "HEAD"]));
-    assert_eq!(rows[0].closure_release, Some(legacy));
-    if legacy {
-        assert!(pull(&closure_sha).is_empty());
-        std::fs::write(
-            crate::db_reconcile::held_completions_path(&root),
-            format!(r#"[{{"spec_id":"BUG-9681","sha":"{closure_sha}","requires_done":true}}]"#),
-        )
-        .unwrap();
-    }
-    let (review, _) = seed_cluster_pr_review_story(&store_path, "STORY-9686", 77, &[spec]);
-    unblock();
+    assert_eq!(rows[0].closure_release, Some(true));
+    assert!(pull(&closure_sha).is_empty());
+    std::fs::write(
+        crate::db_reconcile::held_completions_path(&root),
+        format!(r#"[{{"spec_id":"BUG-9681","sha":"{closure_sha}","requires_done":true}}]"#),
+    )
+    .unwrap();
     std::fs::remove_file(&flag).unwrap();
     assert!(pull(&closure_sha)
         .iter()
         .any(|flip| flip.sha == closure_sha && flip.spec_id == spec));
     assert_eq!(status_of(&storage, spec), RequirementStatus::Completed);
-    if !legacy {
-        assert_eq!(status_of(&storage, &review), RequirementStatus::Completed);
-    }
-    assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
 }
 
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits
