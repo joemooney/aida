@@ -1,0 +1,34 @@
+id: 01a27379-c1a9-70f2-8168-f4944ef60580
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-459
+title: 'Review PR-6012: [AI:codex] feat(controller): typed health outcomes and read-only stopped-controller and stopped-supervisor probes (Refs STORY-2859)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27345`) for branch `story-2859-1c-health-outcomes`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6012>
+  - Branch: `story-2859-1c-health-outcomes` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2859
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6012` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T07:34:49.001232016Z
+modified_at: 2026-12-14T07:34:49.001232016Z
+req_type: Story
+filed_at:
+  code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c095ced261c
+  session: 01a27345f760
