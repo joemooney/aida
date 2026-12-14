@@ -1,0 +1,34 @@
+id: 01a274af-74ca-7ac2-8038-683756a1b33c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-475
+title: 'Review PR-6036: [AI:codex] fix(review): reviewer runner calls pass vendor run''s sign-in, limit and forbidden-folder checks (Refs STORY-3966)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27471`) for branch `story-3966-v3b1-reviewer-checks`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6036>
+  - Branch: `story-3966-v3b1-reviewer-checks` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3966
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6036` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T13:13:05.482517553Z
+modified_at: 2026-12-14T13:13:05.482517553Z
+req_type: Story
+filed_at:
+  code_sha: 68a3d1138a90dd023180f7dc55687ccb939158d3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 68a3d1138a9
+  session: 01a274717366
