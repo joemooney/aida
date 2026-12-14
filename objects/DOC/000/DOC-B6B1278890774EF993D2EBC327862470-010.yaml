@@ -55,12 +55,12 @@ description: |
   Measured excluding `target/`, `node_modules/`, `.aida/`, `.aida-store/`, `_ignore/`, `.git/`, `backups/`, `.codegraph/`:
   - **Full workspace:** 1,905,972 total lines (1,476,146 code / 299,047 comments / 130,779 blanks across 3,560 files; **1,302,080** lines of Rust code across 2,089 files).
   - **`aida-core/` alone:** 203,039 total lines (152,706 code / 33,607 comments / 16,726 blanks across 444 files; **148,905** lines of Rust code across 215 files).
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-14T03:15:28.754324898Z
+modified_at: 2026-12-14T04:31:58.015058924Z
 req_type: Doc
 tags:
 - deferred-comment:finding-hash:22290463
@@ -207,6 +207,19 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a272d2-5a35-76b1-86f8-d50e9209e3a3
+  author: aida-auto-bump
+  timestamp: 2026-12-14T04:31:58.005462170Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a272d2-5a3f-7252-b8d5-92fcf217cf20
+  timestamp: 2026-12-14T04:31:58.015045874Z
+  agent: aida
+  commit_sha: 3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c
+  summary: Completed via merge 3b6e3f0a
 execution_mode: drain
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
@@ -218,23 +231,7 @@ filed_at:
 custom_fields:
   audience: user,developer,agent
   scenario: positioning and messaging
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |
-    Round 1 full sweep of PR #5995. Reviewed all eight files in the supplied landed diff from protected main 34c61ea0e752303ee261727e2700c2bbe0b244aa to tree cbc1327ea12c9e8b71f251db207e92178bbb8fe2, which matches the tree of the attested PR head ae9ee0a493b0ee98a007654fe453342b01e51207. Request changes for two independently reproducible source-level regressions in the new FAST guard. CI pending at review time, with nine jobs pending and no failures reported at the exact head. Review evidence consists of source inspection, read-only Git measurements, and existing implementer and forge evidence. No local tests or builds were run.
-
-    DOC-210 has no formal acceptance section. Reviewed the completing documentation against all applicable parts of the description.
-    - Agreed README opening copy — verified by matching README.md:3–7 to DOC-210 section 1, including the retained alpha notice.
-    - Suggested self-hosting proof block — verified by the recorded implementer snapshot and independent read-only spot checks of 10,755 committed object files, 7,043 Completed or Done, 2,097 Rejected, 5,473 pinned main commits, 2,566 in a 90-day window, all three harness families in the commit subjects, and at least 20,300 Rust test-attribute lines. Review-volume statistics are omitted as described in the PR. The wording of the 79% trailer-based measurement carries the existing deferred follow-up below.
-    - Editorial guardrails — verified by the README-only constituent diff, which keeps the existing product bullets, adds no LOC headline or merge enforcement promise, and leaves the internal metrics snapshot as reference material.
-
-    TASK-4400 is a Refs-only slice. The worksheet has no valid declared slice block. The PR body and the advisor ruling on TASK-4400 identify the intended scope. The mixed title parses as completion for DOC-210 and a reference for TASK-4400 under BUG-2635. Commit ac8f933a4ad carries Refs TASK-4400 and ae9ee0a493b carries DOC-210. TASK-4400 is Approved, so the Done-to-Completed Refs rule does not apply.
-    - TASK-4400.AC1 — unverified. Source and fixtures cover ordinary #[path] children, the real storage roots and re-export, relative paths, and separation of use declarations and qualified references. The new scanner still misclassifies valid Rust input in the claimed scan surface, as detailed in findings 1 and 2.
-    - TASK-4400.AC2 — verified by source inspection of the copied-engine must-fail fixture, nested must-fail fixture and zero-exit shrink fixture in tests/test_review_imports_guard.py, supported by the implementer's reported Python unittest run.
-    - TASK-4400.AC3 — verified by the workflow's gates-shard step, the FAST tier table, both Make entry points' shared workflow reader, and the structural wiring assertion in tests/test_ci_structural_guards.py. The PR reports a green make check-ci-fast run.
-    - AC1 carry-forward scope — not-applicable-because the advisor and promotion explicitly deferred cfg-disabled missing #[path] sources, cfg_attr-selected paths, crate aliases, and separate inline-scope re-imports, along with trusted-base baseline enforcement. The completing DOC-210 constituent does not claim those changes.
-  recovery_hint: address the review findings, move DOC-210 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T03:15:02.015324010Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T04:31:58.005454247Z
+  completion_sha: 3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c
