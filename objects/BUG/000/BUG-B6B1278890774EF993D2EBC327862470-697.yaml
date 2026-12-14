@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:05:49.336782168Z
+modified_at: 2026-12-14T16:06:05.292638251Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -261,6 +261,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2754d-d8ae-7452-9883-8aa77b02c7ad
+  author: joe
+  timestamp: 2026-12-14T16:06:05.742120294Z
+  session_id: 01a2754a13be
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
@@ -278,16 +283,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR-6039 at 663dac0e2c4e619c5ac295eadf49bf3bcbde8ee4. Reviewed all 12 files in the pinned landed diff from main df4bff687d1cb3279c0d084e30f751ef9f2624d9 to fd9198a47d8daeefe8598858dc74d12c1bec1eb8 and checked attribution against merge base 68a3d1138a90dd023180f7dc55687ccb939158d3. The generated worksheet had no formal Acceptance or Verify section, so the rows below use the spec description and advisor ruling plus the changed exact-generation safety check. BUG-2970 (bug protocol), PR touches at least one test file — met (launch_tests.rs and story_1688_lane_liveness_tests.rs, plus new fixtures in coordination.rs). The PR is two commits behind the protected base. I checked the store-writer inventory addition in the landed diff against the base’s inventory changes. No finding depends on that overlap. Exact-head FAST gates and compilation were pending at review time. Merge-hold status passed and the FULL shard job was skipped. Focused test names identify source fixtures. No local test or build ran. The title and sole commit both declare completion, and the spec is currently Done. If the slice stays partial, use Refs in both subjects and reopen the spec before landing.
-
-    Acceptance walk
-    - Clean rc 0 plus publication releases the exact claim before another admission — verified by the host settlement and exact receipt source walk and the focused fixture `cargo test -p aida-cli-lib bug_2970_clean_published_lane_admits_immediate_relaunch_without_force`, which models successful session end and checks origin plus ordinary claim admission.
-    - Clean rc 0 with nothing to publish returns the scope for immediate ordinary pickup — unverified (F1 demonstrates a regression in the production status transition).
-    - Must-fail test for immediate no-force relaunch of the same spec after a clean exit — unverified (the new fixture calls claim acquisition directly and skips production status and queue admission, F5).
-    - A successor with a different claim generation or lease survives the old lane’s release — verified by the post-refresh exact equality check and the two remote-replacement cases in `cargo test -p aida-cli-lib bug_2970_clean_lane_keeps_replacement_on_origin`.
-
-    The blocking regressions affect no-work status recovery, failed and punted claim release, usage-limit cleanup, and local teardown after a published but nonzero child exit.
+  detail: BUG-2970 round 2 against pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a. PASS for ordinary clean published and no-work exits with a quiet store. The launcher passes the setup receipt through, session end commits the pending writes and compares the exact claim before recovery, and a successor with a different generation or lease survives. PASS for preserving the existing failed/punted child route and the ordinary session-end route for usage limits and pushed nonzero exits. PARTIAL for immediate no-force relaunch under concurrent deferred writes. FAIL for preserving post-teardown cleanup on claim-release errors. The title and both completing commit subjects still declare BUG-2970 complete. The spec currently reads Approved. The PR is two commits behind pinned main. Neither intervening commit changes the affected Rust paths on which these findings depend. The implementer reports positive and mutation checks for the covered cases. This was source review with existing CI evidence, and the fast gates and compile were pending at review time.
   recovery_hint: address the review findings, move BUG-2970 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-14T13:58:18.564646261Z
+  shelved_at: 2026-12-14T16:06:05.292638251Z
