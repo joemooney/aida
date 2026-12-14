@@ -1,0 +1,34 @@
+id: 01a27699-54ea-7963-82d3-409939a5d62c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-493
+title: 'Review PR-6065: [AI:codex] fix(session): session end files no review request for a PR whose head already has a final verdict, and every doubtful case still files (Refs BUG-2885)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2766f`) for branch `bug-2885-s2-final-verdict-at-head`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6065>
+  - Branch: `bug-2885-s2-final-verdict-at-head` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2885
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6065` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T22:08:09.962879702Z
+modified_at: 2026-12-14T22:08:09.962879702Z
+req_type: Story
+filed_at:
+  code_sha: 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8e7b4a61617
+  session: 01a2766f8782
