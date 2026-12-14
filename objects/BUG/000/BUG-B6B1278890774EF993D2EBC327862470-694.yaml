@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:51:31.545529983Z
+modified_at: 2026-12-14T07:14:08.939140370Z
 req_type: Bug
 tags:
 - adr-602
@@ -161,6 +161,25 @@ comments:
   modified_at: 2026-12-14T06:33:53.547361203Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27366-d60c-73a3-8e2f-3f4d9da7d8c3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD 385ce1e15144724c22cb9a6483fe84a4e9513a53 against origin/main, plus the native-seat working diff. The launcher merge is in the reviewed head. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. story_3966_vendor_run.rs:780 compares the entire list object and each registry row, including schema, limits, and sign-in capability.
+    AC2: [evidence: behavioral-test] PASS. story_3966_vendor_run.rs:813 compares the complete response and exit code before and after an option terminator. The symlink fixture at line 825 exercises a canonical path containing invalid UTF-8 and requires one object, a lossy path and marker, and exit code 0. The refusal fixture still verifies exit code 10.
+    AC3: [evidence: behavioral-test] PASS. story_3966_vendor_run.rs:846 compares explicit human and toon with the legacy bytes and status, accounting for elapsed time.
+    AC4: [evidence: behavioral-test] PASS. Whole-object comparisons pin both schemas in the vendor-run integration target. The target ran 27 tests, all passed.
+
+    Documentation inspection: the vendor list and check help and docs/cli/09-integrations.md describe both version-1 machine layouts and label the legacy formats. The discovery projection adds the marker only inside program when a path contains invalid UTF-8.
+
+    Deep pass: Clap resolves the canonical leaf before flag materialization, and the vendor check insertion respects its option terminator. Existing callers with literal option values on other leaves retain their injection behavior. The program projection covers null, UTF-8, and invalid UTF-8 paths. The vendor list projects all registry rows. The fixture uses a trusted symlink and file permissions with the existing program-admission path. Exit codes come from the already computed outcome, including refusals. No actionable defect found.
+  created_at: 2026-12-14T07:14:08.939140370Z
+  modified_at: 2026-12-14T07:14:08.939140370Z
+  session_id: 01a273514d0b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
