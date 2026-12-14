@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-14T08:49:45.252689881Z
+last_run: 2026-12-14T09:08:28.390436403Z
 last_by:
   seat: advisor
-  session: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  session: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6012.
-
-  land #6003 (the reconciler shows STALE-CI-BASE: update branch from base) (#6003 is approved at dcbfe92a and has not landed for 46 min (approved at dcbfe92ad6b0))
-  land #6013 (the reconciler shows STALE-CI-BASE: wait) (#6013 is approved at eb60ba1a and has not landed for 47 min (approved at eb60ba1a65fc))
-due_since: 2026-12-14T08:52:51.515679254Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-14T08:52:51Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6012.
-
-    land #6003 (the reconciler shows STALE-CI-BASE: update branch from base) (#6003 is approved at dcbfe92a and has not landed for 46 min (approved at dcbfe92ad6b0))
-    land #6013 (the reconciler shows STALE-CI-BASE: wait) (#6013 is approved at eb60ba1a and has not landed for 47 min (approved at eb60ba1a65fc))
