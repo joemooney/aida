@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T00:20:29.365676636Z
+modified_at: 2026-12-14T00:37:52.637493939Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -255,6 +255,22 @@ comments:
   modified_at: 2026-12-13T23:53:42.037393156Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271fc-09dc-72c3-ba1a-a8d67c9b66d0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 484097384f65c95d58d65634103feb14bda8842a plus the pending native-seat diff. Inspected the merge-base diff against origin/main, the pending tracked diff, and the untracked inventory (empty).
+
+    AC1: [evidence: behavioral-test] The linked-worktree trunk fixture asserts the count and rendered comparison. The competing-ref fixture asserts one ahead and in flight with origin HEAD absent and init.defaultBranch set to trunk. The dangling-ref fixture exercises the same repository through the status and ordinary resolvers. The dispatch, idle-age, stored stack parent, and own-contained-clone fixtures cover their trunk cases.
+
+    The ordinary resolver and its bounded twin retain the base's symbolic-ref-first order and per-candidate remote/local order. Queue completion still reaches the ordinary resolver. The status and clone probe paths use the existing Git admission checks, with the own-clone fixture covering host refusal and authorized divergence. Candidate ordering was checked with absent, dangling and valid symbolic refs and with competing conventional and configured refs. The literal baseline follows the guard's measured decreases. The scope against integration is 322 changed lines. Hosted CI and independent review follow publication.
+
+    Targeted suite: 33 passed. Compiled CI guards: 56 passed. Rustfmt, the 419-test ratchet manifest and the origin-main literal guard all passed.
+  created_at: 2026-12-14T00:37:52.637493939Z
+  modified_at: 2026-12-14T00:37:52.637493939Z
+  session_id: 01a271ebc6ac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
