@@ -1,0 +1,36 @@
+id: 01a272d8-63ec-7ff1-b010-371612d14561
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1069
+title: 'Core posts the Review Workbench''s inline PR/MR comments: aida review comments publish and status (idempotent by fingerprint, head-pinned, private-tracker guard)'
+description: |
+  Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
+
+  WHY ENGINE (ADR-602 point 7): it uses core's forge credentials (gh/glab) and core's private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
+
+  ## Acceptance criteria
+  AC1: `aida review comments publish --input <comments.json> [--dry-run] --format json` reads {schema, forge, pr, head_sha, comments:[{path, line, side, body, fingerprint}]}, refuses an unknown field, and posts each comment with core's own gh/glab credentials. Output: one versioned JSON object with a per-comment state: posted (with URL or id), skipped_duplicate, or refused (with reason).
+  AC2: Idempotent with no store write: each posted body carries a hidden fingerprint marker. A fingerprint already present on that PR is skipped_duplicate. Running the same input twice posts nothing the second time.
+  AC3: Refuses the whole batch, posting nothing, when the PR's current head is not head_sha.
+  AC4: The private-tracker guard applies exactly as on the `--post-comment` path: text that would leak tracker or work-item prose to a public forge is redacted or refused, never posted. A test sends a private work-item key in a body to a public-forge fixture.
+  AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
+  AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
+  AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T04:38:33.708039993Z
+modified_at: 2026-12-14T04:38:33.708039993Z
+req_type: Story
+tags:
+- core-boundary
+- review
+- workbench
+filed_at:
+  code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 60b1224249d
+  vendor: claude
+  session: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
