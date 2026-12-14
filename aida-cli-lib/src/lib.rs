@@ -617,6 +617,8 @@ mod history_timeline;
 // trace:STORY-1664 | ai:claude — opened/completed/rejected/approved/closed list views.
 mod history_views;
 // trace:STORY-1479 | ai:claude — aggregate cycle-time breakdown over completed specs.
+mod host_halt; // trace:STORY-3537 | ai:claude — the store-backed host halt reader.
+mod host_halt_args;
 mod human_audit;
 mod human_cmd;
 mod metrics_cycle_time;
