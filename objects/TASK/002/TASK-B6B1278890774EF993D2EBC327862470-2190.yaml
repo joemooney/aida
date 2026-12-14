@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T13:10:39.845091771Z
+modified_at: 2026-12-14T13:17:49.444550132Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -487,6 +487,15 @@ comments:
   created_at: 2026-12-14T13:10:39.845087863Z
   modified_at: 2026-12-14T13:10:39.845087863Z
   session_id: 01a27490a553
+- id: 01a274b3-cacd-7b62-87a0-40bb5ec31e32
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 06:22 MST) on #6030 r2 CHANGES REQUESTED at c660e01a: LANDS ON THIS RULING, NOT ON AN APPROVAL (12-07 06:09 rule, one-fix-round rule). Checked: r1's blocking F1 and F2 cases are fixed with fixtures in both consumers. CI fast gates, which run these ratchets on the real tree, pass at c660e01a, so no committed ledger or baseline is affected. The two r2 findings are compatibility gaps for hypothetical sources that exist nowhere in the repo today (a Unicode identifier in an exec-context or gate ledger entry, and a raw-keyword alias on a restricted review import). Neither breaks anything that works on main. This is CI-script logic, not deletion, permission or credential code.
+    DEFERRED to a TASK-4400 follow-up slice (before any ledger gains such an entry): (r2-1) canonicalize ledger identities to main's encoding: Unicode identifiers tokenized as main did (or a migration with a main-format fixture), and gate item spellings unchanged; (r2-2) review-import baseline keys strip the raw marker, while syntax keeps raw tokens, with a main-format baseline fixture.
+  created_at: 2026-12-14T13:17:49.444550132Z
+  modified_at: 2026-12-14T13:17:49.444550132Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
