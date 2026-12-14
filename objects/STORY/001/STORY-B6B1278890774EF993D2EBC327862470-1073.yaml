@@ -1,0 +1,36 @@
+id: 01a274d5-b2c0-7e93-81a7-09d19fcec291
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1073
+title: 'Review PR-6040: [AI:claude] chore(promote): integration 177, the read-only probe test guards drain.lock and expired journals (Refs STORY-2859)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-177`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6040>
+  - Branch: `promote/integration-177` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2859
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6040` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T13:54:51.712656701Z
+modified_at: 2026-12-14T13:54:51.712656701Z
+req_type: Story
+filed_at:
+  code_sha: 37cf3a2e9c941e553157130e369b67264afc4755
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 68a3d1138a9
+  vendor: claude
+  session: 01a274c3-22f0-7d80-a288-a27b2ac69fd3
+  harness_version: 2.1.346 (Claude Code)
