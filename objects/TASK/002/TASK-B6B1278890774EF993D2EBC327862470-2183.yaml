@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T04:29:17.863687746Z
+modified_at: 2026-12-14T04:30:04.737950103Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -454,6 +454,13 @@ comments:
   created_at: 2026-12-14T04:29:17.863683127Z
   modified_at: 2026-12-14T04:29:17.863683127Z
   session_id: 01a272cd3258
+- id: 01a272d0-a278-77b1-8c33-5c76f8272b88
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 21:33 MST): #5993 is CLOSED with its branch kept (@c0d123248c2): the round-2 review was not clean (two P1 public-output regressions: the TUI labels trunk counts as ''main'', and aida ps --json exports a trunk count as branch_ahead_of_main). A THIRD ATTEMPT IS NOT WORTH A LANE NOW. The spec serves repositories whose default branch is not main; this project''s repos all use main, and Joe''s 12-11 rule says not to build for public users. Two closed rounds against shared status helpers show the cost. TASK-4392 is PARKED: Approved, mode drain, no lane, until a non-main-default project is in real use. Whoever picks it up re-slices it: the fix must rename the output fields and labels together with the counts (a ''default branch'' field name, keeping branch_ahead_of_main as a deprecated alias), and add a positive trunk fixture per file (origin/HEAD -> origin/trunk with a distinct origin/main).'
+  created_at: 2026-12-14T04:30:04.737950103Z
+  modified_at: 2026-12-14T04:30:04.737950103Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
