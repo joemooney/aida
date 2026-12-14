@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T05:37:29.291007412Z
+modified_at: 2026-12-14T05:40:05.065927889Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -398,6 +398,13 @@ comments:
   created_at: 2026-12-14T05:37:29.587579633Z
   modified_at: 2026-12-14T05:37:29.587579633Z
   session_id: 01a2730c21cd
+- id: 01a27310-b81e-7b52-82c3-c8ead324dec8
+  author: joe
+  content: 'ADVISOR RULING 22:44 MST (#6001 r2 at 49f5d0d9): AC1 and AC2 pass. The one blocking finding is a real regression (capped comment: duplicated skip details can crowd out a new-waiver audit row that fits on main), so it stays blocking. ONE final narrow round, scoped to that finding only: de-duplicate skip details before the cap, and give new-waiver audit rows priority over skip detail. Add a fixture where main fits the waiver row and the PR must too. The two existing nonblocking follow-ups stay deferred and out of scope. ONE-SHOT: if the next review finds any blocking issue, close with the branch kept. Track: integration.'
+  created_at: 2026-12-14T05:40:05.065927889Z
+  modified_at: 2026-12-14T05:40:05.065927889Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
