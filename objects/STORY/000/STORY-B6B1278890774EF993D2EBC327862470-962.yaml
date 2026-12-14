@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T04:16:00.180518306Z
+modified_at: 2026-12-14T04:23:48.105387835Z
 req_type: Story
 tags:
 - area:review-engine
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:1f87bb45
 - deferred-comment:finding-hash:265619b7
 - deferred-comment:finding-hash:3053f4b4
+- deferred-comment:finding-hash:330c0583
 - deferred-comment:finding-hash:471124b0
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:5153d18d
@@ -48,7 +49,9 @@ tags:
 - deferred-comment:finding-hash:9d9fa006
 - deferred-comment:finding-hash:a353dab8
 - deferred-comment:finding-hash:ac0a5d56
+- deferred-comment:finding-hash:bdeaf5b8
 - deferred-comment:finding-hash:c3d528de
+- deferred-comment:finding-hash:c5df518b
 - deferred-comment:finding-hash:cef58aa1
 - deferred-comment:finding-hash:d1b5617c
 - deferred-comment:finding-hash:eb1bdba9
@@ -695,6 +698,42 @@ comments:
   created_at: 2026-12-14T04:16:00.180513531Z
   modified_at: 2026-12-14T04:16:00.180513531Z
   session_id: 01a27295f438
+- id: 01a272ca-dee7-7ff1-b5bb-9d76bc3ff4af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:330c0583
+
+    from-review:PR-6000
+    Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
+
+    aida-cli-lib/src/review_lockfile.rs:751–759 (STORY-3758 AC2 and S-a's promise to index and match owner edges by name, version and source). For app's source-less edge 'foo 1.0.0', with both a source-less path row and a registry row for foo 1.0.0, Cargo resolves the edge to the path row. The middle probe selects both rows, so an app range of '2' prints '1.0.0, 1.0.0' as owner evidence. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 lists both global rows too. Resolve an omitted source using Cargo's path precedence, with global fallback when the identity stays ambiguous. Cargo decoder: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo/resolver/encode.rs.html#255-288.
+  created_at: 2026-12-14T04:23:47.687054880Z
+  modified_at: 2026-12-14T04:23:47.687054880Z
+  session_id: 01a272c7501c
+- id: 01a272ca-dfa6-7cd0-9969-53c72e58f19f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bdeaf5b8
+
+    from-review:PR-6000
+    Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
+
+    aida-cli-lib/src/review_lockfile.rs:681–691 and :798–805. The fallback only sees edges retained by filter_map. For app requiring foo = '2' and lock rows for foo 1.0.0 and 2.0.0, owner edges ['foo 1.0.0', 'foo 2.0.0 bad-source'] drop the second edge before the fallback and report a definite mismatch against 1.0.0 alone. Pinned main 60b1224249d4e3217127bbf8ca181356244ee1c1 uses both global rows. A malformed edge should not authorize narrower evidence. Conversely, a valid-looking parenthesized source followed by a trailing token is silently accepted as exact because the parser stops at the third token. Parse the full identity and preserve fallbacks for malformed or unresolved same-name entries, or report the lockfile as unparseable. Cargo parser: https://doc.rust-lang.org/stable/nightly-rustc/src/cargo_util_schemas/lockfile.rs.html#234-257.
+  created_at: 2026-12-14T04:23:47.878387400Z
+  modified_at: 2026-12-14T04:23:47.878387400Z
+  session_id: 01a272c7501c
+- id: 01a272ca-e089-71c0-9c5c-3480830b6038
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c5df518b
+
+    from-review:PR-6000
+    Reviewed sha: 29d8bd89cc333d631143517cf48eb7538532821a
+
+    aida-cli-lib/src/review_lockfile.rs:1097–1153. The six parity cases exercise name-only and name-plus-version edges. None takes the source-qualified probe or verifies that an unresolved same-name edge restores the global list after a successful probe. Add fixtures that distinguish equal name/version rows by source and exercise the mixed matched/unmatched fallback. The current corpus could pass with either branch removed.
+  created_at: 2026-12-14T04:23:48.105382786Z
+  modified_at: 2026-12-14T04:23:48.105382786Z
+  session_id: 01a272c7501c
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
