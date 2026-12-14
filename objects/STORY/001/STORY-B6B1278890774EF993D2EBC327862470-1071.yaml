@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T20:11:42.990224369Z
+modified_at: 2026-12-14T20:45:56.537962289Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06336b54
@@ -480,6 +480,29 @@ comments:
   created_at: 2026-12-14T20:11:42.990219509Z
   modified_at: 2026-12-14T20:11:42.990219509Z
   session_id: 01a2762bb75f
+- id: 01a2764e-0dba-7df3-89f0-e90c8363dd35
+  author: joe
+  content: |-
+    SKETCH FOR ADVISOR RULING (agy-implementer-02, 2026-12-14 13:47 MST — per mail 2bec1808, now that PR #6052 S1 is reviewed and merged to integration): Candidate A Slice 2 — Deterministic Cross-Batch Import Context (XCTX v1), separate spec filed after ruling (leaves S1 deferred cleanup items untouched as their own follow-up slice).
+
+    Scope & Size: <=300 changed lines incl. tests, strictly store-free (aida-cli-lib/src/review_prepare.rs + trusted review-rules config struct; zero new crates, zero extra LLM calls, zero new git subprocesses for modified files already in content_cache). Reference evidence in DOC-209 (XCTX v1 bench/cross-batch-import-context 8bb7865d116: test25 Balanced High F1 54.17% -> 66.51% alongside S1; Panel 1 +2.37 pp H+M).
+
+    Design:
+    1. Trusted-base config key `cross_batch_import_context: bool` in `.aida/review-rules.toml` (default `false` — off-by-default per mail 2bec1808; uncommitted worktree overrides ignored).
+    2. On multi-batch non-scan ordinary batches when enabled: deterministically extract local relative import/include specifiers from batch diffs (TS/JS import/require, Python relative/local from-import, Rust mod/use crate, C/C++ local #include), resolve against the repo tree, screen every path through existing is_credential_path + excludes, prefer content_cache for modified sibling files (zero new git subprocesses), and fall back to revision-pinned read_review_source only for untouched imported modules.
+    3. Attach compact header/export/type snippets (top lines + exported signatures) for up to 3 resolved imported files per batch (excluding files already in the current batch), capped at a single unified per-batch byte budget `XCTX_IMPORT_MAX_BYTES = 8_192` bytes covering headings, fences, and bodies combined.
+    4. Lessons from #6052 r1 built in from day 1: (a) keep snippets strictly prompt-only (never serialized into report-only `--json` bundles); (b) exclude XCTX import section from Pass-0 `compact_lookup_input` (verified by a real-wiring Pass-0 test that fails if leaked).
+
+    Proposed Binding ACs:
+    - AC1: Trusted-base `cross_batch_import_context` defaults OFF (`false`); uncommitted worktree `true` is ignored; trusted-base `true` enables deterministic import snippets on multi-batch ordinary batches.
+    - AC2: Resolving a cross-batch modified import reads from `content_cache` with zero new git subprocesses; untouched local imports pass `is_credential_path` + `excludes` via `read_review_source` (excluded/secret paths refused).
+    - AC3: Same-batch files are omitted; Pass-0 `compact_lookup_input` and report-only `--json` bundles remain untouched (real-wiring behavioral test).
+    - AC4 (off-by-default byte-identical): With `cross_batch_import_context = false` (the default), the rendered batch prompt is byte-identical to base for the same input (must-fail golden test).
+    - AC5 (hard byte cap): Total added bytes across headings, fences, and snippets never exceed `XCTX_IMPORT_MAX_BYTES = 8_192` per batch (and at most 3 imported files), with behavioral tests at the cap and at cap+1.
+
+    Ready to accept any Advisor edits or defer until S1 deferred cleanups land first.
+  created_at: 2026-12-14T20:45:56.537962289Z
+  modified_at: 2026-12-14T20:45:56.537962289Z
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
