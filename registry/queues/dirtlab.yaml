@@ -185,44 +185,6 @@
   added_at: 2026-12-13T20:52:40.228863871Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a26b74-df05-7b41-86f7-a192934da974
-  position: 3429000
-  added_by: dirtlab
-  added_at: 2026-12-14T02:03:58.152682627Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a272b3-5b2b-7f61-a7fb-78275e418992
-  position: 3440000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a27276); covers 0 specs
-  added_at: 2026-12-14T03:58:26.502551646Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a272c1-fd15-7c31-8c38-6c7dde7a5340
-  position: 3441000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-14T04:15:50.220215023Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2726b-88a4-7e40-a429-b62744a8b981
-  position: 3442000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-14T04:21:06.012746417Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2728f-cbfb-71f1-aa2f-c3c76b8c40b7
-  position: 3443000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-14T04:27:46.524322057Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a2729d-787c-78c3-aebc-873252323169
   position: 3445000
   added_by: dirtlab
@@ -236,14 +198,6 @@
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 1 spec
   added_at: 2026-12-14T05:26:16.924010353Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a27303-5619-7733-80a4-61cb7419b93f
-  position: 3447000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-14T05:27:58.479222704Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
