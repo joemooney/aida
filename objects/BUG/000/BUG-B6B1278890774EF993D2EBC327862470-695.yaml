@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T11:02:42.192930973Z
+modified_at: 2026-12-14T11:04:53.265416732Z
 req_type: Bug
 tags:
 - data-integrity
@@ -286,6 +286,12 @@ comments:
   created_at: 2026-12-14T11:02:42.192927098Z
   modified_at: 2026-12-14T11:02:42.192927098Z
   session_id: 01a2743563fb
+- id: 01a2743a-1511-76a0-9f6a-8fb55c9a1c03
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2968-held-refs-done-provenance` at head `ae2614fd67e2e26b8dffe3ca040208e703b65636`.'
+  created_at: 2026-12-14T11:04:53.265412863Z
+  modified_at: 2026-12-14T11:04:53.265412863Z
+  session_id: 01a2740b4cf8
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
