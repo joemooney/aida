@@ -9,12 +9,12 @@ description: |
   AC1: Each real ref use in those four files resolves the project's default branch through crate::default_branch, the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the view reads origin/trunk.
 
   Scope: read-only views only. Ship, land, gc, lease, gate, mandate, trusted-config and rebase code stay out; they are later drive slices. At most 300 changed lines.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T01:02:09.532156520Z
+modified_at: 2026-12-14T01:02:21.262084625Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -329,6 +329,13 @@ comments:
   modified_at: 2026-12-14T01:02:09.375202832Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27212-724e-7c03-87ff-aa9c75e13170
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3, request changes at da3af246a10d4de97ae3f182c78cdf0c7323ae79. Compared the diff from integration merge base c32ceb1f60834405aac0e971a3e0d98f54638723 with trusted main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 and previous reviewed head e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb. TASK-4392 AC1 is PARTIAL. The trunk fixtures and labels cover the principal path, and the dangling-head, origin/main precedence, contained-clone and literal-ratchet corrections are present. The merged source supplies the walker arguments at the doctor call seam and restores the ordinary gate lookup. The status fallback still masks unlanded commits when an initialization preference competes with a real origin/master or established local main. Both scenarios already failed at the previous reviewed head, which also ranked the configured ref before those fallbacks. The landed-report resolver now treats stale origin/master as authoritative when main and the previous head refused a configured local trunk without its tracking ref. Scope is PARTIAL at 322 changed lines against a 300-line limit. The completing title and feature subjects remain a release blocker if the slice stays partial, as at the previous head. TASK-4392 is Done and needs an In Progress reset before any Refs-only landing because of BUG-2696. Fast gates and fast compile were still running at the reviewed SHA. The verdict relies on source comparison and existing CI and implementer evidence.. Triage reason: re-slice S2 after #5979 closed'
+  created_at: 2026-12-14T01:02:21.262083319Z
+  modified_at: 2026-12-14T01:02:21.262083319Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
@@ -468,6 +475,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27212-724e-7c03-87ff-aa83e0673baf
+  author: joe
+  timestamp: 2026-12-14T01:02:21.262068525Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -481,11 +497,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 87d977612cc1ddef293a183e9f1f736389362310
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 3, request changes at da3af246a10d4de97ae3f182c78cdf0c7323ae79. Compared the diff from integration merge base c32ceb1f60834405aac0e971a3e0d98f54638723 with trusted main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 and previous reviewed head e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb. TASK-4392 AC1 is PARTIAL. The trunk fixtures and labels cover the principal path, and the dangling-head, origin/main precedence, contained-clone and literal-ratchet corrections are present. The merged source supplies the walker arguments at the doctor call seam and restores the ordinary gate lookup. The status fallback still masks unlanded commits when an initialization preference competes with a real origin/master or established local main. Both scenarios already failed at the previous reviewed head, which also ranked the configured ref before those fallbacks. The landed-report resolver now treats stale origin/master as authoritative when main and the previous head refused a configured local trunk without its tracking ref. Scope is PARTIAL at 322 changed lines against a 300-line limit. The completing title and feature subjects remain a release blocker if the slice stays partial, as at the previous head. TASK-4392 is Done and needs an In Progress reset before any Refs-only landing because of BUG-2696. Fast gates and fast compile were still running at the reviewed SHA. The verdict relies on source comparison and existing CI and implementer evidence.
-  recovery_hint: address the review findings, move TASK-4392 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T00:56:21.194873094Z
