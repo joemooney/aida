@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T03:45:04.122689935Z
+modified_at: 2026-12-14T03:45:07.308231695Z
 req_type: Task
 tags:
 - adopter
@@ -529,6 +529,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep at d72f8ddf883b97a50bf1f9595910606c4101ae97. Request changes. The new provenance wrapper rejects some queue YAML accepted by main, a mixed-version merge can discard a valid reorder, and a failed promotion rollback can discard the handoff stamp. TASK-4395 is partial and the title and sole PR commit claim completion. The spec is Done, so a partial landing also needs the advisor''s In Progress correction under BUG-2696.. No triage reason was given.'
   created_at: 2026-12-14T03:45:04.122682161Z
   modified_at: 2026-12-14T03:45:04.122682161Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a272a7-77bb-79c2-86b7-85d80fd81edc
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 20:50 MST) on #5998 r1 CR at d72f8ddf: ONE fix round (codex, same branch, one new commit), then land, shrink or close. BLOCKING (each breaks behaviour that works on main): F1 the flattened StoredQueueEntry wrapper changes YAML scalar decoding, so a legacy row with unquoted note: true or a numeric-looking string makes the strict reader reject the WHOLE queue file (git_backend.rs:1267-1295, git_ops.rs:2866-2884); F2 a mixed-version BUG-725 conflict where an old client dropped only the stamp is treated as a second edit, so the tie-break can roll back a real move (conflict.rs:1272-1282, 1307-1322); F3 a failed findings promotion rolls back the row with the stamp erased (git_backend.rs:3400-3406, 3487-3489). DESIGN DIRECTION for the fix (simpler, and it removes all three): DROP the StoredQueueEntry wrapper and the serde flatten. Put advisor_scope_stamp: Option<String> (serde default, skip_serializing_if None) directly on QueueEntry, so typed decoding stays exactly main''s and every read, rollback and rewrite round-trips the stamp unchanged. REVERT the generic merge_queue_three_way to main''s QueueEntry signature. In the BUG-725 ''which side changed vs base'' comparison ONLY, compare the entries with advisor_scope_stamp masked, and carry the stamp from whichever side has it. Tests: a legacy unstamped file with note: true read through the production reader AND the conflict resolver; the mixed-version move in both merge orientations; the promotion rollback keeps the stamp. NON-BLOCKING (follow-up notes, not this round): F4/F5 AC1 grant-only and blank-label paths (add.rs:252-283, list.rs:377-380/596-651) — AC1 stays partial; F6 stamp only from the actual advisor seat (a product/integrator grant already has dispatch authority, so this is not a bypass); F7 the single role-scope read in the JSON list; F8 trace ID TASK-b6b1278890774ef993d2ebc327862470-2186.AC1. TRAILER: (Refs TASK-4395) on the title and the new commit; the spec is back to Approved so a Refs landing does not complete it. Cap ~150 changed lines for the round.'
+  created_at: 2026-12-14T03:45:07.308231695Z
+  modified_at: 2026-12-14T03:45:07.308231695Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 history:
