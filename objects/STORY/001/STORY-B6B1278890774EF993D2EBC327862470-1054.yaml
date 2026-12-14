@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:182c5ed5
 - deferred-comment:finding-hash:1d8b55df
 - deferred-comment:finding-hash:22cc8d8b
+- deferred-comment:finding-hash:2722daf7
 - deferred-comment:finding-hash:2b3a9b23
 - deferred-comment:finding-hash:397b92fd
 - deferred-comment:finding-hash:3aa19380
@@ -46,6 +47,7 @@ tags:
 - deferred-comment:finding-hash:8d8b035c
 - deferred-comment:finding-hash:92c3abdd
 - deferred-comment:finding-hash:94684cba
+- deferred-comment:finding-hash:9b25327b
 - deferred-comment:finding-hash:a1244cc3
 - deferred-comment:finding-hash:a2f22070
 - deferred-comment:finding-hash:aeffc2e1
@@ -1288,6 +1290,30 @@ comments:
   modified_at: 2026-12-14T15:08:32.372495856Z
   session_id: 01a274f1252c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2751f-c71a-7f10-a130-a604df3dba48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2722daf7
+
+    from-review:PR-6044
+    Reviewed sha: acea76c0f5ef38abd2a62f35aec7b1a3729ef18f
+
+    F8: the PR claims that the newest PLANNER_RESPONSE alone sets the count and out-of-range usage yields no count. Give PlannerSteps an older valid 400000-token record and a later complete JSON record {"type":"PLANNER_RESPONSE","input_tokens":1e400}. With the workspace serde_json Value number representation, the later JSON number raises NumberOutOfRange before the type can be inspected. seat_rotation.rs:106–116 drops the whole line via .ok()? and returns Some(400000) from the older response. Main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a has no planner parser, and the new branch is fixture-only. Identify the planner event before converting usage values and exercise a JSON deserialization overflow in addition to the existing checked-add overflow.
+  created_at: 2026-12-14T15:15:46.586159734Z
+  modified_at: 2026-12-14T15:15:46.586159734Z
+  session_id: 01a2751d05b8
+- id: 01a2751f-c7a7-7b91-92d3-440a0b854b1f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b25327b
+
+    from-review:PR-6044
+    Reviewed sha: acea76c0f5ef38abd2a62f35aec7b1a3729ef18f
+
+    Deferred follow-up for the advisor (F12): the 05:55 MST re-slice ruling assigns the FIFO fixture with a killable deadline to S1b-1, while the PR assigns it to the confined opener in S1b-2. The new shared TranscriptTail::read has no FIFO case. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a already has the same blocking legacy File::open behavior, and this head opens no Antigravity transcript. Confirm the scope transfer or require the fixture in S1b-1, and retain a killable watchdog on the confined-reader regression.
+  created_at: 2026-12-14T15:15:46.727288586Z
+  modified_at: 2026-12-14T15:15:46.727288586Z
+  session_id: 01a2751d05b8
 - id: 01a27521-edda-7160-8a76-800b75c25405
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `acea76c0f5ef38abd2a62f35aec7b1a3729ef18f`.'
