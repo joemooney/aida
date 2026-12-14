@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T03:26:45.435113761Z
+modified_at: 2026-12-14T04:04:21.954184924Z
 req_type: Story
 tags:
 - area:review-engine
@@ -663,6 +663,26 @@ comments:
   modified_at: 2026-12-14T03:07:03.318706408Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272b9-1649-7dc0-afd7-dd91d9ea747e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 34c61ea0e752303ee261727e2700c2bbe0b244aa and the pending native-seat worktree diff. The host assigns the new commit SHA after seat exit.
+
+    AC1: [evidence: behavioral-test] The fixture at aida-cli-lib/src/review_lockfile.rs:1097 exercises 1,024 same-name lock rows, 512 other owner rows, and 512 duplicated edge identities. The check indexes 512 unique edges and reports only the selected 512 versions. The lookup loop at review_lockfile.rs:750 makes up to three ordered probes per row.
+
+    AC2: [evidence: behavioral-test] The same corpus exercises ordinary, legacy [root], and legacy [project] ownership. The indexed edges and the public checker verdict are asserted for each case. The remaining ecosystems and slices are out of scope for S-a.
+
+    AC3: [evidence: behavioral-test] All six verdicts match pinned main. The reduced version list in the repeated-name fixture describes the selected member’s evidence.
+
+    Cross-reference probe checked exact name and version token comparison in the edge index and lock rows. Format probe checked unqualified and qualified edge forms plus both legacy tables. Multiplicity probe checked same-name rows, repeated edge tokens, and the unique-owner lookup. Adversarial probe checked ambiguity and unresolved or source-mismatched edges. Those paths use the global evidence for the affected dependency. No authority paths are touched.
+
+    Final local validation exited 0. Eight targeted tests, 50 FAST checks, 56 CI guard tests, 81 gate-path and command-registry tests, and 11 structural tests passed. Formatting and ratchet selection passed. The runner reported a stale target overlay after the targeted run and recorded the executed-test result with exit 0.
+  created_at: 2026-12-14T04:04:21.954184924Z
+  modified_at: 2026-12-14T04:04:21.954184924Z
+  session_id: 01a27295f438
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
