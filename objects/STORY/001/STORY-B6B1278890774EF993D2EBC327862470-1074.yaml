@@ -24,12 +24,24 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T20:42:30.399858567Z
-modified_at: 2026-12-14T20:42:30.399858567Z
+modified_at: 2026-12-14T20:44:59.197720956Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a274cc-7139-7383-96f9-4cd4da5949c9
+  created_at: 2026-12-14T20:44:58.909267087Z
+  created_by: joe
 history:
 - id: 01a2764c-5b8e-7960-bb92-f79ea0c3671e
   author: joe
   timestamp: 2026-12-14T20:44:05.390620575Z
+  session_id: 01a274c3-22f0-7d80-a288-a27b2ac69fd3
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a2764d-393e-7ed1-be91-42e17ffc5c52
+  author: joe
+  timestamp: 2026-12-14T20:45:02.142810643Z
   session_id: 01a274c3-22f0-7d80-a288-a27b2ac69fd3
   harness_version: 2.1.346 (Claude Code)
   changes: []
