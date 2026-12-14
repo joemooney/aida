@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T14:35:31.293622403Z
+modified_at: 2026-12-14T14:57:30.974881751Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1407,6 +1407,11 @@ comments:
   content: 'Clean Stage-0 Triage + GPT + gemini-4-hydrogen ablation FINAL on work2 (33cb84339ee, AIDA_NO_SECOND_SYNTHESIS=1 AIDA_NO_CONTRACT_DELTA=1, test25 Balanced, 25/25 attempted, 22 strict + 2 binary-only exit-6 diagnostics, 1 shared inactive-CodeGraph preflight incomplete, confined judge, #1320/#1321): High Grounded F1 69.02% (R 19/35, P 18/19 = 94.74%, kept/gained/lost 17/2/2 vs v1 70.37%), High AugP 86.46% strict / 86.60% diag-24 (-2.81 pp vs v1 89.41%), H+M F1 69.54% strict (+3.77 pp vs v1 65.77%) / 68.29% diag-24, overall AugP 89.46% strict / 89.19% diag-24, true/false 314/37 strict (330/40 diag-24), 0 unchallenged, wall 7,283s strict / 7,744s diag-24. Telemetry: triage 19/24 ok (71 groups, 179->169 batches, 210/260 extra contexts), structural delta disabled 24/24, secondary synthesis off 16/16 eligible. Key finding: even without Structural Delta or Secondary Synthesis, giving BOTH Finders Triage extra_context still dropped below BOTH Semantic Triage alone (72.73%, 18/18 P, 96.20% High AugP) AND clean GPT+Hydrogen alone (72.73%, 18/18 P, 70.00% H+M) — directly motivating bench/split-view-dual-finder where each Finder gets a single clean view (no shared-prompt stacking) and Challenger sees both.'
   created_at: 2026-12-14T14:35:31.293622403Z
   modified_at: 2026-12-14T14:35:31.293622403Z
+- id: 01a2750f-0f5e-7d63-b2ef-289a6f0972ae
+  author: joe
+  content: 'Zero-LLM stubborn-High structural audit on work2 (24 matched cases across v1, Semantic Triage, GPT+Hydrogen, Triage+GPT/Hydrogen; 35 golden Highs, #1323): caught by 0/1/2/3/4 runs = 12/2/3/2/16. Breakdown of the 12 stubborn Highs missed by ALL 4 runs: Language TS/JS 5, Java/Kotlin 3, Shell 2, Python 1, Go 1, Rust/C-C++ 0; PR files 1=0, 2-5=1, 6-15=1, 16+=10 (83% in 16+-file PRs!); V1 batches 1=0, 2-5=7, 6+=5 (100% multi-batch!); V1 anchor shape ordinary 11, chunked 0, not-in-diff 1; Context-required metadata diff-only 1, diff-plus-related-files 8, broader-project-context 3 (92% need related/broader context!); CodeGraph active with anchor-file index edges >0 for 8/12 (67%), 0 for 0 indexed anchors, absent from index 4; golden category correctness 9, reliability 2, other 1; nearby +/-20L retained 4, Challenger-refuted 2, Med/Low judge match 0. Root-cause code inspection immediately exposed 3 deterministic CodeGraph bugs in build_codegraph_review_context: (1) callers_stmt & callees_stmt sort alphabetically (ORDER BY file_path ASC, callees LIMIT 8) and take first 3 bodies — starving same-PR and same-module production callers/callees behind test files and alphabetically-early utilities; (2) callees_stmt omits references/instantiates edges and enum/type_alias/constant/variable/component/route nodes; (3) bundle_review_batches ignores CodeGraph edges when grouping multi-batch PRs.'
+  created_at: 2026-12-14T14:57:30.974881751Z
+  modified_at: 2026-12-14T14:57:30.974881751Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
