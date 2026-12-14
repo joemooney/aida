@@ -8,13 +8,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T22:31:34.628298050Z
+modified_at: 2026-12-14T23:04:44.278914971Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00f7dac9
 - deferred-comment:finding-hash:06336b54
 - deferred-comment:finding-hash:06d124c1
 - deferred-comment:finding-hash:18b3a906
+- deferred-comment:finding-hash:1bdd9604
+- deferred-comment:finding-hash:1f71432c
 - deferred-comment:finding-hash:22e04373
 - deferred-comment:finding-hash:236962c7
 - deferred-comment:finding-hash:248f5221
@@ -22,15 +24,21 @@ tags:
 - deferred-comment:finding-hash:296dc1d3
 - deferred-comment:finding-hash:299ee562
 - deferred-comment:finding-hash:2c3871ab
+- deferred-comment:finding-hash:30b05991
+- deferred-comment:finding-hash:3556cc67
 - deferred-comment:finding-hash:3e5de778
 - deferred-comment:finding-hash:4b3de6d2
+- deferred-comment:finding-hash:4e789c46
 - deferred-comment:finding-hash:512429e1
+- deferred-comment:finding-hash:54cf7192
+- deferred-comment:finding-hash:577569f5
 - deferred-comment:finding-hash:5b7c1c16
 - deferred-comment:finding-hash:5ceb2630
 - deferred-comment:finding-hash:630f52e8
 - deferred-comment:finding-hash:6540beb9
 - deferred-comment:finding-hash:66b2d65f
 - deferred-comment:finding-hash:6b52585c
+- deferred-comment:finding-hash:6e886fa4
 - deferred-comment:finding-hash:73dd9c98
 - deferred-comment:finding-hash:7a3eae46
 - deferred-comment:finding-hash:7f4fa6a3
@@ -45,10 +53,13 @@ tags:
 - deferred-comment:finding-hash:a9cea073
 - deferred-comment:finding-hash:ab5669da
 - deferred-comment:finding-hash:af9b2893
+- deferred-comment:finding-hash:c65ed54d
 - deferred-comment:finding-hash:c783249f
 - deferred-comment:finding-hash:c9cf3a1a
 - deferred-comment:finding-hash:cedb7892
 - deferred-comment:finding-hash:cedde749
+- deferred-comment:finding-hash:d2b2c8e9
+- deferred-comment:finding-hash:d7aed353
 - deferred-comment:finding-hash:d7fa4b0d
 - deferred-comment:finding-hash:db9319ab
 - deferred-comment:finding-hash:e42b0b17
@@ -777,6 +788,138 @@ comments:
   created_at: 2026-12-14T22:31:34.628260819Z
   modified_at: 2026-12-14T22:31:34.628260819Z
   session_id: 01a276ab75df
+- id: 01a276cd-19d2-7b92-a023-ef06cb227dc6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:30b05991
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 1. AC5, “No new git subprocesses.” In a committed range with modified B among A’s first three indexed callers or callees, aida-cli-lib/src/review_prepare.rs:9660 and :9711 reread B through the Git tree/blob reader even when both files share a batch and the renderer discards B’s snippet. Main 8724a4242665 skipped this body read. Slice B from the existing screened cache and assert zero additional Git calls.
+  created_at: 2026-12-14T23:04:42.706887504Z
+  modified_at: 2026-12-14T23:04:42.706887504Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1a75-7141-b003-304f7d4cfe62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2b2c8e9
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 2. AC5, “No new git subprocesses.” In a committed Rust batch with tracked Cargo.toml, aida-cli-lib/src/review_prepare.rs:5597–5601 renders once for Finder and again for attachment detection even with Pass-0 and Challenger disabled; an eligible Pass-0 job re-renders at :4166. This repeats manifest and other context reads. Main 8724a4242665 compacted its one render. Build both variants from one captured set of inputs.
+  created_at: 2026-12-14T23:04:42.869738621Z
+  modified_at: 2026-12-14T23:04:42.869738621Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1b16-76d3-ae6a-cb3812cd933b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3556cc67
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 3. AC2, “batch(A) renders B’s body snippet.” Three same-batch caller sites sorting before the only cross-batch caller B take all body slots at aida-cli-lib/src/review_prepare.rs:9657–9675; aida-core/src/review_engine.rs:2476 then omits all three. B gets no body despite room. The outbound path has the same early selection and repeated bodies can consume the quota across symbols. Main 8724a4242665 supplied no modified bodies. Filter by planned batch membership and deduplicate before charging the body quota.
+  created_at: 2026-12-14T23:04:43.030762021Z
+  modified_at: 2026-12-14T23:04:43.030762021Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1bae-7843-8468-7105b8fb7be4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e789c46
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 4. AC2, “batch(A) renders B’s body snippet.” Insert an unrelated item before B’s modified callee while the primary index still points at base offsets. aida-cli-lib/src/review_prepare.rs:9712–9722 slices those coordinates from B’s head blob and can label the unrelated item as B’s callee. The caller branch uses the same stale offsets. Main 8724a4242665 supplied no modified body. Validate or relocate indexed coordinates before attaching head text.
+  created_at: 2026-12-14T23:04:43.182197117Z
+  modified_at: 2026-12-14T23:04:43.182197117Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1c4f-7693-9e15-a2a036bbd85d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54cf7192
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 5. AC2, “it is omitted when A and B share a batch.” In planned batch [A,B] where Finder covers only B, aida-cli-lib/src/review_prepare.rs:5912–5916 retries A with a narrowed file list, so aida-core/src/review_engine.rs:2476 treats B as external and may include its body in the same planned batch. Main 8724a4242665 supplied no modified body on retry. Keep planned membership distinct from requested review targets.
+  created_at: 2026-12-14T23:04:43.343545830Z
+  modified_at: 2026-12-14T23:04:43.343545830Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1cf3-74f1-a77c-101c1fa195c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d7aed353
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 6. AC3, “up to 6 touched symbols per sibling file.” A patch adding Rust fn r#type() or Go func (s S) Run() produces r or s at aida-cli-lib/src/review_prepare.rs:9798–9811. pub(super) and const functions can be missed, and leading type/class Markdown prose may produce fake identifiers. Main 8724a4242665 printed plain sibling paths. Parse supported declaration forms or omit uncertain names.
+  created_at: 2026-12-14T23:04:43.507615848Z
+  modified_at: 2026-12-14T23:04:43.507615848Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1d91-7c63-b86e-b24f9b12a5ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bdd9604
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 7. AC3, “up to 6 touched symbols per sibling file.” A large sibling patch that adds a function and splits into windows loses its patch from the cache at aida-cli-lib/src/review_prepare.rs:679–685, leaving no annotation at :3713. The window prompt also exits at :3690 before it can include a sibling manifest. Main 8724a4242665 listed plain siblings in ordinary prompts and omitted the manifest in windows. Retain a bounded digest before splitting and use it across both prompt paths.
+  created_at: 2026-12-14T23:04:43.665545936Z
+  modified_at: 2026-12-14T23:04:43.665545936Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1e2a-73e3-a904-e8d1aaeb3e16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e886fa4
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 8. AC5, “a total added-bytes cap per batch.” The 12,288-byte counter at aida-core/src/review_engine.rs:2475–2485 pays for fenced bodies only. A reviewable sibling with a 13,000-byte declaration identifier at aida-cli-lib/src/review_prepare.rs:3713–3722 exceeds the stated limit without CodeGraph. Main 8724a4242665 added neither kind of text. Charge both against one budget and test the full prompt delta.
+  created_at: 2026-12-14T23:04:43.818061161Z
+  modified_at: 2026-12-14T23:04:43.818061161Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1ec3-7570-852e-244bf75821d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:577569f5
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 9. A report-only prepare in a committed range serializes sampled modified function bodies via aida-cli-lib/src/review_prepare.rs:835–847, :1453 and :1584–1597 even with no runner. Main 8724a4242665 left modified-edge body_snippet empty. Workspace and scan reports can also source the toggle from committed checkout HEAD through :609–615, so report-only output extends the feature beyond the trusted-base runner contract. Keep the new bodies in batch-only state and regression-test JSON report shape.
+  created_at: 2026-12-14T23:04:43.971874475Z
+  modified_at: 2026-12-14T23:04:43.971874475Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1f5c-75d2-996d-81b4b6013bee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c65ed54d
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 10. The Pass-0 scheduling fixture at aida-cli-lib/src/review_prepare.rs:17824 substitutes a synthetic renderer. It stays green if production digest gating or modified-body stripping at :995–1021 is removed. Source inspection at this head confirms the switches. Capture four real eligible requests and assert baseline-equivalent input when both enrichments are present.
+  created_at: 2026-12-14T23:04:44.124962296Z
+  modified_at: 2026-12-14T23:04:44.124962296Z
+  session_id: 01a276c94f31
+- id: 01a276cd-1ff6-7821-b580-2fff08a72f73
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f71432c
+
+    from-review:PR-6068
+    Reviewed sha: b3344bf3f1f7bdbc3a53d185b73e9d68ee75a661
+
+    Deferred follow-up 11. The S1b fixture at aida-cli-lib/src/review_prepare.rs:17849 invokes attachment helpers in isolation. It stays green if the live Pass-0 dedup or Challenger call at :5633 or :6028 returns to enriched text, or if the append at :5672 is removed. Capture the production requests with a genuine Pass-0 attachment and a body-only heading or path, and verify both dedup and evidence delivery.
+  created_at: 2026-12-14T23:04:44.278910995Z
+  modified_at: 2026-12-14T23:04:44.278910995Z
+  session_id: 01a276c94f31
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
