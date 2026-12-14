@@ -400,6 +400,52 @@ mod tests {
         assert!(EMBEDDED_TEMPLATES.contains_key("hooks/aida-commit-msg"));
     }
 
+    // trace:TASK-HOME-2185 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn task_home_2185_advisor_session_start_explains_implementation() {
+        let project = tempfile::tempdir().unwrap();
+        let roles = project.path().join(".aida/roles");
+        std::fs::create_dir_all(&roles).unwrap();
+        let hook = EMBEDDED_TEMPLATES["hooks/aida-role-context.sh"];
+        let guidance = [
+            "Queue the spec for the implementer seat with `aida queue add <SPEC> --for implementer`.",
+            "Launch it with `aida queue work <SPEC> --vendor <vendor>` to give the implementer its own worktree.",
+            "The advisor never implements work or merges its own code.",
+        ];
+
+        for role in ["advisor", "implementer"] {
+            std::fs::write(
+                roles.join(format!("{role}.toml")),
+                "purpose = \"Fixture role\"\n",
+            )
+            .unwrap();
+            let output = std::process::Command::new("bash")
+                .args(["-c", hook])
+                .current_dir(project.path())
+                .env_clear()
+                .env("PATH", "/usr/bin:/bin")
+                .env("HOME", project.path())
+                .env("AIDA_SESSION_PROJECT", project.path())
+                .env("AIDA_SESSION_ROLE", role)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            let payload: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let context = payload["hookSpecificOutput"]["additionalContext"]
+                .as_str()
+                .unwrap();
+            assert!(context.contains("Purpose: Fixture role"), "{context}");
+            for sentence in guidance {
+                assert_eq!(
+                    context.contains(sentence),
+                    role == "advisor",
+                    "{role}: unexpected presence or absence of {sentence:?} in {context:?}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn test_folder_form_skill_embedded() {
         // aida-pr is the folder-form proof: SKILL.md plus an examples/ helper.
