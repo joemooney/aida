@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-14T01:09:26.154162780Z
+modified_at: 2026-12-14T02:15:49.765936190Z
 req_type: Task
 tags:
 - adopter-experience
@@ -456,6 +456,13 @@ comments:
   content: 'ADVISOR 18:20: #5982 APPROVED at 44323058 (r4). Residue, deferred to later slices: (a) F4 PARTIAL: the backend value is still lowercased before comparison (no caller or runtime authority at this head, and Git rejects invalid names); (b) relative-link support and refusal wording (F7/F8, already tracked); (c) AC1 launch wiring, commit/push, host object import, sandbox integration tests. Supervised: goes to Joe for the merge-hold clear once fast compile is green.'
   created_at: 2026-12-14T01:09:26.154162780Z
   modified_at: 2026-12-14T01:09:26.154162780Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27255-b7d5-7773-8d54-b87e45ba3f90
+  author: joe
+  content: 'LANDED 19:21 MST: #5982 squash 907eb35e8f6 on main, pinned to approved head 44323058 with full CI green. Supervised: Joe cleared the hold at 18:55. Direct-landed via deputy job 01a27255 because auto-train refuses supervised PRs. S1 only (Refs); residue as listed at 18:20.'
+  created_at: 2026-12-14T02:15:49.765936190Z
+  modified_at: 2026-12-14T02:15:49.765936190Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
 history:
