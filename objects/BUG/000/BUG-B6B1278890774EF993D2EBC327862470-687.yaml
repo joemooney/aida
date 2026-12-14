@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T20:17:51.728725665Z
+modified_at: 2026-12-14T21:23:49.948243280Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1011,6 +1011,11 @@ comments:
   modified_at: 2026-12-14T20:17:51.728725665Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27670-be3c-7933-8f64-2df99d9367bb
+  author: lane-recovery
+  content: Reference merge `68a3d1138a90dd023180f7dc55687ccb939158d3` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-14T21:23:49.948238011Z
+  modified_at: 2026-12-14T21:23:49.948238011Z
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -1330,6 +1335,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27670-be3c-7933-8f64-2e041dd787d6
+  author: lane-recovery
+  timestamp: 2026-12-14T21:23:49.948243158Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 processing_record:
 - id: 01a27370-a007-75b2-ad5f-28c51f834884
   timestamp: 2026-12-14T07:24:50.567945168Z
