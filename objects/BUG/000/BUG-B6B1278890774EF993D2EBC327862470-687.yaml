@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T09:54:50.057951715Z
+modified_at: 2026-12-14T10:22:02.378359568Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -675,6 +675,15 @@ comments:
   created_at: 2026-12-14T08:41:54.428529991Z
   modified_at: 2026-12-14T08:41:54.428529991Z
   session_id: 01a27387ec10
+- id: 01a27412-da8a-7a31-b24a-2d52215fb51a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f6e6a3a3822 (PR #6016, r1 fix round). The capped comment reserves the truncation note's exact longest form (the +20 margin is gone). Pieces claim the room by tier: audit, then waiver diagnostics, then linked acceptance, then summary and findings, then skip details, then the inventory and the rest. They render in document order. Skip details carry the finding span (start-end), and only exact repeats collapse. Fixture: the reviewer's case (auth stop on finding 1 of 40, distinct 850-byte messages, one new waiver, one malformed marker, short linked acceptance, 300-file inventory). Every section main keeps is present, and only some skip details are omitted. It also covers the boundary case: an audit that exactly fills the cap minus the note is kept whole, and the body is exactly 60,000 bytes. Probes: if the cut lands on a high-tier piece that sits mid-document, cut_balanced still closes its fences. The note is never longer than its reserved (0,0) form. Residual risks: the inventory ranks below skip details, which is how I read 'last'. Finding 4 stays deferred. Gates: targeted 120 ok, ci-guards 56 ok, registry/gate-paths 81 ok, fmt, ratchets --only-set, and check-ci-fast (51 gates) all pass.
+  created_at: 2026-12-14T10:22:02.378359568Z
+  modified_at: 2026-12-14T10:22:02.378359568Z
+  session_id: 01a273f9b142
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
