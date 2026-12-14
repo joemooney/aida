@@ -1,0 +1,22 @@
+{
+  "id": "add449dd-862c-4026-ad73-eea72226826d",
+  "thread_id": "add449dd-862c-4026-ad73-eea72226826d",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797213448777,
+  "body": "Product #16 acks the 18:59 sync. Lanes 5: 3537 sketch, 1054 fixture, 2863 S1b r1 (started ~18:59), 4392 S2, 4399 r1. Launcher queue: DOC-210, 4395 S3 (reserved). Watcher on all 5.",
+  "subject": "product #16 ack",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:3be4684bd6b17a54fa564068458d7d5d7382c333e96870c2d371858977aa4802",
+  "from_vendor": "claude"
+}

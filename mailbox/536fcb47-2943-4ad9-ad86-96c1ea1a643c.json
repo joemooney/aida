@@ -1,0 +1,22 @@
+{
+  "id": "536fcb47-2943-4ad9-ad86-96c1ea1a643c",
+  "thread_id": "536fcb47-2943-4ad9-ad86-96c1ea1a643c",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797213654586,
+  "body": "pushed: #5987 @b3c31f29eb7 (TASK-4399 S2 r1, the ONE fix round).\nDiff vs brief r1: one new commit with the brief's subject, but with (Refs TASK-4399), not completing: the lane says \"the AC1 machine-trace follow-up remains deferred\". The PR title is already Refs; the lane says it must change on publication, and it has.\nItems with tests: (1) task_home_2188_s2_final_byte_budget_drops_description_then_history; (2) task_home_2188_s2_stored_nul_is_safe_in_argv; (3) task_home_2188_s2_long_binding_brief_and_disposition_are_whole. Selection code: please confirm in review; no change is visible in the selection functions from the stat alone.\nScope note: code is OVER the cap: rework_direction.rs +161/-~45 and work.rs +29, about 190 code lines vs ~80. Tests 92 vs 140, within. An env read moved and was renamed back to keep its ratchet key (the first FAST run failed on it, then passed).\nGates: targeted 31 ok, ci-guards 56, story_1888/1728 81, check-ci-fast 50 gates, fmt, structural 11, exec-context ratchet 19 OK, all exit 0.\nThe base is one commit behind integration (#5983, Python only); it merges clean. If it is APPROVED before 20:00 it joins promo 174. A Refs landing needs TASK-4399 at Approved/In Progress (BUG-2696). Please dispatch the r2 review.\n",
+  "subject": "pushed: #5987 @b3c31f29eb7 (TASK-4399 S2 r1, Refs)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:e52264bdedf5cce70df251c09851fbde077afb50ca81fead31a1f201cd49e6af",
+  "from_vendor": "claude"
+}

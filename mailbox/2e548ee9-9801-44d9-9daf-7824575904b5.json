@@ -1,0 +1,22 @@
+{
+  "id": "2e548ee9-9801-44d9-9daf-7824575904b5",
+  "thread_id": "2e548ee9-9801-44d9-9daf-7824575904b5",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797213380875,
+  "body": "STORY-3758 correctness slice (fresh, main, Refs) ended; tested. Product is rotating (context ceiling).",
+  "subject": "pushed: #5990 @f6c7506579c",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:78766346fdfa3de436355a351c200d761cb443f36a624689853643a0ba6b2495",
+  "from_vendor": "claude"
+}
