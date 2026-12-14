@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T02:59:12.444203309Z
+modified_at: 2026-12-14T03:07:03.318706408Z
 req_type: Story
 tags:
 - area:review-engine
@@ -656,6 +656,13 @@ comments:
   created_at: 2026-12-14T02:59:12.444199898Z
   modified_at: 2026-12-14T02:59:12.444199898Z
   session_id: 01a2725027d5
+- id: 01a27284-9e96-7a31-a4ed-cf0087c8f2bf
+  author: joe
+  content: 'ADVISOR RULING 20:10: #5990 r2 CR at 058d3b82, not clean → CLOSED, branch kept (story-3758-lockfile-correctness), per the 19:07 ruling. New blockers: (1) review_lockfile.rs:788-815 recognizes only [package], so legacy [project] (edition <2024) false-alarms where main is clean; (2) :810-813 returns before the independent workspace.dependencies check (:856-874), missing an inherited-dep disagreement main reports. RE-SLICE RULE: the r2 branch has good fixes for the six r1 items, so re-slice as SMALL slices (≤150 lines each), each starting fresh from main, cherry-picking from the kept branch. Every slice carries a MAIN-PARITY fixture set: run the old checker and the new one on the same corpus, and the new one is never more permissive (no CONSISTENT where main disagrees) and never noisier (no new false alarm where main is clean). Suggested order: S-a bounded edge indexing + [root] owner + [project]; S-b Git source normalization + explicit-member precedence; S-c optional-shadowing + unresolved-owner + workspace.dependencies ordering. Deferrals unchanged.'
+  created_at: 2026-12-14T03:07:03.318706408Z
+  modified_at: 2026-12-14T03:07:03.318706408Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
