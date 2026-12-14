@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T09:34:58.462757372Z
+modified_at: 2026-12-14T10:01:33.603910319Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -275,6 +275,26 @@ comments:
   modified_at: 2026-12-14T08:35:30.050210237Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27400-1bcf-75f0-a9a8-18b4bf94555f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0b350800410ad794da68ce1cd8a491ba4893e50a plus the three pending native-seat files. Reviewed the merge-base diff from origin/main, the worktree diff against HEAD, and the untracked-file inventory.
+
+    AC1: [evidence: manual-inspection] The initial round's linkage diagnosis remains the basis for this Refs slice. Fresh fleet and guard telemetry remain open.
+
+    AC2: [evidence: behavioral-test] The TOON path pins a commit before launching history and trace reads (aida-cli-lib/src/shipped_linkage.rs:478). A worker, Git child, or pipe reader that cannot start triggers the serial retry under the same deadline and at the same SHA. The bounded runner kills and reaps a partially started child, and bounds the wait for an already-started reader (aida-cli-lib/src/bounded_process.rs:384 and :457). This change introduces no authority path.
+
+    AC3: [evidence: behavioral-test] The FIFO fixture advances the remote before either read while requiring overlap. The reader fixture injects a one-shot stderr-reader spawn failure after stdout starts and checks that trace-only evidence survives. The timeout fixture lets grep finish while log stalls, then stalls grep and checks for retained commit evidence (aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:102, :142, :160). The fixtures assert evidence rather than elapsed time. Deployed performance remains open.
+
+    Probes covered ref/path delimiter consistency, SHA-256 Git output with a colon in a file path, zero commits with positive traces, and incomplete evidence on either side. The Git read still represents the pinned tip if the remote advances again. A serial retry still depends on remaining time and available task slots.
+
+    AC4: [evidence: configuration-validation] Targeted linkage and runner suite 40 passed, CI guards 56 passed, gate-path and command registry guards 81 passed. Formatting, the 419-test ratchet inventory, 11 structural checks, 51 fast gates and diff whitespace checks passed. The no-build fast job exited 0 and reported an overlay-stale diagnostic at teardown. Independent review follows host publication.
+  created_at: 2026-12-14T10:01:33.603910319Z
+  modified_at: 2026-12-14T10:01:33.603910319Z
+  session_id: 01a273e75193
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
