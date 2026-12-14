@@ -67,43 +67,82 @@ pub(crate) fn transcript_path_from_payload(payload: &str) -> Option<PathBuf> {
 /// Claude: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`.
 /// Codex: `payload.info.last_token_usage.input_tokens` (cached input is a
 /// subset of `input_tokens` there, so it is not added again).
-fn record_context_tokens(v: &Value) -> Option<u64> {
+/// `Some(None)` is a usage record whose sum overflows: no count at all.
+fn record_context_tokens(v: &Value) -> Option<Option<u64>> {
     if let Some(usage) = v.pointer("/message/usage") {
         let field = |k: &str| usage.get(k).and_then(Value::as_u64).unwrap_or(0);
+        // trace:STORY-4089 | ai:claude — checked sum; overflow reports no count.
         let total = field("input_tokens")
-            + field("cache_creation_input_tokens")
-            + field("cache_read_input_tokens");
-        return (total > 0).then_some(total);
+            .checked_add(field("cache_creation_input_tokens"))
+            .and_then(|n| n.checked_add(field("cache_read_input_tokens")));
+        return total.map_or(Some(None), |t| (t > 0).then_some(Some(t)));
     }
     if v.pointer("/payload/type").and_then(Value::as_str) == Some("token_count") {
         return v
             .pointer("/payload/info/last_token_usage/input_tokens")
             .and_then(Value::as_u64)
-            .filter(|n| *n > 0);
+            .filter(|n| *n > 0)
+            .map(Some);
     }
     None
+}
+
+/// The last [`TAIL_BYTES`] of one transcript: the single tail reader shared by
+/// the rotation token count and the Stop hook's goal evidence.
+// trace:STORY-4089 | ai:claude
+pub(crate) struct TranscriptTail {
+    bytes: Vec<u8>,
+    /// The whole raw window, partial first line included, is valid UTF-8.
+    raw_utf8: bool,
+}
+
+impl TranscriptTail {
+    /// Read the tail of `path`, opened exactly as given. A mid-file start drops
+    /// the partial first record only when the seek offset bisects one: the
+    /// byte before the offset is read too, and it is a newline on a boundary.
+    pub(crate) fn read(path: &Path) -> Option<Self> {
+        let mut file = std::fs::File::open(path).ok()?;
+        let start = file.metadata().ok()?.len().saturating_sub(TAIL_BYTES);
+        let (from, mut bytes) = (start.saturating_sub(1), Vec::new());
+        file.seek(SeekFrom::Start(from)).ok()?;
+        let read = file.take(TAIL_BYTES + start - from).read_to_end(&mut bytes);
+        read.ok()?;
+        // trace:STORY-4089 | ai:claude — validate the window before the drop.
+        let window = bytes.get((start - from) as usize..).unwrap_or_default();
+        let raw_utf8 = std::str::from_utf8(window).is_ok();
+        if start > 0 {
+            let cut = bytes.iter().position(|b| *b == b'\n');
+            bytes.drain(..cut.map_or(bytes.len(), |n| n + 1));
+        }
+        Some(Self { bytes, raw_utf8 })
+    }
+
+    /// The tail as strict UTF-8; `None` when any byte of the raw window,
+    /// the dropped partial first line included, is invalid.
+    pub(crate) fn strict_text(&self) -> Option<&str> {
+        self.raw_utf8
+            .then(|| std::str::from_utf8(&self.bytes).ok())?
+    }
+
+    /// The context size of the most recent model call in the tail. The newest
+    /// usage record decides; an overflowing one is no count.
+    pub(crate) fn context_tokens(&self) -> Option<u64> {
+        let text = String::from_utf8_lossy(&self.bytes);
+        text.lines()
+            .rev()
+            .find_map(|line| {
+                let v: Value = serde_json::from_str(line.trim()).ok()?;
+                record_context_tokens(&v)
+            })
+            .flatten()
+    }
 }
 
 /// The context size of the most recent model call recorded in `transcript`,
 /// read from the file's tail only. `None` when the file is unreadable or has
 /// no usage record in the tail. Never errors: this feeds a fail-open hook.
 pub(crate) fn last_context_tokens(transcript: &Path) -> Option<u64> {
-    let mut file = std::fs::File::open(transcript).ok()?;
-    let len = file.metadata().ok()?.len();
-    let start = len.saturating_sub(TAIL_BYTES);
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut buf = Vec::new();
-    file.take(TAIL_BYTES).read_to_end(&mut buf).ok()?;
-    let text = String::from_utf8_lossy(&buf);
-    let mut lines: Vec<&str> = text.lines().collect();
-    // A mid-file start almost always lands inside a record; drop the partial.
-    if start > 0 && !lines.is_empty() {
-        lines.remove(0);
-    }
-    lines.iter().rev().find_map(|line| {
-        let v: Value = serde_json::from_str(line.trim()).ok()?;
-        record_context_tokens(&v)
-    })
+    TranscriptTail::read(transcript)?.context_tokens()
 }
 
 /// Render a token count compactly: `312k`, `1.2M`, `950`.
@@ -664,6 +703,33 @@ mod tests {
         drop(f);
         assert!(std::fs::metadata(&t).unwrap().len() > TAIL_BYTES);
         assert_eq!(last_context_tokens(&t), Some(500_000));
+    }
+
+    // trace:STORY-4089 | ai:claude
+    fn tokens(body: &str) -> Option<u64> {
+        let dir = tempfile::tempdir().unwrap();
+        let t = dir.path().join("t.jsonl");
+        std::fs::write(&t, body).unwrap();
+        last_context_tokens(&t)
+    }
+
+    // trace:STORY-4089 | ai:claude
+    #[test]
+    fn story_4089_an_overflowing_legacy_usage_sum_is_no_count() {
+        let usage = r#""input_tokens":18446744073709551615,"cache_read_input_tokens":400001"#;
+        let fixed = format!(r#"{{"pad":"","message":{{"usage":{{{usage}}}}}}}"#).len() + 1;
+        let pad = "x".repeat(TAIL_BYTES as usize - fixed);
+        let last = format!(r#"{{"pad":"{pad}","message":{{"usage":{{{usage}}}}}}}"#);
+        assert_eq!(last.len() + 1, TAIL_BYTES as usize);
+        // The seek offset falls on the record boundary: the record is read whole.
+        assert_eq!(tokens(&format!("{}\n{last}\n", claude_line(1, 1, 1))), None);
+        let fits = last.replace("18446744073709551615", "1");
+        let body = format!("{}\n{fits}\n", claude_line(1, 1, 1));
+        assert_eq!(tokens(&body), Some(400_002));
+        // An older valid record never stands in for the overflowing newest one.
+        let short = format!(r#"{{"message":{{"usage":{{{usage}}}}}}}"#);
+        let body = format!("{}\n{short}\n", claude_line(0, 0, 300_000));
+        assert_eq!(tokens(&body), None);
     }
 
     #[test]
