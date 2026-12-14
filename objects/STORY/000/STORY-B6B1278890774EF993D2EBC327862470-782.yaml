@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T12:44:06.721271775Z
+modified_at: 2026-12-14T13:21:44.044395331Z
 req_type: Story
 tags:
 - advisor-loop
@@ -441,6 +441,12 @@ comments:
   modified_at: 2026-12-14T12:44:06.721271775Z
   session_id: 01a2747d649b
   harness_version: codex-cli 0.167.0
+- id: 01a274b7-5e6c-7fb1-87d7-3cb6b8f5ea58
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2859-1c-p1a-readonly-probes` at head `43a130874c35da04c2beb6817beea9107bd7a887`.'
+  created_at: 2026-12-14T13:21:44.044387811Z
+  modified_at: 2026-12-14T13:21:44.044387811Z
+  session_id: 01a2747d649b
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
