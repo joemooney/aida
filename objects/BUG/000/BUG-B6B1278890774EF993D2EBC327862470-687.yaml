@@ -22,12 +22,14 @@ tags:
 - deferred-comment:finding-hash:2278cc27
 - deferred-comment:finding-hash:493e691f
 - deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:7c0a5654
 - deferred-comment:finding-hash:7e75b931
 - deferred-comment:finding-hash:aaf353e3
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:d08965c0
 - deferred-comment:finding-hash:e4636c7f
+- deferred-comment:finding-hash:eb731206
 - deferred-comment:finding-hash:f0bb5a80
 - deferred-comment:finding-hash:f9cfc991
 relationships:
@@ -466,6 +468,30 @@ comments:
   created_at: 2026-12-14T07:12:19.482792327Z
   modified_at: 2026-12-14T07:12:19.482792327Z
   session_id: 01a273424ff6
+- id: 01a27369-ef3f-7593-86c9-d88b12e73859
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7c0a5654
+
+    from-review:BUG-2960
+    Reviewed sha: 034efc16f9b33973e438ef81d0d3900ff2379d9f
+
+    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details use path and message only (aida-cli-lib/src/review_prepare.rs:6669–6672); include the finding span or a stable row reference to distinguish matching messages at different locations.
+  created_at: 2026-12-14T07:17:32.095278743Z
+  modified_at: 2026-12-14T07:17:32.095278743Z
+  session_id: 01a27367dbb8
+- id: 01a27369-efcc-7df0-a031-ae59c7f97c61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb731206
+
+    from-review:BUG-2960
+    Reviewed sha: 034efc16f9b33973e438ef81d0d3900ff2379d9f
+
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and row references in the report.
+  created_at: 2026-12-14T07:17:32.236643067Z
+  modified_at: 2026-12-14T07:17:32.236643067Z
+  session_id: 01a27367dbb8
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
