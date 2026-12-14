@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T10:54:50.663749973Z
+modified_at: 2026-12-14T11:41:07.288720249Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1372,6 +1372,15 @@ comments:
       - **`work4` (`#248`):** **Single-Finder `bench/super-stack-v2` (`33cb84339ee`, NO `--second-finder`!)** = `Stage-0 Semantic Triage + Structural Contract Delta` (our two fast `72.73%` / `94.6–96.2%` High AugP single-finder winners combined, expected faster than `v1`!) on `test25` Balanced (`25/25`).
   created_at: 2026-12-14T10:54:50.663749973Z
   modified_at: 2026-12-14T10:54:50.663749973Z
+- id: 01a2745b-4158-7a51-8ba7-cd77faf28b01
+  author: joe
+  content: |-
+    2026-12-14 04:42 MST — `bench/super-stack-v2` (WITH Secondary Argon Synthesis, `work2` `#1294`/`#1295`) COMPLETE — 2-for-2 confirmation retiring Secondary Argon PR-Wide Synthesis:
+    - `work2` `bench/super-stack-v2` (`33cb84339ee`, `21/25` strict & `23/25` combined, `1` secondary parse failure + `1` shared inactive-CodeGraph): High F1 `63.91%` (`16/33`, `15/16` P vs `v1` `70.59%` & `triage`/`GPT+Hydrogen` `73.08%`), High AugP `84.13%` (vs `90.54%`), H+M `64.09%`, True/False `253/34`, wall `5,549s`. Both runs with Secondary Argon Synthesis (`work4` `64.08%`, `work2` `63.91%`) broke `100%` High P and dropped `-8.7 pp` vs clean `72.73%` baselines. Retiring Secondary Argon Synthesis.
+    - Dispatched clean 2-way zero-compile ablation to **`work2`** (`#249`, reusing `33cb84339ee` with `AIDA_NO_SECOND_SYNTHESIS=1 AIDA_NO_CONTRACT_DELTA=1 AIDA_NO_SECOND_LENS=1`): **`Stage-0 Semantic Triage + GPT + gemini-4-hydrogen Dual-Finder + GPT-ONLY PR-Wide Synthesis`** (the exact `23/35` union pair from `#1272`, zero secondary synthesis and zero prompt stacking!).
+    - Live fleet: `work4` running Single-Finder `Stage-0 Semantic Triage + Structural Contract Delta` (`33cb84339ee`, NO `--second-finder`); `work3` running Single-Finder `bench/structural-contract-delta` (`4c5dce596dc`, Part 2 Case 1 `exit 0` with `sig_changed=73, untouched_callers=10, dropped_guards=31, bytes=3328`, `#1296`).
+  created_at: 2026-12-14T11:41:07.288720249Z
+  modified_at: 2026-12-14T11:41:07.288720249Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
