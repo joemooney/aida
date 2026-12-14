@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T00:21:42.726821811Z
+modified_at: 2026-12-14T00:21:57.898276321Z
 req_type: Task
 tags:
 - adopter
@@ -288,6 +288,12 @@ comments:
   created_at: 2026-12-14T00:21:42.726818136Z
   modified_at: 2026-12-14T00:21:42.726818136Z
   session_id: 01a271e9d93e
+- id: 01a271ed-94de-70b0-a26d-e3827a9cdeea
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-14T00:22:05.278128078Z
+  modified_at: 2026-12-14T00:22:05.278128078Z
+  session_id: 01a271e9d93e
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
@@ -433,6 +439,14 @@ history:
   timestamp: 2026-12-14T00:14:59.399116461Z
   session_id: 01a271b9a7ce
   changes: []
+- id: 01a271ed-94de-70b0-a26d-e37c2b1ea899
+  author: aida-orchestrator
+  timestamp: 2026-12-14T00:22:05.278125877Z
+  session_id: 01a271e9d93e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -443,3 +457,18 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 requests changes at 5a3b2c3659bbc0d8756e8eb275798566adef42f6.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2186.AC1 — unverified
+
+    The worksheet supplied AC1 as untraced before the change. The diff adds six criterion-qualified tests with the HOME alias for the worksheet ID. The handoff test exercises parsed add/list with an advisor grant and an implementer grant, checks the persisted implementer role address on the operator-file row, and checks the TOON listing with the display role set and unset. It uses a shared operator identity and --no-scope. This is positive evidence for the advisor-approved read-side slice and the role field is its logical address. The normal scoped command and blank-label grant case still fail by source inspection. The five sibling tests cover reroute, legacy remove, move, competing scope rows and grant-only advisor visibility. The implementer reports all 20 focused tests passed with `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_home_2186 bug_774`. No local test or build commands ran. At review time FAST gates and compile were pending, merge-hold-gate was green, and no check had failed.
+
+    Reviewed all four files in the PR diff from integration merge base fce8ab1b56dbee12fdfc07b57bbea6b24ba21837. Trusted main is 63204bdfbe1b428332ffb1b12615fb1e46b8a149. The head is three commits behind integration c32ceb1f60834405aac0e971a3e0d98f54638723. The intervening role guidance, templates and inventory changes leave the code behind these findings unchanged. The completing PR title and commit must change if AC1 remains partial. TASK-4395 is Done, so the advisor also needs to return it to In Progress if it will land partial.
+  recovery_hint: address the review findings, move TASK-4395 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-14T00:21:57.898276321Z
