@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T11:17:50.771830687Z
+modified_at: 2026-12-14T11:29:36.441842773Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -308,6 +308,23 @@ comments:
   modified_at: 2026-12-14T10:17:12.961238331Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27450-b6b9-7ff3-a778-0bea02c2db4d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d6fc6229bb6 (one commit, Refs BUG-2402, PR #6026). The diff from origin/main is one new file, docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md (155 lines), with no code.
+
+    Design note AC: [evidence: documentation-inspection] The note answers all six brief items. (1) Overlap scope, the pin, the one acceptance point (accept_overlap) and the serial fallback, with functions named from current main: shipped_linkage.rs scan_refs_until, referencing_commits_on_ref, trace_files_on_ref, git_out_until; bounded_process.rs run_bounded. (2) The corroboration definition and the floor rule. (3) The r1-1, r1-2, P1-A and P1-B walkthroughs. (4) An 8-row test matrix with must-fail marks. (5) The slice: fresh from main, ~300 lines, no gate/ files. (6) Six open questions.
+
+    Probe findings fixed before publication: FAIL_STDERR_SPAWN is thread-local, so it cannot fail the worker's trace side. The slice makes it a process-wide one-shot, and the P1-B row now uses it. I checked the must-fail marks against the a89806c4 code: an exit-128 grep gives shipped=false there, and a grep spawn failure followed by a slow rerun gives unknown there.
+
+    Residual risks: the r2 finding text is not on the spec or the PR, so P1-A (a git grep thread-start failure, exit 128, read as no files) and P1-B are reconstructions; this is Q5. The floor is an explicit exception to the rule that no partial result is carried over (Q1). The trace-floor row needs a new commits=unknown token (Q2).
+
+    Gate: umask 022; make check-ci-fast via lane job j20261214T112246962-5-0, exit 0, 51 gates passed (fast tier).
+  created_at: 2026-12-14T11:29:36.441842773Z
+  modified_at: 2026-12-14T11:29:36.441842773Z
+  session_id: 01a27445ab22
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
