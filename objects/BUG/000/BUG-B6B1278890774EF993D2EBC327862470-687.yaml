@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:41:46.244154549Z
+modified_at: 2026-12-14T08:41:54.428533457Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -668,6 +668,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `dff1ed75ee31602cfa9b2f5c55bb6527791e98db`.'
   created_at: 2026-12-14T08:40:27.577444205Z
   modified_at: 2026-12-14T08:40:27.577444205Z
+  session_id: 01a27387ec10
+- id: 01a273b7-2dfc-7993-b136-3e5a801caa6b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `unavailable`.'
+  created_at: 2026-12-14T08:41:54.428529991Z
+  modified_at: 2026-12-14T08:41:54.428529991Z
   session_id: 01a27387ec10
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
