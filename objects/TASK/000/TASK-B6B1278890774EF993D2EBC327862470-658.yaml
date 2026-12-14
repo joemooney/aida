@@ -11,7 +11,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T09:06:27.587006751Z
-modified_at: 2026-12-14T10:54:10.415276636Z
+modified_at: 2026-12-14T13:59:48.817441991Z
 req_type: Task
 tags:
 - architecture
@@ -694,6 +694,13 @@ comments:
   created_at: 2026-12-14T10:54:10.415276636Z
   modified_at: 2026-12-14T10:54:10.415276636Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a274da-3c33-7cd0-b0c0-108825f75be0
+  author: joe
+  content: 'Advisor 07:02: session-hygiene flagged seat ...-658 (task-2708-ac1) as dirty. Checked: tracked tree clean, HEAD e1c8b80 is an ancestor of origin/task-2708-ac1; only ignored .aida runtime files. Nothing to salvage; left in place (no force-reap).'
+  created_at: 2026-12-14T13:59:48.817441991Z
+  modified_at: 2026-12-14T13:59:48.817441991Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1965c-5ce8-7781-b88f-317b0b12bab5
