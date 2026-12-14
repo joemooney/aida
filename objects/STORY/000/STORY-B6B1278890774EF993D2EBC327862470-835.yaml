@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T05:42:57.868531199Z
+modified_at: 2026-12-14T05:56:36.327883048Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -925,6 +925,13 @@ comments:
   created_at: 2026-12-14T05:42:57.868527614Z
   modified_at: 2026-12-14T05:42:57.868527614Z
   session_id: 01a2730fc8a1
+- id: 01a2731f-d835-7de2-9a1e-ba8a5787c64d
+  author: joe
+  content: 'ADVISOR 22:58 MST: the knob-flip PR #6005 is CLOSED (branch advisor/auto-train-knob-3181 kept). Review r1 at 92a73139 found that activation makes three authority races reachable: (1) a merge hold placed during the final remote fetch, (2) an execution-mode change during the same window, (3) a mandate stop or expiry during the durable transport checkpoint. NEXT SLICE (S3, drive, Claude, trust-boundary): re-check the hold, the mode and the mandate liveness after the transport checkpoint and immediately before the merge call, with one fixture per race. Also update the configuration-guide sentence that says the true path is not yet available. The knob flips in a separate one-line PR after S3 lands. Auto-train stays off until then.'
+  created_at: 2026-12-14T05:56:36.327883048Z
+  modified_at: 2026-12-14T05:56:36.327883048Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
