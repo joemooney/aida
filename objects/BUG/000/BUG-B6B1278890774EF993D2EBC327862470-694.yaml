@@ -1,0 +1,33 @@
+id: 01a272ed-b37c-70b1-8ca1-4ca51826c68d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-694
+agreed_id: BUG-2967
+title: aida vendor list and aida vendor check refuse --format json, so the Review Workbench cannot discover vendors
+description: |
+  `aida vendor list --format json` and `aida vendor check --format json` both refuse with "this command has no JSON projection". Reproduced on main b1f11d54ffd. Under ADR-602 the Review Workbench discovers vendors by running `aida`. It calls `aida vendor run` (which does answer in versioned JSON), so it needs the same machine output from list and check. Requested by the workbench owner, 2026-12-13; Joe accepted it the same day.
+
+  ## Acceptance criteria
+  AC1: `aida vendor list --format json` prints one versioned JSON object: schema, plus a vendors array with each vendor's name, its limits (deadline cap ms, stdout/stderr caps) and whether it has a sign-in check. Nothing on stdout but that object.
+  AC2: `aida vendor check <vendor> --format json` prints one versioned JSON object: schema, vendor, whether it can run here, program, sandbox state, sign_in, and the reason when it cannot. Exit code as today.
+  AC3: The human and toon output are unchanged.
+  AC4: A contract test in core fails when a field of either object goes away (ADR-602 point 4), alongside the existing vendor run contract test.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T05:01:50.332381742Z
+modified_at: 2026-12-14T05:01:50.332381742Z
+req_type: Bug
+tags:
+- adr-602
+- core-boundary
+- vendor
+- workbench
+filed_at:
+  code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 60b1224249d
+  vendor: claude
+  session: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
