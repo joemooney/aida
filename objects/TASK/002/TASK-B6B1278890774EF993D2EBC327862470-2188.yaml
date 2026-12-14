@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T03:40:00.433499379Z
+modified_at: 2026-12-14T03:40:50.580976799Z
 req_type: Task
 tags:
 - adopter
@@ -528,6 +528,13 @@ comments:
   created_at: 2026-12-14T03:40:00.433495759Z
   modified_at: 2026-12-14T03:40:00.433495759Z
   session_id: 01a2729f4891
+- id: 01a272a3-8e83-7663-8b21-3b139ab20cf0
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 20:45 MST): #5987 is CLOSED with its branch kept (task-home-2188-s2-ruling-delivery @763026210ad), per the 19:15 ruling. Round 3 found one P1 regression against main: setup-only pickup now hits the byte check, where main defers the setup branch without it. Three rounds each fixed the last blocker and exposed a new one on another launch arm. The lesson: the byte budget sits on a shared path that every arm passes through. RE-SLICE for any further attempt (not queued now, no lane): S2a delivers the stored description and ruling into the pickup prompt ONLY on the fresh-launch arm that already carries pickup text, with the budget computed inside that arm. Every other arm (resume, setup-only, standalone, interactive reviewer) stays byte-identical to main, and a fixture per arm compares it against main. Deferred, non-blocking: the standalone stop-contract and lane-job suffix budget (standalone_implementer.rs:1828-1844), and the AC1 trace ID (rework_direction_tests.rs:990/:1024/:1045).'
+  created_at: 2026-12-14T03:40:50.580976799Z
+  modified_at: 2026-12-14T03:40:50.580976799Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
