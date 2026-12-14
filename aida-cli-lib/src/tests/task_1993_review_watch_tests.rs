@@ -3801,7 +3801,7 @@ fn bug2518_local_preclaim_exits_preserve_started_attempt_budget() {
                             let mut dead = Identity::current()?;
                             dead.boot = "previous-boot".into();
                             a.dispatcher = Some(dead);
-                            store.reconcile_lost_dispatchers(state, &mut Vec::new());
+                            store.reconcile_lost_dispatchers(state, None);
                             Ok(())
                         })
                         .unwrap();
@@ -3841,7 +3841,7 @@ fn bug2518_local_recovery_retains_live_and_ambiguous_process_gates() {
                     3 => a.worker = Some(Identity::current()?),
                     _ => a.reviewer = Some(Identity::current()?),
                 }
-                store.reconcile_lost_dispatchers(state, &mut Vec::new());
+                store.reconcile_lost_dispatchers(state, None);
                 Ok(())
             })
             .unwrap();
@@ -7432,18 +7432,6 @@ fn bug2863_drained_settlement_does_not_hold_admission_across_lease_lock() {
 // trace:BUG-2863 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
-fn bug2863_supervisor_tick_does_not_hold_admission_across_lease_lock() {
-    for phase in [Phase::Running, Phase::Superseding] {
-        bug2863_settlement_fixture(phase, |store, before, lease_lock| {
-            let tick = service::bug2863_tick_fixture(store);
-            bug2863_check_caller(store, before, lease_lock, || tick(store), true);
-        });
-    }
-}
-
-// trace:BUG-2863 | ai:codex
-#[cfg(target_os = "linux")]
-#[test]
 fn bug2863_closed_prune_retains_pending_settlement() {
     bug2863_settlement_fixture(Phase::Running, |store, before, lease_lock| {
         bug2863_check_caller(
@@ -7469,15 +7457,7 @@ fn bug2863_concurrent_finishers_write_one_terminal_state() {
                 let (boundary, signal) = bug2863_lease_boundary();
                 let worker = scope.spawn(move || {
                     BUG2863_LEASE_BOUNDARY.replace(Some(boundary));
-                    let mut found = Vec::new();
-                    Settlement::collect(
-                        &mut found,
-                        "PR-1",
-                        &mut before.clone(),
-                        Phase::Superseded,
-                        None,
-                    );
-                    store.finish_settlements(found).unwrap()
+                    bug2863_finish_superseding(store, before)
                 });
                 (worker, signal)
             };
@@ -7490,5 +7470,57 @@ fn bug2863_concurrent_finishers_write_one_terminal_state() {
             go_second.send(()).unwrap();
             assert_eq!(first.join().unwrap() + second.join().unwrap(), 1);
         });
+    });
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_finish_superseding(store: &Store, before: &Attempt) -> usize {
+    store
+        .finish_settlements(vec![Settlement {
+            key: "PR-1".into(),
+            attempt: before.clone(),
+            terminal: Phase::Superseded,
+            diagnostic: None,
+        }])
+        .unwrap()
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_stale_finisher_preserves_replaced_snapshot() {
+    bug2863_settlement_fixture(Phase::Superseding, |store, before, lease_lock| {
+        let original: crate::SessionLease =
+            toml::from_str(before.review_lease.as_deref().unwrap()).unwrap();
+        let mut replacement = original.clone();
+        replacement.ending_retained_reason = Some("retained while settling".into());
+        let snapshot = toml::to_string(&replacement).unwrap();
+        let (boundary, (proceed, reached)) = bug2863_lease_boundary();
+        std::thread::scope(|scope| {
+            let stale = scope.spawn(move || {
+                BUG2863_LEASE_BOUNDARY.replace(Some(boundary));
+                bug2863_finish_superseding(store, before)
+            });
+            reached.recv_timeout(Duration::from_secs(5)).unwrap();
+            store
+                .transaction("PR-1", |state| {
+                    attempt_mut(state, "PR-1", &before.token)
+                        .unwrap()
+                        .review_lease = Some(snapshot);
+                    Ok(())
+                })
+                .unwrap();
+            let expected = store.dir.read(STATE).unwrap().unwrap();
+            drop(lease_lock);
+            proceed.send(()).unwrap();
+            assert_eq!(stale.join().unwrap(), 0);
+            assert_eq!(store.dir.read(STATE).unwrap().unwrap(), expected);
+        });
+        assert!(crate::ownership::reader::review_lease_ended(
+            &store.root,
+            &original
+        ));
+        advance(store, "PR-1", &before.token).unwrap();
     });
 }

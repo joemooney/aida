@@ -1155,24 +1155,6 @@ fn tick_with(
     launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
     reap: impl FnOnce(u32, u64) -> crate::deputy_shell::runner::Reap,
 ) -> Result<Option<u32>> {
-    let mut settlements = None;
-    let result = tick_locked(root, deputy, host_valid, child, launch, reap, &mut settlements);
-    if let Some((store, pending)) = settlements {
-        store.finish_settlements(pending)?;
-    }
-    result
-}
-
-type PendingReviews = Option<(Store, Vec<Settlement>)>;
-fn tick_locked(
-    root: &Path,
-    deputy: &str,
-    host_valid: bool,
-    child: &mut Option<Child>,
-    launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
-    reap: impl FnOnce(u32, u64) -> crate::deputy_shell::runner::Reap,
-    settlements: &mut PendingReviews,
-) -> Result<Option<u32>> {
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
     };
@@ -1280,7 +1262,7 @@ fn tick_locked(
         write(&dir, &state)?;
     }
     let before = serde_json::to_vec(&state)?;
-    if !state.retired_grants.is_empty() && reviews_finished(root, &dir, settlements)? {
+    if !state.retired_grants.is_empty() && reviews_finished(root, &dir)? {
         for id in &state.retired_grants {
             seat_authority::revoke_by_id(id)?;
         }
@@ -1288,9 +1270,6 @@ fn tick_locked(
     }
     if before != serde_json::to_vec(&state)? {
         write(&dir, &state)?;
-    }
-    if settlements.is_some() {
-        return Ok(None);
     }
     if !host_valid || state.child_grant.is_some() || Utc::now() < state.retry_after {
         return Ok(None);
@@ -1324,13 +1303,9 @@ fn tick_locked(
     } else {
         None
     };
-    let reconciled = reconcile_reviews(root, &dir, settlements);
-    if settlements.is_some() {
-        return Ok(None);
-    }
     let mut minted = None;
     let prepared = (|| {
-        reconciled?;
+        reconcile_reviews(root, &dir)?;
         let log = dir.log(SERVICE_LOG)?; // trace:BUG-2919 | ai:claude
         let stdout = log.try_clone()?;
         let (grant, mut command) = launch(root, &parent, reuse.as_ref())?;
@@ -1443,7 +1418,7 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
         changes => changes?,
     };
     let open = changes.iter().map(forge::Change::key).collect();
-    Store::open(root, &repo.identity)?.prune(&open)?;
+    Store::open(root, &repo.identity)?.settle(Some(&open), false)?; // trace:BUG-2863 | ai:codex
     Ok(())
 }
 
@@ -1451,8 +1426,8 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
 // Reservations do not record grant ancestry, so conservatively protect every
 // unresolved attempt, including unrecorded and unknown descendants.
 // trace:STORY-2571 | ai:codex
-fn reviews_finished(root: &Path, dir: &Directory, settlements: &mut PendingReviews) -> Result<bool> {
-    reconcile_reviews(root, dir, settlements)?;
+fn reviews_finished(root: &Path, dir: &Directory) -> Result<bool> {
+    reconcile_reviews(root, dir)?;
     Ok(review_blockers(dir)?.is_empty())
 }
 
@@ -1512,8 +1487,7 @@ pub(super) fn retry_blockers(root: &Path, dir: &Directory) -> Result<Vec<String>
 // Reuse the ordinary reservation recovery while holding admission.lock. A
 // controller restart never clears an unrecorded or live review descendant.
 // trace:STORY-2571 | ai:codex
-// trace:BUG-2863 | ai:codex
-fn reconcile_reviews(root: &Path, dir: &Directory, pending: &mut PendingReviews) -> Result<()> {
+fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     if TRAIN {
         return Ok(());
     }
@@ -1538,24 +1512,21 @@ fn reconcile_reviews(root: &Path, dir: &Directory, pending: &mut PendingReviews)
     };
     let mut state = store.load()?;
     let before = serde_json::to_vec(&state)?;
-    let mut found = Vec::new();
-    store.reconcile_lost_dispatchers(&mut state, &mut found);
+    // The replacement worker settles captured leases. trace:BUG-2863 | ai:codex
+    store.reconcile_lost_dispatchers(&mut state, None);
     // A crash after persisting supersede intent must not leave the service
     // dependent on an old watcher pass. Finish only with the ordinary complete
     // process/group proof; a replacement handles signals and ambiguous cases.
     // trace:STORY-2571 | ai:codex
-    for (key, entry) in &mut state.entries {
-        for attempt in &mut entry.attempts {
-            if attempt.phase == Phase::Superseding && confirm(attempt).is_ok() {
-                Settlement::collect(&mut found, key, attempt, Phase::Superseded, None);
-            }
+    for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
+        if attempt.phase == Phase::Superseding && confirm(attempt).is_ok() {
+            attempt.phase = Phase::Superseded;
         }
     }
     validate_state(&state, &store.repository)?;
     if before != serde_json::to_vec(&state)? {
         dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
     }
-    *pending = (!found.is_empty()).then_some((store, found));
     Ok(())
 }
 
@@ -4545,25 +4516,5 @@ mod bug2919_service_log_tests {
         dir.write(PASS_REPORT, &serde_json::to_vec(&report).unwrap()).unwrap();
         log_early_exit(&dir, Some(started), Some(3));
         assert_eq!(text(&dir, SERVICE_LOG), log, "a worker that logged a pass adds nothing");
-    }
-}
-
-// trace:BUG-2863 | ai:codex
-#[cfg(all(test, target_os = "linux"))]
-pub(super) fn bug2863_tick_fixture(store: &Store) -> impl Fn(&Store) {
-    let root = &store.root;
-    let parent = seat_authority::grant_check(root).into_valid().unwrap();
-    rebind(root, "default", &parent).unwrap();
-    let retired =
-        seat_authority::issue_review_watch_child(root, &parent.id, &parent.subject).unwrap();
-    let dir = directory(root, false).unwrap().unwrap();
-    let mut state = read(&dir).unwrap().unwrap();
-    state.retired_grants.push(retired.id);
-    write(&dir, &state).unwrap();
-    |store| {
-        tick_with_launcher(&store.root, "default", true, &mut None, |_, _, _| {
-            panic!("a drained loop must not be restarted")
-        })
-        .unwrap();
     }
 }

@@ -865,7 +865,7 @@ impl Store {
     /// its deterministic mailbox ID and is not duplicated.
     // trace:TASK-1993 | ai:claude
     fn prune(&self, open: &BTreeSet<String>) -> Result<usize> {
-        self.settle(Some(open))
+        self.settle(Some(open), true)
     }
     /// Reconcile lost dispatchers under the admission lock, against the
     /// state as it is under that lock, and drop nothing: for a watcher that
@@ -877,18 +877,19 @@ impl Store {
     /// 4, finding 5).
     // trace:BUG-2703 | ai:claude
     fn reconcile(&self) -> Result<()> {
-        self.settle(None).map(|_| ())
+        self.settle(None, true).map(|_| ())
     }
     /// `open`: the changes discovery lists as open; entries of any other
     /// change are dropped once nothing of theirs can still be running.
-    /// `None` drops no entry.
-    fn settle(&self, open: Option<&BTreeSet<String>>) -> Result<usize> {
+    /// `None` drops no entry. Only the worker collects lease receipts.
+    // trace:BUG-2863 | ai:codex
+    fn settle(&self, open: Option<&BTreeSet<String>>, collect_receipts: bool) -> Result<usize> {
         // Every writer takes the global lock first, so it alone excludes them.
         let _global = self.dir.admission_lock("review-watch pruning state")?;
         let mut state = self.load()?;
         let bytes = serde_json::to_vec(&state)?;
         let mut settlements = Vec::new();
-        self.reconcile_lost_dispatchers(&mut state, &mut settlements);
+        self.reconcile_lost_dispatchers(&mut state, collect_receipts.then_some(&mut settlements));
         let before = state.entries.len();
         state.entries.retain(|key, entry| {
             open.is_none_or(|open| open.contains(key))
@@ -915,7 +916,9 @@ impl Store {
         }
         self.prune_logs(&state);
         drop(_global);
-        self.finish_settlements(settlements)?;
+        if collect_receipts {
+            self.finish_settlements(settlements)?;
+        }
         Ok(removed)
     }
     /// Remove dispatcher logs no recorded attempt names any more (its change
@@ -973,7 +976,12 @@ impl Store {
     /// a claimed review whose terminal receipt was lost (a crash, or a lock
     /// that stayed busy past the deadline). Callers hold the global lock.
     // trace:TASK-1993 | ai:claude
-    fn reconcile_lost_dispatchers(&self, state: &mut State, settlements: &mut Vec<Settlement>) {
+    // trace:BUG-2863 | ai:codex
+    fn reconcile_lost_dispatchers(
+        &self,
+        state: &mut State,
+        mut settlements: Option<&mut Vec<Settlement>>,
+    ) {
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
@@ -1012,7 +1020,13 @@ impl Store {
                 } else {
                     Phase::Exited
                 };
-                Settlement::collect(settlements, key, attempt, phase, Some(diagnostic));
+                Settlement::collect(
+                    settlements.as_deref_mut(),
+                    key,
+                    attempt,
+                    phase,
+                    Some(diagnostic),
+                );
             }
         }
     }
@@ -2105,7 +2119,7 @@ fn select_with_probes(
         if let Some(reason) = reviewer_marker_block(store, change) {
             return Ok(Action::Skip(reason));
         }
-        store.reconcile_lost_dispatchers(state, &mut settlements);
+        store.reconcile_lost_dispatchers(state, Some(&mut settlements));
         if !settlements.is_empty() {
             return Ok(Action::Skip("confirmed reviews settling; retry next pass".into()));
         }
@@ -2808,7 +2822,7 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
                 // ownership evidence cannot be recorded. Pickup still requires
                 // a valid receipt before retiring the retained checkout.
                 // trace:BUG-2498 | ai:codex
-                Settlement::collect(&mut settlements, &key, a, Phase::Superseded, None);
+                Settlement::collect(Some(&mut settlements), &key, a, Phase::Superseded, None);
                 return Ok(None);
             }
             Err(cause) => cause,
@@ -2880,22 +2894,22 @@ struct Settlement {
 
 impl Settlement {
     fn collect(
-        pending: &mut Vec<Self>,
+        pending: Option<&mut Vec<Self>>,
         key: &str,
         attempt: &mut Attempt,
         terminal: Phase,
         diagnostic: Option<String>,
     ) {
-        if attempt.review_lease.is_some() {
+        if attempt.review_lease.is_none() {
+            attempt.phase = terminal;
+            attempt.diagnostic = diagnostic.or(attempt.diagnostic.take());
+        } else if let Some(pending) = pending {
             pending.push(Self {
                 key: key.into(),
                 attempt: attempt.clone(),
                 terminal,
                 diagnostic,
             });
-        } else {
-            attempt.phase = terminal;
-            attempt.diagnostic = diagnostic.or(attempt.diagnostic.take());
         }
     }
 }
