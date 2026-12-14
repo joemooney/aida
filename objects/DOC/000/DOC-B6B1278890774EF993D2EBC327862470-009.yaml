@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T06:50:51.851662204Z
+modified_at: 2026-12-14T07:16:50.624226485Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1292,6 +1292,17 @@ comments:
     - Dispatched `work2` (`#241`) on **`bench/semantic-triage` (`96dfd386136`)** (`test25` Balanced, single-finder) + 30s zero-LLM 3-way union check (`GPT ∪ Argon ∪ GPT+Hydrogen`). Meanwhile `work3` is finishing `semantic-triage` Part 1 case 3/3 (`batches 128 -> 59` on cases 1–2!) and `work4` is `5/25` strict (`0` incomplete) on `bench/structural-contract-delta` (`4c5dce596dc`).
   created_at: 2026-12-14T06:50:51.851662204Z
   modified_at: 2026-12-14T06:50:51.851662204Z
+- id: 01a27369-4d40-73c3-9ff9-37007668de4c
+  author: joe
+  content: |-
+    2026-12-14 00:17 MST — 3-Way Cross-Model Venn Proof (`work2` `#1250`) + `bench/semantic-triage` (`96dfd386136`) `work3` Pooled 8 COMPLETE (`#1252`/`#1253`) + Cross-Model Replication dispatched to `work3`:
+    - `work2` zero-LLM 3-way Venn (`GPT v1` ∪ `Argon v1` ∪ `GPT+Hydrogen`, `24` matched, `#1250`): union `21/35` — `all three: 11`, `GPT+Hydrogen: 7`, `GPT-only: 1`, **`Argon+Hydrogen-only (GPT missed both!): 2`**, `Argon-only: 0`, `Hydrogen-only: 0`, `missed-by-all: 14`. Proves both Gemini 4 models catch the exact same 2 GPT-missed Highs (true cross-family complementarity, not random variance!).
+    - `work3` `bench/semantic-triage` (`96dfd386136`, Unseen Large PRs Pooled 8 `8/8` all `exit=0`, `#1252`/`#1253`):
+      - **Efficiency:** cut batches **`297 -> 224` (`-24.6%`)** and ran **`-6.6%` FASTER** than `v1` (`6,432s -> 6,010s`; Part 1 `-12.3%` faster!), injecting `225/261` (`86%`) host-read extra contexts (`8/8` `status=ok`, `0` unchallenged).
+      - **Quality:** **High AugP `80.65% -> 87.67%` (`+7.02 pp`; Part 1 `+10.48 pp`)**, **H+M F1 `62.89% -> 65.84%` (`+2.95 pp`)**, **Overall AugP `90.00% -> 90.58%`**, **True/False `234/26 -> 250/26` (`+16` true / `0` extra FPs!)**; High F1 `69.23%` (`9/17`, `9/0/2` vs `v1` `78.57%`).
+    - Live fleet: `work2` live on `bench/semantic-triage` (`test25` Balanced, Case 1 `batches 4->2, extra 6/6, status=ok`, `#1251`); `work4` live on `bench/structural-contract-delta` (`5/25` strict, `0` incomplete, `#1249`); `work3` dispatched (`#242`) on **`GPT + gemini-4-argon` (`af6cf023696`)** to replicate our `72.73%` cross-model lift on Unseen Large PRs (`8/8`)!
+  created_at: 2026-12-14T07:16:50.624226485Z
+  modified_at: 2026-12-14T07:16:50.624226485Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
