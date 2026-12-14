@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T11:37:59.239600242Z
+modified_at: 2026-12-14T12:02:25.044662024Z
 req_type: Bug
 tags:
 - data-integrity
@@ -311,6 +311,24 @@ comments:
   created_at: 2026-12-14T11:05:57.995372Z
   modified_at: 2026-12-14T11:05:57.995372Z
   session_id: 01a2740b4cf8
+- id: 01a2746e-c0f2-7a12-9a06-6617b608e586
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 49deac7cf1fd791cf102dc255e2f484093e4ddab and the pending native-seat diff relative to that integration base.
+
+    - AC1: [evidence: behavioral-test] The S2 retry filter at aida-cli-lib/src/db_reconcile.rs:2789 suppresses the held Refs completion before the spec-ID skip and filters a same-pass Refs replay. The later-Done and replay cases in aida-cli-lib/src/tests/auto_bump_done_tests.rs:5274 leave the spec Done. The baseline later-Done case failed with Completed.
+    - AC2: [evidence: behavioral-test] The fixture at aida-cli-lib/src/tests/auto_bump_done_tests.rs:5274 verifies an empty retry list and one stderr audit with the spec ID, short merge SHA, and the requested reason for each scenario, including the legacy row.
+    - AC3: [evidence: behavioral-test] The matching released-closure fixture at aida-cli-lib/src/tests/auto_bump_done_tests.rs:5346 reaches Completed. The original released-closure and completing-trailer retry tests passed in the reconciliation module.
+
+    Probes covered ID aliases resolved to one requirement, full hexadecimal SHA comparison, and one audit per persisted row across zero, one, or multiple matching scan candidates. The replay filter runs before released closures enter the list and only removes flips marked requires_done. The existing legacy subject resolver handles the absent field. The audit fixture accounts for libtest's prefix on the first output line.
+
+    Remaining scope includes first scan of a never-held Refs landing, replay on a later pull after dropping the row, and parked provenance findings f4f09f83, fc45492a, 6db2f6da, and 6022defc.
+  created_at: 2026-12-14T12:02:25.044662024Z
+  modified_at: 2026-12-14T12:02:25.044662024Z
+  session_id: 01a2745811e0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
