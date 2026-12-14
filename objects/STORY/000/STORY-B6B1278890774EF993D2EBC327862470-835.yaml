@@ -15,10 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T05:37:47.563561162Z
+modified_at: 2026-12-14T05:42:57.868531199Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
+- deferred-comment:finding-hash:54f07cc3
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:f8decabe
@@ -912,6 +913,18 @@ comments:
     A reference merge (commit 75fe434c08d0, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T05:37:47.563550147Z
   modified_at: 2026-12-14T05:37:47.563550147Z
+- id: 01a27313-5a4c-7100-8efa-f6229959533a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54f07cc3
+
+    from-review:PR-6005
+    Reviewed sha: 92a731393506fa24c0f0bde88cc730f5c51ffad2
+
+    Update the operator-facing description of the enabled setting. docs/configuration-guide.md:69 still says the true path is unavailable, and .aida/config.toml:691–692 describes the feature without naming the include-supervised requirement, the unheld-member limit, or the protected-path exclusion. Document the actual Drive-only rollout conditions in both places.
+  created_at: 2026-12-14T05:42:57.868527614Z
+  modified_at: 2026-12-14T05:42:57.868527614Z
+  session_id: 01a2730fc8a1
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
