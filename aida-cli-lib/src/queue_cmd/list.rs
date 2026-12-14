@@ -344,10 +344,18 @@ pub(super) fn handle_queue_command(
             // to every read below; `None` keeps the historical own-file-only
             // view. No storage semantics change — see the module docs.
             // trace:BUG-774 | ai:claude
-            let queue_fallback_role = queue_role_fallback::fallback_role(
-                role.as_deref(),
-                queue_role_fallback::session_role_env().as_deref(),
-            );
+            // trace:TASK-4395 | ai:codex
+            let display_session_role = std::env::var("AIDA_SESSION_ROLE").ok();
+            let session_role = display_session_role.as_deref().or_else(|| {
+                if *global || *all_users {
+                    return None;
+                }
+                let (role, source) = crate::role::effective_role_with_roster();
+                (source == crate::team::RoleSource::Grant && role == "implementer")
+                    .then_some("implementer")
+            });
+            let queue_fallback_role =
+                queue_role_fallback::fallback_role(role.as_deref(), session_role);
 
             // TASK-1052: opportunistic queue self-heal. Before rendering, prune
             // dead routed entries (archived/Completed/Rejected targets) from the
@@ -399,6 +407,66 @@ pub(super) fn handle_queue_command(
                 )?;
                 return Ok(());
             }
+            let json_output = queue_list_json_requested(*json, output_format_override());
+            let toon_output = !json_output && agent_output_mode();
+            let implementer_routes = queue_fallback_role.as_deref() == Some("implementer");
+            let self_lease_for_routing = if implementer_routes || (!json_output && !toon_output) {
+                std::env::current_dir().ok().and_then(|cwd| {
+                    let project_root = storage.path().parent().unwrap_or(std::path::Path::new("."));
+                    active_lease_for_cwd(project_root, &cwd)
+                })
+            } else {
+                None
+            };
+            // Explicit `--for` takes precedence over `--all`. trace:BUG-87 | ai:claude
+            let (role_filter, only_unrouted) =
+                resolve_queue_role_filter(role.as_deref(), *all, session_role);
+            let matches_role = |entry: &aida_core::QueueEntry| {
+                entry_matches_role_filter(
+                    entry.for_role.as_deref(),
+                    role_filter.as_deref(),
+                    only_unrouted,
+                )
+            };
+            let read_local_entries = || {
+                if *global {
+                    Ok(Vec::new())
+                } else if implementer_routes {
+                    queue_role_fallback::list_implementer_routes(
+                        storage,
+                        &user_id,
+                        *include_completed,
+                        |entry| {
+                            // The session matcher slices by byte length.
+                            if !*all {
+                                if let (Some(lease), Some(target)) =
+                                    (&self_lease_for_routing, &entry.for_session)
+                                {
+                                    let prefix = lease.id.len().min(target.len());
+                                    if !lease.id.is_char_boundary(prefix)
+                                        || !target.is_char_boundary(prefix)
+                                    {
+                                        return false;
+                                    }
+                                }
+                            }
+                            matches_role(entry)
+                                && entry_scope_session_match(
+                                    entry,
+                                    self_lease_for_routing.as_ref(),
+                                    *all,
+                                )
+                        },
+                    )
+                } else {
+                    queue_role_fallback::queue_list_with_role_fallback(
+                        storage,
+                        &user_id,
+                        queue_fallback_role.as_deref(),
+                        *include_completed,
+                    )
+                }
+            };
             // BUG-616: cache-fast JSON queue read for the TUI queue panel.
             // The panel only needs the user's queue head, enriched with each
             // spec's display id / title / status — emitting it straight from
@@ -413,17 +481,8 @@ pub(super) fn handle_queue_command(
             // — the legacy full YAML/git scan that cost ~1s on the cockpit
             // paint. `RequirementSummary` carries id/spec_id/agreed_id/title/
             // status, everything the JSON shape needs. trace:BUG-618 | ai:claude
-            if queue_list_json_requested(*json, output_format_override()) {
-                let mut raw = if *global {
-                    Vec::new()
-                } else {
-                    queue_role_fallback::queue_list_with_role_fallback(
-                        storage,
-                        &user_id,
-                        queue_fallback_role.as_deref(),
-                        *include_completed,
-                    )?
-                };
+            if json_output {
+                let mut raw = read_local_entries()?;
                 let filter_store = if scope_filter.is_some()
                     || batch_filter.is_some()
                     || tag_filter.is_some()
@@ -520,17 +579,8 @@ pub(super) fn handle_queue_command(
             // id/title/status/for_role) as a uniform TOON table with a count
             // header, instead of the human grouped/Done-awaiting-merge view. The
             // human TTY path drops through unchanged. trace:TASK-964
-            if agent_output_mode() {
-                let mut raw = if *global {
-                    Vec::new()
-                } else {
-                    queue_role_fallback::queue_list_with_role_fallback(
-                        storage,
-                        &user_id,
-                        queue_fallback_role.as_deref(),
-                        *include_completed,
-                    )?
-                };
+            if toon_output {
+                let mut raw = read_local_entries()?;
                 let filter_store = if scope_filter.is_some()
                     || batch_filter.is_some()
                     || tag_filter.is_some()
@@ -573,9 +623,6 @@ pub(super) fn handle_queue_command(
                 // the human TTY view already uses and apply it here too, so
                 // every row this command emits actually satisfies the filter
                 // it was asked for. trace:BUG-1513 | ai:claude
-                let agent_session_role = std::env::var("AIDA_SESSION_ROLE").ok();
-                let (agent_role_filter, agent_only_unrouted) =
-                    resolve_queue_role_filter(role.as_deref(), *all, agent_session_role.as_deref());
                 let backend = advance_backend(store_path)?;
                 let summaries = backend.list_summaries(&aida_core::ListFilter::default())?;
                 let by_id: std::collections::HashMap<Uuid, &aida_core::RequirementSummary> =
@@ -607,13 +654,7 @@ pub(super) fn handle_queue_command(
                 let mut reviewer_actionable = 0usize;
                 let rows: Vec<Vec<String>> = raw
                     .iter()
-                    .filter(|e| {
-                        entry_matches_role_filter(
-                            e.for_role.as_deref(),
-                            agent_role_filter.as_deref(),
-                            agent_only_unrouted,
-                        )
-                    })
+                    .filter(|e| matches_role(e))
                     .filter_map(|e| {
                         let s = by_id.get(&e.requirement_id)?;
                         if !show_terminal {
@@ -732,26 +773,8 @@ pub(super) fn handle_queue_command(
             let batch_filter: Option<String> = batch_filter
                 .as_deref()
                 .map(|n| normalize_batch_name(n).to_string());
-            let raw_entries = if *global {
-                Vec::new()
-            } else {
-                queue_role_fallback::queue_list_with_role_fallback(
-                    storage,
-                    &user_id,
-                    queue_fallback_role.as_deref(),
-                    *include_completed,
-                )?
-            };
+            let raw_entries = read_local_entries()?;
             let store = storage.load()?;
-
-            // Determine effective role filter. BUG-87: `--for X` is
-            // explicit user intent and takes precedence over `--all`,
-            // which only suppresses the *default* active-role filter.
-            // See `resolve_queue_role_filter` for the truth table.
-            // trace:BUG-87 | ai:claude
-            let session_role = std::env::var("AIDA_SESSION_ROLE").ok();
-            let (role_filter, only_unrouted) =
-                resolve_queue_role_filter(role.as_deref(), *all, session_role.as_deref());
 
             // Phase 3 scope: AND the active role's scope_tags / scope_status
             // on top of the role-routing filter. --all and --no-scope both
@@ -762,19 +785,6 @@ pub(super) fn handle_queue_command(
             } else {
                 active_role_scope()
             };
-
-            // STORY-57: scope/session routing filter — when in a session,
-            // an entry tagged for_scope=X is only visible if X matches the
-            // active lease (or `--all` bypasses).
-            let self_lease_for_routing: Option<SessionLease> =
-                std::env::current_dir().ok().and_then(|cwd| {
-                    let project_root = storage
-                        .path()
-                        .parent()
-                        .map(|p| p.to_path_buf())
-                        .unwrap_or_else(|| std::path::PathBuf::from("."));
-                    active_lease_for_cwd(&project_root, &cwd)
-                });
 
             // STORY-98: load every session manifest once so the loop can
             // tag entries that another live session has planned. Cheap
@@ -799,13 +809,7 @@ pub(super) fn handle_queue_command(
 
             let entries: Vec<&aida_core::QueueEntry> = raw_entries
                 .iter()
-                .filter(|e| {
-                    entry_matches_role_filter(
-                        e.for_role.as_deref(),
-                        role_filter.as_deref(),
-                        only_unrouted,
-                    )
-                })
+                .filter(|e| matches_role(e))
                 .filter(|e| entry_scope_session_match(e, self_lease_for_routing.as_ref(), *all))
                 .filter(|e| {
                     // TASK-46: hide Completed/Rejected entries by default.
@@ -988,9 +992,11 @@ pub(super) fn handle_queue_command(
             // `--for any` (only_unrouted) targets entries with no role,
             // which are not stored in the per-role global queue.
             // trace:FR-1-012 BUG-87
+            let (global_role_filter, _) =
+                resolve_queue_role_filter(role.as_deref(), *all, display_session_role.as_deref());
             let global_entries: Vec<global_queue::GlobalQueueEntry> = if *local || only_unrouted {
                 Vec::new()
-            } else if let Some(role_name) = &role_filter {
+            } else if let Some(role_name) = &global_role_filter {
                 global_queue::load(role_name).unwrap_or_default()
             } else {
                 Vec::new()

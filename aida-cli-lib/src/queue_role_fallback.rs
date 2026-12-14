@@ -140,16 +140,25 @@ pub(crate) fn merge_role_routed(
     foreign: Vec<QueueEntry>,
     role: &str,
 ) -> Vec<QueueEntry> {
-    let seen: HashSet<Uuid> = own.iter().map(|e| e.requirement_id).collect();
+    merge_role_routed_by(own, foreign, role, |e| e.requirement_id)
+}
+
+// trace:TASK-4395 | ai:codex
+fn merge_role_routed_by<K: Eq + std::hash::Hash>(
+    own: Vec<QueueEntry>,
+    foreign: Vec<QueueEntry>,
+    role: &str,
+    key: impl Fn(&QueueEntry) -> K,
+) -> Vec<QueueEntry> {
+    let mut seen: HashSet<K> = own.iter().map(&key).collect();
     let mut extra: Vec<QueueEntry> = Vec::new();
-    let mut taken: HashSet<Uuid> = HashSet::new();
     for e in foreign {
         let routed = e
             .for_role
             .as_deref()
             .map(|r| crate::canonical_role_name(r).eq_ignore_ascii_case(role))
             .unwrap_or(false);
-        if !routed || seen.contains(&e.requirement_id) || !taken.insert(e.requirement_id) {
+        if !routed || !seen.insert(key(&e)) {
             continue;
         }
         extra.push(e);
@@ -162,6 +171,26 @@ pub(crate) fn merge_role_routed(
     let mut out = own;
     out.extend(extra);
     out
+}
+
+// trace:TASK-4395 | ai:codex
+pub(crate) fn list_implementer_routes(
+    src: &Storage,
+    user: &str,
+    include_completed: bool,
+    eligible: impl Fn(&QueueEntry) -> bool,
+) -> Result<Vec<QueueEntry>> {
+    let mut own = src.queue_entries_for(user, include_completed)?;
+    own.retain(&eligible);
+    let mut foreign = collect_foreign_entries(src, user, include_completed);
+    foreign.retain(eligible);
+    Ok(merge_role_routed_by(own, foreign, "implementer", |entry| {
+        (
+            entry.requirement_id,
+            entry.for_scope.as_deref().map(str::to_ascii_lowercase),
+            entry.for_session.as_deref().map(str::to_ascii_lowercase),
+        )
+    }))
 }
 
 /// Read the caller's own queue file PLUS every entry in the other users'

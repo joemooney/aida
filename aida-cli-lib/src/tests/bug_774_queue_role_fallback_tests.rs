@@ -12,6 +12,7 @@
 
 // trace:BUG-2017 | ai:codex — explicit positive global-ID fixture.
 use crate::queue_role_fallback;
+use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
 use aida_core::{QueueEntry, Storage};
 
 /// Build a store with one plain spec and return its uuid.
@@ -527,4 +528,158 @@ fn counts_entries_under_other_queue_identities_for_empty_hint() {
         queue_role_fallback::other_user_queue_entry_count(&storage, "joe", false),
         2
     );
+}
+
+const S2_SPEC: &str = "TASK-218600";
+const S2_SECOND: &str = "TASK-218601";
+
+fn s2_fixture() -> (tempfile::TempDir, Storage, uuid::Uuid) {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().join(".aida-store");
+    let spec = seed_spec(&root, S2_SPEC);
+    (project, Storage::new(&root), spec)
+}
+
+fn s2_seat(project: &tempfile::TempDir, seat: &str) -> AmbientGuard {
+    AmbientGuard::hermetic_with_seat_and(project.path(), seat, &[], &[("AIDA_SESSION_ROLE", None)])
+}
+
+fn s2_queue(storage: &Storage, args: &[&str]) {
+    let cli = crate::TEST_CLI
+        .try_parse_from(["aida", "queue"].into_iter().chain(args.iter().copied()))
+        .unwrap();
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+    crate::queue_cmd::handle_queue_command(&args.inner, storage, storage.path()).unwrap();
+}
+
+fn s2_add(storage: &Storage, id: &str, role: &str) {
+    s2_queue(storage, &["add", id, "--for", role, "--no-scope"]);
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_handoff() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(text.matches("count: 2 for_user:").count(), 2, "{text}");
+        assert_eq!(text.matches("  TASK-218600,").count(), 2, "{text}");
+        assert_eq!(text.matches("  TASK-218601,").count(), 2, "{text}");
+        return;
+    }
+    let (project, storage, spec) = s2_fixture();
+    let dedicated = seed_spec(storage.path(), S2_SECOND);
+    {
+        let _advisor = s2_seat(&project, "advisor");
+        s2_add(&storage, S2_SPEC, "implementer");
+    }
+    let rows = storage.queue_list(HERMETIC_TEST_USER, false).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].requirement_id, spec);
+    assert_eq!(rows[0].for_role.as_deref(), Some("implementer"));
+    assert_eq!(storage.queue_users().unwrap(), [HERMETIC_TEST_USER]);
+    let row = entry_for("role:implementer", dedicated, Some("implementer"), 1000);
+    storage.queue_add(row).unwrap();
+    {
+        let _implementer = AmbientGuard::hermetic_with_seat(project.path(), "implementer", &[]);
+        s2_queue(&storage, &["list", "--local"]);
+    }
+    let _implementer = s2_seat(&project, "implementer");
+    s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_reroute_replaces_implementer_route() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("count: 0 for_user:"), "{text}");
+        return;
+    }
+    let (project, storage, _) = s2_fixture();
+    {
+        let _advisor = s2_seat(&project, "advisor");
+        s2_add(&storage, S2_SPEC, "implementer");
+        s2_add(&storage, S2_SPEC, "reviewer");
+    }
+    let rows = storage.queue_list(HERMETIC_TEST_USER, false).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].for_role.as_deref(), Some("reviewer"));
+    assert_eq!(storage.queue_users().unwrap(), [HERMETIC_TEST_USER]);
+    let _implementer = s2_seat(&project, "implementer");
+    s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_remove_legacy_personal_route() {
+    let (project, storage, spec) = s2_fixture();
+    let row = entry_for(HERMETIC_TEST_USER, spec, Some("implementer"), 1000);
+    storage.queue_add(row).unwrap();
+    let _advisor = s2_seat(&project, "advisor");
+    s2_queue(&storage, &["remove", S2_SPEC, "--for", "implementer"]);
+    assert!(storage
+        .queue_list(HERMETIC_TEST_USER, true)
+        .unwrap()
+        .is_empty());
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_move_fresh_dispatch_to_top() {
+    let (project, storage, first) = s2_fixture();
+    let second = seed_spec(storage.path(), S2_SECOND);
+    let _advisor = s2_seat(&project, "advisor");
+    s2_add(&storage, S2_SPEC, "implementer");
+    s2_add(&storage, S2_SECOND, "implementer");
+    let before = storage.queue_list(HERMETIC_TEST_USER, false).unwrap();
+    assert_eq!(before[0].requirement_id, first);
+    s2_queue(&storage, &["move", S2_SECOND, "--top"]);
+    let after = storage.queue_list(HERMETIC_TEST_USER, false).unwrap();
+    assert_eq!(after[0].requirement_id, second);
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_other_scope_keeps_eligible_personal_row() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("count: 2 for_user:"), "{text}");
+        assert!(text.contains("count: 1 for_user:"), "{text}");
+        assert_eq!(text.matches("  TASK-218600,").count(), 3, "{text}");
+        return;
+    }
+    let (project, storage, spec) = s2_fixture();
+    for (user, scope) in [
+        (HERMETIC_TEST_USER, "scope-a"),
+        ("other-operator", "SCOPE-A"),
+        ("role:implementer", "scope-b"),
+    ] {
+        let mut row = entry_for(user, spec, Some("implementer"), 1000);
+        row.for_scope = Some(scope.into());
+        storage.queue_add(row).unwrap();
+    }
+    let _implementer = s2_seat(&project, "implementer");
+    s2_queue(&storage, &["list", "--local", "--all"]);
+    let path = crate::leases::lease_path(project.path(), "abcdef123456");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, format!(
+        "id = 'abcdef123456'\nscope = 'scope-a'\nslug = 'scope-a'\nowner = 'test'\nbranch = 'test'\nstarted_at = '2026-01-01T00:00:00Z'\nhostname = 'test'\nworktree_path = {:?}\n",
+        std::env::current_dir().unwrap().canonicalize().unwrap(),
+    )).unwrap();
+    s2_queue(&storage, &["list", "--local"]);
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_s2_grant_only_advisor_lists_unrouted_work() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("count: 1 for_user:"), "{text}");
+        assert!(text.contains("  TASK-218600,"), "{text}");
+        return;
+    }
+    let (project, storage, _) = s2_fixture();
+    let _advisor = s2_seat(&project, "advisor");
+    s2_add(&storage, S2_SPEC, "any");
+    s2_queue(&storage, &["list", "--local"]);
 }
