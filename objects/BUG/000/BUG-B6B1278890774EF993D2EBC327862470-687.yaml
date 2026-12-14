@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T19:21:17.960823706Z
+modified_at: 2026-12-14T19:53:46.147371253Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -933,6 +933,26 @@ comments:
   modified_at: 2026-12-14T17:10:56.431805319Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2761e-4a00-7c71-a0b0-2a69645c6543
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fbdb67adea64ae32b15850f1d6603c619969782e and the pending worktree changes on bug-2960-s3-comment-allocator.
+
+    S3 main floor and priorities [evidence: behavioral-test]. The matrix covers rows 1–6, 8, and 9, including the historical cut failures. The 64-seed sweep checks original finding bytes through a balanced cut, and the small-render golden checks byte identity. The allocator reserves the footer before claims and counts only whole findings in its footer.
+
+    S3 preview [evidence: behavioral-test]. The existing PR preview tests exercise the shared allocator with the same footer wording. The preview supplies the finding claim. The posted comment supplies the full priority order.
+
+    Deep pass: checked the note counts at zero, one, and many findings, UTF-8 byte accounting, replacement of a synthetic fence closer, and whole-piece acceptance. The fast gate exposed two unguarded Git calls in the existing BUG-2949 fixture. Both now use the shared test Git helper.
+
+    S4 runtime acceptance is deferred, including Challenger dispatch, skip identity, and row 7. Publication is a Refs-only partial slice.
+
+    Validation passed on the pending source tree. The final targeted job ran 148 tests, the CI guards ran 56, the gate-path and registry check ran 81, and both fast-gate runs passed 51 checks. Formatting, the 419-test ratchet manifest, and all 11 structural guard tests passed.
+  created_at: 2026-12-14T19:53:46.147371253Z
+  modified_at: 2026-12-14T19:53:46.147371253Z
+  session_id: 01a2760012c3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
