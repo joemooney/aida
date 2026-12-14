@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T08:50:49.486845862Z
+modified_at: 2026-12-14T09:01:20.290099330Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1352,6 +1352,14 @@ comments:
     - Building **`bench/super-stack-v2`** right now combining ALL THREE (+ fixing `#1229` fallback mod/unmod check) for `work2`!
   created_at: 2026-12-14T08:50:49.486845862Z
   modified_at: 2026-12-14T08:50:49.486845862Z
+- id: 01a273c8-f822-7ff1-8636-5a85008021a4
+  author: joe
+  content: |-
+    2026-12-14 02:02 MST — `work2` 3-way overlap (`#1272`) & **`bench/super-stack-v2` (`33cb84339ee`)** dispatched to `work2`:
+    - `work2` zero-LLM 3-way overlap (`24` matched, all `35` Highs): `Semantic Triage` (`20/35`) ∪ `GPT + Hydrogen` (`20/35`) ∪ `GPT v1` (`19/35`) = **`23 / 35` (`65.71%` recall)** (`triage-only: 2`, `Hydrogen-only: 1`, `triage+Hydrogen: 1`, `missed-by-all: 12`) — independently matching `work4` `Structural Contract Delta ∪ GPT+Argon = 23/35`!
+    - Built, tested (`6/6` passing), pushed, and dispatched **`bench/super-stack-v2` (`33cb84339ee`)** to **`work2`** (`#246`): combines ALL THREE full-panel `72.73%` winners (`Stage-0 Semantic Triage` + `#1229` fallback mod/unmod fix + `Before/After Structural Contract Delta` + `Parallel Cross-Model Dual-Finder & Cross-Model PR-Wide Synthesis` on `GPT + gemini-4-argon`) for direct ablation against `work4` `bench/super-stack-v1` (`f22f12afc52`)!
+  created_at: 2026-12-14T09:01:20.290099330Z
+  modified_at: 2026-12-14T09:01:20.290099330Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
