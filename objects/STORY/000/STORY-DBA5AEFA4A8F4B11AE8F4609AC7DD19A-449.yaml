@@ -1,0 +1,34 @@
+id: 01a272b3-5b2b-7f61-a7fb-78275e418992
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-449
+title: 'Review PR-5999: [AI:claude] feat(launch): a store-backed host halt record refuses agent launches, fail closed (Refs STORY-3537)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27276`) for branch `story-3537-s1-host-halt-gate`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5999>
+  - Branch: `story-3537-s1-host-halt-gate` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3537
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5999` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T03:58:06.635193502Z
+modified_at: 2026-12-14T03:58:06.635193502Z
+req_type: Story
+filed_at:
+  code_sha: 34c61ea0e752303ee261727e2700c2bbe0b244aa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 34c61ea0e75
+  session: 01a27276e3f2
