@@ -1204,3 +1204,8 @@ push_commands = "command"
 [readers."aida-cli-lib/src/sandbox_cmd.rs"]
 channels = ["probe"]
 sites = 1
+
+# Read from the pinned local default branch. trace:STORY-2859 | ai:codex
+[keys.trusted.controller_health]
+dispatch_failure_threshold = "policy"
+stopped_after_secs = "policy"

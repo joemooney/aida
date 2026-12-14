@@ -28,7 +28,6 @@ OPS = {"var", "var_os", "vars", "vars_os", "set_var", "remove_var"}
 RAW = re.compile(r'(?:br|cr|r)(#*)"')
 QUOTED = re.compile(r'(?:b|c)?"')
 CHAR = re.compile(r"(?:b)?'(?:\\(?:u\{[0-9a-fA-F]+\}|.)|[^'\\\n])'")
-IDENT = re.compile(r"(?:r#)?[A-Za-z_][A-Za-z_0-9]*")
 # Strict, reserved and weak Rust keywords are expression/item boundaries, not
 # identifiers extending a preceding path. Include historical/future editions.
 RUST_KEYWORDS = set("""
@@ -39,7 +38,24 @@ RUST_KEYWORDS = set("""
 """.split())
 
 
-def tokens(source):
+# trace:TASK-4400 | ai:codex
+def is_ident(token):
+    return token.removeprefix("r#").isidentifier()
+
+
+# trace:TASK-4400 | ai:codex
+def identifier_name(token):
+    """Use the legacy spelling for name lookup and fingerprints."""
+    return token[2:] if token.startswith("r#") and is_ident(token) else token
+
+
+class RustLexError(ValueError):
+    def __init__(self, source, offset, message):
+        super().__init__(message)
+        self.lineno = source.count("\n", 0, offset) + 1
+
+
+def tokens(source, *, offsets=None):
     """Keep literals whole, discard comments (including nested block comments)."""
     out, i = [], 0
     while i < len(source):
@@ -51,6 +67,7 @@ def tokens(source):
             i = len(source) if end < 0 else end
             continue
         if source.startswith("/*", i):
+            start = i
             depth, i = 1, i + 2
             while i < len(source) and depth:
                 if source.startswith("/*", i):
@@ -60,7 +77,7 @@ def tokens(source):
                 else:
                     i += 1
             if depth:
-                raise ValueError("unterminated block comment")
+                raise RustLexError(source, start, "unterminated block comment")
             continue
         start = i
         raw = RAW.match(source, i)
@@ -70,7 +87,7 @@ def tokens(source):
             close = '"' + raw[1]
             end = source.find(close, raw.end())
             if end < 0:
-                raise ValueError("unterminated raw literal")
+                raise RustLexError(source, start, "unterminated raw literal")
             i = end + len(close)
         elif quoted:
             i = quoted.end()
@@ -79,14 +96,23 @@ def tokens(source):
             i += 1
         elif char:
             i = char.end()
-        elif match := IDENT.match(source, i):
-            i = match.end()
+        elif source[i].isidentifier():
+            if source.startswith("r#", i) and source[i + 2:i + 3].isidentifier():
+                i += 2
+            i += 1
+            while i < len(source) and ("a" + source[i]).isidentifier():
+                i += 1
         elif source.startswith("::", i):
             i += 2
         else:
             i += 1
         token = source[start:i]
-        out.append(token.removeprefix("r#") if IDENT.fullmatch(token) else token)
+        # Canonicalize non-keyword names for existing ratchet comparisons.
+        if token.startswith("r#") and is_ident(token) and token[2:] not in RUST_KEYWORDS:
+            token = token[2:]
+        out.append(token)
+        if offsets is not None:
+            offsets.append(start)
     return out
 
 
@@ -127,7 +153,7 @@ def rust_sites(source):
         # Crate renames feed the same resolution as `use std as alias`.
         if (ts[i:i + 4] == ["extern", "crate", "std", "as"]
                 and i + 5 < len(ts) and ts[i + 5] == ";"
-                and IDENT.fullmatch(ts[i + 4])):
+                and is_ident(ts[i + 4])):
             imports.append((ts[i + 4], ("std",)))
             excluded.update(range(i, i + 6))
         if t == "use":
@@ -137,7 +163,11 @@ def rust_sites(source):
             imports.extend(use_paths(ts[i + 1:end]))
             excluded.update(range(i, end + 1))
 
+    # trace:TASK-4400 | ai:codex
+    imports = [(identifier_name(alias), path) for alias, path in imports]
+
     def resolve(path):
+        path = tuple(map(identifier_name, path))
         for _ in range(20):
             replacement = aliases.get(path[0]) if path else None
             expanded = replacement + path[1:] if replacement else path
@@ -170,8 +200,8 @@ def rust_sites(source):
             digest = hashlib.sha256((alias + "=" + "::".join(canonical)).encode()).hexdigest()[:20]
             found.append(f"<import>:binding:{digest}")
     for i, t in enumerate(ts):
-        if t == "fn" and i + 1 < len(ts) and IDENT.fullmatch(ts[i + 1]):
-            pending_fn = (ts[i + 1], len(delimiters))
+        if t == "fn" and i + 1 < len(ts) and is_ident(ts[i + 1]):
+            pending_fn = (identifier_name(ts[i + 1]), len(delimiters))
         if t in {"(", "[", "{"}:
             if t == "{" and pending_fn and pending_fn[1] == len(delimiters):
                 functions.append((pending_fn[0], len(delimiters) + 1))
@@ -185,10 +215,10 @@ def rust_sites(source):
         elif t == ";" and pending_fn and pending_fn[1] == len(delimiters):
             pending_fn = None  # Trait/extern declaration without a body.
         scope = functions[-1][0] if functions else "<module>"
-        if i in excluded or not IDENT.fullmatch(t) or (i > 1 and ts[i - 1] == "::" and IDENT.fullmatch(ts[i - 2]) and ts[i - 2] not in RUST_KEYWORDS):
+        if i in excluded or not is_ident(t) or (i > 1 and ts[i - 1] == "::" and is_ident(ts[i - 2]) and ts[i - 2] not in RUST_KEYWORDS):
             continue
         path, end = [t], i + 1
-        while end + 1 < len(ts) and ts[end] == "::" and IDENT.fullmatch(ts[end + 1]):
+        while end + 1 < len(ts) and ts[end] == "::" and is_ident(ts[end + 1]):
             path.append(ts[end + 1])
             end += 2
         canonical = resolve(tuple(path))
@@ -203,7 +233,7 @@ def rust_sites(source):
             while stop < len(ts) and depth:
                 depth += (ts[stop] == "(") - (ts[stop] == ")")
                 stop += 1
-        expression = " ".join(ts[i:stop])
+        expression = " ".join(map(identifier_name, ts[i:stop]))
         digest = hashlib.sha256(expression.encode()).hexdigest()[:20]
         found.append(f"{scope}:{canonical[2]}:{digest}")
     return found
@@ -298,7 +328,12 @@ def scan(root=ROOT):
             source = path.read_text(encoding="utf-8")
         except UnicodeError as error:
             raise ValueError(f"tracked source is not UTF-8: {rel}") from error
-        entries = python_sites(source) if path.suffix == ".py" else rust_sites(source)
+        # trace:TASK-4400 | ai:codex
+        try:
+            entries = python_sites(source) if path.suffix == ".py" else rust_sites(source)
+        except Exception as error:
+            line = getattr(error, "lineno", None) or 1
+            raise ValueError(f"{rel}:{line}: scanner error: {error}") from error
         for entry in entries:
             sites[f"{rel}:{entry}"] += 1
     # One exact approved capture, not a module/function-wide exemption.

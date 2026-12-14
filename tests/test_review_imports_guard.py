@@ -97,6 +97,33 @@ class ReviewImportsGuard(unittest.TestCase):
         """})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    # trace:TASK-4400 | ai:codex
+    def test_unicode_macro_name_skips_token_data(self):
+        result = self.fixture({}, {PREPARE: """
+            macro_rules! probe_é { ($($data:tt)*) => { () } }
+            fn probe() {
+                probe_é!(use crate::launch::review_runner);
+                probe_e\u0301!(use aida_core::storage);
+            }
+        """})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # trace:TASK-4400 | ai:codex
+    def test_raw_keyword_identifiers_pass(self):
+        result = self.fixture({}, {PREPARE: """
+            mod r#use { pub fn r#match() -> u8 { 1 } }
+            fn probe() -> u8 { r#use::r#match() }
+        """})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # trace:TASK-4400 | ai:codex
+    def test_scanner_error_reports_source_line_without_traceback(self):
+        result = self.fixture({}, {PREPARE: "// heading\n\nuse crate::launch"})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"{PREPARE}:3: scanner error:", result.stderr)
+        self.assertIn("missing ';' after use declaration", result.stderr)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
+
     # trace:TASK-HOME-2190.AC1 | ai:codex
     # trace:TASK-4400 | ai:codex
     def test_path_children_are_scanned_with_their_declared_module_context(self):
