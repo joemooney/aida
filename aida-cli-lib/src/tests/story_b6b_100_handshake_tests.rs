@@ -414,6 +414,7 @@ fn a_record_belongs_to_the_session_that_started_before_it() {
 /// advisor's pending-hello lines ride the same call, AC2).
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100.acf0ac12 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100.ac5a43a5 | ai:claude
+// trace:STORY-4089 | ai:codex
 #[cfg(unix)]
 #[test]
 fn the_mail_notice_hook_relays_the_hello_for_every_client() {
@@ -427,7 +428,7 @@ fn the_mail_notice_hook_relays_the_hello_for_every_client() {
         "#!/bin/sh\n\
          echo \"$*\" >> \"$AIDA_FAKE_LOG\"\n\
          case \"$*\" in\n\
-           'awaiting --notice') echo 'Awaiting you: 1 mail' ;;\n\
+           'awaiting --notice'|'awaiting --notice --client agy') echo 'Awaiting you: 1 mail' ;;\n\
            'mailbox notice') echo 'Mail: 1 unread' ;;\n\
            'mailbox hello --hook') echo 'Advisor handshake: hello sent to \"claude-advisor-1\"' ;;\n\
          esac\n",

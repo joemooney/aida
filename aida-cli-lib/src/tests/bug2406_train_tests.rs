@@ -75,6 +75,9 @@ if a[:2]==['pr','create']:
     s['prs']['77']=dict(number=77,url='https://github.com/fixture/train/pull/77',state='OPEN',title=opt('--title'),body=opt('--body'),headRefName=branch,headRefOid=sha,baseRefName='main',isDraft=False,isCrossRepository=False,labels=[])
     (r/'transport.json').write_text(json.dumps(s)); print(s['prs']['77']['url']); sys.exit(0)
 if a[:2]==['pr','view']:
+    # trace:STORY-3181 | ai:codex
+    if s.get('guided_head') and 'url,state,headRefOid,labels' in a:
+        subprocess.run(['/usr/bin/git','-C','.aida-store','reset','--hard',s['guided_head']], check=True, stdout=subprocess.DEVNULL)
     if 'fail_labels_after' in s and 'url,state,headRefOid,labels' in a:
         if s['fail_labels_after']==0: sys.exit(1)
         s['fail_labels_after']-=1
@@ -84,6 +87,7 @@ if a[:2]==['pr','view']:
         s['train_metadata_reads']=s.get('train_metadata_reads',0)+1
         (r/'transport.json').write_text(json.dumps(s))
         if s['train_metadata_reads']==3:
+            if s.get('stop_mandate'): pathlib.Path(s['stop_mandate']).touch()
             if s['final_base'] is None: print('not JSON'); sys.exit(0)
             v=dict(v,baseRefName=s['final_base'])
     if '-q' in a or '--jq' in a:
@@ -139,6 +143,15 @@ if a[0]=='api':
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
     if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
+        # trace:STORY-3181 | ai:codex — readiness reads CI again after its hold read.
+        if late_hold := s.get('hold_on_readiness_ci'):
+            late_hold['remaining'] -= 1
+            if late_hold['remaining'] == 0:
+                marker = pathlib.Path(late_hold['path'])
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text(json.dumps(late_hold['record']))
+                del s['hold_on_readiness_ci']
+            (r/'transport.json').write_text(json.dumps(s))
         # trace:STORY-2905 | ai:claude — a grant lapsing during the CI wait.
         if s.get('revoke_dir') and not s.get('revoke_on'):
             if s.get('revoke_skip',0)>0: s['revoke_skip']-=1
@@ -189,10 +202,16 @@ impl Fixture {
         self._env = Some(guard);
     }
     fn new(bound: bool) -> Self {
-        Self::with_member_metadata(bound, None, None)
+        Self::with_member_metadata(bound, None, None, "car11")
     }
     // trace:BUG-2441 | ai:codex
-    fn with_member_metadata(bound: bool, branch: Option<&str>, title: Option<&str>) -> Self {
+    // trace:STORY-3181 | ai:codex
+    fn with_member_metadata(
+        bound: bool,
+        branch: Option<&str>,
+        title: Option<&str>,
+        member_path: &str,
+    ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let origin = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -254,7 +273,9 @@ impl Fixture {
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("source/{alias}"));
             g(root, &["checkout", "-qb", &branch, "main"]);
-            fs::write(root.join(format!("car{n}")), format!("reviewed {n}\n")).unwrap();
+            let path = root.join(if n == 11 { member_path } else { "car12" });
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, format!("reviewed {n}\n")).unwrap();
             let sha = commit(root, &title);
             g(root, &["push", "-q", "origin", &branch]);
             g(root, &["checkout", "-q", "main"]);
@@ -410,6 +431,7 @@ fn bug2441_rework_branch_trains(trailer_only: bool) {
         } else {
             "fix: rework (Refs BUG-2400)"
         }),
+        "car11",
     );
     if trailer_only {
         // Keep the committed subject's spec while removing the PR-title hint.
@@ -465,7 +487,7 @@ fn bug2441_unresolved_member_refuses((branch, title, cause): (&str, &str, &str))
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(true, Some(branch), Some(title));
+    let f = Fixture::with_member_metadata(true, Some(branch), Some(title), "car11");
     bind_home_label(&f);
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
@@ -490,7 +512,7 @@ fn bug2920_labelled(place: &str) -> Fixture {
     let pick = |at: &str, label, plain| if place == at { label } else { plain };
     let branch = pick("branch", "bug-home-173-fix", "feature/rework");
     let subject = pick("commit", "fix: rework (BUG-HOME-173)", "fix: rework");
-    let f = Fixture::with_member_metadata(true, Some(branch), Some(subject));
+    let f = Fixture::with_member_metadata(true, Some(branch), Some(subject), "car11");
     bind_home_label(&f);
     let mut state: Value =
         serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
@@ -570,7 +592,8 @@ fn bug2920_unresolved_member_leaves_the_good_one_planned() {
         }
         return;
     }
-    let f = Fixture::with_member_metadata(true, None, Some("fix: x (BUG-2400 TASK-999999)"));
+    let f =
+        Fixture::with_member_metadata(true, None, Some("fix: x (BUG-2400 TASK-999999)"), "car11");
     std::env::set_current_dir(f.root()).unwrap();
     pr_train_handler(&TrainOptions {
         prs: &[11, 12],
@@ -596,7 +619,12 @@ fn bug2441_resolved_but_uncovered_member_names_coverage_refusal() {
         return;
     }
     let branch = "story-b6b1278890774ef993d2ebc327862470-999999-2";
-    let f = Fixture::with_member_metadata(true, Some(branch), Some("fix: rework (Refs BUG-2400)"));
+    let f = Fixture::with_member_metadata(
+        true,
+        Some(branch),
+        Some("fix: rework (Refs BUG-2400)"),
+        "car11",
+    );
     let dir = crate::leases::leases_dir(f.root());
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("coverage.toml"), format!(
@@ -1547,6 +1575,52 @@ fn hold_on(pr: u64, head: &str) -> crate::gate::merge_hold_core::MergeHoldRecord
     }
 }
 
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_automatic_train_refuses_hold_placed_during_readiness() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::forge_observed::Observed;
+    use crate::gate::merge_hold_core as hold;
+
+    let f = Fixture::new(true);
+    let root = f.root();
+    plant_mandate();
+    let mut state: Value =
+        serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap();
+    let head = state["prs"]["11"]["headRefOid"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    g(
+        f._origin.path(),
+        &["update-ref", "refs/pull/11/head", &head],
+    );
+    state["prs"]["11"]["author"] = json!({"login": "fixture-implementer"});
+    let record = hold_on(11, &head);
+    state["hold_on_readiness_ci"] = json!({
+        "remaining": 2,
+        "path": hold::hold_path(root, 11),
+        "record": record,
+    });
+    save(root, &state);
+    assert!(!hold::hold_is_open(root, 11));
+
+    let forge = GitHubForge::new(root);
+    ADVISOR_LOOP.with(|flag| flag.set(true));
+    let result = f.live(&forge).observe_gate(11);
+    ADVISOR_LOOP.with(|flag| flag.set(false));
+
+    assert!(
+        matches!(&result, Observed::Known(Err(why)) if why.contains("the automatic train only admits unheld members")),
+        "{result:?}"
+    );
+    let open = hold::read_hold_record(root, 11).unwrap();
+    assert_eq!(open.reason_kind, hold::HoldReasonKind::Supervision);
+    assert_eq!(open.target_head_sha.as_deref(), Some(head.as_str()));
+}
+
 /// An active ship-held mandate in the fixture's isolated HOME.
 fn plant_mandate() -> crate::gate::mandate_ship::MandateCover {
     plant_mandate_with_gate_paths(false)
@@ -2339,7 +2413,7 @@ fn bug_2569_train_lands_a_carried_member_whose_car_names_a_spec_refused_elsewher
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None, "car11");
     bug2569_carried_head(&f, "Merge main into the member (STORY-2220)");
     bug2569_refusal(&f, 99, &"c".repeat(40));
     let forge = GitHubForge::new(f.root());
@@ -2368,7 +2442,7 @@ fn bug_2569_member_gate_refuses_what_the_merge_step_would_refuse() {
         "Merge main into the member (BUG-2400,STORY-2220)",
         "Merge main into the member (BUG-2400 Refs: STORY-2220,BUG-2400)",
     ] {
-        let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+        let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None, "car11");
         bug2569_carried_head(&f, subject);
         let inside = f.records[0]["reviewed_sha"].as_str().unwrap().to_string();
         bug2569_refusal(&f, 99, &inside);
@@ -2415,7 +2489,7 @@ mod story_2905_enforce {
         title: Option<&str>,
         case: impl FnOnce(&Fixture, &GitHubForge, &Built, &ChangeRef),
     ) {
-        let mut f = Fixture::with_member_metadata(true, None, title);
+        let mut f = Fixture::with_member_metadata(true, None, title, "car11");
         fs::write(
             f.root().join(".aida/config.toml"),
             format!("{FIXTURE_CONFIG}[landing]\nmode = \"review-gated\"\n"),
@@ -3026,7 +3100,7 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None, "car11");
     bug2569_carried_head(&f, "Merge main into the member (STORY-2220)");
     let inside = f.records[0]["reviewed_sha"].as_str().unwrap().to_string();
     bug2569_refusal(&f, 99, &"c".repeat(40));
@@ -3154,3 +3228,7 @@ fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
         );
     }
 }
+
+// trace:STORY-3181 | ai:codex
+#[path = "story_3181_auto_train_knob_tests.rs"]
+mod story_3181_auto_train_knob_tests;

@@ -890,6 +890,7 @@ mod tests {
     /// An install from before the agy SessionStart wiring gains it on a
     /// non-force pass, leaving the customized expiry key alone.
     // trace:TASK-2253.acd91dca | ai:claude
+    // trace:STORY-4089 | ai:codex
     #[test]
     fn antigravity_scaffolding_adds_missing_mail_notice_key_without_force() {
         let tmp = tempfile::tempdir().unwrap();
@@ -975,7 +976,7 @@ mod tests {
             &fake,
             format!(
                 "#!/bin/sh\n[ \"$1 $2\" = \"awaiting --notice\" ] || exit 0\n\
-                 {{ printf 'PAYLOAD=%s\\n' \"$AIDA_HOOK_PAYLOAD\"; printf 'EVENT=%s\\n' \"$AIDA_HOOK_EVENT\"; }} > '{}'\n\
+                 {{ printf 'PAYLOAD=%s\\n' \"$AIDA_HOOK_PAYLOAD\"; printf 'EVENT=%s\\n' \"$AIDA_HOOK_EVENT\"; printf 'ARGS=%s\\n' \"$*\"; }} > '{}'\n\
                  printf 'Current date/time: now \"q\" a\\\\b\\nAwaiting you: 1 mail\\n'\n",
                 record.display()
             ),
@@ -1015,6 +1016,10 @@ mod tests {
         let seen = std::fs::read_to_string(&record).expect("aida awaiting --notice ran");
         assert!(seen.contains(&format!("PAYLOAD={payload}")), "{seen}");
         assert!(seen.contains("EVENT=SessionStart"), "{seen}");
+        assert_eq!(
+            seen.lines().last(),
+            Some("ARGS=awaiting --notice --client agy")
+        );
 
         let out: serde_json::Value = serde_json::from_slice(&output.stdout)
             .unwrap_or_else(|e| panic!("agy stdout must be JSON ({e}): {:?}", output.stdout));
