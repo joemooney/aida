@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T13:56:56.128152963Z
+modified_at: 2026-12-14T14:29:50.413444652Z
 req_type: Story
 tags:
 - architecture
@@ -913,6 +913,28 @@ comments:
   modified_at: 2026-12-14T13:34:20.329792280Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a274f5-b92a-7501-8469-e40e835777bb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 064b6a054921fd344a50f85eb71e015f2a30f20c and the pending r1 worktree diff.
+
+    AC2: [evidence: behavioral-test] The reviewer starts its per-call budget before preflight and uses the earlier of that budget and the caller cutoff (aida-cli-lib/src/launch/vendor_run.rs:292, :312). The timing fixture puts a 10s sign-in and 40s model under a 45s ceiling and exercises a shorter caller cutoff (aida-cli-lib/src/launch/review_runner.rs:1731). Confirmed sign-out redacts the staged credential in a JSON-escaped diagnostic (aida-cli-lib/src/launch/review_runner.rs:1707). Invalid deadline, stdout cap and stderr cap fixtures check both process markers (aida-cli-lib/src/launch/review_runner.rs:1746).
+    AC5: [evidence: behavioral-test] The fake vendor answers its first status call and stalls on a repeat. The model still responds (aida-cli-lib/src/launch/review_runner.rs:1720). Prepare retains separate evidence for finder, second finder and challenger (aida-cli-lib/src/review_prepare.rs:1113). Pass-0 and propose-fixes inherit their own runner's preflight. UI calls retain the evidence on the same runner (aida-cli-lib/src/review_ui.rs:3309, :4206). The existing review-text pass-through test covers byte preservation.
+
+    Deep pass
+    1. Sign-in status and auth-failure classification still use the shared vendor descriptor. Probe diagnostics pass through existing full-form redaction.
+    2. The validation rounds a positive fractional millisecond up. The cutoff still uses the original duration. Deadline and cap validation precede the inner runner's process creation.
+    3. Each distinct finder or challenger has its own evidence. Derived passes reuse their source runner's evidence. Calls with no preflight evidence still check sign-in.
+    4. The fixtures cover an earlier cutoff, a hanging repeat, an escaped credential, and independent oversized fields. Process markers verify the refusal boundary.
+    5. The inner runner still derives forbidden roots and delegates to the sandboxed spawn path. Neither cached evidence nor sign-in failure changes that authority. F5's public-preflight ordering and V3b-2 remain deferred under the ruling.
+
+    The narrow filter `review_runner story_3966` passed all 26 tests. Temporary control removals produced six expected failures covering F1, F2, F3 and each F4 field. The restored Rust sources match their pre-mutation bytes. The required broad filter also hit 24 unrelated missing-CLI fixtures and three unreadable host mail-writer checks, the prescribed lane exceptions. Both Rust guard suites and all 51 source-only FAST gates passed.
+  created_at: 2026-12-14T14:29:50.413444652Z
+  modified_at: 2026-12-14T14:29:50.413444652Z
+  session_id: 01a274d7582f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
