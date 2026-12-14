@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T21:35:19.428574040Z
+modified_at: 2026-12-14T21:35:34.939039785Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -379,6 +379,21 @@ comments:
   content: 'Advisor ruling: brief-TASK-4361-c6b-r1.md sha 50c2204b5612 is binding (ADVISOR RULING 14:36 MST on #6063 r1)'
   created_at: 2026-12-14T21:35:19.221555217Z
   modified_at: 2026-12-14T21:35:19.221555217Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2767b-7ef6-7161-ad66-08d5ec191d18
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6063):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4f5a38f3de31
+    Recorded: 2026-12-14T21:33:32.436467508+00:00
+    Findings:
+    1. A contended lease stamp can keep a rotating launcher alive indefinitely after hangup (TASK-4361 ac138841, 'The launcher and Codex do not stay behind as running processes.'). With a real lease, hold the project sessions/.lease-write.lock and deliver SIGHUP after the native rotating launcher reaches the supervisor PID stamp. On pinned main 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2, agent_launch.rs:7574-7578 skips the guard for rotation and SIGHUP ends the launcher. The landed code installs it at agent_launch.rs:7575-7579, then waits at :7769-7771 before the first cancellation check at :7790. session/lease_lock.rs:29-34,57-74,188 uses a deadline-free flock and the hangup handler uses SA_RESTART. The launcher stays alive and the commit never starts while the lock remains held. Make this startup lease wait cancellation-aware and route hangup to the existing post-exit commit. Exercise the leased path under contention while keeping the lock held. The new fixtures use lease_id: None at task_4361_hangup_tests.rs:122.
+    2. Hangup can still start the requested-seat preflight before the first rotating generation. With a valid delegation, deliver SIGHUP during presentation-environment resolution at agent_launch.rs:8247-8250, after the new version-probe check at :8169 and before grant issuance at :8262. On pinned main 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2, the rotating launcher exits on that signal before issuing a grant or starting preflight. The landed code catches it and still issues the grant and enters finalize_codex at :8313, which spawns the grant-bearing probe at codex_tool_env.rs:436,532. The next hangup check at agent_launch.rs:8363 can only stop the session spawn. This path can run the seat preflight on a closed terminal and leave the launcher waiting for its timeout. Recheck cancellation at grant issuance and at the actual preflight spawn boundary, preserving rollback of an issued grant. Extend the fixture to inject SIGHUP after the version checkpoint and verify no seat probe or session spawn and that the Refs commit still runs.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T21:35:34.646142846Z
+  modified_at: 2026-12-14T21:35:34.646142846Z
   session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
