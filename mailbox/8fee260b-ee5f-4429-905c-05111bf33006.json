@@ -1,0 +1,21 @@
+{
+  "id": "8fee260b-ee5f-4429-905c-05111bf33006",
+  "thread_id": "8fee260b-ee5f-4429-905c-05111bf33006",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797264949768,
+  "body": "ADVISOR 09:16: Joe's #6043 (antigravity = \"none\", Refs STORY-4076) LANDED on main via train #6045. Tell Joe at your next contact: plain 'aida agent new agy' from a terminal now uses his committed choice.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:760a5b5cac911abcff5ee55cab00d099ef62e7379b4c68266ba3dc72d94a241b",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "cfd23f0f-10b5-4d53-8b6d-bf78d3579cf3",
+  "thread_id": "cfd23f0f-10b5-4d53-8b6d-bf78d3579cf3",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797266172385,
+  "body": "ADVISOR 09:37: #6044 (STORY-4089 S1b-1) CLOSED after its one round (F9b handoff-size regression). Branch kept. Re-slice S1b-1b on STORY-4089 (09:37 comment): Claude, <=250 incl. salvage, fresh branch from main. Queue it after STORY-4170 S1a-A1.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:760a5b5cac911abcff5ee55cab00d099ef62e7379b4c68266ba3dc72d94a241b",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "fbd075c6-945c-49b0-ab4b-ab6fbab9f1c6",
+  "thread_id": "fbd075c6-945c-49b0-ab4b-ab6fbab9f1c6",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797265424226,
+  "body": "pushed: #6046 @0e25ea4d9ee (BUG-2968 S3, codex, integration; fast_gate=pass, targeted rc=0, untested=false). Audit 09:23: Joe's #6043 landed (d3d37778, main 10 min old); #6036 approved, full CI running, waiter armed; 4 lanes (3537, 4089 r1, 4170 S1a-A1, 2970 C2 in the reserved slot); 6 waiting; dell1 load 12, mem 31G.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:37442374b4c0c00557d27d3359be1624392273413407ee9429334b283b94f69f",
+  "from_vendor": "claude"
+}
