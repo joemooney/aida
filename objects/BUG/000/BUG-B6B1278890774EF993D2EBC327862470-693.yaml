@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T21:26:33.679039484Z
+modified_at: 2026-12-14T21:26:40.438638974Z
 req_type: Bug
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
@@ -37,6 +37,13 @@ comments:
   modified_at: 2026-12-14T19:23:20.557338266Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27673-5a5d-7931-8767-7b952dc9f1cd
+  author: joe
+  content: 'product 14:30: removed the stale track:integration tag so the signed main-wave S1 brief (532f0b15038d, BASE main) can launch; the main launcher refused it at 14:25 as integration-track (same as BUG-2885 at 13:55).'
+  created_at: 2026-12-14T21:26:40.438638974Z
+  modified_at: 2026-12-14T21:26:40.438638974Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
