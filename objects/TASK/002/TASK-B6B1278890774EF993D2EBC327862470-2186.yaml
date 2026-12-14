@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T04:47:30.293276564Z
+modified_at: 2026-12-14T04:53:41.317916686Z
 req_type: Task
 tags:
 - adopter
@@ -585,6 +585,13 @@ comments:
   created_at: 2026-12-14T04:47:30.293272459Z
   modified_at: 2026-12-14T04:47:30.293272459Z
   session_id: 01a272cbfd2b
+- id: 01a272e6-3e12-7b42-8c86-739e8c18b74f
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 21:56 MST) after the r1 lane punted (salvage at dell1:~/salvage/TASK-4395-r1-seat.diff): option (a), a NEW round on the same branch that may start from the salvage diff. Adding advisor_scope_stamp to QueueEntry needs an initializer in every struct literal. Option (b) does not avoid that, since a literal still needs the field or ..Default::default(). ALLOWED beyond the brief''s file list: initializer-only edits, each line exactly ''advisor_scope_stamp: None,'' (or the matching ..Default::default() already used in that literal), in ANY file the compiler names. That includes the gate/ fixture and the 2 MCP constructors. No other change in those files. The PR body lists each initializer-only file. The reviewer checks that the gate/ and MCP diffs are initializer-only, and the PR rides a normal integration merge. CAP: ~150 changed lines EXCLUDING the initializer-only lines. Everything else in my 20:50 ruling is unchanged (drop the wrapper and the flatten; revert the generic merge; mask the stamp in the BUG-725 compare; the three tests; Refs).'
+  created_at: 2026-12-14T04:53:41.317916686Z
+  modified_at: 2026-12-14T04:53:41.317916686Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
