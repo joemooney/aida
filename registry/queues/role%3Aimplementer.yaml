@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a270c7-c2f1-7631-918e-20ff957fde0f
+  position: -2326000
+  added_by: role:implementer
+  added_at: 2026-12-14T02:48:24.962760323Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
   position: -2325000
   added_by: role:implementer
@@ -9,13 +15,6 @@
   position: -2324000
   added_by: role:implementer
   added_at: 2026-12-14T02:04:33.549250030Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270c7-c2f1-7631-918e-20ff957fde0f
-  position: -2323000
-  added_by: role:implementer
-  note: 're-slice S2 after #5979 closed'
-  added_at: 2026-12-14T01:02:25.283816335Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a26d9a-d460-7582-942e-d955009a8e50
