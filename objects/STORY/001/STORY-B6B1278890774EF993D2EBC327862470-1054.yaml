@@ -18,11 +18,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T12:43:14.889745171Z
+modified_at: 2026-12-14T12:50:44.858156216Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
 - deferred-comment:finding-hash:182c5ed5
+- deferred-comment:finding-hash:1d8b55df
 - deferred-comment:finding-hash:22cc8d8b
 - deferred-comment:finding-hash:2b3a9b23
 - deferred-comment:finding-hash:397b92fd
@@ -33,6 +34,9 @@ tags:
 - deferred-comment:finding-hash:4324e4c4
 - deferred-comment:finding-hash:48052c05
 - deferred-comment:finding-hash:56d6d5a5
+- deferred-comment:finding-hash:59054bca
+- deferred-comment:finding-hash:5de56357
+- deferred-comment:finding-hash:5e3a7ea5
 - deferred-comment:finding-hash:60dbaf38
 - deferred-comment:finding-hash:68ad52de
 - deferred-comment:finding-hash:6add9a82
@@ -45,7 +49,9 @@ tags:
 - deferred-comment:finding-hash:a1244cc3
 - deferred-comment:finding-hash:a2f22070
 - deferred-comment:finding-hash:aeffc2e1
+- deferred-comment:finding-hash:b84b53df
 - deferred-comment:finding-hash:c5647fe2
+- deferred-comment:finding-hash:c583dda3
 - deferred-comment:finding-hash:c8566ede
 - deferred-comment:finding-hash:d6857abd
 - deferred-comment:finding-hash:dac1ea57
@@ -1151,6 +1157,78 @@ comments:
   modified_at: 2026-12-14T12:43:14.889745171Z
   session_id: 01a274639777
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2749a-fd36-7aa1-9c98-9630f574dca8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c583dda3
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    The S1b claim says the latest PLANNER_RESPONSE supplies the count and an overflow produces no count or notice. With a valid over-ceiling planner response followed by an overflowing planner response, seat_rotation.rs:73–81,130–135 skips the overflow and returns the earlier usage, which can still emit the notice. The single-record overflow test cannot catch this. Distinguish a non-planner event from a planner response whose usage is unusable, reject out-of-range fields rather than treating them as zero, and test preceding valid usage plus a latest overflowing record.
+  created_at: 2026-12-14T12:50:44.150476967Z
+  modified_at: 2026-12-14T12:50:44.150476967Z
+  session_id: 01a2749818ff
+- id: 01a2749a-fdc4-7432-b310-302552ff252d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5de56357
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    The S1b claim says the partial first line is dropped and the latest response in the bounded tail is counted. seat_rotation.rs:113–121 discards the first line for every nonzero seek offset. When the 512 KiB boundary falls exactly at the start of the only planner response in the tail, it discards a complete response and reports no count. Determine whether the boundary actually bisects a record and add a line-aligned fixture.
+  created_at: 2026-12-14T12:50:44.292026320Z
+  modified_at: 2026-12-14T12:50:44.292026320Z
+  session_id: 01a2749818ff
+- id: 01a2749a-fe50-7631-9083-c45057463880
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1d8b55df
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    The S1b claim says Antigravity uses the latest PLANNER_RESPONSE. The shared scanner at seat_rotation.rs:73–96,130–135 also accepts Claude and Codex usage records in an Antigravity transcript, so a newer non-planner record carrying one of those shapes supersedes valid planner usage. Conversely, the legacy path now accepts planner records it previously ignored. Keep token parsing scoped to the transcript source and exercise mixed records.
+  created_at: 2026-12-14T12:50:44.432755430Z
+  modified_at: 2026-12-14T12:50:44.432755430Z
+  session_id: 01a2749818ff
+- id: 01a2749a-fedd-70f3-8e85-d7a57dfac44c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e3a7ea5
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    The FIFO regression test's timeout and disconnected-channel branch can block: tests/story_4089_s1b_transcript_tests.rs:78–82 opens the FIFO for writing in blocking mode even if no worker is waiting in open, including when the worker panicked. Use a killable subprocess deadline or a cleanup operation that cannot block.
+  created_at: 2026-12-14T12:50:44.573533610Z
+  modified_at: 2026-12-14T12:50:44.573533610Z
+  session_id: 01a2749818ff
+- id: 01a2749a-ff6a-7b92-b3e5-058eaa126855
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b84b53df
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    The advisor approved a slice of at most 300 lines. The landed delta is 402 insertions and 57 deletions across seven files, with the excess disclosed in the PR. Obtain approval for the actual scope or reduce the slice while keeping its required coverage.
+  created_at: 2026-12-14T12:50:44.714596214Z
+  modified_at: 2026-12-14T12:50:44.714596214Z
+  session_id: 01a2749818ff
+- id: 01a2749a-fffa-7cd0-8236-0288108177b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59054bca
+
+    from-review:PR-6034
+    Reviewed sha: 64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07
+
+    seat_rotation.rs:8 still links to last_context_tokens and describes just Claude and Codex. last_context_tokens is now test-only at line 168. Point the module docs to TranscriptTail::context_tokens and describe the production vendor formats.
+  created_at: 2026-12-14T12:50:44.858152731Z
+  modified_at: 2026-12-14T12:50:44.858152731Z
+  session_id: 01a2749818ff
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
