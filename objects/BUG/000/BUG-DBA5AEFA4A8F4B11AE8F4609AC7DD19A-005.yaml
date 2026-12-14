@@ -1518,6 +1518,13 @@ comments:
   created_at: 2026-12-14T14:19:15.491392556Z
   modified_at: 2026-12-14T14:19:15.491392556Z
   session_id: 01a274e80959
+- id: 01a274ec-a510-7810-84fe-97c6a6b6297b
+  author: joe
+  content: 'ADVISOR RULING r1 on #6041 @68be5e44: BLOCKING (1) AC1: review_receipt_published reads under admission.lock; bound or move the receipt read out of admission (read before taking admission, re-verify binding+nonce under it). (2) worker exit after same-binding Closed receipt can strand a drain: adopt a dead owner''s exact published receipt during drain, live owners protected; test through the supervising tick. (3) store-writers.toml: restore end_finished_review wrapper edge (qualified call) and regenerate inventory. (4) adoption test must run tick_with under the production admission guard with drain active and a stalled receipt read, and assert another holder acquires admission. DEFERRED accepted as non-blocking (deadline-at-acquisition, pending try_exists, transferred-lock stderr, owed-receipt notice order). The 310-vs-300 line overage is allowed. ONE round, claude (head vendor), adds at most 160 lines; if not approved after it, close with branch kept and re-slice.'
+  created_at: 2026-12-14T14:19:55.324739721Z
+  modified_at: 2026-12-14T14:19:55.324739721Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a274ed-ac8d-7603-8502-e5846d415b18
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a2-output-after-commit` at head `68be5e44f73eeae91fb9568fd8c8494a15af8957`.'
