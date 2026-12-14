@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T19:51:45.632412557Z
+modified_at: 2026-12-14T17:34:42.649212249Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13068f2f
@@ -851,6 +851,13 @@ comments:
   content: Reference merge `2b8c286d167a5734dfa822cce61986b1740fd9c0` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-13T19:51:55.337749251Z
   modified_at: 2026-12-13T19:51:55.337749251Z
+- id: 01a2759e-faad-7330-8bcf-35d93c335f83
+  author: joe
+  content: 'ADVISOR 10:38 MST: seated agy lanes are refused on dell1 (STORY-4198 at 10:33: ''containment policy missing, invalid or unsupported for this vendor''). This is BY DESIGN: #6043''s antigravity="none" covers interactive, seatless launches only, and a seated lane must stay contained. The real fix is STORY-2460 (contained agy implementer lanes), not a follow-up here and not a new spec. Until it lands, agy-marked lane briefs are re-vendored on the BUG-2969 rule: codex by default (back since 12-12), or Claude for trust-boundary work. Retrying agy is pointless.'
+  created_at: 2026-12-14T17:34:42.649212249Z
+  modified_at: 2026-12-14T17:34:42.649212249Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
