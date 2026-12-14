@@ -5,4 +5,20 @@ last_by:
   session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   vendor: claude
 result: done
-note: '20:31: #5984 landing via train #5994 (stall resolves); #5995 promo ruled + landing job queued; #5996/#5997 under review/signed off'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 5998.
+
+  route rework of #5999 to a lane (#5999 has changes requested at 9d867e6b (round 1) and no lane or session on it for 53 min)
+due_since: 2026-12-14T04:49:57.611168176Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T04:49:57Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 5998.
+
+    route rework of #5999 to a lane (#5999 has changes requested at 9d867e6b (round 1) and no lane or session on it for 53 min)
