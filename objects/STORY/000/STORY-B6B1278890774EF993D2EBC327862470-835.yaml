@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:9c331719
 - deferred-comment:finding-hash:a9b4c2fc
 - deferred-comment:finding-hash:b46e848f
+- deferred-comment:finding-hash:b47904ad
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:f8decabe
 - landing
@@ -1060,6 +1061,18 @@ comments:
   modified_at: 2026-12-14T10:54:11.497210134Z
   session_id: 01a274002baf
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27443-c162-71c1-acb0-fd8a3814454a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b47904ad
+
+    from-review:PR-6018
+    Reviewed sha: f2e33a9bcfcf9d0002949606ca95b480ef05eb22
+
+    F6. Deferred follow-up. The S3 criterion 'Fail closed on the canonical distributed store only' still lacks source identity binding. At lines 206–208 the new check uses only LookupStoreSource.distributed, while aida-core/src/store_locate.rs:377–425 can fall through to a second configured directory or an ancestor's distributed store when the preferred directory disappears. If the project store disappears after refresh and the alternate Git-backed store has matching old rows, the new comparison passes instead of refusing unavailable canonical evidence. The automatic admission check at pr_train.rs:3235–3271 already demonstrates checking the resolved real path and snapshot. c28848596b7c33d8b072cb5088fe65747b29807e has no post-checkpoint store check and also issues the merge in this scenario. Bind the final read to the same canonical store as the proof and add a fixture using a second distributed source.
+  created_at: 2026-12-14T11:15:27.202939354Z
+  modified_at: 2026-12-14T11:15:27.202939354Z
+  session_id: 01a27440c30a
 - id: 01a27445-5e42-7de0-ad7a-c952992c13c1
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3181-s3-post-checkpoint-recheck` at head `f2e33a9bcfcf9d0002949606ca95b480ef05eb22`.'
