@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
-modified_at: 2026-12-14T17:38:44.981557669Z
+modified_at: 2026-12-14T18:45:56.479760177Z
 req_type: Story
 comments:
 - id: 01a274cd-a03c-7a40-9988-d37e3967a577
@@ -46,6 +46,18 @@ comments:
   modified_at: 2026-12-14T17:34:46.280573501Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275e0-307f-7963-934b-2a985ce1cc97
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 28159a94859 (PR 6052 -> integration).
+    Acceptance evidence: AC1 [evidence: behavioral-test] e2e story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base; AC2/AC5 [evidence: behavioral-test] review_engine story_4198_cross_batch_bodies_render_from_other_batches_within_bounds (3+3 bodies, CROSS_BATCH_MAX_ADDED_BYTES=12288 tested at the cap and at cap+1); AC3/AC4 [evidence: behavioral-test] story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged (golden of main's format). Six mutation runs each went red at the expected assertion.
+    Probe findings and fixes: the touched-symbol parser matched prose in Markdown patches (e.g. 'the type of x'), so the keyword must now lead the line after declaration modifiers only, with a regression line in the test. The run_path_isolated_test misuse in the new e2e test was changed to an early return.
+    Residual risks: heuristic digest (a hunk with no function context and no edited declaration lists the file plainly; Go receivers). Size 322 lines in code files versus the ~300 cap. In whole-PR (None) rendering, in-diff bodies are skipped, so the report is unchanged.
+  created_at: 2026-12-14T18:45:56.479760177Z
+  modified_at: 2026-12-14T18:45:56.479760177Z
+  session_id: 01a275a26c7a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
