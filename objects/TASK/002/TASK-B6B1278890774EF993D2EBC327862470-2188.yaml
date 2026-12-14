@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T05:28:04.943001547Z
+modified_at: 2026-12-14T05:29:33.635041249Z
 req_type: Task
 tags:
 - adopter
@@ -580,6 +580,13 @@ comments:
   created_at: 2026-12-14T05:28:04.942998335Z
   modified_at: 2026-12-14T05:28:04.942998335Z
   session_id: 01a272df1f5a
+- id: 01a27307-1595-7db1-ba92-d431f78b92c3
+  author: joe
+  content: 'ADVISOR NOTE (2026-12-13 22:31 MST) for the review of #6004 @a846574b50c (S2a): the implementer seat flags two departures from the 20:45 ruling. (1) The shared helpers were refactored: assemble_pickup_prompt now takes a PickupHistory mode, lead_rework_prompt and prepend_ruling gain a Legacy argument, and handle_queue_work loads the whole spec. Every other arm uses Legacy. BLOCKING if any arm other than the fresh-launch arm differs from main for the same input, including the cost of loading the whole spec. (2) A NEW REFUSAL: fresh_codex_pickup returns an error via ensure! when even the Omit rendering exceeds FRESH_PICKUP_BYTES, and work.rs calls it with ? after setup. That is the #5987 P1 class. BLOCKING unless main fails the same oversize input in the same way, or the lease, worktree and claim are rolled back before the error returns. Size 368 lines over the ~250 cap: accepted if both checks hold.'
+  created_at: 2026-12-14T05:29:33.635041249Z
+  modified_at: 2026-12-14T05:29:33.635041249Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
