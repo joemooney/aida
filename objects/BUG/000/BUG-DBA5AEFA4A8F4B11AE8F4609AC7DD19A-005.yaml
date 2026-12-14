@@ -1639,6 +1639,13 @@ comments:
   created_at: 2026-12-14T15:38:04.335496004Z
   modified_at: 2026-12-14T15:38:04.335496004Z
   session_id: 01a275311e49
+- id: 01a27534-a735-79b0-af63-94fc803f9abc
+  author: joe
+  content: 'ADVISOR 08:40: #6041 (A2) closed after its one round; branch kept. execution_mode restored to operator (Joe merges), as promised 07:25. Re-slice A3, ONE narrow slice (<=150 lines, salvage only what it needs): read the receipt with NO ownership flock held (open, read, then take the flock only to re-verify binding+nonce+generation and commit), with a must-fail fixture where a stalled receipt read lets another holder take admission within its wait bound, driven through tick_with under a drain. Everything else from A2 (the 4 deferred p2/p3 follow-ups c0e8f21e, f15f0c07, 01dd116e, 29e46120) stays as comments here, no new specs. A3 needs an operator-mode lane: guided session or Joe.'
+  created_at: 2026-12-14T15:38:34.451144371Z
+  modified_at: 2026-12-14T15:38:34.451144371Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a27538-2a91-7f70-b807-77e07e6d6b0b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a2-output-after-commit` at head `8b3da8aa864cc9d0ef5b2747288bf761ceac5501`.'
