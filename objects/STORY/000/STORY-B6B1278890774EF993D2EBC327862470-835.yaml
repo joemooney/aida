@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T07:59:57.381924115Z
+modified_at: 2026-12-14T08:51:12.660888699Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -932,6 +932,21 @@ comments:
   modified_at: 2026-12-14T05:56:36.327883048Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273bf-b294-77a3-98be-a27f17d887ad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9004da55e3880e4dd349f96c79be2d269d1477f4 (PR 6018, Refs-only S3 slice). Merge-base diff: 8 files, +182/-4. No tracked changes pending; the untracked items are seat links only.
+
+    AC (S3 races): [evidence: behavioral-test] VerifiedTrainMerge::before_merge_call (aida-cli-lib/src/pr_train_verified.rs:187) runs after the checkpoint in the merge closure (aida-cli-lib/src/forge.rs, after before_train_forge_call("GitHub merge attempt")). It re-reads holds for the train and every car, the cars' spec records against the proof's policy_specs, and automatic-train mandate liveness. Fixtures (a) story_3181_hold_placed_during_final_fetch_refuses_before_merge_call, (b) story_3181_mode_change_during_final_fetch_refuses_before_merge_call and (c) story_3181_mandate_stopped_during_checkpoint_refuses_before_merge_call each require the named refusal and zero forge merge calls. Mutations A/B/C, each removing one re-check, failed only their own fixture (exit 101, 'forge merge issued after the checkpoint').
+    Docs: [evidence: documentation-inspection] docs/configuration-guide.md now describes the drive-only true path (include-supervised mandate, no hold, no protected path) and the pre-merge re-read. Checked against landing_policy::auto_train_supervised_refusal and the protected-path and hold tests.
+
+    Probes: fail-open. A store-read failure gives an empty list, which differs from the recorded records, so the merge is refused. The hold reader's error handling is inherited from S2. reached_forge now flips only after the re-checks pass, so a refusal stays untagged; the retry path keeps the flag once a call was issued. Multiplicity: the hold loop covers the train plus N cars, including zero cars. No existing test weakened. Gates: the targeted run (416 ok), fmt, the ratchet set, check-ci-fast, ci-guards (56 ok), gate-path/registry (81 ok) and the structural guards all passed.
+    Residual: a write after the final reads can still race the gh process spawn. The missing-marker history scan is not repeated after the checkpoint. The .aida/config.toml knob comment is left for the knob-flip PR.
+  created_at: 2026-12-14T08:51:12.660888699Z
+  modified_at: 2026-12-14T08:51:12.660888699Z
+  session_id: 01a273900475
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
