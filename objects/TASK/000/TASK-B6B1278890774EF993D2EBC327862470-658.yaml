@@ -11,7 +11,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T09:06:27.587006751Z
-modified_at: 2026-12-14T03:53:11.537030571Z
+modified_at: 2026-12-14T03:53:18.061812624Z
 req_type: Task
 tags:
 - architecture
@@ -672,6 +672,13 @@ comments:
   content: 'Advisor 2026-12-13 20:58: the session-hygiene job kept flagging the seat worktree aida-seat-...-658 (branch task-2708-ac1, session 01a1abbf dead for 511 h). Checked first: the worktree was clean and its head e1c8b80db0b is already on origin/task-2708-ac1. Removed it without force, so no work was lost; the branch on origin is the record.'
   created_at: 2026-12-14T03:53:11.537030571Z
   modified_at: 2026-12-14T03:53:11.537030571Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a272ae-f4c1-7a42-b297-93122c4ccbb5
+  author: joe
+  content: 'Correction (advisor 20:59): nothing was removed. aida-seat-...-658 is a separate seat clone, not a worktree of the primary checkout, so git refused, and I did not delete it by hand. It is clean, and its head e1c8b80db0b is on origin/task-2708-ac1, so it is safe to reap when a seat-cleanup tool supports clones.'
+  created_at: 2026-12-14T03:53:18.061812624Z
+  modified_at: 2026-12-14T03:53:18.061812624Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 history:
