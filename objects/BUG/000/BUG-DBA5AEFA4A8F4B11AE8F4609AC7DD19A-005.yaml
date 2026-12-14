@@ -1525,6 +1525,13 @@ comments:
   modified_at: 2026-12-14T14:19:55.324739721Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a274ec-f038-7bb1-85c6-1d2b68462e74
+  author: joe
+  content: 'Advisor: execution_mode -> drive for the r1 fix round (bounded ruling above, STRICT review follows; the A2 lane already ran unattended).'
+  created_at: 2026-12-14T14:20:14.580228109Z
+  modified_at: 2026-12-14T14:20:14.580228109Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a274ed-ac8d-7603-8502-e5846d415b18
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a2-output-after-commit` at head `68be5e44f73eeae91fb9568fd8c8494a15af8957`.'
