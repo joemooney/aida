@@ -36,6 +36,7 @@ tags:
 - deferred-comment:finding-hash:5412b918
 - deferred-comment:finding-hash:5bded4ca
 - deferred-comment:finding-hash:64c6c31b
+- deferred-comment:finding-hash:67cf547d
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:972ab7d1
 - deferred-comment:finding-hash:a7e837ab
@@ -47,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:da0f5618
 - deferred-comment:finding-hash:e779340e
+- deferred-comment:finding-hash:f1966efe
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
 - deferred-comment:finding-hash:ff337fff
@@ -852,6 +854,30 @@ comments:
   modified_at: 2026-12-14T14:49:05.885622164Z
   session_id: 01a274b5708d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2750e-4678-73e2-942a-39abd64ceafa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67cf547d
+
+    from-review:PR-6035
+    Reviewed sha: 7c07691381ba882be84f30159092dcbcac091156
+
+    STORY-4170 F2, aida-cli-lib/src/review_work_items.rs:1494–1537,1560–1569 and review_prepare.rs:8014–8052. The ruling says 'a provider-unavailable result is a refusal in every mode'. With auto-detected PAY-1, configured Jira credentials and a Jira HTTP 503, fetch_http_bounded maps the failure to NotFound. The changed resolver records no unavailable evidence and a run with otherwise clean context can issue a clean seal. Protected main df4bff687d1c uses the same best-effort Jira lookup for enrichment and issues no seal. Carry provider failures through to the seal separately from an authoritative miss, and cover an unavailable Jira response through enrichment and verification.
+  created_at: 2026-12-14T14:56:39.544739113Z
+  modified_at: 2026-12-14T14:56:39.544739113Z
+  session_id: 01a2750b69b4
+- id: 01a2750e-4706-76a0-9b19-0806c2dedf9d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1966efe
+
+    from-review:PR-6035
+    Reviewed sha: 7c07691381ba882be84f30159092dcbcac091156
+
+    STORY-4170 rework scope. The 06:05 MST advisor ruling caps the correction at 180 added lines including fixtures. The correction commit 7c07691381ba adds 246 lines and deletes 66, for a net increase of 180. Ask the advisor to resolve the addition cap before the re-slice proceeds.
+  created_at: 2026-12-14T14:56:39.686069629Z
+  modified_at: 2026-12-14T14:56:39.686069629Z
+  session_id: 01a2750b69b4
 - id: 01a2750f-427c-7473-adc8-b84838e12d5e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `7c07691381ba882be84f30159092dcbcac091156`.'
