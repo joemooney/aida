@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T08:35:01.215606694Z
+modified_at: 2026-12-14T08:35:19.344305864Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -250,6 +250,13 @@ comments:
   content: 'ADVISOR RULING 01:37 MST (#6015 BUG-2402 S2 r1 at f5c56357): ONE fix round. (1) Resolve the ref to a commit SHA ONCE before forking, and pass that SHA to both git log and git grep, so both read the same tip even if a fetch moves the ref. (2) A failed spawn of the second runner or its reader threads (task-slot or cgroup exhaustion) never panics: fall back to the old serial path and return the bounded TOON result. Add a fixture that forces the spawn failure. (3) Also add the two timeout fixtures the reviewer listed (a slow log renders history unknown even if grep finished; a slow grep keeps positive commit evidence and leaves files unknown). They are cheap and pin the new path. Still Refs BUG-2402. One-shot: a blocking finding in r2 means close with the branch kept.'
   created_at: 2026-12-14T08:35:01.215606694Z
   modified_at: 2026-12-14T08:35:01.215606694Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273b1-19dc-7eb0-978f-ad6671dbe89b
+  author: joe
+  content: 'ADVISOR RULING 01:37 MST (#6015 BUG-2402 S2 r1 at f5c56357): ONE fix round. (1) Resolve the ref to a commit SHA ONCE before forking, and pass that SHA to both git log and git grep, so both read the same tip even if a fetch moves the ref. (2) A failed spawn of the second runner or its reader threads (task-slot or cgroup exhaustion) never panics: fall back to the old serial path and return the bounded TOON result. Add a fixture that forces the spawn failure. (3) Also add the two timeout fixtures the reviewer listed (a slow log renders history unknown even if grep finished; a slow grep keeps positive commit evidence and leaves files unknown). They are cheap and pin the new path. Still Refs BUG-2402. One-shot: a blocking finding in r2 means close with the branch kept.'
+  created_at: 2026-12-14T08:35:16.060365661Z
+  modified_at: 2026-12-14T08:35:16.060365661Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
