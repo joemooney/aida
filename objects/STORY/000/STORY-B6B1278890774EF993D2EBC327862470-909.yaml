@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T15:03:21.624935506Z
+modified_at: 2026-12-14T16:31:17.932918373Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
@@ -1423,6 +1423,33 @@ comments:
   modified_at: 2026-12-14T13:11:45.089029897Z
   session_id: 01a27468-3c5d-7f83-b4da-d7f4738b8826
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27564-ebac-7b52-9b74-06f43c0981c7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a90f325fca86ad5c750828b395ca63c4bcea4f4f (PR 6047, S1a-2 halt/clear, Refs only)
+
+    Acceptance evidence (S1a-2 scope):
+    - Commands: [evidence: behavioral-test] aida host halt [--all] --reason and aida host clear [--all], registered in host_halt.rs. CLI round-trip in aida-cli/tests/story_3537_host_status_cli.rs: operator at a pty halts, status --check exits 38, clear, status --check exits 0.
+    - One pinned store: [evidence: behavioral-test] pin() opens the store fd once; status (both probes), authority and write use it. host_halt_change_is_confined_authorized_and_pinned: a link repointed after the pin still reads and writes the pinned store.
+    - Confined writes: [evidence: behavioral-test] O_NOFOLLOW walk plus temp/fsync/rename inside the leaf; a linked coordination dir and a linked record are refused and the external file is unchanged.
+    - Authority: [evidence: behavioral-test] the root owning the selected store (its configured store must be the pinned dir, dev/ino) goes to control_actor. A grant for another root is refused with zero writes.
+    - AC5 clear on a bad record: [evidence: behavioral-test] refuses with exit 38 (HostHalted) and the escaped diagnostic; the record stays.
+
+    Probes:
+    1) Cross-reference: owner check compares dev/ino, not path strings.
+    2) Format: the writer serializes started_at as a quoted RFC 3339 string and re-parses its own output before writing.
+    3) Multiplicity: no N-way logic; one record per scope.
+    4) Adversarial: symlinked component, symlinked record, swapped store link, malformed record.
+    5) Authority/fail-open: the pin error, a missing owner root, a rejected grant and an unreadable record all refuse. Mutants (authority removed, NOFOLLOW removed, unread clear, status re-resolve, write re-resolve) each turned the test red (temporary patch, not committed).
+
+    Fixes during self-review: the grant had to be minted under the pinned HOME (as in the bug2703 fixture); the inventory got only the row the check named; catalog flags are sorted in the golden.
+    Residual risks: the record is local to this host's store worktree (commit/push is deferred to a later slice); a store not owned by its parent dir is refused; control_actor re-resolves the roster by path, bracketed by ownership checks before and after. Size: 386 hand-written changed lines, golden excluded (~30% over the cap, flagged in the PR).
+    Gates: lib filter 3 passed; CLI 1 and bug_1502 14 passed; aida-ci-guards 56; story_1888/1728 81; fmt, ratchets --only-set, structural guards and make check-ci-fast rc=0.
+  created_at: 2026-12-14T16:31:17.932918373Z
+  modified_at: 2026-12-14T16:31:17.932918373Z
+  session_id: 01a2751427b6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
