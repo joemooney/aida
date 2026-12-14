@@ -13,20 +13,23 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:31:37.478496941Z
+modified_at: 2026-12-14T08:38:04.932453420Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
 - deferred-comment:finding-hash:0a46c7a3
 - deferred-comment:finding-hash:0d83abe1
 - deferred-comment:finding-hash:2278cc27
+- deferred-comment:finding-hash:40b414a0
 - deferred-comment:finding-hash:493e691f
 - deferred-comment:finding-hash:527f0184
 - deferred-comment:finding-hash:7c0a5654
 - deferred-comment:finding-hash:7e75b931
+- deferred-comment:finding-hash:a0fff9f5
 - deferred-comment:finding-hash:aaf353e3
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
+- deferred-comment:finding-hash:d03ed99b
 - deferred-comment:finding-hash:d08965c0
 - deferred-comment:finding-hash:e4636c7f
 - deferred-comment:finding-hash:eb731206
@@ -569,6 +572,42 @@ comments:
   modified_at: 2026-12-14T08:31:37.478496941Z
   session_id: 01a27387ec10
   harness_version: 2.1.337 (Claude Code)
+- id: 01a273b3-ac6e-7d03-857c-bf3bf286168c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40b414a0
+
+    from-review:BUG-2960
+    Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
+
+    Deferred follow-up. The new audit-first guarantee cuts an audit that fits together with its truncation note. With no findings, report.md as the report path, a 59,930-byte audit whose last row ends at byte 59,929, and enough other report content to trigger truncation, the exact 64-byte note fits alongside the audit within 60,000 bytes. review_prepare.rs:8519 subtracts an additional 20 bytes before reserving the audit, leaves a 59,916-byte prefix, and drops the last audit row at 8532. Give the audit first claim against the actual cap, reserve only the necessary note bytes when it fits, and cover the boundary in the comment fixture. The existing main cap also drops rows at this size, so this is a gap in the new guarantee rather than a main regression.
+  created_at: 2026-12-14T08:38:04.654229739Z
+  modified_at: 2026-12-14T08:38:04.654229739Z
+  session_id: 01a273b10a5c
+- id: 01a273b3-acf9-7562-bf03-d126656b9614
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d03ed99b
+
+    from-review:BUG-2960
+    Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
+
+    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details at review_prepare.rs:6669–6673 use path and message only. Include the finding span or a stable row reference to distinguish an attempted finding from a skipped finding with the same path and message at different locations.
+  created_at: 2026-12-14T08:38:04.793446667Z
+  modified_at: 2026-12-14T08:38:04.793446667Z
+  session_id: 01a273b10a5c
+- id: 01a273b3-ad84-7ca1-ab27-7c9049750488
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0fff9f5
+
+    from-review:BUG-2960
+    Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
+
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped rows in the report.
+  created_at: 2026-12-14T08:38:04.932449693Z
+  modified_at: 2026-12-14T08:38:04.932449693Z
+  session_id: 01a273b10a5c
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
