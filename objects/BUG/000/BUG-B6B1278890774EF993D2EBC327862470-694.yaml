@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:21:50.106276755Z
+modified_at: 2026-12-14T06:22:52.287035424Z
 req_type: Bug
 tags:
 - adr-602
@@ -51,6 +51,12 @@ comments:
   content: Implementer push 5eee56c52c0c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T06:21:04.795106972Z
   modified_at: 2026-12-14T06:21:04.795106972Z
+  session_id: 01a273124b9f
+- id: 01a27337-e37f-7ef1-83e2-e08c0c2ae0fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2967-vendor-json` at head `5eee56c52c0c4f3be625c2be974a98dbcc6445d4`.'
+  created_at: 2026-12-14T06:22:52.287032210Z
+  modified_at: 2026-12-14T06:22:52.287032210Z
   session_id: 01a273124b9f
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
