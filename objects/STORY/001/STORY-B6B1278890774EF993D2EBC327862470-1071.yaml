@@ -2,14 +2,13 @@ id: 01a274cc-7139-7383-96f9-4cd4da5949c9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1071
 agreed_id: STORY-4198
 title: Review prepare gives each batch the modified bodies of cross-batch callers/callees and a PR touched-symbol digest (Candidate A slice 1), default on with a trusted-base opt-out
-description: 'Signed sketch: agy-implementer-02 mail 2332d71c (2026-12-13 09:30), ~220 lines across aida-core/src/review_engine.rs and aida-cli-lib/src/review_prepare.rs. Evidence in DOC-209 (test25 Balanced High F1 54.17% -> 66.51% for XCTX v1; Panel 1 +2.37 pp H+M; unseen large PRs). ACs: AC1 trusted-base review-rules cross_batch_context defaults ON; false on the trusted base suppresses both the cross-batch bodies and the touched-symbol annotations; uncommitted worktree overrides are ignored (STORY-3936 rule). AC2 in a multi-batch PR where modified file A calls/is called by modified file B, batch(A) renders B''s body snippet, and it is omitted when A and B share a batch. AC3 ''Other Files Modified in This Change'' lists up to 6 touched symbols per sibling file when enabled, plain filenames when disabled. AC4 (advisor) with cross_batch_context=false the batch prompt is byte-identical to main''s for the same input (must-fail test). AC5 (advisor) the added cross-batch context is bounded:
-  at most 3 callers + 3 callees x 70 lines per batch, and a total added-bytes cap per batch (state the number) with a test at the cap. No new git subprocesses, no extra model calls, no new files read; existing excludes and slice_external_symbol_body confinement unchanged.'
-status: Done
+description: 'Signed sketch: agy-implementer-02 mail 2332d71c (2026-12-13 09:30), ~220 lines across aida-core/src/review_engine.rs and aida-cli-lib/src/review_prepare.rs. Evidence in DOC-209 (test25 Balanced High F1 54.17% -> 66.51% for XCTX v1; Panel 1 +2.37 pp H+M; unseen large PRs). ACs: AC1 trusted-base review-rules cross_batch_context defaults ON; false on the trusted base suppresses both the cross-batch bodies and the touched-symbol annotations; uncommitted worktree overrides are ignored (STORY-3936 rule). AC2 in a multi-batch PR where modified file A calls/is called by modified file B, batch(A) renders B''s body snippet, and it is omitted when A and B share a batch. AC3 ''Other Files Modified in This Change'' lists up to 6 touched symbols per sibling file when enabled, plain filenames when disabled. AC4 (advisor) with cross_batch_context=false the batch prompt is byte-identical to main''s for the same input (must-fail test). AC5 (advisor) the added cross-batch context is bounded: at most 3 callers + 3 callees x 70 lines per batch, and a total added-bytes cap per batch (state the number) with a test at the cap. No new git subprocesses, no extra model calls, no new files read; existing excludes and slice_external_symbol_body confinement unchanged.'
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-14 13:44:45.113115+00:00
-modified_at: 2026-12-14 18:55:53.049247+00:00
+created_at: 2026-12-14T13:44:45.113115Z
+modified_at: 2026-12-14T19:00:06.833500331Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:25dcdad4
@@ -19,204 +18,197 @@ tags:
 - deferred-comment:finding-hash:66b2d65f
 - deferred-comment:finding-hash:7a3eae46
 - deferred-comment:finding-hash:cedde749
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a275e8-863e-7452-8492-bd15da5f2b05
+  created_at: 2026-12-14T18:55:16.057132Z
+  created_by: dirtlab
 comments:
 - id: 01a274cd-a03c-7a40-9988-d37e3967a577
   author: joe
   content: 'ADVISOR SIGNOFF (gen18, 2026-12-14 06:47 MST): sketch 2332d71c SIGNED with AC4 (disabled = byte-identical prompt to main) and AC5 (bounded added context with a stated per-batch byte cap) added as binding. <=300 lines incl. tests. Vendor: agy (author of the evidence), one retry then Claude per the agy rule. Slice 2 (deterministic import context) and A2 (1-call PR-wide synthesis) are separate specs filed after this lands; the bench branch is kept. Apology for the 21 h wait: the sketch was never filed as a spec, so nothing routed it.'
-  created_at: 2026-12-14 13:46:02.445571+00:00
-  modified_at: 2026-12-14 13:46:02.445571+00:00
+  created_at: 2026-12-14T13:46:02.445571Z
+  modified_at: 2026-12-14T13:46:02.445571Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27589-4edc-7ad1-acee-fe7f4ea2ae1a
   author: joe
   content: 'ADVISOR 10:14 MST: re-pin. The queued brief brief-STORY-4198-s1.md is now at sha256 6fecaf3b4eb8. The only change from the version signed or queued is the appended standard TEST LAST paragraph from the brief template (run the targeted test last, on the exact pushed tree). Scope, cap and vendor are unchanged.'
-  created_at: 2026-12-14 17:11:02.408517+00:00
-  modified_at: 2026-12-14 17:11:02.408517+00:00
+  created_at: 2026-12-14T17:11:02.408517Z
+  modified_at: 2026-12-14T17:11:02.408517Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27599-5c27-7820-a1e4-8933c9c44ac7
   author: joe
   content: 'ADVISOR 10:33 MST: moved to the INTEGRATION track. The integration seat is idle and main''s three slots are full. It is off-machinery: review-prepare context, default on with an opt-out, and no gate, lease, store or train code. The queued brief brief-STORY-4198-s1.md (sha 6fecaf3b4eb8) stands, with its BASE switched to integration. The integration seat owns the merge and promotion. The vendor stays agy, with the BUG-2969 retry rule: retry agy once, then a Claude lane.'
-  created_at: 2026-12-14 17:28:34.389946+00:00
-  modified_at: 2026-12-14 17:28:34.389946+00:00
+  created_at: 2026-12-14T17:28:34.389946Z
+  modified_at: 2026-12-14T17:28:34.389946Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2759a-1006-7092-b7d1-7ac25fc86347
   author: joe
   content: 'ADVISOR 10:37 MST: re-pin. The integration-track brief is the integration seat''s copy at sha256 59f056a5377b. It differs from 6fecaf3b4eb8 only in base-specific lines (title tag, BASE, git log range, stop condition). The completing (STORY-4198) trailer is accepted, since S1 is the whole spec.'
-  created_at: 2026-12-14 17:29:20.430876+00:00
-  modified_at: 2026-12-14 17:29:20.430876+00:00
+  created_at: 2026-12-14T17:29:20.430876Z
+  modified_at: 2026-12-14T17:29:20.430876Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2759f-08d9-7ce1-886a-7a00ca78c89e
   author: joe
   content: 'ADVISOR 10:38 MST: re-pin. The integration brief brief-STORY-4198-s1-int.md is now sha256 5506a9bbca9c, a vendor swap agy->Claude only (seated agy lanes have no containment policy; see STORY-4076). Accepted.'
-  created_at: 2026-12-14 17:34:46.280573+00:00
-  modified_at: 2026-12-14 17:34:46.280573+00:00
+  created_at: 2026-12-14T17:34:46.280573Z
+  modified_at: 2026-12-14T17:34:46.280573Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275e0-307f-7963-934b-2a985ce1cc97
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 28159a94859 (PR 6052 -> integration).
-
-    Acceptance evidence: AC1 [evidence: behavioral-test] e2e story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base; AC2/AC5 [evidence: behavioral-test] review_engine story_4198_cross_batch_bodies_render_from_other_batches_within_bounds (3+3 bodies, CROSS_BATCH_MAX_ADDED_BYTES=12288 tested at the cap and at cap+1); AC3/AC4 [evidence: behavioral-test] story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged (golden of main''s format). Six mutation runs each went red at the expected assertion.
-
-    Probe findings and fixes: the touched-symbol parser matched prose in Markdown patches (e.g. ''the type of x''), so the keyword must now lead the line after declaration modifiers only, with a regression line in the test. The run_path_isolated_test misuse in the new e2e test was changed to an early return.
-
-    Residual risks: heuristic digest (a hunk with no function context and no edited declaration lists the file plainly; Go receivers). Size 322 lines in code files versus the ~300 cap. In whole-PR (None) rendering, in-diff bodies are skipped, so the report is unchanged.'
-  created_at: 2026-12-14 18:45:56.479760+00:00
-  modified_at: 2026-12-14 18:45:56.479760+00:00
+    Acceptance evidence: AC1 [evidence: behavioral-test] e2e story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base; AC2/AC5 [evidence: behavioral-test] review_engine story_4198_cross_batch_bodies_render_from_other_batches_within_bounds (3+3 bodies, CROSS_BATCH_MAX_ADDED_BYTES=12288 tested at the cap and at cap+1); AC3/AC4 [evidence: behavioral-test] story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged (golden of main's format). Six mutation runs each went red at the expected assertion.
+    Probe findings and fixes: the touched-symbol parser matched prose in Markdown patches (e.g. 'the type of x'), so the keyword must now lead the line after declaration modifiers only, with a regression line in the test. The run_path_isolated_test misuse in the new e2e test was changed to an early return.
+    Residual risks: heuristic digest (a hunk with no function context and no edited declaration lists the file plainly; Go receivers). Size 322 lines in code files versus the ~300 cap. In whole-PR (None) rendering, in-diff bodies are skipped, so the report is unchanged.
+  created_at: 2026-12-14T18:45:56.479760Z
+  modified_at: 2026-12-14T18:45:56.479760Z
   session_id: 01a275a26c7a
   harness_version: 2.1.337 (Claude Code)
 - id: 01a275e7-1586-7963-be20-696fad82ef3b
   author: joe
-  content: '## Deferred review finding — finding-hash:4b3de6d2
-
+  content: |-
+    ## Deferred review finding — finding-hash:4b3de6d2
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    Honor the signed requirement ''No new git subprocesses''. With one modified A→B CodeGraph edge in the first three samples, main fbdb67adea64 skips B''s body lookup. At review_prepare.rs:9530–9541 and 9582–9592 the PR calls slice_external_symbol_body for the modified edge, which goes through read_review_source to read_file_at_revision and spawns git ls-tree and git cat-file (7391–7428). B is already in content_cache from inventory classification. The extra pair runs even if A and B share a batch and the body is discarded at render time. Slice modified bodies from the screened cache, and verify the committed-range path adds zero Git invocations.'
-  created_at: 2026-12-14 18:53:28.326425+00:00
-  modified_at: 2026-12-14 18:53:28.326425+00:00
+    Honor the signed requirement 'No new git subprocesses'. With one modified A→B CodeGraph edge in the first three samples, main fbdb67adea64 skips B's body lookup. At review_prepare.rs:9530–9541 and 9582–9592 the PR calls slice_external_symbol_body for the modified edge, which goes through read_review_source to read_file_at_revision and spawns git ls-tree and git cat-file (7391–7428). B is already in content_cache from inventory classification. The extra pair runs even if A and B share a batch and the body is discarded at render time. Slice modified bodies from the screened cache, and verify the committed-range path adds zero Git invocations.
+  created_at: 2026-12-14T18:53:28.326425Z
+  modified_at: 2026-12-14T18:53:28.326425Z
   session_id: 01a275e3ce87
 - id: 01a275e7-1617-7d93-ab30-37f2999275fe
   author: joe
-  content: '## Deferred review finding — finding-hash:25dcdad4
-
+  content: |-
+    ## Deferred review finding — finding-hash:25dcdad4
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    AC2 says ''batch(A) renders B’s body snippet'' for a modified cross-batch caller/callee. If a modified same-batch sibling calls A''s changed symbol at three distinct lines and sorts ahead of its only other caller B in a different batch, review_prepare.rs:9517–9551 gives all three body slots to the same-batch call sites. B can appear as a sample but has no body, and review_engine.rs:2475–2481 suppresses the three same-batch bodies, leaving zero cross-batch caller bodies with ample byte room. The same selection issue affects outgoing edges when the first three samples are same-batch or untouched. Repeated bodies can also consume the render quota across multiple touched symbols. Filter for cross-batch eligibility before allocating the new body slots and deduplicate modified bodies before charging the count. Main fbdb67adea64 had no modified-body enrichment.'
-  created_at: 2026-12-14 18:53:28.471199+00:00
-  modified_at: 2026-12-14 18:53:28.471199+00:00
+    AC2 says 'batch(A) renders B’s body snippet' for a modified cross-batch caller/callee. If a modified same-batch sibling calls A's changed symbol at three distinct lines and sorts ahead of its only other caller B in a different batch, review_prepare.rs:9517–9551 gives all three body slots to the same-batch call sites. B can appear as a sample but has no body, and review_engine.rs:2475–2481 suppresses the three same-batch bodies, leaving zero cross-batch caller bodies with ample byte room. The same selection issue affects outgoing edges when the first three samples are same-batch or untouched. Repeated bodies can also consume the render quota across multiple touched symbols. Filter for cross-batch eligibility before allocating the new body slots and deduplicate modified bodies before charging the count. Main fbdb67adea64 had no modified-body enrichment.
+  created_at: 2026-12-14T18:53:28.471199Z
+  modified_at: 2026-12-14T18:53:28.471199Z
   session_id: 01a275e3ce87
 - id: 01a275e7-16a6-7b10-a246-a0b33e110518
   author: joe
-  content: '## Deferred review finding — finding-hash:cedde749
-
+  content: |-
+    ## Deferred review finding — finding-hash:cedde749
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    AC3 requires ''up to 6 touched symbols per sibling file when enabled''. The parser at review_prepare.rs:9646–9685 can output a name that does not exist in the patch''s code: an added Rust declaration fn r#type() {} yields r, and a Go method func (s S) Run() {} yields s. A changed pub(super) fn example() {} or const fn example() {} is also skipped. Parse these declaration forms or omit unsupported forms so the digest does not identify a receiver or raw identifier prefix as a touched symbol. Add cases to the digest fixture. Main fbdb67adea64 emitted the plain filename.'
-  created_at: 2026-12-14 18:53:28.614763+00:00
-  modified_at: 2026-12-14 18:53:28.614763+00:00
+    AC3 requires 'up to 6 touched symbols per sibling file when enabled'. The parser at review_prepare.rs:9646–9685 can output a name that does not exist in the patch's code: an added Rust declaration fn r#type() {} yields r, and a Go method func (s S) Run() {} yields s. A changed pub(super) fn example() {} or const fn example() {} is also skipped. Parse these declaration forms or omit unsupported forms so the digest does not identify a receiver or raw identifier prefix as a touched symbol. Add cases to the digest fixture. Main fbdb67adea64 emitted the plain filename.
+  created_at: 2026-12-14T18:53:28.614763Z
+  modified_at: 2026-12-14T18:53:28.614763Z
   session_id: 01a275e3ce87
 - id: 01a275e7-1735-75c1-89b6-b10bef096495
   author: joe
-  content: '## Deferred review finding — finding-hash:66b2d65f
-
+  content: |-
+    ## Deferred review finding — finding-hash:66b2d65f
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    AC3 says enabled sibling entries list touched symbols. Take an ordinary batch A and a reviewable sibling B whose patch exceeds the batch token budget but splits successfully, with an added declaration in B. At review_prepare.rs:678–685, B is windowed without retaining its patch for the digest, so A''s manifest looks up a missing patch at 3699 and lists B plainly even with the feature enabled. Compute and retain the bounded digest before splitting. Window batches also return at 3676 before the sibling section, so their prompts never receive the digest. Main fbdb67adea64 emitted plain sibling names for ordinary batches and omitted the sibling section for windows.'
-  created_at: 2026-12-14 18:53:28.757850+00:00
-  modified_at: 2026-12-14 18:53:28.757850+00:00
+    AC3 says enabled sibling entries list touched symbols. Take an ordinary batch A and a reviewable sibling B whose patch exceeds the batch token budget but splits successfully, with an added declaration in B. At review_prepare.rs:678–685, B is windowed without retaining its patch for the digest, so A's manifest looks up a missing patch at 3699 and lists B plainly even with the feature enabled. Compute and retain the bounded digest before splitting. Window batches also return at 3676 before the sibling section, so their prompts never receive the digest. Main fbdb67adea64 emitted plain sibling names for ordinary batches and omitted the sibling section for windows.
+  created_at: 2026-12-14T18:53:28.757850Z
+  modified_at: 2026-12-14T18:53:28.757850Z
   session_id: 01a275e3ce87
 - id: 01a275e7-17c5-78a0-9207-0a3eb5088b75
   author: joe
-  content: '## Deferred review finding — finding-hash:7a3eae46
-
+  content: |-
+    ## Deferred review finding — finding-hash:7a3eae46
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    AC5 requires ''a total added-bytes cap per batch''. At review_engine.rs:2475–2485 the 12,288-byte counter covers only fenced bodies. At review_prepare.rs:3697–3708 full-width symbol names and annotation punctuation are appended outside that counter. For example, a reviewable sibling patch adding a valid Rust name of 13,000 ASCII characters fits the default 12,000-token patch estimate but its annotation alone exceeds the stated cap, even with no CodeGraph index. Main fbdb67adea64 adds zero bytes for these annotations or bodies. Apply one defined byte budget across the added bodies and digest and add an integrated cap test. The current formatter test covers body bytes only.'
-  created_at: 2026-12-14 18:53:28.901312+00:00
-  modified_at: 2026-12-14 18:53:28.901312+00:00
+    AC5 requires 'a total added-bytes cap per batch'. At review_engine.rs:2475–2485 the 12,288-byte counter covers only fenced bodies. At review_prepare.rs:3697–3708 full-width symbol names and annotation punctuation are appended outside that counter. For example, a reviewable sibling patch adding a valid Rust name of 13,000 ASCII characters fits the default 12,000-token patch estimate but its annotation alone exceeds the stated cap, even with no CodeGraph index. Main fbdb67adea64 adds zero bytes for these annotations or bodies. Apply one defined byte budget across the added bodies and digest and add an integrated cap test. The current formatter test covers body bytes only.
+  created_at: 2026-12-14T18:53:28.901312Z
+  modified_at: 2026-12-14T18:53:28.901312Z
   session_id: 01a275e3ce87
 - id: 01a275e7-1854-7771-bcfe-495d47985420
   author: joe
-  content: '## Deferred review finding — finding-hash:5ceb2630
-
+  content: |-
+    ## Deferred review finding — finding-hash:5ceb2630
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    Deferred follow-up: keep the batch-only snippets out of whole-PR JSON reports. With the same A→B input and review prepare --json without --run-review, main fbdb67adea64 omits B''s modified-edge body_snippet. This head collects it even for report-only mode (review_prepare.rs:827–846), puts it in the public bundle (1435–1445) and serializes it for --json or a JSON --write target (1575–1588). Suppressing the snippet in the Markdown formatter does not preserve the JSON report. Keep batch-local snippets in prompt-only state or explicitly scope and document their publication.'
-  created_at: 2026-12-14 18:53:29.044554+00:00
-  modified_at: 2026-12-14 18:53:29.044554+00:00
+    Deferred follow-up: keep the batch-only snippets out of whole-PR JSON reports. With the same A→B input and review prepare --json without --run-review, main fbdb67adea64 omits B's modified-edge body_snippet. This head collects it even for report-only mode (review_prepare.rs:827–846), puts it in the public bundle (1435–1445) and serializes it for --json or a JSON --write target (1575–1588). Suppressing the snippet in the Markdown formatter does not preserve the JSON report. Keep batch-local snippets in prompt-only state or explicitly scope and document their publication.
+  created_at: 2026-12-14T18:53:29.044554Z
+  modified_at: 2026-12-14T18:53:29.044554Z
   session_id: 01a275e3ce87
 - id: 01a275e7-18e4-7e41-addc-e43d43978aac
   author: joe
-  content: '## Deferred review finding — finding-hash:5b7c1c16
-
+  content: |-
+    ## Deferred review finding — finding-hash:5b7c1c16
 
     from-review:STORY-4198
-
     Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
 
-
-    Deferred follow-up: the advisor''s signed <=300 changed-line limit is exceeded. The pinned comparison is 345 changed lines (327 additions and 18 deletions), 338 in the two Rust files alone. The ratchet manifest is a third changed file beyond the brief''s two-file scope. Reduce the patch or get an explicit scope variance for the extra lines and the ratchet registration.'
-  created_at: 2026-12-14 18:53:29.188098+00:00
-  modified_at: 2026-12-14 18:53:29.188098+00:00
+    Deferred follow-up: the advisor's signed <=300 changed-line limit is exceeded. The pinned comparison is 345 changed lines (327 additions and 18 deletions), 338 in the two Rust files alone. The ratchet manifest is a third changed file beyond the brief's two-file scope. Reduce the patch or get an explicit scope variance for the extra lines and the ratchet registration.
+  created_at: 2026-12-14T18:53:29.188098Z
+  modified_at: 2026-12-14T18:53:29.188098Z
   session_id: 01a275e3ce87
 - id: 01a275e7-4c1c-75a1-b22d-4316099b650e
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 18:53:42.300713+00:00
-  modified_at: 2026-12-14 18:53:42.300713+00:00
+  created_at: 2026-12-14T18:53:42.300713Z
+  modified_at: 2026-12-14T18:53:42.300713Z
   session_id: 01a275e3ce87
 - id: 01a275e7-8160-73d0-a3e3-f26617f5e3ed
   author: aida-publication-done
   content: Implementer push 28159a94859d declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 18:53:55.936454+00:00
-  modified_at: 2026-12-14 18:53:55.936454+00:00
+  created_at: 2026-12-14T18:53:55.936454Z
+  modified_at: 2026-12-14T18:53:55.936454Z
   session_id: 01a275a26c7a
 - id: 01a275e7-b08b-7d42-8d7a-3a89b757ed8a
   author: joe
-  content: "ADVISOR RULING r1 on #6052 (STORY-4198 S1, integration) @28159a94 (2026-12-14 11:58 MST). ONE fix round, Claude opus (head vendor). It adds at most 40 lines. If it is not approved after this round, the PR closes with its branch kept.\nBLOCKING:\n F1 (P1, Pass-0 regression): the new sibling annotations and bodies must NOT enter the Pass-0 lookup input. compact_lookup_input (~4095-4113) sees exactly main's context, so the 96 KiB scheduler (~5554-5576) schedules the same lookups as main. Fixture: four Pass-0-eligible batches with ~23 KiB lookup inputs plus large sibling annotations; all four lookups are scheduled. Reverting the exclusion must turn it red.\n F2 (metadata): S1 does NOT complete STORY-4198. The PR title and its single commit become (Refs STORY-4198). Because one completing commit cannot be repaired by a later commit, this PR is the explicit exception to never-rewrite: squash to ONE commit with the Refs subject and force-push the PR branch (allowed because nothing is\
-    \ approved and only this lane writes the branch).\nDEFERRED to STORY-4198 S2 (no new spec), as comments on the spec: the no-new-git-subprocess AC (B already in content_cache), the AC2 slot selection (same-batch call sites crowd out the cross-batch body), the AC3 digest parser forms (r#ident, Go receivers, pub(super)/const fn), the AC3 split-sibling digest and window batches, the AC5 single byte cap covering annotations, the p2 JSON-report snippet leak, and the p3 line count (accepted at 345 for S1)."
-  created_at: 2026-12-14 18:54:07.807743+00:00
-  modified_at: 2026-12-14 18:54:07.807743+00:00
+  content: |-
+    ADVISOR RULING r1 on #6052 (STORY-4198 S1, integration) @28159a94 (2026-12-14 11:58 MST). ONE fix round, Claude opus (head vendor). It adds at most 40 lines. If it is not approved after this round, the PR closes with its branch kept.
+    BLOCKING:
+     F1 (P1, Pass-0 regression): the new sibling annotations and bodies must NOT enter the Pass-0 lookup input. compact_lookup_input (~4095-4113) sees exactly main's context, so the 96 KiB scheduler (~5554-5576) schedules the same lookups as main. Fixture: four Pass-0-eligible batches with ~23 KiB lookup inputs plus large sibling annotations; all four lookups are scheduled. Reverting the exclusion must turn it red.
+     F2 (metadata): S1 does NOT complete STORY-4198. The PR title and its single commit become (Refs STORY-4198). Because one completing commit cannot be repaired by a later commit, this PR is the explicit exception to never-rewrite: squash to ONE commit with the Refs subject and force-push the PR branch (allowed because nothing is approved and only this lane writes the branch).
+    DEFERRED to STORY-4198 S2 (no new spec), as comments on the spec: the no-new-git-subprocess AC (B already in content_cache), the AC2 slot selection (same-batch call sites crowd out the cross-batch body), the AC3 digest parser forms (r#ident, Go receivers, pub(super)/const fn), the AC3 split-sibling digest and window batches, the AC5 single byte cap covering annotations, the p2 JSON-report snippet leak, and the p3 line count (accepted at 345 for S1).
+  created_at: 2026-12-14T18:54:07.807743Z
+  modified_at: 2026-12-14T18:54:07.807743Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275e8-57bc-7d52-9e3f-6a9bb9adcd1e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4198-s1-cross-batch-context` at head `28159a94859d7ef85b41c139601623c385472cba`.'
-  created_at: 2026-12-14 18:54:50.812930+00:00
-  modified_at: 2026-12-14 18:54:50.812930+00:00
+  created_at: 2026-12-14T18:54:50.812930Z
+  modified_at: 2026-12-14T18:54:50.812930Z
   session_id: 01a275a26c7a
 - id: 01a275e9-4bd5-7b92-aae1-2388fc3b3105
   author: joe
   content: 'ADVISOR 12:00 MST: r1 brief pinned at sha256 aa55c609ae40 (integration seat; TEST LAST template; Claude; F1 only, at most 40 lines). F2 amended: the integration seat, not the lane, does the one-time squash to a single (Refs STORY-4198) commit, then force-pushes and fixes the PR title on the host after the lane exits and before the delta review. The delta review covers the squashed head only.'
-  created_at: 2026-12-14 18:55:53.049247+00:00
-  modified_at: 2026-12-14 18:55:53.049247+00:00
+  created_at: 2026-12-14T18:55:53.049247Z
+  modified_at: 2026-12-14T18:55:53.049247Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a275e9-8560-7193-b3bc-9fca64a7f3fc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4198-s1-cross-batch-context` at head `unavailable`.'
-  created_at: 2026-12-14 18:56:08.032921+00:00
-  modified_at: 2026-12-14 18:56:08.032921+00:00
+  created_at: 2026-12-14T18:56:08.032921Z
+  modified_at: 2026-12-14T18:56:08.032921Z
   session_id: 01a275a26c7a
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
-  timestamp: 2026-12-14 13:45:32.028318+00:00
+  timestamp: 2026-12-14T13:45:32.028318Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a274cd-9459-7db0-ad92-ebe35bfc416d
   author: joe
-  timestamp: 2026-12-14 13:45:59.641269+00:00
+  timestamp: 2026-12-14T13:45:59.641269Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -225,20 +217,20 @@ history:
     new_value: Approved
 - id: 01a274cd-9aeb-7203-bb5e-91bca4d5972e
   author: joe
-  timestamp: 2026-12-14 13:46:01.323998+00:00
+  timestamp: 2026-12-14T13:46:01.323998Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a275a2-ac75-7252-9297-f347b520a284
   author: aida-session-start
-  timestamp: 2026-12-14 17:38:44.981555+00:00
+  timestamp: 2026-12-14T17:38:44.981555Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a275e7-4c1c-75a1-b22d-43014a7898bc
   author: aida-orchestrator
-  timestamp: 2026-12-14 18:53:42.300710+00:00
+  timestamp: 2026-12-14T18:53:42.300710Z
   session_id: 01a275e3ce87
   changes:
   - field_name: status
@@ -246,7 +238,7 @@ history:
     new_value: NeedsAttention
 - id: 01a275e7-8160-73d0-a3e3-f252f575a6c3
   author: aida-publication-done
-  timestamp: 2026-12-14 18:53:55.936451+00:00
+  timestamp: 2026-12-14T18:53:55.936451Z
   session_id: 01a275a26c7a
   changes:
   - field_name: status
@@ -254,9 +246,18 @@ history:
     new_value: Done
 - id: 01a275e8-e14f-7412-bcee-dc7696e77db6
   author: dirtlab
-  timestamp: 2026-12-14 18:55:26.031481+00:00
+  timestamp: 2026-12-14T18:55:26.031481Z
   session_id: 01a275a26c7a
   changes: []
+- id: 01a275ed-2a31-7ed2-973f-80a97b7cde3c
+  author: joe
+  timestamp: 2026-12-14T19:00:06.833492418Z
+  session_id: 01a2759a-928c-7703-958d-2cbca9b6bb35
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
@@ -267,9 +268,6 @@ filed_at:
   vendor: claude
   session: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
-relationships:
-- rel_type:
-    custom: implemented-by
-  target_id: 01a275e8-863e-7452-8492-bd15da5f2b05
-  created_at: 2026-12-14 18:55:16.057132+00:00
-  created_by: dirtlab
+implementation_info:
+  implemented: false
+  reopened_at_sha: fbdb67adea64ae32b15850f1d6603c619969782e
