@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:38:58.051283793Z
+modified_at: 2026-12-14T08:39:01.175287273Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -633,6 +633,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 source review of dff1ed75ee31602cfa9b2f5c55bb6527791e98db. Reviewed the whole three-file PR diff from merge base d1faf65f0c4e9226af58341c7f942c12a84e28c4 (integration) and compared the affected paths against pinned default-branch main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. The changed paths were identical between those two bases.. No triage reason was given.'
   created_at: 2026-12-14T08:38:58.051279876Z
   modified_at: 2026-12-14T08:38:58.051279876Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273b4-8865-7f13-aeed-82bd88d907e7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dff1ed75ee31
+    Recorded: 2026-12-14T08:37:57.856688744+00:00
+    Findings:
+    1. Capped comments lose existing waiver diagnostics and linked acceptance evidence to repeated skip details. In a permitted post with an authentication stop on the first of 40 findings, use distinct 850-byte messages, one new waiver, one malformed marker, a short linked acceptance section and a sufficiently long inventory. On pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a, review_prepare.rs:8171–8238 and 8406–8430 place the waiver diagnostics and linked criteria after roughly 36 KiB of findings, so both fit. At the PR head, review_prepare.rs:8216–8228 adds roughly 34 KiB of skip-detail rows ahead of those sections. The cut at 8540–8542 drops both sections even though all finding blocks and the new-waiver audit still fit. The omission note only counts findings and skip details. Place skip details after the existing waiver and linked acceptance sections in the capped priority order, and cover the case where the original evidence fits but the repeated details do not.
+    2. Deferred follow-up. The new audit-first guarantee cuts an audit that fits together with its truncation note. With no findings, report.md as the report path, a 59,930-byte audit whose last row ends at byte 59,929, and enough other report content to trigger truncation, the exact 64-byte note fits alongside the audit within 60,000 bytes. review_prepare.rs:8519 subtracts an additional 20 bytes before reserving the audit, leaves a 59,916-byte prefix, and drops the last audit row at 8532. Give the audit first claim against the actual cap, reserve only the necessary note bytes when it fits, and cover the boundary in the comment fixture. The existing main cap also drops rows at this size, so this is a gap in the new guarantee rather than a main regression.
+    3. Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details at review_prepare.rs:6669–6673 use path and message only. Include the finding span or a stable row reference to distinguish an attempted finding from a skipped finding with the same path and message at different locations.
+    4. Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped rows in the report.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T08:39:00.965302235Z
+  modified_at: 2026-12-14T08:39:00.965302235Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
