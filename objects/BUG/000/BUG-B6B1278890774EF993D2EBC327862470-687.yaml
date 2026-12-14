@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T04:35:56.406388136Z
+modified_at: 2026-12-14T04:38:36.474173814Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -263,6 +263,12 @@ comments:
   content: Implementer push d47ce12f2940 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T04:35:08.490219857Z
   modified_at: 2026-12-14T04:35:08.490219857Z
+  session_id: 01a272ad9cd7
+- id: 01a272d8-6eba-7d53-8d97-33627668a38a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-s2-repair-allowance` at head `d47ce12f29401838121325fd236fa3ba7fda3076`.'
+  created_at: 2026-12-14T04:38:36.474168939Z
+  modified_at: 2026-12-14T04:38:36.474168939Z
   session_id: 01a272ad9cd7
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
