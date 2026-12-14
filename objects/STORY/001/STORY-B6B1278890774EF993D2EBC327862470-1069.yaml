@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T16:09:11.716655787Z
+modified_at: 2026-12-14T16:45:44.100624859Z
 req_type: Story
 tags:
 - core-boundary
@@ -903,6 +903,19 @@ comments:
   created_at: 2026-12-14T14:58:51.167467059Z
   modified_at: 2026-12-14T14:58:51.167467059Z
   session_id: 01a274b5708d
+- id: 01a27572-2324-7902-96ca-324525313a66
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2330bb87f9e (S1a-A1, Refs-only slice, seal issuance).
+    Acceptance evidence [evidence: behavioral-test], aida-cli-lib review_seal::story_4170_seal_tests: forged checkout record not found as issued and a body naming another bundle refused (story_4170_forged_checkout_record_is_not_issued); symlink at the seal path not followed, target unchanged; existing seal file neither replaced nor truncated (story_4170_symlink_or_file_at_seal_path_is_not_followed_or_truncated); prepare's issuer seals the pretty JSON report with a refusal verdict for an unconfined producer, read back through lookup() (story_4170_prepare_seals_the_json_report_with_its_verdict).
+    Must-fail check: one run with lookup rooted in the checkout and hard_link swapped for rename, plus a temporary file-only copy of (c): all fixtures red at their own asserts (forged L147, symlink L165, truncate L179). Reverted.
+    Probes: seal key is validated lowercase hex (digest 64, head 40-64), so a caller digest cannot traverse paths; lookup refuses non-private, symlinked or mismatched records (error, never a seal); a link, unlike rename, never replaces, and a re-issue of the same record is accepted; a write failure only warns (prepare unchanged otherwise).
+    Residual risks: trust ends at the AIDA home (AIDA_HOME is operator env; ~/.aida itself is not checked, same as land_bindings); seals are never pruned; the same bundle bytes issued twice with a different verdict keep the first record (the second warns); the verdict reuses main's existing post-comment refusals only (F2 provider-unavailable is S1a-A2). Size: +199/-5.
+  created_at: 2026-12-14T16:45:44.100624859Z
+  modified_at: 2026-12-14T16:45:44.100624859Z
+  session_id: 01a275507265
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
