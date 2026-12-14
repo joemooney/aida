@@ -16,19 +16,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T19:17:56.262155340Z
+modified_at: 2026-12-14T19:23:13.528024058Z
 req_type: Bug
 tags:
 - batch:shift-20261214-1518
 - closure:pending
 - deferred-comment:finding-hash:02b0100d
 - deferred-comment:finding-hash:1c967fc1
+- deferred-comment:finding-hash:2545df5a
 - deferred-comment:finding-hash:31d272e3
 - deferred-comment:finding-hash:3ccc5a99
+- deferred-comment:finding-hash:3ccd62b4
+- deferred-comment:finding-hash:53bb687b
+- deferred-comment:finding-hash:be3f831a
 - deferred-comment:finding-hash:d0faa2fe
 - deferred-comment:finding-hash:e2ab9a48
 - deferred-comment:finding-hash:e5f75191
 - deferred-comment:finding-hash:e73cb240
+- deferred-comment:finding-hash:f793e8b6
 - guard-recurrence
 - latency
 - performance
@@ -490,6 +495,66 @@ comments:
   created_at: 2026-12-14T19:17:56.262150408Z
   modified_at: 2026-12-14T19:17:56.262150408Z
   session_id: 01a275cf572e
+- id: 01a27602-50ba-7c02-b7ff-0608c0bb24ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f793e8b6
+
+    from-review:PR-6053
+    Reviewed sha: 245d9be90708a608fc3c8c4ae1ac6417451562bd
+
+    aida-cli-lib/src/shipped_linkage.rs:611-613,673-684 — Preserve which side is unknown. When both reads time out, neither count is known, yet the renderer asserts commits=0. The same happens when history fails in both attempts and the only completed overlap side is a zero-match trace read that the floor rules discard. A reader consuming commits=0 cannot distinguish these cases from a completed history scan with no matches and a failed grep. Carry per-side completeness through to rendering and test both a missing history count and a known empty history. This misses AC2’s “useful truthfulbounded/incomplete linkage”. On fbdb67adea64ae32b15850f1d6603c619969782e the renderer already used commits=0 for incomplete history, and the signed matrix copies that token in its both-timeout row. Reconcile that row with the truthfulness requirement.
+  created_at: 2026-12-14T19:23:12.954135531Z
+  modified_at: 2026-12-14T19:23:12.954135531Z
+  session_id: 01a275ff3d48
+- id: 01a27602-5149-7403-9e79-709f34a74383
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53bb687b
+
+    from-review:PR-6053
+    Reviewed sha: 245d9be90708a608fc3c8c4ae1ac6417451562bd
+
+    aida-cli-lib/src/shipped_linkage.rs:138-144,683-684 — Distinguish read failure from deadline exhaustion. Both grep attempts can exit 128 immediately with time to spare, but the revised scan always renders reason=scan-timeout for that case. fbdb67adea64ae32b15850f1d6603c619969782e only entered the timeout reason for a timed-out read or resolution. Preserve failure kind and assert a distinct reason for persistent errors and malformed results. This misses AC2’s “useful truthfulbounded/incomplete linkage”.
+  created_at: 2026-12-14T19:23:13.097130108Z
+  modified_at: 2026-12-14T19:23:13.097130108Z
+  session_id: 01a275ff3d48
+- id: 01a27602-51d8-7b72-891e-ab7d17612bf7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ccd62b4
+
+    from-review:PR-6053
+    Reviewed sha: 245d9be90708a608fc3c8c4ae1ac6417451562bd
+
+    aida-cli-lib/src/bounded_process.rs:478-487 and aida-cli-lib/src/shipped_linkage.rs:571-585 — A serial retry can start while a reader from the overlap still holds a task slot. The stderr-spawn failure path reaps Git, but drops the stdout reader handle after at most 50 ms even with time left in the scan. A delayed reader, or a pipe still held by a descendant outside the group, leaves that slot occupied. read_ref still starts the fallback, so the promise of main-sized serial task demand does not hold in the task-pressure case the signed design claims to handle. On fbdb67adea64ae32b15850f1d6603c619969782e the reads were serial and had no overlapping peer to consume those slots. Require cleanup evidence before starting another read, or preserve the floor/report incomplete when cleanup cannot be verified in budget.
+  created_at: 2026-12-14T19:23:13.240045090Z
+  modified_at: 2026-12-14T19:23:13.240045090Z
+  session_id: 01a275ff3d48
+- id: 01a27602-5268-71a3-9288-823bb00538fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2545df5a
+
+    from-review:PR-6053
+    Reviewed sha: 245d9be90708a608fc3c8c4ae1ac6417451562bd
+
+    aida-cli-lib/src/tests/bug_1993_show_deadline_tests.rs:103-195 — The new strict read path lacks the independent pipe-read or malformed successful-output regression requested in the design review. Killing a child at reader spawn and forcing exit 128 do not exercise exit 0 with missing or malformed output. Add a fixture that ensures such an outcome cannot be accepted as clean. The same-SHA mixed-floor case called out in the design review is also absent. Cover clean trace plus failed overlapping history, followed by successful retry history and failed retry grep, and assert that both positive counts survive.
+  created_at: 2026-12-14T19:23:13.384005445Z
+  modified_at: 2026-12-14T19:23:13.384005445Z
+  session_id: 01a275ff3d48
+- id: 01a27602-52f8-7ac2-884f-90c800e16509
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be3f831a
+
+    from-review:PR-6053
+    Reviewed sha: 245d9be90708a608fc3c8c4ae1ac6417451562bd
+
+    The signed BUG-2402 code slice in advisor comment 38 caps additions at 300 lines as estimated. The pinned diff adds 380 lines, and the PR body confirms that count. Reconcile the overage with the advisor or reduce the diff to the signed scope.
+  created_at: 2026-12-14T19:23:13.528020496Z
+  modified_at: 2026-12-14T19:23:13.528020496Z
+  session_id: 01a275ff3d48
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
