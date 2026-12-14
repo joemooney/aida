@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T22:55:41.662299704Z
+modified_at: 2026-12-14T23:28:52.624805992Z
 req_type: Story
 tags:
 - core-boundary
@@ -1296,6 +1296,18 @@ comments:
   modified_at: 2026-12-14T22:52:10.759931660Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
+- id: 01a276e3-3990-7843-a4d2-011665a7dead
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: abe4e7a3968 (PR 6071). S1a-A2b test only (+18 lines in review_seal.rs tests).
+    Acceptance evidence: [evidence: behavioral-test] story_4170_symlink_to_a_valid_matching_seal_is_refused_by_the_gate. It issues a valid publishable seal, gate_in accepts it, the seal is moved and a leaf symlink points to it, then lookup and gate_in both refuse with 'refusing review seal' (the open error, not a parse or mismatch error).
+    Must-fail: with NOFOLLOW dropped from read_seal the new test went red (unwrap_err on Ok(Some(publishable))), and the old junk-target test still passed. Restored afterwards.
+    Probes: Probe 5 strict: the refusal path is now proven against a target that would otherwise pass; no test weakened; no production change. Residual: the ancestor-link refusal for a valid target is covered only by the existing test (empty dir), which is out of scope.
+  created_at: 2026-12-14T23:28:52.624805992Z
+  modified_at: 2026-12-14T23:28:52.624805992Z
+  session_id: 01a276c495c3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
