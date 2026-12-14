@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T13:54:33.117273236Z
+modified_at: 2026-12-14T14:26:02.980061513Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -528,6 +528,13 @@ comments:
   created_at: 2026-12-14T13:54:33.117273236Z
   modified_at: 2026-12-14T13:54:33.117273236Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a274f2-4138-7ba0-af37-e7af375161b5
+  author: joe
+  content: 'Advisor 07:26 (throughput guard asked for a ruling on #6038): the ruling stands. #6038 lands on the 06:56 ruling once its full CI is green and train #6042 (#6040) has closed; the waiter is armed.'
+  created_at: 2026-12-14T14:26:02.980061513Z
+  modified_at: 2026-12-14T14:26:02.980061513Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
