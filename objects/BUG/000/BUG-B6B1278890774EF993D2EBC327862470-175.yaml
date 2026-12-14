@@ -16,10 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T12:36:35.370790012Z
+modified_at: 2026-12-14T15:18:53.525448804Z
 req_type: Bug
 tags:
-- batch:shift-20261213-1323
+- batch:shift-20261214-1518
 - closure:pending
 - deferred-comment:finding-hash:02b0100d
 - deferred-comment:finding-hash:1c967fc1
@@ -622,6 +622,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27522-a246-79a0-b3ec-637c330e6bbc
+  author: joe
+  timestamp: 2026-12-14T15:18:53.766999805Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 6fefb63280c352be0194c2cfadf54a085eb55471
