@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
+  position: -2320000
+  added_by: role:implementer
+  note: 're-slice S1b after #5980 closed'
+  added_at: 2026-12-14T00:33:00.539498122Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a270dd-1424-7643-92c4-3a999dba981a
   position: -2319000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: '#5979 repair + r1 findings'
   added_at: 2026-12-13T23:53:43.172779303Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
-  position: -2316000
-  added_by: role:implementer
-  note: 'PR #5980 r2 CR: shrink round'
-  added_at: 2026-12-13T23:41:45.096243966Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a26d9a-d460-7582-942e-d955009a8e50
