@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T06:46:53.450455758Z
+modified_at: 2026-12-14T07:25:01.968821023Z
 req_type: Task
 tags:
 - adopter
@@ -750,6 +750,18 @@ comments:
   modified_at: 2026-12-14T06:27:45.610353203Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27370-cc90-7c43-a627-7578564bed62
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c741773ed8a (PR #5998 r3). Scope: the P1-1 advisor ruling only. merge_queue_three_way (aida-core/src/conflict.rs) now copies the advisor scope stamp only from a side whose row is unchanged against base, and only onto the same add with a new position (an older client's reorder; checked by queue_entry_is_same_add). A re-add has a fresh added_at, so it never gains a stamp, and an explicit --scope A route stays hidden at scope B.
+    Evidence: [behavioral-test] conflict::tests::task_4395_queue_merge_never_stamps_an_explicit_re_add covers both merge orientations and must fail under r2. task_4395_queue_merge_keeps_move_and_stamp_across_client_versions still passes, so stamp recovery for a reorder is kept. aida-core queue_merge/task_4395: 8/8 ok.
+    Probes: no base, or both sides changed → no copy (the winner keeps its own stamp). Both sides unchanged → find_map takes the one stamped side, so the result is the same in either orientation. Multiplicity: rows are keyed per requirement_id, as before.
+    Residual: one aida-cli-lib test fails in this lane (task_1715 pr review alias policy). It depends on forge detection and this PR does not touch it; CI's full tier is the gate. Deferred P2 (grant-only JSON terminal handoff) and the AC1 follow-ups are unchanged.
+  created_at: 2026-12-14T07:25:01.968821023Z
+  modified_at: 2026-12-14T07:25:01.968821023Z
+  session_id: 01a2734d9ed1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
