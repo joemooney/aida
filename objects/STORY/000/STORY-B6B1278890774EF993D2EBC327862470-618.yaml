@@ -28,12 +28,12 @@ description: |
   - Two jobs run concurrently without sharing a job directory or cache slot; the slot cap holds.
   - A test proves a PR job cannot write to the main/train cache.
   - Runbook updated. After activation, compare queue time and end-to-end run time against this baseline, and roll back the variable if wait increases.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T16:33:51.967266Z
-modified_at: 2026-12-14T14:44:45.372508667Z
+modified_at: 2026-12-14T14:44:47.210727308Z
 req_type: Story
 tags:
 - area:ci
@@ -893,6 +893,15 @@ history:
   author: joe
   timestamp: 2026-12-13T13:23:48.260140126Z
   changes: []
+- id: 01a27503-67ea-7952-a3dd-211baa78a4cd
+  author: joe
+  timestamp: 2026-12-14T14:44:47.210720414Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: e4eee38238fa4cb8e8c85dadaa4ed07894cfbeea
@@ -903,3 +912,6 @@ filed_at:
   vendor: claude
   session: 01a1beff-fc3b-78e2-93e2-9b0c283b0339
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T14:44:47.061033723Z
