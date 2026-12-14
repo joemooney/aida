@@ -33,10 +33,13 @@ tags:
 - deferred-comment:finding-hash:2b541d81
 - deferred-comment:finding-hash:3181e6c1
 - deferred-comment:finding-hash:34672f27
+- deferred-comment:finding-hash:361a420b
 - deferred-comment:finding-hash:38523732
 - deferred-comment:finding-hash:3ba453b2
+- deferred-comment:finding-hash:3fb0133d
 - deferred-comment:finding-hash:409ffc8c
 - deferred-comment:finding-hash:488e94c4
+- deferred-comment:finding-hash:4d6ca6e8
 - deferred-comment:finding-hash:5272015c
 - deferred-comment:finding-hash:54a2b2ea
 - deferred-comment:finding-hash:64946acb
@@ -53,6 +56,7 @@ tags:
 - deferred-comment:finding-hash:b774c88f
 - deferred-comment:finding-hash:c0e8f21e
 - deferred-comment:finding-hash:c6fc731c
+- deferred-comment:finding-hash:d1c2fd00
 - deferred-comment:finding-hash:ec65de93
 - deferred-comment:finding-hash:f15f0c07
 - locking
@@ -1587,6 +1591,54 @@ comments:
   modified_at: 2026-12-14T15:30:12.100210314Z
   session_id: 01a27506be91
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27534-2f03-7c93-bd91-9324a4259a0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:361a420b
+
+    from-review:PR-6041
+    Reviewed sha: 8b3da8aa864cc9d0ef5b2747288bf761ceac5501
+
+    Deferred follow-up c0e8f21e — Enforce the receipt owner's deadline even on successful flock acquisition, and start the wait budget from the same boundary as the claim lifetime. A lock released just after expiry can currently be accepted on the next poll, and the 90-second budget starts after claim persistence.
+  created_at: 2026-12-14T15:38:03.907787024Z
+  modified_at: 2026-12-14T15:38:03.907787024Z
+  session_id: 01a275311e49
+- id: 01a27534-2f92-7fb0-b117-d24805f12a81
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1c2fd00
+
+    from-review:PR-6041
+    Reviewed sha: 8b3da8aa864cc9d0ef5b2747288bf761ceac5501
+
+    Deferred follow-up f15f0c07 — Require a successful observation that .pending.json is absent before adopting a receipt. Path::exists conflates a lookup error with absence. Add coverage for the lookup-error case.
+  created_at: 2026-12-14T15:38:04.050167162Z
+  modified_at: 2026-12-14T15:38:04.050167162Z
+  session_id: 01a275311e49
+- id: 01a27534-3021-78e3-a8d9-6005b49b5715
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fb0133d
+
+    from-review:PR-6041
+    Reviewed sha: 8b3da8aa864cc9d0ef5b2747288bf761ceac5501
+
+    Deferred follow-up 01dd116e — Scope the deferred stderr guarantee to admission and transaction locks or carry deferred diagnostics to the caller that retains train member locks. The current guard may flush while transferred member locks remain held.
+  created_at: 2026-12-14T15:38:04.193028072Z
+  modified_at: 2026-12-14T15:38:04.193028072Z
+  session_id: 01a275311e49
+- id: 01a27534-30af-73d3-a62f-bfed8213b33e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d6ca6e8
+
+    from-review:PR-6041
+    Reviewed sha: 8b3da8aa864cc9d0ef5b2747288bf761ceac5501
+
+    Deferred follow-up 29e46120 — Emit the owed-receipt release notice only after a successful transaction or identify the failure in the notice. The current guard also flushes the queued notice if release is refused or the state write fails.
+  created_at: 2026-12-14T15:38:04.335496004Z
+  modified_at: 2026-12-14T15:38:04.335496004Z
+  session_id: 01a275311e49
 - id: 01a27538-2a91-7f70-b807-77e07e6d6b0b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a2-output-after-commit` at head `8b3da8aa864cc9d0ef5b2747288bf761ceac5501`.'
