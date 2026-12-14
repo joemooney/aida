@@ -33,11 +33,11 @@ def edges(source):
         if (ts[i:i + 4] == ['extern', 'crate', 'self', 'as']
                 and i + 5 < len(ts) and lexer.is_ident(ts[i + 4])
                 and ts[i + 5] == ';'):
-            imports.append((ts[i + 4], ('crate',)))
+            imports.append((lexer.identifier_name(ts[i + 4]), ('crate',)))
             excluded.update(range(i, i + 6))
         if token == 'use':
             end = ts.index(';', i)
-            imports.extend((alias, normalize(path, import_binding=True))
+            imports.extend((lexer.identifier_name(alias), normalize(path, import_binding=True))
                            for alias, path in lexer.use_paths(ts[i + 1:end]))
             excluded.update(range(i, end + 1))
     aliases = {name: {(name,)} for name in TARGETS | {'crate'}}
@@ -79,6 +79,8 @@ def edges(source):
 
 
 def normalize(path, *, import_binding=False):
+    # trace:TASK-4400 | ai:codex
+    path = tuple(map(lexer.identifier_name, path))
     # Relative ancestor paths into a watched root module are also upward edges.
     original = path
     while path and path[0] in {'self', 'super'}:

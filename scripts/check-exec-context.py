@@ -43,6 +43,12 @@ def is_ident(token):
     return token.removeprefix("r#").isidentifier()
 
 
+# trace:TASK-4400 | ai:codex
+def identifier_name(token):
+    """Use the legacy spelling for name lookup and fingerprints."""
+    return token[2:] if token.startswith("r#") and is_ident(token) else token
+
+
 class RustLexError(ValueError):
     def __init__(self, source, offset, message):
         super().__init__(message)
@@ -157,7 +163,11 @@ def rust_sites(source):
             imports.extend(use_paths(ts[i + 1:end]))
             excluded.update(range(i, end + 1))
 
+    # trace:TASK-4400 | ai:codex
+    imports = [(identifier_name(alias), path) for alias, path in imports]
+
     def resolve(path):
+        path = tuple(map(identifier_name, path))
         for _ in range(20):
             replacement = aliases.get(path[0]) if path else None
             expanded = replacement + path[1:] if replacement else path
@@ -191,7 +201,7 @@ def rust_sites(source):
             found.append(f"<import>:binding:{digest}")
     for i, t in enumerate(ts):
         if t == "fn" and i + 1 < len(ts) and is_ident(ts[i + 1]):
-            pending_fn = (ts[i + 1], len(delimiters))
+            pending_fn = (identifier_name(ts[i + 1]), len(delimiters))
         if t in {"(", "[", "{"}:
             if t == "{" and pending_fn and pending_fn[1] == len(delimiters):
                 functions.append((pending_fn[0], len(delimiters) + 1))
@@ -223,7 +233,7 @@ def rust_sites(source):
             while stop < len(ts) and depth:
                 depth += (ts[stop] == "(") - (ts[stop] == ")")
                 stop += 1
-        expression = " ".join(ts[i:stop])
+        expression = " ".join(map(identifier_name, ts[i:stop]))
         digest = hashlib.sha256(expression.encode()).hexdigest()[:20]
         found.append(f"{scope}:{canonical[2]}:{digest}")
     return found
