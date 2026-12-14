@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T04:46:09.646437373Z
+modified_at: 2026-12-14T05:16:23.181429162Z
 req_type: Task
 tags:
 - adopter
@@ -552,6 +552,22 @@ comments:
   modified_at: 2026-12-14T04:41:58.568148164Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272fb-056e-7c83-a129-17b359c83350
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2c70f93208f83a7c6425d527601c3a4fc899f3d5 and the pending native-seat diff (SHA-256 5e8e45bf84fb252bf9be6756027d3f6f4e582322215ee164d3e4fe882cc4d39a). The branch starts at origin/integration.
+
+    AC1: [evidence: behavioral-test] This Refs slice delivers the stored description before advisor direction in the fresh interactive Codex arm at aida-cli-lib/src/queue_cmd/work.rs:7703. The fixtures at aida-cli-lib/src/tests/rework_direction_tests.rs:981 and :1014 cover the final argument boundary with multibyte text, NUL replacement, historical ruling clipping and removal, a full binding disposition, and integration prompt/argv goldens for resume, setup, standalone implementer, and reviewer routes.
+
+    Checked direction timestamps and precedence, empty and multiple comment cases, UTF-8 boundaries, and prompt assembly through Codex invocation expansion. The fresh arm refuses if required text alone exceeds 112 KiB. Legacy launch arms still render the integration pickup and follow their original builders. The fixtures exercise those builders without spawning a live vendor. The three deferred items remain open.
+
+    Final targeted test result: ok. 27 passed; 0 failed. CI guard library: 56 passed. CLI gate-path and command-registry guards: 81 passed. Formatting, the 419-test inventory, all 11 structural selection tests, and all 51 FAST gates passed.
+  created_at: 2026-12-14T05:16:23.181429162Z
+  modified_at: 2026-12-14T05:16:23.181429162Z
+  session_id: 01a272df1f5a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
