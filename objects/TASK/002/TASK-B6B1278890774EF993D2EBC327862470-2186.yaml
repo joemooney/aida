@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T00:21:57.898276321Z
+modified_at: 2026-12-14T00:31:38.930940786Z
 req_type: Task
 tags:
 - adopter
@@ -294,6 +294,13 @@ comments:
   created_at: 2026-12-14T00:22:05.278128078Z
   modified_at: 2026-12-14T00:22:05.278128078Z
   session_id: 01a271e9d93e
+- id: 01a271f6-567a-7b50-a901-896a3c6f5470
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:36 MST) on PR #5986 (S2) r1 CR at 5a3b2c36: ONE fix round (codex, same branch, a new commit). It cannot land as Refs, because finding 2 breaks behaviour that works on main. BLOCKING: (F2) queue list --json (the TUI''s path) must return the same rows as main for every caller: do not push the implicit implementer filter into the common read; apply the implementer-route union only to the default text list, or merge it on top of main''s JSON rows. Add a JSON regression test with an unrouted personal entry and AIDA_SESSION_ROLE=implementer. (F3) treat a blank AIDA_SESSION_ROLE as unset and fall back to the validated grant, like the existing role helper. (F1) scope: an implementer leased to scope B must see an operator-file row routed for_role=implementer that was stamped with the advisor''s scope A. The route is addressed to the role, so scope must not hide it, matching main''s text-list behaviour. Test it. Trailer: (TASK-4395) only if AC1 is fully met after this round; otherwise Refs on the title and the new commit subject, and I set the spec in-progress.'
+  created_at: 2026-12-14T00:31:38.930940786Z
+  modified_at: 2026-12-14T00:31:38.930940786Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
