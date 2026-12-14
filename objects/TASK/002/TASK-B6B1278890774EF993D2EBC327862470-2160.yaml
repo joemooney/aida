@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T19:09:39.332986587Z
+modified_at: 2026-12-14T19:43:08.226810027Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -295,6 +295,26 @@ comments:
   modified_at: 2026-12-14T18:27:15.960429098Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27614-8e26-71a1-9a3c-aaf5f0fd28a4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 39b2ca9a466cb1c32f9f5258b9895133481e9a99, plus the pending native-seat diff. Pending diff SHA-256: 7a56c117ac371668c05c56e5c60724d762307cf4091e134c450396fc76c6d179. Reviewed the merge-base diff against origin/main and checked the untracked-file list.
+
+    - AC1: [evidence: behavioral-test] The first-probe case in aida-cli-lib/src/tests/task_4361_hangup_tests.rs:294 verifies that existing pending work is committed with a Refs trailer. The existing active-child and two rotation gate cases exercise the same post-exit step. Keeping the former generation-1 exclusions failed the new case with “vendor started” (rc 101).
+    - AC2: [evidence: behavioral-test] The probe sends SIGHUP while the launcher is preparing generation 1. The fixture checks for the absence of the vendor start marker and verifies that the launcher exited on SIGHUP. The existing escalation case exercises the active child's SIGTERM and SIGKILL paths.
+    - AC3: [evidence: behavioral-test] The existing ignored-SIGHUP case exercises the native launcher and child under nohup.
+
+    Probes: The rotation loop, countdown, grant wait, final parent-side check and post-exit step consume the same signal state. The guard at aida-cli-lib/src/launch/spawn.rs:99 samples the inherited state on each fork, including ETXTBSY retries. The change applies to the first generation and each relaunch. Repeated signals still set the same flag. The shell probe sends SIGHUP to its own parent and the existing on-spawn hook waits for the start marker, so restoring the exclusions makes a vendor launch observable. No persisted format or authority path changed. The native-implementer predicate still controls installation, and the spawn refusal uses the existing unlaunched-grant rollback. Ordinary setup errors still propagate when no hangup was caught.
+
+    Residual F2: After fork, a SIGHUP delivered only to the launcher may arrive before vendor exec. The child can still exec using the flag inherited at fork. The PR body limits the claim to the before-fork boundary. This is a Refs slice for independent review.
+
+    Validation on the unchanged pending tree: 55 targeted tests, 56 CI guards, 81 gate-path and command-registry tests, 51 FAST gates and 11 structural tests passed. Formatting and the 419-test ratchet-set check passed. The fix round adds 34 lines, and the full PR changes 187 lines.
+  created_at: 2026-12-14T19:43:08.226810027Z
+  modified_at: 2026-12-14T19:43:08.226810027Z
+  session_id: 01a275f5a2ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
