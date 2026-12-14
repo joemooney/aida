@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T05:54:41.566919495Z
+modified_at: 2026-12-14T05:55:55.076636675Z
 req_type: Story
 tags:
 - core-boundary
@@ -259,6 +259,23 @@ comments:
        keep going, as proposed, or stop the rest of the batch?
   created_at: 2026-12-14T05:54:41.566919495Z
   modified_at: 2026-12-14T05:54:41.566919495Z
+  session_id: 01a2731a0685
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2731f-3644-7b20-96b2-18b3176935ec
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c686d2656336 (PR #6007). Diff: one new file, docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md (220 lines); no code, tests or other docs.
+    Acceptance: this is a design sketch, so its evidence is documentation inspection. It answers advisor points 1-8: commands and exit codes, input/publish/status schemas, the marker on GitHub and GitLab, head pinning, reuse, credentials, slices with must-fail tests, and open questions.
+    Probe findings:
+    (1) The existing tracker guard works from linked specs and does not scan bodies. The sketch therefore pairs the unchanged batch guard with a per-body key scan through the existing extract_work_item_keys, and asks the advisor about it (Q1).
+    (2) The existing guard ignores repository visibility (Q2).
+    (3) A marker planted by another user could hide a finding (Q3).
+    (4) S1 is probably about 220 lines, not 150 (Q4).
+    (5) The marker grammar excludes '-' so a fingerprint cannot close an HTML comment. If the workbench's fingerprints use '-', that is a schema conflict to confirm in S1.
+    Residual risks: the 220 lines are about 10% over the ~200 cap. The S1 sizes are estimates. The forge API shapes (glab :id placeholder, gh --paginate --jq) are not yet exercised by tests.
+  created_at: 2026-12-14T05:55:55.076636675Z
+  modified_at: 2026-12-14T05:55:55.076636675Z
   session_id: 01a2731a0685
   harness_version: 2.1.337 (Claude Code)
 history:
