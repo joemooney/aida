@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-13T01:16:42.271444742Z
+modified_at: 2026-12-14T14:44:33.334403329Z
 req_type: Bug
 tags:
 - coordination
@@ -2006,6 +2006,13 @@ comments:
     A reference merge (commit 2c80d2584720, `(Refs BUG-2902)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T01:16:42.271439290Z
   modified_at: 2026-12-13T01:16:42.271439290Z
+- id: 01a27503-3294-7401-92d9-43ceda8479eb
+  author: joe
+  content: 'PRODUCT 2026-12-14 07:50 on ADVISOR RULING 07:44 (mail e6bca0d3): Completed. The fix landed (#5588, #5901). The 2026-12-09 review''s deferred gaps on AC2, AC3, AC4 and AC6 are non-blocking and recorded here only; no new spec.'
+  created_at: 2026-12-14T14:44:33.334403329Z
+  modified_at: 2026-12-14T14:44:33.334403329Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
