@@ -15,11 +15,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T05:01:50.332381742Z
-modified_at: 2026-12-14T06:23:12.652485076Z
+modified_at: 2026-12-14T06:30:37.481449075Z
 req_type: Bug
 tags:
 - adr-602
 - core-boundary
+- deferred-comment:finding-hash:3b990a4e
+- deferred-comment:finding-hash:48cfdc6e
+- deferred-comment:finding-hash:5650e6fe
+- deferred-comment:finding-hash:bc3c7dbc
 - vendor
 - workbench
 relationships:
@@ -64,6 +68,54 @@ comments:
   created_at: 2026-12-14T06:23:12.652481787Z
   modified_at: 2026-12-14T06:23:12.652481787Z
   session_id: 01a273124b9f
+- id: 01a2733e-fae4-75e0-a113-43b99acf0c6c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5650e6fe
+
+    from-review:BUG-2967
+    Reviewed sha: 5eee56c52c0c4f3be625c2be974a98dbcc6445d4
+
+    AC2 requires “prints one versioned JSON object” and “Exit code as today.” With a valid runner, `aida vendor check --format json -- claude` should emit the same object and exit status as the invocation without the separator. The new local flag in aida-cli-lib/src/launch/vendor_run_args.rs:48 enables the shared JSON gate, which appends --json after the option terminator at aida-cli-lib/src/output_policy.rs:108. The second Clap parse treats it as an extra positional argument and rejects the command before the check runs. Pinned base 75fe434c08d0df406451a6014b5c5242d45336e6 accepts this separator with human/toon and refuses JSON at the capability gate, so this is a gap in the newly claimed JSON contract. Cover a selector after -- in the CLI contract test.
+  created_at: 2026-12-14T06:30:37.028919486Z
+  modified_at: 2026-12-14T06:30:37.028919486Z
+  session_id: 01a2733c72b9
+- id: 01a2733e-fb7a-72d1-90ba-d517fe2ff89e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48cfdc6e
+
+    from-review:BUG-2967
+    Reviewed sha: 5eee56c52c0c4f3be625c2be974a98dbcc6445d4
+
+    AC2 requires “prints one versioned JSON object” and “Exit code as today.” If an otherwise admissible claude executable resolves through a trusted symlink to a Linux path with a non-UTF-8 component, `aida vendor check claude --format json` reaches a successful check. The added serde_json::to_value(&self.program) at aida-cli-lib/src/launch/vendor_check.rs:118 then fails because Serde rejects non-UTF-8 PathBuf values. The handler returns a serialization error instead of an object and the computed exit code 0. Base 75fe434c08d0df406451a6014b5c5242d45336e6 refuses the JSON format outright and has the same serialization limitation in its legacy renderer. Make the new machine projection handle admitted OS paths and add a fixture that asserts a single JSON object and the computed outcome code.
+  created_at: 2026-12-14T06:30:37.178633204Z
+  modified_at: 2026-12-14T06:30:37.178633204Z
+  session_id: 01a2733c72b9
+- id: 01a2733e-fc0f-7cd1-8e66-7a538b766113
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b990a4e
+
+    from-review:BUG-2967
+    Reviewed sha: 5eee56c52c0c4f3be625c2be974a98dbcc6445d4
+
+    If the revised PR lands as a Refs-only slice, the advisor should first move BUG-2967 from Done back to In Progress. aida show BUG-2967 reports Done, and the BUG-2696 reconciliation rule can still complete a Done spec when a Refs commit lands.
+  created_at: 2026-12-14T06:30:37.327986214Z
+  modified_at: 2026-12-14T06:30:37.327986214Z
+  session_id: 01a2733c72b9
+- id: 01a2733e-fca9-7362-830f-6cb18f72949c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc3c7dbc
+
+    from-review:BUG-2967
+    Reviewed sha: 5eee56c52c0c4f3be625c2be974a98dbcc6445d4
+
+    The expanded help in aida-cli-lib/src/launch/vendor_run_args.rs:16 and :29 still presents the legacy field layouts as the answers, and docs/cli/09-integrations.md:146 only shows those layouts. A Workbench consumer following the help for --format json would look for top-level limits or ready and elapsed_ms, which are absent in the new response. Document the two version-1 machine layouts and label the legacy examples with the formats that emit them.
+  created_at: 2026-12-14T06:30:37.481445316Z
+  modified_at: 2026-12-14T06:30:37.481445316Z
+  session_id: 01a2733c72b9
 history:
 - id: 01a272ee-592b-7943-8424-a7a6976a72a0
   author: joe
