@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T11:41:07.288720249Z
+modified_at: 2026-12-14T12:52:45.442463215Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1381,6 +1381,15 @@ comments:
     - Live fleet: `work4` running Single-Finder `Stage-0 Semantic Triage + Structural Contract Delta` (`33cb84339ee`, NO `--second-finder`); `work3` running Single-Finder `bench/structural-contract-delta` (`4c5dce596dc`, Part 2 Case 1 `exit 0` with `sig_changed=73, untouched_callers=10, dropped_guards=31, bytes=3328`, `#1296`).
   created_at: 2026-12-14T11:41:07.288720249Z
   modified_at: 2026-12-14T11:41:07.288720249Z
+- id: 01a2749c-d702-7c72-84d9-b5a06e6b3ccf
+  author: joe
+  content: |-
+    2026-12-14 05:54 MST — Pass-1 Attention-Dilution Law Confirmed (`work4` `#1303`/`#1304`) + `bench/structural-contract-delta` Part 2 Replication (`work3` `#1300`) + Thorough Replication Dispatched:
+    - `work4` Single-Finder `Triage + Structural` (`33cb84339ee`, NO `--second-finder`, `21/25` strict & `25/25` combined, `#1303`/`#1304`): High F1 `61.37%` (`16/35`, `14/15 = 93.33%` P), High AugP `89.02%`, H+M `66.63%` strict / `65.54%` combined, True/False `295/38`, wall `5,264s`. Confirms 5-for-5 across the sprint that stacking multiple reference sections into the same Pass-1 prompt dilutes attention, whereas **one** surgical lever (`Structural Contract Delta` `72.73%`/`94.59%` OR `Semantic Triage` `72.73%`/`96.20%`) OR clean **Cross-Model Dual-Finder** (`GPT+Argon` `72.73%`, `GPT+Hydrogen` `72.73%`/`70.00%` H+M) hits `72.73%` at `100%` High P!
+    - `work3` `bench/structural-contract-delta` (`4c5dce596dc`, Unseen Large PRs Part 2 `5/5` all `exit=0`, `#1300`): **held exact `93.33%` High F1 (`7/8`, `7` kept / `0` lost — only single-finder variant to hold `93.33%`!)**, **High AugP `96.43% -> 97.06%` (`33/34`)**, H+M `62.72% -> 62.83%`, **wall `-5.4%` faster (`2,373s` vs `2,509s`)**, `sig_changed=82, untouched_callers=17, dropped_guards=35`! Part 1 `2/3` done (`exit 0`, `#1305`), finishing Case 3/3.
+    - Dispatched **`work4`** (`#250`, zero compile time reusing `14cb96cf...`) on **`bench/structural-contract-delta` (`4c5dce596dc`) `test25` Thorough (`--profile thorough`, `AIDA_NO_SECOND_LENS=1`)** to complete 3-way replication (`test25` Balanced + `test25` Thorough + Unseen Large PRs) of our #1 zero-cost `main` candidate!
+  created_at: 2026-12-14T12:52:45.442463215Z
+  modified_at: 2026-12-14T12:52:45.442463215Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
