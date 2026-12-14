@@ -15,12 +15,12 @@ description: |
   3. A must-fail fixture reproduces the BUG-2960 sequence (Refs landing held by an open PR, a later Done, the PR closes unmerged) and the spec stays Done, not Completed.
 
   Siblings: BUG-2696, BUG-2797.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T07:30:03.414660119Z
+modified_at: 2026-12-14T08:45:34.940758479Z
 req_type: Bug
 tags:
 - data-integrity
@@ -42,6 +42,13 @@ history:
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a273ba-8b5c-7643-a790-a6303981e401
+  author: aida-session-start
+  timestamp: 2026-12-14T08:45:34.940757084Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
