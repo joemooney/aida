@@ -69,6 +69,7 @@ pub(crate) fn handle_assign_command(
             for_scope: None,
             for_session: None,
             added_by_machine: Some(this_machine),
+            advisor_scope_stamp: None,
         };
         if let Err(e) = storage.queue_add(entry) {
             eprintln!(

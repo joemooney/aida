@@ -9768,4 +9768,9 @@ pub struct QueueEntry {
     // trace:TASK-618 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added_by_machine: Option<String>,
+    /// Scope recorded when an advisor routes work to the implementer queue.
+    // trace:TASK-4395 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub advisor_scope_stamp: Option<String>,
 }

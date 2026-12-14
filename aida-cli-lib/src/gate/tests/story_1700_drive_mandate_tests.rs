@@ -3508,6 +3508,7 @@ fn queue_entries_and_a_live_drain_own_their_specs() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     std::fs::write(
         queues.join("joe.yaml"),

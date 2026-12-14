@@ -1811,6 +1811,15 @@ impl Storage {
         self.queue_backend()?.queue_add(entry)
     }
 
+    // trace:TASK-4395 | ai:codex
+    pub fn advisor_stamped_implementer_queue(&self) -> Result<Vec<crate::models::QueueEntry>> {
+        if self.is_sqlite() || !self.file_path.is_dir() {
+            return Ok(Vec::new());
+        }
+        self.git_backend_for(&self.file_path)?
+            .advisor_stamped_implementer_queue()
+    }
+
     /// Remove an entry from a user's queue
     pub fn queue_remove(&self, user_id: &str, requirement_id: &uuid::Uuid) -> Result<()> {
         self.queue_backend()?.queue_remove(user_id, requirement_id)

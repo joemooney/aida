@@ -1208,6 +1208,7 @@ pub(crate) fn leased_implementer_queue_head(
         for_scope: None,
         for_session: Some(lease.id.clone()),
         added_by_machine: None,
+        advisor_scope_stamp: None,
     })
 }
 
@@ -1466,6 +1467,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                     for_scope: None,
                     for_session: None,
                     added_by_machine: None,
+                    advisor_scope_stamp: None,
                 };
                 if dry_run || done_rework_change.is_some() {
                     // TASK-1053: preview only — push the synthesized entry so the
@@ -2249,6 +2251,7 @@ pub(crate) fn held_resume_plan(req: &aida_core::Requirement, user_id: &str) -> Q
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     let (scope, review_target) = derive_scope_from_entry(&synthetic, req);
     let anchor_display = req
@@ -2301,6 +2304,7 @@ pub(crate) fn standalone_review_plan(
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     };
     let anchor_display = req
         .agreed_id
@@ -11580,6 +11584,7 @@ mod bug2656_tests {
                     for_scope: None,
                     for_session: None,
                     added_by_machine: None,
+                    advisor_scope_stamp: None,
                 },
                 spec_id: spec.into(),
                 status_at_plan: "In Progress".into(),
