@@ -1,0 +1,21 @@
+{
+  "id": "95464e59-cdeb-4979-a5a0-f0b7622795d3",
+  "thread_id": "95464e59-cdeb-4979-a5a0-f0b7622795d3",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797247645542,
+  "body": "3537 S1a-2 proposal sent (halt/clear, pinned dir, store-owner authority, AC5 recovery; Q: include single store pin?).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:41d436ec5a50b5cce6db94c457ab407c2751f8550c4fe977edcbbb6a201bfd3f",
+  "from_vendor": "claude"
+}

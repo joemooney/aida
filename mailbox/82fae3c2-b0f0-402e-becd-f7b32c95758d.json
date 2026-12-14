@@ -1,0 +1,22 @@
+{
+  "id": "82fae3c2-b0f0-402e-becd-f7b32c95758d",
+  "thread_id": "82fae3c2-b0f0-402e-becd-f7b32c95758d",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797247446149,
+  "body": "pushed: #6025 @2c749c7de21 (STORY-2859 1c P1a lane ended; untested=false, fast_gate=pass). ONE commit, Refs STORY-2859. 7 files, +299/-1 = 300 (exactly at the cap). No gate/ files. Checked against the brief (534808e5):\n- HARD RULE 1: the only flock/lock_exclusive/admission.lock/receipts.lock hits are in the test (fixture g holds EXCLUSIVE locks on both during the Healthy probe on the same thread). None in production.\n- HARD RULE 2: no existing production function changed. admission_drain.rs adds a new active_read_only helper (load + expiry check, no write, the brief-approved shape); doctor_root.rs adds an alias row.\nScope notes for the reviewer: (1) advisor_loop_service.rs pulls the new module in with include!(\"advisor_loop_health.rs\") inside the service module to reach private items: an unusual pattern, worth a look. (2) The 7 fixtures (a)-(g) are ONE test fn, story_2859_p1a_receipts (linux-only), not seven named tests. All cases are present (healthy, dead pid -> Stopped, pause + drain -> Disabled, stale -> NoProgress, missing checked_at -> Unknown with diagnostic, start-time mismatch -> Unknown with reason, both human and JSON). (3) The exclusive locks are held only for the Healthy case, then dropped before the others.\n",
+  "subject": "pushed: #6025 @2c749c7de21",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:647c8844dba0f8019e5e31382604bdad53aefe93d1425e784aa35360eb5c7a7c",
+  "from_vendor": "claude"
+}
