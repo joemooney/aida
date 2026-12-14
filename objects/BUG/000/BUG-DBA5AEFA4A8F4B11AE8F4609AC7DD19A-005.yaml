@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T14:48:42.117374815Z
+modified_at: 2026-12-14T15:30:12.100210314Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1573,6 +1573,20 @@ comments:
   modified_at: 2026-12-14T14:24:42.597684936Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2752c-fc04-7403-8749-0d621895df9e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8b3da8aa864 (r1 fix round on PR #6041, items 1-4 of ADVISOR RULING r1; +152/-27, cap 160).
+    Acceptance evidence: [evidence: behavioral-test] bug2863_drain_tick_adopts_dead_owner_receipt_outside_admission runs tick_with under the production admission guard with a drain active. It stalls the receipt read through a cfg(test) hook and asserts that another holder acquires admission.lock while the read is stalled. It then asserts that a dead owner's exact published receipt is adopted (Superseded, no claim, no lease) and that a live owner's claim is not. [evidence: configuration-validation] scripts/store-writers.toml has the review_finished and end_finished_review wrapper rows back (qualified self:: call), and check-store-writers.py exits 0.
+    Must-fail checked: moving the read back under admission makes the new test fail with 'admission was held across the stalled receipt read'. Refusing claimed attempts makes it fail with a Disconnected stall channel. A bare call makes check-store-writers fail with 2 stale rows.
+    Probes: the read happens with admission released and adoption re-verifies under the lock (same token, exact lease snapshot, same claim nonce, claim still binds, owner still dead, confirm Ok). Stale or replaced state therefore fails closed: it is not adopted. The worker still never adopts a claimed attempt.
+    Residual risks: Identity::alive and confirm still run under admission, as they did before this change. If a drain ends between the pre-lock read and the lock, the dead owner's exact receipt can be adopted on the respawn path.
+    Gates: targeted filter review_watch bug2863 ownership::reader 404 passed; fmt, ratchets --only-set, check-ci-fast, aida-ci-guards (56) and gate-path/registry (81) all rc=0.
+  created_at: 2026-12-14T15:30:12.100210314Z
+  modified_at: 2026-12-14T15:30:12.100210314Z
+  session_id: 01a27506be91
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
