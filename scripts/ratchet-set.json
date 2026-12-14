@@ -176,8 +176,7 @@
         "story3120_sarif_workbench_extract_and_apply_triage_roundtrip",
         "story3120_in_code_waivers_parse_match_base_trust_and_format",
         "bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage",
-        "bug2931_case_insensitive_status_and_single_json_object_extraction",
-        "story_4198_cross_batch_bodies_render_from_other_batches_within_bounds"
+        "bug2931_case_insensitive_status_and_single_json_object_extraction"
       ]
     },
     {
@@ -297,10 +296,7 @@
         "bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle",
         "bug2904_resume_conflicts_with_finder_flags",
         "bug2904_resume_needs_adversarial_and_refuses_post_comment",
-        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses",
-        "story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base",
-        "story_4198_pass0_lookup_inputs_stay_as_with_the_feature_off",
-        "story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged"
+        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses"
       ],
       "scope": "module"
     },

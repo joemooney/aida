@@ -831,8 +831,6 @@ fn review_prepare(
     } else {
         resolve_trusted_codegraph_db_with_status(&project_root)
     };
-    // Trusted base only: an uncommitted worktree setting is never read. trace:STORY-4198 | ai:claude
-    let cross_batch_ctx = rules_cfg.cross_batch_context.unwrap_or(true);
     let codegraph_context = codegraph_db.and_then(|db| {
         build_codegraph_review_context(
             &db,
@@ -842,7 +840,6 @@ fn review_prepare(
             head_ref.as_deref(),
             &inventory,
             &excludes,
-            cross_batch_ctx,
         )
     });
     let manifest_lockfile_checks = target_rev
@@ -991,15 +988,7 @@ fn review_prepare(
         };
         // Earlier refusal reasons lead a rework-round sweep. trace:TASK-4277 | ai:claude
         let refusals = advisory.as_ref().map_or("", |advisory| advisory.2);
-        // Pass-0 sees no modified-edge body, as with the feature off. trace:STORY-4198 | ai:claude
-        let mut pass0_cg = codegraph_context.clone();
-        for s in pass0_cg.iter_mut().flat_map(|cg| &mut cg.touched_symbols) {
-            for e in s.sample_callers.iter_mut().chain(&mut s.sample_callees) {
-                e.body_snippet = e.body_snippet.take().filter(|_| e.is_untouched_in_diff);
-            }
-        }
-        let prompt = |batch: &ReviewBatch, (list_other_files, cross): (bool, bool)| {
-            let cg = if cross { &codegraph_context } else { &pass0_cg };
+        let prompt = |batch: &ReviewBatch, list_other_files: bool| {
             let mut p = refusals.to_owned();
             p += &batch_prompt_enriched(
                 &project_root,
@@ -1014,9 +1003,8 @@ fn review_prepare(
                 &playbooks,
                 &linked_specs,
                 &content_cache,
-                cg.as_ref(),
+                codegraph_context.as_ref(),
                 list_other_files,
-                cross_batch_ctx && cross,
             )?;
             if let Some(md) = crate::review_lockfile::format_checks_markdown(
                 &manifest_lockfile_checks,
@@ -1159,7 +1147,6 @@ fn review_prepare(
                 content_cache: &content_cache,
                 pass0_enabled,
                 max_pass0_batches,
-                cross_batch: cross_batch_ctx,
             });
         let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches_from(
             &call,
@@ -3642,7 +3629,6 @@ fn batch_prompt_enriched(
     content_cache: &BTreeMap<String, String>,
     codegraph_context: Option<&CodegraphReviewContext>,
     list_other_files: bool,
-    cross_batch: bool,
 ) -> Result<String> {
     const MAX_TARGET_FILE_CONTEXT_BYTES: usize = 32_768;
     let mut prompt = if mode == "scan" {
@@ -3709,17 +3695,7 @@ fn batch_prompt_enriched(
              claim tests, docs, or companion updates are missing solely because they appear here:\n",
         );
         for path in other_files.iter().take(MAX_OTHER_FILES_LISTED) {
-            // trace:STORY-4198 | ai:claude
-            let patch = patches.get(*path).filter(|_| cross_batch);
-            let touched = patch.map_or_else(Vec::new, |p| {
-                extract_patch_touched_symbols(p, MAX_TOUCHED_SYMBOLS_LISTED)
-            });
-            let names: Vec<String> = touched.iter().map(|s| code_span(s)).collect();
-            let suffix = match names.is_empty() {
-                true => String::new(),
-                false => format!(" (touched: {})", names.join(", ")),
-            };
-            prompt.push_str(&format!("- {}{suffix}\n", code_span(path)));
+            prompt.push_str(&format!("- {}\n", code_span(path)));
         }
         if other_files.len() > MAX_OTHER_FILES_LISTED {
             prompt.push_str(&format!(
@@ -4059,7 +4035,6 @@ struct Pass0LookupEnv<'a> {
     content_cache: &'a BTreeMap<String, String>,
     pass0_enabled: bool,
     max_pass0_batches: usize,
-    cross_batch: bool, // trace:STORY-4198 | ai:claude
 }
 
 /// Bounded JSON request emitted by the confined Pass-0 lookup call.
@@ -4127,29 +4102,6 @@ fn compact_lookup_input(context: &str) -> String {
         out.push_str("\n... (truncated for Pass-0 lookup)\n");
     }
     out
-}
-
-/// Pass-0 jobs within `max` batches and 96 KiB, built as with cross-batch context off.
-// trace:STORY-3120 | ai:antigravity trace:STORY-4198 | ai:claude
-fn pass0_lookup_jobs(
-    batches: &[ReviewBatch],
-    contexts: &[String],
-    (max, cross_batch): (usize, bool),
-    mut prompt: impl FnMut(&ReviewBatch, (bool, bool)) -> Result<String>,
-) -> Result<Vec<(usize, String)>> {
-    let (mut total, mut jobs) = (0usize, Vec::new());
-    let eligible =
-        |(_, b): &(_, &ReviewBatch)| b.chunk.is_none() && batch_needs_pass0_lookup(&b.files);
-    for (i, b) in batches.iter().enumerate().filter(eligible).take(max) {
-        let rebuilt = cross_batch.then(|| prompt(b, (true, false))).transpose()?;
-        let input = compact_lookup_input(rebuilt.as_ref().unwrap_or(&contexts[i]));
-        if total + input.len() > 96 * 1024 {
-            break;
-        }
-        total += input.len();
-        jobs.push((i, input));
-    }
-    Ok(jobs)
 }
 
 /// Extract a bounded `Pass0LookupRequest` from raw runner output. Returns an empty
@@ -5532,7 +5484,7 @@ fn review_batches(
     challenge: Option<(&RunnerCall<'_>, Option<String>)>,
     lookup: Option<Pass0LookupEnv<'_>>,
     batches: &[ReviewBatch],
-    prompt: impl FnMut(&ReviewBatch, (bool, bool)) -> Result<String>,
+    prompt: impl FnMut(&ReviewBatch, bool) -> Result<String>,
     inventory: &ClassifiedInventory,
 ) -> Result<BatchesOutcome> {
     let (finder, inv) = (second_finder, inventory);
@@ -5549,7 +5501,7 @@ fn review_batches_from(
     challenge: Option<(&RunnerCall<'_>, Option<String>)>,
     lookup: Option<Pass0LookupEnv<'_>>,
     batches: &[ReviewBatch],
-    mut prompt: impl FnMut(&ReviewBatch, (bool, bool)) -> Result<String>,
+    mut prompt: impl FnMut(&ReviewBatch, bool) -> Result<String>,
     inventory: &ClassifiedInventory,
     resume: Option<&finder_bundle::FinderBundle>,
 ) -> Result<BatchesOutcome> {
@@ -5573,7 +5525,7 @@ fn review_batches_from(
     }
     let mut contexts = Vec::with_capacity(batches.len());
     for batch in batches {
-        contexts.push(prompt(batch, (true, true))?);
+        contexts.push(prompt(batch, true)?);
     }
 
     // Host-brokered Pass-0 lookup: bounded, opt-outable low-effort call asks for
@@ -5584,6 +5536,7 @@ fn review_batches_from(
     // accounted in `metrics`. trace:STORY-3120 | ai:antigravity
     let pass0 = lookup.filter(|l| l.pass0_enabled && resume.is_none());
     if let (Some(lookup_env), Some(vendor)) = (pass0, call.vendor()) {
+        const MAX_PASS0_TOTAL_PROMPT_BYTES: usize = 96 * 1024;
         let low_effort = vendor.efforts.iter().copied().find(|&e| e == "low");
         let lookup_call = RunnerCall {
             agent: call.agent,
@@ -5596,8 +5549,22 @@ fn review_batches_from(
             sign_in_elapsed: call.sign_in_elapsed,
             tuning: call.tuning.with_effort(low_effort),
         };
-        let limits = (lookup_env.max_pass0_batches, lookup_env.cross_batch);
-        let lookup_jobs = pass0_lookup_jobs(batches, &contexts, limits, &mut prompt)?;
+        let mut total_pass0_prompt_bytes = 0usize;
+        let mut lookup_jobs: Vec<(usize, String)> = Vec::new();
+        for (i, b) in batches.iter().enumerate() {
+            if lookup_jobs.len() >= lookup_env.max_pass0_batches {
+                break;
+            }
+            if b.chunk.is_some() || !batch_needs_pass0_lookup(&b.files) {
+                continue;
+            }
+            let input = compact_lookup_input(&contexts[i]);
+            if total_pass0_prompt_bytes + input.len() > MAX_PASS0_TOTAL_PROMPT_BYTES {
+                break;
+            }
+            total_pass0_prompt_bytes += input.len();
+            lookup_jobs.push((i, input));
+        }
         for job_chunk in lookup_jobs.chunks(MAX_CONCURRENT_BATCHES) {
             let pass0_start = std::time::Instant::now();
             let fetched: Vec<(usize, usize, usize, String)> = std::thread::scope(|s| {
@@ -5891,7 +5858,7 @@ fn review_batches_from(
                     files: missed.clone(),
                     ..batch.clone()
                 };
-                let ctx = prompt(&asked, (false, true))?;
+                let ctx = prompt(&asked, false)?;
                 let list = missed
                     .iter()
                     .map(|p| format!("- `{p}`"))
@@ -9378,7 +9345,6 @@ fn build_codegraph_review_context(
     head_ref: Option<&str>,
     inventory: &ClassifiedInventory,
     excludes: &[(&str, CompiledGlob)],
-    cross_batch: bool,
 ) -> Option<CodegraphReviewContext> {
     use rusqlite::{Connection, OpenFlags};
 
@@ -9550,9 +9516,7 @@ fn build_codegraph_review_context(
                         untouched_external_callers += 1;
                     }
                     if sample_callers.len() < 6 {
-                        // Modified edges too when enabled. trace:STORY-4198 | ai:claude
-                        let wanted = is_untouched || cross_batch;
-                        let body_snippet = if wanted && sample_callers.len() < 3 {
+                        let body_snippet = if is_untouched && sample_callers.len() < 3 {
                             slice_external_symbol_body(
                                 project_root,
                                 head_ref,
@@ -9602,8 +9566,7 @@ fn build_codegraph_review_context(
                     }
                     if sample_callees.len() < 5 {
                         let is_untouched = !diff_files.contains(t_path.as_slice());
-                        let wanted = is_untouched || cross_batch; // trace:STORY-4198 | ai:claude
-                        let body_snippet = if wanted && sample_callees.len() < 3 {
+                        let body_snippet = if is_untouched && sample_callees.len() < 3 {
                             slice_external_symbol_body(
                                 project_root,
                                 head_ref,
@@ -9657,55 +9620,6 @@ fn build_codegraph_review_context(
         file_fan_in,
         touched_symbols,
     })
-}
-
-/// Touched symbols listed per sibling file under "Other Files Modified in This Change".
-// trace:STORY-4198 | ai:claude
-const MAX_TOUCHED_SYMBOLS_LISTED: usize = 6;
-
-/// Up to `max` distinct declared names from a cached patch, in first-seen order: the hunk
-/// header's context and `+`/`-` lines that declare a function, type or class. No git calls.
-// trace:STORY-4198 | ai:claude
-fn extract_patch_touched_symbols(patch: &str, max: usize) -> Vec<String> {
-    const KEYWORDS: &str = "fn def function func class struct enum trait interface type";
-    const MODIFIERS: &str = "pub crate export default async static public private protected \
-        abstract final unsafe extern";
-    let mut out: Vec<String> = Vec::new();
-    for line in patch.lines() {
-        if out.len() >= max {
-            break;
-        }
-        let text = if line.starts_with("@@") {
-            line.splitn(3, "@@").nth(2).unwrap_or("")
-        } else if line.starts_with("+++") || line.starts_with("---") {
-            continue;
-        } else if let Some(rest) = line.strip_prefix(['+', '-']) {
-            rest
-        } else {
-            continue;
-        };
-        let text = text.trim_start();
-        if ["//", "#", "*", "/*"].iter().any(|c| text.starts_with(c)) {
-            continue;
-        }
-        let tokens: Vec<&str> = text
-            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-            .filter(|t| !t.is_empty())
-            .take(6)
-            .collect();
-        // The keyword leads the line, after declaration modifiers only: prose never matches.
-        let is = |list: &str, t: &str| list.split(' ').any(|k| k == t);
-        let Some(i) = tokens.iter().position(|t| !is(MODIFIERS, t)) else {
-            continue;
-        };
-        let (Some(name), true) = (tokens.get(i + 1), is(KEYWORDS, tokens[i])) else {
-            continue;
-        };
-        if !out.iter().any(|seen| seen == name) {
-            out.push((*name).to_owned());
-        }
-    }
-    out
 }
 
 fn truncate_str(s: &str, max_chars: usize) -> String {
@@ -15917,7 +15831,6 @@ printf '{"findings":[{"path":"%s","severity":"high","category":"bug","message":"
             &cache,
             None,
             true,
-            true,
         )
         .unwrap();
         assert!(!single.contains("Other Files Modified in This Change"));
@@ -15937,7 +15850,6 @@ printf '{"findings":[{"path":"%s","severity":"high","category":"bug","message":"
             &[],
             &cache,
             None,
-            true,
             true,
         )
         .unwrap();
@@ -17641,168 +17553,6 @@ pub fn label() -> &'static str {
         handle_review_prepare(&args, &store).unwrap();
         let p2 = std::fs::read_to_string(&plog).unwrap();
         assert!(!p2.contains("<<<BEGIN_REPO_PATH_CHECK>>>"), "{p2}");
-    }
-
-    // trace:STORY-4198 | ai:claude
-    #[test]
-    fn story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged() {
-        let patch = "--- a/x.rs\n+++ b/x.rs\n@@ -1,9 +1,9 @@ pub(crate) fn host() {\n\
-            -// fn commented() {}\n+fn s1() {}\n+fn s1() {}\n-struct S2;\n+enum S3 {}\n\
-            +    def s4(self):\n+let function = 1;\n+the type of x\n+trait S5 {}\n+type S6 = u8;\n+class S7:\n";
-        let want = ["host", "s1", "S2", "S3", "s4", "S5"];
-        assert_eq!(extract_patch_touched_symbols(patch, 6), want);
-        assert!(extract_patch_touched_symbols(patch, 0).is_empty());
-        // AC3 with the digest; AC4 without it the prompt is main's byte for byte.
-        let td = tempfile::tempdir().unwrap();
-        let batch = ReviewBatch {
-            batch_index: 1,
-            label: "batch-1".into(),
-            files: vec!["a.rs".into()],
-            playbook_ids: vec![],
-            estimated_tokens: 10,
-            chunk: None,
-        };
-        let cache: BTreeMap<String, String> = [("a.rs", "fn a() {}\n"), ("b.rs", "fn beta() {}\n")]
-            .map(|(k, v)| (k.into(), v.into()))
-            .into();
-        let patches = BTreeMap::from([("b.rs".to_string(), patch.to_string())]);
-        let prompt = |cross_batch| {
-            let (root, renames) = (td.path(), &BTreeMap::new());
-            batch_prompt_enriched(
-                root,
-                "scan",
-                "",
-                None,
-                None,
-                &batch,
-                renames,
-                &patches,
-                &[],
-                &[],
-                &[],
-                &cache,
-                None,
-                true,
-                cross_batch,
-            )
-            .unwrap()
-        };
-        let file = fenced("fn a() {}\n");
-        let main = format!(
-            "### File: `a.rs`\n{file}## Other Files Modified in This Change (Reference Only)\n\
-             These files are reviewed in other batches. Do not cite findings in them, and do not \
-             claim tests, docs, or companion updates are missing solely because they appear \
-             here:\n- `b.rs`\n\n### Target File Context: `a.rs`\n{file}\n"
-        );
-        assert_eq!(prompt(false), main);
-        let digest = "- `b.rs` (touched: `host`, `s1`, `S2`, `S3`, `s4`, `S5`)\n";
-        assert_eq!(prompt(true), main.replace("- `b.rs`\n", digest));
-    }
-
-    // F1: four ~23 KiB lookups fit; a leaked 2 KiB digest pushes each past 24,576 bytes.
-    // trace:STORY-4198 | ai:claude
-    #[test]
-    fn story_4198_pass0_lookup_inputs_stay_as_with_the_feature_off() {
-        let batch = |i| ReviewBatch {
-            batch_index: i,
-            label: String::new(),
-            files: vec![format!("f{i}.rs")],
-            playbook_ids: vec![],
-            estimated_tokens: 1,
-            chunk: None,
-        };
-        let batches: Vec<_> = (0..4).map(batch).collect();
-        let prompt = |b: &ReviewBatch, (_, on): (bool, bool)| {
-            let digest = if on { "y".repeat(2_048) } else { String::new() };
-            Ok(format!("{}{}{digest}", b.files[0], "x".repeat(23_000)))
-        };
-        let full = |b| prompt(b, (true, true)).unwrap();
-        let ctx: Vec<_> = batches.iter().map(full).collect();
-        assert!(ctx.iter().all(|c| compact_lookup_input(c).len() > 24_576));
-        let off = |b| compact_lookup_input(&prompt(b, (true, false)).unwrap());
-        let want: Vec<_> = batches.iter().map(off).enumerate().collect();
-        let jobs = pass0_lookup_jobs(&batches, &ctx, (4, true), prompt).unwrap();
-        assert_eq!(jobs, want);
-    }
-
-    // trace:STORY-4198 | ai:claude
-    #[test]
-    fn story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base() {
-        if crate::test_env::run_path_isolated_test() {
-            return;
-        }
-        let td = tempfile::tempdir().unwrap();
-        let (primary, linked, logs) = (td.path().join("p"), td.path().join("l"), td.path());
-        let run = td.path().join("run");
-        let script = "#!/bin/sh\np=$(cat)\ncase \"$p\" in *'File: `a.rs`'*) f=a.rs ;; *) f=b.rs ;; esac\n\
-            printf '%s' \"$p\" > \"LOGS/$f\"\n\
-            printf '{\"findings\":[],\"files\":[{\"path\":\"%s\",\"status\":\"reviewed\"}]}\\n' \"$f\"\n";
-        crate::test_exec::write_executable(&run, &script.replace("LOGS", logs.to_str().unwrap()));
-        let env = [("AIDA_REVIEW_RUNNER_CMD", run.to_str())];
-        std::fs::create_dir_all(primary.join(".aida")).unwrap();
-        let guard = crate::test_env::AmbientGuard::hermetic_and(&primary, None, &env);
-        let write = |root: &Path, a: &str, b: &str| {
-            let a = format!("pub fn alpha() {{\n    beta();{a}\n}}\n");
-            std::fs::write(root.join("a.rs"), a).unwrap();
-            std::fs::write(root.join("b.rs"), format!("pub fn beta() {{ {b} }}\n")).unwrap();
-            git_text(root, &["add", "-A"]).unwrap();
-            crate::test_git::commit_fixture(root)
-        };
-        git_text(&primary, &["init", "-q"]).unwrap();
-        let rules = primary.join(".aida/review-rules.toml");
-        std::fs::write(&rules, "max_files_per_batch = 1\n").unwrap();
-        let base1 = write(&primary, "", "let v = 0;");
-        std::fs::create_dir_all(primary.join(".codegraph")).unwrap();
-        let conn = rusqlite::Connection::open(primary.join(".codegraph/codegraph.db")).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE nodes (id TEXT PRIMARY KEY, kind TEXT, name TEXT, file_path TEXT, start_line INTEGER, end_line INTEGER, signature TEXT);
-             CREATE TABLE edges (source TEXT, target TEXT, kind TEXT, line INTEGER);
-             INSERT INTO nodes VALUES ('n1','function','alpha','a.rs',1,4,NULL), ('n2','function','beta','b.rs',1,3,NULL);
-             INSERT INTO edges VALUES ('n1','n2','calls',2);",
-        )
-        .unwrap();
-        drop(conn);
-        let l = linked.to_str().unwrap();
-        git_text(&primary, &["worktree", "add", "-q", "-b", "t", l]).unwrap();
-        drop(guard);
-        let _guard = crate::test_env::AmbientGuard::hermetic_and(&linked, None, &env);
-        let store = Storage::new(linked.join(".aida-store"));
-        let review = |from: String| {
-            let args = ReviewPrepareArgs {
-                from: Some(from),
-                run_review: true,
-                ..Default::default()
-            };
-            handle_review_prepare(&args, &store).unwrap();
-            std::fs::read_to_string(logs.join("a.rs")).unwrap()
-        };
-        write(&linked, "\n    beta();", "let v = 1; // BETA_BODY_1");
-        // Unset on the trusted base: ON, and the uncommitted `false` is ignored.
-        let lrules = linked.join(".aida/review-rules.toml");
-        std::fs::write(
-            &lrules,
-            "max_files_per_batch = 1\ncross_batch_context = false\n",
-        )
-        .unwrap();
-        let on = review(base1);
-        assert!(
-            on.contains("BETA_BODY_1") && on.contains("(touched: `beta`)"),
-            "{on}"
-        );
-        // `false` committed on the trusted base suppresses both parts.
-        git_text(&linked, &["add", "-A"]).unwrap();
-        let base2 = crate::test_git::commit_fixture(&linked);
-        write(
-            &linked,
-            "\n    beta();\n    beta();",
-            "let v = 2; // BETA_BODY_2",
-        );
-        let off = review(base2);
-        assert!(
-            off.contains("- `b.rs`\n") && !off.contains("(touched:"),
-            "{off}"
-        );
-        assert!(!off.contains("BETA_BODY_2"), "{off}");
     }
 }
 
