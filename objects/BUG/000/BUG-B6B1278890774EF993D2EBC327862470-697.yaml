@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T20:57:53.114117852Z
+modified_at: 2026-12-14T21:05:13.072874538Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -438,6 +438,13 @@ comments:
   created_at: 2026-12-14T20:57:53.114114813Z
   modified_at: 2026-12-14T20:57:53.114114813Z
   session_id: 01a27629ee88
+- id: 01a2765f-b3ff-7f22-923d-91224ab4819b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 14:12 MST (claude-advisor-128) on #6055 C3 r1 @30d9e51c, codex CR: the single finding (strict config read at session_end.rs:2266 fails on a tolerated non-string mirror_remotes entry, e.g. [42], so exact claim release is skipped) is ruled MINOR and DEFERRED: it needs an invalid config the sync reader already warns past, loses no work (the stranded claim is recoverable by prune/heal), and is no security/authority issue. Follow-up note (not a new spec): read the effective auto_push mode without validating the unused mirror list; extend the ahead fixture with an ignored mirror entry. Next: one fresh independent Claude review of the same head (12:48 ruling); both verdicts must approve 30d9e51c, else close with the branch kept and C4 from a sketch.'
+  created_at: 2026-12-14T21:05:13.072874538Z
+  modified_at: 2026-12-14T21:05:13.072874538Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
