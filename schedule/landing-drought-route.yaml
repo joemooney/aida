@@ -1,7 +1,7 @@
 job: landing-drought-route
-last_run: 2026-12-14T10:23:50.936129678Z
+last_run: 2026-12-14T12:08:00.301662102Z
 last_by:
   seat: advisor
-  session: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  session: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   vendor: claude
 result: done
