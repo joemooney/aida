@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T10:11:33.738061343Z
+modified_at: 2026-12-14T10:17:12.961238331Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -301,6 +301,13 @@ comments:
   created_at: 2026-12-14T10:11:33.738057014Z
   modified_at: 2026-12-14T10:11:33.738057014Z
   session_id: 01a273e75193
+- id: 01a2740e-70cd-7591-ad67-2c662580e7ac
+  author: joe
+  content: 'ADVISOR RULING 03:18 MST: #6015 CLOSED after its one-shot r1 round (re-review at a89806c4: 2 P1 regressions, wrong shipped linkage under task pressure). Branch bug-2402-s2-linkage-phase kept. Next slice, if any, is a DESIGN NOTE first (no code): the overlap must be all-or-nothing: any worker spawn, timeout or read failure falls back to the full serial path with no partial result carried over, and a corroborated result is never downgraded. The note states the fallback rule and the test matrix (spawn failure, one-side timeout, both-side success) before any lane. Parked until that note is signed off; landing value is low next to the open PRs.'
+  created_at: 2026-12-14T10:17:12.961238331Z
+  modified_at: 2026-12-14T10:17:12.961238331Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
