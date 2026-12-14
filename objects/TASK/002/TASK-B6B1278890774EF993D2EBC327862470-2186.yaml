@@ -14,12 +14,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T01:45:41.612269708Z
+modified_at: 2026-12-14T01:50:03.062009688Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:2a9f298a
 - deferred-comment:finding-hash:8dc7984a
+- deferred-comment:finding-hash:985a6dee
 - deferred-comment:finding-hash:a52c5204
 - deferred-comment:finding-hash:e9b97a57
 - integration-feeder
@@ -361,6 +362,18 @@ comments:
   created_at: 2026-12-14T01:45:41.612266301Z
   modified_at: 2026-12-14T01:45:41.612266301Z
   session_id: 01a27213f0f0
+- id: 01a2723e-1d36-73e0-ac77-9ba657820e77
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:985a6dee
+
+    from-review:TASK-4395
+    Reviewed sha: 9615dbadbd3661629f45f02b1cf01c63986d5131
+
+    Deferred follow-up for a partial landing. TASK-4395 is Done at review time. Under BUG-2696, db_reconcile.rs can complete a Done spec even from a Refs publication. If this ships as a partial slice after the regressions are fixed, the advisor should return TASK-4395 to In Progress before landing.
+  created_at: 2026-12-14T01:50:03.062006400Z
+  modified_at: 2026-12-14T01:50:03.062006400Z
+  session_id: 01a2723b8e8e
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
