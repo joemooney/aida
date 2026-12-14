@@ -393,6 +393,24 @@ comments:
   modified_at: 2026-12-14T12:29:03.004563347Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27487-4c39-7023-b9bb-f38e439425d5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6032):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d13c9d388f44
+    Recorded: 2026-12-14T12:28:20.334117689+00:00
+    Findings:
+    1. db_reconcile.rs:566–589, 2790–2810 and 2930–2944. AC2 says ‘A retry that no longer qualifies is dropped or re-validated, with one audit line naming the merge SHA and the reason.’ Start with a legacy id-plus-SHA row for a genuine completing trailer and a Done spec. Close the PR that held it, keep the SHA outside the current scan range, and fail just the legacy row’s git log -1 message lookup transiently. The helper’s true fallback means ‘require Done’ on trusted main d1e8caf545273010998fffda89f743202696ce4d, whose retry can complete with that Done when the remaining guards pass. The new filter interprets the fallback as confirmed Refs, reports the wrong reason and permanently drops the completing retry. Distinguish unknown trailer intent from confirmed Refs and preserve a path to retry the lookup. The new legacy fixture only covers a readable Refs object.
+    2. db_reconcile.rs:553–559, 1728–1745, 2790–2810, 2969–2993. AC2 requires one audit line with the reason for a retry that no longer qualifies. Land a completing trailer while a dependency blocks closure, resolve the dependency, then let an open PR hold the released closure flip through multiple pulls. collect_released_closure_holds sets requires_done=true even for a completing trailer and the open-PR guard persists that flag. Trusted main d1e8caf545273010998fffda89f743202696ce4d keeps retrying and reports the open PR. The new filter discards the valid closure retry, emits ‘held Refs retry: completion left to the implementer,’ then recreates the same row from the closure note when the open PR still exists. Each pull repeats the erroneous instruction and the same pass can still auto-complete when the PR closes. Preserve the closure release’s source through the retry and audit only actual Refs drops. The existing control inserts a synthetic Refs row and skips the second open-PR hold.
+    3. db_reconcile.rs:2797–2802, 2906–2916. The filter removes valid same-pass completion evidence for a linked review story. Extend the new matching-SHA closure fixture with a Done Review PR-77 story whose only implements target is BUG-9684, and keep the Refs commit without a (#77) squash suffix. Trusted main d1e8caf545273010998fffda89f743202696ce4d leaves the current scan flip in place, so BUG-113 sees it and completes both records on the release pass. At this head, the filter removes it before BUG-113, then the independent closure release adds BUG-9684 after BUG-113 has already run. The covered spec completes while the review story remains Done, and an unchanged narrow scan can exit before covers processing. Make a fresh released closure hold visible to covers projection in this case and assert both statuses.
+    4. Deferred follow-up for AC2. db_reconcile.rs:611–623, 2804–2810, 2993. With a readable qualifying-held Refs row and a retry file whose removal fails, the scan prints the new one-time audit but silently leaves the row. A second narrow pull prints the same audit again. With multiple rows the same issue applies if atomic replacement fails. AC2 says ‘A retry that no longer qualifies is dropped or re-validated, with one audit line naming the merge SHA and the reason.’ Make removal or replacement failure observable and keep the audit consistent with the persisted state.
+    5. Deferred follow-up explicitly named in the PR. db_reconcile.rs:2770–2810, 2993. After one narrow pull drops a Refs row and correctly leaves a later Done in place, a subsequent last-50 scan can re-offer the same SHA. With the retry row gone, the newly offered flip completes. Persist the rejected spec/SHA across separate pulls if this follow-up is taken. Trusted main d1e8caf545273010998fffda89f743202696ce4d already permits completion from the old held SHA. This is outside the PR’s claimed same-pass replay protection.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T12:29:13.657535706Z
+  modified_at: 2026-12-14T12:29:13.657535706Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
