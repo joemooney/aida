@@ -1516,7 +1516,31 @@ enum JiraHttpResult {
     TryV2,
 }
 
+#[cfg(test)] // A Jira answer with no network; the HTTPS origin rules still apply.
+thread_local!(pub(crate) static TEST_JIRA_STATUS: std::cell::Cell<Option<u16>> = Default::default());
+
+/// 404/400/405 try v2; a redirect or other failure errs; `None` reads the body.
+fn jira_status(status: reqwest::StatusCode) -> Result<Option<JiraHttpResult>> {
+    if status.as_u16() == 404 || status.as_u16() == 400 || status.as_u16() == 405 {
+        return Ok(Some(JiraHttpResult::TryV2));
+    }
+    if status.is_redirection() {
+        bail!("the Jira address redirects elsewhere; set JIRA_BASE_URL to the final address");
+    }
+    // 5xx, 401, 403, 429...: the provider failed, never "not found". trace:STORY-4170 | ai:claude
+    anyhow::ensure!(
+        status.is_success(),
+        "work-item provider unavailable: Jira HTTP {status}"
+    );
+    Ok(None)
+}
+
 fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Result<JiraHttpResult> {
+    #[cfg(test)] // trace:STORY-4170 | ai:claude
+    if let Some(code) = TEST_JIRA_STATUS.get() {
+        let status = reqwest::StatusCode::from_u16(code)?;
+        return jira_status(status)?.context("the test Jira answers only failures");
+    }
     let fut = async {
         let client = reqwest::Client::builder()
             .timeout(PROVIDER_TIMEOUT)
@@ -1530,18 +1554,9 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
             req = req.bearer_auth(token);
         }
         let mut resp = req.send().await.context("Jira HTTP request failed")?;
-        let status = resp.status();
-        if status.as_u16() == 404 || status.as_u16() == 400 || status.as_u16() == 405 {
-            return Ok(JiraHttpResult::TryV2);
+        if let Some(answer) = jira_status(resp.status())? {
+            return Ok(answer);
         }
-        if status.is_redirection() {
-            bail!("the Jira address redirects elsewhere; set JIRA_BASE_URL to the final address");
-        }
-        // 5xx, 401, 403, 429...: the provider failed, never "not found". trace:STORY-4170 | ai:claude
-        anyhow::ensure!(
-            status.is_success(),
-            "work-item provider unavailable: Jira HTTP {status}"
-        );
         let mut buf = Vec::new();
         while let Some(chunk) = resp.chunk().await.context("read Jira HTTP chunk")? {
             if buf.len().saturating_add(chunk.len()) > PROVIDER_OUTPUT_CAP {

@@ -31,7 +31,7 @@ fn seal_name(digest: &str, head: &str) -> Result<String> {
 }
 
 #[cfg(test)] // The test-only passwd home; production reads the passwd database.
-thread_local!(static TEST_PASSWD_HOME: std::cell::RefCell<Option<PathBuf>> = Default::default());
+thread_local!(pub(crate) static TEST_PASSWD_HOME: std::cell::RefCell<Option<PathBuf>> = Default::default());
 
 /// The effective user's home from the passwd database: never AIDA_HOME or HOME.
 fn passwd_home() -> Result<PathBuf> {
@@ -134,16 +134,22 @@ fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<()> {
     let mut file = std::fs::File::from(rfs::openat(&dir, &tmp, flags, Mode::from_raw_mode(0o600))?);
     // This invocation created `tmp`; only now is removing it ours to do.
     let body = serde_json::to_vec(record)?;
-    let rename = || rfs::renameat_with(&dir, &tmp, &dir, &name, rfs::RenameFlags::NOREPLACE);
-    let written = file.write_all(&body).and_then(|()| file.sync_all());
-    let written = written.and_then(|()| rename().map_err(Into::into));
-    let unlink = || rfs::unlinkat(&dir, &tmp, rfs::AtFlags::empty());
-    let _ = written.is_err().then(unlink);
-    match written {
-        Ok(()) => Ok(()),
+    let rename = |flags| rfs::renameat_with(&dir, &tmp, &dir, &name, flags).is_ok();
+    let synced = file.write_all(&body).and_then(|()| file.sync_all()).is_ok();
+    let mut renamed = synced && rename(rfs::RenameFlags::NOREPLACE);
+    let had = (!renamed).then(|| read_seal(&dir, &name, digest, head));
+    // A refusal atomically replaces an earlier "publishable" seal for these bytes at
+    // this head (F2); a publishable record never replaces anything. trace:STORY-4170 | ai:claude
+    let open = |r: &SealRecord| r.verdict == "publishable";
+    if let (true, Some(Ok(Some(had)))) = (synced, &had) {
+        renamed = open(had) && !open(record) && rename(rfs::RenameFlags::empty());
+    }
+    let _ = (!renamed).then(|| rfs::unlinkat(&dir, &tmp, rfs::AtFlags::empty()));
+    match (renamed, had.transpose()?.flatten()) {
+        (true, _) => Ok(()),
         // The same record issued before is not an error; anything else there is.
-        Err(_) if read_seal(&dir, &name, digest, head)?.as_ref() == Some(record) => Ok(()),
-        Err(e) => Err(e).context(format!("issuing review seal {name}")),
+        (false, Some(had)) if had == *record => Ok(()),
+        _ => bail!("issuing review seal {name}: not written, or another seal is there"),
     }
 }
 
@@ -314,7 +320,7 @@ mod story_4170_seal_tests {
             crate::review_prepare::handle_review_prepare(&args, &store).unwrap();
             std::fs::read(root.join("out.json")).unwrap()
         };
-        let digest = bundle_digest(&prepare(home.clone()));
+        let digest = bundle_digest(&prepare(home));
         let seal = lookup(&root, &digest, &head).unwrap().unwrap();
         let why = "the unknown runner behind --anchor-findings could read local files";
         assert_eq!(seal.verdict, format!("refused: {why}"));
@@ -323,27 +329,6 @@ mod story_4170_seal_tests {
         let report = std::fs::read(root.join("out.json")).unwrap();
         let refused = gate_publish(&root, &report, &head).unwrap_err().to_string();
         assert!(refused.contains(why), "{refused}");
-        // Re-sealed from this bundle with no reason, exactly these bytes at this head pass.
-        let bundle: crate::review_prepare::ReviewPreparationBundle =
-            serde_json::from_slice(&report).unwrap();
-        let sealed = seal_path(&home, &root, &digest, &head).unwrap();
-        let reissue = |lost: &[String]| {
-            std::fs::remove_file(&sealed).unwrap();
-            issue_for_prepare(&root, &bundle, &[], false, lost).unwrap();
-        };
-        reissue(&[]);
-        gate_publish(&root, &report, &head).unwrap();
-        let (mut changed, other) = (report.clone(), "b".repeat(40));
-        changed[report.len() / 2] ^= 1;
-        for (bytes, at) in [(&changed, head.as_str()), (&report, other.as_str())] {
-            let e = gate_publish(&root, bytes, at).unwrap_err().to_string();
-            assert!(e.contains("no seal from review prepare"), "{e}");
-        }
-        // F2: an auto-detected key whose provider failed seals a refusal.
-        reissue(&["PAY-1".into()]);
-        let e = gate_publish(&root, &report, &head).unwrap_err().to_string();
-        let want = "refused: work-item provider unavailable (PAY-1)";
-        assert!(e.contains(want), "{e}");
         // A forged env-home record is never read; a checkout-local home warns, renders.
         let forged = seal_path(&local, &root, &digest, &head).unwrap();
         std::fs::create_dir_all(forged.parent().unwrap()).unwrap();
@@ -365,6 +350,26 @@ mod story_4170_seal_tests {
         assert!(gate_in(&home, &root, b"{}", &record.head_sha).is_err());
         let inner = moved.join("review-seals").join(project_key(&root));
         assert_eq!(std::fs::read_dir(inner).unwrap().count(), 0);
+    }
+
+    /// F2: a refusal replaces an earlier publishable seal for the same bytes at the
+    /// same head; a later publishable never replaces a refusal.
+    #[test] // trace:STORY-4170 | ai:claude
+    fn story_4170_refusal_replaces_a_publishable_seal_never_the_reverse() {
+        let (_tmp, home, root, open, path) = fixture();
+        let why = "refused: work-item provider unavailable (PAY-1)".to_string();
+        let refused = SealRecord {
+            verdict: why.clone(),
+            ..open.clone()
+        };
+        issue_in(&home, &root, &open).unwrap();
+        issue_in(&home, &root, &refused).unwrap();
+        assert!(issue_in(&home, &root, &open).is_err());
+        assert_eq!(lookup_record(&home, &root, &open).unwrap(), Some(refused));
+        let e = gate_in(&home, &root, b"{}", &open.head_sha).unwrap_err();
+        assert!(e.to_string().ends_with(&why), "{e}");
+        let dir = std::fs::read_dir(path.parent().unwrap()).unwrap();
+        assert_eq!(dir.count(), 1, "no temp file is left behind");
     }
 
     /// F4: valid JSON padded to the cap with trailing garbage refuses, never parses.

@@ -14211,6 +14211,14 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         }
 
         fn guard(&self, cmd: Option<&str>) -> crate::test_env::AmbientGuard {
+            self.guard_with(cmd, &[])
+        }
+
+        fn guard_with(
+            &self,
+            cmd: Option<&str>,
+            more: &[(&'static str, Option<&str>)],
+        ) -> crate::test_env::AmbientGuard {
             let glab = self.bin.join("glab");
             let extra = [
                 ("AIDA_REVIEW_RUNNER_CMD", cmd),
@@ -14219,8 +14227,70 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 ("AIDA_TEST_GLAB_BINARY", glab.to_str()),
                 ("REVIEW_FIXTURE_TOKEN", Some(SECRET_2904)), // trace:BUG-2904 | ai:claude
             ];
+            let extra = [&extra[..], more].concat();
             crate::test_env::AmbientGuard::hermetic_and(&self.root, None, &extra)
         }
+    }
+
+    /// Real prepare with a publish-eligible Finder: its untouched JSON passes the
+    /// publish gate; a changed byte or head refuses. A Jira 503 on a key found in
+    /// the MR title then seals those bytes refused, naming the key (F-a, F-d, F2).
+    // trace:STORY-4170 | ai:claude
+    #[test]
+    fn story_4170_real_prepare_passes_the_gate_and_a_jira_outage_refuses() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let f = CanaryFixture::new();
+        let jira = [
+            ("JIRA_BASE_URL", Some("https://jira.invalid")),
+            ("JIRA_API_TOKEN", Some("t")),
+        ];
+        let _env = f.guard_with(None, &jira);
+        f.install(
+            "claude",
+            &format!("#!/bin/sh\ncat >/dev/null\necho '{}'\n", canary_reply("ok")),
+        );
+        let passwd = f.t().join("passwd");
+        std::fs::create_dir_all(&passwd).unwrap();
+        crate::review_seal::TEST_PASSWD_HOME.set(Some(passwd));
+        let mut args = f.args.clone();
+        (args.agent, args.post_comment) = (Some("claude".into()), false);
+        let prepare = || {
+            handle_review_prepare(&args, &f.store).unwrap();
+            std::fs::read(f.root.join("out.json")).unwrap()
+        };
+        let gate = |bytes: &[u8], at: &str| {
+            crate::review_seal::gate_publish(&f.root, bytes, at).map_err(|e| e.to_string())
+        };
+        let clean = prepare();
+        let bundle: serde_json::Value = serde_json::from_slice(&clean).unwrap();
+        let head = bundle["head_ref"].as_str().unwrap().to_owned();
+        gate(&clean, &head).unwrap();
+        let (mut changed, other) = (clean.clone(), "b".repeat(40));
+        changed[clean.len() / 2] ^= 1;
+        for (bytes, at) in [(&changed, head.as_str()), (&clean, other.as_str())] {
+            let e = gate(bytes, at).unwrap_err();
+            assert!(e.contains("no seal from review prepare"), "{e}");
+        }
+        // The MR title now names PAY-1, and Jira answers 503.
+        let glab = std::fs::read_to_string(f.bin.join("glab")).unwrap();
+        f.install(
+            "glab",
+            &glab.replace(r#""title":"t""#, r#""title":"PAY-1 t""#),
+        );
+        crate::review_work_items::TEST_JIRA_STATUS.set(Some(503));
+        let outage = prepare();
+        let digest = crate::review_seal::bundle_digest(&outage);
+        let seal = crate::review_seal::lookup(&f.root, &digest, &head).unwrap();
+        let why = "refused: work-item provider unavailable (PAY-1)";
+        assert_eq!(seal.unwrap().verdict, why);
+        let e = gate(&outage, &head).unwrap_err();
+        assert_eq!(
+            e,
+            format!("publish refused: prepare sealed this report {why}")
+        );
+        assert_eq!(outage, clean, "F2: the same bytes, now refused");
     }
 
     /// The Finder bundle holds redacted rows, hides only its own file, and a
