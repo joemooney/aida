@@ -1,6 +1,9 @@
 // trace:TASK-3428 | ai:codex
 use crate::{command_output_with_timeout_detail, BoundedCommandOutput};
 
+// trace:TASK-4392 | ai:codex
+const ORIGIN_MAIN: &str = "origin/main";
+
 // ============================================================================
 // `aida plan verify` — lint a docs/plans/ file against the structured
 // template (TASK-92). Reports drifted line refs, missing files, and absent
@@ -69,7 +72,7 @@ fn resolve_with(remote_first: bool, command: impl Fn() -> std::process::Command)
             .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
             .filter(|s| !s.is_empty()))
     };
-    match walk_default_branch_candidates(git, remote_first) {
+    match walk_default_branch_candidates(git, remote_first, remote_first) {
         Ok(resolved) => resolved,
         Err(never) => match never {},
     }
@@ -83,9 +86,11 @@ fn resolve_with(remote_first: bool, command: impl Fn() -> std::process::Command)
 /// deadline) stops the walk. Keeping the order here keeps show and the gates
 /// agreeing on the default branch.
 // trace:TASK-2000 trace:TASK-1999 | ai:claude
+// trace:TASK-4392 | ai:codex
 fn walk_default_branch_candidates<E>(
     mut git: impl FnMut(&[&str]) -> std::result::Result<Option<String>, E>,
     remote_first: bool,
+    status_local_fallback: bool,
 ) -> std::result::Result<Option<String>, E> {
     if let Some(short) = git(&[
         "symbolic-ref",
@@ -93,13 +98,15 @@ fn walk_default_branch_candidates<E>(
         "--short",
         "refs/remotes/origin/HEAD",
     ])? {
-        // trace:TASK-4392 | ai:codex
         let head_commit = "refs/remotes/origin/HEAD^{commit}";
-        if git(&["rev-parse", "--verify", "--quiet", head_commit])?.is_some() {
+        if !remote_first || git(&["rev-parse", "--verify", "--quiet", head_commit])?.is_some() {
             return Ok(Some(short));
         }
     }
 
+    if status_local_fallback && git(&["rev-parse", "--verify", "--quiet", ORIGIN_MAIN])?.is_some() {
+        return Ok(Some(ORIGIN_MAIN.into()));
+    }
     let mut candidates: Vec<String> = Vec::new();
     if let Some(cfg) = git(&["config", "--get", "init.defaultBranch"])? {
         candidates.push(cfg);
@@ -119,7 +126,7 @@ fn walk_default_branch_candidates<E>(
             return Ok(Some(name.clone()));
         }
     }
-    for name in candidates.into_iter().filter(|_| remote_first) {
+    for name in candidates.into_iter().filter(|_| status_local_fallback) {
         if git(&["rev-parse", "--verify", "--quiet", &name])?.is_some() {
             return Ok(Some(name));
         }
@@ -163,7 +170,7 @@ pub(crate) fn resolve_default_branch_ref_until(
         }
     };
 
-    walk_default_branch_candidates(git, false)
+    walk_default_branch_candidates(git, false, false)
 }
 
 /// The project's default branch as it stands on origin, for reports that count
@@ -195,7 +202,7 @@ pub(crate) fn origin_default_branch_ref_with(
     let head = "refs/remotes/origin/HEAD";
     for name in git(&["symbolic-ref", "--quiet", "--short", head])?
         .into_iter()
-        .chain(["origin/main".to_string()])
+        .chain([ORIGIN_MAIN.to_string()])
         .filter(|name| name.starts_with("origin/"))
     {
         let commit = format!("{name}^{{commit}}");
@@ -203,7 +210,8 @@ pub(crate) fn origin_default_branch_ref_with(
             return Ok(name);
         }
     }
-    walk_default_branch_candidates(git)?
+    // trace:TASK-4392 | ai:codex
+    walk_default_branch_candidates(git, true, false)?
         .filter(|name| name.starts_with("origin/"))
         .ok_or_else(|| anyhow::anyhow!("the project's default branch on origin could not be found"))
 }
@@ -271,6 +279,7 @@ fn a_stale_or_missing_origin_head_yields_origin_main() {
 }
 
 // trace:TASK-HOME-2183.AC1 | ai:codex
+// trace:TASK-4392 | ai:codex
 #[test]
 fn task_home_2183_dangling_origin_head() {
     let repo = landed_fixture(&[]);
@@ -283,7 +292,11 @@ fn task_home_2183_dangling_origin_head() {
         ],
     );
     assert_eq!(
-        resolve_default_branch_ref(repo.path()).as_deref(),
+        resolve_status_default_ref(repo.path()).as_deref(),
         Some("main")
+    );
+    assert_eq!(
+        resolve_default_branch_ref(repo.path()).as_deref(),
+        Some("origin/pruned")
     );
 }

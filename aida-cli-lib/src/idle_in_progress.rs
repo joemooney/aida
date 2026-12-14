@@ -232,11 +232,9 @@ fn branches_by_spec(root: &Path) -> HashMap<String, Vec<String>> {
 }
 
 /// The default branch commits are measured against, preferring the remote ref.
-// trace:TASK-HOME-2183 | ai:codex
+// trace:TASK-4392 | ai:codex
 fn base_ref(root: &Path) -> Option<String> {
-    crate::default_branch::origin_default_branch_ref(root)
-        .ok()
-        .or_else(|| crate::default_branch::resolve_default_branch_ref(root))
+    crate::default_branch::resolve_status_default_ref(root)
 }
 
 /// Newest commit on `branch` that the base does not already contain.

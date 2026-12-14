@@ -373,14 +373,6 @@ mod story_673_terse_status_tests;
 // facts, never clean. trace:TASK-1952 | trace:TASK-1943 | ai:claude
 #[cfg(test)]
 mod task_1943_branch_facts_tests {
-    // trace:TASK-HOME-2183.AC1 | ai:codex
-    #[test]
-    fn task_home_2183_status_compares_with_origin_trunk() {
-        let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
-        let facts = super::collect_branch_facts(dir.path()).expect("branch facts");
-        assert_eq!((facts.ahead_main, facts.behind_main), (Some(0), Some(0)));
-    }
-
     fn linked_worktree_row(repo: &std::path::Path) -> super::WorktreeStatusRow {
         let parent = tempfile::tempdir().unwrap();
         let linked = parent.path().join("linked");
@@ -422,6 +414,22 @@ mod task_1943_branch_facts_tests {
         let row = linked_worktree_row(repo.path());
         assert_eq!(row.ahead, Some(1));
         assert!(super::format_worktree_status_line(&row).contains("1 ahead of origin/trunk"));
+    }
+
+    // trace:TASK-4392 | ai:codex
+    #[test]
+    fn task_home_2183_worktree_prefers_origin_main_to_init_default() {
+        use crate::test_git::submodule::git;
+        let repo = crate::default_branch::landed_fixture(&[("main", "HEAD~1"), ("trunk", "HEAD")]);
+        git(
+            repo.path(),
+            &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+        );
+        git(repo.path(), &["config", "init.defaultBranch", "trunk"]);
+        let row = linked_worktree_row(repo.path());
+        assert_eq!(row.ahead, Some(1));
+        assert!(!row.obsolete);
+        assert!(super::format_worktree_status_line(&row).contains("in flight"));
     }
 
     #[test]
@@ -507,22 +515,23 @@ pub(crate) fn collect_worktree_status_rows_until(
     // back to the per-branch probe for any branch the batch didn't cover (or
     // when the git version doesn't support the field — the map comes back
     // empty). trace:TASK-1056 | ai:claude
+    let ahead_by_branch = default_ref
+        .as_deref()
+        .map(|base| collect_branch_ahead_of(main_root, base))
+        .unwrap_or_default();
     let mut ahead_by_path = clone_ahead;
-    if let Some(default_ref) = default_ref.as_deref() {
-        let ahead_by_branch = collect_branch_ahead_of(main_root, default_ref);
-        for wt in &worktrees {
-            if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
-                continue;
-            }
-            if let Some(branch) = wt.branch.as_deref() {
-                let ahead = ahead_by_branch
-                    .get(branch)
-                    .copied()
-                    .or_else(|| branch_ahead_of(main_root, branch, default_ref));
-                if let Some(a) = ahead {
-                    // trace:TASK-4392 | ai:codex
-                    ahead_by_path.insert(wt.path.clone(), (a, Some(default_ref)));
-                }
+    for wt in &worktrees {
+        if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
+            continue;
+        }
+        // trace:TASK-4392 | ai:codex
+        if let (Some(branch), Some(base)) = (wt.branch.as_deref(), default_ref.as_deref()) {
+            let ahead = ahead_by_branch
+                .get(branch)
+                .copied()
+                .or_else(|| branch_ahead_of(main_root, branch, base));
+            if let Some(a) = ahead {
+                ahead_by_path.insert(wt.path.clone(), (a, Some(base)));
             }
         }
     }

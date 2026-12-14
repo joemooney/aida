@@ -679,24 +679,16 @@ pub(crate) fn probe_worktree(worktree_path: &Path) -> WorktreeGitProbe {
     // so a live session cannot race a recursion it triggers on every probe.
     // trace:BUG-1985 | ai:claude
     let dirty = aida_core::git_ops::worktree_is_dirty_shallow(worktree_path);
-    // The shared resolver uses ordinary Git. Private seat clones instead
-    // take the sandboxed inspection path in probe_worktree_from.
-    // trace:TASK-HOME-2183 | ai:codex
-    let ahead_of_main = if crate::seat_clone::seat_clone_root(worktree_path).is_none() {
-        crate::default_branch::origin_default_branch_ref(worktree_path)
-            .ok()
-            .or_else(|| crate::default_branch::resolve_default_branch_ref(worktree_path))
-            .and_then(|base| {
-                git_stdout(
-                    worktree_path,
-                    &["rev-list", "--count", &format!("{base}..HEAD")],
-                )
-            })
-            .and_then(|s| s.parse::<u32>().ok())
-            .unwrap_or(0)
-    } else {
-        0
-    };
+    // trace:TASK-4392 | ai:codex
+    let ahead_of_main = crate::default_branch::resolve_status_default_ref(worktree_path)
+        .and_then(|base| {
+            git_stdout(
+                worktree_path,
+                &["rev-list", "--count", &format!("{base}..HEAD")],
+            )
+        })
+        .and_then(|s| s.parse::<u32>().ok())
+        .unwrap_or(0);
     // BUG-1941: one `git log` call for both the subject and the commit
     // time, so commit recency costs no extra process. AUTHOR time (%at), not
     // committer time: an integrator rebasing a dead branch rewrites every
