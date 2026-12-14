@@ -7135,13 +7135,17 @@ pub(crate) fn handle_queue_work(
                 "the pickup brief was taken by another launch; retry the pickup"
             );
             // trace:TASK-4399 | ai:codex
+            // Standalone reviewers pass a pickup message even on interactive resume.
+            let promptless_resume = !no_human
+                && matches!(launch, Some(QueueWorkLaunch::Resume(_)))
+                && !is_standalone_reviewer(&role, plan.review_target.is_some());
             let before_pickup_prefixes = prompt.len();
             if !briefs.is_empty() || cuts.is_some() {
                 prompt = crate::vendors::headless::expand_invocation(launch_vendor, prompt);
             }
             let expanded_len = prompt.len();
             crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
-            if let Some(mut cuts) = cuts.clone() {
+            if let Some(mut cuts) = cuts.clone().filter(|_| !promptless_resume) {
                 let prefix_end = if briefs.is_empty() {
                     expanded_len
                 } else {

@@ -1103,6 +1103,149 @@ fn queue_work_resume_adopts_the_orphan_end_to_end() {
     );
 }
 
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_4399_interactive_codex_resume_launches_with_oversized_findings() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    const EXEC_CHILD: &str = "TASK_4399_EXEC_CHILD";
+    const THREAD: &str = "task-4399-recorded-thread";
+    if aida_core::exec_context::Environment::capture()
+        .get(EXEC_CHILD)
+        .is_none()
+    {
+        // The resume replaces its process. Keep the actual exec in a child
+        // and require the mock vendor's output as evidence it ran.
+        let scratch = tempfile::tempdir().unwrap();
+        let test_name = std::thread::current().name().unwrap().to_owned();
+        let output = std::process::Command::new(crate::test_exec::current_test_runner())
+            .args(["--exact", "--nocapture", "--test-threads=1", &test_name])
+            .env(EXEC_CHILD, "1")
+            .env("TMPDIR", scratch.path())
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success()
+                && String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .any(|line| line
+                        .trim_end()
+                        .ends_with("resumed task-4399-recorded-thread")),
+            "{:?}: {}",
+            output.status,
+            stderr
+                .chars()
+                .rev()
+                .take(3000)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<String>()
+        );
+        return;
+    }
+
+    let fx = fixture();
+    let store = fx.main.join(".aida-store");
+    aida_core::git_ops::init(&store).unwrap();
+    aida_core::git_ops::configure_user(&store, "Test", "test@example.com").unwrap();
+    let mut ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        &fx.main,
+        "implementer",
+        &["implementer"],
+        &[],
+    );
+    let scope = "TASK-4399";
+    let (storage, set_status) = queued_scope(&fx.main, scope);
+    let orphan = orphaned_worktree(&fx.main, scope);
+    set_status(aida_core::RequirementStatus::InProgress);
+
+    let logs = fx.main.join(".aida/headless-logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    std::fs::write(
+        logs.join(format!("{}-{THREAD}.jsonl", orphan.branch)),
+        serde_json::json!({"type": "thread.started", "thread_id": THREAD}).to_string(),
+    )
+    .unwrap();
+    let verdict = crate::gate::review_verdict::verdict_path(&fx.main, scope);
+    std::fs::create_dir_all(verdict.parent().unwrap()).unwrap();
+    std::fs::write(
+        &verdict,
+        serde_json::json!({
+            "verdict": "CHANGES REQUESTED",
+            "findings": ["x".repeat(113 * 1024)],
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let findings = crate::queue_cmd::resolve_rework_review(&fx.main, scope, scope, None).unwrap();
+    assert!(findings.findings().unwrap().len() > 112 * 1024);
+
+    let mock = fx.root.join("resume-mock");
+    crate::test_exec::write_executable(
+        &mock,
+        r#"#!/bin/sh
+prev=
+for arg in "$@"; do
+    if [ "$arg" = sandbox ]; then
+        echo 'seat_grant_valid=true expected_seat=true'
+        exit 0
+    fi
+    prev2=$prev
+    prev=$arg
+done
+[ "$prev2" = resume ] && [ "$prev" = task-4399-recorded-thread ] || exit 1
+echo "resumed $prev"
+"#,
+    );
+    ambient.set_key("AIDA_AGENT_CMD", &mock);
+    let result = crate::queue_cmd::handle_queue_work(
+        &storage,
+        None,
+        crate::test_env::HERMETIC_TEST_USER,
+        Some(scope),
+        None,
+        false,
+        false,
+        crate::queue_cmd::QueueWorkRoleInput::direct(Some("implementer")),
+        true,
+        None,
+        None,
+        None,
+        false,
+        None,
+        false,
+        false,
+        false,
+        false,
+        Some(THREAD),
+        false,
+        false,
+        None,
+        "codex",
+        false,
+        crate::phase_driver::AutonomyMode::Default,
+        None,
+        false,
+        false,
+        false,
+        None,
+        None,
+        None,
+        false,
+        false,
+        false,
+        false,
+        None,
+        false,
+        None,
+        None,
+    );
+    panic!("interactive resume returned without exec: {result:#?}");
+}
+
 /// The PR-3106 incident through `handle_queue_work`: a dead reviewer's lease
 /// on the scope whose tree was deleted by hand is released by the conflict
 /// sweep without `--force-claim`, and the pickup takes the scope.
