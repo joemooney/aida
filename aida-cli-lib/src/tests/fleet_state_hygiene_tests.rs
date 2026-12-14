@@ -42,6 +42,7 @@ fn wt_row(branch: &str, obsolete: bool) -> WorktreeStatusRow {
         has_live: false,
         dirty_count: 0,
         ahead: None,
+        comparison_ref: None,
         pr_number: None,
         pr_ci: None,
         pr_mergeable: None,

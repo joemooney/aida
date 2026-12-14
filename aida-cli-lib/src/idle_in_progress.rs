@@ -231,16 +231,6 @@ fn branches_by_spec(root: &Path) -> HashMap<String, Vec<String>> {
     out
 }
 
-/// The default branch commits are measured against: `origin/main` when it
-/// resolves, else `main`.
-fn base_ref(root: &Path) -> &'static str {
-    if git_stdout(root, &["rev-parse", "--verify", "-q", "origin/main"]).is_some() {
-        "origin/main"
-    } else {
-        "main"
-    }
-}
-
 /// Newest commit on `branch` that the base does not already contain.
 fn newest_commit_ahead(root: &Path, branch: &str, base: &str) -> Option<DateTime<Utc>> {
     let out = git_stdout(
@@ -279,7 +269,8 @@ pub(crate) fn collect_idle_in_progress(
     let threshold = idle_threshold_hours(project_root, crate::aida_home_dir().as_deref());
     let leases = crate::list_leases(project_root);
     let named = branches_by_spec(project_root);
-    let base = base_ref(project_root);
+    // trace:TASK-4392 | ai:codex
+    let base = crate::status_sections::status_comparison_ref(project_root);
     let candidates = idle
         .into_iter()
         .map(|o| {
@@ -288,7 +279,9 @@ pub(crate) fn collect_idle_in_progress(
                     .map(|(l, _)| l.branch.as_str());
             let branch_commit = spec_branches(&named, &o.spec, lease_branch)
                 .into_iter()
-                .filter_map(|b| newest_commit_ahead(project_root, &b, base).map(|t| (b, t)))
+                .filter_map(|b| {
+                    newest_commit_ahead(project_root, &b, base.as_deref()?).map(|t| (b, t))
+                })
                 .max_by_key(|(_, t)| *t);
             // Orphans use display/agreed IDs, which need not name an object
             // file. Resolve through the cache's validated canonical locator

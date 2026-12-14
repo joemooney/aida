@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_git::submodule::git;
 
 fn lease(scope: &str, worktree: &std::path::Path) -> SessionLease {
     SessionLease {
@@ -59,6 +60,68 @@ fn pr_item(number: u64, branch: &str) -> status_cleanup::OpenPrItem {
     }
 }
 
+// trace:TASK-4392 | ai:codex
+fn s2_linked_trunk() -> (tempfile::TempDir, tempfile::TempDir) {
+    let repo = crate::test_git::submodule::repo();
+    let worktree = tempfile::tempdir().unwrap();
+    let linked = worktree.path();
+    let path = linked.to_str().unwrap();
+    let root = repo.path();
+    git(root, &["config", "init.defaultBranch", "trunk"]);
+    git(root, &["worktree", "add", "-b", "trunk", path]);
+    crate::test_git::submodule::git(linked, &["commit", "-qm", "unlanded work", "--allow-empty"]);
+    (repo, worktree)
+}
+
+// trace:TASK-4392 | ai:codex
+#[test]
+fn task_home_2183_s2_competing_origin_refs_keep_unlanded_worktree() {
+    let (repo, _worktree) = s2_linked_trunk();
+    let root = repo.path();
+    let master = "refs/remotes/origin/master";
+    git(root, &["update-ref", master, "main"]);
+    git(root, &["update-ref", "refs/remotes/origin/trunk", "trunk"]);
+    let rows = collect_worktree_status_rows(root);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].dirty_count, 0);
+    assert!(!rows[0].obsolete);
+    assert!(format_worktree_status_line(&rows[0]).contains("landing unknown"));
+
+    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", master]);
+    let row = collect_worktree_status_rows(root).remove(0);
+    assert_eq!(row.ahead, Some(1));
+    assert!(format_worktree_status_line(&row).contains("1 ahead of refs/remotes/origin/master"));
+}
+
+// trace:TASK-4392 | ai:codex
+#[test]
+fn task_home_2183_s2_offline_main_keeps_the_ahead_count() {
+    let (repo, worktree) = s2_linked_trunk();
+    let row = collect_worktree_status_rows(repo.path()).remove(0);
+    assert_eq!(row.ahead, Some(1));
+    assert_eq!(
+        collect_branch_facts(worktree.path()).unwrap().ahead_main,
+        Some(1)
+    );
+    assert!(!row.obsolete);
+    let line = format_worktree_status_line(&row);
+    assert!(line.contains("1 ahead of refs/heads/main"));
+    assert!(line.contains("landing unknown"));
+}
+
+// trace:TASK-4392 | ai:codex
+#[test]
+fn task_home_2183_s2_stale_master_does_not_feed_origin_reports_or_status() {
+    let (repo, _worktree) = s2_linked_trunk();
+    let root = repo.path();
+    git(root, &["update-ref", "refs/remotes/origin/master", "main"]);
+    assert!(crate::default_branch::origin_default_branch_ref(root).is_err());
+    let row = collect_worktree_status_rows(root).remove(0);
+    assert_eq!(row.ahead, None);
+    assert!(!row.obsolete);
+    assert!(format_worktree_status_line(&row).contains("landing unknown"));
+}
+
 #[test]
 fn infer_tied_spec_prefers_lease_scope() {
     assert_eq!(
@@ -92,7 +155,7 @@ fn obsolete_when_all_signals_quiet() {
         branch: Some("task-999".to_string()),
         clone: false,
     };
-    let ahead = std::collections::HashMap::new(); // no ahead entry → None
+    let ahead = std::collections::HashMap::from([(wt.path.clone(), 0)]);
     let rows = assemble_worktree_status_rows(
         std::slice::from_ref(&wt),
         &main,
@@ -101,6 +164,7 @@ fn obsolete_when_all_signals_quiet() {
         &std::collections::HashMap::new(),
         &ahead,
         &std::collections::HashMap::new(),
+        Some("refs/remotes/origin/trunk"),
     );
     assert_eq!(rows.len(), 1);
     assert!(rows[0].obsolete, "quiet worktree should be obsolete");
@@ -126,6 +190,7 @@ fn tied_when_commits_ahead() {
         &std::collections::HashMap::new(),
         &ahead,
         &std::collections::HashMap::new(),
+        Some("refs/remotes/origin/trunk"),
     );
     assert!(!rows[0].obsolete, "un-merged commits ahead → in flight");
     assert_eq!(rows[0].ahead, Some(3));
@@ -149,6 +214,7 @@ fn tied_when_open_pr_present() {
         &prs,
         &std::collections::HashMap::new(),
         &std::collections::HashMap::new(),
+        Some("refs/remotes/origin/trunk"),
     );
     assert!(!rows[0].obsolete, "open PR → in flight");
     assert_eq!(rows[0].pr_number, Some(77));
@@ -173,6 +239,7 @@ fn tied_when_lease_covers_it() {
         &std::collections::HashMap::new(),
         &std::collections::HashMap::new(),
         &std::collections::HashMap::new(),
+        Some("refs/remotes/origin/trunk"),
     );
     assert!(!rows[0].obsolete, "active lease → in flight");
     assert_eq!(rows[0].lease_scope.as_deref(), Some("STORY-456"));
@@ -207,6 +274,7 @@ fn skips_main_and_store_worktrees() {
         &std::collections::HashMap::new(),
         &std::collections::HashMap::new(),
         &std::collections::HashMap::new(),
+        Some("refs/remotes/origin/trunk"),
     );
     assert_eq!(rows.len(), 1, "only the real session worktree remains");
     assert_eq!(rows[0].branch, "task-3");

@@ -413,9 +413,7 @@ pub(crate) struct WorktreeGitProbe {
     /// True when `git status --porcelain` reports any tracked or untracked
     /// change (gitignored paths excluded).
     pub(crate) dirty: bool,
-    /// Commits on `HEAD` not reachable from `origin/main` (falls back to
-    /// local `main` when no `origin/main` ref resolves — e.g. an offline
-    /// clone). `0` when the count can't be determined.
+    /// Commits ahead of the status comparison ref. `0` when unavailable.
     pub(crate) ahead_of_main: u32,
     /// The worktree's current `HEAD` commit subject, for the "name the...
     /// last commit" acceptance line. `None` when the worktree has no commits
@@ -680,8 +678,14 @@ pub(crate) fn probe_worktree(worktree_path: &Path) -> WorktreeGitProbe {
     // so a live session cannot race a recursion it triggers on every probe.
     // trace:BUG-1985 | ai:claude
     let dirty = aida_core::git_ops::worktree_is_dirty_shallow(worktree_path);
-    let ahead_of_main = git_stdout(worktree_path, &["rev-list", "--count", "origin/main..HEAD"])
-        .or_else(|| git_stdout(worktree_path, &["rev-list", "--count", "main..HEAD"]))
+    // trace:TASK-4392 | ai:codex
+    let ahead_of_main = crate::status_sections::status_comparison_ref(worktree_path)
+        .and_then(|base| {
+            git_stdout(
+                worktree_path,
+                &["rev-list", "--count", &format!("{base}..HEAD")],
+            )
+        })
         .and_then(|s| s.parse::<u32>().ok())
         .unwrap_or(0);
     // BUG-1941: one `git log` call for both the subject and the commit
