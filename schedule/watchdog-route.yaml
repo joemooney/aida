@@ -5,3 +5,9 @@ last_by:
   session: 01a270f7-a95f-7c03-95df-99f263a0303a
   vendor: claude
 result: done
+due_since: 2026-12-14T11:55:09.065069627Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-14T11:51:07.907069652Z
+  job: watchdog
+  error: 'exit 1: '
