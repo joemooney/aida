@@ -1240,6 +1240,12 @@ comments:
   modified_at: 2026-12-14T12:51:32.144714921Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2749c-9a16-70b1-b943-eccc5b711195
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4089-s1b-agy-transcript-read` at head `64f1f8c1b00e1d2aa55ddf35b886b3f5556bfc07`.'
+  created_at: 2026-12-14T12:52:29.846859410Z
+  modified_at: 2026-12-14T12:52:29.846859410Z
+  session_id: 01a274639777
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
