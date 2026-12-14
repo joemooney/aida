@@ -231,6 +231,13 @@ pub(crate) fn active(root: &Path) -> Result<Option<Drained>> {
     active_at(root, Utc::now())
 }
 
+// Health observation must never reconcile or record an expired drain.
+pub(crate) fn active_read_only(root: &Path, now: DateTime<Utc>) -> Result<bool> {
+    Ok(load(root)?
+        .active()
+        .is_some_and(|receipt| receipt.expires_at > now))
+}
+
 #[cfg(test)]
 thread_local! {
     static BEFORE_EXPIRY_LOCK: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };

@@ -130,6 +130,22 @@ pub(crate) fn handle_doctor_command(
             // trace:STORY-3095 | ai:codex
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
+            // trace:STORY-2859 | ai:codex
+            if lone.as_deref() == Some("controller-health") {
+                let root = main_worktree_root_from(&find_project_root()?);
+                let review = crate::review_watch::service::monitor_health(&root);
+                let train = crate::review_watch::train_service::monitor_health(&root);
+                let (review, train) = (review?, train?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!([review, train]))?
+                );
+                anyhow::ensure!(
+                    !fail_on_findings || !(review.finding() || train.finding()),
+                    "advisor loop health finding"
+                );
+                return Ok(());
+            }
             if matches!(lone.as_deref(), Some("stalled-reviews" | "landing-drought")) {
                 let root = main_worktree_root_from(&find_project_root()?);
                 use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};

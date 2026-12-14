@@ -1300,6 +1300,16 @@ Rework and stale-review release remain separate slices.
 
 <!-- trace:STORY-2691 | ai:codex -->
 
+Run `aida doctor check controller-health` from the independent host monitor.
+It emits controller and supervisor outcomes for review-watch and auto-train and
+records the last successful observation in `.aida/controller-monitor/`.
+Before starting a worker, the supervisor requires a successful check from its
+own boot and PID namespace within `stopped_after_secs`. Schedule checks more
+frequently than that window. The trusted `[controller_health]` defaults are 3
+dispatch failures, a 120-second staleness window, and 900 seconds for
+the reminder interval reserved for alert delivery.
+<!-- trace:STORY-2859 | ai:codex -->
+
 Each review-watch pass writes `review-watch/last-pass.json` and logs one
 timestamped line to `service.log`, quiet passes included: the open changes
 considered, reviews dispatched, eligible heads the admission hub did not

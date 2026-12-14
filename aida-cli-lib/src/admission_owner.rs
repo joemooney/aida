@@ -271,7 +271,13 @@ fn service_holder_inner(root: &Path, purpose: &str) -> Result<ServiceHolder> {
             "no admission holder receipt; holder PID/start identity/purpose unknown".into(),
         ));
     }
-    let serial = open(&dir.join("receipts.lock"))?;
+    use std::os::unix::fs::OpenOptionsExt;
+    // Health probes may inspect this with no writer present.
+    let serial = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(dir.join("receipts.lock"))?;
+    anyhow::ensure!(serial.metadata()?.is_file(), "invalid holder receipt lock");
     let mut attempts = 0;
     loop {
         match serial.try_lock_exclusive() {
@@ -348,6 +354,7 @@ fn service_holder_inner(root: &Path, purpose: &str) -> Result<ServiceHolder> {
 pub(crate) fn write_test_receipt(root: &Path, identity: ProcIdentity, purpose: &str) -> PathBuf {
     let dir = directory(root);
     std::fs::create_dir_all(&dir).unwrap();
+    open(&dir.join("receipts.lock")).unwrap();
     let row = Receipt {
         version: 1,
         identity,

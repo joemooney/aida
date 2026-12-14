@@ -1974,6 +1974,7 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
     (&["codegraph", "code-graph"], "codegraph"),
     // trace:BUG-2774 | ai:claude
     (&["deputy-binary", "stale-deputy"], "deputy-binary"),
+    (&["controller-health"], "controller-health"),
     // STORY-HOME-128: unread requests/handoffs older than the threshold
     // addressed to a live agent or a role it holds. trace:STORY-HOME-128 | ai:claude
     (
