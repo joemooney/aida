@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T20:56:20.219002173Z
+modified_at: 2026-12-14T20:56:23.453642536Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -322,6 +322,13 @@ comments:
   modified_at: 2026-12-14T19:23:18.555486625Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27657-9f73-7001-a81a-88c8ba436db6
+  author: joe
+  content: 'product 13:57: removed the stale track:integration tag (from the #5597 integration era) so the signed main-wave S2 brief (5764fb56089a, BASE main) can launch; the main launcher refused it at 13:55 as integration-track.'
+  created_at: 2026-12-14T20:56:23.453642536Z
+  modified_at: 2026-12-14T20:56:23.453642536Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
