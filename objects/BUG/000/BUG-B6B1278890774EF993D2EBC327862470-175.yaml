@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T08:28:48.006327289Z
+modified_at: 2026-12-14T08:29:12.172240853Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -225,6 +225,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2402-s2-linkage-phase` at head `f5c5635702a865ee55b6764e124533a00fa5fe1e`.'
   created_at: 2026-12-14T08:28:48.006323636Z
   modified_at: 2026-12-14T08:28:48.006323636Z
+  session_id: 01a273824702
+- id: 01a273ab-8c6c-76f0-8000-fec07cdd4fe2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2402-s2-linkage-phase` at head `unavailable`.'
+  created_at: 2026-12-14T08:29:12.172237135Z
+  modified_at: 2026-12-14T08:29:12.172237135Z
   session_id: 01a273824702
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
