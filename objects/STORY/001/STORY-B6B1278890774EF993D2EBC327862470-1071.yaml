@@ -8,25 +8,33 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T19:59:05.474007890Z
+modified_at: 2026-12-14T20:11:42.990224369Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:06336b54
 - deferred-comment:finding-hash:22e04373
 - deferred-comment:finding-hash:25dcdad4
 - deferred-comment:finding-hash:296dc1d3
+- deferred-comment:finding-hash:299ee562
 - deferred-comment:finding-hash:2c3871ab
 - deferred-comment:finding-hash:4b3de6d2
 - deferred-comment:finding-hash:5b7c1c16
 - deferred-comment:finding-hash:5ceb2630
 - deferred-comment:finding-hash:630f52e8
 - deferred-comment:finding-hash:66b2d65f
+- deferred-comment:finding-hash:6b52585c
 - deferred-comment:finding-hash:73dd9c98
 - deferred-comment:finding-hash:7a3eae46
+- deferred-comment:finding-hash:849ab6c3
 - deferred-comment:finding-hash:8be3a269
+- deferred-comment:finding-hash:a33fd89b
 - deferred-comment:finding-hash:af9b2893
 - deferred-comment:finding-hash:c9cf3a1a
 - deferred-comment:finding-hash:cedde749
 - deferred-comment:finding-hash:d7fa4b0d
+- deferred-comment:finding-hash:eb145b21
+- deferred-comment:finding-hash:f2a3b200
+- deferred-comment:finding-hash:fb819064
 relationships:
 - rel_type:
     custom: implemented-by
@@ -376,6 +384,102 @@ comments:
   created_at: 2026-12-14T19:59:05.474002634Z
   modified_at: 2026-12-14T19:59:05.474002634Z
   session_id: 01a275f355de
+- id: 01a2762e-b3b3-7942-bf57-88ef3dbdbe34
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb145b21
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. On a committed range with a modified caller or callee in the first three samples, the signed “No new git subprocesses” condition is unmet. Lines 9545–9562 and 9597–9611 read the modified file through slice_external_symbol_body, which uses git ls-tree and git cat-file, even if the file shares the batch and the body is later dropped. The base skipped the read. Reuse the screened content cache and verify the invocation count.
+  created_at: 2026-12-14T20:11:41.875771299Z
+  modified_at: 2026-12-14T20:11:41.875771299Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b44f-7bc3-bc8a-4a6ee746fad8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b52585c
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. With an eligible committed-range Rust Pass-0 batch and a tracked Cargo.toml, lines 4138–4140 render the whole prompt again and repeat manifest reads, including an extra git ls-tree/cat-file pair. This also misses “No new git subprocesses”. The base compacted the prompt already rendered. Reuse repository reads across both prompt forms.
+  created_at: 2026-12-14T20:11:42.031744474Z
+  modified_at: 2026-12-14T20:11:42.031744474Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b4fb-7fa3-ad82-7bc929d7c339
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a33fd89b
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. AC2 says “batch(A) renders B's body snippet.” If three same-batch caller sites precede the only cross-batch caller B, lines 9545–9562 allocate the first three snippets before membership filtering, and review_engine.rs:2475–2485 drops them, leaving B without a body despite ample budget. Outgoing samples have the same issue, and duplicate snippets can consume the per-batch quota. Select eligible cross-batch bodies and deduplicate before charging the quota.
+  created_at: 2026-12-14T20:11:42.203133607Z
+  modified_at: 2026-12-14T20:11:42.203133607Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b5a7-76f0-9c51-c129a3b6b429
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb819064
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. AC3 says “up to 6 touched symbols per sibling file.” Lines 9664–9706 report r for Rust fn r#type() and s for Go func (s S) Run(), and skip pub(super) fn and const fn declarations. Parse the declared names or omit forms the heuristic cannot recognize.
+  created_at: 2026-12-14T20:11:42.375988339Z
+  modified_at: 2026-12-14T20:11:42.375988339Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b645-7cc0-95ee-e287eaaa4d61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:06336b54
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. AC3 calls for touched symbols on enabled sibling entries. An oversized sibling patch that adds a declaration and splits successfully is discarded at lines 678–685 before the digest lookup at line 3708. The ordinary batch shows only its filename, and a window batch returns at line 3685 before the sibling section. Retain the bounded digest before splitting and cover both prompt paths.
+  created_at: 2026-12-14T20:11:42.533362945Z
+  modified_at: 2026-12-14T20:11:42.533362945Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b6db-78a0-b19a-f63ac17a30d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:849ab6c3
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. AC5 requires “a total added-bytes cap per batch.” Lines 2475–2485 cap fenced body bytes at 12,288, and review_prepare.rs:3708–3717 adds digest suffixes outside that cap. A sibling patch adding a 13,000-byte Rust identifier can exceed the cap with its annotation alone, even without CodeGraph. Share one budget across both additions and verify it at the prompt boundary.
+  created_at: 2026-12-14T20:11:42.683654023Z
+  modified_at: 2026-12-14T20:11:42.683654023Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b773-7330-b094-a8c807225962
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f2a3b200
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. Whole-PR JSON includes newly captured modified-edge bodies even without --run-review. Lines 835–846 populate those snippets, line 1453 puts them in the bundle, and lines 1584–1597 serialize them. The base emitted an empty modified-edge body_snippet. Keep the added snippets in batch-only state or explicitly scope the JSON output change.
+  created_at: 2026-12-14T20:11:42.835804450Z
+  modified_at: 2026-12-14T20:11:42.835804450Z
+  session_id: 01a2762bb75f
+- id: 01a2762e-b80e-7bf3-aade-bf8407ae0298
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:299ee562
+
+    from-review:PR-6052
+    Reviewed sha: c77fd2ccf75dab7a792e3bfde873764e248875ad
+
+    Deferred follow-up for S2. The four-batch Pass-0 fixture at lines 17697–17720 uses a synthetic prompt that honors the toggle. Reverting production stripping of modified bodies or the digest guard at lines 994–1021 leaves it green. Exercise the production prompt wiring and show that either enrichment leaking into Pass-0 changes the lookup input.
+  created_at: 2026-12-14T20:11:42.990219509Z
+  modified_at: 2026-12-14T20:11:42.990219509Z
+  session_id: 01a2762bb75f
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
