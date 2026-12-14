@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a2186d-394a-7950-8758-d423ef8e4b62
+  position: -2370000
+  added_by: role:implementer
+  added_at: 2026-12-14T20:52:18.801007540Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a27548-2f78-7171-bdd2-41c7f7ac7c73
   position: -2369000
   added_by: role:implementer
@@ -72,12 +78,6 @@
   added_by: role:implementer
   note: 'r1 CR on #6025 (F1 test gap)'
   added_at: 2026-12-14T11:32:13.892758827Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2186d-394a-7950-8758-d423ef8e4b62
-  position: -2345000
-  added_by: role:implementer
-  added_at: 2026-12-14T09:00:23.128481856Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a27038-cc05-7000-9fb9-8c10716f1f30
