@@ -1,0 +1,32 @@
+id: 01a275e8-863e-7452-8492-bd15da5f2b05
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-485
+title: 'Review PR-6052: [AI:claude] feat(review): review prepare adds cross-batch modified bodies and a touched-symbol digest, default on with a trusted-base opt-out (STORY-4198)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a275a2`) for branch `story-4198-s1-cross-batch-context`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6052>
+  - Branch: `story-4198-s1-cross-batch-context` → `integration`
+
+  ## Covers
+
+  - STORY-4198
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6052` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T18:55:02.718863995Z
+modified_at: 2026-12-14T18:55:02.718863995Z
+req_type: Story
+filed_at:
+  code_sha: fbdb67adea64ae32b15850f1d6603c619969782e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fbdb67adea6
+  session: 01a275a26c7a
