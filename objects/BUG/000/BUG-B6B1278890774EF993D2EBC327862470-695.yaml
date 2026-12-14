@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T12:02:25.044662024Z
+modified_at: 2026-12-14T12:24:35.714826105Z
 req_type: Bug
 tags:
 - data-integrity
@@ -329,6 +329,12 @@ comments:
   modified_at: 2026-12-14T12:02:25.044662024Z
   session_id: 01a2745811e0
   harness_version: codex-cli 0.167.0
+- id: 01a27483-0e82-7e42-855d-2b2031b0f849
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2968-s2-held-refs-fail-safe` at head `d13c9d388f4442ffc902219dec2a817cb72e9a60`.'
+  created_at: 2026-12-14T12:24:35.714820492Z
+  modified_at: 2026-12-14T12:24:35.714820492Z
+  session_id: 01a2745811e0
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
