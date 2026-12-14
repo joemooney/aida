@@ -1,0 +1,22 @@
+{
+  "id": "8c22a7f0-dc75-4543-a31c-c16c0ed7d142",
+  "thread_id": "8c22a7f0-dc75-4543-a31c-c16c0ed7d142",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797237784864,
+  "body": "Briefs f3ab1becb830, f64f74ccade5, 6c352f134933 (rulings verbatim). Reserved: 2402 r1, 2968. Main: 3758 S-b2, 2863 A2 sketch.",
+  "subject": "queued: 2402 r1, 3758 S-b2, 2863 A2 sketch",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b2cce567853093855802ad06a997b1856272e668edb9cc52927262d37be79c02",
+  "from_vendor": "claude"
+}
