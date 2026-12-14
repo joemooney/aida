@@ -8,10 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T07:36:35.459279830Z
+modified_at: 2026-12-14T07:42:57.009260065Z
 req_type: Story
 tags:
 - advisor-loop
+- deferred-comment:finding-hash:12bd4edf
+- deferred-comment:finding-hash:15931305
+- deferred-comment:finding-hash:2b2d0653
+- deferred-comment:finding-hash:3f1b139c
+- deferred-comment:finding-hash:b4418f06
+- deferred-comment:finding-hash:c52896fd
+- deferred-comment:finding-hash:d51401fb
 - story-2691-slice
 - train
 relationships:
@@ -53,6 +60,90 @@ comments:
   created_at: 2026-12-14T07:36:35.459276491Z
   modified_at: 2026-12-14T07:36:35.459276491Z
   session_id: 01a27345f760
+- id: 01a27381-30aa-7ed1-8839-cc8e698f51c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c52896fd
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F4. aida-cli-lib/src/advisor_loop_service.rs:255–280. For the claimed 'BUG-2621 holder/no-progress integration', run an enabled auto-train worker that remains alive but is wedged inside a pass before recording a failure, with its deputy still heartbeating and no contended admission.lock. After the window the monitor should report controller NoProgress. TRAIN forces the pass to None and disables stale-pass evaluation, so the controller stays Healthy indefinitely. Record independent train progress and distinguish an idle or advancing long-running train from a wedged pass.
+  created_at: 2026-12-14T07:42:56.170410053Z
+  modified_at: 2026-12-14T07:42:56.170410053Z
+  session_id: 01a2737db621
+- id: 01a27381-3136-7200-b379-07f06e5e15d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4418f06
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F5. aida-cli-lib/src/advisor_loop_service.rs:263–270. The claimed 'trusted threshold, stopped and reminder knobs' and approved no-progress design require the configured staleness window to govern overdue controller progress relative to its expected interval. A review worker with a 10-second interval and stopped_after_secs=120 that hangs outright after its last pass stays Healthy for 15 minutes, because last-pass aging uses PASS_STALE_MINUTES and consults policy only when a completed pass already set stuck_since. Apply the trusted window to overdue review progress, with tests on either side of a non-default boundary.
+  created_at: 2026-12-14T07:42:56.310437209Z
+  modified_at: 2026-12-14T07:42:56.310437209Z
+  session_id: 01a2737db621
+- id: 01a27381-31c2-7882-a1b4-90277a10173f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d51401fb
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F6. aida-cli-lib/src/advisor_loop_service.rs:247–255 ignores host_active when observing the supervisor. Under the claimed 'stopped-supervisor' probe, stop a named deputy supervisor while its parent PID stays alive and its last heartbeat is recent. The ordinary tick withdraws host_active on shutdown and host_refusal immediately treats the host as unavailable, but the monitor reports Healthy until its age limit. Use the withdrawn heartbeat as evidence and test shutdown in a live host PID, accounting for intentional image handoffs and pauses.
+  created_at: 2026-12-14T07:42:56.450121845Z
+  modified_at: 2026-12-14T07:42:56.450121845Z
+  session_id: 01a2737db621
+- id: 01a27381-324d-7552-8264-f3b0553c62b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b2d0653
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F7. aida-cli-lib/src/advisor_loop_service.rs:232–255 handles an unconfigured service, a deputy queue pause and a global drain but misses other explicit service control states. Against the approved 'Explicit operator-disabled/paused state is shown' criterion, a live auto-train intentionally standing down in review-gated mode is reported Healthy, and a review watcher under an active review-watch launch pause has no paused outcome. The train worker already reads train_stand_down in advisor_loop_train.rs:331 and the watcher has a pause journal in review_watch_pause.rs. Reflect the effective service-specific policy and pause using read-only evidence. Cover operator controls on a previously configured service.
+  created_at: 2026-12-14T07:42:56.589107659Z
+  modified_at: 2026-12-14T07:42:56.589107659Z
+  session_id: 01a2737db621
+- id: 01a27381-32d9-7263-882d-272f68d513a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12bd4edf
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F8. aida-cli-lib/src/advisor_loop_service.rs:230–245 and aida-cli-lib/src/doctor_cmd.rs:135–142. The claimed typed health output and the design requirement 'Failed/malformed reads open an observation-unknown incident' fail with a corrupt review-watch service receipt and a definite stopped train. The review probe errors, and the command discards the train report via review? before printing either result. Return typed Unknown with a diagnostic for the unreadable service and retain the other service's result. Unknown observations should still withhold monitor credit.
+  created_at: 2026-12-14T07:42:56.729064449Z
+  modified_at: 2026-12-14T07:42:56.729064449Z
+  session_id: 01a2737db621
+- id: 01a27381-3365-7a43-b5fa-e3064ef310a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f1b139c
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F9. aida-cli-lib/src/advisor_loop_service.rs:202–217,283–294,2039–2055. The claimed 'BUG-2621 holder/no-progress integration' can misattribute a busy per-service lock. contended accepts a live global admission receipt with matching purpose without correlating its PID to the held per-service admission.lock. The new test demonstrates the mismatch: the test process holds the lock while a sleeping child with no lock is reported as the verified holder. Bind the receipt to the actual lock holder or report Unknown with the diagnostics. Exercise both matching and mismatched holders and preserve NoProgress over genuine contention.
+  created_at: 2026-12-14T07:42:56.869478437Z
+  modified_at: 2026-12-14T07:42:56.869478437Z
+  session_id: 01a2737db621
+- id: 01a27381-33f1-73b1-8747-e47add162514
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15931305
+
+    from-review:PR-6012
+    Reviewed sha: f124ad409d1fcde8d1c490bc5ce94b1c38a4907e
+
+    F11. aida-cli-lib/src/doctor_cmd.rs:128–147. controller-health ignores the doctor --json switch and always prints raw JSON. It also accepts an explicit category through the shared alias list without actually registering a doctor report check. Align the focused output with the doctor flag, or explicitly document the machine-only output and keep the category's supported entry points consistent.
+  created_at: 2026-12-14T07:42:57.009256261Z
+  modified_at: 2026-12-14T07:42:57.009256261Z
+  session_id: 01a2737db621
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
