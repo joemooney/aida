@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T20:47:52.230360069Z
+modified_at: 2026-12-14T20:57:53.114117852Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -432,6 +432,12 @@ comments:
   modified_at: 2026-12-14T20:47:52.230360069Z
   session_id: 01a27629ee88
   harness_version: codex-cli 0.167.0
+- id: 01a27658-fcda-7940-b05a-d77b9d02788a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-c3-publish-and-handoff` at head `30d9e51ce10d157620867464111bfb0630808081`.'
+  created_at: 2026-12-14T20:57:53.114114813Z
+  modified_at: 2026-12-14T20:57:53.114114813Z
+  session_id: 01a27629ee88
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
