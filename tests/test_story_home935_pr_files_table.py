@@ -1,9 +1,14 @@
-import pathlib, re, subprocess, unittest
+import pathlib
+import re
+import shutil
+import subprocess
+import unittest
 
 HTML_PATH = pathlib.Path(__file__).resolve().parents[1] / "aida-cli-lib" / "src" / "review_workbench.html"
 
 
 # trace:STORY-b6b1278890774ef993d2ebc327862470-935 | ai:antigravity
+@unittest.skipUnless(shutil.which("node"), "node executable not available on PATH")
 class TestStoryHome935PrFilesSummaryTable(unittest.TestCase):
     def run_workbench(self, scenario):
         script = re.search(r"<script>([\s\S]*?)</script>", HTML_PATH.read_text(encoding="utf-8")).group(1)
