@@ -1209,4 +1209,3 @@ sites = 1
 [keys.trusted.controller_health]
 dispatch_failure_threshold = "policy"
 stopped_after_secs = "policy"
-reminder_secs = "policy"

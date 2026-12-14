@@ -258,13 +258,21 @@ pub(crate) enum ServiceHolder {
 /// (and is not this process) verifies; every other row is diagnostic only.
 // trace:BUG-2621 | ai:claude
 pub(crate) fn service_holder(root: &Path, purpose: &str) -> ServiceHolder {
-    match service_holder_inner(root, purpose) {
+    service_holder_checked(root, purpose, None)
+}
+
+pub(crate) fn service_holder_for_pid(root: &Path, purpose: &str, pid: u32) -> ServiceHolder {
+    service_holder_checked(root, purpose, Some(pid))
+}
+
+fn service_holder_checked(root: &Path, purpose: &str, pid: Option<u32>) -> ServiceHolder {
+    match service_holder_inner(root, purpose, pid) {
         Ok(holder) => holder,
         Err(error) => ServiceHolder::Unverified(format!("holder evidence unreadable: {error:#}")),
     }
 }
 
-fn service_holder_inner(root: &Path, purpose: &str) -> Result<ServiceHolder> {
+fn service_holder_inner(root: &Path, purpose: &str, pid: Option<u32>) -> Result<ServiceHolder> {
     let dir = directory(root);
     if !dir.is_dir() {
         return Ok(ServiceHolder::Unverified(
@@ -329,7 +337,7 @@ fn service_holder_inner(root: &Path, purpose: &str) -> Result<ServiceHolder> {
         ));
         if verified.is_none()
             && row.purpose == purpose
-            && row.identity.pid != own
+            && pid.map_or(row.identity.pid != own, |pid| row.identity.pid == pid)
             && matches!(verdict, Verdict::Alive)
         {
             verified = Some(row.identity.pid);

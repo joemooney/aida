@@ -97,6 +97,7 @@ pub(crate) fn handle_doctor_command(
     since: Option<&str>,
     cmd: Option<&cli::DoctorCommand>,
 ) -> Result<()> {
+    let doctor_json = json;
     let Some(cmd) = cmd else {
         return doctor_multi_agent(DoctorRunOptions {
             heal,
@@ -131,15 +132,17 @@ pub(crate) fn handle_doctor_command(
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
             // trace:STORY-2859 | ai:codex
-            if lone.as_deref() == Some("controller-health") {
+            if category.trim().to_ascii_lowercase().replace('_', "-") == "controller-health" {
                 let root = main_worktree_root_from(&find_project_root()?);
-                let review = crate::review_watch::service::monitor_health(&root);
-                let train = crate::review_watch::train_service::monitor_health(&root);
-                let (review, train) = (review?, train?);
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&serde_json::json!([review, train]))?
-                );
+                let now = chrono::Utc::now();
+                let review = crate::review_watch::service::health_receipt(&root, now);
+                let train = crate::review_watch::train_service::health_receipt(&root, now);
+                if doctor_json || *json {
+                    println!("{}", serde_json::to_string_pretty(&(&review, &train))?);
+                } else {
+                    review.print();
+                    train.print();
+                }
                 anyhow::ensure!(
                     !fail_on_findings || !(review.finding() || train.finding()),
                     "advisor loop health finding"

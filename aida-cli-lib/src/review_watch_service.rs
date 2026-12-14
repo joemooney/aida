@@ -584,21 +584,12 @@ mod tests {
         };
         // Attempt 1: the stat read behind the reap fails transiently.
         let mut attempts = 0;
-        tick_with(
-            root,
-            "default",
-            false,
-            &mut None,
-            never,
-            |pid, ticks| {
-                attempts += 1;
-                let reap =
-                    reap_inherited_with(pid, ticks, |_| Err(std::io::ErrorKind::Other.into()));
-                assert_eq!(reap, Reap::Pending);
-                reap
-            },
-            false,
-        )
+        tick_with(root, "default", false, &mut None, never, |pid, ticks| {
+            attempts += 1;
+            let reap = reap_inherited_with(pid, ticks, |_| Err(std::io::ErrorKind::Other.into()));
+            assert_eq!(reap, Reap::Pending);
+            reap
+        })
         .unwrap();
         assert_eq!(attempts, 1);
         let held = read(&dir).unwrap().unwrap();

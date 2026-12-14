@@ -116,9 +116,9 @@ struct Service {
     image_handoff: bool,
 }
 
-// The independent monitor writes these receipts outside the watched services.
+// Independent controller and supervisor observations.
 // trace:STORY-2859 | ai:codex
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum HealthOutcome {
     Healthy,
@@ -129,24 +129,21 @@ enum HealthOutcome {
     Unknown,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize)]
 pub(crate) struct HealthReceipt {
-    service: String,
+    service: &'static str,
     at: DateTime<Utc>,
-    observer: Identity,
     controller: HealthOutcome,
     supervisor: HealthOutcome,
     holder_pid: Option<u32>,
-    consecutive_failures: Option<u32>,
-    policy: HealthPolicy,
+    diagnostics: Vec<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct HealthPolicy {
     dispatch_failure_threshold: u32,
     stopped_after_secs: u32,
-    reminder_secs: u32,
 }
 
 impl Default for HealthPolicy {
@@ -154,37 +151,32 @@ impl Default for HealthPolicy {
         Self {
             dispatch_failure_threshold: 3,
             stopped_after_secs: 120,
-            reminder_secs: 900,
         }
     }
 }
 
 impl HealthPolicy {
     fn load(root: &Path) -> Result<Self> {
-        let Some(sha) = crate::trusted_config::local_trusted_default_branch_sha(root) else {
+        if !root.join(".git").try_exists()? {
+            return Ok(Self::default());
+        }
+        let Some(sha) = crate::trusted_config::findings_default_branch_sha(root)? else {
             return Ok(Self::default());
         };
         let text = crate::trusted_config::read_config_at_sha_for_merge(root, &sha)
             .map_err(anyhow::Error::msg)?;
-        let Some(text) = text else {
-            return Ok(Self::default());
-        };
-        let mut config: toml::Table = toml::from_str(&text)?;
-        let Some(section) = config.remove("controller_health") else {
-            return Ok(Self::default());
-        };
-        let policy: Self = section.try_into()?;
+        #[derive(Deserialize)]
+        struct Config {
+            #[serde(default)]
+            controller_health: HealthPolicy,
+        }
+        let config: Config = toml::from_str(text.as_deref().unwrap_or_default())?;
+        let policy = config.controller_health;
         anyhow::ensure!(
-            policy.dispatch_failure_threshold > 0
-                && policy.stopped_after_secs >= 20
-                && policy.reminder_secs > 0,
+            policy.dispatch_failure_threshold > 0 && policy.stopped_after_secs >= 20,
             "controller_health requires positive thresholds and stopped_after_secs of at least 20"
         );
         Ok(policy)
-    }
-
-    fn stale(&self, at: DateTime<Utc>, now: DateTime<Utc>) -> bool {
-        now - at >= chrono::Duration::seconds(self.stopped_after_secs.into())
     }
 }
 
@@ -201,163 +193,142 @@ fn process_health(identity: Option<&Identity>, ambiguous: bool) -> HealthOutcome
 
 fn health_contention(root: &Path, dir: &Directory) -> Result<Option<u32>> {
     let file = match dir.file("admission.lock", false) {
-        Ok(file) => file,
-        Err(error)
-            if error
-                .downcast_ref::<std::io::Error>()
-                .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+        Err(e)
+            if e.downcast_ref::<std::io::Error>().map(std::io::Error::kind)
+                == Some(std::io::ErrorKind::NotFound) =>
         {
             return Ok(None)
         }
-        Err(error) => return Err(error),
+        result => result?,
     };
     match fs2::FileExt::try_lock_shared(&file) {
-        Ok(()) => Ok(None),
-        Err(error) => contended(root, error.into()),
+        Ok(()) => return Ok(None),
+        Err(error) if aida_core::file_lock::is_lock_contended(&error) => {}
+        Err(error) => return Err(error.into()),
+    }
+    use std::os::unix::fs::MetadataExt;
+    let meta = file.metadata()?;
+    let locks = std::fs::read_to_string("/proc/locks")?;
+    let pids = crate::admission_owner::flock_holders(&locks, meta.dev(), meta.ino());
+    let [pid] = pids.as_slice() else {
+        anyhow::bail!("admission.lock busy; no unique kernel holder PID ({pids:?})");
+    };
+    match crate::admission_owner::service_holder_for_pid(root, HOLDER_PURPOSE, *pid) {
+        crate::admission_owner::ServiceHolder::Verified(pid) => Ok(Some(pid)),
+        crate::admission_owner::ServiceHolder::Unverified(evidence) => {
+            anyhow::bail!("admission.lock holder PID {pid} has no matching receipt: {evidence}")
+        }
     }
 }
 
-fn health_receipt(root: &Path, now: DateTime<Utc>) -> Result<HealthReceipt> {
+pub(crate) fn health_receipt(root: &Path, now: DateTime<Utc>) -> HealthReceipt {
     use HealthOutcome::*;
     let mut receipt = HealthReceipt {
-        service: NAME.into(),
+        service: NAME,
         at: now,
-        observer: Identity::current()?,
         controller: Disabled,
         supervisor: Disabled,
         holder_pid: None,
-        consecutive_failures: None,
-        policy: HealthPolicy::load(root)?,
+        diagnostics: Vec::new(),
     };
+    if let Err(error) = observe_health(root, now, &mut receipt) {
+        receipt.controller = Unknown;
+        receipt.supervisor = Unknown;
+        receipt.diagnostics.push(format!("{error:#}"));
+    }
+    receipt
+}
+
+fn observe_health(root: &Path, now: DateTime<Utc>, receipt: &mut HealthReceipt) -> Result<()> {
+    use HealthOutcome::*;
     let Some(dir) = directory(root, false)? else {
-        return Ok(receipt);
+        return Ok(());
     };
-    let Some(state) = read(&dir)? else {
-        return Ok(receipt);
+    let Some(state) = read(&dir).context("cannot read service receipt")? else {
+        return Ok(());
     };
     let paused = crate::deputy_shell::current_queue(&state.deputy)?.paused_path();
-    match std::fs::symlink_metadata(paused) {
-        Ok(_) => return Ok(receipt),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e).context("cannot observe supervisor pause marker"),
+    if paused
+        .try_exists()
+        .context("cannot observe supervisor pause marker")?
+        || crate::admission_drain::active_read_only(root, now)?
+    {
+        return Ok(());
     }
-    if crate::admission_drain::active_read_only(root, now)? {
-        return Ok(receipt);
-    }
+    let policy =
+        HealthPolicy::load(root).context("cannot read trusted controller health policy")?;
     receipt.supervisor = process_health(state.host.as_ref(), false);
     if receipt.supervisor == Healthy {
+        let window = chrono::Duration::seconds(policy.stopped_after_secs.into());
         receipt.supervisor = match state.checked_at {
-            Some(at) if at <= now && receipt.policy.stale(at, now) => NoProgress,
+            Some(at) if now - at >= window => NoProgress,
             Some(at) if at <= now => Healthy,
             _ => Unknown,
         };
     }
     receipt.controller = process_health(state.worker.as_ref(), state.child_grant.is_some());
     if receipt.controller == Healthy {
-        let pass = if TRAIN { Ok(None) } else { pass_report(&dir) };
-        receipt.controller = match (failure_state(root), pass) {
-            (Ok(failures), Ok(pass)) => {
-                receipt.consecutive_failures = Some(failures.count);
-                let started = state.worker.as_ref().and_then(|worker| worker.recorded_at);
-                let pass = pass.filter(|p| started.is_some_and(|at| at <= p.at) && p.at <= now);
-                let stale_pass = !TRAIN
-                    && pass.as_ref().map(|p| p.at).or(started).is_some_and(|at| {
-                        now - at >= chrono::Duration::minutes(PASS_STALE_MINUTES)
-                    });
-                let stalled = pass
-                    .filter(|p| p.yielded.is_none())
-                    .and_then(|p| p.stuck_since)
-                    .is_some_and(|at| receipt.policy.stale(at, now));
-                if stale_pass
-                    || stalled
-                    || failures.count >= receipt.policy.dispatch_failure_threshold
-                {
-                    NoProgress
-                } else {
-                    Healthy
-                }
+        receipt.controller = match failure_state(root) {
+            Ok(failures) if failures.count >= policy.dispatch_failure_threshold => NoProgress,
+            Ok(_) => Healthy,
+            Err(error) => {
+                receipt
+                    .diagnostics
+                    .push(format!("cannot read failures.json: {error:#}"));
+                Unknown
             }
-            _ => Unknown,
         };
     }
-    match health_contention(root, &dir) {
+    let lock_outcome = match health_contention(root, &dir) {
         Ok(Some(pid)) => {
             receipt.holder_pid = Some(pid);
-            for outcome in [&mut receipt.controller, &mut receipt.supervisor] {
-                if *outcome == Healthy {
-                    *outcome = Contention;
-                }
-            }
+            Contention
         }
-        Ok(None) => {}
-        Err(_) if receipt.supervisor == Healthy => receipt.supervisor = Unknown,
-        Err(_) => {}
+        Ok(None) => Healthy,
+        Err(error) => {
+            receipt
+                .diagnostics
+                .push(format!("cannot observe admission lock: {error:#}"));
+            Unknown
+        }
+    };
+    for outcome in [&mut receipt.controller, &mut receipt.supervisor] {
+        if *outcome == Healthy {
+            *outcome = lock_outcome;
+        }
     }
-    Ok(receipt)
-}
-
-const MONITOR_FILE: &str = if TRAIN {
-    "auto-train.json"
-} else {
-    "review-watch.json"
-};
-
-fn monitor_ready(root: &Path, now: DateTime<Utc>) -> Result<bool> {
-    let Some(dir) = directory_named(root, "controller-monitor", false)? else {
-        return Ok(false);
-    };
-    let Some(bytes) = dir.read(MONITOR_FILE)? else {
-        return Ok(false);
-    };
-    let Ok(proof) = serde_json::from_slice::<HealthReceipt>(&bytes) else {
-        return Ok(false);
-    };
-    let current = Identity::current()?;
-    Ok(proof.service == NAME
-        && proof.at <= now
-        && proof.complete()
-        && proof.observer.boot == current.boot
-        && proof.observer.pid_namespace == current.pid_namespace
-        && !HealthPolicy::load(root)?.stale(proof.at, now))
-}
-
-pub(crate) fn monitor_health(root: &Path) -> Result<HealthReceipt> {
-    let receipt = health_receipt(root, Utc::now())?;
-    if receipt.complete() {
-        let dir = directory_named(root, "controller-monitor", true)?
-            .context("monitor directory disappeared")?;
-        dir.read(MONITOR_FILE)?;
-        dir.write(MONITOR_FILE, &serde_json::to_vec(&receipt)?)?;
-    }
-    Ok(receipt)
+    Ok(())
 }
 
 impl HealthReceipt {
-    fn complete(&self) -> bool {
-        self.controller != HealthOutcome::Unknown && self.supervisor != HealthOutcome::Unknown
+    pub(crate) fn print(&self) {
+        println!(
+            "{}  controller: {:?}  supervisor: {:?}",
+            self.service, self.controller, self.supervisor
+        );
+        for diagnostic in &self.diagnostics {
+            println!("  {diagnostic}");
+        }
     }
 
     pub(crate) fn finding(&self) -> bool {
         use HealthOutcome::*;
-        [self.controller, self.supervisor]
-            .iter()
-            .any(|outcome| matches!(outcome, Stopped | NoProgress | Unknown))
+        !self.diagnostics.is_empty()
+            || [self.controller, self.supervisor]
+                .iter()
+                .any(|outcome| matches!(outcome, Stopped | NoProgress | Unknown))
     }
 }
 
 fn directory(root: &Path, create: bool) -> Result<Option<Directory>> {
-    directory_named(root, NAME, create)
-}
-
-fn directory_named(root: &Path, name: &str, create: bool) -> Result<Option<Directory>> {
     if create {
         let runtime = Directory::shared(&root.join(".aida"))?;
-        return Directory::open(&runtime.path().join(name)).map(Some);
+        return Directory::open(&runtime.path().join(NAME)).map(Some);
     }
     let Some(runtime) = Directory::existing(&root.join(".aida"))? else {
         return Ok(None);
     };
-    let dir = Directory::existing(&runtime.path().join(name))?;
+    let dir = Directory::existing(&runtime.path().join(NAME))?;
     if let Some(dir) = &dir {
         anyhow::ensure!(
             dir.handle.metadata()?.mode() & 0o022 == 0,
@@ -1203,12 +1174,11 @@ impl Supervisor {
                 };
                 // A refused forge observation must not suppress heartbeat or
                 // child reaping; neither depends on discovery succeeding.
-                let outcome = tick_monitored(
+                let outcome = tick(
                     &guard.project,
                     &deputy,
                     guard.validate().is_ok() && !queue.paused(),
                     &mut child,
-                    true,
                 );
                 settle(
                     &guard.project,
@@ -1219,7 +1189,7 @@ impl Supervisor {
                 );
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
-            let _ = tick_monitored(&guard.project, &deputy, false, &mut child, true);
+            let _ = tick(&guard.project, &deputy, false, &mut child);
             // Dropping a child handle never proves exit or clears its receipt.
         });
         Self {
@@ -1297,27 +1267,16 @@ fn host_fresh(state: &Service) -> bool {
 
 /// `Ok(Some(pid))` means a verified live tick of this same service holds
 /// admission.lock and this tick skipped without touching service state.
-#[cfg(test)]
 fn tick(
     root: &Path,
     deputy: &str,
     host_valid: bool,
     child: &mut Option<Child>,
 ) -> Result<Option<u32>> {
-    tick_monitored(root, deputy, host_valid, child, false)
-}
-
-fn tick_monitored(
-    root: &Path,
-    deputy: &str,
-    host_valid: bool,
-    child: &mut Option<Child>,
-    require_monitor: bool,
-) -> Result<Option<u32>> {
     // Obsolete-image detection and handoff run under the admission lock in
     // tick_with_launcher, so production and fixture launchers share them.
     // trace:BUG-2645 | ai:codex
-    let launch = |root: &Path, parent: &SeatGrant, reuse: Option<&SeatGrant>| {
+    tick_with_launcher(root, deputy, host_valid, child, |root, parent, reuse| {
         if let Some(grant) = reuse {
             return Ok((
                 grant.clone(),
@@ -1325,9 +1284,7 @@ fn tick_monitored(
             ));
         }
         crate::launch::review_watch_controller(root, &parent.id, &parent.subject)
-    };
-    tick_with(root, deputy, host_valid, child, launch, crate::deputy_shell::runner::reap_inherited, require_monitor)
-
+    })
 }
 
 // A missing or unreadable live image never retires a controller.
@@ -1380,7 +1337,6 @@ pub(super) fn idle(root: &Path, seconds: u64) -> Result<()> {
 // Keep the supervision/spawn boundary testable without running a CLI worker
 // inside the libtest image. Production always uses the fixed launcher above.
 // trace:STORY-2571 | ai:codex
-#[cfg(test)]
 fn tick_with_launcher(
     root: &Path,
     deputy: &str,
@@ -1389,11 +1345,11 @@ fn tick_with_launcher(
     launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
 ) -> Result<Option<u32>> {
     let reap = crate::deputy_shell::runner::reap_inherited;
-    tick_with(root, deputy, host_valid, child, launch, reap, false)
+    tick_with(root, deputy, host_valid, child, launch, reap)
 }
 
-/// Supervise with an injected launcher and a reaper for workers inherited
-/// without a child handle (identified by PID and start ticks).
+/// [`tick_with_launcher`] over an injected reaper for a worker this process
+/// holds no handle for (given its PID and start ticks).
 // trace:BUG-2830 | ai:claude
 fn tick_with(
     root: &Path,
@@ -1402,7 +1358,6 @@ fn tick_with(
     child: &mut Option<Child>,
     launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
     reap: impl FnOnce(u32, u64) -> crate::deputy_shell::runner::Reap,
-    require_monitor: bool,
 ) -> Result<Option<u32>> {
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
@@ -1530,11 +1485,6 @@ fn tick_with(
         .context("advisor loops drain state unreadable; not restarting the worker")?
         .is_some()
     {
-        return Ok(None);
-    }
-    // A monitor can bootstrap while the worker is down. Heartbeats and
-    // reaping above continue while waiting for its first successful check.
-    if require_monitor && !monitor_ready(root, Utc::now())? {
         return Ok(None);
     }
     let parent = state.binding.validate(root)?;
@@ -1926,7 +1876,12 @@ fn record_outcome_with_push(
                 state.carried.push(old);
             }
         }
-        if state.alert.is_none() && state.count >= HealthPolicy::load(root)?.dispatch_failure_threshold {
+        dir.write("failures.json", &serde_json::to_vec_pretty(&state)?)?;
+        let threshold = || HealthPolicy::load(root).unwrap_or_else(|error| {
+            eprintln!("{NAME}: controller health policy unreadable: {error:#}");
+            HealthPolicy::default()
+        }).dispatch_failure_threshold;
+        if state.alert.is_none() && state.count >= threshold() {
             state.alert = Some(Notice {
                 message: notice::message(id, "advisor",
                     format!("{NAME}: repeated service failure"),
@@ -2010,51 +1965,62 @@ mod loop_tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let now = Utc::now();
-        assert_eq!(health_receipt(root, now).unwrap().controller, Disabled);
-        assert!(!root.join(".aida").exists());
-        assert!(!monitor_ready(root, now).unwrap());
         write_test_host_receipt(root, "fixture", std::process::id());
-        assert_eq!(tick_monitored(root, "fixture", true, &mut None, true).unwrap(), None);
-        monitor_health(root).unwrap();
-        assert!(monitor_ready(root, Utc::now()).unwrap());
-
         let dir = directory(root, false).unwrap().unwrap();
         let mut state = read(&dir).unwrap().unwrap();
         state.checked_at = Some(now);
         write(&dir, &state).unwrap();
-        let receipt = health_receipt(root, now).unwrap();
-        assert_eq!((receipt.controller, receipt.supervisor), (Stopped, Healthy));
+        let observed = health_receipt(root, now);
+        assert_eq!(
+            (observed.controller, observed.supervisor),
+            (Stopped, Healthy)
+        );
 
         state.worker = Some(Identity::current().unwrap());
         state.child_grant = Some("fixture-child".into());
-        let later = now + chrono::Duration::seconds(121);
-        let host = state.host.take();
         write(&dir, &state).unwrap();
-        let receipt = health_receipt(root, later).unwrap();
-        assert_eq!((receipt.controller, receipt.supervisor), (Healthy, Stopped));
-        assert!(!monitor_ready(root, later).unwrap());
-        state.host = host;
-        write(&dir, &state).unwrap();
-
-        let mut holder = bug2621_sleeper();
-        let pid = holder.id();
-        crate::admission_owner::write_test_receipt(
-            root,
-            aida_core::proc_identity::ProcIdentity::capture(pid).unwrap(),
-            HOLDER_PURPOSE,
-        );
-        let lock = dir.lock("admission.lock").unwrap();
         let before = dir.read(SERVICE).unwrap();
-        let observed = health_receipt(root, now);
-        let stalled = health_receipt(root, later);
+        let lock = dir.lock("admission.lock").unwrap();
+        let mut other = bug2621_sleeper();
+        let write_holder = |pid| {
+            crate::admission_owner::write_test_receipt(
+                root,
+                aida_core::proc_identity::ProcIdentity::capture(pid).unwrap(),
+                HOLDER_PURPOSE,
+            )
+        };
+        write_holder(other.id());
+        let mismatch = (0..10).map(|_| health_receipt(root, now)).find(|r| {
+            r.diagnostics
+                .iter()
+                .any(|d| d.contains("no matching receipt"))
+        });
+        other.kill().unwrap();
+        other.wait().unwrap();
+        assert_eq!(mismatch.unwrap().supervisor, Unknown);
+        let pid = std::process::id();
+        write_holder(pid);
+        let observed = (0..10)
+            .map(|_| health_receipt(root, now))
+            .find(|r| r.holder_pid == Some(pid))
+            .unwrap();
+        assert_eq!(observed.controller, Contention);
+        assert_eq!(
+            health_receipt(root, now + chrono::Duration::seconds(120)).supervisor,
+            NoProgress
+        );
         drop(lock);
-        holder.kill().unwrap();
-        holder.wait().unwrap();
-        let observed = observed.unwrap();
-        assert_eq!((observed.controller, observed.holder_pid), (Contention, Some(pid)));
-        assert_eq!(stalled.unwrap().supervisor, NoProgress);
         assert_eq!(dir.read(SERVICE).unwrap(), before);
         assert!(dir.read("failures.json").unwrap().is_none());
+        dir.write(SERVICE, b"{").unwrap();
+        let corrupt = health_receipt(root, now);
+        assert_eq!((corrupt.controller, corrupt.supervisor), (Unknown, Unknown));
+        assert!(corrupt.diagnostics.join(" ").contains("service receipt"));
+
+        std::fs::write(root.join(".git"), "broken gitdir").unwrap();
+        assert!(HealthPolicy::load(root).is_err());
+        record_outcome_with_push(root, Some("fixture failure"), None, |_, _| Ok(())).unwrap();
+        assert_eq!(failure_state(root).unwrap().count, 1);
     }
 
     // trace:TASK-3684 | ai:codex
