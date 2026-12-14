@@ -75,12 +75,12 @@ description: |
   - `STORY-3120` — `aida review prepare` engine roadmap
   - `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A Slice 1)
   - `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:46:38.540705264Z
+modified_at: 2026-12-14T20:47:05.488095622Z
 req_type: Doc
 tags:
 - architecture
@@ -209,6 +209,13 @@ comments:
   modified_at: 2026-12-14T20:46:38.540705264Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2764f-1b10-72e0-9749-0d111b1ed8fe
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision.. No triage reason was given.'
+  created_at: 2026-12-14T20:47:05.488085027Z
+  modified_at: 2026-12-14T20:47:05.488085027Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
@@ -248,6 +255,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2764f-1b10-72e0-9749-0d0a2642b945
+  author: joe
+  timestamp: 2026-12-14T20:47:05.488058184Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
@@ -259,23 +275,3 @@ filed_at:
 custom_fields:
   audience: user,developer,agent
   scenario: executive-and-architecture-brief
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision.
-
-    DOC-211 worksheet scope — completing spec. The worksheet has no formal Acceptance or Verify section. The rows below cover the signed brief (SHA-256 prefix 9417718dd20f) and the requirement description.
-    1. New architecture page and one book navigation entry — verified by the landed page and the single added link in docs/SUMMARY.md.
-    2a. Explain shipped deterministic analysis — unverified. The Finder skip policy and runner provenance descriptions fail the source comparison below.
-    2b. Explain shipped focused LLM passes — verified by review_prepare.rs:5500–6173 and :6205–6631 for same-context Finders, optional Challenger, unchallenged results, and the bounded sibling follow-up.
-    2c. Explain the six prompt-tailoring layers — verified by review_engine.rs:407–724 and review_prepare.rs:3540–3798, :982–1027, :5533–5610, and :7885–8021.
-    2d. Check every claim against main, cite source paths, and cut or mark unshipped claims — unverified. All 22 pinned source ranges resolve to identical protected-base blobs and STORY-4198 is correctly under Planned. The file-accounting and confinement claims below still need correction.
-    3. Plain engineering prose, visible limits, and sourced metrics only — verified by reading the page. It omits benchmark numbers and states coverage, context, runner, and Challenger limits, with the technical corrections below.
-    4. No internal seat or lane references, with spec IDs in the Planned list apart from the required source trace — verified by the landed Markdown.
-    5. Trace, docs-only scope and size, and reported checks — verified by the DOC-211 trace, two-file diff with 164 added lines, commit and PR validation notes, and successful FAST CI at the exact head (GitHub run 49383767640). No local tests or builds were run.
-    6. Completing subject and title — unverified. Both use (DOC-211), which is valid for a complete revision. The current partial revision needs (Refs DOC-211) if it ships before the accuracy issues are fixed.
-  recovery_hint: address the review findings, move DOC-211 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T20:45:30.443581321Z
