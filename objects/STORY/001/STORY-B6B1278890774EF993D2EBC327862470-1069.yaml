@@ -24,11 +24,17 @@ modified_at: 2026-12-14T11:14:13.360254696Z
 req_type: Story
 tags:
 - core-boundary
+- deferred-comment:finding-hash:0a0b343d
 - deferred-comment:finding-hash:273b7683
+- deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
+- deferred-comment:finding-hash:37673909
 - deferred-comment:finding-hash:38fc6940
 - deferred-comment:finding-hash:42b67ac2
+- deferred-comment:finding-hash:51ac9953
 - deferred-comment:finding-hash:5412b918
+- deferred-comment:finding-hash:5bded4ca
+- deferred-comment:finding-hash:64c6c31b
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:972ab7d1
 - deferred-comment:finding-hash:a7e837ab
@@ -36,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:b1b5c845
 - deferred-comment:finding-hash:c2cb3673
 - deferred-comment:finding-hash:cc37fce8
+- deferred-comment:finding-hash:e779340e
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
 - deferred-comment:finding-hash:ff337fff
@@ -593,6 +600,90 @@ comments:
   modified_at: 2026-12-14T11:05:00.448763735Z
   session_id: 01a2741244c8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27440-eb67-7fd3-b4d1-70bef9c925bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51ac9953
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred per the advisor ruling. Two publishes to the same target can both list before either posts and create two copies. Serialize list-and-create by target or explicitly constrain overlapping calls in the workbench.
+  created_at: 2026-12-14T11:12:21.351207599Z
+  modified_at: 2026-12-14T11:12:21.351207599Z
+  session_id: 01a2743df8e3
+- id: 01a27440-ebf2-7b20-a28d-a34f24c95cc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32986c11
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred per the advisor ruling. The input is buffered before validation, and gh --paginate buffers all results before the aggregate object-count check. Enforce input and listing byte, page and elapsed bounds during acquisition and keep incomplete listings fail-closed.
+  created_at: 2026-12-14T11:12:21.490760133Z
+  modified_at: 2026-12-14T11:12:21.490760133Z
+  session_id: 01a2743df8e3
+- id: 01a27440-ec7f-79c3-b6e3-25e008f179de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a0b343d
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred per the advisor ruling. AC7's documented bad-input exit is 2, but a readable input with invalid UTF-8 fails at read_to_string before the handler maps validation errors and exits 1. Separate invalid encoding from an I/O failure.
+  created_at: 2026-12-14T11:12:21.631141223Z
+  modified_at: 2026-12-14T11:12:21.631141223Z
+  session_id: 01a2743df8e3
+- id: 01a27440-ed0a-7f43-8a24-0007b07902e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e779340e
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred per the advisor ruling. A timeout or malformed response after an accepted POST is reported as forge_rejected. Distinguish an unknown write outcome from a confirmed rejection and reconcile before suggesting retry.
+  created_at: 2026-12-14T11:12:21.770893231Z
+  modified_at: 2026-12-14T11:12:21.770893231Z
+  session_id: 01a2743df8e3
+- id: 01a27440-ed95-7220-8290-2a08e21cf12c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37673909
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred per the advisor ruling. AC2 calls the marker hidden, but appending it after a body ending in an unclosed Markdown code fence can display it literally. Preserve hidden rendering or refuse the body and cover the rendering case.
+  created_at: 2026-12-14T11:12:21.909928668Z
+  modified_at: 2026-12-14T11:12:21.909928668Z
+  session_id: 01a2743df8e3
+- id: 01a27440-ee20-7c30-af7d-23a591fc54e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:64c6c31b
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred follow-up, also identified in the sketch review. AC2 expects a fingerprint to be skipped when its marker is present as a publication marker. body_fingerprints accepts any standalone marker line from the publishing account, so a nonterminal marker inside an example in that account's review body can suppress a real inline comment. Enforce the written marker's terminal placement and test a signed-account example followed by prose.
+  created_at: 2026-12-14T11:12:22.048903759Z
+  modified_at: 2026-12-14T11:12:22.048903759Z
+  session_id: 01a2743df8e3
+- id: 01a27440-eeac-72e0-aa72-4ce3cb318d62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5bded4ca
+
+    from-review:PR-6021
+    Reviewed sha: 66c4d2292544865429244890db18243ae4cbe06e
+
+    Deferred follow-up. The PR claims all input validation precedes forge calls. A matching-head input whose work_items list exceeds MAX_EXPLICIT_WORK_ITEMS passes parse_input, invokes PR metadata, and is refused only in enrichment. Move static work_items checks to parse_input and cover invalid keys and list size before forge access.
+  created_at: 2026-12-14T11:12:22.188781226Z
+  modified_at: 2026-12-14T11:12:22.188781226Z
+  session_id: 01a2743df8e3
 - id: 01a27442-0c18-74f2-9fea-298993fc740b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1a-github-publish` at head `66c4d2292544865429244890db18243ae4cbe06e`.'
