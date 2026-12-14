@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: aida-store union ff87061 pushed to origin+gitlab; in sync
+due_since: 2026-12-14T13:33:04.007130361Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-14T13:22:50.598855286Z
+  job: hub-drift-guard
+  error: 'exit 1: '
