@@ -18,9 +18,12 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use uuid::Uuid;
 
 /// The generation (1-based) a supervised child runs as.
 pub(crate) const GENERATION_ENV: &str = "AIDA_ROTATION_GENERATION";
+// trace:STORY-4089 | ai:codex
+pub(crate) const RUN_ENV: &str = "AIDA_ROTATION_RUN";
 /// The fresh handoff file a relaunched child loads at SessionStart.
 pub(crate) const HANDOFF_ENV: &str = "AIDA_ROTATION_HANDOFF";
 /// The native session id of the generation a relaunched child replaces.
@@ -130,6 +133,9 @@ pub(crate) struct HandoffRecord {
     // trace:STORY-4089 | ai:claude
     #[serde(default)]
     pub generation: Option<u64>,
+    // trace:STORY-4089 | ai:codex
+    #[serde(default)]
+    pub rotation_run: Option<Uuid>,
 }
 
 /// The generation being judged.
@@ -306,10 +312,20 @@ fn turn_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<P
 }
 
 /// The Antigravity conversation a supervised generation bound, beside its
-/// turn state. Keyed by the generation, so no other generation reaches it.
-// trace:STORY-4089 | ai:claude
-fn binding_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<PathBuf> {
-    turn_path(root, seat, handle, generation).map(|p| p.with_extension("conversation"))
+/// turn state, keyed by both supervisor run and generation.
+// trace:STORY-4089 | ai:codex
+fn binding_path(
+    root: &Path,
+    seat: &str,
+    handle: &str,
+    generation: u64,
+    run: Option<Uuid>,
+) -> Option<PathBuf> {
+    let extension = run.map_or_else(
+        || "conversation".into(),
+        |run| format!("{run}.conversation"),
+    );
+    turn_path(root, seat, handle, generation).map(|p| p.with_extension(extension))
 }
 
 /// The conversation this generation bound, if any.
@@ -319,17 +335,19 @@ pub(crate) fn bound_conversation(
     seat: &str,
     handle: &str,
     generation: u64,
+    run: Option<Uuid>,
 ) -> Option<String> {
-    let raw = bounded_rotation_file(&binding_path(root, seat, handle, generation)?, 64).ok()?;
+    let raw =
+        bounded_rotation_file(&binding_path(root, seat, handle, generation, run)?, 64).ok()?;
     crate::vendors::agy_rotation::checked_conversation_id(&raw)
         .ok()
         .map(str::to_string)
 }
 
-/// The binding a supervisor clears before it spawns `generation`.
+/// Remove the binding after the supervisor has read the exited generation.
 // trace:STORY-4089 | ai:claude
-pub(crate) fn clear_binding(root: &Path, seat: &str, handle: &str, generation: u64) {
-    if let Some(path) = binding_path(root, seat, handle, generation) {
+pub(crate) fn clear_binding(root: &Path, seat: &str, handle: &str, generation: u64, run: Uuid) {
+    if let Some(path) = binding_path(root, seat, handle, generation, Some(run)) {
         let _ = std::fs::remove_file(path);
     }
 }
@@ -347,25 +365,84 @@ pub(crate) fn bind_hook_conversation(
     let (Some(handle), Some(generation)) = (writer.handle.as_deref(), writer.generation) else {
         return Ok(());
     };
+    // trace:STORY-4089 | ai:codex — an already running supervisor may predate run IDs.
+    let run = writer.rotation_run;
     let value: serde_json::Value = serde_json::from_str(payload)?;
     let raw = value["conversationId"].as_str().unwrap_or_default();
     let id =
         crate::vendors::agy_rotation::checked_conversation_id(raw).map_err(anyhow::Error::msg)?;
-    let path = binding_path(root, seat, handle, generation).context("unsafe rotation seat")?;
-    std::fs::create_dir_all(path.parent().expect("binding parent"))?;
-    let tmp = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
-    std::fs::write(&tmp, id)?;
-    let linked = std::fs::hard_link(&tmp, &path);
-    let _ = std::fs::remove_file(&tmp);
-    match linked {
-        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => Err(e.into()),
-        _ => match bound_conversation(root, seat, handle, generation) {
-            Some(bound) if bound == id => Ok(()),
-            _ => anyhow::bail!(
-                "rotation: refused to rebind generation {generation} of {handle} to conversation {id}"
-            ),
-        },
+    let path = binding_path(root, seat, handle, generation, run).context("unsafe rotation seat")?;
+    let parent = path.parent().expect("binding parent").strip_prefix(root)?;
+    let dir = crate::review_prepare::confined_dir(root, parent.iter(), true)?;
+    let name = path.file_name().expect("binding name");
+    use rustix::fs::{self, AtFlags, Mode, OFlags};
+    let tmp = format!(".rotation-{}.tmp", Uuid::new_v4());
+    dir.verify_confined()?;
+    let file = fs::openat(
+        &dir,
+        tmp.as_str(),
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    )?;
+    let linked = (|| -> std::io::Result<_> {
+        dir.verify_confined()?;
+        std::fs::File::from(file).write_all(id.as_bytes())?;
+        dir.verify_confined()?;
+        Ok(fs::linkat(&dir, tmp.as_str(), &dir, name, AtFlags::empty()))
+    })();
+    if dir.verify_confined().is_ok() {
+        let _ = fs::unlinkat(&dir, tmp.as_str(), AtFlags::empty());
     }
+    dir.verify_write()?;
+    match linked? {
+        Ok(()) => return Ok(()),
+        Err(rustix::io::Errno::EXIST) => {}
+        Err(error) => return Err(error.into()),
+    }
+    if bound_conversation(root, seat, handle, generation, run).as_deref() == Some(id) {
+        return Ok(());
+    }
+    let message = format!(
+        "rotation: refused to rebind generation {generation} of {handle} to conversation {id}"
+    );
+    let record = serde_json::json!({
+        "ts": Utc::now(), "seat": seat, "event": "binding-refused",
+        "generation": generation, "rotation_run": run, "handle": handle, "message": message,
+    });
+    append_binding_refusal(&dir, &record).context(message.clone())?;
+    anyhow::bail!("{message}");
+}
+
+// trace:STORY-4089 | ai:codex
+fn append_binding_refusal(
+    dir: &crate::review_prepare::PinnedDir,
+    record: &serde_json::Value,
+) -> Result<()> {
+    use rustix::fs::{openat, Mode, OFlags};
+    use std::os::unix::fs::MetadataExt;
+    dir.verify_confined()?;
+    let mut log = std::fs::File::from(openat(
+        dir,
+        "binding-refusals.jsonl",
+        OFlags::WRONLY
+            | OFlags::APPEND
+            | OFlags::CREATE
+            | OFlags::NOFOLLOW
+            | OFlags::NONBLOCK
+            | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    )?);
+    let metadata = log.metadata()?;
+    // SAFETY: geteuid has no arguments or preconditions.
+    let owner = unsafe { libc::geteuid() };
+    anyhow::ensure!(
+        metadata.is_file() && metadata.nlink() == 1 && metadata.uid() == owner,
+        "binding refusal log must be a singly linked regular file owned by the current user"
+    );
+    dir.verify_confined()?;
+    // Separate diagnostics from the handoff tail. A leading delimiter isolates a torn row.
+    log.write_all(format!("\n{record}\n").as_bytes())?;
+    Ok(dir.verify_write()?)
 }
 
 /// PURE: [`rotation_decision`] for a vendor whose generation is known only

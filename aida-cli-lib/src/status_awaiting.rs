@@ -1516,7 +1516,8 @@ fn arm_launch_mail_wake(
 /// must never read stdin: scripted callers may attach an open pipe whose writer
 /// outlives this process. An ordinary notice with malformed metadata renders
 /// the time line with no session key. Rotation relays omit the time line.
-fn emit_notice_time_line(
+// trace:STORY-4089 | ai:codex
+pub(crate) fn emit_notice_time_line(
     client: Option<crate::vendors::agy_rotation::RelayClient>,
     event: Option<&str>,
 ) {
@@ -1563,8 +1564,10 @@ fn emit_notice_time_line(
                 main_worktree_root_from(&root),
                 seat_rotation::HandoffWriter::from_env(false),
             );
-            bind_agy_conversation(client, &root, &seat, &hook_payload, &writer);
-            let _ = crate::agent_rotation::hook_turn(&root, &seat, &hook_payload, false, &writer);
+            if bind_agy_conversation(client, &root, &seat, &hook_payload, &writer) {
+                let _ =
+                    crate::agent_rotation::hook_turn(&root, &seat, &hook_payload, false, &writer);
+            }
         }
         return;
     }
@@ -1627,14 +1630,35 @@ fn bind_agy_conversation(
     seat: &str,
     payload: &str,
     writer: &seat_rotation::HandoffWriter,
-) {
-    if client.is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy) {
-        if let Err(error) =
-            crate::agent_rotation::bind_hook_conversation(root, seat, payload, writer)
-        {
-            eprintln!("{error:#}");
-        }
+) -> bool {
+    if !client.is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy)
+        || writer.generation.is_none()
+    {
+        return true;
     }
+    // trace:STORY-4089 | ai:codex — the shell relay may have changed directory
+    // before exec. The harness payload still names the hook's original cwd.
+    let hook_root = serde_json::from_str::<serde_json::Value>(payload)
+        .ok()
+        .and_then(|value| {
+            let cwd = std::path::Path::new(value["cwd"].as_str()?);
+            if !cwd.is_absolute() {
+                return None;
+            }
+            let checkout = crate::find_project_root_from(&cwd.canonicalize().ok()?).ok()?;
+            main_worktree_root_from(&checkout).canonicalize().ok()
+        });
+    if hook_root.is_none() || hook_root != root.canonicalize().ok() {
+        println!(
+            "Seat rotation: refused to write to {}: target does not match the hook's checkout.",
+            root.display()
+        );
+        return false;
+    }
+    if let Err(error) = crate::agent_rotation::bind_hook_conversation(root, seat, payload, writer) {
+        eprintln!("{error:#}");
+    }
+    true
 }
 
 /// STORY-1464: seat rotation signal — when this session's latest model call
@@ -1654,7 +1678,9 @@ fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotati
     if let Ok(root) = find_project_root() {
         let root = main_worktree_root_from(&root);
         let writer = seat_rotation::HandoffWriter::from_env(false);
-        bind_agy_conversation(client, &root, &seat, payload, &writer);
+        if !bind_agy_conversation(client, &root, &seat, payload, &writer) {
+            return;
+        }
         let _ = crate::agent_rotation::hook_turn(&root, &seat, payload, line.is_some(), &writer);
     }
     if let Some(line) = line {

@@ -233,6 +233,8 @@ pub(crate) struct HandoffWriter {
     pub handle: Option<String>,
     pub native_session_id: Option<String>,
     pub generation: Option<u64>,
+    // trace:STORY-4089 | ai:codex
+    pub rotation_run: Option<uuid::Uuid>,
     /// `--final`: the handoff is recorded, but the session ends for real.
     pub final_: bool,
     // trace:STORY-2662 | ai:codex
@@ -257,6 +259,13 @@ impl HandoffWriter {
         // its first hook bound: never a payload or env guess.
         // trace:STORY-4089 | ai:claude
         let agy = crate::vendors::agy_rotation::is_agy(&crate::agent_registry::detect_agent_type());
+        // trace:STORY-4089 | ai:codex — only an absent run ID selects the legacy binding.
+        let rotation_run = aida_core::exec_context::Environment::capture()
+            .get(crate::agent_rotation::RUN_ENV)
+            .map(|run| run.to_string_lossy().trim().parse::<uuid::Uuid>())
+            .transpose();
+        let generation = generation.filter(|_| rotation_run.is_ok());
+        let rotation_run = rotation_run.ok().flatten();
         let native_session_id = match (agy, generation, handle.as_deref()) {
             (true, Some(g), Some(h)) => crate::find_project_root().ok().and_then(|root| {
                 crate::agent_rotation::bound_conversation(
@@ -264,6 +273,7 @@ impl HandoffWriter {
                     &crate::session_misc::resolve_handoff_seat(None).ok()?,
                     h,
                     g,
+                    rotation_run,
                 )
             }),
             (true, Some(_), None) => None,
@@ -273,6 +283,7 @@ impl HandoffWriter {
             handle,
             native_session_id,
             generation,
+            rotation_run,
             final_,
             snapshot_owner: None,
         }
@@ -376,6 +387,10 @@ pub(crate) fn write_handoff_kind(
     if let Some(generation) = writer.generation {
         record["generation"] = serde_json::json!(generation);
     }
+    // trace:STORY-4089 | ai:codex
+    if let Some(run) = writer.rotation_run {
+        record["rotation_run"] = serde_json::json!(run);
+    }
     if writer.final_ {
         record["final"] = serde_json::json!(true);
     }
@@ -385,7 +400,9 @@ pub(crate) fn write_handoff_kind(
         .write(true)
         .truncate(is_snapshot)
         .open(dir.join("log.jsonl"))?;
-    writeln!(log, "{record}")?;
+    // trace:STORY-4089 | ai:codex — isolate a torn append, including old refusal rows.
+    let delimiter = if is_snapshot { "" } else { "\n" };
+    log.write_all(format!("{delimiter}{record}\n").as_bytes())?;
     Ok(HandoffWritten {
         path,
         latest,
