@@ -8,10 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:02:00.588818975Z
+modified_at: 2026-12-14T16:05:49.336782168Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
+- deferred-comment:finding-hash:f32da9cf
 relationships:
 - rel_type:
     custom: implemented-by
@@ -159,6 +160,18 @@ comments:
   modified_at: 2026-12-14T16:02:00.588818975Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2754d-9898-7780-a870-13a33663d6be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f32da9cf
+
+    from-review:BUG-2970
+    Reviewed sha: 31334305573e6252fb1153c55482bc32a70121b3
+
+    F2. The advisor’s criterion is “a clean lane exit (rc 0, published or nothing-to-publish) ends its own shared claim,” with immediate relaunch without force. With healthy remotes, let a sibling lane defer a tracked store write under the store writer lock after session_end.rs:2271 commits pending changes and releases its lock, but before line 2272 takes the lock inside release_claim_receipt. The exact release refresh refuses the dirty store before comparing or deleting the receipt (coordination.rs:589–603, 1677–1688 and aida-core/src/git_ops.rs:2284–2293). Origin retains the claim for the now-missing lease, so ordinary relaunch can still hit implementer admission refusal. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a already cannot release through a dirty store. This finding is against the PR’s claimed fix for that case, not a regression in main’s release itself. Use one store writer transaction for draining deferred writes, refreshing and comparing/deleting the claim, with publication outside the lock, as admission already does for its comparable drain-and-refresh sequence (coordination.rs:1379–1390).
+  created_at: 2026-12-14T16:05:49.336778472Z
+  modified_at: 2026-12-14T16:05:49.336778472Z
+  session_id: 01a2754a13be
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
