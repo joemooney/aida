@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T14:52:55.557133965Z
+modified_at: 2026-12-14T15:15:32.421745784Z
 req_type: Story
 tags:
 - architecture
@@ -959,6 +959,13 @@ comments:
   content: 'ADVISOR RULING 07:58 on #6036 (V3b-1 r1 CR at c22a3c9f): LAND ON RULING. The one blocking finding (FIFO at .git/commondir in the review checkout blocks read_to_string before the deadline) needs a local actor to plant a special file in AIDA-created git metadata; PR content cannot commit a FIFO. Not P1, no data loss, no authority bypass. Deferred to V3b-2 (no new spec): bounded regular-file reads that refuse special files, plus a reviewer-path fixture; the preflight/runner-cutoff gap and the 9e3e193d root ordering also stay with V3b-2. Lands pinned at c22a3c9f192fb08d41e854f0ba173c19e8c0f951 after full CI is green.'
   created_at: 2026-12-14T14:52:55.557133965Z
   modified_at: 2026-12-14T14:52:55.557133965Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2751f-9097-76d0-9cfd-1af8bbc127ca
+  author: joe
+  content: 'ADVISOR 08:18: #6036 full CI red on its OWN test: lib-0 test-timings BUDGET: launch::review_runner::reviewer_preflight_tests::story3966_reviewer_deadline_includes_sign_in ran 46.1s, unbudgeted limit 30s (all 9860 tests passed). Fix round (CI-red, not a review round), codex, adds at most 15 lines: make that test fast (shrink its deadline/sign-in delays to sub-second values) — preferred — or, only if it cannot go under 30s, add it to scripts/test-time-budget.toml with measured time + headroom and the reason. No other changes. After the push the advisor re-pins the land-on-ruling to the new head if the delta is only this test/budget.'
+  created_at: 2026-12-14T15:15:32.421745784Z
+  modified_at: 2026-12-14T15:15:32.421745784Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
 history:
