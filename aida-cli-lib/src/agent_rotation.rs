@@ -926,7 +926,8 @@ pub(crate) fn read_handoff_log(project_root: &Path, seat: &str) -> Vec<HandoffRe
 }
 
 /// Run the "relaunching in Ns" countdown. Returns `false` when `stop` was
-/// raised (Ctrl-C) before it finished.
+/// raised or the terminal hung up before it finished.
+// trace:TASK-4361 | ai:codex
 pub(crate) fn countdown(
     handle: &str,
     next_generation: u64,
@@ -935,8 +936,9 @@ pub(crate) fn countdown(
     tick: &mut dyn FnMut(),
     out: &mut dyn Write,
 ) -> bool {
+    let stopped = || stop.load(Ordering::SeqCst) || crate::agent_launch::hung_up();
     for left in (1..=secs).rev() {
-        if stop.load(Ordering::SeqCst) {
+        if stopped() {
             let _ = writeln!(out);
             return false;
         }
@@ -948,7 +950,7 @@ pub(crate) fn countdown(
         tick();
     }
     let _ = writeln!(out);
-    !stop.load(Ordering::SeqCst)
+    !stopped()
 }
 
 /// A Ctrl-C/SIGTERM flag for the countdown, active while it is held.

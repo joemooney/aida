@@ -93,6 +93,22 @@ pub(crate) fn spawn_agent(ctx: &LaunchContext) -> Result<Command> {
     Ok(cmd)
 }
 
+/// Recheck for a hangup on each fork, including retries after ETXTBSY.
+// trace:TASK-4361 | ai:codex
+#[cfg(unix)]
+pub(crate) fn guard_rotation_relaunch(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: the callback only loads an atomic and creates an errno value.
+    unsafe {
+        command.pre_exec(|| {
+            if crate::hangup::seen() {
+                return Err(std::io::Error::from_raw_os_error(libc::EINTR));
+            }
+            Ok(())
+        });
+    }
+}
+
 /// The single AIDA-containment boundary every Aida-posture spawn goes through.
 fn aida_boundary(ctx: &LaunchContext, cmd: &mut Command) -> Result<()> {
     #[cfg(test)]

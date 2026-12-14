@@ -247,7 +247,7 @@ pub(crate) fn hold(project_root: &Path, requested_seat: &str, adopt: bool) -> Op
 }
 
 /// Wait at the relaunch gate until the relay may mint the next generation's
-/// grant. Returns `false` when `stop` was raised (Ctrl-C) first. `tick`
+/// grant. Returns `false` on an operator stop or terminal hangup. `tick`
 /// waits one second.
 pub(crate) fn await_parent(
     project_root: &Path,
@@ -277,7 +277,8 @@ pub(crate) fn await_parent(
         // and a delivery that failed is retried. trace:BUG-2585 | ai:claude
         notify_hold(project_root, handle, &hold);
         for _ in 0..5 {
-            if stop.load(Ordering::SeqCst) {
+            // trace:TASK-4361 | ai:codex
+            if stop.load(Ordering::SeqCst) || crate::agent_launch::hung_up() {
                 return false;
             }
             tick();

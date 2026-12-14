@@ -7545,7 +7545,7 @@ pub(crate) fn run_tracked_agent(
 }
 
 /// Whether a hangup guard caught a SIGHUP; never off unix. trace:TASK-4361 | ai:claude
-fn hung_up() -> bool {
+pub(crate) fn hung_up() -> bool {
     #[cfg(unix)]
     let seen = crate::hangup::seen();
     #[cfg(not(unix))]
@@ -7569,11 +7569,11 @@ fn run_tracked_agent_after_spawn(
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
-    // Caught from before the first spawn on; not under --rotate yet. trace:TASK-4361 | ai:claude
+    // Catch SIGHUP from before the first spawn through the post-exit step.
+    // trace:TASK-4361 | ai:codex
     #[cfg(unix)]
     let hangup = native_post_exit_spec(config, plan).and_then(|_| {
-        (!rotate)
-            .then(crate::hangup::Guard::install)?
+        crate::hangup::Guard::install()
             .map_err(|e| eprintln!("{} cannot catch a hangup: {e}", "warning:".yellow().bold()))
             .ok()
     });
@@ -7783,8 +7783,17 @@ fn run_rotating_agent(
     let mut previous_session: Option<String> = None;
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
-    loop {
+    // A hangup ends the relay through the same post-exit step as the last child.
+    // trace:TASK-4361 | ai:codex
+    let mut last_status = std::process::ExitStatus::default();
+    'generations: loop {
+        if generation > 1 && hung_up() {
+            break;
+        }
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
+            if generation > 1 && hung_up() {
+                break;
+            }
             // trace:BUG-2639 | ai:codex
             run.block(&e)?;
             if generation == 1 {
@@ -7801,6 +7810,9 @@ fn run_rotating_agent(
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
+            if generation > 1 && hung_up() {
+                break 'generations;
+            }
             let spawned_at = chrono::Utc::now();
             let first_spawn = on_spawn.take();
             let attempt = run_agent_generation(
@@ -7834,17 +7846,24 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => break (exit, spawned_at),
+                Err(_) if generation > 1 && hung_up() => break 'generations,
                 // trace:BUG-2653 | ai:codex
                 Err(error) if generation > 1 && ChildGrantRefused::is_parent_expired(&error) => {
                     eprintln!("rotation: the child grant was refused: {error:#}");
                     if !relaunch_gate(&plan, generation, policy.countdown_secs, tick)? {
+                        if hung_up() {
+                            break 'generations;
+                        }
                         return Ok(cancel_rotation(&mut run, &plan));
                     }
                 }
                 Err(error) => return Err(error),
             }
         };
-        let status = exit.status;
+        last_status = exit.status;
+        if hung_up() {
+            break;
+        }
         let exited_at = chrono::Utc::now();
         // Codex's thread id is known only once its SessionStart hook has
         // recorded it on the generation's row; until then (or if it never
@@ -7897,10 +7916,12 @@ fn run_rotating_agent(
                 "{}",
                 agent_rotation::stop_message(&plan.name, generation, &decision)
             );
-            run.end(TerminalReason::Exit);
-            return Ok(RotationOutcome::Exited(status));
+            break;
         };
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
+            if hung_up() {
+                break;
+            }
             return Ok(cancel_rotation(&mut run, &plan));
         }
         if let Some(lease_id) = &plan.lease_id {
@@ -7909,7 +7930,7 @@ fn run_rotating_agent(
             {
                 eprintln!("stopped: not relaunching {}: {error:#}", plan.name);
                 run.block(&error)?;
-                return Ok(RotationOutcome::Exited(status));
+                return Ok(RotationOutcome::Exited(last_status));
             }
         }
         relaunches.push(exited_at);
@@ -7924,6 +7945,8 @@ fn run_rotating_agent(
             plan.native_session_id.as_deref(),
         );
     }
+    run.end(TerminalReason::Exit);
+    Ok(RotationOutcome::Exited(last_status))
 }
 
 /// One generation's exit: its status, and the native session id its row
@@ -7936,7 +7959,7 @@ pub(crate) struct GenerationExit {
 
 /// The relaunch gate before generation `next`: hold while the relay grant
 /// is expired, count down, and hold again if the grant expired during the
-/// countdown. `false` when the operator stopped it.
+/// countdown. `false` when the operator stopped it or the terminal hung up.
 // trace:BUG-2585 | ai:claude
 fn relaunch_gate(
     plan: &AgentLaunchPlan,
@@ -7944,6 +7967,10 @@ fn relaunch_gate(
     countdown_secs: u64,
     tick: &mut dyn FnMut(),
 ) -> Result<bool> {
+    // trace:TASK-4361 | ai:codex
+    if hung_up() {
+        return Ok(false);
+    }
     let stop = crate::agent_rotation::StopFlag::install()?;
     let mut countdown = |flag: &std::sync::atomic::AtomicBool,
                          tick: &mut dyn FnMut(),
@@ -7963,7 +7990,7 @@ fn relaunch_gate(
         None => countdown(&stop.flag, tick, &mut std::io::stderr()),
     };
     drop(stop);
-    Ok(proceed)
+    Ok(proceed && !hung_up())
 }
 
 /// Sketch §6: an operator stop ends the relay run and releases the lease,
@@ -8323,6 +8350,19 @@ pub(crate) fn run_agent_generation_with_io(
     let mut native = if wrapper {
         None
     } else {
+        // Preparation can take time after the relaunch gate. Check again
+        // before spawning, while the unlaunched grant can still roll back.
+        // trace:TASK-4361 | ai:codex
+        #[cfg(unix)]
+        if rotation.is_some_and(|r| r.generation > 1)
+            && native_post_exit_spec(config, plan).is_some()
+        {
+            anyhow::ensure!(
+                !hung_up(),
+                "terminal hung up before rotation could relaunch"
+            );
+            crate::launch::spawn::guard_rotation_relaunch(&mut command);
+        }
         Some(
             command
                 .spawn_retrying_etxtbsy()

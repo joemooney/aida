@@ -71,8 +71,10 @@ fn fixture(mode: &str) -> ! {
     crate::test_exec::write_executable(
         &agent,
         format!(
-            "#!/bin/sh\ncase \" $* \" in *\" --probe-seat \"*) \
-             echo \"seat_grant_valid=true expected_seat=true\"; exit 0;; esac\n{trap}\n\
+            "#!/bin/sh\ncase \" $* \" in\n\
+             *\" --version \"*) echo 'codex-cli 0.0.0'; exit 0;;\n\
+             *\" --probe-seat \"*) echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
+             esac\n{trap}\n\
              echo work >> pending.txt\necho $$ > {d}/child-pid\n\
              while [ ! -e {d}/release ]; do sleep 0.05; done\n",
             d = dir.display()
@@ -119,13 +121,36 @@ fn fixture(mode: &str) -> ! {
         });
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
-    let rotate = mode == "rotate";
+    // trace:TASK-4361 | ai:codex
+    let rotate = matches!(mode, "rotate" | "countdown" | "grant-wait");
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
             if mode == "on_spawn" || rotate {
                 until("the child", || {
                     std::fs::metadata(&pid_file).is_ok_and(|m| m.len() > 0)
                 });
+            }
+            if matches!(mode, "countdown" | "grant-wait") {
+                crate::seat_rotation::write_handoff_by(
+                    &plan.project_root,
+                    "implementer",
+                    "continue the work",
+                    chrono::Utc::now(),
+                    &crate::seat_rotation::HandoffWriter {
+                        handle: Some(plan.name.clone()),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+                if mode == "grant-wait" {
+                    crate::gate::seat_authority::test_support::rewrite_grant(&grant, |g| {
+                        let now = chrono::Utc::now();
+                        g.issued_at = now - chrono::Duration::hours(2);
+                        g.expires_at = now - chrono::Duration::hours(1);
+                    });
+                }
+                std::fs::write(dir.join("release"), "").unwrap();
+            } else if matches!(mode, "on_spawn" | "rotate") {
                 unsafe { libc::raise(libc::SIGHUP) };
             }
         };
@@ -152,6 +177,7 @@ impl Run {
         let mut cmd = std::process::Command::new(crate::test_exec::current_test_runner());
         cmd.args(["--exact", NAME, "--nocapture"])
             .env("HANGUP_FIXTURE", mode)
+            .env("AIDA_HOME", dir.path().join("home"))
             .current_dir(dir.path())
             .stdin(std::process::Stdio::null());
         let tty = terminal.is_some();
@@ -320,11 +346,49 @@ fn task_4361_hangup() {
     assert_eq!(status.code(), Some(1), "{status:?} {subject}");
     assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
     until("the child's end", || gone(child));
-    // 9. --rotate installs no guard yet: a SIGHUP ends it at once, as before.
-    let mut run = Run::start("rotate", None);
-    let (status, subject) = run.end();
-    assert_eq!(status.signal(), Some(libc::SIGHUP), "{status:?} {subject}");
-    assert!(!subject.starts_with("work"), "a guard caught it: {subject}");
+    // 9. --rotate catches SIGHUP during the first generation too.
+    // trace:TASK-4361 | ai:codex
+    assert_hangup_commit(&mut Run::start("rotate", None));
+}
+
+// trace:TASK-4361 | ai:codex
+#[cfg(target_os = "linux")]
+fn assert_rotation_gate_hangup(mode: &str, waiting: &str) -> String {
+    let mut run = Run::start(mode, None);
+    let log = run.path("log");
+    until(waiting, || {
+        assert!(
+            run.launcher.try_wait().unwrap().is_none(),
+            "launcher exited before {waiting}: {}",
+            std::fs::read_to_string(&log).unwrap()
+        );
+        std::fs::read_to_string(&log).is_ok_and(|s| s.contains(waiting))
+    });
+    run.signal(libc::SIGHUP);
+    // Run::end uses a child deadline and Drop kills/reaps on failure,
+    // including when the grant wait never returns.
+    assert_hangup_commit(&mut run);
+    assert_eq!(
+        git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
+        "work"
+    );
+    std::fs::read_to_string(log).unwrap()
+}
+
+// trace:TASK-4361 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4361_hangup_during_rotation_countdown() {
+    let log = assert_rotation_gate_hangup("countdown", "relaunching hangup-relay #2 in 5s");
+    assert!(!log.contains("#2 in 1s"), "{log}");
+}
+
+// trace:TASK-4361 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4361_hangup_during_rotation_grant_wait() {
+    let log = assert_rotation_gate_hangup("grant-wait", "not relaunching hangup-relay yet");
+    assert!(!log.contains("relaunching hangup-relay #2"), "{log}");
 }
 
 /// Kills and reaps the child on every way out of the test.
