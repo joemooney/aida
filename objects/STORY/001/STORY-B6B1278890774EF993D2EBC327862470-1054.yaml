@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T15:18:07.578459649Z
+modified_at: 2026-12-14T15:19:17.457766730Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1293,6 +1293,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `acea76c0f5ef38abd2a62f35aec7b1a3729ef18f`.'
   created_at: 2026-12-14T15:18:07.578453343Z
   modified_at: 2026-12-14T15:18:07.578453343Z
+  session_id: 01a274f1252c
+- id: 01a27522-fed1-7e30-ba2f-8706be3b2592
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `unavailable`.'
+  created_at: 2026-12-14T15:19:17.457762287Z
+  modified_at: 2026-12-14T15:19:17.457762287Z
   session_id: 01a274f1252c
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
