@@ -5246,6 +5246,7 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             sha: merge_sha.clone(),
             open_pr: Some(1980),
             requires_done: Some(false),
+            rejected: None,
         }]
     );
 
@@ -5269,6 +5270,158 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
     assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
 }
 
+/// BUG-2968: a project where Refs landings for `specs` are held by open PR
+/// #6001. `close()` closes the holder.
+// trace:BUG-2968 | ai:claude
+struct HeldRefsFixture {
+    _tmp: tempfile::TempDir,
+    _gh: crate::test_env::EnvVarGuard,
+    project_root: std::path::PathBuf,
+    store_path: std::path::PathBuf,
+    storage: Storage,
+    open_flag: std::path::PathBuf,
+    shas: Vec<String>,
+}
+
+// trace:BUG-2968 | ai:claude
+impl HeldRefsFixture {
+    /// Seed each spec In Progress and run `before_landing` on the store.
+    fn new(specs: &[&str], before_landing: impl FnOnce(&Storage)) -> Self {
+        crate::db_reconcile::HELD_RETRY_AUDIT.with(|log| log.borrow_mut().clear());
+        let (tmp, project_root, store_path) = init_test_project();
+        for spec in specs {
+            seed_spec_at(&store_path, spec, "In Progress");
+        }
+        let storage = Storage::new(&store_path);
+        before_landing(&storage);
+        run_git(
+            &project_root,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/example/aida.git",
+            ],
+        );
+        let open_flag = project_root.join("holder-open");
+        std::fs::write(&open_flag, "").unwrap();
+        let title = specs
+            .iter()
+            .map(|s| format!("({s})"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let fake_gh = project_root.join("fake-gh");
+        crate::test_exec::write_executable(
+            &fake_gh,
+            format!(
+                "#!/bin/sh\n\
+                 if [ \"$1\" = \"--version\" ]; then echo 'gh version test'; exit 0; fi\n\
+                 if [ -e '{flag}' ]; then\n\
+                 \techo '[{{\"number\":6001,\"title\":\"slice two {title}\",\"body\":\"\"}}]'\n\
+                 else\n\
+                 \techo '[]'\n\
+                 fi\n",
+                flag = open_flag.display()
+            ),
+        );
+        let gh = crate::test_env::EnvVarGuard::set(
+            "AIDA_TEST_GH_BINARY",
+            fake_gh.to_string_lossy().as_ref(),
+        );
+        let pre_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
+        let mut shas = Vec::new();
+        for spec in specs {
+            let subject = format!("fix: promo (Refs {spec}) (#5968)");
+            run_git(&project_root, &["commit", "--allow-empty", "-m", &subject]);
+            shas.push(run_git(&project_root, &["rev-parse", "HEAD"]));
+        }
+        let fixture = Self {
+            _tmp: tmp,
+            _gh: gh,
+            project_root,
+            store_path,
+            storage,
+            open_flag,
+            shas,
+        };
+        // Done before the landing: the first pull holds every landing.
+        for spec in specs {
+            if fixture.status(spec) != RequirementStatus::Done {
+                fixture.set_status(spec, RequirementStatus::Done, "seed", -3600);
+            }
+        }
+        let flips = fixture.pull(Some(&pre_sha));
+        assert!(flips.is_empty(), "held while PR #6001 is open: {flips:?}");
+        let held = crate::db_reconcile::load_held_completions(&fixture.project_root);
+        assert_eq!(held.len(), specs.len(), "{held:?}");
+        assert!(held.iter().all(|h| h.requires_done == Some(true)));
+        fixture
+    }
+
+    fn pull(&self, pre_sha: Option<&str>) -> Vec<AutoBumpFlip> {
+        auto_bump_done_to_completed(&self.project_root, &self.store_path, pre_sha, &self.storage)
+            .unwrap()
+    }
+
+    fn close(&self) {
+        std::fs::remove_file(&self.open_flag).unwrap();
+    }
+
+    /// Record a move to `to` by `author`, `shift_secs` from now.
+    fn set_status(&self, spec: &str, to: RequirementStatus, author: &str, shift_secs: i64) {
+        set_status_shifted(&self.storage, spec, to, author, shift_secs);
+    }
+
+    fn status(&self, spec: &str) -> RequirementStatus {
+        self.storage
+            .load()
+            .unwrap()
+            .get_requirement_by_spec_id(spec)
+            .unwrap()
+            .status
+            .clone()
+    }
+
+    fn held(&self) -> Vec<crate::db_reconcile::HeldCompletion> {
+        crate::db_reconcile::load_held_completions(&self.project_root)
+    }
+}
+
+// trace:BUG-2968 | ai:claude
+fn set_status_shifted(
+    storage: &Storage,
+    spec: &str,
+    to: RequirementStatus,
+    author: &str,
+    shift_secs: i64,
+) {
+    storage
+        .update_atomically(|s| {
+            let r = s.get_requirement_by_spec_id_mut(spec).unwrap();
+            aida_core::conflict::set_status_recorded(r, to.clone(), author);
+            let entry = r.history.last_mut().unwrap();
+            entry.timestamp += chrono::Duration::seconds(shift_secs);
+        })
+        .unwrap();
+}
+
+/// Every held-retry audit line this thread emitted so far.
+// trace:BUG-2968 | ai:claude
+fn held_retry_audit() -> Vec<String> {
+    crate::db_reconcile::HELD_RETRY_AUDIT.with(|log| log.borrow().clone())
+}
+
+/// Assert exactly one audit line, naming `sha` and `reason`.
+// trace:BUG-2968 | ai:claude
+fn assert_one_audit(spec: &str, sha: &str, reason: &str) {
+    let lines = held_retry_audit();
+    assert_eq!(lines.len(), 1, "audit lines: {lines:?}");
+    let line = &lines[0];
+    assert!(line.contains(spec), "{line}");
+    assert!(line.contains(&sha[..7]), "names the merge SHA: {line}");
+    assert!(line.contains(reason), "reason {reason:?}: {line}");
+}
+
 /// BUG-2968 (the BUG-2960 sequence): a Refs landing held by an open PR, then
 /// a later lane publish sets Done again, then the PR closes unmerged. The
 /// retry must not complete on that later Done. BUG-9682 is the control whose
@@ -5276,76 +5429,157 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
 // trace:BUG-2968 | ai:claude
 #[test]
 fn bug_2968_held_refs_retry_ignores_a_done_set_after_the_hold() {
-    let (_tmp, project_root, store_path) = init_test_project();
-    seed_spec_at(&store_path, "BUG-9681", "Done");
-    seed_spec_at(&store_path, "BUG-9682", "In Progress");
-    let storage = Storage::new(&store_path);
-    let set_done_by_lane = |spec: &str, shift_secs: i64| {
-        storage
-            .update_atomically(|s| {
-                let r = s.get_requirement_by_spec_id_mut(spec).unwrap();
-                aida_core::conflict::set_status_recorded(r, RequirementStatus::InProgress, "lane");
-                aida_core::conflict::set_status_recorded(r, RequirementStatus::Done, "lane");
-                let entry = r.history.last_mut().unwrap();
-                entry.timestamp += chrono::Duration::seconds(shift_secs);
-            })
-            .unwrap();
-    };
-    set_done_by_lane("BUG-9682", -60);
-    run_git(
-        &project_root,
-        &[
-            "remote",
-            "add",
-            "origin",
-            "https://github.com/example/aida.git",
-        ],
-    );
-    let open_flag = project_root.join("holder-open");
-    std::fs::write(&open_flag, "").unwrap();
-    let fake_gh = project_root.join("fake-gh");
-    crate::test_exec::write_executable(
-        &fake_gh,
-        format!(
-            "#!/bin/sh\n\
-             if [ \"$1\" = \"--version\" ]; then echo 'gh version test'; exit 0; fi\n\
-             if [ -e '{flag}' ]; then\n\
-             \techo '[{{\"number\":6001,\"title\":\"slice two (BUG-9681) (BUG-9682)\",\"body\":\"\"}}]'\n\
-             else\n\
-             \techo '[]'\n\
-             fi\n",
-            flag = open_flag.display()
-        ),
-    );
-    let _gh = crate::test_env::EnvVarGuard::set(
-        "AIDA_TEST_GH_BINARY",
-        fake_gh.to_string_lossy().as_ref(),
-    );
-    let pre_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
-    for spec in ["BUG-9681", "BUG-9682"] {
-        let subject = format!("fix: promo (Refs {spec}) (#5968)");
-        run_git(&project_root, &["commit", "--allow-empty", "-m", &subject]);
-    }
-    let merge_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
-    let flips =
-        auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
-    assert!(flips.is_empty(), "held while PR #6001 is open: {flips:?}");
-    let held = crate::db_reconcile::load_held_completions(&project_root);
-    assert_eq!(held.len(), 2, "{held:?}");
-    assert!(held.iter().all(|h| h.requires_done == Some(true)));
-
+    let f = HeldRefsFixture::new(&["BUG-9681", "BUG-9682"], |_| {});
+    let merge_sha = f.shas.last().unwrap().clone();
     // A later lane publish sets BUG-9681 Done; #6001 then closes unmerged.
-    set_done_by_lane("BUG-9681", 60);
-    std::fs::remove_file(&open_flag).unwrap();
-    let flips = auto_bump_done_to_completed(&project_root, &store_path, Some(&merge_sha), &storage)
-        .unwrap();
+    f.set_status("BUG-9681", RequirementStatus::InProgress, "lane", 60);
+    f.set_status("BUG-9681", RequirementStatus::Done, "lane", 61);
+    f.close();
+    let flips = f.pull(Some(&merge_sha));
     assert!(!has_flip(&flips, "BUG-9681"), "flips: {flips:?}");
     assert!(has_flip(&flips, "BUG-9682"), "control: {flips:?}");
-    let after = storage.load().unwrap();
-    let status = |id: &str| after.get_requirement_by_spec_id(id).unwrap().status.clone();
-    assert_eq!(status("BUG-9681"), RequirementStatus::Done);
-    assert_eq!(status("BUG-9682"), RequirementStatus::Completed);
-    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+    assert_eq!(f.status("BUG-9681"), RequirementStatus::Done);
+    assert_eq!(f.status("BUG-9682"), RequirementStatus::Completed);
+    assert_one_audit(
+        "BUG-9681",
+        &f.shas[0],
+        "its Done was set after that merge landed",
+    );
+}
+
+/// BUG-2968 finding 4: the next pull's scan range still CONTAINS the held
+/// SHA (the last-50 fallback with no saved scan base), so the Refs scan
+/// re-offers it. The held verdict decides it before the spec-ID skip, and
+/// keeps deciding it on a later wide rescan, with the audit emitted once.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_held_verdict_survives_scan_replay() {
+    let f = HeldRefsFixture::new(&["BUG-9683"], |_| {});
+    let held_sha = f.shas[0].clone();
+    f.set_status("BUG-9683", RequirementStatus::InProgress, "lane", 60);
+    f.set_status("BUG-9683", RequirementStatus::Done, "lane", 61);
+    f.close();
+    for _replay in 0..2 {
+        let flips = f.pull(None);
+        assert!(!has_flip(&flips, "BUG-9683"), "flips: {flips:?}");
+        assert_eq!(f.status("BUG-9683"), RequirementStatus::Done);
+        let held = f.held();
+        assert_eq!(held.len(), 1, "verdict kept: {held:?}");
+        assert_eq!(held[0].sha, held_sha);
+        assert_eq!(
+            held[0].rejected.as_deref(),
+            Some("its Done was set after that merge landed")
+        );
+    }
+    assert_one_audit(
+        "BUG-9683",
+        &held_sha,
+        "its Done was set after that merge landed",
+    );
+}
+
+/// BUG-2968 finding 5: a Done with no recorded transition (legacy or
+/// imported) is no proof it existed when the held merge landed.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_historyless_done_does_not_complete_a_held_refs_retry() {
+    let f = HeldRefsFixture::new(&["BUG-9684"], |storage| {
+        storage
+            .update_atomically(|s| {
+                let r = s.get_requirement_by_spec_id_mut("BUG-9684").unwrap();
+                r.set_status_from_str("Done");
+                r.history.clear();
+            })
+            .unwrap();
+    });
+    f.close();
+    let flips = f.pull(Some(&f.shas[0]));
+    assert!(!has_flip(&flips, "BUG-9684"), "flips: {flips:?}");
+    assert_eq!(f.status("BUG-9684"), RequirementStatus::Done);
+    assert_one_audit(
+        "BUG-9684",
+        &f.shas[0],
+        "its Done has no recorded transition",
+    );
+}
+
+/// Record an auto-bump Done on `spec` written by merge processing for
+/// `merge_sha` (the Draft → Done landing writer, with its note).
+// trace:BUG-2968 | ai:claude
+fn auto_bump_done_for_merge(storage: &Storage, spec: &str, merge_sha: &str) {
+    set_status_shifted(storage, spec, RequirementStatus::Draft, "lane", 0);
+    storage
+        .update_atomically(|s| {
+            let r = s.get_requirement_by_spec_id_mut(spec).unwrap();
+            crate::db_reconcile::apply_draft_landed_flip(r, merge_sha, chrono::Utc::now());
+        })
+        .unwrap();
+}
+
+/// BUG-2968 finding 5: an auto-bump Done that merge processing wrote for
+/// ANOTHER merge is not the held merge's evidence.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_other_merge_auto_bump_done_does_not_complete_a_held_refs_retry() {
+    let f = HeldRefsFixture::new(&["BUG-9685"], |_| {});
+    auto_bump_done_for_merge(&f.storage, "BUG-9685", &"e".repeat(40));
+    f.close();
+    let flips = f.pull(Some(&f.shas[0]));
+    assert!(!has_flip(&flips, "BUG-9685"), "flips: {flips:?}");
+    assert_eq!(f.status("BUG-9685"), RequirementStatus::Done);
+    assert_one_audit(
+        "BUG-9685",
+        &f.shas[0],
+        "its Done was written by merge processing for a different merge",
+    );
+}
+
+/// BUG-2968 finding 5 control: an auto-bump Done that merge processing wrote
+/// for exactly the held SHA completes the retry.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_same_sha_auto_bump_done_completes_a_held_refs_retry() {
+    let f = HeldRefsFixture::new(&["BUG-9686"], |_| {});
+    auto_bump_done_for_merge(&f.storage, "BUG-9686", &f.shas[0]);
+    f.close();
+    let flips = f.pull(Some(&f.shas[0]));
+    assert!(has_flip(&flips, "BUG-9686"), "flips: {flips:?}");
+    assert_eq!(f.status("BUG-9686"), RequirementStatus::Completed);
+    assert!(held_retry_audit().is_empty(), "{:?}", held_retry_audit());
+    assert!(f.held().is_empty());
+}
+
+/// BUG-2968 finding 6 / review finding 2: when the merge's landing time
+/// cannot be read, the audit reports the lookup failure (not a Done after
+/// the landing) and the retry stays eligible; the next pull completes it.
+// trace:BUG-2968 | ai:claude
+#[test]
+fn bug_2968_unavailable_merge_time_keeps_the_held_retry() {
+    let f = HeldRefsFixture::new(&["BUG-9687"], |_| {});
+    f.close();
+    crate::db_reconcile::FAIL_HELD_MERGE_TIME_LOOKUP.with(|c| c.set(true));
+    let flips = f.pull(Some(&f.shas[0]));
+    crate::db_reconcile::FAIL_HELD_MERGE_TIME_LOOKUP.with(|c| c.set(false));
+    assert!(!has_flip(&flips, "BUG-9687"), "flips: {flips:?}");
+    assert_eq!(f.status("BUG-9687"), RequirementStatus::Done);
+    assert_one_audit(
+        "BUG-9687",
+        &f.shas[0],
+        "could not read when that merge landed",
+    );
+    assert!(
+        !held_retry_audit()[0].contains("set after"),
+        "{:?}",
+        held_retry_audit()
+    );
+    let held = f.held();
+    assert_eq!(held.len(), 1, "{held:?}");
+    assert_eq!(held[0].rejected, None, "not a verdict: {held:?}");
+
+    let flips = f.pull(Some(&f.shas[0]));
+    assert!(has_flip(&flips, "BUG-9687"), "revalidated: {flips:?}");
+    assert_eq!(f.status("BUG-9687"), RequirementStatus::Completed);
+    assert!(f.held().is_empty());
 }
 
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits

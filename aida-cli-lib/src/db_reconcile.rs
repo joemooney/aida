@@ -277,29 +277,131 @@ fn commit_time(project_root: &std::path::Path, sha: &str) -> Option<i64> {
         })
 }
 
-/// BUG-2968: a held Refs retry completes only on a Done that existed when its
-/// merge landed. The latest recorded move to Done (a closure hold's own Done,
-/// written by auto-bump for this merge, does not count) must not postdate the
-/// merge's committer time. No recorded Done keeps the old behaviour; a Done
-/// against an unreadable merge time cannot be proven and does not qualify.
+/// BUG-2968: whether a held Refs retry's current Done is evidence for that
+/// held merge.
 // trace:BUG-2968 | ai:claude
-fn done_postdates_held_merge(project_root: &std::path::Path, req: &Requirement, sha: &str) -> bool {
-    let Some(done_at) = req
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HeldDoneProvenance {
+    /// The Done existed when the merge landed, or merge processing wrote it
+    /// for exactly this merge.
+    Qualifies,
+    /// Proven not this merge's evidence; the reason is for the audit line.
+    Rejected(String),
+    /// The evidence could not be read; the retry stays for a later pull.
+    Unavailable(String),
+}
+
+/// How long after a merge-processing Done its audit comment may be written
+/// and still be paired with it (both come from one locked mutation).
+// trace:BUG-2968 | ai:claude
+const AUTO_BUMP_DONE_NOTE_WINDOW_SECS: i64 = 60;
+
+/// BUG-2968: decide a held Refs retry's Done by provenance. The latest
+/// recorded move to Done decides:
+/// - none recorded (a legacy or imported Done): no proof, rejected;
+/// - written by merge processing: qualifies only when the audit note written
+///   with it names this exact merge SHA;
+/// - otherwise: qualifies only when it does not postdate the merge's
+///   committer time; an unreadable merge time is unavailable evidence.
+// trace:BUG-2968 | ai:claude
+pub(crate) fn held_done_provenance(
+    project_root: &std::path::Path,
+    req: &Requirement,
+    sha: &str,
+) -> HeldDoneProvenance {
+    let Some(done) = req
         .history
         .iter()
-        .filter(|entry| entry.author != aida_core::conflict::AUTO_BUMP_AUTHOR)
         .filter(|entry| {
             entry
                 .changes
                 .iter()
                 .any(|c| c.field_name == "status" && c.new_value.eq_ignore_ascii_case("done"))
         })
-        .map(|entry| entry.timestamp.timestamp())
-        .max()
+        .max_by_key(|entry| entry.timestamp)
     else {
-        return false;
+        return HeldDoneProvenance::Rejected("its Done has no recorded transition".to_string());
     };
-    commit_time(project_root, sha).is_none_or(|landed| done_at > landed)
+    if done.author == aida_core::conflict::AUTO_BUMP_AUTHOR {
+        let note = req
+            .comments
+            .iter()
+            .filter(|c| c.author == aida_core::conflict::AUTO_BUMP_AUTHOR)
+            .filter(|c| {
+                (c.created_at - done.timestamp).num_seconds().abs()
+                    <= AUTO_BUMP_DONE_NOTE_WINDOW_SECS
+            })
+            .min_by_key(|c| (c.created_at - done.timestamp).num_milliseconds().abs());
+        let short = sha.get(..7).unwrap_or(sha);
+        return match note {
+            Some(c)
+                if !sha.is_empty()
+                    && (c.content.contains(sha) || c.content.contains(&format!("({short})"))) =>
+            {
+                HeldDoneProvenance::Qualifies
+            }
+            Some(_) => HeldDoneProvenance::Rejected(
+                "its Done was written by merge processing for a different merge".to_string(),
+            ),
+            None => HeldDoneProvenance::Rejected(
+                "its Done was written by merge processing with no recorded merge".to_string(),
+            ),
+        };
+    }
+    #[cfg(test)]
+    let lookup_fails = FAIL_HELD_MERGE_TIME_LOOKUP.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    let lookup_fails = false;
+    let landed = if lookup_fails {
+        None
+    } else {
+        commit_time(project_root, sha)
+    };
+    match landed {
+        None => HeldDoneProvenance::Unavailable(
+            "could not read when that merge landed; the retry stays for a later pull".to_string(),
+        ),
+        Some(landed) if done.timestamp.timestamp() > landed => {
+            HeldDoneProvenance::Rejected("its Done was set after that merge landed".to_string())
+        }
+        Some(_) => HeldDoneProvenance::Qualifies,
+    }
+}
+
+/// BUG-2968: the one audit line for a held Refs retry that did not complete.
+// trace:BUG-2968 | ai:claude
+pub(crate) fn held_retry_audit_line(
+    spec_id: &str,
+    sha: &str,
+    verdict: &HeldDoneProvenance,
+) -> String {
+    let short = sha.get(..7).unwrap_or(sha);
+    match verdict {
+        HeldDoneProvenance::Rejected(reason) => {
+            format!("{spec_id} stays Done — rejected held retry of merge {short}: {reason}")
+        }
+        HeldDoneProvenance::Unavailable(reason) => {
+            format!("{spec_id} stays Done — held retry of merge {short} not decided: {reason}")
+        }
+        HeldDoneProvenance::Qualifies => String::new(),
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Test seam: every held-retry audit line this thread emitted.
+    pub(crate) static HELD_RETRY_AUDIT: std::cell::RefCell<Vec<String>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    /// Test seam: make the held-merge landing-time lookup fail.
+    pub(crate) static FAIL_HELD_MERGE_TIME_LOOKUP: std::cell::Cell<bool> =
+        const { std::cell::Cell::new(false) };
+}
+
+// trace:BUG-2968 | ai:claude
+fn emit_held_retry_audit(line: &str) {
+    eprintln!("  {} {line}", "↷".yellow());
+    #[cfg(test)]
+    HELD_RETRY_AUDIT.with(|log| log.borrow_mut().push(line.to_string()));
 }
 
 // Filter before closure projection so stale evidence cannot move a reopened
@@ -581,6 +683,12 @@ pub(crate) struct HeldCompletion {
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
+    /// BUG-2968: why this held Refs merge was proven not to be the evidence
+    /// for the spec's Done. The verdict is kept while the spec stays open, so
+    /// a scan that replays the same SHA cannot complete it.
+    // trace:BUG-2968 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) rejected: Option<String>,
 }
 
 impl HeldCompletion {
@@ -590,6 +698,7 @@ impl HeldCompletion {
             sha: flip.sha.clone(),
             requires_done: Some(flip.requires_done),
             open_pr,
+            rejected: None,
         }
     }
 
@@ -2935,35 +3044,59 @@ fn auto_bump_scan(
     // list, and every later pull re-offers it here, so the spec completes
     // once the holder closes or merges even after the merge commit has left
     // the scan window. trace:TASK-1951 trace:TASK-1765 | ai:claude
+    // BUG-2968: held Refs rows whose provenance verdict must outlive this
+    // pass (rejected, or not decidable yet), carried onto the retry list.
+    // trace:BUG-2968 | ai:claude
+    let mut carried: Vec<HeldCompletion> = Vec::new();
     for held in &held_completions {
-        if flips.iter().any(|f| f.spec_id == held.spec_id) {
+        // A replay is this scan re-offering the held SHA itself (the last-50
+        // fallback, a wide rescan); it is decided by the held verdict, not
+        // skipped by spec ID. A different SHA is a new landing.
+        // trace:BUG-2968 | ai:claude
+        let replay = flips
+            .iter()
+            .any(|f| f.spec_id == held.spec_id && f.sha == held.sha);
+        if !replay && flips.iter().any(|f| f.spec_id == held.spec_id) {
             continue;
         }
         let Some(req) = store.get_requirement_by_spec_id(&held.spec_id) else {
             continue;
         };
-        if auto_bump_eligible_status(&req.status) {
-            let requires_done = held.requires_done_on_retry(project_root, &store, req);
-            if requires_done && req.status != RequirementStatus::Done {
-                continue;
-            }
-            // A Done set after the hold (a later slice's publish) is not this
-            // merge's evidence: drop the retry; that slice's merge completes it.
-            // trace:BUG-2968 | ai:claude
-            if requires_done && done_postdates_held_merge(project_root, req, &held.sha) {
-                eprintln!(
-                    "  {} {} stays Done — dropped held retry of merge {}: its Done was set after that merge landed",
-                    "↷".yellow(),
-                    held.spec_id,
-                    held.sha.get(..7).unwrap_or(&held.sha)
-                );
-                continue;
-            }
-            let mut flip =
-                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
-            flip.requires_done = requires_done;
-            flips.push(flip);
+        if !auto_bump_eligible_status(&req.status) {
+            continue;
         }
+        if held.rejected.is_some() {
+            flips.retain(|f| !(f.spec_id == held.spec_id && f.sha == held.sha));
+            carried.push(held.clone());
+            continue;
+        }
+        let requires_done = held.requires_done_on_retry(project_root, &store, req);
+        if requires_done && req.status != RequirementStatus::Done {
+            continue;
+        }
+        // A Done set after the hold (a later slice's publish), with no
+        // recorded transition, or written for another merge is not this
+        // merge's evidence. trace:BUG-2968 | ai:claude
+        if requires_done {
+            let verdict = held_done_provenance(project_root, req, &held.sha);
+            if verdict != HeldDoneProvenance::Qualifies {
+                emit_held_retry_audit(&held_retry_audit_line(&held.spec_id, &held.sha, &verdict));
+                flips.retain(|f| !(f.spec_id == held.spec_id && f.sha == held.sha));
+                let mut kept = held.clone();
+                if let HeldDoneProvenance::Rejected(reason) = verdict {
+                    kept.rejected = Some(reason);
+                }
+                carried.push(kept);
+                continue;
+            }
+        }
+        if replay {
+            continue;
+        }
+        let mut flip =
+            AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
+        flip.requires_done = requires_done;
+        flips.push(flip);
     }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
     // spec whose slice plan still has an outstanding child, whatever evidence
@@ -3013,6 +3146,8 @@ fn auto_bump_scan(
         }
         None => {}
     }
+    // trace:BUG-2968 | ai:claude
+    still_held.extend(carried);
     save_held_completions(project_root, &still_held);
 
     // BUG-1551: BlockedBy gates closure, not just pickup. A spec whose code
