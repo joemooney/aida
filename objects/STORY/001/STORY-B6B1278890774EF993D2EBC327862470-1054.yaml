@@ -1321,6 +1321,24 @@ comments:
   modified_at: 2026-12-14T15:16:21.641186816Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27520-9a57-7501-a6fc-a11edf82ae31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6044):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: acea76c0f5ef
+    Recorded: 2026-12-14T15:15:39.165286258+00:00
+    Findings:
+    1. F7: Stop can copy goal records after malformed UTF-8 that previously forced an unknown goal state. The advisor required strict legacy Stop decoding, so invalid bytes give unknown. On pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a, agent_rotation.rs:593–599 decodes the entire raw 512 KiB before dropping a partial first line. Put a genuinely invalid byte in the retained byte window inside that partial line, followed by a newline and a valid create_goal record. The landed seat_rotation.rs:137–146 drains the malformed bytes first, and agent_rotation.rs:589–594 recovers the goal. The PR discloses recovery from a split valid multibyte character, but this input contains a genuinely malformed byte. Preserve raw-window validation for Stop and cover the partial-line case alongside the existing retained-line test.
+    2. F9 exposes an unchecked legacy token sum on a previously skipped record. Make the first complete record start at the 512 KiB boundary with Claude usage input_tokens=18446744073709551615 and cache_read_input_tokens=400001 and no newer usage. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a seat_rotation.rs:90–106 drops that record and returns no count. The landed boundary logic at seat_rotation.rs:137–155 keeps it and reaches the existing unchecked addition at lines 72–78. It panics with overflow checks or wraps to 400000 without them, above the default ceiling. Make the legacy sum overflow-safe and add a line-aligned malformed-usage case while retaining the valid boundary case.
+    3. F9 can make Stop publish a handoff too large for the rotation monitor to accept. Put a goal with at least 4096 bytes of arguments in the first complete line at the 512 KiB boundary, and use a handoff plus the existing process and queued-job sections that would total about 30000 bytes with the unknown-goal text. Those sections are independently sized, including Unicode queued-job previews. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a agent_rotation.rs:593–602 skips the boundary goal and the handoff fits. In the landed code agent_rotation.rs:589–611 adds nearly 4 KiB of newly recovered evidence, and lines 515–525 publish it and stamp the Stop boundary regardless of final size. The monitor then refuses it at lines 269–280 and 756–760 because its read cap is 32000 bytes. Budget the appended context against the final byte limit before publishing and cover a near-cap handoff with a line-aligned goal.
+    4. F8: the PR claims that the newest PLANNER_RESPONSE alone sets the count and out-of-range usage yields no count. Give PlannerSteps an older valid 400000-token record and a later complete JSON record {"type":"PLANNER_RESPONSE","input_tokens":1e400}. With the workspace serde_json Value number representation, the later JSON number raises NumberOutOfRange before the type can be inspected. seat_rotation.rs:106–116 drops the whole line via .ok()? and returns Some(400000) from the older response. Main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a has no planner parser, and the new branch is fixture-only. Identify the planner event before converting usage values and exercise a JSON deserialization overflow in addition to the existing checked-add overflow.
+    5. Deferred follow-up for the advisor (F12): the 05:55 MST re-slice ruling assigns the FIFO fixture with a killable deadline to S1b-1, while the PR assigns it to the confined opener in S1b-2. The new shared TranscriptTail::read has no FIFO case. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a already has the same blocking legacy File::open behavior, and this head opens no Antigravity transcript. Confirm the scope transfer or require the fixture in S1b-1, and retain a killable watchdog on the confined-reader regression.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T15:16:40.663132825Z
+  modified_at: 2026-12-14T15:16:40.663132825Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a27521-edda-7160-8a76-800b75c25405
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `acea76c0f5ef38abd2a62f35aec7b1a3729ef18f`.'
