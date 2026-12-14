@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T08:39:01.175287273Z
+modified_at: 2026-12-14T08:40:27.577455787Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -657,6 +657,12 @@ comments:
   content: Implementer push dff1ed75ee31 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T08:39:21.563477904Z
   modified_at: 2026-12-14T08:39:21.563477904Z
+  session_id: 01a27387ec10
+- id: 01a273b5-dab9-74a3-b33b-0edfe5e1d962
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `dff1ed75ee31602cfa9b2f5c55bb6527791e98db`.'
+  created_at: 2026-12-14T08:40:27.577444205Z
+  modified_at: 2026-12-14T08:40:27.577444205Z
   session_id: 01a27387ec10
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
