@@ -60,9 +60,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T18:12:31.109951857Z
-modified_at: 2026-12-14T03:06:07.956260932Z
+modified_at: 2026-12-14T03:14:46.110861524Z
 req_type: Doc
 tags:
+- deferred-comment:finding-hash:22290463
 - deferred-comment:finding-hash:a716bddd
 - messaging
 - metrics
@@ -128,6 +129,18 @@ comments:
   created_at: 2026-12-14T02:44:10.971043198Z
   modified_at: 2026-12-14T02:44:10.971043198Z
   session_id: 01a2726b9710
+- id: 01a2728b-acde-7f10-9b79-5bd7f6ccb40a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:22290463
+
+    from-review:DOC-210
+    Reviewed sha: ae9ee0a493b0ee98a007654fe453342b01e51207
+
+    Deferred follow-up for DOC-210, already recorded on the source spec for PR #5992. README.md:12 describes 79%+ as traced to a spec. The pinned 4,332 of 5,470 replay recognizes spec-ID trailers by shape and prefix, and the independent review could not resolve 99 of those trailers in the pinned store even after alias checks. Describe the measured share as commits carrying a spec-ID trailer or compute the share using a resolver. Protected main 34c61ea0e752303ee261727e2700c2bbe0b244aa makes no numeric traceability claim.
+  created_at: 2026-12-14T03:14:46.110857824Z
+  modified_at: 2026-12-14T03:14:46.110857824Z
+  session_id: 01a272880ebf
 history:
 - id: 01a26b78-9def-7193-a9d7-1b1727e83219
   author: joe
