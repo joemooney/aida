@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T04:30:10.998348571Z
+modified_at: 2026-12-14T05:43:17.713378957Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1253,6 +1253,21 @@ comments:
     - Live cross-model Dual-Finder matrix (`af6cf023696`): `work4` (`GPT + gemini-4-argon`, `2/25` strict scored incl. giant Case 2!) + `work2` (`GPT + gemini-4-hydrogen`, smoke passed & `1/25` scored).
   created_at: 2026-12-14T04:30:10.998348571Z
   modified_at: 2026-12-14T04:30:10.998348571Z
+- id: 01a27313-a7d1-7b63-a77c-3b47d5880072
+  author: joe
+  content: |-
+    2026-12-13 22:45 MST — 🏆 NEW ALL-TIME `test25` RECORD: True Parallel Cross-Model Dual-Finder (`Primary GPT + PR-Wide Synthesis + Secondary gemini-4-argon -> GPT Challenger`, `bench/dual-finder-model` `af6cf023696`, `work4` `#1238`/`#1239`)!
+    - `test25` Balanced (`21/25` strict & `25/25` combined, `AIDA_NO_SECOND_LENS=1`, `35` Highs):
+      - **High Grounded F1:** **`72.73%`** (`20/35`, **`17/17 = 100.0%` High P!!**, `+2.36 pp` vs `v1` `70.37%`, `+18.56 pp` vs baseline `54.17%`; on strict matched `20` cases: **`70.59% vs 68.00%` = `+2.59 pp`**!).
+      - **High AugP:** **`91.95%`** (`+2.54 pp` vs `v1` `89.41%`).
+      - **H+M Grounded F1:** **`69.37%` strict / `68.91%` matched (`+2.82 pp` vs `v1` `66.09%`, new `test25` Balanced record!)**.
+      - **Overall AugP:** **`90.36%`** (`90.28%` matched vs `v1` `89.76%`).
+      - **Judged True/False:** **`328/35`** (`325/35` matched vs `v1` `298/34`: **`+27` more true findings with only `+1` FP!**).
+      - **Overlap vs GPT `v1` (`24` matched):** `17` shared / `2` GPT-only / **`3` dual-only** / `13` missed-both (`22/35` union). `0/25` secondary failures, `0` unchallenged, initial wall `7,671s` (`127.8m`).
+      - Proves genuine cross-model synergy: `GPT + Argon` (`72.73%`) cleanly beat both single-finder GPT (`70.37%`), single-finder Argon (`54.17%`), AND same-model `2x GPT` (`65.38%`)!
+    - Live fleet: `work2` running `GPT + gemini-4-hydrogen` (`5/25` scored, `0` incomplete, `#1236`); `work3` running `bench/semantic-triage` (`96dfd386136`, Case 1 `rebatched=true, extra_injected=42 status=ok`, `#1234`); `work4` dispatched (`#240`) on **`bench/structural-contract-delta` (`4c5dce596dc`, zero extra LLM calls)**.
+  created_at: 2026-12-14T05:43:17.713378957Z
+  modified_at: 2026-12-14T05:43:17.713378957Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
