@@ -1,0 +1,32 @@
+id: 01a273b6-093d-7662-8b7b-f76cb2914db7
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-461
+title: 'Review PR-6016: [AI:claude] fix(review): the posted comment reserves its byte budget for the new-waiver audit first, so findings and skip details can never crowd it out (BUG-2960)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27387`) for branch `bug-2960-s2b-audit-budget`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6016>
+  - Branch: `bug-2960-s2b-audit-budget` → `integration`
+
+  ## Covers
+
+  - BUG-2960
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6016` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T08:40:39.485446815Z
+modified_at: 2026-12-14T08:40:39.485446815Z
+req_type: Story
+filed_at:
+  code_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c095ced261c
+  session: 01a27387ec10
