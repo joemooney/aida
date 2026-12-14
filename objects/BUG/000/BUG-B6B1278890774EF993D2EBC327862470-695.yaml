@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T08:45:34.940758479Z
+modified_at: 2026-12-14T09:42:32.634492602Z
 req_type: Bug
 tags:
 - data-integrity
@@ -35,6 +35,19 @@ comments:
   modified_at: 2026-12-14T07:30:03.414660119Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a273ee-b1ba-74b3-b9eb-89f127136527
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6388fa68f0c (PR 6020 to integration).
+    AC1 [behavioral-test]: done_postdates_held_merge in db_reconcile.rs gates the requires_done retry. The latest non-auto-bump move to Done must not postdate the held merge's committer time. AC2 [behavioral-test]: a non-qualifying retry is dropped (not re-saved) with one audit line naming the merge sha7 and the reason. AC3 [behavioral-test]: bug_2968_held_refs_retry_ignores_a_done_set_after_the_hold, which I checked fails with the check disabled (BUG-9681 flipped to Completed).
+    Probes: multiplicity (max over all Done transitions, so a re-Done after the landing is caught); the case-insensitive 'done' match against the Debug-formatted new_value; an unreadable merge time is treated as not qualifying, so the spec stays Done.
+    Residual risks: the fresh D4 refs_landed path is not gated (out of this slice's scope). Clock skew between the local history and the forge committer time can only err toward staying Done.
+    Gates: targeted tests 5/5, check-ci-fast 51 gates, ci-guards 56/56, gate_paths+command_registry 81/81, fmt and ratchets clean.
+  created_at: 2026-12-14T09:42:32.634492602Z
+  modified_at: 2026-12-14T09:42:32.634492602Z
+  session_id: 01a273b9d1f1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
