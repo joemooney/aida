@@ -730,6 +730,9 @@ impl Directory {
             bytes.len() as u64 <= LIMIT,
             "review-watch state exceeds size limit"
         );
+        // Every durable write, observed in order. trace:BUG-2863 | ai:claude
+        #[cfg(all(test, target_os = "linux"))]
+        bug2863_tests::WRITES.with_borrow_mut(|w| w.push(bytes.to_vec()));
         let mut temp = tempfile::NamedTempFile::new_in(self.path())?;
         temp.write_all(bytes)?;
         temp.as_file().sync_all()?;
@@ -833,9 +836,64 @@ impl Drop for RuntimeLock {
             let _ = self.0.set_len(0);
         }
         if let Err(error) = FileExt::unlock(&self.0) {
-            eprintln!("review-watch runtime unlock failed: {error}");
+            defer_stderr(format!("review-watch runtime unlock failed: {error}"));
         }
     }
+}
+
+// No stderr is written while a Store lock is held: a stalled reader would
+// hold admission. Lines wait for the outermost [`Deferred`], declared before
+// the first lock guard, so they flush after every lock drops: on success, on
+// every `?` error and on unwind. trace:BUG-2863 | ai:claude
+thread_local! {
+    static DEFERRED: std::cell::RefCell<(usize, Vec<String>)> =
+        const { std::cell::RefCell::new((0, Vec::new())) };
+}
+#[cfg(test)]
+thread_local! {
+    static STDERR_SINK: std::cell::RefCell<Option<Box<dyn FnMut(&str)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+struct Deferred;
+impl Deferred {
+    fn new() -> Self {
+        DEFERRED.with_borrow_mut(|d| d.0 += 1);
+        Deferred
+    }
+}
+impl Drop for Deferred {
+    fn drop(&mut self) {
+        let lines = DEFERRED
+            .try_with(|d| {
+                let mut d = d.borrow_mut();
+                d.0 -= 1;
+                (d.0 == 0).then(|| std::mem::take(&mut d.1))
+            })
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        lines.iter().for_each(|line| write_stderr(line));
+    }
+}
+fn defer_stderr(line: String) {
+    let mut line = Some(line);
+    let _ = DEFERRED.try_with(|d| {
+        let mut d = d.borrow_mut();
+        if d.0 > 0 {
+            d.1.extend(line.take());
+        }
+    });
+    if let Some(line) = line {
+        write_stderr(&line);
+    }
+}
+// Never panics, unlike `eprintln!`: it also runs inside `Drop`.
+fn write_stderr(line: &str) {
+    #[cfg(test)]
+    if STDERR_SINK.with_borrow_mut(|sink| sink.as_mut().map(|sink| sink(line)).is_some()) {
+        return;
+    }
+    let _ = writeln!(std::io::stderr().lock(), "{line}");
 }
 
 struct Store {
@@ -891,6 +949,7 @@ impl Store {
         parse_key(key)?;
         // Every writer uses this ordering. No forge query, child wait or mail
         // delivery occurs while either lock is held.
+        let _output = Deferred::new(); // trace:BUG-2863 | ai:claude
         let _global = self
             .dir
             .admission_lock(&format!("review-watch updating {key}"))?;
@@ -946,6 +1005,7 @@ impl Store {
     /// `None` drops no entry.
     fn settle(&self, open: Option<&BTreeSet<String>>) -> Result<usize> {
         // Every writer takes the global lock first, so it alone excludes them.
+        let _output = Deferred::new(); // trace:BUG-2863 | ai:claude
         let _global = self.dir.admission_lock("review-watch pruning state")?;
         let mut state = self.load()?;
         let bytes = serde_json::to_vec(&state)?;
@@ -1030,7 +1090,7 @@ impl Store {
                     claim.owner.pid,
                     claim.deadline.to_rfc3339()
                 );
-                eprintln!("{key}: completion receipt unsettled at release; retained checkout requires recovery");
+                defer_stderr(format!("{key}: completion receipt unsettled at release; retained checkout requires recovery"));
             }
             let released = entry.attempts.len();
             entry.attempts.clear();
@@ -2863,6 +2923,8 @@ fn advance_within(
     budget: std::time::Duration,
 ) -> Result<Option<String>> {
     let key = key.to_string();
+    // Resolved before admission. trace:BUG-2863 | ai:claude
+    let ownership = crate::ownership::reader::host_store(&store.root);
     // Confirm, or claim the next signal; never signal under the lock.
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
@@ -2886,6 +2948,9 @@ fn advance_within(
             }
             a.settling = Some(Settling::new(a, reclaims)?);
             return Ok(Some(Step::Settle(a.clone())));
+        }
+        if adopt_published_receipt(&ownership, a) {
+            return Ok(None);
         }
         let cause = match confirm(a) {
             // The receipt runs after admission is released; the persisted
@@ -3026,6 +3091,30 @@ fn settle_receipt(
             Err(error) => return Err(error),
         }
     }
+}
+
+/// Teardown already published the exact receipt an unclaimed, confirmed
+/// attempt owes: settle it as Superseded in the caller's write, with no
+/// receipt I/O and no claim. A claimed attempt or another binding is never
+/// adopted. trace:BUG-2863 | ai:claude
+fn adopt_published_receipt(
+    ownership: &crate::ownership::store::OwnershipStore,
+    a: &mut Attempt,
+) -> bool {
+    let adopt = a.phase == Phase::Superseding
+        && a.settling.is_none()
+        && a.review_lease
+            .as_deref()
+            .and_then(|snapshot| toml::from_str(snapshot).ok())
+            .is_some_and(|lease| {
+                crate::ownership::reader::review_receipt_published(ownership, &lease)
+            })
+        && confirm(a).is_ok();
+    if adopt {
+        a.review_lease = None;
+        a.phase = Phase::Superseded;
+    }
+    adopt
 }
 
 /// Clear a claim to its target in the current write: diagnostic first, so a
@@ -6368,6 +6457,7 @@ pub(crate) fn admission_quiescent(root: &Path) -> Result<()> {
     // land/ship wait retries until they settle; other errors still refuse.
     // trace:BUG-2703 | ai:claude
     let busy = |why: String| -> anyhow::Error { crate::admission_owner::AdmissionBusy(why).into() };
+    let _output = Deferred::new(); // trace:BUG-2863 | ai:claude
     let _lock = match dir.admission_lock("review-watch checking active reviews") {
         Ok(lock) => lock,
         Err(error) if is_busy(&error) => {
@@ -6456,6 +6546,7 @@ pub(crate) fn select_train_members(
 ) -> Result<(Vec<RuntimeLock>, Vec<crate::pr_train::Ejected>)> {
     let runtime = Directory::shared(&root.join(".aida"))?;
     let dir = Directory::open(&runtime.path().join("review-watch"))?;
+    let _output = Deferred::new(); // trace:BUG-2863 | ai:claude
     let _global = dir.admission_lock("train selecting members")?;
     let state = match dir.read(STATE)? {
         Some(body) => {

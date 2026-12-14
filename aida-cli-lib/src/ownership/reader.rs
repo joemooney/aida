@@ -583,10 +583,7 @@ pub(crate) fn review_finished_until(
             .ok_or_else(|| anyhow::anyhow!("review ownership missing"))?;
         // Another finisher may have published this exact receipt while we waited.
         // trace:BUG-2863 | ai:codex
-        if matches!(record.key, WorkKey::Review { .. })
-            && matches!(&record.phase, Phase::Closed { why: completed } if completed == &why)
-            && record.holder.is_none()
-        {
+        if receipt_published(&record, &why) {
             return Ok(());
         }
         anyhow::ensure!(
@@ -621,6 +618,50 @@ pub(crate) fn review_finished_until(
             error
         }
     })
+}
+
+/// The one same-binding receipt rule, for finishers and adoption. trace:BUG-2863 | ai:claude
+fn receipt_published(record: &Ownership, why: &str) -> bool {
+    matches!(record.key, WorkKey::Review { .. })
+        && matches!(&record.phase, Phase::Closed { why: completed } if completed == why)
+        && record.holder.is_none()
+}
+
+/// `root`'s ownership store from the path alone, no `git`. trace:BUG-2863 | ai:claude
+pub(crate) fn host_store(root: &Path) -> super::store::OwnershipStore {
+    super::store::OwnershipStore::at(root.join(".aida").join(super::store::DIR))
+}
+
+/// The receipt `snapshot` owes is already published under its exact binding.
+/// One shared try-lock, never a wait; a busy lock, a pending recovery batch
+/// (never replayed here), or a missing or unreadable record is `false`.
+// trace:BUG-2863 | ai:claude
+pub(crate) fn review_receipt_published(
+    store: &super::store::OwnershipStore,
+    snapshot: &crate::SessionLease,
+) -> bool {
+    use fs2::FileExt;
+    if crate::pr_lease_takeover::reviewer_target(snapshot).is_none() {
+        return false;
+    }
+    let (Some((key, _)), Ok(why)) = (
+        dual::key_for_lease(snapshot, &|_| None),
+        review_finished_reason(snapshot),
+    ) else {
+        return false;
+    };
+    let Ok(lock) = std::fs::File::open(store.dir().join(".lock")) else {
+        return false;
+    };
+    if lock.try_lock_shared().is_err() || store.dir().join(".pending.json").exists() {
+        return false;
+    }
+    let path = store.path_for(&key);
+    std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_file())
+        && std::fs::read(&path)
+            .ok()
+            .and_then(|body| serde_json::from_slice::<Ownership>(&body).ok())
+            .is_some_and(|record| record.key == key && receipt_published(&record, &why))
 }
 
 /// Journal cleanup of a disposable review tree, accepting bound completion

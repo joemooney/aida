@@ -1524,7 +1524,7 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
         // attempt that still has a lease (the one parity exception).
         // trace:BUG-2863 | ai:claude
         if attempt.phase == Phase::Superseding
-            && attempt.review_lease.is_none()
+            && (attempt.review_lease.is_none() || adopt_published_receipt(&crate::ownership::reader::host_store(root), attempt))
             && confirm(attempt).is_ok()
         {
             attempt.phase = Phase::Superseded;

@@ -107,6 +107,61 @@ mod tests {
         assert_eq!(phase(), Phase::Superseded);
         assert!(review_blockers(&store.dir).unwrap().is_empty());
     }
+
+    // Teardown published the receipt and reaped the lease, and no worker
+    // remains: the deputy adopts it, so the land is not stranded.
+    // Must-fail: drop the adoption from the deputy marker. trace:BUG-2863 | ai:claude
+    #[test]
+    fn bug2863_deputy_adopts_teardown_receipt_during_drain() {
+        use super::super::bug2863_tests::{
+            confirmed_superseding, fixture, publish_teardown_receipt,
+        };
+        let (temp, store) = fixture();
+        let _env =
+            crate::test_env::AmbientGuard::hermetic_with_seat(temp.path(), "advisor", &["advisor"]);
+        let lease = confirmed_superseding(&store, true);
+        publish_teardown_receipt(temp.path(), &lease);
+        reconcile_reviews(temp.path(), &store.dir).unwrap();
+        let a = store.load().unwrap().entries["PR-1"].attempts[0].clone();
+        assert_eq!(a.phase, Phase::Superseded);
+        assert!(a.review_lease.is_none() && a.settling.is_none() && a.diagnostic.is_none());
+        assert!(review_blockers(&store.dir).unwrap().is_empty());
+        crate::review_watch::admission_quiescent(temp.path()).unwrap();
+    }
+
+    // Baseline vs mutation at the deputy seam: a receipt for another binding
+    // is never adopted; the receipt this snapshot owes is. Must-fail: drop
+    // the binding comparison from `receipt_published`. trace:BUG-2863 | ai:claude
+    #[test]
+    fn bug2863_different_binding_receipt_is_not_adopted() {
+        use super::super::bug2863_tests::{confirmed_superseding, fixture};
+        let (temp, store) = fixture();
+        let root = temp.path();
+        let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+        let lease = confirmed_superseding(&store, true);
+        let mut changed = lease.clone();
+        changed.active_pid = Some(std::process::id());
+        let changed_snapshot = toml::to_string(&changed).unwrap();
+        std::fs::write(crate::lease_path(root, &lease.id), &changed_snapshot).unwrap();
+        super::super::bug2863_tests::publish_receipt(root, &changed);
+        let attempt = || store.load().unwrap().entries["PR-1"].attempts[0].clone();
+        reconcile_reviews(root, &store.dir).unwrap();
+        assert_eq!(attempt().phase, Phase::Superseding);
+        assert_eq!(
+            attempt().review_lease,
+            Some(toml::to_string(&lease).unwrap())
+        );
+        store
+            .transaction("PR-1", |state| {
+                state.entries.get_mut("PR-1").unwrap().attempts[0].review_lease =
+                    Some(changed_snapshot.clone());
+                Ok(())
+            })
+            .unwrap();
+        reconcile_reviews(root, &store.dir).unwrap();
+        assert_eq!(attempt().phase, Phase::Superseded);
+        assert!(attempt().review_lease.is_none());
+    }
     // trace:BUG-2640 | ai:codex
     #[test]
     fn bug2640_closed_superseding_reservation_does_not_block_new_change() {

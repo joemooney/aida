@@ -485,3 +485,112 @@ fn bug2863_invalid_settling_claim_is_refused() {
     assert!(refused.is_err());
     assert_eq!(std::fs::read(&path).unwrap(), on_disk);
 }
+
+// A2: no stderr under a Store lock, and same-binding receipt adoption.
+// trace:BUG-2863 | ai:claude
+thread_local! {
+    pub(crate) static WRITES: std::cell::RefCell<Vec<Vec<u8>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Publish the receipt `lease` names, and wait until the zero-budget reader
+/// sees it: a parallel test's fork can briefly inherit the writer's lock.
+pub(crate) fn publish_receipt(root: &Path, lease: &crate::SessionLease) {
+    crate::ownership::reader::review_finished(root, lease).unwrap();
+    let store = crate::ownership::reader::host_store(root);
+    wait_for("the published receipt", || {
+        crate::ownership::reader::review_receipt_published(&store, lease)
+    });
+}
+
+/// Queue teardown: publish the receipt `lease` owes, then reap its lease file.
+pub(crate) fn publish_teardown_receipt(root: &Path, lease: &crate::SessionLease) {
+    publish_receipt(root, lease);
+    std::fs::remove_file(crate::lease_path(root, &lease.id)).unwrap();
+}
+
+/// S1 is written only once admission is free: the sink takes admission from
+/// inside its write. Must-fail: drop `Deferred` from `transaction`.
+#[test]
+fn bug2863_release_output_waits_for_admission_release() {
+    setup!(temp, store, _env);
+    confirmed_superseding(&store, true);
+    edit_pr1(&store, |a| {
+        let mut claim = Settling::new(a, 0).unwrap();
+        claim.owner = dead_identity();
+        a.settling = Some(claim);
+    });
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    let dir = Directory {
+        handle: store.dir.handle.try_clone().unwrap(),
+    };
+    STDERR_SINK.set(Some(Box::new(move |line| {
+        let free = dir.admission_lock("stderr sink").is_ok();
+        sink.borrow_mut().push((line.to_string(), free));
+    })));
+    let released = store.release("PR-1");
+    STDERR_SINK.set(None);
+    assert_eq!(released.unwrap(), 1);
+    let seen = seen.borrow();
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert!(seen[0]
+        .0
+        .contains("completion receipt unsettled at release"));
+    assert!(seen[0].1, "the line was written while admission was held");
+}
+
+/// A worker's first hold adopts the receipt teardown already published:
+/// prompt, with no settling claim in any durable write.
+/// Must-fail: drop the adoption from `advance_within`.
+#[test]
+fn bug2863_watcher_adopts_receipt_without_claim() {
+    setup!(temp, store, _env);
+    let root = temp.path();
+    let lease = confirmed_superseding(&store, true);
+    publish_teardown_receipt(root, &lease);
+    let _held = hold_lease_lock(root);
+    WRITES.with_borrow_mut(Vec::clear);
+    let started = Instant::now();
+    let held = advance_within(&store, "PR-1", &token(&store), Duration::from_secs(5)).unwrap();
+    assert!(held.is_none() && started.elapsed() < Duration::from_secs(3));
+    let writes = WRITES.take();
+    assert!(!writes.is_empty(), "the adoption is written");
+    assert!(
+        writes
+            .iter()
+            .all(|w| !String::from_utf8_lossy(w).contains("settling")),
+        "a settling claim was persisted"
+    );
+    let a = pr1(&store);
+    assert_eq!(a.phase, Phase::Superseded);
+    assert!(a.settling.is_none() && a.review_lease.is_none() && a.diagnostic.is_none());
+}
+
+/// Q3: the adoption reader fails closed and never waits or replays: a busy
+/// ownership lock or a pending recovery batch reads as unpublished.
+/// Must-fail: drop the pending-batch refusal in `review_receipt_published`.
+#[test]
+fn bug2863_receipt_reader_fails_closed_while_busy_or_recovery_pending() {
+    setup!(temp, store, _env);
+    let root = temp.path();
+    let lease = confirmed_superseding(&store, true);
+    publish_receipt(root, &lease);
+    let ownership = crate::ownership::reader::host_store(root);
+    let published = || crate::ownership::reader::review_receipt_published(&ownership, &lease);
+    let pending = ownership.dir().join(".pending.json");
+    std::fs::write(&pending, b"{}").unwrap();
+    assert!(
+        !published(),
+        "a pending recovery batch reads as unpublished"
+    );
+    assert!(pending.exists(), "the reader never replays recovery");
+    std::fs::remove_file(&pending).unwrap();
+    let lock = File::open(ownership.dir().join(".lock")).unwrap();
+    lock.lock_exclusive().unwrap();
+    let started = Instant::now();
+    assert!(!published(), "a busy ownership lock reads as unpublished");
+    assert!(started.elapsed() < Duration::from_millis(500));
+    drop(lock);
+    wait_for("the lock to be free", published);
+}
