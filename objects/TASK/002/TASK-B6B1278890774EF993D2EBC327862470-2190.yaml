@@ -14,23 +14,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T12:03:24.658209479Z
+modified_at: 2026-12-14T12:13:56.204566464Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
 - ci
 - deferred-comment:finding-hash:132f3d7b
+- deferred-comment:finding-hash:1a91c827
 - deferred-comment:finding-hash:46aa0f33
 - deferred-comment:finding-hash:509c15a1
 - deferred-comment:finding-hash:53071c41
 - deferred-comment:finding-hash:724d3b59
+- deferred-comment:finding-hash:76558483
 - deferred-comment:finding-hash:81866074
 - deferred-comment:finding-hash:92d2bbfd
 - deferred-comment:finding-hash:a6c05560
 - deferred-comment:finding-hash:b3241143
+- deferred-comment:finding-hash:c2abadb8
 - deferred-comment:finding-hash:cbd4b710
 - deferred-comment:finding-hash:ccdbe2ce
 - deferred-comment:finding-hash:da9566eb
+- deferred-comment:finding-hash:ef9feba2
+- deferred-comment:finding-hash:f69f6869
 - extraction
 - integration-feeder
 - review
@@ -356,6 +361,66 @@ comments:
   created_at: 2026-12-14T12:03:24.658205268Z
   modified_at: 2026-12-14T12:03:24.658205268Z
   session_id: 01a274552f2f
+- id: 01a27479-4a3d-78c3-bf31-a76be97de1f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1a91c827
+
+    from-review:PR-6030
+    Reviewed sha: 0b8ec303a74b00888a4c79be0e3ce7f98e508785
+
+    Deferred follow-up for AC1 F1's claim that the guard scans Unicode macro identifiers. Under Python 3.12, use a valid Rust macro named `probe_Ᲊ` (suffix U+1C89, added in Unicode 16) and call `probe_Ᲊ!(use crate::launch::review_runner);` with a macro pattern accepting arbitrary token trees. It should pass with an empty review-import baseline. Python 3.12's Unicode 15 table splits the invocation name at scripts/check-exec-context.py:93–98. The review scanner then treats token data as a use declaration at scripts/check-review-imports.py:183–207. Default main had the same false positive. Add a fixture and align identifier classification with the supported Rust toolchain across supported Python versions. https://doc.rust-lang.org/reference/identifiers.html and https://docs.python.org/3.12/library/unicodedata.html and https://www.unicode.org/Public/16.0.0/ucd/DerivedCoreProperties.txt.
+  created_at: 2026-12-14T12:13:55.645565078Z
+  modified_at: 2026-12-14T12:13:55.645565078Z
+  session_id: 01a27475386d
+- id: 01a27479-4ac9-7902-a826-cda1e1982016
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2abadb8
+
+    from-review:PR-6030
+    Reviewed sha: 0b8ec303a74b00888a4c79be0e3ce7f98e508785
+
+    Deferred follow-up for the F1 requirement that the guard handle raw identifiers without false-failing valid Rust. Declare `macro_rules! r#union { ($($t:tt)*) => { () } }` and call `union!(use crate::launch::review_runner);` in a function. Rust accepts the bare weak keyword as the same macro name. scripts/check-review-imports.py:194–207 excludes bare union from the path branch and reads the macro's token data as a use declaration, refusing an empty baseline. Main also false-failed this input. Recognize a macro invocation in this context and cover the equivalent spellings.
+  created_at: 2026-12-14T12:13:55.785398011Z
+  modified_at: 2026-12-14T12:13:55.785398011Z
+  session_id: 01a27475386d
+- id: 01a27479-4b55-7613-8a81-32a5735619f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef9feba2
+
+    from-review:PR-6030
+    Reviewed sha: 0b8ec303a74b00888a4c79be0e3ce7f98e508785
+
+    Deferred follow-up for Unicode name equivalence in the shared lexer consumers. Rust names are NFC-normalized. Given `use crate::session as café;` and a call through `cafe` followed by U+0301, scripts/check-exec-context.py:93–110 returns distinct spellings and scripts/check-gate-dependencies.py:51–54 and :98–99 then misses the item reference. The ExecContext alias map has the same issue. Main already missed this case under its ASCII lexer. Normalize identifier identity at binding and lookup and cover mixed Unicode spellings, preserving the existing ledger contract.
+  created_at: 2026-12-14T12:13:55.925228834Z
+  modified_at: 2026-12-14T12:13:55.925228834Z
+  session_id: 01a27475386d
+- id: 01a27479-4be1-7403-9e14-522eae07efc7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f69f6869
+
+    from-review:PR-6030
+    Reviewed sha: 0b8ec303a74b00888a4c79be0e3ce7f98e508785
+
+    Deferred follow-up for F1's claim that scanner errors identify the source file and line. Put an invalid UTF-8 byte on line 3 of a scanned file. The new wrapper at scripts/check-review-imports.py:209–219 catches the decode exception with an empty offsets array, and :137–139 reports line 1. Main emitted a traceback. Use the decoding error's byte offset to report the real line and add a multiline invalid-UTF-8 fixture.
+  created_at: 2026-12-14T12:13:56.065042406Z
+  modified_at: 2026-12-14T12:13:56.065042406Z
+  session_id: 01a27475386d
+- id: 01a27479-4c6c-7043-be57-bd2836d75342
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76558483
+
+    from-review:PR-6030
+    Reviewed sha: 0b8ec303a74b00888a4c79be0e3ce7f98e508785
+
+    Deferred lexer hardening adjacent to F1. A top-level source ending in an unterminated ordinary string such as `const S: &str = "missing close` produces no scanner error. scripts/check-exec-context.py:86–90 increments past EOF and emits a token, so the review guard can exit 0. Main already behaved this way. Detect EOF as in the adjacent raw-string branch and add a test that checks the opening file and line.
+  created_at: 2026-12-14T12:13:56.204562709Z
+  modified_at: 2026-12-14T12:13:56.204562709Z
+  session_id: 01a27475386d
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
