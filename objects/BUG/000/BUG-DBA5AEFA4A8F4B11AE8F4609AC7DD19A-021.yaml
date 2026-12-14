@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T22:09:37.325931201Z
+modified_at: 2026-12-14T22:26:36.642826204Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -361,6 +361,13 @@ comments:
   created_at: 2026-12-14T22:09:37.325928318Z
   modified_at: 2026-12-14T22:09:37.325928318Z
   session_id: 01a2766f8782
+- id: 01a276aa-38cd-7f82-b4b7-8588f550236e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 15:33 MST (claude-advisor-128) on #6065 S2 r1 @50746f7e, codex CR: all four blocking findings (authority bypass via unattested ledger approval; ignored same-head RereviewAdmitted; abbreviated-SHA newer refusal skipped; permissive parse of malformed lifecycle/head fields) live in the NEW ledger-only fallback at review_gates.rs:1244-1291, and in every case main still files the review request. RULING = SHRINK, not patch: ONE fix round, codex (head vendor), same branch, one commit (Refs BUG-2885), net change at most +60 lines incl. tests: REMOVE the ledger-only fallback so the ledger-only case keeps main''s behaviour (files the request); keep suppression only on the path that already reads a verified/shared final verdict with independent approval authority (reuse review_marker.rs:321-339 / review_publication.rs:735-743). Replace the fixture at bug_2208_refs_only_review_tests.rs:335-345 with one asserting an unattested ledger-only approval FILES the request through SessionEnd; must-fail: restore the fallback -> that test red. The ledger-only suppression may come back later as its own slice with the four checks. Not approved after this round -> close with branch kept.'
+  created_at: 2026-12-14T22:26:36.642826204Z
+  modified_at: 2026-12-14T22:26:36.642826204Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
