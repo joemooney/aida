@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T10:22:02.378359568Z
+modified_at: 2026-12-14T10:30:21.829639752Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -684,6 +684,12 @@ comments:
   modified_at: 2026-12-14T10:22:02.378359568Z
   session_id: 01a273f9b142
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2741a-7985-76a1-aebf-231759fff4af
+  author: aida-publication-done
+  content: Implementer push f6e6a3a38222 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T10:30:21.829638924Z
+  modified_at: 2026-12-14T10:30:21.829638924Z
+  session_id: 01a273f9b142
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -939,6 +945,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2741a-7985-76a1-aebf-2305cb7fa0f9
+  author: aida-publication-done
+  timestamp: 2026-12-14T10:30:21.829636581Z
+  session_id: 01a273f9b142
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 processing_record:
 - id: 01a27370-a007-75b2-ad5f-28c51f834884
   timestamp: 2026-12-14T07:24:50.567945168Z
