@@ -1,0 +1,34 @@
+id: 01a276d9-5eb7-7323-830d-738871540e99
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-494
+title: 'Review PR-6069: [AI:codex] fix(session): a seat-clone session-end refusal names every changed path and unpushed commit, never an empty list (Refs BUG-2966)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2769d`) for branch `bug-2966-s1-refusal-names-paths`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6069>
+  - Branch: `bug-2966-s1-refusal-names-paths` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2966
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6069` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T23:18:06.775503200Z
+modified_at: 2026-12-14T23:18:06.775503200Z
+req_type: Story
+filed_at:
+  code_sha: 8724a4242665a99cfb3e0314454ff733884e5b71
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8724a424266
+  session: 01a2769dbb79
