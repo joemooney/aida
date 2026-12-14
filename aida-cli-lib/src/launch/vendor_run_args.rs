@@ -18,7 +18,12 @@ pub(crate) enum VendorCommand {
     /// sign_in_checked, sign_in (how to sign in), install. Whether a vendor is
     /// installed or signed in is a question for `check`.
     #[clap(verbatim_doc_comment)]
-    List,
+    List {
+        // trace:BUG-2967 | ai:codex
+        /// Use the discovery schema with per-vendor limits and sign-in capability.
+        #[clap(long)]
+        json: bool,
+    },
     /// Whether VENDOR can run here: its program, its sandbox, its sign-in
     ///
     /// Answer, exactly one object unless the check was cancelled (as `run`):
@@ -40,6 +45,10 @@ pub(crate) enum VendorCommand {
         /// hold the program either.
         #[clap(long)]
         checkout: Option<std::path::PathBuf>,
+        // trace:BUG-2967 | ai:codex
+        /// Use the discovery schema with can_run and reason.
+        #[clap(long)]
+        json: bool,
     },
     /// Run one prompt: a JSON request on stdin, a JSON answer on stdout
     ///

@@ -23960,6 +23960,9 @@ installed or signed in is a question for `check`.
 Usage: aida vendor list [OPTIONS]
 
 Options:
+      --json
+          Use the discovery schema with per-vendor limits and sign-in capability
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -24000,6 +24003,9 @@ Arguments:
 Options:
       --checkout <CHECKOUT>
           The checkout a run would be given, an absolute folder: it may not hold the program either
+
+      --json
+          Use the discovery schema with can_run and reason
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -58448,6 +58454,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Use the discovery schema with per-vendor limits and sign-in capability"
       }
     ],
     "hidden": false
@@ -58479,6 +58490,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Use the discovery schema with can_run and reason"
       }
     ],
     "hidden": false

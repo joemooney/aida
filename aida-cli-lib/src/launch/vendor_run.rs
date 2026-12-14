@@ -387,8 +387,14 @@ fn watch_caller(mut seen: [usize; 3]) -> Arc<AtomicBool> {
 fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
     let started = Instant::now();
     let command = <VendorArgs as clap::FromArgMatches>::from_arg_matches(matches)?.inner;
-    if let VendorCommand::List = command {
-        return print(&vendor_check::list(), 0);
+    // trace:BUG-2967 | ai:codex
+    if let VendorCommand::List { json } = command {
+        let list = vendor_check::list();
+        return if json {
+            print(&list.discovery_json(), 0)
+        } else {
+            print(&list, 0)
+        };
     }
     let environment = RunEnvironment {
         vars: aida_core::exec_context::Environment::capture().to_pairs(),
@@ -396,9 +402,20 @@ fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
         started,
     };
     match command {
-        VendorCommand::Check { vendor, checkout } => answer_caller(
+        VendorCommand::Check {
+            vendor,
+            checkout,
+            json,
+        } => answer_caller(
             |cancel| vendor_check::check(&vendor, checkout.as_deref(), &environment, cancel),
-            |answer| answer.outcome.exit_code(),
+            |answer| {
+                let code = answer.outcome.exit_code();
+                if json {
+                    print(&answer.discovery_json()?, code)
+                } else {
+                    print(&answer, code)
+                }
+            },
         ),
         _ => {
             // Until the request is here no vendor runs, and a signal ends this
@@ -406,7 +423,7 @@ fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
             let request = read_request(std::io::stdin().lock());
             answer_caller(
                 |cancel| execute(request, &environment, cancel),
-                |answer| answer.outcome.exit_code(),
+                |answer| print(&answer, answer.outcome.exit_code()),
             )
         }
     }
@@ -414,9 +431,9 @@ fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
 
 /// `work` under the signal handlers and the watch of stdout; then its answer,
 /// or none once the caller cancelled.
-fn answer_caller<T: Serialize>(
+fn answer_caller<T>(
     work: impl FnOnce(Option<&AtomicBool>) -> Result<T, Cancelled>,
-    code: impl FnOnce(&T) -> i32,
+    emit: impl FnOnce(T) -> Result<()>,
 ) -> Result<()> {
     let handlers = Forwarding::install().context("the signal handlers cannot be installed")?;
     let mut seen = handlers.seen;
@@ -434,7 +451,7 @@ fn answer_caller<T: Serialize>(
     let Some(answer) = answer.ok().filter(|_| !cancel.load(SeqCst)) else {
         std::process::exit(READER_GONE)
     };
-    print(&answer, code(&answer))
+    emit(answer)
 }
 
 fn print(answer: &impl Serialize, code: i32) -> Result<()> {

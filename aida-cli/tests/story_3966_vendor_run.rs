@@ -775,6 +775,78 @@ fn story3966_list_names_every_vendor_and_the_limits_and_reads_nothing() {
     }
 }
 
+// trace:BUG-2967 | ai:codex
+#[test]
+fn bug2967_discovery_schema_and_exit_codes() {
+    let host = Host::custom("exit 99");
+    let legacy: Value = serde_json::from_str(include_str!("story_3966_vendor_list.json")).unwrap();
+    let vendors: Vec<_> = legacy["vendors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|vendor| {
+            json!({
+                "vendor": vendor["vendor"],
+                "name": vendor["name"],
+                "limits": {"deadline_ms": 900000, "stdout_max": 4194304, "stderr_max": 1048576},
+                "has_sign_in_check": vendor["sign_in_checked"],
+            })
+        })
+        .collect();
+    let probe = |args: &[&str], code| {
+        let out = host
+            .aida(&[args, &["--format", "json"]].concat())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(code), "{out:?}");
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    assert_eq!(
+        probe(&["list"], 0),
+        json!({"schema": 1, "vendors": vendors})
+    );
+    let vendor = legacy["vendors"][0]["vendor"].as_str().unwrap();
+    let mut want = json!({
+        "schema": 1, "vendor": "custom", "can_run": true, "reason": null,
+        "program": {"state": "ok", "path": null, "detail": null},
+        "sandbox": {"state": "not_needed", "detail": null},
+        "sign_in": {"state": "not_checked", "detail": "the custom command has no sign-in check", "how": null},
+    });
+    assert_eq!(probe(&["check", vendor], 0), want);
+    let reason = "the custom command is not an absolute, safe program outside the repository";
+    std::fs::remove_file(host.dir.path().join("bin/tool")).unwrap();
+    want["can_run"] = json!(false);
+    want["program"] = json!({"state": "failed", "path": null, "detail": reason});
+    want["sandbox"]["state"] = json!("not_checked");
+    want["sign_in"]["detail"] = Value::Null;
+    want["reason"] = json!(reason);
+    assert_eq!(probe(&["check", vendor], 10), want);
+}
+
+// trace:BUG-2967 | ai:codex
+#[test]
+fn bug2967_human_and_toon_keep_legacy_bytes() {
+    let host = Host::custom("exit 99");
+    for args in [&["list"][..], &["check", "unknown-discovery-fixture"]] {
+        let run = |args: &[&str]| {
+            let out = host.aida(args).output().unwrap();
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            // The legacy check prints a live duration as its final field.
+            let stdout = match stdout.rsplit_once(",\"elapsed_ms\":") {
+                Some((prefix, suffix)) => {
+                    suffix.strip_suffix("}\n").unwrap().parse::<u64>().unwrap();
+                    prefix.to_owned()
+                }
+                None => stdout,
+            };
+            (out.status.code(), stdout)
+        };
+        let legacy = run(args);
+        assert_eq!(run(&[args, &["--format", "human"]].concat()), legacy);
+        assert_eq!(run(&[args, &["--format", "toon"]].concat()), legacy);
+    }
+}
+
 #[test]
 fn story3966_check_runs_the_checks_of_run_and_starts_no_run() {
     let host = codex("echo 'Logged in using ChatGPT'", "echo ok");

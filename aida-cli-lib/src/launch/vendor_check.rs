@@ -11,6 +11,7 @@ use crate::vendors::review_runner::{
 };
 use anyhow::{anyhow, Result};
 use serde::Serialize;
+use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -78,6 +79,54 @@ struct Signed {
 }
 
 const NOT_CHECKED: &str = "not_checked";
+
+// trace:BUG-2967 | ai:codex
+impl List {
+    pub(super) fn discovery_json(&self) -> Value {
+        let vendors: Vec<_> = self
+            .vendors
+            .iter()
+            .map(|vendor| {
+                json!({
+                    "vendor": vendor.vendor,
+                    "name": vendor.name,
+                    "limits": {
+                        "deadline_ms": self.limits.deadline_ms,
+                        "stdout_max": self.limits.stdout_max,
+                        "stderr_max": self.limits.stderr_max,
+                    },
+                    "has_sign_in_check": vendor.sign_in_checked,
+                })
+            })
+            .collect();
+        json!({"schema": self.schema, "vendors": vendors})
+    }
+}
+
+// trace:BUG-2967 | ai:codex
+impl Checked {
+    pub(super) fn discovery_json(&self) -> Result<Value> {
+        let reason = if self.ready {
+            None
+        } else {
+            self.program
+                .detail
+                .as_deref()
+                .or(self.sandbox.detail.as_deref())
+                .or(self.sign_in.detail.as_deref())
+        };
+        let program = serde_json::to_value(&self.program)?;
+        Ok(json!({
+            "schema": self.schema,
+            "vendor": self.vendor,
+            "can_run": self.ready,
+            "program": program,
+            "sandbox": self.sandbox,
+            "sign_in": self.sign_in,
+            "reason": reason,
+        }))
+    }
+}
 
 /// The call `run` would make for `agent`, for its rules and its checks.
 fn call<'a>(
