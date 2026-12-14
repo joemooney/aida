@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T11:32:23.406097928Z
+modified_at: 2026-12-14T11:45:23.853538089Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -1091,6 +1091,18 @@ comments:
   content: Reference merge `75fe434c08d0df406451a6014b5c5242d45336e6` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-14T11:19:47.396328486Z
   modified_at: 2026-12-14T11:19:47.396328486Z
+- id: 01a2745f-2b8d-7090-bdec-d63b8434b77a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dcb39a00c8f (PR #6028, docs only; Refs-only S3 sketch lane per the 04:20 MST ruling). Merge-base diff: one new file, docs/plans/2026-12-14-story-3181-s3-post-checkpoint-snapshot-sketch.md (~220 lines, over the ~180 cap because of the 18-row matrix). No code.
+    Acceptance (brief items 1-7): [evidence: documentation-inspection] §1 snapshot fields, timing (after before_train_forge_call at forge.rs:2428; network label reads first, then local-only reads, markers last) and the pure compare; §2 kind×state table, with manual-legacy reading no store or mandate; §3 merge-attempt status named in code (reached_forge pr_train_verified.rs:188 and 239-243, land pr_train.rs:6015-6049, journal::before, forge_calls::record) and left unchanged; §4 floor lapse (landing_merge.rs:780/789) read under every policy; §5 T1-T18 plus the mutation map; §6 slices S3a/b/c with reuse from f2e33a9b; §7 Q1-Q5.
+    Probe fix in-round: the first draft said main re-reads the mandate only for auto trains. collect (pr_train_verified.rs:463-470) also re-checks a live cover on manual cars, so Q1 was corrected.
+    Residual risks: the r2 text for R2-2 was not available to me (the closing note is one line), so my reading is stated as Q5. The label-only hold during phase B is named as Q3. Line refs were checked against main at c28848596b7. The knob stays OFF.
+  created_at: 2026-12-14T11:45:23.853538089Z
+  modified_at: 2026-12-14T11:45:23.853538089Z
+  session_id: 01a2745237cd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
