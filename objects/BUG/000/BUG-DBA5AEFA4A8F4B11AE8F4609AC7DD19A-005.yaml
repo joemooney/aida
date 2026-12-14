@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T11:13:56.610533256Z
+modified_at: 2026-12-14T11:16:09.450116630Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b3c5a6
@@ -1295,6 +1295,29 @@ comments:
        case accepted in Q2 of the 2026-12-13 amendment. Does it stay accepted?
   created_at: 2026-12-14T11:13:56.610533256Z
   modified_at: 2026-12-14T11:13:56.610533256Z
+  session_id: 01a2743daabd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a27444-666a-7e43-88b6-6589b232bf0f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ac2fd04e497 (PR #6024, the A2 sketch amendment, Refs). This is docs only: one file, +126 lines.
+
+    Acceptance evidence: [evidence: documentation-inspection]. Each of the brief's five points has its own numbered item in the amendment.
+
+    I checked the citations against e4f94cb8 (review_watch.rs, advisor_loop_service.rs, ownership/reader.rs, ownership/store.rs and queue_cmd/work.rs). Two wrong line numbers were corrected before the commit: reader.rs 584-590 and store.rs 480-492.
+
+    Probe findings:
+    - Cross-reference: adoption and the #5988 same-binding acceptance use the same predicate, factored into one function, and the same snapshot-derived `why`. The current lease file is not used.
+    - Multiplicity: the marker loops over every attempt, and adoption is decided per attempt.
+    - Concurrency: a claimed attempt is never adopted, so adoption cannot race a claim owner.
+
+    Residual risks:
+    - The scan for stderr writes is a lexical scan for direct prints plus the functions those scopes call. It found no stdout writes.
+    - A different-binding or unpublished receipt still strands a drain that has no worker (open question 4).
+    - The zero-budget read may replay a pending ownership journal under admission (open question 3).
+  created_at: 2026-12-14T11:16:09.450116630Z
+  modified_at: 2026-12-14T11:16:09.450116630Z
   session_id: 01a2743daabd
   harness_version: 2.1.337 (Claude Code)
 history:
