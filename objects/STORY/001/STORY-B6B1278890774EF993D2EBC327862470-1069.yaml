@@ -20,12 +20,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T16:57:09.188998536Z
+modified_at: 2026-12-14T17:03:39.367982436Z
 req_type: Story
 tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0a0b343d
+- deferred-comment:finding-hash:2038d656
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
@@ -923,6 +924,18 @@ comments:
   modified_at: 2026-12-14T16:57:09.188998536Z
   session_id: 01a275507265
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27582-8b67-7c63-9187-994db1d90a1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2038d656
+
+    from-review:PR-6049
+    Reviewed sha: 31b08c5af4d1f44f6fac10df32798885e3486bb2
+
+    Deferred follow-up. review_seal.rs:95–113 applies a 16 KiB take and parses the prefix without checking EOF or whole-file size. A record with valid JSON and padding through the cap followed by invalid trailing data is accepted even though the PR promises malformed records return an error. Pinned main fbdb67adea64 has no seal reader. Read one byte past the limit or verify the opened file's exact size and EOF, and reject oversized records before deserializing. Cover trailing data past the cap before the publish consumer is wired.
+  created_at: 2026-12-14T17:03:39.367977968Z
+  modified_at: 2026-12-14T17:03:39.367977968Z
+  session_id: 01a2757fecb3
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
