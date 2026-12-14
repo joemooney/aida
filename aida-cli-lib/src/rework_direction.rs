@@ -349,6 +349,29 @@ fn superseded_block(findings: &str) -> String {
     )
 }
 
+// trace:TASK-4399 | ai:codex
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PickupHistory {
+    Legacy,
+    ClipRuling,
+    Omit,
+}
+
+fn background_ruling(
+    comment: &aida_core::Comment,
+    block: String,
+    history: PickupHistory,
+) -> String {
+    if history == PickupHistory::ClipRuling {
+        let body = comment.content.trim();
+        if let Some((end, _)) = body.char_indices().nth(4000) {
+            let end = block.len() - body.len() + end;
+            return format!("{}\n[direction truncated]", &block[..end]);
+        }
+    }
+    block
+}
+
 /// Lead with a conflict with main, then the newest advisor direction.
 /// Older advisor direction is superseded background below the pickup body.
 /// A pre-verdict brief still defers to the findings and follows the body;
@@ -357,11 +380,13 @@ fn superseded_block(findings: &str) -> String {
 /// Agent gates have a stricter verdict contract and get the prompt as-is.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 // trace:BUG-2489 | ai:codex
+// trace:TASK-4399 | ai:codex
 pub(crate) fn lead_rework_prompt(
     prompt: String,
     direction: &AdvisorDirection<'_>,
     superseded_findings: Option<&str>,
     conflict: Option<&MainConflict>,
+    history: PickupHistory,
 ) -> String {
     if std::env::var("AIDA_AGENT_GATE_NAME").is_ok() {
         return prompt;
@@ -392,14 +417,23 @@ pub(crate) fn lead_rework_prompt(
     }
     if !ruling_leads {
         if let Some(ruling) = direction.ruling {
-            background.push(superseded_direction_block("ADVISOR RULING", ruling));
+            background.push(background_ruling(
+                ruling,
+                superseded_direction_block("ADVISOR RULING", ruling),
+                history,
+            ));
         }
     }
-    if let Some(f) = superseded_findings.filter(|_| direction.supersedes_verdict()) {
+    if let Some(f) = superseded_findings
+        .filter(|_| direction.supersedes_verdict() && history != PickupHistory::Omit)
+    {
         blocks.push(superseded_block(f));
     }
     let mut prompt = prompt;
-    for block in background {
+    for block in background
+        .into_iter()
+        .filter(|_| history != PickupHistory::Omit)
+    {
         prompt = append_before_skill_line(prompt, &block);
     }
     if blocks.is_empty() {
@@ -538,6 +572,7 @@ fn brief_file_background(
     direction: &AdvisorDirection<'_>,
     findings: Option<&str>,
     comments: &[aida_core::Comment],
+    history: PickupHistory,
 ) -> Option<String> {
     let brief = direction.brief.map(|(c, _)| ("ADVISOR BRIEF COMMENT", c));
     let ruling = direction.ruling.map(|c| ("ADVISOR RULING", c));
@@ -547,7 +582,14 @@ fn brief_file_background(
         .chain(ruling)
         .max_by_key(|(_, c)| c.created_at);
     let mut blocks: Vec<String> = newest
-        .map(|(label, c)| comment_block(label, c, "background"))
+        .map(|(label, c)| {
+            let block = comment_block(label, c, "background");
+            if label == "ADVISOR RULING" {
+                background_ruling(c, block, history)
+            } else {
+                block
+            }
+        })
         .into_iter()
         .collect();
     if let Some(f) = findings {
@@ -574,13 +616,19 @@ fn brief_file_background(
 /// them), led by the advisor direction and any conflict with main for an
 /// implementer item pickup.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
+pub(crate) fn assemble_legacy_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
+    assemble_pickup_prompt(inputs).1(PickupHistory::Legacy)
+}
+
+// trace:TASK-4399 | ai:codex
+pub(crate) fn assemble_pickup_prompt<'a>(
+    inputs: &'a PickupInputs<'a>,
+) -> (bool, impl Fn(PickupHistory) -> String + 'a) {
     // Remote lanes may have no host gate ledger. Keep the durable hand-off
     // visible as well as using it to order advisor direction.
     // trace:BUG-2509 | ai:codex
     let mut history = Vec::new();
-    let mut eligible;
-    let mut comments = inputs.spec_comments;
+    let mut eligible = None;
     let review_findings = match inputs.review_findings {
         ReviewResult::Available(findings) => Some(findings),
         ReviewResult::ClearedByApproval => None,
@@ -588,9 +636,9 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
             let mut finished = Default::default();
             let durable = durable_findings(inputs, &mut history, &mut finished);
             if !finished.is_empty() {
-                eligible = comments.to_vec();
-                omit_history(&mut eligible, &finished);
-                comments = &eligible;
+                let mut comments = inputs.spec_comments.to_vec();
+                omit_history(&mut comments, &finished);
+                eligible = Some(comments);
             }
             durable.map(|c| c.content.as_str())
         }
@@ -601,6 +649,29 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         && inputs.plan.mode == crate::queue_cmd::QueueWorkMode::Item;
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
+    (implementer_item && !gate, move |delivery| {
+        render_pickup_prompt(
+            inputs,
+            eligible.as_deref().unwrap_or(inputs.spec_comments),
+            review_findings,
+            &history,
+            implementer_item,
+            gate,
+            delivery,
+        )
+    })
+}
+
+// trace:TASK-4399 | ai:codex
+fn render_pickup_prompt(
+    inputs: &PickupInputs<'_>,
+    comments: &[aida_core::Comment],
+    review_findings: Option<&str>,
+    history: &[String],
+    implementer_item: bool,
+    gate: bool,
+    delivery: PickupHistory,
+) -> String {
     let direction = if implementer_item && !gate {
         let mut direction = resolve_direction(comments, review_findings);
         // A local clearance also retires the historical verdict timestamp.
@@ -615,8 +686,8 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     };
     // trace:BUG-2918 | ai:claude
     let brief_leads = inputs.brief_leads && !gate;
-    let background = brief_leads
-        .then(|| brief_file_background(&direction, review_findings, comments))
+    let background = (brief_leads && delivery != PickupHistory::Omit)
+        .then(|| brief_file_background(&direction, review_findings, comments, delivery))
         .flatten();
     let direction = if brief_leads {
         AdvisorDirection::default()
@@ -647,6 +718,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
             &direction,
             review_findings.filter(|_| supersedes),
             inputs.conflict,
+            delivery,
         )
     } else {
         prompt
@@ -655,7 +727,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         Some(block) => append_before_skill_line(prompt, &block),
         None => prompt,
     };
-    let prompt = if history.is_empty() {
+    let prompt = if history.is_empty() || delivery == PickupHistory::Omit {
         prompt
     } else {
         append_before_skill_line(prompt, &history.join("\n"))

@@ -3,6 +3,7 @@
 //! prompt leads with, end to end through `assemble_pickup_prompt` (the
 //! function `handle_queue_work` calls), and the git conflict forecast.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
+use super::assemble_legacy_pickup_prompt as assemble_pickup_prompt;
 use super::*;
 use crate::queue_cmd::{QueueWorkMode, QueueWorkPlan};
 use crate::session::HeadlessVendor;
@@ -556,7 +557,8 @@ fn agent_gates_get_the_prompt_unchanged() {
             "p".to_string(),
             &AdvisorDirection::default(),
             None,
-            Some(&conflict)
+            Some(&conflict),
+            PickupHistory::Legacy,
         ),
         "p"
     );
@@ -951,4 +953,116 @@ fn bug_2918_codex_keeps_the_pickup_workflow_below_the_brief() {
     assert!(prompt.starts_with("PICKUP BRIEF — "), "{prompt}");
     let workflow = prompt.find("Pick Up Next Queued Item").expect("workflow");
     assert!(prompt.find("Do slice S2b.").unwrap() < workflow, "{prompt}");
+}
+
+// trace:TASK-4399 | ai:codex
+fn task_4399_inputs<'a>(
+    plan: &'a QueueWorkPlan,
+    role: &'a str,
+    comments: &'a [aida_core::Comment],
+) -> PickupInputs<'a> {
+    PickupInputs {
+        plan,
+        role,
+        plan_only: false,
+        guided: false,
+        review_findings: ReviewResult::Unavailable,
+        selected_change: None,
+        change_state: &|_| None,
+        spec_comments: comments,
+        conflict: None,
+        ci_failures: None,
+        brief_leads: false,
+    }
+}
+
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_4399_fresh_codex_argv() {
+    use crate::queue_cmd::{fresh_codex_pickup, FRESH_PICKUP_BYTES};
+    let _env = no_gate();
+    let plan = item_plan();
+    let ruling = format!("ADVISOR RULING: background {}", "🦀".repeat(4100));
+    let disposition = format!("ADVISOR DISPOSITION: {} decisive tail", "x".repeat(5000));
+    let comments = [comment(25, &ruling), comment(20, &disposition)];
+    let inputs = task_4399_inputs(&plan, "implementer", &comments);
+    let (_, render) = super::assemble_pickup_prompt(&inputs);
+    let spec = aida_core::Requirement::new(
+        "fixture".into(),
+        format!("stored\0text {}", "🦀".repeat(8001)),
+    );
+    let prefix = "x".repeat(85 * 1024);
+    let prompt =
+        fresh_codex_pickup(Some(&spec), &render, |body| format!("{prefix}\n\n{body}")).unwrap();
+    let argv = crate::session::codex_session_args(&prompt, false, None);
+    let arg = &argv[0];
+    let description_at = arg.find("stored?text").unwrap();
+    assert!(description_at < arg.find(&disposition).unwrap());
+    assert!(description_at < arg.find("ADVISOR RULING: background").unwrap());
+    assert!(arg.contains("[description truncated") && arg.contains("[direction truncated]"));
+    assert!((FRESH_PICKUP_BYTES - 3..=FRESH_PICKUP_BYTES).contains(&arg.len()));
+
+    let prefix = "x".repeat(102 * 1024);
+    let prompt =
+        fresh_codex_pickup(Some(&spec), render, |body| format!("{prefix}\n\n{body}")).unwrap();
+    assert!(prompt.contains(&disposition));
+    assert!(!prompt.contains("stored") && !prompt.contains("ADVISOR RULING"));
+}
+
+// trace:TASK-4399 | ai:codex
+#[test]
+fn task_4399_other_launch_goldens() {
+    use crate::{queue_cmd, session};
+    let _env = no_gate();
+    let direction = format!(
+        "ADVISOR RULING: keep the staged tree {}",
+        "x".repeat(120 * 1024)
+    );
+    let mut ruling = comment(0, &direction);
+    ruling.created_at = "2026-12-13T20:45:00Z".parse().unwrap();
+    let nav = include_str!("../../../aida-core/templates/dispatch/code-navigation.md").trim();
+    let plan = item_plan();
+    let comments = [ruling];
+    let pickup = assemble_pickup_prompt(&task_4399_inputs(&plan, "implementer", &comments));
+    let golden = format!("ADVISOR RULING (2026-12-13 20:45 UTC by advisor) — binding; where it differs from the spec description, the ruling wins:\n{direction}\n\n/aida-pickup BUG-051\n\n{nav}");
+    let thread = "01982711-e852-7361-a862-30e3c116db50";
+    assert_eq!(
+        session::codex_interactive_resume_args(thread, None, false, false).unwrap(),
+        ["resume", thread]
+    );
+    let hint = queue_cmd::deferred_interactive_launch_hint(
+        HeadlessVendor::Codex,
+        &pickup,
+        None,
+        false,
+        None,
+    );
+    assert_eq!(
+        hint,
+        format!("codex {}", crate::shell_join_display(&[golden.clone()]))
+    );
+    let waiting = queue_cmd::headless_waiting_rule_suffix("implementer");
+    let argv = session::codex_headless_args(&format!("{pickup}{waiting}"));
+    assert_eq!(
+        argv,
+        [
+            "exec".to_string(),
+            "--json".into(),
+            "--dangerously-bypass-approvals-and-sandbox".into(),
+            format!("{golden}{waiting}")
+        ]
+    );
+    let resume = session::codex_resume_exec_args(argv, thread).unwrap();
+    assert_eq!(
+        &resume[resume.len() - 2..],
+        &[thread.to_string(), format!("{golden}{waiting}")]
+    );
+    let claude =
+        session::claude_session_args(None, None, None, Some(&pickup), None, false, None).unwrap();
+    assert_eq!(claude, [golden]);
+    let review = assemble_pickup_prompt(&task_4399_inputs(&plan, "reviewer", &comments));
+    assert_eq!(
+        session::codex_session_args(&review, false, None),
+        session::codex_session_args(&format!("/aida-review\n\n{nav}"), false, None)
+    );
 }

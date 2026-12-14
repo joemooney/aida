@@ -211,6 +211,7 @@ pub(crate) use work::{
     QueueWorkPlan, QueueWorkPosture, QueueWorkRoleInput, ReviewerVendorExit, ReworkConflictLaunch,
     StandaloneVerdictChecks, NO_REVIEW_VERDICT_EXIT_CODE, RULING_TAG,
 };
+// trace:TASK-4399 | ai:codex
 #[cfg(test)]
 pub(crate) use work::{
     derive_queue_work_prompt, latest_ruling_comment, prepend_ruling, resolve_pickup_attempt,
@@ -221,6 +222,8 @@ pub(crate) use work::{
     operator_track_headless_refusal, spec_track, track_refusal, SpecTrack, OPERATOR_TRACK,
     TRACK_TAG_PREFIX,
 };
+#[cfg(test)]
+pub(crate) use work::{fresh_codex_pickup, FRESH_PICKUP_BYTES};
 pub(crate) use work::{
     reclaim_retained_review_tree, reclaim_retained_review_tree_with, RetainedReview,
 };

@@ -3,7 +3,7 @@ use super::*;
 // trace:BUG-2509 | ai:codex
 use crate::gate::ledger::{ChangeForge, ChangeKey};
 use crate::gate::review_verdict::VerdictSource;
-use crate::rework_direction::ReviewResult;
+use crate::rework_direction::{PickupHistory, ReviewResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum QueueFreshPickup {
@@ -3076,7 +3076,13 @@ pub(crate) fn prepend_ruling(prompt: String, ruling: Option<&aida_core::Comment>
         brief: None,
         ruling,
     };
-    crate::rework_direction::lead_rework_prompt(prompt, &direction, None, None)
+    crate::rework_direction::lead_rework_prompt(
+        prompt,
+        &direction,
+        None,
+        None,
+        PickupHistory::Legacy,
+    )
 }
 
 // BUG-1213: the rework round a pickup is entering: the original
@@ -3924,6 +3930,73 @@ pub(crate) fn deferred_interactive_launch_hint(
             format!("agy {}", shell_join_display(&[prompt.to_string()]))
         }
     }
+}
+
+// trace:TASK-4399 | ai:codex
+pub(crate) const FRESH_PICKUP_BYTES: usize = 112 * 1024;
+
+// Leave room below Linux's 128 KiB single-argument ceiling, including expansion.
+pub(crate) fn fresh_codex_pickup(
+    spec: Option<&aida_core::Requirement>,
+    render: impl Fn(PickupHistory) -> String,
+    compose: impl Fn(&str) -> String,
+) -> anyhow::Result<String> {
+    // Every byte in a UTF-8 string except NUL is legal in Linux argv.
+    let compose_argv_prompt = |pickup: &str| compose(pickup).replace('\0', "?");
+    let argv_bytes = |prompt: &str| session::codex_interactive_prompt(prompt).len();
+    let pickup = render(PickupHistory::ClipRuling);
+    let mut prompt = compose_argv_prompt(&pickup);
+    if let Some(room) = FRESH_PICKUP_BYTES.checked_sub(argv_bytes(&prompt)) {
+        if let Some(spec) = spec.filter(|spec| !spec.description.trim().is_empty()) {
+            let body = spec.description.trim();
+            let cap = body
+                .char_indices()
+                .nth(8000)
+                .map_or(body.len(), |(at, _)| at);
+            let heading = "SPEC DESCRIPTION\n";
+            let note = format!(
+                "\n[description truncated; run aida show {}]",
+                spec.friendly_id()
+            );
+            let available = room
+                .saturating_sub(heading.len() + if pickup.starts_with("/aida-") { 3 } else { 2 });
+            let (end, note) = if cap == body.len() && cap <= available {
+                (cap, "")
+            } else {
+                (
+                    body.floor_char_boundary(cap.min(available.saturating_sub(note.len()))),
+                    note.as_str(),
+                )
+            };
+            if end > 0 {
+                let mut with_description = pickup;
+                let at = if with_description.starts_with("/aida-") {
+                    with_description
+                        .find('\n')
+                        .unwrap_or(with_description.len())
+                } else {
+                    0
+                };
+                let block = format!("{heading}{}{note}", &body[..end]);
+                if at == 0 {
+                    with_description.insert_str(at, &format!("{block}\n\n"));
+                } else {
+                    with_description.insert_str(at, &format!("\n\n{block}\n"));
+                }
+                let candidate = compose_argv_prompt(&with_description);
+                if argv_bytes(&candidate) <= FRESH_PICKUP_BYTES {
+                    prompt = candidate;
+                }
+            }
+        }
+    } else {
+        prompt = compose_argv_prompt(&render(PickupHistory::Omit));
+        anyhow::ensure!(
+            argv_bytes(&prompt) <= FRESH_PICKUP_BYTES,
+            "required pickup text exceeds {FRESH_PICKUP_BYTES} bytes; shorten the binding direction or active findings and retry"
+        );
+    }
+    Ok(prompt)
 }
 
 pub(crate) fn claude_posture_display(permission_mode: Option<&str>, contained: bool) -> String {
@@ -6165,25 +6238,20 @@ pub(crate) fn handle_queue_work(
             && !plan_only
             && !guided
             && plan.mode == QueueWorkMode::Item;
-        let spec_comments = if review_findings.findings().is_some() || implementer_item {
+        let pickup_spec = if review_findings.findings().is_some() || implementer_item {
             let spec_id = plan
                 .entries
                 .first()
                 .map(|entry| entry.spec_id.as_str())
                 .unwrap_or(plan.anchor_display.as_str());
-            storage
-                .load()
-                .ok()
-                .and_then(|store| {
-                    store
-                        .requirements
-                        .iter()
-                        .find(|r| spec_matches(r, spec_id))
-                        .map(|r| r.comments.clone())
-                })
-                .unwrap_or_default()
+            storage.load().ok().and_then(|store| {
+                store
+                    .requirements
+                    .into_iter()
+                    .find(|r| spec_matches(r, spec_id))
+            })
         } else {
-            Vec::new()
+            None
         };
         // A rework lane is contained and cannot download CI logs, so the launcher
         // leads its prompt with the PR head's failing tests and panic lines.
@@ -6211,27 +6279,32 @@ pub(crate) fn handle_queue_work(
                 explicit_brief.as_ref(),
             )?
             .is_empty();
-        let mut prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
-                plan: &plan,
-                role: &role,
-                plan_only,
-                guided,
-                review_findings: review_findings.as_deref(),
-                selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
-                change_state: &|key| pickup_findings_state(&project_root, key),
-                spec_comments: &spec_comments,
-                conflict: None, // Host prepares the merge before launch (STORY-2475).
-                ci_failures: ci_failures.as_deref(),
-                brief_leads,
-            },
-        );
+        let pickup_inputs = crate::rework_direction::PickupInputs {
+            plan: &plan,
+            role: &role,
+            plan_only,
+            guided,
+            review_findings: review_findings.as_deref(),
+            selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
+            change_state: &|key| pickup_findings_state(&project_root, key),
+            spec_comments: pickup_spec
+                .as_ref()
+                .map_or(&[], |spec| spec.comments.as_slice()),
+            conflict: None, // Host prepares the merge before launch (STORY-2475).
+            ci_failures: ci_failures.as_deref(),
+            brief_leads,
+        };
+        let (fresh_pickup_item, render_pickup) =
+            crate::rework_direction::assemble_pickup_prompt(&pickup_inputs);
+        let mut prompt = render_pickup(PickupHistory::Legacy);
+        let pickup_len = prompt.len();
         // trace:TASK-3815 | ai:codex
         if role.eq_ignore_ascii_case("implementer") && !plan_only {
             if let Some(root) = project_root_for_config.as_deref() {
                 prompt.push_str(&crate::implementer_self_review::prompt(root));
             }
         }
+        let pickup_end = prompt.len();
         // Interactive implementers and every headless phase receive the same
         // resolved, capped type+lane protocol. Reviewers are included headlessly
         // because there is no conversational pickup hook to inject it later.
@@ -6263,6 +6336,9 @@ pub(crate) fn handle_queue_work(
                 &maintenance_schedule::render_due_jobs_block(&due, &role),
             );
         }
+        // Protocol and due jobs only prefix the assembled pickup. Keep its
+        // position so the fresh Codex arm can render it with a byte budget.
+        let pickup_start = prompt.len() - pickup_end;
         // BUG-809: orchestrated reviewer child — the parent set the verdict-file
         // env; bake the absolute anchor into the prompt text as well.
         if role.eq_ignore_ascii_case("reviewer") {
@@ -7076,6 +7152,7 @@ pub(crate) fn handle_queue_work(
             // trace:STORY-2475 | ai:codex
             let mut launch_vendor = launch_vendor;
             let mut resolved_model = resolved_model.clone();
+            let assembled_prompt = &prompt;
             let mut prompt = prompt.clone();
             let mut conflict_task = String::new();
             if !no_launch && !plan_only && !guided && role == "implementer" {
@@ -7621,6 +7698,19 @@ pub(crate) fn handle_queue_work(
                             host_main: host_main.as_deref(),
                         },
                     );
+                }
+                // trace:TASK-4399 | ai:codex
+                if fresh_pickup_item {
+                    let (prefix, rest) = assembled_prompt.split_at(pickup_start);
+                    let suffix = &rest[pickup_len..];
+                    prompt = fresh_codex_pickup(pickup_spec.as_ref(), render_pickup, |pickup| {
+                        let mut prompt = format!("{prefix}{pickup}{suffix}");
+                        if !briefs.is_empty() {
+                            prompt = session::codex_interactive_prompt(&prompt);
+                        }
+                        crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
+                        prompt
+                    })?;
                 }
                 eprintln!(
                     "{} {}",
