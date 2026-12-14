@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T12:18:44.487829645Z
+modified_at: 2026-12-14T12:44:06.721271775Z
 req_type: Story
 tags:
 - advisor-loop
@@ -426,6 +426,21 @@ comments:
   modified_at: 2026-12-14T11:32:12.497972551Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27494-ed1e-74f0-b3b8-96742f98fb5e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 05c71cb96271d87d16177badc6c4d645a69e1dc5 against the main merge base and reviewed the native-seat working diff.
+
+    - F1 [evidence: behavioral-test] The shared review-watch and train test calls doctor's `health_receipt` entry with an already-expired drain at `aida-cli-lib/src/tests/story_2859_p1a_tests.rs:111`. It compares journal bytes at line 131, checks that both lock paths are absent at line 138, and checks the full receipt under exclusive `drain.lock` at line 143. The child deadline bounds a blocking flock regression.
+    - Both new cases failed at the journal-byte assertion with `active_read_only` replaced by `active_at(root, now)`. The mutation was reverted. The matching final-tree run exited 0 with four passing tests.
+    - The deep pass checked that the fixture and probe use the same admission-owner paths and timestamp, both services instantiate the test, and expiry and lock contention exercise independent assertions. The existing malformed, absent, and active-drain fixtures still run. The diff changes test code only and adds no production authority paths.
+    - This Refs slice covers F1. F2–F7 remain deferred per the pickup brief.
+  created_at: 2026-12-14T12:44:06.721271775Z
+  modified_at: 2026-12-14T12:44:06.721271775Z
+  session_id: 01a2747d649b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
