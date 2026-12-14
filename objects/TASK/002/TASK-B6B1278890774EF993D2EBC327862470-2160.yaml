@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T20:46:30.255446009Z
+modified_at: 2026-12-14T21:12:41.683098763Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -335,6 +335,26 @@ comments:
   modified_at: 2026-12-14T20:20:35.859420835Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27666-8c30-7242-a3f1-453170478b35
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4acd03de45e9df6ee008d0a651127ff79597a418 and the pending native-seat diff d5203ef62bd187e639617f2093e64b5d42d867c7351d8acc717eca8c2dd2acb1 (SHA-256). Reviewed the merge-base diff against origin/main, the pending diff against HEAD, and the untracked-file list.
+
+    - AC1: [evidence: behavioral-test] The first-probe fixture in aida-cli-lib/src/tests/task_4361_hangup_tests.rs:294 verifies that pending.txt is present in HEAD with its prelaunch contents and that the commit has a Refs subject.
+    - AC2: [evidence: behavioral-test] The same fixture verifies launcher exit on SIGHUP and absence of the session and seat-preflight invocation markers. With only the fixture change on 4acd03de, the Refs assertions passed and the test failed at line 305 with “seat preflight ran”. The cancel check in aida-cli-lib/src/agent_launch.rs:8167 returns before grant issuance and seat preflight.
+    - AC3: [evidence: behavioral-test] The existing ignored-SIGHUP case still exercises the launcher and child under nohup.
+
+    Probes: Both cancellation checks read the existing shared SIGHUP flag and use the native implementer rotation predicate. The check runs after the version probe for the first generation and each relaunch, including when version output is empty or malformed. The fixture's preflight marker is in the fresh run directory outside the tree being committed. The new check can only return early, and the rotation loop takes its existing SIGHUP exit path. No persisted format or grant path changed. The late check and existing child cleanup remain in use.
+
+    Residual risk: Post-fork F2 remains deferred (finding d5224139). The first-probe check operates in the launcher before fork.
+
+    Validation: 55 targeted tests, 56 CI guards, 81 gate-path and command-registry tests, 51 FAST gates, format, and the 419-test ratchet inventory passed. The targeted job ran last against the unchanged pending tree. This round adds nine lines across the launcher and the fixture.
+  created_at: 2026-12-14T21:12:41.683098763Z
+  modified_at: 2026-12-14T21:12:41.683098763Z
+  session_id: 01a2764e5573
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
