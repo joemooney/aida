@@ -741,10 +741,11 @@ fn automatic_rotation_context_reports_goal_and_grant_process_without_environment
         .env("ROTATION_PRIVATE_SECRET", "must-not-appear")
         .spawn()
         .unwrap();
-    let context = rotation_context(
+    let (goal, rest) = rotation_context(
         &serde_json::json!({"transcript_path":transcript}),
         Some("rotation-test-grant"),
     );
+    let context = goal + &rest;
     let _ = child.kill();
     let _ = child.wait();
     assert!(context.contains("ship the queue"), "{context}");
@@ -755,6 +756,93 @@ fn automatic_rotation_context_reports_goal_and_grant_process_without_environment
     );
     assert!(!context.contains("must-not-appear"));
     assert!(!context.contains("rotation-test-grant"));
+}
+
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_one_invalid_byte_in_the_tail_leaves_the_goal_state_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = dir.path().join("t.jsonl");
+    let goal = b"{\"name\":\"create_goal\",\"arguments\":\"ship it\"}\n";
+    std::fs::write(&t, goal).unwrap();
+    let (found, _) = rotation_context(&serde_json::json!({"transcript_path": t}), None);
+    assert!(found.contains("create_goal: \"ship it\""), "{found}");
+    // After the record, and inside the partial first line a mid-file seek drops.
+    let late = [&goal[..], b"\xff\n"].concat();
+    let early = [&b"x".repeat(512 * 1024)[..], b"\xff\n", goal].concat();
+    for body in [late, early] {
+        std::fs::write(&t, body).unwrap();
+        let (found, _) = rotation_context(&serde_json::json!({"transcript_path": t}), None);
+        assert!(found.starts_with("Goal state unknown"), "{found}");
+    }
+}
+
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_the_assembled_handoff_fits_the_monitor_limit_at_the_boundary() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = dir.path().join("t.jsonl");
+    let goal = format!(
+        r#"{{"name":"create_goal","arguments":"{}"}}"#,
+        "é".repeat(1500)
+    );
+    std::fs::write(&t, format!("{goal}\n")).unwrap();
+    let (goal, _) = rotation_context(&serde_json::json!({"transcript_path": t}), None);
+    // Queued-job previews of four-byte characters, as the section renders them.
+    let rest = (0..32)
+        .map(|i| format!("- job-{i:02} (deputy d): {}\n", "🦀".repeat(120)))
+        .collect::<String>();
+    let base = ROTATION_CONTEXT_HEAD.len() + goal.len() + rest.len();
+    for over in [0, 1, 2, 3, 777] {
+        let content = format!("{}\n", "h".repeat(HANDOFF_READ_CAP + over - base - 1));
+        let plain = format!("{content}{ROTATION_CONTEXT_HEAD}{goal}{rest}");
+        assert_eq!(plain.len(), HANDOFF_READ_CAP + over);
+        let fitted = fit_handoff(&content, &goal, &rest);
+        assert!(fitted.len() <= HANDOFF_READ_CAP, "{over}: {}", fitted.len());
+        let kept = format!("{content}{ROTATION_CONTEXT_HEAD}");
+        assert!(fitted.starts_with(&kept) && fitted.ends_with(&rest));
+        assert_eq!(over == 0, fitted == plain, "{over}");
+        let path = dir.path().join("h.md");
+        std::fs::write(&path, &fitted).unwrap();
+        assert!(bounded_rotation_file(&path, HANDOFF_READ_CAP as u64).is_ok());
+    }
+    // Content alone at the limit: the final file still fits.
+    let content = "h".repeat(HANDOFF_READ_CAP);
+    assert_eq!(fit_handoff(&content, &goal, &rest), content);
+}
+
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_the_stop_path_publishes_a_handoff_the_monitor_reads() {
+    let (dir, g) = (tempfile::tempdir().unwrap(), "é".repeat(1500));
+    let t = dir.path().join("t.jsonl");
+    let goal = format!(r#"{{"name":"create_goal","arguments":"{g}"}}"#);
+    // The goal record starts at the first byte of the 512 KiB tail.
+    let pad = "x".repeat(512 * 1024 - goal.len() - 2);
+    std::fs::write(&t, format!("{{}}\n{goal}\n{pad}\n")).unwrap();
+    let mut writer = crate::seat_rotation::HandoffWriter::default();
+    writer.handle = Some("claude-advisor-1".into());
+    (writer.native_session_id, writer.generation) = (Some("own".into()), Some(1));
+    let event =
+        |e: &str| serde_json::json!({"session_id":"own","hook_event_name":e,"transcript_path":t});
+    let turn = |e: &str, on| hook_turn(dir.path(), "advisor", &event(e).to_string(), on, &writer);
+    turn("UserPromptSubmit", true).unwrap();
+    let now = Utc::now();
+    let stored = crate::seat_rotation::write_handoff_by(dir.path(), "advisor", "h", now, &writer);
+    let stored = stored.unwrap().path;
+    let grant = crate::gate::seat_authority::current_grant_id();
+    let (goal, rest) = rotation_context(&event("Stop"), grant.as_deref());
+    // Unicode context fills the stamped file to 20 bytes under the cut note.
+    let text = std::fs::read_to_string(&stored).unwrap();
+    let header = text.replace(" -->\nh\n", " -->\n");
+    let fill = HANDOFF_READ_CAP - 20 - ROTATION_CONTEXT_HEAD.len() - rest.len() - header.len();
+    let body = format!("{}{}", "🦀".repeat(fill / 4), "h".repeat(fill % 4));
+    std::fs::write(&stored, format!("{header}{body}")).unwrap();
+    assert!(goal.len() > 20, "the plain join must exceed the limit");
+    turn("Stop", false).unwrap();
+    let published = std::fs::read_to_string(&stored).unwrap();
+    assert!(published.len() <= HANDOFF_READ_CAP, "{}", published.len());
+    assert!(matched_handoff(&stored.to_string_lossy(), &now.to_rfc3339()).is_ok());
 }
 
 // trace:STORY-2653 | ai:codex
