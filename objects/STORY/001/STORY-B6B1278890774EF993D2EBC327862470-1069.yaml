@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T12:02:21.612492861Z
+modified_at: 2026-12-14T12:52:47.199910558Z
 req_type: Story
 tags:
 - core-boundary
@@ -709,6 +709,19 @@ comments:
   created_at: 2026-12-14T11:14:13.360251545Z
   modified_at: 2026-12-14T11:14:13.360251545Z
   session_id: 01a2741244c8
+- id: 01a2749c-dddf-7c41-8039-88a5b882ec07
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2b8e6778353 (S1a-A, Refs-only slice; PR 6035).
+    Acceptance evidence [evidence: behavioral-test]: review_comments.rs tests. story_4170_edited_context_or_comment_refuses_with_zero_forge_calls, story_4170_missing_digest_refuses_with_zero_forge_calls and story_4170_provider_unavailable_refuses_in_both_modes (real enrichment, failing custom provider, both modes) each assert exit-2 ContextRefusal and zero calls on the recording stub. Control story_4170_valid_sealed_bundle_passes_the_gate. The fixtures were checked red by reverting the digest comparison and the Err arm (2 failed).
+    Probes: the digest is computed over a serde_json Value with context_digest removed, and the typed bundle is parsed from that same verified Value (no duplicate-key divergence); a non-object, non-string, null or missing digest refuses (fail-closed); the budget-dropped private items and the linked_specs external items both mark private_item_resolved; an unreadable subject log is recorded as unavailable instead of becoming an empty string.
+    Fixes during self-review: folded the --post-comment external rule into the seal, and trimmed the diff to +323/-4.
+    Residual risks: (1) the digest has no key: it detects edits but not an attacker who rewrites and re-hashes (a keyed MAC is suggested for S1a-B). (2) In non-pinned local mode, the checkout branch-name read still ignores errors (it only adds keys). (3) Not wired to a command yet (S1a-B); publish_entry is test-reachable only.
+  created_at: 2026-12-14T12:52:47.199910558Z
+  modified_at: 2026-12-14T12:52:47.199910558Z
+  session_id: 01a2746ded9b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
