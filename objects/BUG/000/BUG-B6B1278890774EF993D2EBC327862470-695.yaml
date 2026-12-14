@@ -20,13 +20,21 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T07:30:00.301059642Z
+modified_at: 2026-12-14T07:30:03.414660119Z
 req_type: Bug
 tags:
 - data-integrity
 - landing
 - reconcile
 - track:integration
+comments:
+- id: 01a27375-66dd-7200-8a73-b1a8aa93a8a5
+  author: joe
+  content: 'ADVISOR DISPOSITION 00:33 MST: APPROVED, drive, integration track (landing machinery). Claude lane. Keep the slice to ~150 lines: the requires_done check plus the fixture.'
+  created_at: 2026-12-14T07:30:03.414660119Z
+  modified_at: 2026-12-14T07:30:03.414660119Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
