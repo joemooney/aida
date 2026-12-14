@@ -23,10 +23,15 @@ created_at: 2026-12-06T17:57:35.933396Z
 modified_at: 2026-12-14T05:47:50.678008466Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:02b3c5a6
 - deferred-comment:finding-hash:0b693363
+- deferred-comment:finding-hash:106fa2a7
 - deferred-comment:finding-hash:1864768e
+- deferred-comment:finding-hash:2b541d81
 - deferred-comment:finding-hash:3181e6c1
 - deferred-comment:finding-hash:34672f27
+- deferred-comment:finding-hash:38523732
+- deferred-comment:finding-hash:3ba453b2
 - deferred-comment:finding-hash:409ffc8c
 - deferred-comment:finding-hash:488e94c4
 - deferred-comment:finding-hash:5272015c
@@ -1042,6 +1047,66 @@ comments:
   modified_at: 2026-12-14T05:37:39.842027230Z
   session_id: 01a272c68021
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27315-db93-7a01-842e-9569942b3e2c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02b3c5a6
+
+    from-review:PR-6006
+    Reviewed sha: a3f33d5acd876abf9b203e12d02dfd2a78513922
+
+    Deferred follow-up — enforce the signed-off 90-second no-write deadline at the receipt boundary (review_watch.rs:2890–2892, :2973–2979; ownership/store.rs:398–400, :476–479, :520–525). The slice claims that a stalled owner «writes nothing and leaves the claim for reclaim». Pause the worker after its durable claim or after it takes the lease-write lock, then let it resume after the deadline with ownership.lock free. The worker starts a fresh 90 seconds if paused before settle_receipt, and both ownership lock loops accept a successful flock without checking expiry. The pending batch commit has no deadline check either. The old owner can therefore publish during or after reclaim; the nonce only fences the later watch-state write. Carry an absolute deadline from claim creation, check before and after lock acquisition and at the receipt commit boundary, and keep the budget tied to the claim lifetime. Pinned main 75fe434c did not offer reclaim while the receipt ran, so this finding concerns the new slice contract.
+  created_at: 2026-12-14T05:45:42.035845703Z
+  modified_at: 2026-12-14T05:45:42.035845703Z
+  session_id: 01a27311f20f
+- id: 01a27315-dc1e-7be0-ba8f-33eac5dfca7e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38523732
+
+    from-review:PR-6006
+    Reviewed sha: a3f33d5acd876abf9b203e12d02dfd2a78513922
+
+    Deferred follow-up — distinguish actual lease-lock budget exhaustion from receipt I/O timeouts (ownership/reader.rs:573–622). The slice claims «a receipt REFUSAL settles with ... [a] diagnostic». A TimedOut error during the locked lease-file read, or from ownership recovery after publishing .pending.json, currently goes through the same mapper as lease-lock expiry. The watcher logs that it timed out and leaves the claim with no refusal diagnostic, including when the redo batch has already been committed. Pinned main 75fe434c reported such errors as receipt refusals. Use a typed result from the lock acquisition boundary and keep callback errors and committed recovery outcomes distinct.
+  created_at: 2026-12-14T05:45:42.174396223Z
+  modified_at: 2026-12-14T05:45:42.174396223Z
+  session_id: 01a27311f20f
+- id: 01a27315-dca8-7171-9a3f-42e43259a2bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b541d81
+
+    from-review:PR-6006
+    Reviewed sha: a3f33d5acd876abf9b203e12d02dfd2a78513922
+
+    Deferred follow-up — make a valid claim recoverable after a stray phase write (review_watch.rs:1622–1629, :2794–2805, :2867–2868, :2952–2959). The slice claims «a watcher pass reclaims [the claim] after the deadline» and explicitly supports keeping capacity after a stray phase write. Start from bug2863_quiescent_train_and_prune_hold_settling_attempt's accepted Superseded-plus-claim state, then let its owner die. The yielded and closed sweeps enumerate only Superseding, open handling skips or bypasses advance, and advance itself filters out the attempt. Meanwhile active() and pruning retain it indefinitely. Main 75fe434c had no such claim state. Drive discovery, advance and held reporting from the claim as well as the phase, or prevent this state and revise the claimed invariant. Extend the existing fixture through owner death and a real watcher pass.
+  created_at: 2026-12-14T05:45:42.312664591Z
+  modified_at: 2026-12-14T05:45:42.312664591Z
+  session_id: 01a27311f20f
+- id: 01a27315-dd32-78b1-a9a8-ad6eafe40e1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ba453b2
+
+    from-review:PR-6006
+    Reviewed sha: a3f33d5acd876abf9b203e12d02dfd2a78513922
+
+    Deferred follow-up — preserve the receipt refusal when the second hold fails (review_watch.rs:2985–3019). The signed slice says «in every case the owner also prints the PR-keyed result». Let receipt publication refuse on a changed lease binding, then keep admission busy through the claim deadline or make the second transaction fail to persist. The Err arm returns only the transaction error and discards the receipt refusal stored in note. A later claimant can see a different condition, losing the original reason from both stderr and state. Keep the claim for recovery as designed and report the original refusal outside admission on this exit as well. Pinned main 75fe434c logged the receipt error before returning from its single transaction.
+  created_at: 2026-12-14T05:45:42.450976871Z
+  modified_at: 2026-12-14T05:45:42.450976871Z
+  session_id: 01a27311f20f
+- id: 01a27315-ddbc-70a1-b59f-b220144478cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:106fa2a7
+
+    from-review:PR-6006
+    Reviewed sha: a3f33d5acd876abf9b203e12d02dfd2a78513922
+
+    Deferred follow-up — reserve space for the earlier diagnostic (review_watch.rs:3027–3032). The slice claims «an earlier diagnostic is kept after the new one, never overwritten». A refusal detail longer than DIAGNOSTIC_LIMIT takes all 512 bytes when the combined string is truncated, so none of the earlier diagnostic survives. bug2863_maximum_length_refusal_diagnostic_still_validates checks the new prefix and the length but never checks for the previous diagnostic. Keep bounded room for both and assert each survives a long UTF-8 refusal. Pinned main 75fe434c overwrote the prior diagnostic, so this is a missed slice claim.
+  created_at: 2026-12-14T05:45:42.588989347Z
+  modified_at: 2026-12-14T05:45:42.588989347Z
+  session_id: 01a27311f20f
 - id: 01a27317-394f-72c2-adce-2af9d1b0146d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-a-settling-claim` at head `a3f33d5acd876abf9b203e12d02dfd2a78513922`.'
