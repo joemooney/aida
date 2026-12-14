@@ -23,6 +23,7 @@ fn mk_entry(req: Uuid, role: Option<&str>) -> QueueEntry {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 

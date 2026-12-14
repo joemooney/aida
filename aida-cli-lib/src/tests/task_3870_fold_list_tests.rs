@@ -321,6 +321,7 @@ fn task_3870_fold_refuses_a_route_to_another_scope() {
             for_scope: Some("TASK-938703".into()),
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
     let line = format!(

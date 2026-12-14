@@ -54,6 +54,7 @@ fn entry(requirement_id: Uuid, for_role: Option<&str>) -> aida_core::QueueEntry 
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 

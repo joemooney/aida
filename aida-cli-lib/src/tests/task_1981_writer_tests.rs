@@ -265,6 +265,7 @@ fn task_1981_orphan_queue_heal_waits_and_rechecks_removal() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
     let before = aida_core::db::store_write_lock_contended_for(&store_path);
