@@ -1,0 +1,32 @@
+id: 01a27267-e45f-7a50-a2af-f65b1d049594
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-444
+title: 'Review PR-5992: [AI:codex] docs(readme): the README opens with the agreed positioning and a verified self-hosting proof block (DOC-210)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2724b`) for branch `doc-210-readme-opening`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5992>
+  - Branch: `doc-210-readme-opening` → `integration`
+
+  ## Covers
+
+  - DOC-210
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5992` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T02:35:41.023476247Z
+modified_at: 2026-12-14T02:35:41.023476247Z
+req_type: Story
+filed_at:
+  code_sha: 63204bdfbe1b428332ffb1b12615fb1e46b8a149
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 63204bdfbe1
+  session: 01a2724bfd96
