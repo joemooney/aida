@@ -757,6 +757,24 @@ fn automatic_rotation_context_reports_goal_and_grant_process_without_environment
     assert!(!context.contains("rotation-test-grant"));
 }
 
+// trace:STORY-4089 | ai:claude
+#[test]
+fn story_4089_stop_goal_evidence_reads_the_literal_path_as_strict_utf8() {
+    let dir = tempfile::tempdir().unwrap();
+    let goal = "{\"name\":\"create_goal\",\"arguments\":\"ship it\"}\n";
+    // A trailing space is part of the path; a trimmed read would miss the file.
+    let spaced = dir.path().join("t.jsonl ");
+    std::fs::write(&spaced, goal).unwrap();
+    let context = rotation_context(&serde_json::json!({"transcript_path": spaced}), None);
+    assert!(context.contains("create_goal: \"ship it\""), "{context}");
+    // One invalid byte anywhere in the tail leaves the goal state unknown.
+    let invalid = dir.path().join("bad.jsonl");
+    std::fs::write(&invalid, [goal.as_bytes(), b"\xff\n"].concat()).unwrap();
+    let context = rotation_context(&serde_json::json!({"transcript_path": invalid}), None);
+    assert!(context.contains("Goal state unknown"), "{context}");
+    assert!(!context.contains("ship it"), "{context}");
+}
+
 // trace:STORY-2653 | ai:codex
 #[test]
 fn rotation_evidence_refuses_fifo_symlinks_and_oversize_without_blocking() {

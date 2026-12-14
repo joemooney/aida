@@ -5,13 +5,14 @@
 //! lived for days and averaged ~580k tokens per call, while a fresh session
 //! starts around ~85k. This module holds the two primitives rotation needs:
 //!
-//! 1. **A context-size signal.** [`last_context_tokens`] reads only the TAIL of
-//!    a session transcript and returns the prompt size of the most recent model
-//!    call. It understands the same two vendor shapes as the token ledger
-//!    (`token_ledger.rs`, TASK-1427): the Claude `message.usage` record and the
-//!    Codex `token_count` event. The per-turn `aida awaiting --notice` line uses
-//!    it, via [`rotation_notice_line`], to tell a seat that has crossed the
-//!    ceiling to hand off and restart.
+//! 1. **A context-size signal.** [`TranscriptTail::context_tokens`] reads the
+//!    TAIL the Stop hook also reads and returns the prompt size of the most
+//!    recent model call, in its [`TranscriptSource`]'s shapes only. Production
+//!    reads the Claude `message.usage` record and the Codex `token_count` event,
+//!    as the token ledger does (`token_ledger.rs`, TASK-1427); the Antigravity
+//!    `PLANNER_RESPONSE` shape is not yet read from a live session. The per-turn
+//!    `aida awaiting --notice` line uses it, via [`rotation_notice_line`], to
+//!    tell a seat that has crossed the ceiling to hand off and restart.
 //! 2. **A handoff primitive.** [`write_handoff`] stores a size-capped handoff
 //!    note under `.aida/handoff/<seat>/`, updates `latest.md` (the seed the
 //!    next session reads with [`read_latest_handoff`]) and appends one record
@@ -21,6 +22,7 @@
 //! anything bigger belongs in specs, comments or findings.
 //!
 //! trace:STORY-1464 | ai:claude
+//! trace:STORY-4089 | ai:claude
 
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
@@ -84,26 +86,85 @@ fn record_context_tokens(v: &Value) -> Option<u64> {
     None
 }
 
+/// Which vendor wrote a transcript. Token parsing is scoped to it, so one
+/// vendor's record shape never counts in another vendor's transcript.
+// trace:STORY-4089 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TranscriptSource {
+    /// Claude `message.usage` and Codex `token_count` records.
+    Legacy,
+    /// Antigravity `PLANNER_RESPONSE` steps (wired in by a later slice).
+    #[cfg_attr(not(test), allow(dead_code))]
+    PlannerSteps,
+}
+
+/// Prompt-side context of the LATEST Antigravity `PLANNER_RESPONSE`:
+/// `input_tokens + cache_read_tokens` (its `input_tokens` excludes cache
+/// reads). Unusable or out-of-range usage on that record is `None`; an earlier
+/// record is never consulted.
+// trace:STORY-4089 | ai:claude
+fn latest_planner_tokens<'a>(mut lines: impl Iterator<Item = &'a str>) -> Option<u64> {
+    let v = lines.find_map(|line| {
+        let v: Value = serde_json::from_str(line.trim()).ok()?;
+        (v.get("type").and_then(Value::as_str) == Some("PLANNER_RESPONSE")).then_some(v)
+    })?;
+    let input = v.get("input_tokens")?.as_u64()?;
+    let cached = match v.get("cache_read_tokens") {
+        None => 0,
+        Some(n) => n.as_u64()?,
+    };
+    input.checked_add(cached).filter(|n| *n > 0)
+}
+
+/// The last [`TAIL_BYTES`] of one transcript: the single tail reader shared by
+/// the rotation token count and the Stop hook's goal evidence.
+// trace:STORY-4089 | ai:claude
+pub(crate) struct TranscriptTail {
+    bytes: Vec<u8>,
+}
+
+impl TranscriptTail {
+    /// Read the tail of `path`, opened exactly as given. A mid-file start drops
+    /// the partial first record only when the seek offset bisects one: the
+    /// byte before the offset is read too, and it is a newline on a boundary.
+    pub(crate) fn read(path: &Path) -> Option<Self> {
+        let mut file = std::fs::File::open(path).ok()?;
+        let start = file.metadata().ok()?.len().saturating_sub(TAIL_BYTES);
+        let (from, mut bytes) = (start.saturating_sub(1), Vec::new());
+        file.seek(SeekFrom::Start(from)).ok()?;
+        let read = file.take(TAIL_BYTES + start - from).read_to_end(&mut bytes);
+        read.ok()?;
+        if start > 0 {
+            let cut = bytes.iter().position(|b| *b == b'\n');
+            bytes.drain(..cut.map_or(bytes.len(), |n| n + 1));
+        }
+        Some(Self { bytes })
+    }
+
+    /// The tail as strict UTF-8; `None` when any byte is invalid.
+    pub(crate) fn strict_text(&self) -> Option<&str> {
+        std::str::from_utf8(&self.bytes).ok()
+    }
+
+    /// The context size of the most recent model call in the tail, parsing
+    /// only `source`'s record shapes. Legacy transcripts decode lossily.
+    pub(crate) fn context_tokens(&self, source: TranscriptSource) -> Option<u64> {
+        let text = String::from_utf8_lossy(&self.bytes);
+        match source {
+            TranscriptSource::Legacy => text.lines().rev().find_map(|line| {
+                let v: Value = serde_json::from_str(line.trim()).ok()?;
+                record_context_tokens(&v)
+            }),
+            TranscriptSource::PlannerSteps => latest_planner_tokens(text.lines().rev()),
+        }
+    }
+}
+
 /// The context size of the most recent model call recorded in `transcript`,
 /// read from the file's tail only. `None` when the file is unreadable or has
 /// no usage record in the tail. Never errors: this feeds a fail-open hook.
 pub(crate) fn last_context_tokens(transcript: &Path) -> Option<u64> {
-    let mut file = std::fs::File::open(transcript).ok()?;
-    let len = file.metadata().ok()?.len();
-    let start = len.saturating_sub(TAIL_BYTES);
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut buf = Vec::new();
-    file.take(TAIL_BYTES).read_to_end(&mut buf).ok()?;
-    let text = String::from_utf8_lossy(&buf);
-    let mut lines: Vec<&str> = text.lines().collect();
-    // A mid-file start almost always lands inside a record; drop the partial.
-    if start > 0 && !lines.is_empty() {
-        lines.remove(0);
-    }
-    lines.iter().rev().find_map(|line| {
-        let v: Value = serde_json::from_str(line.trim()).ok()?;
-        record_context_tokens(&v)
-    })
+    TranscriptTail::read(transcript)?.context_tokens(TranscriptSource::Legacy)
 }
 
 /// Render a token count compactly: `312k`, `1.2M`, `950`.
@@ -664,6 +725,63 @@ mod tests {
         drop(f);
         assert!(std::fs::metadata(&t).unwrap().len() > TAIL_BYTES);
         assert_eq!(last_context_tokens(&t), Some(500_000));
+    }
+
+    // trace:STORY-4089 | ai:claude — the tests below, through the planner helper.
+    fn tokens(body: &str, source: TranscriptSource) -> Option<u64> {
+        let dir = tempfile::tempdir().unwrap();
+        let t = dir.path().join("t.jsonl");
+        std::fs::write(&t, body).unwrap();
+        TranscriptTail::read(&t)?.context_tokens(source)
+    }
+
+    fn planner(usage: &str) -> String {
+        format!(r#"{{"type":"PLANNER_RESPONSE","source":"MODEL",{usage}}}"#)
+    }
+
+    // trace:STORY-4089 | ai:claude
+    #[test]
+    fn story_4089_a_seek_offset_on_a_record_boundary_keeps_the_first_record() {
+        let fixed = r#"{"pad":"","message":{"usage":{"input_tokens":400000}}}"#.len() + 1;
+        let pad = "x".repeat(TAIL_BYTES as usize - fixed);
+        let last = format!(r#"{{"pad":"{pad}","message":{{"usage":{{"input_tokens":400000}}}}}}"#);
+        let body = format!("{}\n{last}\n", claude_line(1, 1, 1));
+        assert_eq!(last.len() + 1, TAIL_BYTES as usize);
+        assert_eq!(tokens(&body, TranscriptSource::Legacy), Some(400_000));
+    }
+
+    // trace:STORY-4089 | ai:claude
+    #[test]
+    fn story_4089_the_latest_planner_response_alone_gives_the_agy_count() {
+        let good = planner(r#""input_tokens":2432,"cache_read_tokens":7724"#);
+        let tail = r#"{"type":"USER_INPUT","source":"USER_EXPLICIT"}"#;
+        let body = format!("{good}\n{tail}\n");
+        assert_eq!(tokens(&body, TranscriptSource::PlannerSteps), Some(10_156));
+        let early = planner(r#""input_tokens":400000,"cache_read_tokens":0"#);
+        for bad in [
+            r#""input_tokens":18446744073709551615,"cache_read_tokens":1"#,
+            r#""input_tokens":1.5"#,
+            r#""input_tokens":9,"cache_read_tokens":"many""#,
+            r#""cache_read_tokens":9"#,
+        ] {
+            let body = format!("{early}\n{}\n", planner(bad));
+            assert_eq!(tokens(&body, TranscriptSource::PlannerSteps), None, "{bad}");
+        }
+    }
+
+    // trace:STORY-4089 | ai:claude
+    #[test]
+    fn story_4089_token_shapes_are_scoped_to_the_transcript_source() {
+        let plan = planner(r#""input_tokens":7000,"cache_read_tokens":0"#);
+        let claude = claude_line(0, 0, 350_000);
+        let (agy, legacy) = (TranscriptSource::PlannerSteps, TranscriptSource::Legacy);
+        assert_eq!(tokens(&format!("{plan}\n{claude}\n"), agy), Some(7_000));
+        assert_eq!(tokens(&format!("{claude}\n"), agy), None);
+        assert_eq!(
+            tokens(&format!("{claude}\n{plan}\n"), legacy),
+            Some(350_000)
+        );
+        assert_eq!(tokens(&format!("{plan}\n"), legacy), None);
     }
 
     #[test]

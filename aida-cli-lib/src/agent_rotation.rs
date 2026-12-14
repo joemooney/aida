@@ -553,7 +553,6 @@ pub(crate) fn hook_turn(
 /// process environments. Missing evidence is explicit, not a claim of no goal.
 // trace:STORY-2653 | ai:codex
 fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String {
-    use std::io::{Read, Seek, SeekFrom};
     fn goals(value: &serde_json::Value, found: &mut Vec<String>) {
         match value {
             serde_json::Value::Object(map) => {
@@ -584,25 +583,14 @@ fn rotation_context(payload: &serde_json::Value, grant: Option<&str>) -> String 
         }
     }
     let mut found = Vec::new();
-    if let Some(path) = payload.get("transcript_path").and_then(|v| v.as_str()) {
-        if let Ok(mut file) = std::fs::File::open(path) {
-            let start = file
-                .metadata()
-                .map(|m| m.len().saturating_sub(512 * 1024))
-                .unwrap_or(0);
-            if file.seek(SeekFrom::Start(start)).is_ok() {
-                let mut tail = String::new();
-                if file.take(512 * 1024).read_to_string(&mut tail).is_ok() {
-                    for (index, line) in tail.lines().enumerate() {
-                        if start > 0 && index == 0 {
-                            continue;
-                        }
-                        if let Ok(value) = serde_json::from_str(line) {
-                            goals(&value, &mut found);
-                        }
-                    }
-                }
-            }
+    // trace:STORY-4089 | ai:claude — the shared tail, at the literal path;
+    // any invalid UTF-8 leaves the goal state unknown.
+    let path = payload.get("transcript_path").and_then(|v| v.as_str());
+    let tail = path.and_then(|p| crate::seat_rotation::TranscriptTail::read(Path::new(p)));
+    let text = tail.as_ref().and_then(|t| t.strict_text()).unwrap_or("");
+    for line in text.lines() {
+        if let Ok(value) = serde_json::from_str(line) {
+            goals(&value, &mut found);
         }
     }
     let mut out = String::from("\n<!-- automatic rotation context -->\n## Session goal evidence\n");
