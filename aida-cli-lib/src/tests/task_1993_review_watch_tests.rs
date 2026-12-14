@@ -1979,6 +1979,128 @@ pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLeas
     assert!(crate::ownership::reader::review_lease_ended(root, lease));
 }
 
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_s1b_stalled_receipt(while_stalled: impl FnOnce(&Store, &Attempt)) -> Attempt {
+    use std::os::unix::fs::MetadataExt;
+
+    let (temp, store) = fixture();
+    let root = temp.path();
+    let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+    forge::git(root, &["init"]).unwrap();
+    let change = change(1, 1, false);
+    let attempt = dispatch(select(&store, &change, None, 1).unwrap());
+    let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+    let dead = Identity::child(&child).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let lease: crate::SessionLease = serde_json::from_value(serde_json::json!({
+        "id": "abcdef123456", "scope": "PR-1", "slug": "pr-1", "owner": "reviewer",
+        "worktree_path": root, "branch": "pr-1", "started_at": chrono::Utc::now(),
+        "hostname": "fixture", "review_verb": true, "pr_head_sha": change.head,
+    }))
+    .unwrap();
+    let snapshot = toml::to_string(&lease).unwrap();
+    let path = crate::lease_path(root, &lease.id);
+    let sessions = path.parent().unwrap();
+    std::fs::create_dir_all(sessions).unwrap();
+    std::fs::write(&path, &snapshot).unwrap();
+    crate::ownership::dual::enable_for_test();
+    crate::ownership::dual::lease_written(root, &lease);
+    store
+        .transaction("PR-1", |state| {
+            let a = attempt_mut(state, "PR-1", &attempt.token).unwrap();
+            a.phase = Phase::Superseding;
+            a.supersede = Some(Supersede {
+                by: format!("{:040x}", 2),
+                requested_at: chrono::Utc::now(),
+                term_at: None,
+                kill_at: None,
+                diagnostic: None,
+            });
+            a.identity = Some(dead);
+            a.review_lease = Some(snapshot);
+            Ok(())
+        })
+        .unwrap();
+    let before = store.load().unwrap().entries["PR-1"].attempts[0].clone();
+
+    std::thread::scope(|scope| {
+        // On panic the writer unlocks before the scope joins the worker.
+        let writer = File::create(sessions.join(crate::session::LEASE_WRITE_LOCK)).unwrap();
+        writer.lock_exclusive().unwrap();
+        let meta = writer.metadata().unwrap();
+        let device_inode = format!(
+            "{:02x}:{:02x}:{}",
+            libc::major(meta.dev()),
+            libc::minor(meta.dev()),
+            meta.ino()
+        );
+        let worker = scope.spawn(|| settle_while_yielded(&store).unwrap());
+        // After its short polling period, the real receipt writer queues
+        // a blocking flock. Match this fixture's file and a waiter record.
+        bug2703_wait_for("receipt writer queued on lease lock", || {
+            std::fs::read_to_string("/proc/locks")
+                .unwrap()
+                .lines()
+                .any(|line| {
+                    let fields: Vec<_> = line.split_whitespace().collect();
+                    fields.get(1..3) == Some(&["->", "FLOCK"])
+                        && fields.get(6) == Some(&device_inode.as_str())
+                })
+        });
+        let pending = &store.load().unwrap().entries["PR-1"].attempts[0];
+        assert_eq!(pending.phase, Phase::Superseding);
+        assert_eq!(pending.review_lease, before.review_lease);
+        while_stalled(&store, &before);
+        FileExt::unlock(&writer).unwrap();
+        worker.join().unwrap();
+    });
+    assert!(crate::ownership::reader::review_lease_ended(root, &lease));
+    store.load().unwrap().entries["PR-1"].attempts[0].clone()
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_s1b_raw_waiter_acquires_admission_during_receipt() {
+    let terminal = bug2863_s1b_stalled_receipt(|store, _| {
+        let _waiter = store.dir.lock("admission.lock").unwrap();
+    });
+    assert_eq!(terminal.phase, Phase::Superseded);
+    assert!(terminal.review_lease.is_none());
+    assert!(terminal.diagnostic.is_none());
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_s1b_stale_finisher_preserves_replaced_snapshot() {
+    let replacement = |before: &Attempt| {
+        let mut lease: crate::SessionLease =
+            toml::from_str(before.review_lease.as_deref().unwrap()).unwrap();
+        lease.active_pid = Some(std::process::id());
+        toml::to_string(&lease).unwrap()
+    };
+    let mut expected = None;
+    let pending = bug2863_s1b_stalled_receipt(|store, before| {
+        let snapshot = replacement(before);
+        store
+            .transaction("PR-1", |state| {
+                attempt_mut(state, "PR-1", &before.token)
+                    .unwrap()
+                    .review_lease = Some(snapshot.clone());
+                Ok(())
+            })
+            .unwrap();
+        expected = Some(snapshot);
+    });
+    assert_eq!(pending.phase, Phase::Superseding);
+    assert_eq!(pending.review_lease, expected);
+    assert!(pending.diagnostic.is_none());
+}
+
 // trace:TASK-1993.ac55aab8 | ai:claude
 #[test]
 fn task1993_state_stays_bounded_far_past_one_thousand_changes() {

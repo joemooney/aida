@@ -2745,7 +2745,22 @@ fn supersede(
 /// next signal. `Some(cause)` while it still holds its slot.
 // trace:TASK-1945 | ai:claude
 fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
+    advance_with(store, key, token, false)
+}
+
+// trace:BUG-2863 | ai:codex
+fn advance_with(store: &Store, key: &str, token: &str, yielded: bool) -> Result<Option<String>> {
     let key = key.to_string();
+    let receipt_refusal = |attempt: &Attempt| {
+        finish_confirmed_review(&store.root, attempt)
+            .err()
+            .map(|error| {
+                bounded_diagnostic(&format!(
+                "review completion receipt refused; retained checkout requires recovery: {error:#}"
+            ))
+            })
+    };
+    let mut settlement = None;
     // Confirm, or claim the next signal; never signal under the lock.
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
@@ -2758,10 +2773,11 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
                 // ownership evidence cannot be recorded. Pickup still requires
                 // a valid receipt before retiring the retained checkout.
                 // trace:BUG-2498 | ai:codex
-                if let Err(error) = finish_confirmed_review(&store.root, a) {
-                    let diagnostic = bounded_diagnostic(&format!(
-                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
-                    ));
+                if yielded && a.review_lease.is_some() {
+                    settlement = Some(a.clone());
+                    return Ok(None);
+                }
+                if let Some(diagnostic) = receipt_refusal(a) {
                     eprintln!("{key}: {diagnostic}");
                     a.diagnostic = Some(diagnostic);
                 }
@@ -2793,6 +2809,30 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         };
         Ok(Some((signal, cause, killed, a.clone())))
     })?;
+    if let Some(snapshot) = settlement {
+        // Lease and ownership I/O can stall. Keep the active phase until
+        // the receipt attempt returns and we can compare the snapshot again.
+        let refusal = receipt_refusal(&snapshot);
+        let (applied, cause) = store.transaction(&key, |state| {
+            let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == snapshot.phase)
+            else {
+                return Ok((false, None));
+            };
+            if a.review_lease != snapshot.review_lease {
+                return Ok((false, Some(hold_cause(&key, a))));
+            }
+            if let Some(diagnostic) = &refusal {
+                a.diagnostic = Some(diagnostic.clone());
+            }
+            a.review_lease = None;
+            a.phase = Phase::Superseded;
+            Ok((true, None))
+        })?;
+        if let Some(diagnostic) = refusal.filter(|_| applied) {
+            eprintln!("{key}: {diagnostic}");
+        }
+        return Ok(cause);
+    }
     let Some((signal, cause, killed, attempt)) = claim else {
         return Ok(None);
     };
@@ -3725,13 +3765,18 @@ pub(crate) fn stop_test_loops(root: &Path) {
 /// normal pass would.
 // trace:BUG-2703 | ai:claude
 fn settle_while_yielded(store: &Store) -> Result<()> {
+    settle_prior_attempts(store, true)
+}
+
+// trace:BUG-2863 | ai:codex
+fn settle_prior_attempts(store: &Store, yielded: bool) -> Result<()> {
     match store.reconcile() {
         Ok(()) => {}
         Err(error) if is_busy(&error) => eprintln!("review-watch settlement deferred: busy"),
         Err(error) => return Err(error),
     }
     for (key, token) in store.load()?.superseding() {
-        match advance(store, &key, &token) {
+        match advance_with(store, &key, &token, yielded) {
             Ok(Some(cause)) => eprintln!("{key}: {cause}"),
             Ok(None) => {}
             Err(error) if is_busy(&error) => eprintln!("{key}: watcher admission is busy"),
@@ -3991,7 +4036,7 @@ fn idle_yielding(
         }
         // Not after the last slice: the pass that follows settles anyway.
         if yielded || (slice < seconds && slice % SETTLEMENT_CADENCE_SECS == 0) {
-            settle_while_yielded(store)?;
+            settle_prior_attempts(store, admission.is_none())?;
         }
     }
     Ok(())
