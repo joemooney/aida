@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T05:32:00.118381842Z
+modified_at: 2026-12-14T05:37:13.358861157Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -22,10 +22,12 @@ tags:
 - deferred-comment:finding-hash:2278cc27
 - deferred-comment:finding-hash:493e691f
 - deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:7e75b931
 - deferred-comment:finding-hash:aaf353e3
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:d08965c0
+- deferred-comment:finding-hash:e4636c7f
 - deferred-comment:finding-hash:f0bb5a80
 - deferred-comment:finding-hash:f9cfc991
 - track:integration
@@ -366,6 +368,30 @@ comments:
   created_at: 2026-12-14T05:32:00.118378282Z
   modified_at: 2026-12-14T05:32:00.118378282Z
   session_id: 01a272e84abb
+- id: 01a2730e-17ff-7be0-8ec0-8b1898066d4b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e75b931
+
+    from-review:BUG-2960
+    Reviewed sha: 49f5d0d99a5c09ef74a655f3300d960b215e52df
+
+    Deferred follow-up already recorded in round 1 (0a46c7a3). In review_prepare.rs:6671–6674, a skipped row uses path and message only. If an attempted finding and a skipped finding share those fields but refer to different locations, the skip detail is ambiguous. Include a finding span where available or a stable row reference.
+  created_at: 2026-12-14T05:37:13.215889324Z
+  modified_at: 2026-12-14T05:37:13.215889324Z
+  session_id: 01a2730c21cd
+- id: 01a2730e-188e-7ef2-9829-69e7ff2be9ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4636c7f
+
+    from-review:BUG-2960
+    Reviewed sha: 49f5d0d99a5c09ef74a655f3300d960b215e52df
+
+    Deferred follow-up already recorded in round 1 (f0bb5a80). The existing bug2904_malformed_probe_preserves_queued_rows_without_dispatch fixture verifies dispatch and preservation of queued rows, but it does not assert the new skipped_unverified reason or row references in the report. Extend that fixture to cover these report fields.
+  created_at: 2026-12-14T05:37:13.358857764Z
+  modified_at: 2026-12-14T05:37:13.358857764Z
+  session_id: 01a2730c21cd
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
