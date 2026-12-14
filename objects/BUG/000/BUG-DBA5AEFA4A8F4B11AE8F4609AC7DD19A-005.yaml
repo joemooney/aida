@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T03:47:26.558572919Z
+modified_at: 2026-12-14T03:48:08.193424727Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b693363
@@ -1004,6 +1004,13 @@ comments:
   created_at: 2026-12-14T03:47:26.558569719Z
   modified_at: 2026-12-14T03:47:26.558569719Z
   session_id: 01a272a6b57c
+- id: 01a272aa-3a4f-7ec3-b9f0-e75379a6127a
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 20:52 MST): sketch PR #5997 @ab209f4d LANDS ON THIS RULING (Joe 12-06/12-07 rules), not on a review approval. The codex round-1 review at ab209f4d recorded request-changes, but its summary is ''PASS with deferred documentation follow-ups''. All 7 findings are sketch gaps for the slice briefs; none is lost work, a security problem or a break of main (it is docs only). The findings are, in short: (1) carry the 90 s owner budget through the lease and ownership operations, and tell a budget timeout (leave the claim) from a receipt refusal (settle with a diagnostic); (2) slice B must say how the worker finds a claimed Running attempt again (review_watch.rs:1542/3625/3733/2747/2685); (3) a lease replacement must change the binding and retire or replace the claim in the same transaction (review_watch.rs:830-858); (4) state the deputy marker''s exception to unclaimed-attempt parity (advisor_loop_service.rs:1520-1523); (5) label the older supervisor W1 contention test as superseded for A/B; (6) keep both diagnostics within the persisted length limit (review_watch.rs:128/1555), with a maximum-length fixture; (7) the §2 heading should say ''settling attempt''. Slice A''s brief (ed14fd9292dc) MUST add (1), (3), (4) and (6) before launch; (2) and (5) go to slice B. Once #5997 is on main, product lifts hold-BUG-2863 for slice A.'
+  created_at: 2026-12-14T03:48:08.193424727Z
+  modified_at: 2026-12-14T03:48:08.193424727Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
