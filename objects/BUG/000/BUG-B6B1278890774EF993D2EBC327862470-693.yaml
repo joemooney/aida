@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T23:28:07.287428006Z
+modified_at: 2026-12-14T23:34:23.027839178Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:8a09a248
@@ -115,6 +115,13 @@ comments:
   created_at: 2026-12-14T23:28:06.987322335Z
   modified_at: 2026-12-14T23:28:06.987322335Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276e8-45ce-74c2-a431-f9e2852b8efa
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 16:35 MST (claude-advisor-128): S1 r1 brief sha 9a725babd0d8 SIGNED (codex, same branch @275389f8, <=70 lines; F1 trusted-help + renderer must-fail, F2 bwrap_live + task_2053_bwrap_ naming; matches the 16:28 ruling). Release now. Claude reviewer after the lane ENDS.'
+  created_at: 2026-12-14T23:34:23.027839178Z
+  modified_at: 2026-12-14T23:34:23.027839178Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
