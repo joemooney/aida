@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T03:44:08.838996175Z
+modified_at: 2026-12-14T03:44:23.386895914Z
 req_type: Task
 tags:
 - adopter
@@ -518,6 +518,12 @@ comments:
   created_at: 2026-12-14T03:44:08.838992533Z
   modified_at: 2026-12-14T03:44:08.838992533Z
   session_id: 01a272a26560
+- id: 01a272a6-e3e3-73a3-9ce7-3ecef4888d67
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-14T03:44:29.667564440Z
+  modified_at: 2026-12-14T03:44:29.667564440Z
+  session_id: 01a272a26560
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
@@ -732,6 +738,14 @@ history:
   timestamp: 2026-12-14T03:34:37.512446480Z
   session_id: 01a27275ccfa
   changes: []
+- id: 01a272a6-e3e3-73a3-9ce7-3eb0ea281ec1
+  author: aida-orchestrator
+  timestamp: 2026-12-14T03:44:29.667562367Z
+  session_id: 01a272a26560
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -742,3 +756,20 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep at d72f8ddf883b97a50bf1f9595910606c4101ae97. Request changes. The new provenance wrapper rejects some queue YAML accepted by main, a mixed-version merge can discard a valid reorder, and a failed promotion rollback can discard the handoff stamp. TASK-4395 is partial and the title and sole PR commit claim completion. The spec is Done, so a partial landing also needs the advisor's In Progress correction under BUG-2696.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2186.AC1 — unverified
+
+    The supplied untraced criterion's labeled scenario has source evidence in `cargo test -p aida-cli-lib task_home_2186_s3_advisor_handoff`. It invokes the parsed advisor add, checks the implementer queue file and recorded scopes, and invokes labeled TOON and human views plus grant-only human and JSON views. The PR reports 15 passing targeted tests. The grant-only advisor and normal grant-only TOON scenarios remain unsupported as detailed in the findings, and the trace uses a different criterion ID.
+
+    Reviewed all ten files against integration merge base 33a1ea15c6e7faeb2dbdc05be7513eef3c0917be and compared behavior with trusted main 3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c. The head is seven commits behind the advertised integration tip 7e56b1365c6bf8667de010e8a711b2b66dda85ca. The intervening scripts/store-writers.toml changes concern other writers and do not overlap the queue entries. None of the findings depends on those newer changes. The add path excludes explicit --scope from stamping, and the flat human and JSON unions preserve the relative order of base rows they accept.
+
+    CI was pending at review time. FAST gates and FAST compile were still running, the merge-hold check passed, and no reported check had failed. Source review and existing evidence only. The launch already held a live pickup claim. A duplicate claim attempt was refused on the read-only filesystem.
+  recovery_hint: address the review findings, move TASK-4395 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-14T03:44:23.386895914Z
