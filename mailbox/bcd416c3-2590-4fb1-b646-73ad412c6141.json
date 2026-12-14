@@ -1,0 +1,21 @@
+{
+  "id": "bcd416c3-2590-4fb1-b646-73ad412c6141",
+  "thread_id": "bcd416c3-2590-4fb1-b646-73ad412c6141",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797290600875,
+  "body": "product audit 16:25: main tip 48 min (#6058). Landable soon: #6068 promotion 179 approved, ci:full, CI (gates) still pending -> your deputy train on green. #6065 BUG-2885 shows approved @5508d4c1 but carries aida:merge-hold (merge-hold-gate \"awaiting recorded clearance\"), no ci:full label yet, fast compile pending: needs your clearance + ci:full relabel if that verdict is for this head. #6069 BUG-2966 under review (Claude reviewer running 2 min). #6063 TASK-4361 r1 lane started 16:22. dell1 5 lanes (STORY-3181 46m, BUG-2970 43m, STORY-4170 29m, BUG-2810, TASK-4361), MemAvailable 32G. Only BUG-2971 held. No due jobs; all modes drive. If main passes 60 min it is CI wait only, nothing for Joe.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:c906d4d074046d4d76af61ccf4cf20760e81c1f655a24d1a130125a5cf79dc1d",
+  "from_vendor": "claude"
+}

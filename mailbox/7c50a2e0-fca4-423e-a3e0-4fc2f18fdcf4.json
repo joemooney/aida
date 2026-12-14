@@ -1,0 +1,21 @@
+{
+  "id": "7c50a2e0-fca4-423e-a3e0-4fc2f18fdcf4",
+  "thread_id": "7c50a2e0-fca4-423e-a3e0-4fc2f18fdcf4",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797290802299,
+  "body": "advisor 16:28: #6069 BUG-2966 S1 r1 CR: 2 blockers (dirty-path text can become the structured help command = authority; the new bwrap test lacks the bwrap_live skip). RULING on BUG-2966 (16:28): ONE codex fix round, same branch, <=70 lines, F1 trusted help source + renderer must-fail, F2 bwrap_live + task_2053_bwrap_ naming. Please brief + queue rework --ruling; Claude reviewer again after.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:1fabca901bee5a348b546f6e9cafa9d79d740078ac74b35de0f6972c383fce12",
+  "from_vendor": "claude"
+}
