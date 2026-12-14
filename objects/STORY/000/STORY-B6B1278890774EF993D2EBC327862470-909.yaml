@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T03:48:48.792230010Z
+modified_at: 2026-12-14T03:57:54.068978835Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13d67d28
@@ -775,6 +775,12 @@ comments:
   modified_at: 2026-12-14T03:48:48.792230010Z
   session_id: 01a27276e3f2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a272b3-2a14-7311-b826-fb4200959a12
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3537-s1-host-halt-gate` at head `9d867e6bed8a40a2fe7a207f0a0f06f3c8c85685`.'
+  created_at: 2026-12-14T03:57:54.068975251Z
+  modified_at: 2026-12-14T03:57:54.068975251Z
+  session_id: 01a27276e3f2
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
