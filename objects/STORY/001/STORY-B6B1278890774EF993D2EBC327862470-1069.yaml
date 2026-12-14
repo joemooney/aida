@@ -24,6 +24,7 @@ modified_at: 2026-12-14T13:02:01.596103146Z
 req_type: Story
 tags:
 - core-boundary
+- deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0a0b343d
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:32986c11
@@ -40,8 +41,11 @@ tags:
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
 - deferred-comment:finding-hash:b1b5c845
+- deferred-comment:finding-hash:ba912df1
 - deferred-comment:finding-hash:c2cb3673
 - deferred-comment:finding-hash:cc37fce8
+- deferred-comment:finding-hash:cda617f9
+- deferred-comment:finding-hash:da0f5618
 - deferred-comment:finding-hash:e779340e
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
@@ -722,6 +726,54 @@ comments:
   modified_at: 2026-12-14T12:52:47.199910558Z
   session_id: 01a2746ded9b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a274a3-76c6-7f62-823a-6c2c02883dd0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da0f5618
+
+    from-review:PR-6035
+    Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
+
+    aida-cli-lib/src/review_prepare.rs:8011–8052 — The S1a-A ruling says ‘any provider-unavailable result is a refusal in every mode.’ In auto-detection, an external key whose configured provider is unavailable can resolve to Ok(None), which leaves unavailable empty and lets the new verifier call the continuation. For example, a detected GitHub issue with a transient gh failure takes that branch via review_work_items.rs:1382–1385. A configured Jira provider missing credentials and a custom provider that exits nonzero can do the same. A failed earlier provider can also disappear behind a fallback hit. Protected main 68a3d1138a90 intentionally used best-effort lookup for prepare, without emitting a publication authorization from that outcome. Carry typed unavailable evidence through fallback and distinguish it from an authoritative miss, keeping ordinary report-only prepare best-effort. Add a production-resolver fixture for failure returned as an empty result.
+  created_at: 2026-12-14T12:59:59.558350057Z
+  modified_at: 2026-12-14T12:59:59.558350057Z
+  session_id: 01a274a0bfab
+- id: 01a274a3-7757-77c0-8136-a296c1e71e66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cda617f9
+
+    from-review:PR-6035
+    Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
+
+    aida-cli-lib/src/review_prepare.rs:8000–8035 — The PR promises resolved_external includes ‘every non-AIDA item that resolved,’ including items omitted from the prompt. Its recording is inside the canonical-ID dedup branch. For example, a custom provider can resolve a requested alias to a canonical ID already in linked_specs as a local AIDA spec. The external resolution succeeds, but dedup skips recording and the final linked-spec guard sees only the local entry. The seal reports no private resolution despite the stated conservative policy. Protected main 68a3d1138a90 deduplicates the prompt in the same way and does not claim to record the resolution. Record resolved external evidence before prompt dedup, and keep dedup for prompt construction.
+  created_at: 2026-12-14T12:59:59.703613088Z
+  modified_at: 2026-12-14T12:59:59.703613088Z
+  session_id: 01a274a0bfab
+- id: 01a274a3-77e6-7383-bed7-43846af83b6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba912df1
+
+    from-review:PR-6035
+    Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
+
+    Deferred follow-up. aida-cli-lib/src/review_prepare.rs:7964–7974 — Branch discovery still ignores a failed rev-parse in unpinned local mode, while an equivalent failure reading commit subjects marks the seal incomplete. The inherited limits also discard detected keys past five without recording that lookup was skipped. Protected main 68a3d1138a90 already uses best-effort discovery and these limits. Make discovery omissions explicit in the record, or restrict persistence of publishable bundles to modes with complete pinned discovery. This is separate from failure of an attempted provider lookup in the claimed path.
+  created_at: 2026-12-14T12:59:59.846020674Z
+  modified_at: 2026-12-14T12:59:59.846020674Z
+  session_id: 01a274a0bfab
+- id: 01a274a3-7873-7350-ad97-f48fead7dca6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:011d7d4f
+
+    from-review:PR-6035
+    Reviewed sha: 2b8e67783539d0cf9323698aa8e16ba3b80db97a
+
+    Deferred follow-up. The 04:16 MST advisor ruling sets a cap of 300 added lines for S1a-A, and the pinned landing diff adds 323. Bring the rework within the stated cap or get the advisor to revise it.
+  created_at: 2026-12-14T12:59:59.987514852Z
+  modified_at: 2026-12-14T12:59:59.987514852Z
+  session_id: 01a274a0bfab
 - id: 01a274a5-537c-7a91-ae73-52cc795987dc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4170-s1aA-private-context-gate` at head `2b8e67783539d0cf9323698aa8e16ba3b80db97a`.'
