@@ -80,11 +80,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:23:26.304451042Z
+modified_at: 2026-12-14T20:45:10.423272272Z
 req_type: Doc
 tags:
 - architecture
 - code-review
+- deferred-comment:finding-hash:157eb0b0
+- deferred-comment:finding-hash:29ddb2cd
+- deferred-comment:finding-hash:34d8bdd0
+- deferred-comment:finding-hash:e7014001
 - deterministic
 - executive-brief
 - llms
@@ -144,6 +148,54 @@ comments:
   created_at: 2026-12-14T20:23:26.304445704Z
   modified_at: 2026-12-14T20:23:26.304445704Z
   session_id: 01a276268525
+- id: 01a2764d-57e3-76c2-b364-74fc780aa468
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7014001
+
+    from-review:DOC-211
+    Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
+
+    docs/advanced/code-review-architecture.md:22–26 says a skip with a reason counts as accounted for immediately after describing the runner's ledger. In an ordinary --run-review, a Finder that reports a reviewable file as skipped with a nonempty reason, including on the retry, leaves coverage incomplete. review_prepare.rs:5819–5894 retries for reviewed coverage, :5993–6007 requires reviewed status for every window and removes skipped rows before :1343 verifies the ledger. The separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs:854–860 and review_engine.rs:1436–1499). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, distinguish these two modes. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+  created_at: 2026-12-14T20:45:09.987826609Z
+  modified_at: 2026-12-14T20:45:09.987826609Z
+  session_id: 01a27649f2a7
+- id: 01a2764d-5870-7bc3-a2f9-afb2ae4164d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29ddb2cd
+
+    from-review:DOC-211
+    Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
+
+    docs/advanced/code-review-architecture.md:63–68 says run provenance records the Finder's confinement mode, but a normal --agent claude run is labeled bwrap-zero-tool by review_prepare.rs:973–979 and :1402 even though Claude has confined_auth=None (vendors/review_runner.rs:401–405) and takes the direct launch branch (launch/review_runner.rs:872–882). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, readers should be able to tell the tool-disabled direct launch from an OS-wrapped runner. Describe confinement_mode as a reported label and note the Claude mismatch, or omit the provenance claim. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+  created_at: 2026-12-14T20:45:10.128789925Z
+  modified_at: 2026-12-14T20:45:10.128789925Z
+  session_id: 01a27649f2a7
+- id: 01a2764d-58fc-7bf2-867b-f7683698b838
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:157eb0b0
+
+    from-review:DOC-211
+    Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
+
+    docs/advanced/code-review-architecture.md:56–61 implies the checkout is excluded from the Bubblewrap filesystem view. For a checkout beneath a system directory already mounted read-only, the mount also includes that checkout. launch/review_runner.rs:98–110 and :545–559 bind whole system directories, and :531–533 checks the Bubblewrap executable location rather than excluding checkout subtrees. Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, describe the actual boundary as selected read-only system paths with no dedicated checkout mount. The PR adds the documentation claim. It does not change the boundary from protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+  created_at: 2026-12-14T20:45:10.268928450Z
+  modified_at: 2026-12-14T20:45:10.268928450Z
+  session_id: 01a27649f2a7
+- id: 01a2764d-5997-72d2-a1c3-028e81543f85
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34d8bdd0
+
+    from-review:DOC-211
+    Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
+
+    Advisor follow-up if landing as a partial slice. DOC-211 is Done from the implementer publication. Return it to In Progress before a Refs landing because BUG-2696 can otherwise complete an already-Done spec on landing (aida-cli-lib/src/db_reconcile.rs).
+  created_at: 2026-12-14T20:45:10.423258562Z
+  modified_at: 2026-12-14T20:45:10.423258562Z
+  session_id: 01a27649f2a7
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
