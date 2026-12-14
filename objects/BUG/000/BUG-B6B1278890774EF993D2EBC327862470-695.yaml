@@ -26,11 +26,13 @@ tags:
 - data-integrity
 - deferred-comment:finding-hash:12639005
 - deferred-comment:finding-hash:47216689
+- deferred-comment:finding-hash:4c684eab
 - deferred-comment:finding-hash:6022defc
 - deferred-comment:finding-hash:64b2f4f4
 - deferred-comment:finding-hash:6db2f6da
 - deferred-comment:finding-hash:7ef32730
 - deferred-comment:finding-hash:89fe0a3d
+- deferred-comment:finding-hash:c65f8118
 - deferred-comment:finding-hash:ca2e9ee5
 - deferred-comment:finding-hash:d39a20c0
 - deferred-comment:finding-hash:d6abe4c2
@@ -487,6 +489,30 @@ comments:
   created_at: 2026-12-14T16:23:09.992126443Z
   modified_at: 2026-12-14T16:23:09.992126443Z
   session_id: 01a2752c022d
+- id: 01a2755f-c592-7540-9622-3a50941c2e0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c684eab
+
+    from-review:PR-6046
+    Reviewed sha: 0e25ea4d9eec6d7fd099ccb4616f8bdc6e86d323
+
+    aida-cli-lib/src/db_reconcile.rs:1100–1123 and aida-cli-lib/src/tests/auto_bump_done_tests.rs:5396–5405. The S3 claim that both specs complete from SHA B is unverified for a previously completed and reopened target. Give the covered Done spec an old retained implementation_info.completion_sha X and a fresh release at B. The projection prefers X to B even while its dependency points to release B. It can stamp the review with X, or leave a reopened review Done when X is behind its reopen fence and B is newer. Use the released flip SHA for that projection and assert the review's persisted completion SHA in the fixture.
+  created_at: 2026-12-14T16:25:40.498871684Z
+  modified_at: 2026-12-14T16:25:40.498871684Z
+  session_id: 01a2755d15b9
+- id: 01a2755f-c620-7982-a7a7-40665bcd3c3e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c65f8118
+
+    from-review:PR-6046
+    Reviewed sha: 0e25ea4d9eec6d7fd099ccb4616f8bdc6e86d323
+
+    The BUG-2968 advisor's 07:53 ruling in comment 39 scoped the fresh slice to <=200 lines. The pinned merge-base diff adds 262 lines and has net growth of 224 across the two files. Reconcile the actual slice size with that recorded limit when revising the patch.
+  created_at: 2026-12-14T16:25:40.640764184Z
+  modified_at: 2026-12-14T16:25:40.640764184Z
+  session_id: 01a2755d15b9
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
