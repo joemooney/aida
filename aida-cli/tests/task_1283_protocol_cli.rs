@@ -117,7 +117,15 @@ fn story_home_1054_rotation_relays_finish_before_grant_and_mail() {
     );
     let stop =
         include_str!("../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-Stop.json");
-    let mut mixed: Value = serde_json::from_str(pre).unwrap();
+    // trace:STORY-4089 | ai:codex
+    let in_checkout = |fixture: &str| {
+        let mut payload: Value = serde_json::from_str(fixture).unwrap();
+        payload["cwd"] = json!(p.repo);
+        payload
+    };
+    let mut mixed = in_checkout(pre);
+    let pre = mixed.to_string();
+    let stop = in_checkout(stop).to_string();
     let session = mixed["conversationId"].as_str().unwrap().to_owned();
     let grant = support::grant_seat_for(&p.home, &p.repo, "aida-protocol-test", "advisor", &[]);
     let stamp = p.home.join(format!(".aida/turn-clock/grant-{grant}.toml"));
@@ -192,7 +200,7 @@ fn story_home_1054_rotation_relays_finish_before_grant_and_mail() {
         }
         run(cmd, event)
     };
-    for (event, fixture) in [("PreInvocation", pre), ("Stop", stop)] {
+    for (event, fixture) in [("PreInvocation", pre.as_str()), ("Stop", stop.as_str())] {
         // Arm a turn and write its handoff first, so a Stop that ignored
         // the refusal would stamp this turn's boundary.
         // trace:STORY-4089 | ai:claude
@@ -294,10 +302,13 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
         cmd
     };
     let hook = |payload: &str| {
+        // trace:STORY-4089 | ai:codex
+        let mut payload: serde_json::Value = serde_json::from_str(payload).unwrap();
+        payload["cwd"] = serde_json::json!(p.repo);
         let mut cmd = agy("1");
         cmd.args(["awaiting", "--notice", "--client", "agy"])
             .env("AIDA_HOOK_EVENT", "PreInvocation")
-            .env("AIDA_HOOK_PAYLOAD", payload);
+            .env("AIDA_HOOK_PAYLOAD", payload.to_string());
         run(cmd, "agy hook")
     };
     hook(pre);
