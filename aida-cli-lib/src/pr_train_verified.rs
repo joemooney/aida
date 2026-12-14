@@ -154,10 +154,26 @@ impl VerifiedTrainMerge<'_> {
             "train was moved to another base during final gate"
         );
         drop(_phase);
-        // The refresh and the corpus and head reads above can take minutes
-        // (a CI wait); a grant can lapse or the base move meanwhile. The
-        // authority is judged again as the last step before the forge
-        // transport (round 2 finding 1). trace:STORY-2905 | ai:claude
+        // Scan history once before reading current holds. A ledger placement
+        // during the scan can suppress the missing-marker finding for that PR.
+        // trace:STORY-3181 | ai:codex
+        let missing_markers = corpus::unrecorded_marker_removals(root);
+        for pr in std::iter::once(change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
+            let record = corpus::read_hold_record(root, pr);
+            let reason = record
+                .as_ref()
+                .map(|hold| hold.detail.as_str())
+                .or_else(|| {
+                    missing_markers
+                        .contains(&pr)
+                        .then_some(corpus::MARKER_MISSING_REASON)
+                });
+            if let Some(reason) = reason {
+                return Err(crate::forge::MergeHoldRefusal::new(pr, reason).into());
+            }
+        }
+        // The CI wait and hold reads can outlast a grant or mandate.
+        // trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
         // trace:STORY-3181 | ai:codex
         if let Some(cars) = self.automatic_cars {
