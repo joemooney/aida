@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T01:45:59.067515849Z
+modified_at: 2026-12-14T01:52:24.157954749Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -559,6 +559,23 @@ comments:
       repo (for example under `scripts/`) so ratchet rule 4 covers them?
   created_at: 2026-12-14T01:45:59.067515849Z
   modified_at: 2026-12-14T01:45:59.067515849Z
+  session_id: 01a2723250a8
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a27240-445d-7c20-8f69-cb25895e02c2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8e52956b538 (PR #5989; design sketch only, Refs STORY-3537). The diff against origin/main is one new file, docs/plans/2026-12-13-story-3537-host-halt-sketch.md, at 250 lines, which is the cap.
+
+    Evidence: [documentation-inspection]. I re-checked the key citations against main 63204bdfbe1: spawn.rs:32, story_2326_launch_ratchet_tests.rs:36/:381, work.rs:5475/8436/8119, review_watch.rs:3073/3108/5315, advisor_loop_service.rs:1280, dispatch.rs:1184/2393/3054, land_run.rs:799/826, review_watch_pause.rs:266, store_locate.rs:351, transport_sanitization.rs:94-133, statusline_cmd.rs:614/439, whoami_view.rs:193, doctor_cmd.rs:911 and config-trust.toml:562.
+
+    Probes: I checked whether every queue-work arm reaches spawn_agent. The converted arms do. The Codex exec/resume paths in headless.rs and agent_codex_background.rs are still on the 2326 ledger, so the sketch adds a separate row and ratchet rule for them. Launchers that see a halted child exit need their own exit code, otherwise they would count it as a failed round. Exit 38 is unused on main.
+
+    Residual risks and open questions (all in the sketch): Q1, the expiry ruling, conflicts with comment 0. Q3: cross-host freshness depends on store sync. Q5: the S2 size depends on whether the generated help golden counts. Q7: seats and clones must resolve the primary's store. Autoland and the filler are outside the repo.
+
+    Gate: make check-ci-fast exit 0 ("check-ci-gates: 50 gate(s) passed (fast tier)."). No code changed, so no cargo tests ran.
+  created_at: 2026-12-14T01:52:24.157954749Z
+  modified_at: 2026-12-14T01:52:24.157954749Z
   session_id: 01a2723250a8
   harness_version: 2.1.337 (Claude Code)
 history:
