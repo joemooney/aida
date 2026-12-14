@@ -28,7 +28,8 @@ class MailNoticeHook(unittest.TestCase):
             fake = root / 'aida'
             fake.write_text('''#!/bin/sh
 case "$*" in
-    'awaiting --notice'|'mailbox notice') cat "$AIDA_SESSION_PROJECT/notice" ;;
+    # trace:STORY-4089 | ai:codex
+    'awaiting --notice'|'awaiting --notice --client agy'|'mailbox notice') cat "$AIDA_SESSION_PROJECT/notice" ;;
     'mailbox hello --hook') cat "$AIDA_SESSION_PROJECT/hello" ;;
     'schedule tick --hook') exit 0 ;;
     *) exit 1 ;;

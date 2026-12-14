@@ -16,6 +16,7 @@ fn record(ts: i64, seat: &str, handle: &str, sid: Option<&str>, final_: bool) ->
         native_session_id: sid.map(str::to_string),
         final_,
         generation: None,
+        rotation_run: None,
     }
 }
 
@@ -189,6 +190,7 @@ fn a_stamped_handoff_round_trips_through_the_log() {
         generation: Some(2),
         final_: false,
         snapshot_owner: None,
+        rotation_run: None,
     };
     let w =
         crate::seat_rotation::write_handoff_by(dir.path(), "advisor", "next: x", at(5), &writer)
@@ -587,6 +589,7 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
         generation: Some(1),
         final_: false,
         snapshot_owner: None,
+        rotation_run: None,
     };
     let payload = |event: &str, session: &str| {
         serde_json::json!({"session_id":session,"hook_event_name":event}).to_string()
@@ -799,6 +802,7 @@ fn compact_snapshot_does_not_request_rotation() {
         generation: Some(1),
         final_: false,
         snapshot_owner: None,
+        rotation_run: None,
     };
     crate::seat_rotation::write_handoff_kind(
         dir.path(),

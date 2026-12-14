@@ -125,6 +125,9 @@ notice() {
     # trace:STORY-1843.ac0eef56 | ai:codex
     if [ -n "$agy" ] && [ "$event" = PreInvocation ]; then
         set -- mailbox notice
+    elif [ -n "$agy" ]; then
+        # trace:STORY-4089 | ai:codex
+        set -- awaiting --notice --client agy
     else
         set -- awaiting --notice
     fi
