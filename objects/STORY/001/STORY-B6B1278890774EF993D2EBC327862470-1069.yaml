@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T13:19:56.418670172Z
+modified_at: 2026-12-14T14:49:05.885622164Z
 req_type: Story
 tags:
 - core-boundary
@@ -839,6 +839,19 @@ comments:
   created_at: 2026-12-14T13:02:34.262529344Z
   modified_at: 2026-12-14T13:02:34.262529344Z
   session_id: 01a2746ded9b
+- id: 01a27507-5a5d-78e3-a9c8-ba51c641e61f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7c07691381b (r1 fix round on PR 6035, F1-F6 only).
+    Acceptance evidence: [behavioral-test] F1 recomputed-digest fixture (story_4170_edited_context_or_comment_refuses_with_zero_forge_calls), F2 production resolver with a failing tracker (story_4170_provider_unavailable_refuses_in_both_modes), F3 bug2783 test with a codex challenger and an --anchor-findings import through real prepare, F4 bug2904 resume test, F5+F6 story_4170_prepare_to_verify_through_production_json. I mutation-checked every fix; each test went red when its fix was reverted (the table is in the PR comment).
+    Probe findings fixed during the round: the shared test seal root briefly let the F1 fixture match a clean seal that another test legitimately issued for identical bytes. The private run now has its own head.
+    Fail-open check: a missing, unreadable or unparsable record, or a digest or head mismatch, all refuse. Verify also re-evaluates the context, so the bundle and the record must both be clean.
+    Residual risks: records under .aida/review-seals are never pruned; trust ends at the checkout's .aida directory; F2 is conservative (a custom provider miss refuses); F7 and F8 are deferred per the ruling. Size: +243/-66 (net +177), over the ~180 insertion cap because of rustfmt re-wrapping.
+  created_at: 2026-12-14T14:49:05.885622164Z
+  modified_at: 2026-12-14T14:49:05.885622164Z
+  session_id: 01a274b5708d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
