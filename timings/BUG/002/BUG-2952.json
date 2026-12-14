@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2952",
+  "publishes": [
+    {
+      "at": "2026-12-14T09:56:39.337627784Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-14T05:30:26.665126131Z",
+      "spec": "BUG-2952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6003,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d"
+      }
+    },
+    {
+      "ts": "2026-12-14T05:30:40.478823435Z",
+      "spec": "BUG-2952",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 REQUEST CHANGES for BUG-2952. Reviewed the entire five-file landed diff for main b1f11d54ffda56bb6e977a92a62a52a38919aaf4, landed tree 7c90e694c8e9ee40d09ed22085878bc760aae780, and original PR head cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d. The head is one commit behind the pinned base. The intervening commit only changes review_lockfile.rs, and the landed and merge-base diffs have the same stable patch ID. No finding depends on the intervening change. The standalone launch already holds the review marker.\n\nWorksheet acceptance walk. The worksheet found no formal Markdown acceptance section. The specification description gives three numbered criteria, all applicable because the title and single commit claim completion:\nAC1 — “killing the session that requested a train does not stop its waiter; the train still runs when its CI turns green” — verified by the existing deputy worker fixture bug_2952_ready_at_the_bound_head_runs_the_exact_argv_after_the_requester_died, the readiness mapping fixture bug_2952_forge_probe_maps_check_rows_and_the_open_listing, and inspection of submission to the shared spool and the claim path. The fixture uses a reaped requester, a stubbed eligibility result and a fake executor. The implementer reports the focused suite passed.\nAC2 — “a seat rotation leaves the waiter running and the new seat sees it in a status command” — unverified. Shared main-worktree resolution and the new bug_2952_status_shows_only_incoming_waiting_train_requests fixture support the ordinary text and JSON path. The new collector can abort before printing an otherwise healthy waiter or live train when an unrelated incoming record causes timestamp overflow. It can also stall or exhaust resources on spool reads. See findings. The existing deputy-side list/status fixture remains useful but does not exercise the claimed train status path.\nAC3 — “the waiter acts only under the deputy's existing consent checks (no new authority)” — verified by the existing bug_2952_when_ready_binds_the_head_and_passes_the_claim_hooks fixture and inspection of worker authorization, hooks, terminal policy and final train gate rechecks. The new collector only reads and renders status.\n\nBUG-2952 (bug protocol) — met. The PR changes aida-cli-lib/src/tests/story_2823_train_status_tests.rs.\n\nBoth the PR title and its only commit subject end in the completing (BUG-2952). If the next publication still leaves AC2 unmet, both need (Refs BUG-2952). AIDA reports BUG-2952 as Done, so a partial publication also needs the advisor to move it to In Progress before landing under the BUG-2696 reconciliation rule.\n\nCI pending at review time. Exact-head checks were in progress and none reported failure on the last read. Review used source, existing fixture evidence and implementer-reported results. No local Cargo, test or build commands were run.",
+        "recovery_hint": "address the review findings, move BUG-2952 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-14T05:32:47.375256129Z",
+      "spec": "BUG-2952",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T07:56:03.773269158Z",
+      "spec": "BUG-2952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6003,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "005cffaf04ea9bdf11e9ff9ccbb58fd2de4cd31f"
+      }
+    },
+    {
+      "ts": "2026-12-14T07:56:22.325821067Z",
+      "spec": "BUG-2952",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 REQUEST CHANGES for PR #6003 and BUG-2952. Reviewed the full landed diff against protected main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a, landed tree 9c515a400400cb1c48e52d0e2b7eab516862e28b. The original head has that exact tree and its merge base is the pinned main. AC1 PASS: the deputy owns the durable wait; the existing requester-exit fixture claims the job after the requester dies and runs the exact pinned argv. AC2 PASS: train status finds incoming waiters under the shared main checkout, renders PR, full head, age and expiry in text and JSON, and omits claimed jobs. The new fixture places an overflowing timestamp and oversized job beside a healthy waiter and a live train. Checked deadline arithmetic, a 64 KiB per-file cap and 1024-entry scan budget, and validation on pinned no-follow directory and nonblocking file descriptors resolve the prior blocking status findings. AC3 PASS: the added reader is observational; the existing deputy hook and execution-time head gate still govern the job. BUG-2952 is Done and the title and completing commit subjects are consistent with the satisfied criteria. The independent P1 finding is FIRE's removed direct-ship CI notification path. The advisor scoped that item out of the fix round; the current review policy requires a P1 for the surviving pinned-main regression. Follow-ups cover incomplete spool diagnostics, readiness and expiry wording, status and FULL-tier documentation, and reporting regression coverage. CI at the attested head: FAST gates passed, FAST compile and merge-hold-gate pending, no failures seen. The implementer reported 12 focused tests passed at this head; no local build or test was run in this review. The claim command could not refresh the existing launcher claim because the gate path is read-only in this seat.",
+        "recovery_hint": "address the review findings, move BUG-2952 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-14T08:05:42.781994953Z",
+      "spec": "BUG-2952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6003,
+        "verdict": "APPROVED",
+        "reviewed_sha": "dcbfe92ad6b05a7bd8791603f9dc55e79cde4182"
+      }
+    },
+    {
+      "ts": "2026-12-14T09:54:23.864673553Z",
+      "spec": "BUG-2952",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6003
+      }
+    },
+    {
+      "ts": "2026-12-14T09:56:38.985905191Z",
+      "spec": "BUG-2952",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "23e27cf10e11591bfc059158767e7e5f988dae92",
+        "pr": 6003,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
