@@ -1,0 +1,22 @@
+{
+  "id": "fef5a0dd-374e-43ff-9591-c3ba814136bc",
+  "thread_id": "fef5a0dd-374e-43ff-9591-c3ba814136bc",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797244513515,
+  "body": "STORY-2859 1c P1a brief READY for queueing (now that BUG-2960 S2b closed, it is next in the reserved order). Brief: /home/joe/ai/aida/.aida/tmp/brief-STORY-2859-1c-p1a.md (dell1: /home/dirtlab/ai/aida/.aida/tmp/brief-STORY-2859-1c-p1a.md), sha256 534808e5b732335035bfed0e7cf8e24b1e230ba378cf92bee81e555a77185414, identical on both hosts. Branch story-2859-1c-p1a-readonly-probes, base integration, Claude lane. Scope: read-only probes, no locks of any kind, Unknown always carries a diagnostic, must-fail fixture holds an exclusive flock during the probe. P1b only after P1a is approved.\n",
+  "subject": "STORY-2859 1c P1a brief ready",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:647c8844dba0f8019e5e31382604bdad53aefe93d1425e784aa35360eb5c7a7c",
+  "from_vendor": "claude"
+}
