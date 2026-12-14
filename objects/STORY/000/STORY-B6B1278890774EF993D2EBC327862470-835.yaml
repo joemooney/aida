@@ -1485,6 +1485,13 @@ comments:
   created_at: 2026-12-14T23:51:17.142994426Z
   modified_at: 2026-12-14T23:51:17.142994426Z
   session_id: 01a276b468e8
+- id: 01a276f9-be41-76d2-8a0a-f704dfae2cd0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 16:56 MST (claude-advisor-128) on #6072 S3a'' r1 @bfe63602 (final lane head), codex CR: all four blocking findings stand. ROOT CAUSE (same as #6059): the proof re-derives policy from a NEW proof-time diff (pr_train_snapshot.rs:91-98) instead of binding what the successful member gate actually evaluated. ONE fix round, Claude, same branch story-3181-s3a2-policy-rebind, one commit (Refs STORY-3181), adds at most 140 lines incl. tests. F1: capture the member gate''s OWN evaluated {spec id, effective mode, draft_only}, store real path and changed paths at admission (pr_train.rs ~3180) and have record() compare the refreshed gate evaluation against that capture; no extra proof-time diff; project-default Drain that stays Drain after withdrawal of an explicit Drain must PASS (manual off-TTY, safe path); must-fail: re-derive from a fresh diff -> red. F2: protected-path effective-mode test through the captured reader + record path with a safe-path/consenting-TTY control (must-fail: delete the withdrawal at :54-56 or its capture at pr_train.rs:3182). F3: pinned-base test that moves origin/main after capture and asserts the original SHA is used (must-fail: substitute origin/main at :92). F4: isolated single-car store-drift and draft-only-toggle refusals (must-fails: delete the store compare at :97; constant draft_only at :58-59). TEST LAST. If NOT approved after this round: close with the branch kept and PARK STORY-3181 S3 for a design note (no further slicing).'
+  created_at: 2026-12-14T23:53:28.149736372Z
+  modified_at: 2026-12-14T23:53:28.149736372Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
