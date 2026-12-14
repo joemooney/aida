@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T23:47:50.511228305Z
+modified_at: 2026-12-14T00:02:34.021478030Z
 req_type: Task
 tags:
 - adopter-experience
@@ -407,6 +407,13 @@ comments:
   modified_at: 2026-12-13T23:48:38.870877621Z
   session_id: 01a2719d417e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a271db-b671-7f53-87ac-0d68d816a57d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:05 MST) on PR #5982 r3 CR at 299b6ca2 (the final head of the r1 lane; CI green): ONE NARROW LAST ROUND, Claude (claude-opus-5-5), same branch, a new commit. ONLY: (F4) the ref_storage section scanner must follow Git''s header grammar. A same-line reftable declaration whose trailing comment contains quotes and a '']'' must still be read as reftable, and anything the scanner cannot classify is a refusal. Add the negative fixture for it. (§4) Check the supplied common-dir spelling before canonicalising: main/.git as a symlink to the real common dir must refuse (''its path cannot be granted exactly''). Add a negative fixture with main/.git symlinked and the worktree pointer and backlink on real paths. No other changes. After this round the PR goes to Joe (supervised) with any residue named, not another round. Size (+727) is accepted for this trust-boundary slice.'
+  created_at: 2026-12-14T00:02:34.021478030Z
+  modified_at: 2026-12-14T00:02:34.021478030Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
