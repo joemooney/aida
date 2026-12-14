@@ -2,85 +2,22 @@ id: 01a27548-2f78-7171-bdd2-41c7f7ac7c73
 spec_id: DOC-b6b1278890774ef993d2ebc327862470-011
 agreed_id: DOC-211
 title: How AIDA Code Review Combines Deterministic Analysis with Focused LLMs (Executive & Architecture Brief)
-description: |
-  ## Overview: Deterministic Plumbing + Focused LLM Judgment
-
-  Most AI code review tools treat review as a pure prompting problem — either dumping raw diffs into an LLM (missing cross-file bugs) or launching noisy, unconfined multi-agent loops (burning tokens, losing file coverage, and flooding engineers with false alarms).
-
-  AIDA splits the problem cleanly into what deterministic software does best and what LLMs do best:
-
-  ### 1. Deterministic Layer (Fast, Cheap, Repeatable, Zero-Hallucination)
-  - **Full-PR accounting & security boundaries:** Every changed file is classified, credential/secret paths are excluded, review rules are read strictly from the trusted base branch (so a PR cannot weaken its own review), and a coverage ledger verifies no reviewable file was silently skipped. Model CLIs execute inside a strict OS sandbox (`bwrap`) with zero repository write access (with explicit deployment options for native vendor sandboxes or opt-in uncontained internal use recorded truthfully in provenance).
-  - **Targeted cross-file evidence (zero LLM cost):** Before an LLM sees a batch, deterministic Rust analyzers extract:
-    - **AST / CodeGraph blast radius & co-batching:** Inbound/outbound cross-file callers, callees, types, and deterministic co-batching of coupled modified files so related changes are reviewed together instead of split alphabetically.
-    - **Before/After Structural Contract Deltas:** Changed or removed function/type signatures, dropped auth/guard/lifecycle/cleanup calls, and bounded untouched callers elsewhere in the repo.
-    - **Hard static checks:** Lockfile/manifest drift, broken repository path references, nearest package manifests, test-runner entrypoints, and cross-batch import bodies.
-  - **Grounding & deduplication:** Findings are anchored deterministically to verbatim code snippets and deduplicated before reaching a developer.
-
-  ### 2. Focused LLM Layer (Find -> Challenge -> Synthesize)
-  - **Pass 1 — Focused Finders:** Each batch receives a tightly scoped prompt rather than an unbounded repo dump, guaranteeing 100% file coverage without agent rabbit holes.
-  - **Pass 2 — Adversarial Challenger (Precision Gate):** Every candidate finding must survive a skeptical verifier pass whose job is to disprove it against the diff and fetched evidence. Unverified claims are dropped before a human ever sees them.
-  - **Pass 3 — Bounded PR-Wide Synthesis:** On multi-batch PRs, one focused cross-file pass receives already-confirmed findings ("do not repeat") and hunts strictly for novel High/Critical cross-file wiring and contract mismatches, also gated through the Challenger.
-
-  ---
-
-  ## Dynamic Prompt Tailoring (6 Layers)
-
-  Core review rubrics stay fixed and repository-agnostic (no benchmark-specific hacks), while every batch prompt adapts dynamically across six layers:
-  1. **Language & path playbooks (`PlaybookRegistry`):** Tailored defect checklists for Rust, TypeScript/JS, Python, Go, Java/Kotlin, C/C++, Shell, CI/Docker/IaC, SQL, C#/.NET, etc.
-  2. **Content-triggered facets (`enrich_with_content_facets`):** Activates specialized checklists only when code patterns trigger them (e.g., async/Tokio concurrency, ANSSI security, Rust API rules).
-  3. **Trusted-base team rules (`.aida/review-rules.toml`):** Pattern-matched project checklists loaded exclusively from the trusted base ref.
-  4. **Linked specs & acceptance criteria:** Attaches AIDA requirements or external issue ACs when linked so spec compliance is verified alongside defects.
-  5. **Trigger-only deterministic evidence:** Nearest dependency manifests, test entrypoints, lockfile checks, repo-path checks, CodeGraph AST edges, cross-batch imports, and before/after structural contract deltas are injected only when relevant and within strict byte caps.
-  6. **Role-specific stage prompts:** Pass-1 Finders, Pass-2 Challenger (with newly fetched evidence), Stage-0 Semantic Triage (which adds a 1-line per-batch focus note), and Pass-3 PR-Wide Synthesis each run distinct prompts for their role.
-
-  ---
-
-  ## Key Empirical Discoveries (from Controlled ReviewBench Studies in DOC-209)
-
-  ### 1. The Non-Additivity / Attention-Dilution Paradox
-  Four independent levers each lifted our 25-PR Balanced High-Severity Grounded F1 from `70.37%` to `72.73%` at `100.0%` High Grounded Precision (`+18.56 pp` above baseline `54.17%`):
-  - Before/After Structural Contract Delta (`72.73%`, `94.59%` High AugP, faster than baseline),
-  - Stage-0 Semantic Triage (`72.73%`, `96.20%` High AugP, `-3.9%` faster),
-  - Cross-Model Dual-Finder (`GPT + Gemini-4`, two independent variants both `72.73%`, up to `70.00%` H+M F1).
-
-  Offline, their union reaches `23/35` High recall (`79.31%` High F1 at `100%` precision). Yet every time two winning signals were stacked into the **same** Pass-1 prompt, High F1 dropped (`57%–69%`) — worse than either lever alone. Extra Pass-1 reference blocks compete for finite model attention and actively knock out findings the model was already catching.
-
-  **Architectural responses to the paradox:**
-  - **Parallel Split-View Dual-Finder (extra parallel pass, isolated views):** Give Finder A *only* View A (e.g., Structural Contract Delta) and Finder B *only* View B (e.g., Stage-0 Semantic Triage), keeping each Pass-1 prompt lean and undiluted, while giving the Pass-2 Challenger *both* views to verify findings from either Finder (and keeping PR-Wide Synthesis primary-only).
-  - **Sequential Extra Pass ("Already-Confirmed Exclusion"):** Run Pass 1 cleanly with View A -> Challenger, then on multi-batch PRs run a second targeted pass handed *"already confirmed — do not repeat"* + View B (forcing 100% of Pass 2's attention onto novel defects). Trades higher latency for stricter non-duplication.
-
-  ### 2. The 16+ File Multi-Batch Cliff
-  A zero-LLM aggregate audit of the 12 stubborn Highs missed across four Balanced arms revealed:
-  - `0/12` were in 1-batch PRs; `12/12` (`100%`) were in multi-batch PRs, and `10/12` (`83%`) were in `16+`-file PRs.
-  - `11/12` (`92%`) required related-file or broader-project context, and `0/12` were misgraded as Medium/Low.
-  - `8/12` (`67%`) already had active CodeGraph index edges `> 0` on the anchor file — exposing alphabetical caller/callee starvation (`ORDER BY file_path ASC`, `LIMIT 8`), missing AST node/edge kinds (`references`, `instantiates`, `type_alias`, `enum`, `component`, `route`, `constant`, `variable`), and CodeGraph-blind alphabetical batching.
-
-  ### 3. Confined Multi-Hop vs. Unconfined Agent Loops
-  Dropping the OS sandbox does not improve review accuracy; interactive read-only repo exploration does, and naive Pass-1 tool loops degrade file coverage and blow up latency. If deterministic relevance-ranked CodeGraph + Split-View plateau on `16+`-file PRs, the clean confined alternative is a **Host-Mediated Post-Batch Multi-Hop Investigator**:
-  - Keeps Pass 1 unchanged (100% file coverage, zero rabbit holes) and keeps 100% zero-tool `bwrap` confinement.
-  - Runs only on multi-batch PRs for 2–3 bounded host-mediated lookup rounds (`read_file` / `git grep` / CodeGraph queries executed by the Rust host through existing credential & exclusion screening at `target_rev`).
-  - Gates every novel discovery through the Adversarial Challenger to preserve `95–100%` High precision.
-
-  ---
-
-  ## Competitive Positioning, Model Independence & Cost Tradeoffs
-
-  - **Precision vs. Recall positioning:** At `72.73%` High F1 (`57.1%` recall, `100.0%` Grounded High Precision, `94.6–96.2%` High AugP, `~2.3–3.5 min/PR`), AIDA leads or ties the top of the published ReviewBench leaderboard on High Grounded Precision and sits top-4 on High Augmented Precision, while trailing the `#1–#2` recall-heavy bots (`82–83%` F1 at `92%` P / `74–76%` R). Reaching `78–80%+` High F1 (`~65–68%+` recall) while holding `95–100%` High precision and `~3–5 min/PR` wall time makes the enterprise pitch decisive on F1, precision, speed, confinement, and vendor freedom simultaneously.
-  - **No Claude / single-vendor lock-in:** Zero Claude is used in any of our `72.73%` Balanced or `93.33%` large-PR champions. Single-vendor GPT/Codex alone (one configured default model across Finder, Challenger, and Synthesis) achieves the full `72.73%` (`100%` P). Cross-family pairing (e.g., GPT + Gemini-4 or GPT + Claude Opus) is an optional `+2 to +4 pp` diversity multiplier, not a dependency.
-  - **Cost & reasoning effort:** Everyday PRs do not require maximum reasoning effort (`thorough` / `xhigh`). On the 3-profile ladder (`DOC-209`), `--profile fast` (`medium/medium`) cut wall time `37%` while holding `100%` High precision, and `--profile balanced` (`high/high`) runs ~2.4x faster than `thorough` (`xhigh/xhigh`), reserving `thorough` for high-risk, security, or large `16+`-file PRs.
-
-  ## See also
-  - `DOC-209` — Full ReviewBench experiment ledger and raw run metrics
-  - `STORY-3120` — `aida review prepare` engine roadmap
-  - `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A Slice 1)
-  - `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes
+description: "## Overview: Deterministic Plumbing + Focused LLM Judgment\n\nMost AI code review tools treat review as a pure prompting problem — either dumping raw diffs into an LLM (missing cross-file bugs) or launching noisy, unconfined multi-agent loops (burning tokens, losing file coverage, and flooding engineers with false alarms).\n\nAIDA splits the problem cleanly into what deterministic software does best and what LLMs do best:\n\n### 1. Deterministic Layer (Fast, Cheap, Repeatable, Zero-Hallucination)\n- **Full-PR accounting & security boundaries:** Every changed file is classified, credential/secret paths are excluded, review rules are read strictly from the trusted base branch (so a PR cannot weaken its own review), and a coverage ledger verifies no reviewable file was silently skipped. Model CLIs execute inside a strict OS sandbox (`bwrap`) with zero repository write access (with explicit deployment options for native vendor sandboxes or opt-in uncontained internal use recorded\
+  \ truthfully in provenance).\n- **Targeted cross-file evidence (zero LLM cost):** Before an LLM sees a batch, deterministic Rust analyzers extract:\n  - **AST / CodeGraph blast radius & co-batching:** Inbound/outbound cross-file callers, callees, types, and deterministic co-batching of coupled modified files so related changes are reviewed together instead of split alphabetically.\n  - **Before/After Structural Contract Deltas:** Changed or removed function/type signatures, dropped auth/guard/lifecycle/cleanup calls, and bounded untouched callers elsewhere in the repo.\n  - **Hard static checks:** Lockfile/manifest drift, broken repository path references, nearest package manifests, test-runner entrypoints, and cross-batch import bodies.\n- **Grounding & deduplication:** Findings are anchored deterministically to verbatim code snippets and deduplicated before reaching a developer.\n\n### 2. Focused LLM Layer (Find -> Challenge -> Synthesize)\n- **Pass 1 — Focused Finders:** Each batch\
+  \ receives a tightly scoped prompt rather than an unbounded repo dump, guaranteeing 100% file coverage without agent rabbit holes.\n- **Pass 2 — Adversarial Challenger (Precision Gate):** Every candidate finding must survive a skeptical verifier pass whose job is to disprove it against the diff and fetched evidence. Unverified claims are dropped before a human ever sees them.\n- **Pass 3 — Bounded PR-Wide Synthesis:** On multi-batch PRs, one focused cross-file pass receives already-confirmed findings (\"do not repeat\") and hunts strictly for novel High/Critical cross-file wiring and contract mismatches, also gated through the Challenger.\n\n---\n\n## Dynamic Prompt Tailoring (6 Layers)\n\nCore review rubrics stay fixed and repository-agnostic (no benchmark-specific hacks), while every batch prompt adapts dynamically across six layers:\n1. **Language & path playbooks (`PlaybookRegistry`):** Tailored defect checklists for Rust, TypeScript/JS, Python, Go, Java/Kotlin, C/C++, Shell, CI/Docker/IaC,\
+  \ SQL, C#/.NET, etc.\n2. **Content-triggered facets (`enrich_with_content_facets`):** Activates specialized checklists only when code patterns trigger them (e.g., async/Tokio concurrency, ANSSI security, Rust API rules).\n3. **Trusted-base team rules (`.aida/review-rules.toml`):** Pattern-matched project checklists loaded exclusively from the trusted base ref.\n4. **Linked specs & acceptance criteria:** Attaches AIDA requirements or external issue ACs when linked so spec compliance is verified alongside defects.\n5. **Trigger-only deterministic evidence:** Nearest dependency manifests, test entrypoints, lockfile checks, repo-path checks, CodeGraph AST edges, cross-batch imports, and before/after structural contract deltas are injected only when relevant and within strict byte caps.\n6. **Role-specific stage prompts:** Pass-1 Finders, Pass-2 Challenger (with newly fetched evidence), Stage-0 Semantic Triage (which adds a 1-line per-batch focus note), and Pass-3 PR-Wide Synthesis each run\
+  \ distinct prompts for their role.\n\n---\n\n## Key Empirical Discoveries (from Controlled ReviewBench Studies in DOC-209)\n\n### 1. The Non-Additivity / Attention-Dilution Paradox\nFour independent levers each lifted our 25-PR Balanced High-Severity Grounded F1 from `70.37%` to `72.73%` at `100.0%` High Grounded Precision (`+18.56 pp` above baseline `54.17%`):\n- Before/After Structural Contract Delta (`72.73%`, `94.59%` High AugP, faster than baseline),\n- Stage-0 Semantic Triage (`72.73%`, `96.20%` High AugP, `-3.9%` faster),\n- Cross-Model Dual-Finder (`GPT + Gemini-4`, two independent variants both `72.73%`, up to `70.00%` H+M F1).\n\nOffline, their union reaches `23/35` High recall (`79.31%` High F1 at `100%` precision). Yet every time two winning signals were stacked into the **same** Pass-1 prompt, High F1 dropped (`57%–69%`) — worse than either lever alone. Extra Pass-1 reference blocks compete for finite model attention and actively knock out findings the model was already catching.\n\
+  \n**Architectural responses to the paradox:**\n- **Parallel Split-View Dual-Finder (extra parallel pass, isolated views):** Give Finder A *only* View A (e.g., Structural Contract Delta) and Finder B *only* View B (e.g., Stage-0 Semantic Triage), keeping each Pass-1 prompt lean and undiluted, while giving the Pass-2 Challenger *both* views to verify findings from either Finder (and keeping PR-Wide Synthesis primary-only).\n- **Sequential Extra Pass (\"Already-Confirmed Exclusion\"):** Run Pass 1 cleanly with View A -> Challenger, then on multi-batch PRs run a second targeted pass handed *\"already confirmed — do not repeat\"* + View B (forcing 100% of Pass 2's attention onto novel defects). Trades higher latency for stricter non-duplication.\n\n### 2. The 16+ File Multi-Batch Cliff\nA zero-LLM aggregate audit of the 12 stubborn Highs missed across four Balanced arms revealed:\n- `0/12` were in 1-batch PRs; `12/12` (`100%`) were in multi-batch PRs, and `10/12` (`83%`) were in `16+`-file\
+  \ PRs.\n- `11/12` (`92%`) required related-file or broader-project context, and `0/12` were misgraded as Medium/Low.\n- `8/12` (`67%`) already had active CodeGraph index edges `> 0` on the anchor file — exposing alphabetical caller/callee starvation (`ORDER BY file_path ASC`, `LIMIT 8`), missing AST node/edge kinds (`references`, `instantiates`, `type_alias`, `enum`, `component`, `route`, `constant`, `variable`), and CodeGraph-blind alphabetical batching.\n\n### 3. Confined Multi-Hop vs. Unconfined Agent Loops\nDropping the OS sandbox does not improve review accuracy; interactive read-only repo exploration does, and naive Pass-1 tool loops degrade file coverage and blow up latency. If deterministic relevance-ranked CodeGraph + Split-View plateau on `16+`-file PRs, the clean confined alternative is a **Host-Mediated Post-Batch Multi-Hop Investigator**:\n- Keeps Pass 1 unchanged (100% file coverage, zero rabbit holes) and keeps 100% zero-tool `bwrap` confinement.\n- Runs only on multi-batch\
+  \ PRs for 2–3 bounded host-mediated lookup rounds (`read_file` / `git grep` / CodeGraph queries executed by the Rust host through existing credential & exclusion screening at `target_rev`).\n- Gates every novel discovery through the Adversarial Challenger to preserve `95–100%` High precision.\n\n---\n\n## Competitive Positioning, Model Independence & Cost Tradeoffs\n\n- **Precision vs. Recall positioning:** At `72.73%` High F1 (`57.1%` recall, `100.0%` Grounded High Precision, `94.6–96.2%` High AugP, `~2.3–3.5 min/PR`), AIDA leads or ties the top of the published ReviewBench leaderboard on High Grounded Precision and sits top-4 on High Augmented Precision, while trailing the `#1–#2` recall-heavy bots (`82–83%` F1 at `92%` P / `74–76%` R). Reaching `78–80%+` High F1 (`~65–68%+` recall) while holding `95–100%` High precision and `~3–5 min/PR` wall time makes the enterprise pitch decisive on F1, precision, speed, confinement, and vendor freedom simultaneously.\n- **No Claude / single-vendor\
+  \ lock-in:** Zero Claude is used in any of our `72.73%` Balanced or `93.33%` large-PR champions. Single-vendor GPT/Codex alone (one configured default model across Finder, Challenger, and Synthesis) achieves the full `72.73%` (`100%` P). Cross-family pairing (e.g., GPT + Gemini-4 or GPT + Claude Opus) is an optional `+2 to +4 pp` diversity multiplier, not a dependency.\n- **Cost & reasoning effort:** Everyday PRs do not require maximum reasoning effort (`thorough` / `xhigh`). On the 3-profile ladder (`DOC-209`), `--profile fast` (`medium/medium`) cut wall time `37%` while holding `100%` High precision, and `--profile balanced` (`high/high`) runs ~2.4x faster than `thorough` (`xhigh/xhigh`), reserving `thorough` for high-risk, security, or large `16+`-file PRs.\n\n## See also\n- `DOC-209` — Full ReviewBench experiment ledger and raw run metrics\n- `STORY-3120` — `aida review prepare` engine roadmap\n- `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A\
+  \ Slice 1)\n- `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes\n"
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:49:01.587806543Z
+created_at: 2026-12-14 15:59:54.744826+00:00
+modified_at: 2026-12-14 20:49:01.587806+00:00
 req_type: Doc
 tags:
 - architecture
@@ -96,179 +33,203 @@ tags:
 relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
-  created_at: 2026-12-14T15:59:54.744846415Z
+  created_at: 2026-12-14 15:59:54.744846+00:00
 - rel_type: References
   target_id: 01a274cc-7139-7383-96f9-4cd4da5949c9
-  created_at: 2026-12-14T15:59:54.744846415Z
+  created_at: 2026-12-14 15:59:54.744846+00:00
 - rel_type: References
   target_id: 01a2676c-f004-7023-9097-f1d12833666d
-  created_at: 2026-12-14T15:59:54.744846415Z
+  created_at: 2026-12-14 15:59:54.744846+00:00
 - rel_type:
     custom: implemented-by
   target_id: 01a27637-da0a-7202-b55f-09bc3082d82a
-  created_at: 2026-12-14T20:22:00.010505088Z
+  created_at: 2026-12-14 20:22:00.010505+00:00
   created_by: dirtlab
 comments:
 - id: 01a27608-bd29-78d3-a3fc-310415ba4679
   author: joe
   content: 'ADVISOR SIGNATURE 12:34 MST (claude-advisor-127): brief-DOC-211-s1.md sha 9417718dd20f SIGNED (docs only, every claim checked against main with a cited path, unshipped claims cut or listed as Planned, completing (DOC-211) trailer correct). execution_mode set to drain: docs-only, no machinery paths.'
-  created_at: 2026-12-14T19:30:13.726154831Z
-  modified_at: 2026-12-14T19:30:13.726154831Z
+  created_at: 2026-12-14 19:30:13.726154+00:00
+  modified_at: 2026-12-14 19:30:13.726154+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2762f-9390-7071-9d7d-ea692804b061
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 13a2d69b319ea8753ca3a738d11ef4f192ae1652 (origin/main base), plus the two pending documentation changes. Reviewed blobs: e5438e504d90ec34ca496ed8cb3c4e34f60ad616 (SUMMARY.md) and d587d46c188704cd389481af2501b9680c6accd0 (architecture page).
 
+
     - [evidence: documentation-inspection] The architecture page describes deterministic preparation and accounting, the Finder and optional Challenger, the sibling follow-up, anchoring and deduplication, and prompt tailoring. Verified all 22 source links at the pinned revision and the single navigation entry.
+
     - Checked terminology and flags against the command implementation, reference-link and navigation syntax, behavior for one and multiple batches, and failure cases for missing coverage or unavailable Challenger verdicts. Confirmed that runner confinement depends on the runner and that refuted findings still count toward the severity gate. Omitted unsupported architecture and benchmark claims. STORY-4198 appears under Planned.
+
     - The required ratchet and fast CI checks passed. The change is documentation-only, so no Cargo tests ran. Publication and independent review remain host steps.
-  created_at: 2026-12-14T20:12:39.092793085Z
-  modified_at: 2026-12-14T20:12:39.092793085Z
+
+    '
+  created_at: 2026-12-14 20:12:39.092793+00:00
+  modified_at: 2026-12-14 20:12:39.092793+00:00
   session_id: 01a276268525
   harness_version: codex-cli 0.167.0
 - id: 01a27637-559f-7932-87f5-e2c33334bb93
   author: aida-publication-done
   content: Implementer push c8399f6e1f63 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14T20:21:07.615534782Z
-  modified_at: 2026-12-14T20:21:07.615534782Z
+  created_at: 2026-12-14 20:21:07.615534+00:00
+  modified_at: 2026-12-14 20:21:07.615534+00:00
   session_id: 01a276268525
 - id: 01a27639-18bc-7863-aac4-f6de7965904d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `doc-211-code-review-architecture` at head `c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627`.'
-  created_at: 2026-12-14T20:23:03.100491863Z
-  modified_at: 2026-12-14T20:23:03.100491863Z
+  created_at: 2026-12-14 20:23:03.100491+00:00
+  modified_at: 2026-12-14 20:23:03.100491+00:00
   session_id: 01a276268525
 - id: 01a27639-7360-70b3-b2fe-1ba363a9050e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `doc-211-code-review-architecture` at head `unavailable`.'
-  created_at: 2026-12-14T20:23:26.304445704Z
-  modified_at: 2026-12-14T20:23:26.304445704Z
+  created_at: 2026-12-14 20:23:26.304445+00:00
+  modified_at: 2026-12-14 20:23:26.304445+00:00
   session_id: 01a276268525
 - id: 01a2764d-57e3-76c2-b364-74fc780aa468
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:e7014001
+  content: '## Deferred review finding — finding-hash:e7014001
+
 
     from-review:DOC-211
+
     Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
 
-    docs/advanced/code-review-architecture.md:22–26 says a skip with a reason counts as accounted for immediately after describing the runner's ledger. In an ordinary --run-review, a Finder that reports a reviewable file as skipped with a nonempty reason, including on the retry, leaves coverage incomplete. review_prepare.rs:5819–5894 retries for reviewed coverage, :5993–6007 requires reviewed status for every window and removes skipped rows before :1343 verifies the ledger. The separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs:854–860 and review_engine.rs:1436–1499). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, distinguish these two modes. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
-  created_at: 2026-12-14T20:45:09.987826609Z
-  modified_at: 2026-12-14T20:45:09.987826609Z
+
+    docs/advanced/code-review-architecture.md:22–26 says a skip with a reason counts as accounted for immediately after describing the runner''s ledger. In an ordinary --run-review, a Finder that reports a reviewable file as skipped with a nonempty reason, including on the retry, leaves coverage incomplete. review_prepare.rs:5819–5894 retries for reviewed coverage, :5993–6007 requires reviewed status for every window and removes skipped rows before :1343 verifies the ledger. The separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs:854–860 and review_engine.rs:1436–1499). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, distinguish these two modes. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.'
+  created_at: 2026-12-14 20:45:09.987826+00:00
+  modified_at: 2026-12-14 20:45:09.987826+00:00
   session_id: 01a27649f2a7
 - id: 01a2764d-5870-7bc3-a2f9-afb2ae4164d1
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:29ddb2cd
+  content: '## Deferred review finding — finding-hash:29ddb2cd
+
 
     from-review:DOC-211
+
     Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
 
-    docs/advanced/code-review-architecture.md:63–68 says run provenance records the Finder's confinement mode, but a normal --agent claude run is labeled bwrap-zero-tool by review_prepare.rs:973–979 and :1402 even though Claude has confined_auth=None (vendors/review_runner.rs:401–405) and takes the direct launch branch (launch/review_runner.rs:872–882). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, readers should be able to tell the tool-disabled direct launch from an OS-wrapped runner. Describe confinement_mode as a reported label and note the Claude mismatch, or omit the provenance claim. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
-  created_at: 2026-12-14T20:45:10.128789925Z
-  modified_at: 2026-12-14T20:45:10.128789925Z
+
+    docs/advanced/code-review-architecture.md:63–68 says run provenance records the Finder''s confinement mode, but a normal --agent claude run is labeled bwrap-zero-tool by review_prepare.rs:973–979 and :1402 even though Claude has confined_auth=None (vendors/review_runner.rs:401–405) and takes the direct launch branch (launch/review_runner.rs:872–882). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, readers should be able to tell the tool-disabled direct launch from an OS-wrapped runner. Describe confinement_mode as a reported label and note the Claude mismatch, or omit the provenance claim. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.'
+  created_at: 2026-12-14 20:45:10.128789+00:00
+  modified_at: 2026-12-14 20:45:10.128789+00:00
   session_id: 01a27649f2a7
 - id: 01a2764d-58fc-7bf2-867b-f7683698b838
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:157eb0b0
+  content: '## Deferred review finding — finding-hash:157eb0b0
+
 
     from-review:DOC-211
+
     Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
 
-    docs/advanced/code-review-architecture.md:56–61 implies the checkout is excluded from the Bubblewrap filesystem view. For a checkout beneath a system directory already mounted read-only, the mount also includes that checkout. launch/review_runner.rs:98–110 and :545–559 bind whole system directories, and :531–533 checks the Bubblewrap executable location rather than excluding checkout subtrees. Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, describe the actual boundary as selected read-only system paths with no dedicated checkout mount. The PR adds the documentation claim. It does not change the boundary from protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
-  created_at: 2026-12-14T20:45:10.268928450Z
-  modified_at: 2026-12-14T20:45:10.268928450Z
+
+    docs/advanced/code-review-architecture.md:56–61 implies the checkout is excluded from the Bubblewrap filesystem view. For a checkout beneath a system directory already mounted read-only, the mount also includes that checkout. launch/review_runner.rs:98–110 and :545–559 bind whole system directories, and :531–533 checks the Bubblewrap executable location rather than excluding checkout subtrees. Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, describe the actual boundary as selected read-only system paths with no dedicated checkout mount. The PR adds the documentation claim. It does not change the boundary from protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.'
+  created_at: 2026-12-14 20:45:10.268928+00:00
+  modified_at: 2026-12-14 20:45:10.268928+00:00
   session_id: 01a27649f2a7
 - id: 01a2764d-5997-72d2-a1c3-028e81543f85
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:34d8bdd0
+  content: '## Deferred review finding — finding-hash:34d8bdd0
+
 
     from-review:DOC-211
+
     Reviewed sha: c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627
 
-    Advisor follow-up if landing as a partial slice. DOC-211 is Done from the implementer publication. Return it to In Progress before a Refs landing because BUG-2696 can otherwise complete an already-Done spec on landing (aida-cli-lib/src/db_reconcile.rs).
-  created_at: 2026-12-14T20:45:10.423258562Z
-  modified_at: 2026-12-14T20:45:10.423258562Z
+
+    Advisor follow-up if landing as a partial slice. DOC-211 is Done from the implementer publication. Return it to In Progress before a Refs landing because BUG-2696 can otherwise complete an already-Done spec on landing (aida-cli-lib/src/db_reconcile.rs).'
+  created_at: 2026-12-14 20:45:10.423258+00:00
+  modified_at: 2026-12-14 20:45:10.423258+00:00
   session_id: 01a27649f2a7
 - id: 01a2764e-4e43-7060-a06b-c9c46c426fa6
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14T20:46:13.059068289Z
-  modified_at: 2026-12-14T20:46:13.059068289Z
+  created_at: 2026-12-14 20:46:13.059068+00:00
+  modified_at: 2026-12-14 20:46:13.059068+00:00
   session_id: 01a27649f2a7
 - id: 01a2764e-b2ab-7c80-bb32-b97f295215c3
   author: joe
-  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
-  created_at: 2026-12-14T20:46:38.540705264Z
-  modified_at: 2026-12-14T20:46:38.540705264Z
+  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout
+    is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
+  created_at: 2026-12-14 20:46:38.540705+00:00
+  modified_at: 2026-12-14 20:46:38.540705+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2764f-1b10-72e0-9749-0d111b1ed8fe
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 reviewed original head c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 as landed on protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab (tree 23e79de157c5e2e5603a263cb61b529eba1a8936). I read the full landed diff. The head is one commit behind. That commit changed rotation code only, and no finding depends on it. The review launcher already held a live claim on the exact head. The redundant claim command was refused by the read-only filesystem. FAST CI passed at the exact head. DOC-211 is Done from the implementer publication. If a partial Refs revision is chosen, the advisor must return it to In Progress before landing because BUG-2696 can still complete a Done spec. The completing title and commit subject block the current partial revision.. No triage reason was given.'
-  created_at: 2026-12-14T20:47:05.488085027Z
-  modified_at: 2026-12-14T20:47:05.488085027Z
+  created_at: 2026-12-14 20:47:05.488085+00:00
+  modified_at: 2026-12-14 20:47:05.488085+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2764f-47dd-7e21-a88b-3364cc450516
   author: joe
-  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
-  created_at: 2026-12-14T20:47:16.957515928Z
-  modified_at: 2026-12-14T20:47:16.957515928Z
+  content: 'ADVISOR RULING 13:48 MST (claude-advisor-127), #6058 (DOC-211) r1 CR at c8399f6e: ONE fix round, codex (head vendor), same branch, one commit, adds at most 40 lines, docs only. Correct the three claims the review proved wrong against main (accuracy is the whole spec): (1) lines 22-26: an ordinary --run-review requires ''reviewed'' coverage for every window and does NOT accept a reasoned skip; only the separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs ~5819-6007 vs ~854-860, review_engine.rs ~1436-1499); say both. (2) lines 63-68: describe confinement_mode as a REPORTED label, and state that a --agent claude run is labeled bwrap-zero-tool while it takes the direct tool-disabled launch (review_prepare.rs ~973-979, vendors/review_runner.rs ~401-405, launch/review_runner.rs ~872-882), or drop the provenance claim. (3) lines 56-61: the Bubblewrap view is selected read-only system paths with no dedicated checkout mount; do not claim the checkout
+    is excluded. With all three corrected, the completing (DOC-211) trailer is correct; if any is left, use (Refs DOC-211) instead. Not approved after this round => close, branch kept.'
+  created_at: 2026-12-14 20:47:16.957515+00:00
+  modified_at: 2026-12-14 20:47:16.957515+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2764f-6ddd-7d03-a09e-8394aa159d8e
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (DOC-211):
+  content: 'REVIEW FINDINGS TO ADDRESS (DOC-211):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: c8399f6e1f63
+
     Recorded: 2026-12-14T20:45:01.716345408+00:00
+
     Findings:
-    1. docs/advanced/code-review-architecture.md:22–26 says a skip with a reason counts as accounted for immediately after describing the runner's ledger. In an ordinary --run-review, a Finder that reports a reviewable file as skipped with a nonempty reason, including on the retry, leaves coverage incomplete. review_prepare.rs:5819–5894 retries for reviewed coverage, :5993–6007 requires reviewed status for every window and removes skipped rows before :1343 verifies the ledger. The separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs:854–860 and review_engine.rs:1436–1499). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, distinguish these two modes. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
-    2. docs/advanced/code-review-architecture.md:63–68 says run provenance records the Finder's confinement mode, but a normal --agent claude run is labeled bwrap-zero-tool by review_prepare.rs:973–979 and :1402 even though Claude has confined_auth=None (vendors/review_runner.rs:401–405) and takes the direct launch branch (launch/review_runner.rs:872–882). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, readers should be able to tell the tool-disabled direct launch from an OS-wrapped runner. Describe confinement_mode as a reported label and note the Claude mismatch, or omit the provenance claim. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+
+    1. docs/advanced/code-review-architecture.md:22–26 says a skip with a reason counts as accounted for immediately after describing the runner''s ledger. In an ordinary --run-review, a Finder that reports a reviewable file as skipped with a nonempty reason, including on the retry, leaves coverage incomplete. review_prepare.rs:5819–5894 retries for reviewed coverage, :5993–6007 requires reviewed status for every window and removes skipped rows before :1343 verifies the ledger. The separately supplied --verify-coverage ledger accepts reasoned skips (review_prepare.rs:854–860 and review_engine.rs:1436–1499). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, distinguish these two modes. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+
+    2. docs/advanced/code-review-architecture.md:63–68 says run provenance records the Finder''s confinement mode, but a normal --agent claude run is labeled bwrap-zero-tool by review_prepare.rs:973–979 and :1402 even though Claude has confined_auth=None (vendors/review_runner.rs:401–405) and takes the direct launch branch (launch/review_runner.rs:872–882). Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, readers should be able to tell the tool-disabled direct launch from an OS-wrapped runner. Describe confinement_mode as a reported label and note the Claude mismatch, or omit the provenance claim. The implementation is the same at protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
+
     3. docs/advanced/code-review-architecture.md:56–61 implies the checkout is excluded from the Bubblewrap filesystem view. For a checkout beneath a system directory already mounted read-only, the mount also includes that checkout. launch/review_runner.rs:98–110 and :545–559 bind whole system directories, and :531–533 checks the Bubblewrap executable location rather than excluding checkout subtrees. Under the signed brief’s “CHECK EVERY CLAIM AGAINST origin/main” criterion, describe the actual boundary as selected read-only system paths with no dedicated checkout mount. The PR adds the documentation claim. It does not change the boundary from protected main 3d4e42ae69b2ef093cec38fc62c225417eccc6ab.
-    4. Both the PR title and the only commit subject at c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 end in (DOC-211), granting completion for a revision that still misses the signed brief's accuracy criterion. If landing as a partial slice, change both to (Refs DOC-211). A fully corrected revision can retain the completing trailer. Recheck both subjects at the replacement head.
+
+    4. Both the PR title and the only commit subject at c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627 end in (DOC-211), granting completion for a revision that still misses the signed brief''s accuracy criterion. If landing as a partial slice, change both to (Refs DOC-211). A fully corrected revision can retain the completing trailer. Recheck both subjects at the replacement head.
+
     5. Advisor follow-up if landing as a partial slice. DOC-211 is Done from the implementer publication. Return it to In Progress before a Refs landing because BUG-2696 can otherwise complete an already-Done spec on landing (aida-cli-lib/src/db_reconcile.rs).
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-14T20:47:26.685740204Z
-  modified_at: 2026-12-14T20:47:26.685740204Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-14 20:47:26.685740+00:00
+  modified_at: 2026-12-14 20:47:26.685740+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27650-e124-7771-9ef4-4aeaa8b89478
   author: joe
   content: 'ADVISOR SIGNATURE 13:54 MST (claude-advisor-127): brief-DOC-211-r1.md sha 8dd127f0650b SIGNED (matches the 13:48 ruling; docs-only, <=40 added, PRECEDENCE line correctly overrides the cargo gate).'
-  created_at: 2026-12-14T20:49:01.587806543Z
-  modified_at: 2026-12-14T20:49:01.587806543Z
+  created_at: 2026-12-14 20:49:01.587806+00:00
+  modified_at: 2026-12-14 20:49:01.587806+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
-  timestamp: 2026-12-14T16:15:31.923388263Z
+  timestamp: 2026-12-14 16:15:31.923388+00:00
   changes: []
 - id: 01a27608-b3b4-7e02-899b-b6c0543c0c14
   author: joe
-  timestamp: 2026-12-14T19:30:11.508824367Z
+  timestamp: 2026-12-14 19:30:11.508824+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a27626-c5a9-7952-971b-53b12ad0f357
   author: aida-session-start
-  timestamp: 2026-12-14T20:03:02.185039594Z
+  timestamp: 2026-12-14 20:03:02.185039+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27637-559f-7932-87f5-e2b90b8b6a40
   author: aida-publication-done
-  timestamp: 2026-12-14T20:21:07.615533053Z
+  timestamp: 2026-12-14 20:21:07.615533+00:00
   session_id: 01a276268525
   changes:
   - field_name: status
@@ -276,12 +237,12 @@ history:
     new_value: Done
 - id: 01a27638-2df8-73c3-81e0-8ac999c4f102
   author: dirtlab
-  timestamp: 2026-12-14T20:22:03.000705824Z
+  timestamp: 2026-12-14 20:22:03.000705+00:00
   session_id: 01a276268525
   changes: []
 - id: 01a2764e-4e43-7060-a06b-c9b1b5d4c12b
   author: aida-orchestrator
-  timestamp: 2026-12-14T20:46:13.059065164Z
+  timestamp: 2026-12-14 20:46:13.059065+00:00
   session_id: 01a27649f2a7
   changes:
   - field_name: status
@@ -289,13 +250,20 @@ history:
     new_value: NeedsAttention
 - id: 01a2764f-1b10-72e0-9749-0d0a2642b945
   author: joe
-  timestamp: 2026-12-14T20:47:05.488058184Z
+  timestamp: 2026-12-14 20:47:05.488058+00:00
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a27654-8469-72e3-a50f-c75cb1af0d30
+  author: aida-session-start
+  timestamp: 2026-12-14 20:53:00.137574+00:00
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
