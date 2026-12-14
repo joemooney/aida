@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '20:31: main 34c61ea; landing: #5994 train (#5984), #5995 promo 174 direct-land queued; review: #5996 3181 S2, #5997 2863 sketch (signed off); lanes 5/5 dell1; closed today w/ branch kept: 5986 5988 5990; nothing waits on Joe'
+due_since: 2026-12-14T04:23:06.679819457Z
+due_reason: every 1h
