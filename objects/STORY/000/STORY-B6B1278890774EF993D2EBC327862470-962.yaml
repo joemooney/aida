@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T05:37:48.785403623Z
+modified_at: 2026-12-14T05:58:07.105845954Z
 req_type: Story
 tags:
 - area:review-engine
@@ -748,6 +748,26 @@ comments:
     A reference merge (commit b1f11d54ffda, `(Refs STORY-3758)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T05:37:48.785393836Z
   modified_at: 2026-12-14T05:37:48.785393836Z
+- id: 01a27321-3a63-7562-a3e1-ac5ba8f4365e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b1f11d54ffda56bb6e977a92a62a52a38919aaf4 (origin/main, includes S-a). Reviewed the full pending native-seat diff and verified the worktree contains no untracked additions. The host creates the S-b commit on seat exit.
+
+    AC1: [evidence: behavioral-test] The existing repeated-name parity test keeps 512 indexed edges. The new lookup performs up to three ordered probes per valid lock row and scans a package's versions once at most for a name-only edge. The 149-line diff is confined to aida-cli-lib/src/review_lockfile.rs.
+
+    AC2: [evidence: behavioral-test] The source parity corpus exercises explicit members under an excluded prefix, Git fragment and selector identity, source qualification, path precedence, ambiguous and unmatched edges, malformed tokens, and trailing tokens. See aida-cli-lib/src/review_lockfile.rs:1195. S-c remains deferred.
+
+    AC3: [evidence: behavioral-test] Recorded origin/main with the fixture-only change before installing S-b. Assertions compare each verdict with main and inspect the reported version list for each mismatch. Narrowed lists come from the unique Git or path row. Malformed and unresolved edges recover all same-name rows.
+
+    Cross-reference probe checked normalization on both package rows and edge keys. Format probe checked full-token consumption, source URLs, and component-aware workspace exclusion. Multiplicity probe checked duplicate identities and ambiguous omitted sources. Adversarial probe checked malformed tokens and the combination of a matched edge with an unresolved one. The diff grants no authority.
+
+    Validation exited 0 for all gates. Targeted lockfile tests: 9. FAST: 51 gates. CI guard tests: 56. CLI gate-path and command-registry tests: 81. Structural tests: 11. Formatting and ratchet selection passed.
+  created_at: 2026-12-14T05:58:07.105845954Z
+  modified_at: 2026-12-14T05:58:07.105845954Z
+  session_id: 01a27306d66b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
