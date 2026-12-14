@@ -1,5 +1,6 @@
 id: 01a27522-2e70-7e72-a632-48ece36605c0
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-478
+agreed_id: STORY-4201
 title: 'Review PR-6044: [AI:claude] refactor(rotation): one shared transcript tail reader for the rotation token count and the Stop hook (Refs STORY-4089)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a274f1`) for branch `story-4089-s1b1-transcript-tail`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T15:19:06.020563980Z
   session_id: 01a274f1252c
+  changes: []
+- id: 01a27556-7866-7dc0-9a6d-ddbc728498a0
+  author: joe
+  timestamp: 2026-12-14T16:15:30.918439744Z
   changes: []
 filed_at:
   code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9

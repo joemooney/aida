@@ -1,5 +1,6 @@
 id: 01a274ed-e52a-7172-88ec-d670cabfe48d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-477
+agreed_id: STORY-4202
 title: 'Review PR-6041: [AI:claude] fix(review): review-watch writes no stderr under a Store lock and adopts a same-binding teardown receipt (Refs BUG-2863)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a274a7`) for branch `bug-2863-a2-output-after-commit`.
@@ -50,6 +51,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a27556-7907-73f3-96c6-c2584ddaf67b
+  author: joe
+  timestamp: 2026-12-14T16:15:31.079902697Z
+  changes: []
 filed_at:
   code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
   branch: main

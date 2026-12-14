@@ -1,5 +1,6 @@
 id: 01a27548-2f78-7171-bdd2-41c7f7ac7c73
 spec_id: DOC-b6b1278890774ef993d2ebc327862470-011
+agreed_id: DOC-211
 title: How AIDA Code Review Combines Deterministic Analysis with Focused LLMs (Executive & Architecture Brief)
 description: |
   ## Overview: Deterministic Plumbing + Focused LLM Judgment
@@ -98,6 +99,11 @@ relationships:
 - rel_type: References
   target_id: 01a2676c-f004-7023-9097-f1d12833666d
   created_at: 2026-12-14T15:59:54.744846415Z
+history:
+- id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
+  author: joe
+  timestamp: 2026-12-14T16:15:31.923388263Z
+  changes: []
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
   branch: main
