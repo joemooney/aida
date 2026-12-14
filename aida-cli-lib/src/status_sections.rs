@@ -5,12 +5,12 @@ use crate::process_retry::RetryEtxtbsy;
 use crate::{
     agent_registry, awaiting_you, branch_ahead_of, classify_lease_state, claude_agents,
     collect_branch_ahead_of, collect_open_prs, config_path_for_project, current_branch_at,
-    current_user_id, extract_spec_ids_from_commit, forge, git_arg_guard, humanize_relative,
-    lease_covers_cwd, leases, list_leases, list_worktrees, mail_wake, main_worktree_root_from,
-    parse_session_env, presence, probe_clone_seat_trees, process_probe, queue_role_fallback,
-    remote_activity, resolve_gh_binary, role, session, session_activity_path, session_manifest,
-    status_cleanup, status_display, worktree, LeaseState, Result, SessionActivityLog, SessionLease,
-    WorktreeRecord, CLONE_PROBE_BUDGET,
+    current_user_id, detect_default_branch_ref, extract_spec_ids_from_commit, forge, git_arg_guard,
+    humanize_relative, lease_covers_cwd, leases, list_leases, list_worktrees, mail_wake,
+    main_worktree_root_from, parse_session_env, presence, probe_clone_seat_trees, process_probe,
+    queue_role_fallback, remote_activity, resolve_gh_binary, role, session, session_activity_path,
+    session_manifest, status_cleanup, status_display, worktree, LeaseState, Result,
+    SessionActivityLog, SessionLease, WorktreeRecord, CLONE_PROBE_BUDGET,
 };
 use colored::Colorize;
 
@@ -115,9 +115,9 @@ pub(crate) fn untracked_is_safe_to_remove(path: &str) -> bool {
 }
 
 // trace:TASK-4392 | ai:codex
-const ORIGIN_REFS: &str = "refs/remotes/origin/";
+pub(crate) const ORIGIN_REFS: &str = "refs/remotes/origin/";
 
-// Return a comparison ref. A local ref is useful offline but cannot prove landing.
+// Only origin HEAD establishes the target. An init preference can name a topic.
 pub(crate) fn status_comparison_ref(root: &std::path::Path) -> Option<String> {
     let git = |args: &[&str]| {
         let out = aida_core::git_ops::host_git_command(root)
@@ -144,32 +144,8 @@ pub(crate) fn status_comparison_ref(root: &std::path::Path) -> Option<String> {
     let head = branches
         .clone()
         .find_map(|line| line.strip_prefix("HEAD ")?.strip_prefix(ORIGIN_REFS));
-    if let Some(head) = head.filter(|head| direct().any(|name| name == *head)) {
-        return Some(format!("{ORIGIN_REFS}{head}"));
-    }
-
-    let mut candidates = direct();
-    if let (Some(name), None) = (candidates.next(), candidates.next()) {
-        // Keep the origin-only helper's refusal when it finds local-only evidence
-        // ahead of a possibly stale tracking ref. Ignore the HEAD already checked above.
-        let selected = crate::default_branch::origin_default_branch_ref_with(|args| {
-            if args[0] == "symbolic-ref" {
-                return Ok(None);
-            }
-            Ok(git(args).map(|s| s.trim_end().to_owned()))
-        })
-        .ok()?;
-        return (selected.strip_prefix("origin/") == Some(name))
-            .then(|| format!("{ORIGIN_REFS}{name}"));
-    }
-
-    if refs.is_empty() {
-        return ["refs/heads/main", "refs/heads/master"]
-            .into_iter()
-            .find(|name| git(&["show-ref", "--verify", "--quiet", name]).is_some())
-            .map(str::to_owned);
-    }
-    None
+    head.filter(|head| direct().any(|name| name == *head))
+        .map(|head| format!("{ORIGIN_REFS}{head}"))
 }
 
 /// STORY-456: structured per-worktree status row — the assembled merge of
@@ -199,8 +175,16 @@ pub(crate) struct WorktreeStatusRow {
     pub(crate) obsolete: bool,
 }
 
-fn origin_branch(reference: Option<&str>) -> Option<&str> {
-    reference?.strip_prefix(ORIGIN_REFS)
+// trace:TASK-4392 | ai:codex
+fn with_status_comparison(
+    mut row: serde_json::Value,
+    reference: Option<&str>,
+) -> serde_json::Value {
+    if let Some(reference) = reference {
+        row["default_branch"] = serde_json::json!(reference.strip_prefix(ORIGIN_REFS));
+        row["comparison_ref"] = serde_json::json!(reference);
+    }
+    row
 }
 
 /// STORY-456: tie a worktree to a spec id. The lease scope is authoritative;
@@ -274,7 +258,7 @@ pub(crate) fn assemble_worktree_status_rows(
 
         let has_open_pr = pr.is_some();
         let comparison_ref = comparison_ref.filter(|_| !wt.clone);
-        let obsolete = origin_branch(comparison_ref).is_some()
+        let obsolete = comparison_ref.is_some()
             && ahead == Some(0)
             && lease.is_none()
             && dirty_count == 0
@@ -340,7 +324,11 @@ pub(crate) fn format_worktree_status_line(row: &WorktreeStatusRow) -> String {
     if let Some(ahead) = row.ahead.filter(|&ahead| ahead > 0) {
         line.push_str(&match row.comparison_ref.as_deref() {
             Some(base) => format!(" · {ahead} ahead of {base}"),
-            None => format!(" · {ahead} unpushed"),
+            // trace:TASK-4392 | ai:codex
+            None => format!(
+                " · {ahead}{}main",
+                crate::glyph(crate::glyphs::Glyph::FlowQueued)
+            ),
         });
     }
     if let Some(n) = row.pr_number {
@@ -357,8 +345,6 @@ pub(crate) fn format_worktree_status_line(row: &WorktreeStatusRow) -> String {
             .dimmed()
             .to_string(),
         );
-    } else if origin_branch(row.comparison_ref.as_deref()).is_none() || row.ahead.is_none() {
-        line.push_str("  landing unknown");
     } else {
         line.push_str(
             &format!("  {} in flight", crate::glyph(crate::glyphs::Glyph::Check))
@@ -517,30 +503,27 @@ pub(crate) fn collect_worktree_status_rows_until(
     // One batched gh call for every worktree's PR (never per-row).
     let pr_by_branch = collect_open_prs(main_root).by_branch;
     // Commits-ahead-of-default per worktree branch.
-    let default_ref = status_comparison_ref(main_root);
+    // trace:TASK-4392 | ai:codex
+    let comparison_ref = status_comparison_ref(main_root);
+    let default_ref = comparison_ref
+        .clone()
+        .or_else(|| detect_default_branch_ref(main_root))
+        .unwrap_or_else(|| format!("{ORIGIN_REFS}main"));
     // TASK-1056: one batched `git for-each-ref` ahead-count map for every local
     // branch, instead of a `git rev-list --count` per worktree branch. Falls
     // back to the per-branch probe for any branch the batch didn't cover (or
     // when the git version doesn't support the field — the map comes back
     // empty). trace:TASK-1056 | ai:claude
-    let ahead_by_branch = default_ref
-        .as_deref()
-        .map(|r| collect_branch_ahead_of(main_root, r))
-        .unwrap_or_default();
+    let ahead_by_branch = collect_branch_ahead_of(main_root, &default_ref);
     let mut ahead_by_path = clone_ahead;
     for wt in &worktrees {
         if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
             continue;
         }
-        if let (Some(branch), Some(default_ref)) = (wt.branch.as_deref(), default_ref.as_deref()) {
-            // Confirm zero against the full branch ref before suggesting removal.
-            let ahead = ahead_by_branch
-                .get(branch)
-                .copied()
-                .filter(|&ahead| ahead > 0)
-                .or_else(|| {
-                    branch_ahead_of(main_root, &format!("refs/heads/{branch}"), default_ref)
-                });
+        if let Some(branch) = wt.branch.as_deref() {
+            let ahead = ahead_by_branch.get(branch).copied().or_else(|| {
+                branch_ahead_of(main_root, &format!("refs/heads/{branch}"), &default_ref)
+            });
             if let Some(a) = ahead {
                 ahead_by_path.insert(wt.path.clone(), a);
             }
@@ -554,7 +537,7 @@ pub(crate) fn collect_worktree_status_rows_until(
         &pr_by_branch,
         &ahead_by_path,
         &clone_dirty,
-        default_ref.as_deref(),
+        comparison_ref.as_deref(),
     )
 }
 
@@ -2081,10 +2064,14 @@ pub(crate) fn collect_branch_facts(project_root: &std::path::Path) -> Option<Bra
     // trace:BUG-1985 | ai:claude
     let dirty = working_tree_clean(project_root) != Some(true);
     // trace:TASK-4392 | ai:codex
-    let comparison_ref = status_comparison_ref(project_root);
-    let (ahead_main, behind_main) = comparison_ref
-        .as_deref()
-        .and_then(|r| ahead_behind_vs_ref(project_root, &name, r))
+    let resolved = status_comparison_ref(project_root).and_then(|base| {
+        ahead_behind_vs_ref(project_root, &name, &base).map(|counts| (base, counts))
+    });
+    let comparison_ref = resolved.as_ref().map(|(base, _)| base.clone());
+    let (ahead_main, behind_main) = resolved
+        .map(|(_, counts)| counts)
+        .or_else(|| ahead_behind_vs_ref(project_root, &name, &format!("{ORIGIN_REFS}main")))
+        .or_else(|| ahead_behind_vs_ref(project_root, &name, "main"))
         .map(|(a, b)| (Some(a), Some(b)))
         .unwrap_or((None, None));
     let upstream = upstream_ref_for(project_root, &name);
@@ -2609,20 +2596,23 @@ pub(crate) fn print_status_branch_section(ctx: &UserStatusContext) {
             };
             println!("  {} {}{}", "name:".dimmed(), b.name.cyan(), dirty_chip);
             if let (Some(a), Some(beh)) = (b.ahead_main, b.behind_main) {
+                // trace:TASK-4392 | ai:codex
+                let legacy_label = format!("{ORIGIN_REFS}main");
+                let (label, base) = b.comparison_ref.as_deref().map_or(
+                    ("vs main:", legacy_label.trim_start_matches("refs/remotes/")),
+                    |base| ("divergence:", base),
+                );
                 println!(
                     "  {} {} ahead, {} behind {}",
-                    "divergence:".dimmed(),
+                    label.dimmed(),
                     a.to_string().green(),
                     if beh > 0 {
                         beh.to_string().yellow()
                     } else {
                         beh.to_string().normal()
                     },
-                    b.comparison_ref.as_deref().unwrap_or("unknown").dimmed()
+                    base.dimmed()
                 );
-            }
-            if origin_branch(b.comparison_ref.as_deref()).is_none() {
-                println!("  default branch: unknown");
             }
             if b.has_upstream {
                 if let (Some(a), Some(beh)) = (b.ahead_upstream, b.behind_upstream) {
@@ -3236,17 +3226,18 @@ pub(crate) fn print_status_json(
         })
     });
     let branch = ctx.branch.as_ref().map(|b| {
-        json!({
-            "name": b.name,
-            "dirty": b.dirty,
-            "default_branch": origin_branch(b.comparison_ref.as_deref()),
-            "comparison_ref": b.comparison_ref,
-            "ahead_main": b.ahead_main,
-            "behind_main": b.behind_main,
-            "ahead_upstream": b.ahead_upstream,
-            "behind_upstream": b.behind_upstream,
-            "has_upstream": b.has_upstream,
-        })
+        with_status_comparison(
+            json!({
+                "name": b.name,
+                "dirty": b.dirty,
+                "ahead_main": b.ahead_main,
+                "behind_main": b.behind_main,
+                "ahead_upstream": b.ahead_upstream,
+                "behind_upstream": b.behind_upstream,
+                "has_upstream": b.has_upstream,
+            }),
+            b.comparison_ref.as_deref(),
+        )
     });
     let pr = ctx.pr.as_ref().map(|p| match &p.gh_status {
         GhStatus::Ok if p.number > 0 => json!({
@@ -3445,21 +3436,22 @@ pub(crate) fn print_status_json(
             "worktrees".to_string(),
             json!(worktree_rows
                 .iter()
-                .map(|r| json!({
-                    "path": r.path.display().to_string(),
-                    "branch": r.branch,
-                    "tied_spec": r.tied_spec,
-                    "lease_scope": r.lease_scope,
-                    "live": r.has_live,
-                    "dirty_count": r.dirty_count,
-                    "default_branch": origin_branch(r.comparison_ref.as_deref()),
-                    "comparison_ref": r.comparison_ref,
-                    "ahead_main": r.ahead,
-                    "pr_number": r.pr_number,
-                    "pr_ci": r.pr_ci,
-                    "pr_mergeable": r.pr_mergeable,
-                    "obsolete": r.obsolete,
-                }))
+                .map(|r| with_status_comparison(
+                    json!({
+                        "path": r.path.display().to_string(),
+                        "branch": r.branch,
+                        "tied_spec": r.tied_spec,
+                        "lease_scope": r.lease_scope,
+                        "live": r.has_live,
+                        "dirty_count": r.dirty_count,
+                        "ahead_main": r.ahead,
+                        "pr_number": r.pr_number,
+                        "pr_ci": r.pr_ci,
+                        "pr_mergeable": r.pr_mergeable,
+                        "obsolete": r.obsolete,
+                    }),
+                    r.comparison_ref.as_deref()
+                ))
                 .collect::<Vec<_>>()),
         );
         let open_pr_snapshot = collect_open_prs(&main_root);

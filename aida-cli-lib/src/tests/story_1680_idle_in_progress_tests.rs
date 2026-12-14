@@ -470,8 +470,15 @@ fn branch_commit_is_the_newest_commit_ahead_of_main_on_a_branch_named_for_the_sp
         Some(&["task-21-work".to_string()][..])
     );
     // trace:TASK-4392 | ai:codex
-    let base = crate::status_sections::status_comparison_ref(r).unwrap();
-    assert_eq!(base, "refs/heads/main");
+    for remote in ["refs/remotes/origin/trunk", "refs/remotes/origin/topic"] {
+        git(
+            r,
+            &["update-ref", remote, "task-21-work"],
+            "2026-10-11T00:00:00Z",
+        );
+    }
+    let base = base_ref(r);
+    assert_eq!(base, "main");
     assert_eq!(newest_commit_ahead(r, "task-20-empty", &base), None);
     let at = newest_commit_ahead(r, "task-21-work", &base).unwrap();
     assert_eq!(at.to_rfc3339(), "2026-10-05T06:00:00+00:00");

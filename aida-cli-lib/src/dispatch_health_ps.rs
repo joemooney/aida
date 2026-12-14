@@ -679,13 +679,17 @@ pub(crate) fn probe_worktree(worktree_path: &Path) -> WorktreeGitProbe {
     // trace:BUG-1985 | ai:claude
     let dirty = aida_core::git_ops::worktree_is_dirty_shallow(worktree_path);
     // trace:TASK-4392 | ai:codex
+    let ahead = |base: &str| {
+        git_stdout(
+            worktree_path,
+            &["rev-list", "--count", &format!("{base}..HEAD")],
+        )
+    };
     let ahead_of_main = crate::status_sections::status_comparison_ref(worktree_path)
-        .and_then(|base| {
-            git_stdout(
-                worktree_path,
-                &["rev-list", "--count", &format!("{base}..HEAD")],
-            )
-        })
+        .as_deref()
+        .and_then(ahead)
+        .or_else(|| ahead(&format!("{}main", crate::status_sections::ORIGIN_REFS)))
+        .or_else(|| ahead("main"))
         .and_then(|s| s.parse::<u32>().ok())
         .unwrap_or(0);
     // BUG-1941: one `git log` call for both the subject and the commit

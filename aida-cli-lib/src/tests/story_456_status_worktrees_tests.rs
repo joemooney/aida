@@ -75,51 +75,85 @@ fn s2_linked_trunk() -> (tempfile::TempDir, tempfile::TempDir) {
 
 // trace:TASK-4392 | ai:codex
 #[test]
-fn task_home_2183_s2_competing_origin_refs_keep_unlanded_worktree() {
-    let (repo, _worktree) = s2_linked_trunk();
+fn task_4392_sole_fetched_topic_keeps_local_main_comparison() {
+    let (repo, worktree) = s2_linked_trunk();
     let root = repo.path();
-    let master = "refs/remotes/origin/master";
-    git(root, &["update-ref", master, "main"]);
     git(root, &["update-ref", "refs/remotes/origin/trunk", "trunk"]);
-    let rows = collect_worktree_status_rows(root);
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].dirty_count, 0);
-    assert!(!rows[0].obsolete);
-    assert!(format_worktree_status_line(&rows[0]).contains("landing unknown"));
-
-    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", master]);
     let row = collect_worktree_status_rows(root).remove(0);
     assert_eq!(row.ahead, Some(1));
-    assert!(format_worktree_status_line(&row).contains("1 ahead of refs/remotes/origin/master"));
-}
-
-// trace:TASK-4392 | ai:codex
-#[test]
-fn task_home_2183_s2_offline_main_keeps_the_ahead_count() {
-    let (repo, worktree) = s2_linked_trunk();
-    let row = collect_worktree_status_rows(repo.path()).remove(0);
-    assert_eq!(row.ahead, Some(1));
+    assert_eq!(row.comparison_ref, None);
     assert_eq!(
         collect_branch_facts(worktree.path()).unwrap().ahead_main,
         Some(1)
     );
-    assert!(!row.obsolete);
     let line = format_worktree_status_line(&row);
-    assert!(line.contains("1 ahead of refs/heads/main"));
-    assert!(line.contains("landing unknown"));
+    assert!(line.contains(&format!(
+        " · 1{}main",
+        crate::glyph(crate::glyphs::Glyph::FlowQueued)
+    )));
+    assert!(line.ends_with(
+        &format!("  {} in flight", crate::glyph(crate::glyphs::Glyph::Check))
+            .dimmed()
+            .to_string()
+    ));
+    assert!(!row.obsolete);
+
+    git(root, &["update-ref", "refs/heads/main", "trunk"]);
+    let row = collect_worktree_status_rows(root).remove(0);
+    assert_eq!(row.ahead, Some(0));
+    assert!(!row.obsolete);
 }
 
 // trace:TASK-4392 | ai:codex
 #[test]
-fn task_home_2183_s2_stale_master_does_not_feed_origin_reports_or_status() {
+fn task_4392_ambiguous_origin_preserves_main_activity() {
+    let (repo, worktree) = s2_linked_trunk();
+    let root = repo.path();
+    let master = "refs/remotes/origin/master";
+    git(root, &["update-ref", master, "main"]);
+    assert!(crate::default_branch::origin_default_branch_ref(root).is_err());
+    git(root, &["update-ref", "refs/remotes/origin/trunk", "trunk"]);
+    let row = collect_worktree_status_rows(root).remove(0);
+    assert_eq!(row.ahead, Some(1));
+    assert_eq!(row.dirty_count, 0);
+    assert!(!row.obsolete);
+    assert!(format_worktree_status_line(&row).contains("in flight"));
+    let probe = crate::dispatch_health_ps::probe_worktree(worktree.path());
+    assert_eq!(probe.ahead_of_main, 1);
+    assert!(matches!(
+        crate::dispatch_health_ps::dispatch_state(
+            Some(true),
+            probe.dirty,
+            probe.ahead_of_main,
+            60,
+            30,
+            None,
+            0
+        ),
+        crate::dispatch_health_ps::DispatchState::Moving
+    ));
+}
+
+// trace:TASK-4392 | ai:codex
+#[test]
+fn task_4392_batch_preserves_full_head_identity_and_zeros() {
     let (repo, _worktree) = s2_linked_trunk();
     let root = repo.path();
-    git(root, &["update-ref", "refs/remotes/origin/master", "main"]);
-    assert!(crate::default_branch::origin_default_branch_ref(root).is_err());
+    git(root, &["tag", "trunk", "main"]);
+    let target = "refs/remotes/origin/master";
+    git(root, &["update-ref", target, "refs/heads/main"]);
+    git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", target]);
+    let counts = collect_branch_ahead_of(root, target);
+    assert_eq!(counts.get("trunk"), Some(&1));
+    assert_eq!(counts.get("main"), Some(&0));
     let row = collect_worktree_status_rows(root).remove(0);
-    assert_eq!(row.ahead, None);
-    assert!(!row.obsolete);
-    assert!(format_worktree_status_line(&row).contains("landing unknown"));
+    assert_eq!(row.ahead, Some(1));
+    assert!(format_worktree_status_line(&row).contains("1 ahead of refs/remotes/origin/master"));
+
+    git(root, &["update-ref", target, "refs/heads/trunk"]);
+    let row = collect_worktree_status_rows(root).remove(0);
+    assert_eq!(row.ahead, Some(0));
+    assert!(row.obsolete);
 }
 
 #[test]

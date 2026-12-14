@@ -2230,12 +2230,13 @@ pub(crate) fn collect_branch_ahead_of(
     target_ref: &str,
 ) -> std::collections::HashMap<String, u32> {
     let mut map = std::collections::HashMap::new();
+    // trace:TASK-4392 | ai:codex
     let out = std::process::Command::new("git")
         .arg("-C")
         .arg(project_root)
         .args([
             "for-each-ref",
-            &format!("--format=%(refname:short)%09%(ahead-behind:{target_ref})"),
+            &format!("--format=%(refname)%09%(ahead-behind:{target_ref})"),
             "refs/heads/",
         ])
         .output();
@@ -2247,11 +2248,12 @@ pub(crate) fn collect_branch_ahead_of(
     }
     for line in String::from_utf8_lossy(&out.stdout).lines() {
         let mut parts = line.splitn(2, '\t');
-        let Some(name) = parts.next() else { continue };
-        let name = name.trim();
-        if name.is_empty() {
+        let Some(name) = parts
+            .next()
+            .and_then(|reference| reference.strip_prefix("refs/heads/"))
+        else {
             continue;
-        }
+        };
         // The `ahead-behind` field renders "<ahead> <behind>"; we want ahead.
         // An empty field (e.g. target_ref unresolved for this ref) is skipped
         // so the caller falls back rather than recording a bogus 0.
