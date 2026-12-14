@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T12:50:44.858156216Z
+modified_at: 2026-12-14T12:51:32.144714921Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1229,6 +1229,17 @@ comments:
   created_at: 2026-12-14T12:50:44.858152731Z
   modified_at: 2026-12-14T12:50:44.858152731Z
   session_id: 01a2749818ff
+- id: 01a2749b-b98b-7293-a4aa-6dd28aa622e8
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 05:55 MST) on #6034 (STORY-4089 S1b) r1 CHANGES REQUESTED at 64f1f8c1: CLOSE with branch story-4089-s1b-agy-transcrip* KEPT, and RE-SLICE. Reason: 10 blocking findings (2 trust-boundary escapes, regressions vs main on unsupervised sessions, the time-line contract and the legacy Stop path, and unmet S1b claims) on a PR already at 402/300 lines; a fix round would push it further over. Code from the kept branch may be reused.
+    S1b-1 (Claude, opus; <=200 lines; behaviour-identical for Claude/Codex): the shared TranscriptTail reader. MUST keep main's legacy Stop behaviour: the literal transcript path (no whitespace trim, F6) and strict UTF-8, so invalid bytes give "unknown" (F7). Token parsing is scoped to the transcript source: Claude/Codex shapes only for legacy, PLANNER_RESPONSE only for agy (F10). Drop the partial first line only when the seek offset actually bisects a record (F9). A latest planner response with unusable or out-of-range usage gives NO count and NO notice, never an earlier record's count (F8). FIFO test with a killable deadline (F12). Module docs point to TranscriptTail::context_tokens (F14).
+    S1b-2 (Claude, opus, trust-boundary; <=250 lines; clean independent review required): the agy transcript read wired into SessionStart/PreInvocation. (a) Anchor at an operator-approved root and walk with O_NOFOLLOW at every step, including the brain dir and its ancestors below HOME (F1). (b) Refuse an opened transcript with nlink>1 (F2). (c) Resolve and accept the checkout/generation binding BEFORE opening the transcript; a binding refusal propagates, and no notice is built from a rejected conversation (F3). (d) Require supervision (AIDA_ROTATION_GENERATION) before any agy read or notice; ordinary mail and time output unchanged (F4). (e) The time and presence lines print before any transcript refusal (F5). (f) Relay-level positive and refusal controls through emit_notice_time_line with the installed camelCase payload, plus a shared-tail test at the Stop seam (F11).
+    S1b-2 depends on S1b-1. Stop arming stays in S1c.
+  created_at: 2026-12-14T12:51:32.144714921Z
+  modified_at: 2026-12-14T12:51:32.144714921Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
