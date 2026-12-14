@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T03:30:35.130226157Z
+modified_at: 2026-12-14T04:30:10.998348571Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1241,6 +1241,18 @@ comments:
     - Sent `work2` (`#237`) a 60s zero-LLM `refuted_findings` / severity-downgrade audit to measure whether `100%`-precision Challenger is killing real golden Highs or whether misses are pure discovery gaps.
   created_at: 2026-12-14T03:30:35.130226157Z
   modified_at: 2026-12-14T03:30:35.130226157Z
+- id: 01a272d0-b836-7403-9e01-256ec8c170c4
+  author: joe
+  content: |-
+    2026-12-13 21:31 MST — `2x GPT Dual-Finder` (`work3` Pooled 8 COMPLETE `#1226`/`#1227`) + `work2` zero-LLM severity-downgrade audit (`#1220`) + `bench/semantic-triage` (`96dfd386136`) dispatched:
+    - `work3` `2x GPT Dual-Finder` (`--second-finder codex` on `v1`, `8/8` all `exit=0`):
+      - Part 1 (`3/3`): High F1 `61.54%` (`4/9`, `4` kept / `0` lost), **High AugP `67.65% -> 84.21%` (`+16.56 pp`!)**, True/False `113/20 -> 137/21` (`+24` true), wall `+63.3%`.
+      - Pooled 8 (`8/8`): **held `78.57%` High F1 (`11/17`, `11` kept / `0` lost!)**, **High AugP `80.65% -> 88.46%` (`+7.81 pp`)**, **H+M F1 `62.89% -> 65.73%` (`+2.84 pp`)**, **True/False `234/26 -> 275/34` (`+41` true!)**, `0` secondary failures, `0` unchallenged, wall `+60.4%`.
+    - `work2` zero-LLM severity/refutation audit (`#1219`/`#1220`): `0/16` missed golden Highs in `v1` (and `0/18` in `2x GPT`) were matched at ANY severity in saved judge details, and `0/16` had same-file Challenger refutations within 10 lines -> confirms 100% of remaining misses are discovery gaps (`15/16` multi-batch + cross-file/repo context).
+    - Built & pushed **`bench/semantic-triage` (`96dfd386136`, 3/3 unit tests passing)** — Zeroshot-inspired `bwrap`-native Stage-0 Semantic Triage (coupled-file re-batching with exact coverage invariant + host-read `extra_context` preserving `L1..20` headers & symbol windows + `hunt_contracts` synthesis rubric) — and dispatched **`work3`** (`#239`, Unseen Large PRs `8/8`, `AIDA_NO_SECOND_LENS=1`).
+    - Live cross-model Dual-Finder matrix (`af6cf023696`): `work4` (`GPT + gemini-4-argon`, `2/25` strict scored incl. giant Case 2!) + `work2` (`GPT + gemini-4-hydrogen`, smoke passed & `1/25` scored).
+  created_at: 2026-12-14T04:30:10.998348571Z
+  modified_at: 2026-12-14T04:30:10.998348571Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
