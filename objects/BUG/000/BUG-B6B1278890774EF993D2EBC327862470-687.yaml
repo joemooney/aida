@@ -2,20 +2,18 @@ id: 01a27038-cc05-7000-9fb9-8c10716f1f30
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-687
 agreed_id: BUG-2960
 title: 'review prepare: one Challenger ''no verdict'' failure makes every later batch skip the Challenger and dump its findings as unchallenged'
-description: 'Reported by agy-implementer-02 (2026-12-13 07:08, work3 Part 1 Case 3, after BUG-2951). review_prepare.rs:5944: the match arm ''Some(_) if unchallenged.cause.is_some() => unchallenged.rows.extend(rows)'' fires for EVERY subsequent outer batch once any chunk set a cause, so one ''no verdict'' chunk in batches 1-4 sends all later batches'' findings (39 in the case) to unchallenged and exits 4. Expected: a failure stops only the failing chunk''s challenge; later batches still get a Challenger call, and only their own failures count as unchallenged. If skipping is intended as a circuit breaker, it must be bounded and named in the report.
-
+description: |-
+  Reported by agy-implementer-02 (2026-12-13 07:08, work3 Part 1 Case 3, after BUG-2951). review_prepare.rs:5944: the match arm 'Some(_) if unchallenged.cause.is_some() => unchallenged.rows.extend(rows)' fires for EVERY subsequent outer batch once any chunk set a cause, so one 'no verdict' chunk in batches 1-4 sends all later batches' findings (39 in the case) to unchallenged and exits 4. Expected: a failure stops only the failing chunk's challenge; later batches still get a Challenger call, and only their own failures count as unchallenged. If skipping is intended as a circuit breaker, it must be bounded and named in the report.
 
   ## Acceptance
-
-  - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch''s rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
-
-  - AC2: the exit code and report count only the actually unchallenged rows.'
-status: Done
+  - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
+  - AC2: the exit code and report count only the actually unchallenged rows.
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-13 16:25:00.165104+00:00
-modified_at: 2026-12-14 10:30:21.829639+00:00
+created_at: 2026-12-13T16:25:00.165104Z
+modified_at: 2026-12-14T10:30:21.829639Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -43,826 +41,723 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a270c2-7023-76a0-97d7-2e2db6bae864
-  created_at: 2026-12-13 18:55:37.574097+00:00
+  created_at: 2026-12-13T18:55:37.574097Z
   created_by: dirtlab
 - rel_type:
     custom: implemented-by
   target_id: 01a270ee-1732-70f1-ac89-d81ec7893cf8
-  created_at: 2026-12-13 19:44:07.575347+00:00
+  created_at: 2026-12-13T19:44:07.575347Z
   created_by: joe
 - rel_type:
     custom: implemented-by
   target_id: 01a272d5-9c58-7de0-92e1-4628ca32a6c4
-  created_at: 2026-12-14 04:35:56.406369+00:00
+  created_at: 2026-12-14T04:35:56.406369Z
   created_by: dirtlab
 - rel_type:
     custom: implemented-by
   target_id: 01a273b6-093d-7662-8b7b-f76cb2914db7
-  created_at: 2026-12-14 08:41:39.465718+00:00
+  created_at: 2026-12-14T08:41:39.465718Z
   created_by: dirtlab
 comments:
 - id: 01a27039-6fdf-77d2-b40f-e8a1138411f4
   author: joe
   content: 'ADVISOR DISPOSITION 2026-12-13 09:30 MST: APPROVED, drive, codex lane, LIGHT. Small fix in review_prepare.rs (not edited by #5956 V3a). Must-fail per AC1.'
-  created_at: 2026-12-13 16:25:41.913009+00:00
-  modified_at: 2026-12-13 16:25:41.913009+00:00
+  created_at: 2026-12-13T16:25:41.913009Z
+  modified_at: 2026-12-13T16:25:41.913009Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2703e-9576-7181-a541-8128c926477d
   author: joe
   content: 'ADVISOR SIGNOFF 2026-12-13 09:33 MST: brief (product, sha f7514f249d33) SIGNED as drafted. Codex, fresh branch bug-2960-challenger-per-batch, one commit, cap 40 code / 120 tests, LIGHT, files limited to review_prepare.rs and its tests. Title (BUG-2960) completes the spec. AuthRequired and Quota still abort the run; only per-batch ''no verdict'' failures stay local to their batch.'
-  created_at: 2026-12-13 16:31:19.196053+00:00
-  modified_at: 2026-12-13 16:31:19.196053+00:00
+  created_at: 2026-12-13T16:31:19.196053Z
+  modified_at: 2026-12-13T16:31:19.196053Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2706c-de5b-77a1-972b-2614d1626a4c
   author: joe
   content: 'ADVISOR 2026-12-13 10:24 MST: moved to the INTEGRATION track (Joe asked at 10:20 why the integration seat had no easy work). Small, off-machinery, no delete/permission/credential code. Mode drain. The signed brief f7514f249d33 stands with its base switched to integration.'
-  created_at: 2026-12-13 17:21:52.539325+00:00
-  modified_at: 2026-12-13 17:21:52.539325+00:00
+  created_at: 2026-12-13T17:21:52.539325Z
+  modified_at: 2026-12-13T17:21:52.539325Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 - id: 01a270ba-90d6-77d3-a304-1d2e7df10820
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 05dfdf52997cfc6879a53d00f72e58fdd446bfa1 and the pending native worktree diff against integration.
 
-
     AC1: [evidence: behavioral-test] The four-batch regression on integration got calls ["a.rs", "b.rs", "b.rs"] and failed. On the final tree it also saw challenges for c.rs and d.rs. Dispatch still stops on auth and quota errors.
-
     AC2: [evidence: behavioral-test] Exit 4 and the JSON report identify a single unchallenged row from b.rs. The report retains the failure cause from batch 2.
-
 
     Checked dispatch with zero, one, and several pending chunks, the retry boundary, and the grouping of chunks by batch index. Self-review found that a panicked parallel worker could lose its input rows. The final diff keeps those rows for partial-review accounting.
 
-
     Final checks passed: 120 review_prepare tests, 56 CI guard tests, 81 gate-path and command-registry tests, 48 fast gates, 11 structural tests, the 418-test ratchet manifest, and cargo fmt. The native host owns publication and the independent review runs on the published head.
-
-    '
-  created_at: 2026-12-13 18:46:44.598951+00:00
-  modified_at: 2026-12-13 18:46:44.598951+00:00
+  created_at: 2026-12-13T18:46:44.598951Z
+  modified_at: 2026-12-13T18:46:44.598951Z
   session_id: 01a2708f2ab6
   harness_version: codex-cli 0.167.0
 - id: 01a270c2-154a-70c3-a35c-7b1d993ab852
   author: aida-publication-done
   content: Implementer push 6eb49fff9d69 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-13 18:54:57.354809+00:00
-  modified_at: 2026-12-13 18:54:57.354809+00:00
+  created_at: 2026-12-13T18:54:57.354809Z
+  modified_at: 2026-12-13T18:54:57.354809Z
   session_id: 01a2708f2ab6
 - id: 01a270c4-4b86-71c2-bb55-c9f1a9c65914
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-challenger-per-batch` at head `6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889`.'
-  created_at: 2026-12-13 18:57:22.310692+00:00
-  modified_at: 2026-12-13 18:57:22.310692+00:00
+  created_at: 2026-12-13T18:57:22.310692Z
+  modified_at: 2026-12-13T18:57:22.310692Z
   session_id: 01a2708f2ab6
 - id: 01a270c4-d47a-7d71-8d92-a6468ec22184
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-challenger-per-batch` at head `unavailable`.'
-  created_at: 2026-12-13 18:57:57.370290+00:00
-  modified_at: 2026-12-13 18:57:57.370290+00:00
+  created_at: 2026-12-13T18:57:57.370290Z
+  modified_at: 2026-12-13T18:57:57.370290Z
   session_id: 01a2708f2ab6
 - id: 01a270cb-0c2c-7643-b3e5-c6c24e103b09
   author: joe
-  content: '## Deferred review finding — finding-hash:d08965c0
-
+  content: |-
+    ## Deferred review finding — finding-hash:d08965c0
 
     from-review:BUG-2960
-
     Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
 
-
-    When batch 2 returns no verdict and a later batch hits typed AuthRequired or QuotaExceeded, review_prepare.rs:6120-6149 stops dispatching further challenges but get_or_insert retains only batch 2''s parse error. The exit and report then omit the reason the remaining batches were skipped, including the auth or quota guidance. Likewise, skipping queued chunks of an unverified probe batch has no explicit skip reason. Keep the per-batch diagnostic and separately state why dispatch stopped and which rows were skipped.'
-  created_at: 2026-12-13 19:04:44.844639+00:00
-  modified_at: 2026-12-13 19:04:44.844639+00:00
+    When batch 2 returns no verdict and a later batch hits typed AuthRequired or QuotaExceeded, review_prepare.rs:6120-6149 stops dispatching further challenges but get_or_insert retains only batch 2's parse error. The exit and report then omit the reason the remaining batches were skipped, including the auth or quota guidance. Likewise, skipping queued chunks of an unverified probe batch has no explicit skip reason. Keep the per-batch diagnostic and separately state why dispatch stopped and which rows were skipped.
+  created_at: 2026-12-13T19:04:44.844639Z
+  modified_at: 2026-12-13T19:04:44.844639Z
   session_id: 01a270c6be07
 - id: 01a270cb-0cba-77c3-8f26-78127fef9426
   author: joe
-  content: '## Deferred review finding — finding-hash:b5bebafd
-
+  content: |-
+    ## Deferred review finding — finding-hash:b5bebafd
 
     from-review:BUG-2960
-
     Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
 
-
-    docs/review-process.md:359-361 still says that an unparseable Challenger reply stops all later batches and that a partial-review exit follows an unavailable Challenger without a row qualification. Update the operator guide to describe per-batch continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.'
-  created_at: 2026-12-13 19:04:44.986556+00:00
-  modified_at: 2026-12-13 19:04:44.986556+00:00
+    docs/review-process.md:359-361 still says that an unparseable Challenger reply stops all later batches and that a partial-review exit follows an unavailable Challenger without a row qualification. Update the operator guide to describe per-batch continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.
+  created_at: 2026-12-13T19:04:44.986556Z
+  modified_at: 2026-12-13T19:04:44.986556Z
   session_id: 01a270c6be07
 - id: 01a270cb-0d49-7312-8aa1-28657adbd6aa
   author: joe
-  content: '## Deferred review finding — finding-hash:0d83abe1
-
+  content: |-
+    ## Deferred review finding — finding-hash:0d83abe1
 
     from-review:BUG-2960
-
     Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
 
-
-    The changed exit guard at aida-cli-lib/src/review_prepare.rs:1751 has no targeted zero-row assertion. Add a covered review with a failing Challenger preflight and a Finder that reports all files reviewed with zero findings. Assert an empty unchallenged list, the retained preflight diagnostic, and success absent other failing gates. The new fixture asserts only the one-row exit-4 case.'
-  created_at: 2026-12-13 19:04:45.129248+00:00
-  modified_at: 2026-12-13 19:04:45.129248+00:00
+    The changed exit guard at aida-cli-lib/src/review_prepare.rs:1751 has no targeted zero-row assertion. Add a covered review with a failing Challenger preflight and a Finder that reports all files reviewed with zero findings. Assert an empty unchallenged list, the retained preflight diagnostic, and success absent other failing gates. The new fixture asserts only the one-row exit-4 case.
+  created_at: 2026-12-13T19:04:45.129248Z
+  modified_at: 2026-12-13T19:04:45.129248Z
   session_id: 01a270c6be07
 - id: 01a27121-694b-7330-817a-4e01cfeb91dc
   author: joe
-  content: '## Deferred review finding — finding-hash:527f0184
-
+  content: |-
+    ## Deferred review finding — finding-hash:527f0184
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    BUG-2960 AC1 says “a Challenger failure on one batch does not prevent the Challenger running on later batches”. If batch 1 reports no findings, batch 2 is the first probe. Let its runner exit successfully with “No verdict” just as the shared chunk budget expires, and let batches 3 and 4 have findings with valid scripted verdicts. At review_prepare.rs:6026–6028 the repair is refused locally before runner invocation. The changed code at 6071–6074 classifies that local budget refusal as a runner failure and 6142–6149 blocks later dispatch. Batches 3 and 4 should receive fresh Challenger calls but are counted as unchallenged without one. Pinned main 8d35e76fff98 already stops later dispatch here, so this is residual claimed acceptance. Distinguish an exhausted repair allowance after a successful runner reply from failure to start the initial probe, and extend the four-batch fixture to cover the distinction.'
-  created_at: 2026-12-13 20:39:04.779470+00:00
-  modified_at: 2026-12-13 20:39:04.779470+00:00
+    BUG-2960 AC1 says “a Challenger failure on one batch does not prevent the Challenger running on later batches”. If batch 1 reports no findings, batch 2 is the first probe. Let its runner exit successfully with “No verdict” just as the shared chunk budget expires, and let batches 3 and 4 have findings with valid scripted verdicts. At review_prepare.rs:6026–6028 the repair is refused locally before runner invocation. The changed code at 6071–6074 classifies that local budget refusal as a runner failure and 6142–6149 blocks later dispatch. Batches 3 and 4 should receive fresh Challenger calls but are counted as unchallenged without one. Pinned main 8d35e76fff98 already stops later dispatch here, so this is residual claimed acceptance. Distinguish an exhausted repair allowance after a successful runner reply from failure to start the initial probe, and extend the four-batch fixture to cover the distinction.
+  created_at: 2026-12-13T20:39:04.779470Z
+  modified_at: 2026-12-13T20:39:04.779470Z
   session_id: 01a2711e20a6
 - id: 01a27121-694b-7330-817a-4e107c19f187
   author: joe
-  content: '## Deferred review finding — finding-hash:aaf353e3
-
+  content: |-
+    ## Deferred review finding — finding-hash:aaf353e3
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    Deferred follow-up for the advisor if the PR lands as a slice. `aida show BUG-2960` reports Done, so a Refs commit can still complete it under BUG-2696. Move BUG-2960 back to In Progress before a partial PR lands.'
-  created_at: 2026-12-13 20:39:04.779512+00:00
-  modified_at: 2026-12-13 20:39:04.779512+00:00
+    Deferred follow-up for the advisor if the PR lands as a slice. `aida show BUG-2960` reports Done, so a Refs commit can still complete it under BUG-2696. Move BUG-2960 back to In Progress before a partial PR lands.
+  created_at: 2026-12-13T20:39:04.779512Z
+  modified_at: 2026-12-13T20:39:04.779512Z
   session_id: 01a2711e20a6
 - id: 01a27121-694b-7330-817a-4e2408e3c92d
   author: joe
-  content: '## Deferred review finding — finding-hash:b76a65eb
-
+  content: |-
+    ## Deferred review finding — finding-hash:b76a65eb
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    Deferred follow-up. At review_prepare.rs:6135–6148, a later typed AuthRequired or QuotaExceeded can stop dispatch after an earlier parse error, but the first-cause slot keeps only the parse error. The report and exit omit why remaining batches were skipped and the actionable auth or quota guidance. The same skip path leaves queued chunks dropped after an unverified probe without an explicit reason. Keep the local error and separately report why dispatch stopped and which rows were skipped.'
-  created_at: 2026-12-13 20:39:04.779541+00:00
-  modified_at: 2026-12-13 20:39:04.779541+00:00
+    Deferred follow-up. At review_prepare.rs:6135–6148, a later typed AuthRequired or QuotaExceeded can stop dispatch after an earlier parse error, but the first-cause slot keeps only the parse error. The report and exit omit why remaining batches were skipped and the actionable auth or quota guidance. The same skip path leaves queued chunks dropped after an unverified probe without an explicit reason. Keep the local error and separately report why dispatch stopped and which rows were skipped.
+  created_at: 2026-12-13T20:39:04.779541Z
+  modified_at: 2026-12-13T20:39:04.779541Z
   session_id: 01a2711e20a6
 - id: 01a27121-694b-7330-817a-4e361e08da07
   author: joe
-  content: '## Deferred review finding — finding-hash:2278cc27
-
+  content: |-
+    ## Deferred review finding — finding-hash:2278cc27
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    Deferred follow-up. docs/review-process.md:359–361 still says an unparseable reply always stops later batches and that an unavailable Challenger causes exit 4. Document continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.'
-  created_at: 2026-12-13 20:39:04.779566+00:00
-  modified_at: 2026-12-13 20:39:04.779566+00:00
+    Deferred follow-up. docs/review-process.md:359–361 still says an unparseable reply always stops later batches and that an unavailable Challenger causes exit 4. Document continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.
+  created_at: 2026-12-13T20:39:04.779566Z
+  modified_at: 2026-12-13T20:39:04.779566Z
   session_id: 01a2711e20a6
 - id: 01a27121-694b-7330-817a-4e419f72c99c
   author: joe
-  content: '## Deferred review finding — finding-hash:f9cfc991
-
+  content: |-
+    ## Deferred review finding — finding-hash:f9cfc991
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    Deferred follow-up. At review_prepare.rs:1751–1757, the added exit guard has no focused zero-row test. Cover a failed Challenger preflight with a Finder that reports full file coverage and zero findings. Assert the retained diagnostic, empty unchallenged list and success absent other failing gates.'
-  created_at: 2026-12-13 20:39:04.779595+00:00
-  modified_at: 2026-12-13 20:39:04.779595+00:00
+    Deferred follow-up. At review_prepare.rs:1751–1757, the added exit guard has no focused zero-row test. Cover a failed Challenger preflight with a Finder that reports full file coverage and zero findings. Assert the retained diagnostic, empty unchallenged list and success absent other failing gates.
+  created_at: 2026-12-13T20:39:04.779595Z
+  modified_at: 2026-12-13T20:39:04.779595Z
   session_id: 01a2711e20a6
 - id: 01a27121-694b-7330-817a-4e567fa767cf
   author: joe
-  content: '## Deferred review finding — finding-hash:493e691f
-
+  content: |-
+    ## Deferred review finding — finding-hash:493e691f
 
     from-review:BUG-2960
-
     Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
 
-
-    Deferred follow-up. The module introduction in io_pressure.rs:6–8 still describes the high-pressure wait notice as saying “the disk is saturated” for every qualifying PSI reading. Update the module documentation to describe the state-D condition for that wording.'
-  created_at: 2026-12-13 20:39:04.779620+00:00
-  modified_at: 2026-12-13 20:39:04.779620+00:00
+    Deferred follow-up. The module introduction in io_pressure.rs:6–8 still describes the high-pressure wait notice as saying “the disk is saturated” for every qualifying PSI reading. Update the module documentation to describe the state-D condition for that wording.
+  created_at: 2026-12-13T20:39:04.779620Z
+  modified_at: 2026-12-13T20:39:04.779620Z
   session_id: 01a2711e20a6
 - id: 01a27121-b1fc-7420-8b8f-9f885dd0b820
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-13 20:39:23.388117+00:00
-  modified_at: 2026-12-13 20:39:23.388117+00:00
+  created_at: 2026-12-13T20:39:23.388117Z
+  modified_at: 2026-12-13T20:39:23.388117Z
   session_id: 01a2711e20a6
 - id: 01a27123-b0ad-7c92-9311-83dfee78c114
   author: joe
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5968, original head 7ef852fb9194574d7b4f33fa78c554a17cdcc699. Reviewed all four changed files as landed in 14d11cb1349274d6a3e020f040d3308fe2673537 on pinned main 8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf. The head is two commits behind main. Neither intervening commit changed the four reviewed files or introduced a dependency for the findings.. No triage reason was given.'
-  created_at: 2026-12-13 20:41:34.125934+00:00
-  modified_at: 2026-12-13 20:41:34.125934+00:00
+  created_at: 2026-12-13T20:41:34.125934Z
+  modified_at: 2026-12-13T20:41:34.125934Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27123-bd7f-7583-8d9c-5080647b111c
   author: joe
-  content: 'ADVISOR RULING (2026-12-13 13:47): promotion 171 #5968 lands on this ruling (Joe 12-06/12-07 rules), not on a review approval, as (Refs BUG-2960). The codex review at 7ef852fb found AC1 unmet in one edge case: when the first probe''s runner replies ''No verdict'' just as the shared chunk budget expires, the local repair refusal (review_prepare.rs:6026-6028) is classified as a runner failure (6071-6074), so later batches go unchallenged (6142-6149). Pinned main already stops later dispatch here, so nothing regresses; it is residual acceptance. BUG-2960 is back to In Progress for that residual. FOLLOW-UPS for the next slice: (1) distinguish an exhausted repair allowance after a successful runner reply from failure to start the probe, and extend the four-batch fixture; (2) keep a later AuthRequired/QuotaExceeded stop cause separate from an earlier parse error, and name the skipped rows; (3) docs/review-process.md:359-361 still says an unparseable reply stops later batches; (4) a
-    zero-row test for the exit guard at review_prepare.rs:1751-1757; (5) the io_pressure.rs:6-8 module doc wording (BUG-2963 area).'
-  created_at: 2026-12-13 20:41:37.172719+00:00
-  modified_at: 2026-12-13 20:41:37.172719+00:00
+  content: 'ADVISOR RULING (2026-12-13 13:47): promotion 171 #5968 lands on this ruling (Joe 12-06/12-07 rules), not on a review approval, as (Refs BUG-2960). The codex review at 7ef852fb found AC1 unmet in one edge case: when the first probe''s runner replies ''No verdict'' just as the shared chunk budget expires, the local repair refusal (review_prepare.rs:6026-6028) is classified as a runner failure (6071-6074), so later batches go unchallenged (6142-6149). Pinned main already stops later dispatch here, so nothing regresses; it is residual acceptance. BUG-2960 is back to In Progress for that residual. FOLLOW-UPS for the next slice: (1) distinguish an exhausted repair allowance after a successful runner reply from failure to start the probe, and extend the four-batch fixture; (2) keep a later AuthRequired/QuotaExceeded stop cause separate from an earlier parse error, and name the skipped rows; (3) docs/review-process.md:359-361 still says an unparseable reply stops later batches; (4) a zero-row test for the exit guard at review_prepare.rs:1751-1757; (5) the io_pressure.rs:6-8 module doc wording (BUG-2963 area).'
+  created_at: 2026-12-13T20:41:37.172719Z
+  modified_at: 2026-12-13T20:41:37.172719Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27150-aa9e-7291-8873-f27d6e5f5fd2
   author: lane-recovery
   content: Reference merge `5cb2620cf76619822a615e7beb8daf83ff5b933f` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-13 21:30:41.694018+00:00
-  modified_at: 2026-12-13 21:30:41.694018+00:00
+  created_at: 2026-12-13T21:30:41.694018Z
+  modified_at: 2026-12-13T21:30:41.694018Z
 - id: 01a27151-43c7-7320-ac98-14a994fe14ae
   author: aida-auto-bump
-  content: '[aida:refs-landing] 5cb2620cf766
-
-    A reference merge (commit 5cb2620cf766, `(Refs BUG-2960)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-13 21:31:20.903197+00:00
-  modified_at: 2026-12-13 21:31:20.903197+00:00
+  content: |-
+    [aida:refs-landing] 5cb2620cf766
+    A reference merge (commit 5cb2620cf766, `(Refs BUG-2960)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-13T21:31:20.903197Z
+  modified_at: 2026-12-13T21:31:20.903197Z
 - id: 01a272cc-e546-7e60-aaad-23eaff615aa0
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 7e56b1365c6bf8667de010e8a711b2b66dda85ca and the pending native worktree diff (SHA-256 1ac37c4edbd18bc118e34d800c68c19f66c5db70fe2044f4edef3e988bfd2ac2).
 
-
-    AC1: [evidence: behavioral-test] `bug_2960_no_verdict_only_leaves_its_batch_unchallenged` exercises the four-batch sequence at review_prepare.rs:17609. In the exhausted-allowance case batch 1 has no findings, batch 2 replies with “No verdict” as its clock expires, and batches 3 and 4 each still receive a Challenger call. The recorded calls prove that batch 2''s repair was never dispatched.
-
+    AC1: [evidence: behavioral-test] `bug_2960_no_verdict_only_leaves_its_batch_unchallenged` exercises the four-batch sequence at review_prepare.rs:17609. In the exhausted-allowance case batch 1 has no findings, batch 2 replies with “No verdict” as its clock expires, and batches 3 and 4 each still receive a Challenger call. The recorded calls prove that batch 2's repair was never dispatched.
 
     AC2: [evidence: behavioral-test] The same fixture checks exit 4 and only b.rs unchallenged after the exhausted allowance. Its later authentication stop case preserves the earlier parse error, the login guidance, and the skipped d.rs finding in both the JSON report and the exit diagnostic. Quota uses the same typed terminal classification at review_prepare.rs:6076. The signed-out preflight fixture at review_prepare.rs:14566 checks full coverage with zero findings, exit success, a retained preflight diagnostic, and zero Challenger calls.
 
-
     [evidence: documentation-inspection] docs/review-process.md:359 describes continuation, stopping conditions, and when exit 4 applies.
 
-
-    Checked verdict and diagnostic handling for malformed replies, zero and multiple rows, and the boundary between pending chunks and further batches. The initial zero-row test assertion assumed an empty JSON array; the current assertion uses the report type''s default for an omitted empty list. The final targeted run passed all 120 tests. The 56 CI guard tests, 81 gate-path and command-registry tests, 51 fast gates, 11 structural tests, 419-entry ratchet manifest and formatting check passed. This is the implementer''s review of the pending worktree. Independent review follows host publication.
-
-    '
-  created_at: 2026-12-14 04:26:00.297270+00:00
-  modified_at: 2026-12-14 04:26:00.297270+00:00
+    Checked verdict and diagnostic handling for malformed replies, zero and multiple rows, and the boundary between pending chunks and further batches. The initial zero-row test assertion assumed an empty JSON array; the current assertion uses the report type's default for an omitted empty list. The final targeted run passed all 120 tests. The 56 CI guard tests, 81 gate-path and command-registry tests, 51 fast gates, 11 structural tests, 419-entry ratchet manifest and formatting check passed. This is the implementer's review of the pending worktree. Independent review follows host publication.
+  created_at: 2026-12-14T04:26:00.297270Z
+  modified_at: 2026-12-14T04:26:00.297270Z
   session_id: 01a272ad9cd7
   harness_version: codex-cli 0.167.0
 - id: 01a272d5-424a-7440-a6a3-ce7ab839c111
   author: aida-publication-done
   content: Implementer push d47ce12f2940 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 04:35:08.490219+00:00
-  modified_at: 2026-12-14 04:35:08.490219+00:00
+  created_at: 2026-12-14T04:35:08.490219Z
+  modified_at: 2026-12-14T04:35:08.490219Z
   session_id: 01a272ad9cd7
 - id: 01a272d8-6eba-7d53-8d97-33627668a38a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2-repair-allowance` at head `d47ce12f29401838121325fd236fa3ba7fda3076`.'
-  created_at: 2026-12-14 04:38:36.474168+00:00
-  modified_at: 2026-12-14 04:38:36.474168+00:00
+  created_at: 2026-12-14T04:38:36.474168Z
+  modified_at: 2026-12-14T04:38:36.474168Z
   session_id: 01a272ad9cd7
 - id: 01a272d8-d1ba-7683-a1e1-25d2ee20feca
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2-repair-allowance` at head `unavailable`.'
-  created_at: 2026-12-14 04:39:01.818583+00:00
-  modified_at: 2026-12-14 04:39:01.818583+00:00
+  created_at: 2026-12-14T04:39:01.818583Z
+  modified_at: 2026-12-14T04:39:01.818583Z
   session_id: 01a272ad9cd7
 - id: 01a272dc-8a02-7f43-ad1a-c0c648f5a2d5
   author: joe
-  content: '## Deferred review finding — finding-hash:0a46c7a3
-
+  content: |-
+    ## Deferred review finding — finding-hash:0a46c7a3
 
     from-review:BUG-2960
-
     Reviewed sha: d47ce12f29401838121325fd236fa3ba7fda3076
 
-
-    Deferred follow-up. At aida-cli-lib/src/review_prepare.rs:6663–6666, a skipped row is rendered from path and message alone. If findings share the same path and message but point to different lines, and one was attempted while the other was skipped, the blocked report lists both as unchallenged and cannot show which one was skipped. Include the finding span when available or a stable row reference that maps to the structured report.'
-  created_at: 2026-12-14 04:43:05.602109+00:00
-  modified_at: 2026-12-14 04:43:05.602109+00:00
+    Deferred follow-up. At aida-cli-lib/src/review_prepare.rs:6663–6666, a skipped row is rendered from path and message alone. If findings share the same path and message but point to different lines, and one was attempted while the other was skipped, the blocked report lists both as unchallenged and cannot show which one was skipped. Include the finding span when available or a stable row reference that maps to the structured report.
+  created_at: 2026-12-14T04:43:05.602109Z
+  modified_at: 2026-12-14T04:43:05.602109Z
   session_id: 01a272d9ff7f
 - id: 01a272dc-8a8e-7be1-9630-32286b2ceeef
   author: joe
-  content: '## Deferred review finding — finding-hash:f0bb5a80
-
+  content: |-
+    ## Deferred review finding — finding-hash:f0bb5a80
 
     from-review:BUG-2960
-
     Reviewed sha: d47ce12f29401838121325fd236fa3ba7fda3076
 
-
-    Deferred follow-up. The existing `bug2904_malformed_probe_preserves_queued_rows_without_dispatch` regression at aida-cli-lib/src/review_prepare.rs:11100 exercises a malformed probe and queued same-batch rows. It asserts preserved rows and dispatch calls but never checks `diagnostic()`. The new four-batch cases cover the auth-stop skip reason, while the exhausted-probe case has only one finding per batch and cannot hit `skipped_unverified`. Extend the existing multi-chunk test to assert the unverified-probe reason and the skipped row references.'
-  created_at: 2026-12-14 04:43:05.742475+00:00
-  modified_at: 2026-12-14 04:43:05.742475+00:00
+    Deferred follow-up. The existing `bug2904_malformed_probe_preserves_queued_rows_without_dispatch` regression at aida-cli-lib/src/review_prepare.rs:11100 exercises a malformed probe and queued same-batch rows. It asserts preserved rows and dispatch calls but never checks `diagnostic()`. The new four-batch cases cover the auth-stop skip reason, while the exhausted-probe case has only one finding per batch and cannot hit `skipped_unverified`. Extend the existing multi-chunk test to assert the unverified-probe reason and the skipped row references.
+  created_at: 2026-12-14T04:43:05.742475Z
+  modified_at: 2026-12-14T04:43:05.742475Z
   session_id: 01a272d9ff7f
 - id: 01a272dc-ca4e-7432-9b7b-6ae5cd999120
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 04:43:22.062488+00:00
-  modified_at: 2026-12-14 04:43:22.062488+00:00
+  created_at: 2026-12-14T04:43:22.062488Z
+  modified_at: 2026-12-14T04:43:22.062488Z
   session_id: 01a272d9ff7f
 - id: 01a272dd-3627-7923-9e54-b24618d7d4cc
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6001 at d47ce12f29401838121325fd236fa3ba7fda3076. Reviewed both changed files from integration merge base 7e56b1365c6bf8667de010e8a711b2b66dda85ca. Current integration is 2c70f93208f83a7c6425d527601c3a4fc899f3d5, two commits ahead of that base. The intervening changes only affect the BUG-2863 plan, so no finding depends on stale code. Compared the reporting behavior against trusted main 60b1224249d4e3217127bbf8ca181356244ee1c1.. No triage reason was given.'
-  created_at: 2026-12-14 04:43:49.671319+00:00
-  modified_at: 2026-12-14 04:43:49.671319+00:00
+  created_at: 2026-12-14T04:43:49.671319Z
+  modified_at: 2026-12-14T04:43:49.671319Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a272dd-42c4-7943-9784-c2910971e9ad
   author: joe
-  content: 'ADVISOR RULING (2026-12-13 21:48 MST) on #6001 S2 r1 CR at d47ce12f: ONE fix round (codex, integration, same branch bug-2960-s2-repair-allowance, one new commit, LIGHT, cap ~80 lines). BLOCKING (a regression against main): review_prepare.rs:6657-6688 puts every skipped finding''s full message into ONE diagnostic line. In a --post-comment run with a Challenger auth stop and ~80 skipped findings, that line exceeds the 60,000-byte comment budget, and comment_markdown (8475-8486) drops it and stops, so the posted comment loses the cause AND every unchallenged finding. Main keeps the bounded cause and as many finding blocks as fit. FIX: keep the inline cause bounded (reason plus a count of skipped rows plus at most the first few short row references), and put per-row skip detail in the budgeted finding blocks or the full report. Add a capped-comment regression that keeps the cause and at least the first finding. NON-BLOCKING (follow-ups, not this round): include the finding span or
-    a stable row reference for a skipped row (6663-6666); assert diagnostic() and the skipped_unverified reason in the existing multi-chunk test (11100). Trailer stays (BUG-2960) only if items (1)-(4) all still hold; else Refs. Spec back to Approved for the round.'
-  created_at: 2026-12-14 04:43:52.697859+00:00
-  modified_at: 2026-12-14 04:43:52.697859+00:00
+  content: 'ADVISOR RULING (2026-12-13 21:48 MST) on #6001 S2 r1 CR at d47ce12f: ONE fix round (codex, integration, same branch bug-2960-s2-repair-allowance, one new commit, LIGHT, cap ~80 lines). BLOCKING (a regression against main): review_prepare.rs:6657-6688 puts every skipped finding''s full message into ONE diagnostic line. In a --post-comment run with a Challenger auth stop and ~80 skipped findings, that line exceeds the 60,000-byte comment budget, and comment_markdown (8475-8486) drops it and stops, so the posted comment loses the cause AND every unchallenged finding. Main keeps the bounded cause and as many finding blocks as fit. FIX: keep the inline cause bounded (reason plus a count of skipped rows plus at most the first few short row references), and put per-row skip detail in the budgeted finding blocks or the full report. Add a capped-comment regression that keeps the cause and at least the first finding. NON-BLOCKING (follow-ups, not this round): include the finding span or a stable row reference for a skipped row (6663-6666); assert diagnostic() and the skipped_unverified reason in the existing multi-chunk test (11100). Trailer stays (BUG-2960) only if items (1)-(4) all still hold; else Refs. Spec back to Approved for the round.'
+  created_at: 2026-12-14T04:43:52.697859Z
+  modified_at: 2026-12-14T04:43:52.697859Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
 - id: 01a272de-78f0-7fe1-b6b7-c37daf6c016a
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2960):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: d47ce12f2940
-
     Recorded: 2026-12-14T04:42:58.809675676+00:00
-
     Findings:
-
-    1. aida-cli-lib/src/review_prepare.rs:6657–6688 inserts every skipped finding''s full message into one diagnostic line. In a permitted `--post-comment` run with a Challenger auth stop and 80 queued skipped findings of roughly 850 bytes each, that line alone exceeds the 60,000-byte comment budget. The header emits the line before all adversarial finding blocks (8192–8203). `comment_markdown` drops the overlong line at the line boundary and stops processing (8475–8486), so the posted comment loses both the auth reason and every unchallenged finding even when many short finding blocks would fit. Trusted main 60b1224249d4e3217127bbf8ca181356244ee1c1 and integration base 7e56b1365c6bf8667de010e8a711b2b66dda85ca keep the bounded cause and retain as many finding blocks as fit for this input. Keep the inline cause bounded and put skipped details in budgeted blocks or the full report. Add a capped-comment regression that preserves the cause and at least the first finding.
-
+    1. aida-cli-lib/src/review_prepare.rs:6657–6688 inserts every skipped finding's full message into one diagnostic line. In a permitted `--post-comment` run with a Challenger auth stop and 80 queued skipped findings of roughly 850 bytes each, that line alone exceeds the 60,000-byte comment budget. The header emits the line before all adversarial finding blocks (8192–8203). `comment_markdown` drops the overlong line at the line boundary and stops processing (8475–8486), so the posted comment loses both the auth reason and every unchallenged finding even when many short finding blocks would fit. Trusted main 60b1224249d4e3217127bbf8ca181356244ee1c1 and integration base 7e56b1365c6bf8667de010e8a711b2b66dda85ca keep the bounded cause and retain as many finding blocks as fit for this input. Keep the inline cause bounded and put skipped details in budgeted blocks or the full report. Add a capped-comment regression that preserves the cause and at least the first finding.
     2. Deferred follow-up. At aida-cli-lib/src/review_prepare.rs:6663–6666, a skipped row is rendered from path and message alone. If findings share the same path and message but point to different lines, and one was attempted while the other was skipped, the blocked report lists both as unchallenged and cannot show which one was skipped. Include the finding span when available or a stable row reference that maps to the structured report.
-
     3. Deferred follow-up. The existing `bug2904_malformed_probe_preserves_queued_rows_without_dispatch` regression at aida-cli-lib/src/review_prepare.rs:11100 exercises a malformed probe and queued same-batch rows. It asserts preserved rows and dispatch calls but never checks `diagnostic()`. The new four-batch cases cover the auth-stop skip reason, while the exhausted-probe case has only one finding per batch and cannot hit `skipped_unverified`. Extend the existing multi-chunk test to assert the unverified-probe reason and the skipped row references.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 04:45:12.304547+00:00
-  modified_at: 2026-12-14 04:45:12.304547+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T04:45:12.304547Z
+  modified_at: 2026-12-14T04:45:12.304547Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
 - id: 01a272f8-6655-7b62-9549-8a399acf497e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
 
     Reviewed HEAD: 553e8e4925aec197c12055255eb0d6f37ca02c8b and the pending native diff (SHA-256 5f725113155350678d60db77a3d1a9a9cc7067ee109c4540bff6680da9179f0a). Checked the merge-base diff against origin/main and the worktree additions.
 
-
     AC1: [evidence: behavioral-test] review_prepare.rs:17651 covers batches 3 and 4 receiving Challenger calls after batch 2 exhausts its repair allowance. The auth-stop case checks that dispatch stops and both causes remain visible. Quota shares the terminal classification at review_prepare.rs:6079.
-
-    AC2: [evidence: behavioral-test] The four-batch fixture checks exit 4 and the exact unchallenged rows. The signed-out preflight fixture at review_prepare.rs:14548 checks a retained cause, zero Challenger calls, zero findings and success. The capped-comment fixture at review_prepare.rs:13858 checks that 80 skipped findings preserve login guidance, the skipped count, the first finding and the full report''s last skipped detail.
-
+    AC2: [evidence: behavioral-test] The four-batch fixture checks exit 4 and the exact unchallenged rows. The signed-out preflight fixture at review_prepare.rs:14548 checks a retained cause, zero Challenger calls, zero findings and success. The capped-comment fixture at review_prepare.rs:13858 checks that 80 skipped findings preserve login guidance, the skipped count, the first finding and the full report's last skipped detail.
     [evidence: documentation-inspection] docs/review-process.md:359 describes batch continuation, terminal stops and the zero-finding exit behavior.
 
-
-    Checked the reason labels in diagnostic and Markdown output, zero/one/many skipped rows, multibyte comment budgeting, and JSON compatibility for reports without skip details. The 120 targeted tests passed. The two deferred findings remain for follow-up: span-level identification of duplicate skipped findings and diagnostic assertions in the existing malformed-probe multi-chunk test.'
-  created_at: 2026-12-14 05:13:31.292203+00:00
-  modified_at: 2026-12-14 05:13:31.292203+00:00
+    Checked the reason labels in diagnostic and Markdown output, zero/one/many skipped rows, multibyte comment budgeting, and JSON compatibility for reports without skip details. The 120 targeted tests passed. The two deferred findings remain for follow-up: span-level identification of duplicate skipped findings and diagnostic assertions in the existing malformed-probe multi-chunk test.
+  created_at: 2026-12-14T05:13:31.292203Z
+  modified_at: 2026-12-14T05:13:31.292203Z
   session_id: 01a272e84abb
   harness_version: codex-cli 0.167.0
 - id: 01a27308-24af-7352-9776-96b61f8d656b
   author: aida-publication-done
   content: Implementer push 49f5d0d99a5c declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 05:30:43.247810+00:00
-  modified_at: 2026-12-14 05:30:43.247810+00:00
+  created_at: 2026-12-14T05:30:43.247810Z
+  modified_at: 2026-12-14T05:30:43.247810Z
   session_id: 01a272e84abb
 - id: 01a27309-50f6-7832-9538-6e028b03666b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2-repair-allowance` at head `49f5d0d99a5c09ef74a655f3300d960b215e52df`.'
-  created_at: 2026-12-14 05:32:00.118378+00:00
-  modified_at: 2026-12-14 05:32:00.118378+00:00
+  created_at: 2026-12-14T05:32:00.118378Z
+  modified_at: 2026-12-14T05:32:00.118378Z
   session_id: 01a272e84abb
 - id: 01a2730e-17ff-7be0-8ec0-8b1898066d4b
   author: joe
-  content: '## Deferred review finding — finding-hash:7e75b931
-
+  content: |-
+    ## Deferred review finding — finding-hash:7e75b931
 
     from-review:BUG-2960
-
     Reviewed sha: 49f5d0d99a5c09ef74a655f3300d960b215e52df
 
-
-    Deferred follow-up already recorded in round 1 (0a46c7a3). In review_prepare.rs:6671–6674, a skipped row uses path and message only. If an attempted finding and a skipped finding share those fields but refer to different locations, the skip detail is ambiguous. Include a finding span where available or a stable row reference.'
-  created_at: 2026-12-14 05:37:13.215889+00:00
-  modified_at: 2026-12-14 05:37:13.215889+00:00
+    Deferred follow-up already recorded in round 1 (0a46c7a3). In review_prepare.rs:6671–6674, a skipped row uses path and message only. If an attempted finding and a skipped finding share those fields but refer to different locations, the skip detail is ambiguous. Include a finding span where available or a stable row reference.
+  created_at: 2026-12-14T05:37:13.215889Z
+  modified_at: 2026-12-14T05:37:13.215889Z
   session_id: 01a2730c21cd
 - id: 01a2730e-188e-7ef2-9829-69e7ff2be9ba
   author: joe
-  content: '## Deferred review finding — finding-hash:e4636c7f
-
+  content: |-
+    ## Deferred review finding — finding-hash:e4636c7f
 
     from-review:BUG-2960
-
     Reviewed sha: 49f5d0d99a5c09ef74a655f3300d960b215e52df
 
-
-    Deferred follow-up already recorded in round 1 (f0bb5a80). The existing bug2904_malformed_probe_preserves_queued_rows_without_dispatch fixture verifies dispatch and preservation of queued rows, but it does not assert the new skipped_unverified reason or row references in the report. Extend that fixture to cover these report fields.'
-  created_at: 2026-12-14 05:37:13.358857+00:00
-  modified_at: 2026-12-14 05:37:13.358857+00:00
+    Deferred follow-up already recorded in round 1 (f0bb5a80). The existing bug2904_malformed_probe_preserves_queued_rows_without_dispatch fixture verifies dispatch and preservation of queued rows, but it does not assert the new skipped_unverified reason or row references in the report. Extend that fixture to cover these report fields.
+  created_at: 2026-12-14T05:37:13.358857Z
+  modified_at: 2026-12-14T05:37:13.358857Z
   session_id: 01a2730c21cd
 - id: 01a2730e-57f3-7b11-8523-9602844eb456
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 05:37:29.587579+00:00
-  modified_at: 2026-12-14 05:37:29.587579+00:00
+  created_at: 2026-12-14T05:37:29.587579Z
+  modified_at: 2026-12-14T05:37:29.587579Z
   session_id: 01a2730c21cd
 - id: 01a27310-b81e-7b52-82c3-c8ead324dec8
   author: joe
   content: 'ADVISOR RULING 22:44 MST (#6001 r2 at 49f5d0d9): AC1 and AC2 pass. The one blocking finding is a real regression (capped comment: duplicated skip details can crowd out a new-waiver audit row that fits on main), so it stays blocking. ONE final narrow round, scoped to that finding only: de-duplicate skip details before the cap, and give new-waiver audit rows priority over skip detail. Add a fixture where main fits the waiver row and the PR must too. The two existing nonblocking follow-ups stay deferred and out of scope. ONE-SHOT: if the next review finds any blocking issue, close with the branch kept. Track: integration.'
-  created_at: 2026-12-14 05:40:05.065927+00:00
-  modified_at: 2026-12-14 05:40:05.065927+00:00
+  created_at: 2026-12-14T05:40:05.065927Z
+  modified_at: 2026-12-14T05:40:05.065927Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27310-de5e-71f2-a211-a01e9a0092e0
   author: joe
   content: 'ADVISOR RULING 22:44 MST (#6001 r2 at 49f5d0d9): AC1 and AC2 pass. The one blocking finding is a real regression (capped comment: duplicated skip details can crowd out a new-waiver audit row that fits on main), so it stays blocking. ONE final narrow round, scoped to that finding only: de-duplicate skip details before the cap, and give new-waiver audit rows priority over skip detail. Add a fixture where main fits the waiver row and the PR must too. The two existing nonblocking follow-ups stay deferred and out of scope. ONE-SHOT: if the next review finds any blocking issue, close with the branch kept. Track: integration.'
-  created_at: 2026-12-14 05:40:15.070926+00:00
-  modified_at: 2026-12-14 05:40:15.070926+00:00
+  created_at: 2026-12-14T05:40:15.070926Z
+  modified_at: 2026-12-14T05:40:15.070926Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27310-fe9a-7f62-ae24-cf919f51b246
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 source review at 49f5d0d99a5c09ef74a655f3300d960b215e52df. Compared the integration merge-base diff b202064b173320d4e6495750f3bf1bb4e15b85b8 against trusted main 75fe434c08d0df406451a6014b5c5242d45336e6. BUG-2960 AC1 PASS: after a malformed runner reply, expiration of the repair allowance no longer triggers the dispatch circuit breaker, and the four-batch fixture verifies later calls. AC2 PASS: the same fixture checks exit 4 and exact unchallenged rows, the zero-finding preflight fixture checks success, and the capped-comment fixture checks retention of the stop cause, skipped count and first finding. The completion trailers match the passing acceptance criteria. Request changes for a separate capped-comment regression: duplicated skip details can hide a new-waiver audit row that fits on main. Two existing nonblocking follow-ups remain on BUG-2960 for
-    duplicate row identities and unverified-probe report coverage. CI pending at review time (fast gates and compile). No local builds or tests were run.. No triage reason was given.'
-  created_at: 2026-12-14 05:40:23.322098+00:00
-  modified_at: 2026-12-14 05:40:23.322098+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 source review at 49f5d0d99a5c09ef74a655f3300d960b215e52df. Compared the integration merge-base diff b202064b173320d4e6495750f3bf1bb4e15b85b8 against trusted main 75fe434c08d0df406451a6014b5c5242d45336e6. BUG-2960 AC1 PASS: after a malformed runner reply, expiration of the repair allowance no longer triggers the dispatch circuit breaker, and the four-batch fixture verifies later calls. AC2 PASS: the same fixture checks exit 4 and exact unchallenged rows, the zero-finding preflight fixture checks success, and the capped-comment fixture checks retention of the stop cause, skipped count and first finding. The completion trailers match the passing acceptance criteria. Request changes for a separate capped-comment regression: duplicated skip details can hide a new-waiver audit row that fits on main. Two existing nonblocking follow-ups remain on BUG-2960 for duplicate row identities and unverified-probe report coverage. CI pending at review time (fast gates and compile). No local builds or tests were run.. No triage reason was given.'
+  created_at: 2026-12-14T05:40:23.322098Z
+  modified_at: 2026-12-14T05:40:23.322098Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27311-09ae-7390-9b36-d24d10ca2b2c
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2960):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 49f5d0d99a5c
-
     Recorded: 2026-12-14T05:37:06.410286561+00:00
-
     Findings:
-
-    1. The capped PR comment can drop the new-waiver audit even when every finding fits. In a permitted --post-comment run with one new aida-review:allow marker, an authentication stop, and 40 subsequently skipped findings with distinct messages of about 850 bytes, the original finding blocks use roughly 36 KiB. The same comment on trusted main 75fe434c08d0df406451a6014b5c5242d45336e6 (and integration base b202064b173320d4e6495750f3bf1bb4e15b85b8) still has room to publish the ''New Waivers Introduced in This Change (Audit Required)'' row. At 49f5d0d99a5c, review_prepare.rs:8205–8216 repeats roughly 34 KiB of finding text ahead of the waiver section at 8239–8255. The cap stops at the first non-fitting piece (8487–8496), so the comment omits that audit row and reports ''0 findings omitted''. Keep the stop reason and skip counts in the comment, and render the per-row details in the full report or after the existing audit sections. Extend the cap fixture to assert that the new-waiver row survives.
-
+    1. The capped PR comment can drop the new-waiver audit even when every finding fits. In a permitted --post-comment run with one new aida-review:allow marker, an authentication stop, and 40 subsequently skipped findings with distinct messages of about 850 bytes, the original finding blocks use roughly 36 KiB. The same comment on trusted main 75fe434c08d0df406451a6014b5c5242d45336e6 (and integration base b202064b173320d4e6495750f3bf1bb4e15b85b8) still has room to publish the 'New Waivers Introduced in This Change (Audit Required)' row. At 49f5d0d99a5c, review_prepare.rs:8205–8216 repeats roughly 34 KiB of finding text ahead of the waiver section at 8239–8255. The cap stops at the first non-fitting piece (8487–8496), so the comment omits that audit row and reports '0 findings omitted'. Keep the stop reason and skip counts in the comment, and render the per-row details in the full report or after the existing audit sections. Extend the cap fixture to assert that the new-waiver row survives.
     2. Deferred follow-up already recorded in round 1 (0a46c7a3). In review_prepare.rs:6671–6674, a skipped row uses path and message only. If an attempted finding and a skipped finding share those fields but refer to different locations, the skip detail is ambiguous. Include a finding span where available or a stable row reference.
-
     3. Deferred follow-up already recorded in round 1 (f0bb5a80). The existing bug2904_malformed_probe_preserves_queued_rows_without_dispatch fixture verifies dispatch and preservation of queued rows, but it does not assert the new skipped_unverified reason or row references in the report. Extend that fixture to cover these report fields.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 05:40:26.158461+00:00
-  modified_at: 2026-12-14 05:40:26.158461+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T05:40:26.158461Z
+  modified_at: 2026-12-14T05:40:26.158461Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2734d-aaf8-7292-8fe8-35e2cd220855
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: f49c835f2972ff471e5c9f7407bc6dcf86a62cb3 and the pending native worktree diff (SHA-256 a5029c131e8fb67f001c3772cad8a766e0c95fcec43a53f60d543f515d0acdab). Reviewed the merge-base diff against origin/main and checked for untracked additions.
 
-
     AC1: [evidence: behavioral-test] PASS. The four-batch fixture at aida-cli-lib/src/review_prepare.rs:17673 verifies later Challenger calls after a no-verdict reply and after a reply exhausts the repair allowance. The auth case verifies that dispatch stops and that both failure causes are reported.
-
 
     AC2: [evidence: behavioral-test] PASS. The four-batch fixture checks exit 4 and the exact unchallenged rows. The signed-out preflight fixture at aida-cli-lib/src/review_prepare.rs:14631 checks success when no findings remain, with the preflight cause retained.
 
-
     Capped comment: [evidence: behavioral-test] PASS. The fixture at aida-cli-lib/src/review_prepare.rs:13864 checks that all 40 multibyte findings appear once with the login guidance, skip count and exact new-waiver audit row. The full Markdown report exceeds the cap and retains the final per-row detail. The targeted suite returned 0 with 120 tests passed.
-
 
     [evidence: documentation-inspection] docs/review-process.md:359 describes continuation, terminal stops, reporting and the zero-finding exit behavior.
 
-
     Checked reason-label reuse, Markdown escaping, zero/one/many findings and multibyte comment budgeting across the merge-base and pending diffs. The change applies only to report rendering. Stable skipped-row identification and malformed-probe diagnostic coverage remain the two deferred follow-ups.
-
-    '
-  created_at: 2026-12-14 06:46:39.515948+00:00
-  modified_at: 2026-12-14 06:46:39.515948+00:00
+  created_at: 2026-12-14T06:46:39.515948Z
+  modified_at: 2026-12-14T06:46:39.515948Z
   session_id: 01a273424ff6
   harness_version: codex-cli 0.167.0
 - id: 01a27363-797a-7dd2-86c8-8f964b3d9344
   author: aida-publication-done
   content: Implementer push 034efc16f9b3 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 07:10:28.730914+00:00
-  modified_at: 2026-12-14 07:10:28.730914+00:00
+  created_at: 2026-12-14T07:10:28.730914Z
+  modified_at: 2026-12-14T07:10:28.730914Z
   session_id: 01a273424ff6
 - id: 01a27365-2a1a-7d22-98d9-d7b4162ded12
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2-repair-allowance` at head `034efc16f9b33973e438ef81d0d3900ff2379d9f`.'
-  created_at: 2026-12-14 07:12:19.482792+00:00
-  modified_at: 2026-12-14 07:12:19.482792+00:00
+  created_at: 2026-12-14T07:12:19.482792Z
+  modified_at: 2026-12-14T07:12:19.482792Z
   session_id: 01a273424ff6
 - id: 01a27369-ef3f-7593-86c9-d88b12e73859
   author: joe
-  content: '## Deferred review finding — finding-hash:7c0a5654
-
+  content: |-
+    ## Deferred review finding — finding-hash:7c0a5654
 
     from-review:BUG-2960
-
     Reviewed sha: 034efc16f9b33973e438ef81d0d3900ff2379d9f
 
-
-    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details use path and message only (aida-cli-lib/src/review_prepare.rs:6669–6672); include the finding span or a stable row reference to distinguish matching messages at different locations.'
-  created_at: 2026-12-14 07:17:32.095278+00:00
-  modified_at: 2026-12-14 07:17:32.095278+00:00
+    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details use path and message only (aida-cli-lib/src/review_prepare.rs:6669–6672); include the finding span or a stable row reference to distinguish matching messages at different locations.
+  created_at: 2026-12-14T07:17:32.095278Z
+  modified_at: 2026-12-14T07:17:32.095278Z
   session_id: 01a27367dbb8
 - id: 01a27369-efcc-7df0-a031-ae59c7f97c61
   author: joe
-  content: '## Deferred review finding — finding-hash:eb731206
-
+  content: |-
+    ## Deferred review finding — finding-hash:eb731206
 
     from-review:BUG-2960
-
     Reviewed sha: 034efc16f9b33973e438ef81d0d3900ff2379d9f
 
-
-    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and row references in the report.'
-  created_at: 2026-12-14 07:17:32.236643+00:00
-  modified_at: 2026-12-14 07:17:32.236643+00:00
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and row references in the report.
+  created_at: 2026-12-14T07:17:32.236643Z
+  modified_at: 2026-12-14T07:17:32.236643Z
   session_id: 01a27367dbb8
 - id: 01a2736a-311f-74c1-aa0d-5c0e0693e55d
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 07:17:48.959286+00:00
-  modified_at: 2026-12-14 07:17:48.959286+00:00
+  created_at: 2026-12-14T07:17:48.959286Z
+  modified_at: 2026-12-14T07:17:48.959286Z
   session_id: 01a27367dbb8
 - id: 01a2736f-647f-7982-94ed-c7952ce33757
   author: joe
   content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). AC1 and AC2 passed in r2 and r3. The only blocker is that the new-waiver audit can still lose to the 60,000-byte comment cap. RE-SLICE S2b (integration, Claude opus, fresh branch starting from the closed branch''s diff): the structural fix is to RESERVE the cap budget for the new-waiver audit section before any findings or skip details are rendered. The audit is rendered first and never truncated; findings and skip details fill what remains and say how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
-  created_at: 2026-12-14 07:23:29.587556+00:00
-  modified_at: 2026-12-14 07:23:29.587556+00:00
+  created_at: 2026-12-14T07:23:29.587556Z
+  modified_at: 2026-12-14T07:23:29.587556Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2736f-b437-7d40-906c-420a25f5648b
   author: joe
   content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). RE-SLICE S2b (integration, Claude opus, fresh branch from the closed branch''s diff). Reserve the comment-cap budget for the new-waiver audit section before rendering findings or skip details. The audit is rendered first and never truncated; findings and skip details fill what remains and report how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
-  created_at: 2026-12-14 07:23:50.199719+00:00
-  modified_at: 2026-12-14 07:23:50.199719+00:00
+  created_at: 2026-12-14T07:23:50.199719Z
+  modified_at: 2026-12-14T07:23:50.199719Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2736f-e2ff-7603-baf4-449dfe03ac9e
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 source review of 034efc16f9b33973e438ef81d0d3900ff2379d9f. BUG-2960 AC1 PASS: a malformed reply and an exhausted repair allowance preserve later batch calls in the four-batch fixture; typed authentication and quota failures stop dispatch. AC2 PASS: the fixture checks exit 4 and the exact unchallenged rows, and the zero-finding preflight fixture checks success with a retained diagnostic. The PR title and non-merge commit subjects complete BUG-2960, consistent with those passing criteria. The final patch removes repeated row detail from the posted comment and the new 40-finding fixture covers the previous review''s input. A narrower cap-boundary regression remains: the new skip-count text alone can omit a new-waiver audit row that fits on pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df:
-    yes, it fails the same boundary input because it emits the same skip-count text and additionally repeats each skipped row before the waiver section. Integration is two commits ahead of merge base 36d5fdf7c4fd09b9e4a9a5949f13e5f2ce4f14fd, at 816c1a61af96d7cc9c91a52bc47ef67a141da0e7. The intervening tree change is a planning document and the finding does not depend on stale code. The two prior deferred follow-ups remain open. Fast gates and compile were pending at review time. The implementer reported 120 passing targeted tests; this reviewer used source and existing CI evidence without running local tests. The launcher had already placed the claim; attempting to renew it encountered a read-only filesystem.. No triage reason was given.'
-  created_at: 2026-12-14 07:24:02.175427+00:00
-  modified_at: 2026-12-14 07:24:02.175427+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 source review of 034efc16f9b33973e438ef81d0d3900ff2379d9f. BUG-2960 AC1 PASS: a malformed reply and an exhausted repair allowance preserve later batch calls in the four-batch fixture; typed authentication and quota failures stop dispatch. AC2 PASS: the fixture checks exit 4 and the exact unchallenged rows, and the zero-finding preflight fixture checks success with a retained diagnostic. The PR title and non-merge commit subjects complete BUG-2960, consistent with those passing criteria. The final patch removes repeated row detail from the posted comment and the new 40-finding fixture covers the previous review''s input. A narrower cap-boundary regression remains: the new skip-count text alone can omit a new-waiver audit row that fits on pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df: yes, it fails the same boundary input because it emits the same skip-count text and additionally repeats each skipped row before the waiver section. Integration is two commits ahead of merge base 36d5fdf7c4fd09b9e4a9a5949f13e5f2ce4f14fd, at 816c1a61af96d7cc9c91a52bc47ef67a141da0e7. The intervening tree change is a planning document and the finding does not depend on stale code. The two prior deferred follow-ups remain open. Fast gates and compile were pending at review time. The implementer reported 120 passing targeted tests; this reviewer used source and existing CI evidence without running local tests. The launcher had already placed the claim; attempting to renew it encountered a read-only filesystem.. No triage reason was given.'
+  created_at: 2026-12-14T07:24:02.175427Z
+  modified_at: 2026-12-14T07:24:02.175427Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2736f-ee39-7a12-9ef3-b8d3bf60cf89
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2960):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 034efc16f9b3
-
     Recorded: 2026-12-14T07:17:25.212647921+00:00
-
     Findings:
-
-    1. New-waiver audit still loses to the comment cap. In a permitted --post-comment review, let the first Challenger call fail with typed authentication, leaving its own row and 39 later rows unchallenged. Use bounded per-row messages and adjust one ASCII message so the sole new-waiver row (including its newline) ends at byte 59,915 in the original render, with enough inventory afterward to trigger truncation. With full report path `report.md` and 40 findings, 59,915 is the available prefix budget. Pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a keeps the whole waiver row (review_prepare.rs:8135–8188, 8406–8430). In the PR, diagnostic() adds the 57-byte `; skipped 39 finding(s) after Challenger dispatch stopped` suffix even though the first failure is already the stop cause. The diagnostic and findings still precede the waiver audit (aida-cli-lib/src/review_prepare.rs:6676–6689, 8195–8206, 8245–8261). The whole-line cap at 8493–8502 omits the audit row even though all 40 findings
-    fit. The new fixture uses smaller messages and does not exercise this boundary. Give new-waiver audit rows priority over the added diagnostic detail and cover the near-cap case. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df: yes, the same suffix and the duplicate skip details at 8205–8216 also leave that audit row out.
-
+    1. New-waiver audit still loses to the comment cap. In a permitted --post-comment review, let the first Challenger call fail with typed authentication, leaving its own row and 39 later rows unchallenged. Use bounded per-row messages and adjust one ASCII message so the sole new-waiver row (including its newline) ends at byte 59,915 in the original render, with enough inventory afterward to trigger truncation. With full report path `report.md` and 40 findings, 59,915 is the available prefix budget. Pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a keeps the whole waiver row (review_prepare.rs:8135–8188, 8406–8430). In the PR, diagnostic() adds the 57-byte `; skipped 39 finding(s) after Challenger dispatch stopped` suffix even though the first failure is already the stop cause. The diagnostic and findings still precede the waiver audit (aida-cli-lib/src/review_prepare.rs:6676–6689, 8195–8206, 8245–8261). The whole-line cap at 8493–8502 omits the audit row even though all 40 findings fit. The new fixture uses smaller messages and does not exercise this boundary. Give new-waiver audit rows priority over the added diagnostic detail and cover the near-cap case. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df: yes, the same suffix and the duplicate skip details at 8205–8216 also leave that audit row out.
     2. Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details use path and message only (aida-cli-lib/src/review_prepare.rs:6669–6672); include the finding span or a stable row reference to distinguish matching messages at different locations.
-
     3. Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and row references in the report.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 07:24:05.049253+00:00
-  modified_at: 2026-12-14 07:24:05.049253+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T07:24:05.049253Z
+  modified_at: 2026-12-14T07:24:05.049253Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27373-1dfe-77c3-8693-e78fc73ad8f7
   author: joe
   content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). RE-SLICE S2b (integration, Claude opus, fresh branch from the closed branch''s diff). Reserve the comment-cap budget for the new-waiver audit section before rendering findings or skip details. The audit is rendered first and never truncated; findings and skip details fill what remains and report how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
-  created_at: 2026-12-14 07:27:33.886489+00:00
-  modified_at: 2026-12-14 07:27:33.886489+00:00
+  created_at: 2026-12-14T07:27:33.886489Z
+  modified_at: 2026-12-14T07:27:33.886489Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27373-61d1-7e60-9056-2be234dd4089
   author: joe
   content: 'ADVISOR 00:31: reopened with --force. The spec was marked Completed although #6001 closed UNMERGED (the completing trailer must have been read at close). S2b is the real completion.'
-  created_at: 2026-12-14 07:27:51.031724+00:00
-  modified_at: 2026-12-14 07:27:51.031724+00:00
+  created_at: 2026-12-14T07:27:51.031724Z
+  modified_at: 2026-12-14T07:27:51.031724Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27373-95c7-7121-9341-d3f47535a2ee
   author: joe
   content: 'ADVISOR RULING 00:26 MST: #6001 CLOSED (branch kept, head 034efc16). RE-SLICE S2b (integration, Claude opus, fresh branch from the closed branch''s diff). Reserve the comment-cap budget for the new-waiver audit section before rendering findings or skip details. The audit is rendered first and never truncated; findings and skip details fill what remains and report how many were dropped. Must-fail fixture: the reviewer''s scenario (auth stop, 40 unchallenged rows, sole waiver row ending at byte 59,915 of the old render) keeps the waiver row. Deferred follow-ups stay deferred. Completing trailer (BUG-2960). One fix round at most.'
-  created_at: 2026-12-14 07:28:04.551845+00:00
-  modified_at: 2026-12-14 07:28:04.551845+00:00
+  created_at: 2026-12-14T07:28:04.551845Z
+  modified_at: 2026-12-14T07:28:04.551845Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273ad-c406-7340-84a9-d1e4ea93bf83
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: dff1ed75ee31 (PR 6016, base integration).
-
-    Acceptance: the new-waiver audit is a reserved piece in report_pieces. comment_markdown subtracts the audit''s bytes before placing any other piece, so the audit is never cut unless it alone exceeds the cap. Findings, then skip details, then inventory fill the remaining space, and the note counts both dropped findings and dropped skipped-finding details. The must-fail fixture (s5_comment_over_cap...) sets the sole waiver row to end at byte 59,915 of the pre-fix render and asserts three things: the closed attempt''s render drops the row, the main-equivalent render keeps it, and the new comment keeps it.
-
+    Acceptance: the new-waiver audit is a reserved piece in report_pieces. comment_markdown subtracts the audit's bytes before placing any other piece, so the audit is never cut unless it alone exceeds the cap. Findings, then skip details, then inventory fill the remaining space, and the note counts both dropped findings and dropped skipped-finding details. The must-fail fixture (s5_comment_over_cap...) sets the sole waiver row to end at byte 59,915 of the pre-fix render and asserts three things: the closed attempt's render drops the row, the main-equivalent render keeps it, and the new comment keeps it.
     Probes: 0 new waivers leaves behavior unchanged, with no reserved piece and the old note wording. With N new waivers there is one reserved piece. An audit larger than the cap falls back to a line-boundary cut. The note arithmetic cannot underflow. Once a piece is cut, smaller later pieces are not used to backfill, so priority order holds.
-
     Residual: diagnostic() still appends the skip-count suffix when the first failure is the stop cause. That is now harmless to the audit; I left it unchanged. Deferred follow-ups 0a46c7a3 and f0bb5a80 remain deferred.
-
-    Gates: targeted test 120 passed, ci-guards 56 passed, story_1888/1728 81 passed, check-ci-fast exit 0, fmt and ratchets clean.'
-  created_at: 2026-12-14 08:31:37.478496+00:00
-  modified_at: 2026-12-14 08:31:37.478496+00:00
+    Gates: targeted test 120 passed, ci-guards 56 passed, story_1888/1728 81 passed, check-ci-fast exit 0, fmt and ratchets clean.
+  created_at: 2026-12-14T08:31:37.478496Z
+  modified_at: 2026-12-14T08:31:37.478496Z
   session_id: 01a27387ec10
   harness_version: 2.1.337 (Claude Code)
 - id: 01a273b3-ac6e-7d03-857c-bf3bf286168c
   author: joe
-  content: '## Deferred review finding — finding-hash:40b414a0
-
+  content: |-
+    ## Deferred review finding — finding-hash:40b414a0
 
     from-review:BUG-2960
-
     Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
 
-
-    Deferred follow-up. The new audit-first guarantee cuts an audit that fits together with its truncation note. With no findings, report.md as the report path, a 59,930-byte audit whose last row ends at byte 59,929, and enough other report content to trigger truncation, the exact 64-byte note fits alongside the audit within 60,000 bytes. review_prepare.rs:8519 subtracts an additional 20 bytes before reserving the audit, leaves a 59,916-byte prefix, and drops the last audit row at 8532. Give the audit first claim against the actual cap, reserve only the necessary note bytes when it fits, and cover the boundary in the comment fixture. The existing main cap also drops rows at this size, so this is a gap in the new guarantee rather than a main regression.'
-  created_at: 2026-12-14 08:38:04.654229+00:00
-  modified_at: 2026-12-14 08:38:04.654229+00:00
+    Deferred follow-up. The new audit-first guarantee cuts an audit that fits together with its truncation note. With no findings, report.md as the report path, a 59,930-byte audit whose last row ends at byte 59,929, and enough other report content to trigger truncation, the exact 64-byte note fits alongside the audit within 60,000 bytes. review_prepare.rs:8519 subtracts an additional 20 bytes before reserving the audit, leaves a 59,916-byte prefix, and drops the last audit row at 8532. Give the audit first claim against the actual cap, reserve only the necessary note bytes when it fits, and cover the boundary in the comment fixture. The existing main cap also drops rows at this size, so this is a gap in the new guarantee rather than a main regression.
+  created_at: 2026-12-14T08:38:04.654229Z
+  modified_at: 2026-12-14T08:38:04.654229Z
   session_id: 01a273b10a5c
 - id: 01a273b3-acf9-7562-bf03-d126656b9614
   author: joe
-  content: '## Deferred review finding — finding-hash:d03ed99b
-
+  content: |-
+    ## Deferred review finding — finding-hash:d03ed99b
 
     from-review:BUG-2960
-
     Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
 
-
-    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details at review_prepare.rs:6669–6673 use path and message only. Include the finding span or a stable row reference to distinguish an attempted finding from a skipped finding with the same path and message at different locations.'
-  created_at: 2026-12-14 08:38:04.793446+00:00
-  modified_at: 2026-12-14 08:38:04.793446+00:00
+    Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details at review_prepare.rs:6669–6673 use path and message only. Include the finding span or a stable row reference to distinguish an attempted finding from a skipped finding with the same path and message at different locations.
+  created_at: 2026-12-14T08:38:04.793446Z
+  modified_at: 2026-12-14T08:38:04.793446Z
   session_id: 01a273b10a5c
 - id: 01a273b3-ad84-7ca1-ab27-7c9049750488
   author: joe
-  content: '## Deferred review finding — finding-hash:a0fff9f5
-
+  content: |-
+    ## Deferred review finding — finding-hash:a0fff9f5
 
     from-review:BUG-2960
-
     Reviewed sha: dff1ed75ee31602cfa9b2f5c55bb6527791e98db
 
-
-    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped rows in the report.'
-  created_at: 2026-12-14 08:38:04.932449+00:00
-  modified_at: 2026-12-14 08:38:04.932449+00:00
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped rows in the report.
+  created_at: 2026-12-14T08:38:04.932449Z
+  modified_at: 2026-12-14T08:38:04.932449Z
   session_id: 01a273b10a5c
 - id: 01a273b3-ee2e-7211-9f01-e89f44a05f69
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 08:38:21.486218+00:00
-  modified_at: 2026-12-14 08:38:21.486218+00:00
+  created_at: 2026-12-14T08:38:21.486218Z
+  modified_at: 2026-12-14T08:38:21.486218Z
   session_id: 01a273b10a5c
 - id: 01a273b4-36ec-7721-a32b-67231920261e
   author: joe
   content: 'ADVISOR RULING 01:47 MST (#6016 S2b r1 at dff1ed75): the ONE allowed fix round. Make the capped comment''s priority explicit, measured against the real cap: (1) new-waiver audit, (2) existing waiver diagnostics, (3) linked acceptance criteria, (4) findings, (5) skip details, de-duplicated and last, each skip detail carrying the finding span so distinct rows stay distinct. The truncation note''s exact length is reserved, with no extra 20-byte margin, which also settles the deferred cut-audit case cheaply. Fixture: the reviewer''s case (auth stop on finding 1 of 40, 850-byte distinct messages, one new waiver, one malformed marker, short linked acceptance), where every section main keeps is still present. Other deferrals stay deferred. One-shot: a blocking finding in r2 means close, branch kept, and BUG-2960 parks for a design note.'
-  created_at: 2026-12-14 08:38:39.901591+00:00
-  modified_at: 2026-12-14 08:38:39.901591+00:00
+  created_at: 2026-12-14T08:38:39.901591Z
+  modified_at: 2026-12-14T08:38:39.901591Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b4-5c11-7e61-adf1-cd69cf3b1300
   author: joe
   content: 'ADVISOR RULING 01:47 MST (#6016 S2b r1 at dff1ed75): the ONE allowed fix round. Make the capped comment''s priority explicit, measured against the real cap: (1) new-waiver audit, (2) existing waiver diagnostics, (3) linked acceptance criteria, (4) findings, (5) skip details, de-duplicated and last, each skip detail carrying the finding span so distinct rows stay distinct. The truncation note''s exact length is reserved, with no extra 20-byte margin, which also settles the deferred cut-audit case cheaply. Fixture: the reviewer''s case (auth stop on finding 1 of 40, 850-byte distinct messages, one new waiver, one malformed marker, short linked acceptance), where every section main keeps is still present. Other deferrals stay deferred. One-shot: a blocking finding in r2 means close, branch kept, and BUG-2960 parks for a design note.'
-  created_at: 2026-12-14 08:38:49.617455+00:00
-  modified_at: 2026-12-14 08:38:49.617455+00:00
+  created_at: 2026-12-14T08:38:49.617455Z
+  modified_at: 2026-12-14T08:38:49.617455Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b4-7d03-7301-af96-769da1bc6330
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 source review of dff1ed75ee31602cfa9b2f5c55bb6527791e98db. Reviewed the whole three-file PR diff from merge base d1faf65f0c4e9226af58341c7f942c12a84e28c4 (integration) and compared the affected paths against pinned default-branch main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. The changed paths were identical between those two bases.. No triage reason was given.'
-  created_at: 2026-12-14 08:38:58.051279+00:00
-  modified_at: 2026-12-14 08:38:58.051279+00:00
+  created_at: 2026-12-14T08:38:58.051279Z
+  modified_at: 2026-12-14T08:38:58.051279Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b4-8865-7f13-aeed-82bd88d907e7
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2960):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2960):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: dff1ed75ee31
-
     Recorded: 2026-12-14T08:37:57.856688744+00:00
-
     Findings:
-
     1. Capped comments lose existing waiver diagnostics and linked acceptance evidence to repeated skip details. In a permitted post with an authentication stop on the first of 40 findings, use distinct 850-byte messages, one new waiver, one malformed marker, a short linked acceptance section and a sufficiently long inventory. On pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a, review_prepare.rs:8171–8238 and 8406–8430 place the waiver diagnostics and linked criteria after roughly 36 KiB of findings, so both fit. At the PR head, review_prepare.rs:8216–8228 adds roughly 34 KiB of skip-detail rows ahead of those sections. The cut at 8540–8542 drops both sections even though all finding blocks and the new-waiver audit still fit. The omission note only counts findings and skip details. Place skip details after the existing waiver and linked acceptance sections in the capped priority order, and cover the case where the original evidence fits but the repeated details do not.
-
     2. Deferred follow-up. The new audit-first guarantee cuts an audit that fits together with its truncation note. With no findings, report.md as the report path, a 59,930-byte audit whose last row ends at byte 59,929, and enough other report content to trigger truncation, the exact 64-byte note fits alongside the audit within 60,000 bytes. review_prepare.rs:8519 subtracts an additional 20 bytes before reserving the audit, leaves a 59,916-byte prefix, and drops the last audit row at 8532. Give the audit first claim against the actual cap, reserve only the necessary note bytes when it fits, and cover the boundary in the comment fixture. The existing main cap also drops rows at this size, so this is a gap in the new guarantee rather than a main regression.
-
     3. Deferred follow-up already recorded on BUG-2960 (0a46c7a3). Skip details at review_prepare.rs:6669–6673 use path and message only. Include the finding span or a stable row reference to distinguish an attempted finding from a skipped finding with the same path and message at different locations.
-
     4. Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped rows in the report.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-14 08:39:00.965302+00:00
-  modified_at: 2026-12-14 08:39:00.965302+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T08:39:00.965302Z
+  modified_at: 2026-12-14T08:39:00.965302Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 - id: 01a273b4-d8db-7143-a166-432e09c9cbdc
   author: aida-publication-done
   content: Implementer push dff1ed75ee31 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 08:39:21.563477+00:00
-  modified_at: 2026-12-14 08:39:21.563477+00:00
+  created_at: 2026-12-14T08:39:21.563477Z
+  modified_at: 2026-12-14T08:39:21.563477Z
   session_id: 01a27387ec10
 - id: 01a273b5-dab9-74a3-b33b-0edfe5e1d962
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `dff1ed75ee31602cfa9b2f5c55bb6527791e98db`.'
-  created_at: 2026-12-14 08:40:27.577444+00:00
-  modified_at: 2026-12-14 08:40:27.577444+00:00
+  created_at: 2026-12-14T08:40:27.577444Z
+  modified_at: 2026-12-14T08:40:27.577444Z
   session_id: 01a27387ec10
 - id: 01a273b7-2dfc-7993-b136-3e5a801caa6b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `unavailable`.'
-  created_at: 2026-12-14 08:41:54.428529+00:00
-  modified_at: 2026-12-14 08:41:54.428529+00:00
+  created_at: 2026-12-14T08:41:54.428529Z
+  modified_at: 2026-12-14T08:41:54.428529Z
   session_id: 01a27387ec10
 - id: 01a27412-da8a-7a31-b24a-2d52215fb51a
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: f6e6a3a3822 (PR #6016, r1 fix round). The capped comment reserves the truncation note''s exact longest form (the +20 margin is gone). Pieces claim the room by tier: audit, then waiver diagnostics, then linked acceptance, then summary and findings, then skip details, then the inventory and the rest. They render in document order. Skip details carry the finding span (start-end), and only exact repeats collapse. Fixture: the reviewer''s case (auth stop on finding 1 of 40, distinct 850-byte messages, one new waiver, one malformed marker, short linked acceptance, 300-file inventory). Every section main keeps is present, and only some skip details are omitted. It also covers the boundary case: an audit that exactly fills the cap minus the note is kept whole, and the body is exactly 60,000 bytes. Probes: if the cut lands on a high-tier piece that sits mid-document, cut_balanced still closes its fences. The note is never longer than its reserved (0,0) form. Residual risks: the
-    inventory ranks below skip details, which is how I read ''last''. Finding 4 stays deferred. Gates: targeted 120 ok, ci-guards 56 ok, registry/gate-paths 81 ok, fmt, ratchets --only-set, and check-ci-fast (51 gates) all pass.'
-  created_at: 2026-12-14 10:22:02.378359+00:00
-  modified_at: 2026-12-14 10:22:02.378359+00:00
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f6e6a3a3822 (PR #6016, r1 fix round). The capped comment reserves the truncation note's exact longest form (the +20 margin is gone). Pieces claim the room by tier: audit, then waiver diagnostics, then linked acceptance, then summary and findings, then skip details, then the inventory and the rest. They render in document order. Skip details carry the finding span (start-end), and only exact repeats collapse. Fixture: the reviewer's case (auth stop on finding 1 of 40, distinct 850-byte messages, one new waiver, one malformed marker, short linked acceptance, 300-file inventory). Every section main keeps is present, and only some skip details are omitted. It also covers the boundary case: an audit that exactly fills the cap minus the note is kept whole, and the body is exactly 60,000 bytes. Probes: if the cut lands on a high-tier piece that sits mid-document, cut_balanced still closes its fences. The note is never longer than its reserved (0,0) form. Residual risks: the inventory ranks below skip details, which is how I read 'last'. Finding 4 stays deferred. Gates: targeted 120 ok, ci-guards 56 ok, registry/gate-paths 81 ok, fmt, ratchets --only-set, and check-ci-fast (51 gates) all pass.
+  created_at: 2026-12-14T10:22:02.378359Z
+  modified_at: 2026-12-14T10:22:02.378359Z
   session_id: 01a273f9b142
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2741a-7985-76a1-aebf-231759fff4af
   author: aida-publication-done
   content: Implementer push f6e6a3a38222 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-14 10:30:21.829638+00:00
-  modified_at: 2026-12-14 10:30:21.829638+00:00
+  created_at: 2026-12-14T10:30:21.829638Z
+  modified_at: 2026-12-14T10:30:21.829638Z
   session_id: 01a273f9b142
 - id: 01a2741a-a408-7823-beb3-744df87264ec
   author: joe
-  content: '## Deferred review finding — finding-hash:14b40876
-
+  content: |-
+    ## Deferred review finding — finding-hash:14b40876
 
     from-review:BUG-2960
-
     Reviewed sha: f6e6a3a382224ef34f1745bef507940fbcb533d5
 
-
-    Distinct skipped findings collapse into one detail and the report undercounts them. AC2 says ''the exit code and report count only the actually unchallenged rows''; the r1 claim also says ''Only exact repeats are collapsed.'' After a terminal Challenger stop, let a later single-Finder batch contain two findings with the same path, span and message, one high and one low (or two different proposed fixes). Both raw rows survive into unchallenged, but Unchallenged::skip formats only path, span and message and tests that string for equality (aida-cli-lib/src/review_prepare.rs:6663–6682). diagnostic() uses the detail vector length as the number of skipped findings (6692–6698), so the diagnostic says one while two distinct findings were skipped. Preserve a distinct detail for both and count skipped rows independently of detail deduplication. Main 684e4e0325c71408b31734ce272756ee3f9419e6 retains both rows and emits no skipped subtotal, so this is a gap in the newly claimed reporting behavior.'
-  created_at: 2026-12-14 10:30:32.712001+00:00
-  modified_at: 2026-12-14 10:30:32.712001+00:00
+    Distinct skipped findings collapse into one detail and the report undercounts them. AC2 says 'the exit code and report count only the actually unchallenged rows'; the r1 claim also says 'Only exact repeats are collapsed.' After a terminal Challenger stop, let a later single-Finder batch contain two findings with the same path, span and message, one high and one low (or two different proposed fixes). Both raw rows survive into unchallenged, but Unchallenged::skip formats only path, span and message and tests that string for equality (aida-cli-lib/src/review_prepare.rs:6663–6682). diagnostic() uses the detail vector length as the number of skipped findings (6692–6698), so the diagnostic says one while two distinct findings were skipped. Preserve a distinct detail for both and count skipped rows independently of detail deduplication. Main 684e4e0325c71408b31734ce272756ee3f9419e6 retains both rows and emits no skipped subtotal, so this is a gap in the newly claimed reporting behavior.
+  created_at: 2026-12-14T10:30:32.712001Z
+  modified_at: 2026-12-14T10:30:32.712001Z
   session_id: 01a274185bd4
 - id: 01a2741a-a493-77b3-b5cb-11397ad9f0cd
   author: joe
-  content: '## Deferred review finding — finding-hash:b96b4ba8
-
+  content: |-
+    ## Deferred review finding — finding-hash:b96b4ba8
 
     from-review:BUG-2960
-
     Reviewed sha: f6e6a3a382224ef34f1745bef507940fbcb533d5
 
-
-    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped row references in the report.'
-  created_at: 2026-12-14 10:30:32.851417+00:00
-  modified_at: 2026-12-14 10:30:32.851417+00:00
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped row references in the report.
+  created_at: 2026-12-14T10:30:32.851417Z
+  modified_at: 2026-12-14T10:30:32.851417Z
   session_id: 01a274185bd4
 - id: 01a2741a-e434-7a70-a0c6-daa235613970
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-14 10:30:49.140704+00:00
-  modified_at: 2026-12-14 10:30:49.140704+00:00
+  created_at: 2026-12-14T10:30:49.140704Z
+  modified_at: 2026-12-14T10:30:49.140704Z
   session_id: 01a274185bd4
 - id: 01a2741b-483c-7162-9195-2e8518883c9d
   author: joe
   content: 'ADVISOR RULING 03:32 MST: #6016 CLOSED after its one-shot r1 round (re-review at f6e6a3a3). Blocking: under a tighter cap the posted comment drops a finding message that fits on main (regression). Also: distinct skipped findings collapse into one detail and undercount (AC2 partial); trailers overclaimed completion. Branch bug-2960-s2b-audit-budget kept. Per the 01:47 plan BUG-2960 PARKS for a design note (no code): one budget allocator that reserves audit/footer bytes first, never drops a finding message main would keep, and keys skipped rows by full identity (path, span, message, severity, fix). The note lists the cap test matrix. No lane until signed off.'
-  created_at: 2026-12-14 10:31:14.519736+00:00
-  modified_at: 2026-12-14 10:31:14.519736+00:00
+  created_at: 2026-12-14T10:31:14.519736Z
+  modified_at: 2026-12-14T10:31:14.519736Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2741b-53eb-7e72-aa3f-99e77b46f3d5
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 source review of f6e6a3a382224ef34f1745bef507940fbcb533d5. BUG-2960 AC1 PASS: the four-batch fixture asserts calls for batches 3 and 4 after an unparseable batch 2 reply, including when the reply exhausts the repair allowance. The typed authentication case stops later calls. AC2 PARTIAL: the same fixture asserts exit 4 and the exact unchallenged rows, but two distinct skipped findings can produce a skipped count of one and a single detail. The existing 850-byte cap fixture retains the new audit, malformed marker, linked acceptance and all 40 findings, and its zero-finding audit consumes the exact budget alongside the footer. A tighter cap case still drops a finding message that fits on main. The prior span and fixed-margin findings are addressed in their original scenarios. The unverified-probe report assertion stays deferred. The forge title and both
-    non-merge commit subjects carry completing BUG-2960 trailers, while the spec is in-progress.. No triage reason was given.'
-  created_at: 2026-12-14 10:31:17.739832+00:00
-  modified_at: 2026-12-14 10:31:17.739832+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 source review of f6e6a3a382224ef34f1745bef507940fbcb533d5. BUG-2960 AC1 PASS: the four-batch fixture asserts calls for batches 3 and 4 after an unparseable batch 2 reply, including when the reply exhausts the repair allowance. The typed authentication case stops later calls. AC2 PARTIAL: the same fixture asserts exit 4 and the exact unchallenged rows, but two distinct skipped findings can produce a skipped count of one and a single detail. The existing 850-byte cap fixture retains the new audit, malformed marker, linked acceptance and all 40 findings, and its zero-finding audit consumes the exact budget alongside the footer. A tighter cap case still drops a finding message that fits on main. The prior span and fixed-margin findings are addressed in their original scenarios. The unverified-probe report assertion stays deferred. The forge title and both non-merge commit subjects carry completing BUG-2960 trailers, while the spec is in-progress.. No triage reason was given.'
+  created_at: 2026-12-14T10:31:17.739832Z
+  modified_at: 2026-12-14T10:31:17.739832Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 - id: 01a2741b-cf6b-7da1-98be-5be52d1fc3ad
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2960-s2b-audit-budget` at head `f6e6a3a382224ef34f1745bef507940fbcb533d5`.'
-  created_at: 2026-12-14 10:31:49.355331+00:00
-  modified_at: 2026-12-14 10:31:49.355331+00:00
+  created_at: 2026-12-14T10:31:49.355331Z
+  modified_at: 2026-12-14T10:31:49.355331Z
   session_id: 01a273f9b142
 - id: 01a2741c-ae33-73c3-8eb3-13252a1897c1
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2960-s2b-audit-budget` at head `f6e6a3a382224ef34f1745bef507940fbcb533d5`.'
-  created_at: 2026-12-14 10:32:46.387783+00:00
-  modified_at: 2026-12-14 10:32:46.387783+00:00
+  created_at: 2026-12-14T10:32:46.387783Z
+  modified_at: 2026-12-14T10:32:46.387783Z
   session_id: 01a273f9b142
 - id: 01a2741e-0beb-71d0-a3f3-5072984255fe
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2960-s2b-audit-budget` at head `unavailable`.'
-  created_at: 2026-12-14 10:34:15.915843+00:00
-  modified_at: 2026-12-14 10:34:15.915843+00:00
+  created_at: 2026-12-14T10:34:15.915843Z
+  modified_at: 2026-12-14T10:34:15.915843Z
   session_id: 01a273f9b142
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
-  timestamp: 2026-12-13 16:25:39.212545+00:00
+  timestamp: 2026-12-13T16:25:39.212545541Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -871,7 +766,7 @@ history:
     new_value: Approved
 - id: 01a2706c-b9f8-7d81-8a14-0c886a5dc640
   author: joe
-  timestamp: 2026-12-13 17:21:43.416172+00:00
+  timestamp: 2026-12-13T17:21:43.416172937Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -880,14 +775,14 @@ history:
     new_value: track:integration
 - id: 01a2708f-6b16-7da2-9e7c-ed2bc44a74ad
   author: aida-session-start
-  timestamp: 2026-12-13 17:59:36.982455+00:00
+  timestamp: 2026-12-13T17:59:36.982455415Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a270c2-154a-70c3-a35c-7b04f503c134
   author: aida-publication-done
-  timestamp: 2026-12-13 18:54:57.354808+00:00
+  timestamp: 2026-12-13T18:54:57.354808031Z
   session_id: 01a2708f2ab6
   changes:
   - field_name: status
@@ -895,18 +790,18 @@ history:
     new_value: Done
 - id: 01a270c2-bd98-70a3-8639-7e3d4bee3ee8
   author: dirtlab
-  timestamp: 2026-12-13 18:55:40.440661+00:00
+  timestamp: 2026-12-13T18:55:40.440661986Z
   session_id: 01a2708f2ab6
   changes: []
 - id: 01a270ef-2372-7963-adca-968359f2166f
   author: joe
-  timestamp: 2026-12-13 19:44:10.098323+00:00
+  timestamp: 2026-12-13T19:44:10.098323982Z
   session_id: 01a270d0-e316-79b2-a34e-80bebbfa2c87
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a27121-b1fc-7420-8b8f-9f72dd0338f7
   author: aida-orchestrator
-  timestamp: 2026-12-13 20:39:23.388114+00:00
+  timestamp: 2026-12-13T20:39:23.388114938Z
   session_id: 01a2711e20a6
   changes:
   - field_name: status
@@ -914,7 +809,7 @@ history:
     new_value: NeedsAttention
 - id: 01a27123-b0ad-7c92-9311-83cfe1c061a5
   author: joe
-  timestamp: 2026-12-13 20:41:34.125925+00:00
+  timestamp: 2026-12-13T20:41:34.125925731Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -923,29 +818,29 @@ history:
     new_value: InProgress
 - id: 01a27150-aa9e-7291-8873-f28f2b69d9ee
   author: lane-recovery
-  timestamp: 2026-12-13 21:30:41.694025+00:00
+  timestamp: 2026-12-13T21:30:41.694025951Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2720e-3c04-7701-86db-4c3d171ba5d1
   author: joe
-  timestamp: 2026-12-14 00:57:45.220507+00:00
+  timestamp: 2026-12-14T00:57:45.220507403Z
   changes: []
 - id: 01a2729e-e94c-7a73-afe2-fc2198655e67
   author: joe
-  timestamp: 2026-12-14 03:35:46.764999+00:00
+  timestamp: 2026-12-14T03:35:46.764999706Z
   changes: []
 - id: 01a272ad-f162-7fa1-9ef6-3eb8b71d6dfb
   author: aida-session-start
-  timestamp: 2026-12-14 03:52:11.874154+00:00
+  timestamp: 2026-12-14T03:52:11.874154026Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a272d5-424a-7440-a6a3-ce67efde9d54
   author: aida-publication-done
-  timestamp: 2026-12-14 04:35:08.490217+00:00
+  timestamp: 2026-12-14T04:35:08.490217991Z
   session_id: 01a272ad9cd7
   changes:
   - field_name: status
@@ -953,12 +848,12 @@ history:
     new_value: Done
 - id: 01a272d6-0906-7030-982f-81ac900981a5
   author: dirtlab
-  timestamp: 2026-12-14 04:35:59.366381+00:00
+  timestamp: 2026-12-14T04:35:59.366381413Z
   session_id: 01a272ad9cd7
   changes: []
 - id: 01a272dc-ca4e-7432-9b7b-6adb06d1ec8e
   author: aida-orchestrator
-  timestamp: 2026-12-14 04:43:22.062481+00:00
+  timestamp: 2026-12-14T04:43:22.062481225Z
   session_id: 01a272d9ff7f
   changes:
   - field_name: status
@@ -966,7 +861,7 @@ history:
     new_value: NeedsAttention
 - id: 01a272dd-3627-7923-9e54-b237075a67c8
   author: joe
-  timestamp: 2026-12-14 04:43:49.671297+00:00
+  timestamp: 2026-12-14T04:43:49.671297968Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -975,14 +870,14 @@ history:
     new_value: Approved
 - id: 01a272e9-791d-7cd1-b7bf-44c32d516ab5
   author: aida-session-start
-  timestamp: 2026-12-14 04:57:13.245269+00:00
+  timestamp: 2026-12-14T04:57:13.245269538Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27308-24af-7352-9776-96a7b18d6bc3
   author: aida-publication-done
-  timestamp: 2026-12-14 05:30:43.247808+00:00
+  timestamp: 2026-12-14T05:30:43.247808644Z
   session_id: 01a272e84abb
   changes:
   - field_name: status
@@ -990,7 +885,7 @@ history:
     new_value: Done
 - id: 01a2730e-57f3-7b11-8523-95fb062d8062
   author: aida-orchestrator
-  timestamp: 2026-12-14 05:37:29.587577+00:00
+  timestamp: 2026-12-14T05:37:29.587577051Z
   session_id: 01a2730c21cd
   changes:
   - field_name: status
@@ -998,7 +893,7 @@ history:
     new_value: NeedsAttention
 - id: 01a27310-fe9a-7f62-ae24-cf8181f77e89
   author: joe
-  timestamp: 2026-12-14 05:40:23.322084+00:00
+  timestamp: 2026-12-14T05:40:23.322084128Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1007,14 +902,14 @@ history:
     new_value: Approved
 - id: 01a27342-8f43-7970-a4b1-22008983e7ee
   author: aida-session-start
-  timestamp: 2026-12-14 06:34:31.619763+00:00
+  timestamp: 2026-12-14T06:34:31.619763447Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27363-797a-7dd2-86c8-8f8f782b74ba
   author: aida-publication-done
-  timestamp: 2026-12-14 07:10:28.730910+00:00
+  timestamp: 2026-12-14T07:10:28.730910748Z
   session_id: 01a273424ff6
   changes:
   - field_name: status
@@ -1022,7 +917,7 @@ history:
     new_value: Done
 - id: 01a2736a-311f-74c1-aa0d-5bf8aedc641e
   author: aida-orchestrator
-  timestamp: 2026-12-14 07:17:48.959281+00:00
+  timestamp: 2026-12-14T07:17:48.959281920Z
   session_id: 01a27367dbb8
   changes:
   - field_name: status
@@ -1030,7 +925,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2736f-e2ff-7603-baf4-448ecd296be2
   author: joe
-  timestamp: 2026-12-14 07:24:02.175411+00:00
+  timestamp: 2026-12-14T07:24:02.175411356Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1039,14 +934,14 @@ history:
     new_value: Approved
 - id: 01a27370-9ffe-7f91-88ee-0ef8064552cc
   author: aida-auto-bump
-  timestamp: 2026-12-14 07:24:50.558801+00:00
+  timestamp: 2026-12-14T07:24:50.558801367Z
   changes:
   - field_name: status
     old_value: Done
     new_value: Completed
 - id: 01a27373-4d4d-7893-a039-1006fb81dd62
   author: joe
-  timestamp: 2026-12-14 07:27:45.997054+00:00
+  timestamp: 2026-12-14T07:27:45.997054350Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1055,14 +950,14 @@ history:
     new_value: Approved
 - id: 01a27388-2878-7de1-a537-ce558b369f5c
   author: aida-session-start
-  timestamp: 2026-12-14 07:50:32.824941+00:00
+  timestamp: 2026-12-14T07:50:32.824941270Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a273b3-ee2e-7211-9f01-e8807af12cd7
   author: aida-orchestrator
-  timestamp: 2026-12-14 08:38:21.486216+00:00
+  timestamp: 2026-12-14T08:38:21.486216251Z
   session_id: 01a273b10a5c
   changes:
   - field_name: status
@@ -1070,7 +965,7 @@ history:
     new_value: NeedsAttention
 - id: 01a273b4-7d03-7301-af96-768bd3e3d5fe
   author: joe
-  timestamp: 2026-12-14 08:38:58.051262+00:00
+  timestamp: 2026-12-14T08:38:58.051262957Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1079,7 +974,7 @@ history:
     new_value: Approved
 - id: 01a273b4-d8db-7143-a166-431c95f67b3b
   author: aida-publication-done
-  timestamp: 2026-12-14 08:39:21.563476+00:00
+  timestamp: 2026-12-14T08:39:21.563476331Z
   session_id: 01a27387ec10
   changes:
   - field_name: status
@@ -1087,12 +982,12 @@ history:
     new_value: Done
 - id: 01a273b7-0043-7162-bbd2-bb676d4ce2c2
   author: dirtlab
-  timestamp: 2026-12-14 08:41:42.723994+00:00
+  timestamp: 2026-12-14T08:41:42.723994937Z
   session_id: 01a27387ec10
   changes: []
 - id: 01a273b7-0e04-7112-82bc-dceb328a9fd4
   author: aida-pr-open
-  timestamp: 2026-12-14 08:41:46.244152+00:00
+  timestamp: 2026-12-14T08:41:46.244152995Z
   session_id: 01a27387ec10
   changes:
   - field_name: status
@@ -1100,7 +995,7 @@ history:
     new_value: InProgress
 - id: 01a273bc-ceaa-7813-ae58-6020eb559e69
   author: joe
-  timestamp: 2026-12-14 08:48:03.242032+00:00
+  timestamp: 2026-12-14T08:48:03.242032112Z
   session_id: 01a272da-0356-7ca1-914e-c594b5bc0a12
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -1109,14 +1004,14 @@ history:
     new_value: Approved
 - id: 01a273f9-f249-7030-8a01-6a5adba62d2f
   author: aida-session-start
-  timestamp: 2026-12-14 09:54:50.057949+00:00
+  timestamp: 2026-12-14T09:54:50.057949011Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2741a-7985-76a1-aebf-2305cb7fa0f9
   author: aida-publication-done
-  timestamp: 2026-12-14 10:30:21.829636+00:00
+  timestamp: 2026-12-14T10:30:21.829636581Z
   session_id: 01a273f9b142
   changes:
   - field_name: status
@@ -1124,7 +1019,7 @@ history:
     new_value: Done
 - id: 01a2741a-e434-7a70-a0c6-da9939bf38fe
   author: aida-orchestrator
-  timestamp: 2026-12-14 10:30:49.140701+00:00
+  timestamp: 2026-12-14T10:30:49.140701711Z
   session_id: 01a274185bd4
   changes:
   - field_name: status
@@ -1132,16 +1027,32 @@ history:
     new_value: NeedsAttention
 - id: 01a2741b-53eb-7e72-aa3f-99dbe75cf805
   author: joe
-  timestamp: 2026-12-14 10:31:17.739807+00:00
+  timestamp: 2026-12-14T10:31:17.739807045Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2741f-c96d-7920-978b-9b7e429d80ec
+  author: joe
+  timestamp: 2026-12-14T10:36:09.965236613Z
+  session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
+- id: 01a2741f-fe97-7b93-919d-b4868ba03393
+  author: aida-pull-merge
+  timestamp: 2026-12-14T10:36:23.575809339Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completion_sha":"5cb2620cf76619822a615e7beb8daf83ff5b933f","reopened_at_sha":"684e4e0325c71408b31734ce272756ee3f9419e6"}'
+    new_value: '{"implemented":false,"completion_sha":"5cb2620cf76619822a615e7beb8daf83ff5b933f","reopened_at_sha":"c095ced261c8620faf3e9c9bf7d24ff8e8e8326a"}'
 processing_record:
 - id: 01a27370-a007-75b2-ad5f-28c51f834884
-  timestamp: 2026-12-14 07:24:50.567945+00:00
+  timestamp: 2026-12-14T07:24:50.567945168Z
   agent: aida
   commit_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
   summary: Completed via merge 5cb2620c
