@@ -1,5 +1,6 @@
 id: 01a274d5-b2c0-7e93-81a7-09d19fcec291
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1073
+agreed_id: STORY-4200
 title: 'Review PR-6040: [AI:claude] chore(promote): integration 177, the read-only probe test guards drain.lock and expired journals (Refs STORY-2859)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-177`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-14T13:56:23.781372349Z
   session_id: 01a274c3-22f0-7d80-a288-a27b2ac69fd3
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a274d7-f672-7ff2-a9e9-06ef2006cbae
+  author: joe
+  timestamp: 2026-12-14T13:57:20.114738955Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
