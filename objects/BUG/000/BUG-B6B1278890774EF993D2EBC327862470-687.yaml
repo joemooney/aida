@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T20:04:59.322381647Z
+modified_at: 2026-12-14T20:16:24.688848152Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -25,11 +25,14 @@ tags:
 - deferred-comment:finding-hash:33adb09f
 - deferred-comment:finding-hash:40b414a0
 - deferred-comment:finding-hash:493e691f
+- deferred-comment:finding-hash:4d2c6405
 - deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:5e77ba3e
 - deferred-comment:finding-hash:71b7df98
 - deferred-comment:finding-hash:7c0a5654
 - deferred-comment:finding-hash:7ded42ce
 - deferred-comment:finding-hash:7e75b931
+- deferred-comment:finding-hash:94d3f927
 - deferred-comment:finding-hash:9f82b4f7
 - deferred-comment:finding-hash:a0fff9f5
 - deferred-comment:finding-hash:aaf353e3
@@ -965,6 +968,42 @@ comments:
   created_at: 2026-12-14T20:04:59.322377691Z
   modified_at: 2026-12-14T20:04:59.322377691Z
   session_id: 01a2760012c3
+- id: 01a27633-032c-7211-bcf5-61860919d470
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e77ba3e
+
+    from-review:PR-6056
+    Reviewed sha: 057c71cb23b0610a7c80fbf03689eaed4e0cd501
+
+    S3 allocator misses its claimed ‘never keeps less than main’ guarantee for the optional Skip tier. At aida-cli-lib/src/review_prepare.rs:8472–8485, give allocate one valid rendered finding piece that is exactly the cap and append any synthetic Skip detail. Pinned main 13a2d69b319ea8753ca3a738d11ef4f192ae1652 emits the original full-fit finding without a footer. The candidate aggregate is over cap, so the allocator reserves the footer, calls the truncated legacy path even after filtering Skip, and drops the tail of the finding (an oversized single message line can be dropped in full). Use the actual baseline full-fit check before charging the footer to protected bytes, and cover the boundary before S4 starts supplying Skip pieces. This is the concrete S3 allocator form of the design follow-up c2c0e4c4. Current posting and preview paths do not construct Skip pieces, so neither regresses on this input today.
+  created_at: 2026-12-14T20:16:24.364892948Z
+  modified_at: 2026-12-14T20:16:24.364892948Z
+  session_id: 01a2762f278f
+- id: 01a27633-03d6-7d11-8011-d1235ff8235a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d2c6405
+
+    from-review:PR-6056
+    Reviewed sha: 057c71cb23b0610a7c80fbf03689eaed4e0cd501
+
+    The cap matrix can pass if report_pieces gives malformed-waiver diagnostics and linked acceptance the Other tier. In aida-cli-lib/src/review_prepare/comment_budget_tests.rs:77–108, row 1 checks their presence, but both already fit within the legacy floor before the large inventory. The historical failure check still excludes the audit and includes every Skip piece, irrespective of those two tier assignments. Add an assertion with the target diagnostics beyond the legacy floor that requires the waiver and acceptance claims to beat lower-priority material. Pinned main has no such priority claims, so this is a new reporting test gap.
+  created_at: 2026-12-14T20:16:24.534453529Z
+  modified_at: 2026-12-14T20:16:24.534453529Z
+  session_id: 01a2762f278f
+- id: 01a27633-0470-7cd3-b652-cbf86287a886
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94d3f927
+
+    from-review:PR-6056
+    Reviewed sha: 057c71cb23b0610a7c80fbf03689eaed4e0cd501
+
+    The landed diff adds 324 lines across three files (120 in review_prepare.rs, 192 in comment_budget_tests.rs, and 12 in review_ui.rs). That is 24 over the advisor's signed S3 limit of 300 added lines in BUG-2960 comment 80. Have the advisor confirm the scope overrun or trim the excess in the next slice.
+  created_at: 2026-12-14T20:16:24.688844265Z
+  modified_at: 2026-12-14T20:16:24.688844265Z
+  session_id: 01a2762f278f
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
