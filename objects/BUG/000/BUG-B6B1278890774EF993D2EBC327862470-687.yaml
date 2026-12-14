@@ -19,6 +19,7 @@ tags:
 - batch:shift-20261214-0334
 - deferred-comment:finding-hash:0a46c7a3
 - deferred-comment:finding-hash:0d83abe1
+- deferred-comment:finding-hash:14b40876
 - deferred-comment:finding-hash:2278cc27
 - deferred-comment:finding-hash:40b414a0
 - deferred-comment:finding-hash:493e691f
@@ -29,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:aaf353e3
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
+- deferred-comment:finding-hash:b96b4ba8
 - deferred-comment:finding-hash:d03ed99b
 - deferred-comment:finding-hash:d08965c0
 - deferred-comment:finding-hash:e4636c7f
@@ -690,6 +692,30 @@ comments:
   created_at: 2026-12-14T10:30:21.829638924Z
   modified_at: 2026-12-14T10:30:21.829638924Z
   session_id: 01a273f9b142
+- id: 01a2741a-a408-7823-beb3-744df87264ec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14b40876
+
+    from-review:BUG-2960
+    Reviewed sha: f6e6a3a382224ef34f1745bef507940fbcb533d5
+
+    Distinct skipped findings collapse into one detail and the report undercounts them. AC2 says 'the exit code and report count only the actually unchallenged rows'; the r1 claim also says 'Only exact repeats are collapsed.' After a terminal Challenger stop, let a later single-Finder batch contain two findings with the same path, span and message, one high and one low (or two different proposed fixes). Both raw rows survive into unchallenged, but Unchallenged::skip formats only path, span and message and tests that string for equality (aida-cli-lib/src/review_prepare.rs:6663–6682). diagnostic() uses the detail vector length as the number of skipped findings (6692–6698), so the diagnostic says one while two distinct findings were skipped. Preserve a distinct detail for both and count skipped rows independently of detail deduplication. Main 684e4e0325c71408b31734ce272756ee3f9419e6 retains both rows and emits no skipped subtotal, so this is a gap in the newly claimed reporting behavior.
+  created_at: 2026-12-14T10:30:32.712001442Z
+  modified_at: 2026-12-14T10:30:32.712001442Z
+  session_id: 01a274185bd4
+- id: 01a2741a-a493-77b3-b5cb-11397ad9f0cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b96b4ba8
+
+    from-review:BUG-2960
+    Reviewed sha: f6e6a3a382224ef34f1745bef507940fbcb533d5
+
+    Deferred follow-up already recorded on BUG-2960 (f0bb5a80). Extend bug2904_malformed_probe_preserves_queued_rows_without_dispatch to assert the skipped_unverified reason and exact skipped row references in the report.
+  created_at: 2026-12-14T10:30:32.851417868Z
+  modified_at: 2026-12-14T10:30:32.851417868Z
+  session_id: 01a274185bd4
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
