@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T05:31:08.125871382Z
+modified_at: 2026-12-14T05:43:57.225612417Z
 req_type: Task
 tags:
 - adopter
@@ -599,6 +599,24 @@ comments:
   modified_at: 2026-12-14T05:08:11.010055091Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27314-42aa-7fb1-966c-7e2a008325fd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3301212d46599c50e054281243bb4de27bf4c397 with the native seat's pending diff. Reviewed the merge-base diff against origin/main and the pending diff against HEAD, including the gate fixture and both MCP initializers.
+
+    AC1: [evidence: behavioral-test] Partial, as directed for this Refs slice. The routed handoff test in aida-cli-lib/src/tests/bug_774_queue_role_fallback_tests.rs:556 passed. The grant-only addressing and default TOON gaps, advisor-seat provenance, repeated JSON scope read, and origin-ID criterion marker remain follow-ups.
+
+    - F1: aida-core/src/git_ops.rs:11494 exercises unquoted legacy note text through GitBackend::queue_list and the real pull/rebase conflict resolver. It passed.
+    - F2: aida-core/src/conflict.rs:3193 tests both merge orientations, retaining both the real move and the sibling add. It also verifies that a move from the older client recovers the stamp from its peer. It passed.
+    - F3: aida-cli-lib/src/tests/bug_1651_promote_queue_cas_tests.rs:170 checks the full prior row after the production rollback, including its stamp and exact position. It passed.
+
+    The base comparison masks only the stamp. Removal and unrelated adds still use the existing BUG-725 rules. The stamp stays optional on disk and the listing lookup still requires a matching scoped implementer row. Dispatch authorization follows the existing checks. The selected queue tests passed with 22 CLI and 8 core tests.
+  created_at: 2026-12-14T05:43:57.225612417Z
+  modified_at: 2026-12-14T05:43:57.225612417Z
+  session_id: 01a273081c2d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
