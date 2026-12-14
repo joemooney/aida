@@ -8,13 +8,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T21:05:13.072874538Z
+modified_at: 2026-12-14T21:15:53.055036874Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
+- deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
+- deferred-comment:finding-hash:f8640bfd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -445,6 +447,30 @@ comments:
   modified_at: 2026-12-14T21:05:13.072874538Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27669-775e-7f21-ae2c-6ad4f2dd0f6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:617d9ac7
+
+    from-review:PR-6055
+    Reviewed sha: 30d9e51ce10d157620867464111bfb0630808081
+
+    Follow-up (narrowing vs main for no-receipt clean exits). standalone_implementer.rs run() sets claim_id = (status.success() && outage_note.is_none()).then_some(shared_claim_id.unwrap_or_default()), so a clean exit whose pickup receipt carries no claim generation sends AIDA_LANE_END_CLAIM_ID="". session_end.rs:2261 then takes the exact branch, does nothing for an empty ID, and skips coordination::release_claim entirely. Pinned main 3d4e42ae69b2 always calls release_claim at session end, and that deletes a claim naming the ending lease from this clone (coordination.rs:1802-1873). A receipt has no generation when acquire_claim_bound adopts a same-clone claim (receipt filtered by !adopted at coordination.rs:1569) or when session start re-enters an existing lease (SessionStartReceipt::existing). For a fresh standalone implementer pickup I could not show either case is reachable: adoption needs no implementer holder at the path, and re-entry needs a live re-enterable lease. So this is recorded as a follow-up, not a demonstrated regression. Suggested fix: when the receipt has no generation, leave the env var unset so main's ordinary release_claim runs, or document why skipping it is intended.
+  created_at: 2026-12-14T21:15:53.054991229Z
+  modified_at: 2026-12-14T21:15:53.054991229Z
+  session_id: 01a27664a14a
+- id: 01a27669-775f-7463-8ea4-bf6e9792cd87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8640bfd
+
+    from-review:PR-6055
+    Reviewed sha: 30d9e51ce10d157620867464111bfb0630808081
+
+    Test gap (non-blocking). The new exact-release selector coordination::ending_claim (coordination.rs:1675-1687) checks a nonempty generation, lease_id, scope and canonical clone_path. The BUG-2970 fixtures only exercise generation mismatch ('stale') and missing generation ('missing'). Removing the lease_id, scope or clone_path conjunct would not turn any test red. The generation is a uuid v4 nonce (coordination.rs:1244), so the practical risk is low. Add a successor case that keeps the generation but differs only in lease or clone path.
+  created_at: 2026-12-14T21:15:53.055033416Z
+  modified_at: 2026-12-14T21:15:53.055033416Z
+  session_id: 01a27664a14a
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
