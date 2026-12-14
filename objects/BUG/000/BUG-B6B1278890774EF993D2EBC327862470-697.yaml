@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T18:24:30.144403180Z
+modified_at: 2026-12-14T18:24:58.774445440Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -309,6 +309,13 @@ comments:
     DEFERRED: the prior F4 (sibling deferred write before the refresh), as before.
   created_at: 2026-12-14T18:24:30.144403180Z
   modified_at: 2026-12-14T18:24:30.144403180Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a275cc-ff08-76b2-8124-d681e09130bb
+  author: joe
+  content: 'Advisor ruling: ADVISOR 11:30: C3 re-slice from kept C2 head 3ef9ab22; brief .aida/tmp/brief-BUG-2970-c3.md sha d119f57e7816; codex; one round'
+  created_at: 2026-12-14T18:24:58.632251185Z
+  modified_at: 2026-12-14T18:24:58.632251185Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
