@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T13:32:19.330077771Z
+modified_at: 2026-12-14T17:11:00.918316385Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2b33999b
@@ -1273,6 +1273,13 @@ comments:
     A reference merge (commit df4bff687d1c, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T13:32:19.330072164Z
   modified_at: 2026-12-14T13:32:19.330072164Z
+- id: 01a27589-490e-7ba0-ba43-4c03ac5bf513
+  author: joe
+  content: 'ADVISOR 10:14 MST: re-pin. The queued brief brief-STORY-3181-s3a.md is now at sha256 ca8ac4b38afd. The only change from the version signed or queued is the appended standard TEST LAST paragraph from the brief template (run the targeted test last, on the exact pushed tree). Scope, cap and vendor are unchanged.'
+  created_at: 2026-12-14T17:11:00.918316385Z
+  modified_at: 2026-12-14T17:11:00.918316385Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
