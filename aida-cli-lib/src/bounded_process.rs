@@ -292,6 +292,7 @@ pub(crate) mod test_hooks {
     thread_local! {
         pub(super) static HOOK: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) };
         pub(super) static BEFORE_KILL: std::cell::Cell<Option<fn(u32)>> = const { std::cell::Cell::new(None) };
+        pub(crate) static FAIL_STDERR_SPAWN: std::cell::Cell<Option<fn(&std::process::Command) -> bool>> = const { std::cell::Cell::new(None) };
     }
     /// Every child [`super::run_bounded`] spawns while a scoped read deadline
     /// is active carries this variable, so a fixture's fake binary can count
@@ -379,10 +380,25 @@ pub(super) fn run_bounded(
         cap_leader.event("done");
         buf
     };
+    // trace:BUG-2402 | ai:codex
+    let stop_child = |child: &mut std::process::Child| {
+        #[cfg(unix)]
+        {
+            leader.kill(forward, Some(child));
+            leader.reap(child);
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    };
     let read_stdout = read_capped.clone();
-    std::thread::spawn(move || {
-        let _ = stdout_tx.send(read_stdout(&mut stdout_pipe));
-    });
+    let stdout_reader = std::thread::Builder::new()
+        .spawn(move || {
+            let _ = stdout_tx.send(read_stdout(&mut stdout_pipe));
+        })
+        .inspect_err(|_| stop_child(&mut child))?;
     // A detached descendant can keep stderr open after the kill. Keep a
     // bounded snapshot while reading so the scheduled child can still report
     // its progress if the reader never reaches EOF.
@@ -390,7 +406,7 @@ pub(super) fn run_bounded(
     let stderr_snapshot =
         retain_timeout_stderr.then(|| std::sync::Arc::new(std::sync::Mutex::new(Vec::new())));
     let reader_snapshot = stderr_snapshot.clone();
-    std::thread::spawn(move || {
+    let read_stderr = move || {
         let stderr = if let Some(snapshot) = reader_snapshot {
             #[cfg(all(unix, test))]
             stderr_leader.event("read");
@@ -422,7 +438,33 @@ pub(super) fn run_bounded(
             read_capped(&mut stderr_pipe)
         };
         let _ = stderr_tx.send(stderr);
+    };
+    #[cfg(all(unix, test))]
+    let fail_stderr = test_hooks::FAIL_STDERR_SPAWN.with(|hook| {
+        let fail = hook.get().is_some_and(|should_fail| should_fail(&cmd));
+        if fail {
+            hook.set(None);
+        }
+        fail
     });
+    #[cfg(not(all(unix, test)))]
+    let fail_stderr = false;
+    let stderr_reader = if fail_stderr {
+        Err(std::io::Error::from(std::io::ErrorKind::WouldBlock))
+    } else {
+        std::thread::Builder::new().spawn(read_stderr)
+    };
+    if let Err(err) = stderr_reader {
+        stop_child(&mut child);
+        // Allow the first reader to release its task slot without letting an
+        // inherited pipe consume the remaining scan budget.
+        let grace =
+            std::time::Duration::from_millis(50).min(timeout.saturating_sub(start.elapsed()));
+        if stdout_rx.recv_timeout(grace).is_ok() {
+            let _ = stdout_reader.join();
+        }
+        return Err(err);
+    }
     // BUG-1993: back off from 1 ms to 20 ms. A flat 20 ms poll added up to
     // 20 ms to every short bounded call (most git probes finish in ~10 ms),
     // which `aida show` pays several times per run.

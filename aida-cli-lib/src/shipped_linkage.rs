@@ -96,22 +96,24 @@ impl DefaultBranchLinkage {
 // trace:BUG-1993 | ai:claude
 pub(crate) const SHIPPED_SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
 
-/// BUG-1993: the scan deadline passed before a git call finished.
+/// A bounded Git read ran out of time or could not start.
 #[derive(Debug)]
-pub(crate) struct ScanTimedOut;
+pub(crate) enum ScanReadError {
+    TimedOut,
+    SpawnFailed,
+}
 
 /// [`git_out`], bounded by the scan `deadline`. `Ok(None)` is a git error or
-/// non-zero exit, as with `git_out`; `Err` means the deadline passed, either
-/// before the spawn or while git ran.
+/// non-zero exit, as with `git_out`; `Err` means timeout or spawn failure.
 // trace:BUG-1993 | ai:claude
 fn git_out_until(
     project_root: &std::path::Path,
     args: &[&str],
     deadline: std::time::Instant,
-) -> Result<Option<String>, ScanTimedOut> {
+) -> Result<Option<String>, ScanReadError> {
     let remaining = deadline.saturating_duration_since(std::time::Instant::now());
     if remaining.is_zero() {
-        return Err(ScanTimedOut);
+        return Err(ScanReadError::TimedOut);
     }
     let mut cmd = std::process::Command::new("git");
     cmd.arg("-C").arg(project_root).args(args);
@@ -119,8 +121,9 @@ fn git_out_until(
         BoundedCommandOutput::Completed(o) if o.status.success() => Ok(Some(
             String::from_utf8_lossy(&o.stdout).trim_end().to_string(),
         )),
-        BoundedCommandOutput::TimedOut => Err(ScanTimedOut),
-        _ => Ok(None),
+        BoundedCommandOutput::TimedOut => Err(ScanReadError::TimedOut),
+        BoundedCommandOutput::SpawnFailed => Err(ScanReadError::SpawnFailed),
+        BoundedCommandOutput::Completed(_) => Ok(None),
     }
 }
 
@@ -147,7 +150,7 @@ fn ref_exists_until(
     project_root: &std::path::Path,
     full_ref: &str,
     deadline: std::time::Instant,
-) -> std::result::Result<bool, ScanTimedOut> {
+) -> Result<bool, ScanReadError> {
     Ok(git_out_until(
         project_root,
         &["rev-parse", "--verify", "--quiet", full_ref],
@@ -176,9 +179,10 @@ pub(crate) fn default_branch_refs(project_root: &std::path::Path) -> DefaultBran
 pub(crate) fn default_branch_refs_until(
     project_root: &std::path::Path,
     deadline: std::time::Instant,
-) -> std::result::Result<DefaultBranchRefs, ScanTimedOut> {
+) -> Result<DefaultBranchRefs, ScanReadError> {
     expand_default_branch_refs(
-        resolve_default_branch_ref_until(project_root, deadline).map_err(|_| ScanTimedOut),
+        resolve_default_branch_ref_until(project_root, deadline)
+            .map_err(|_| ScanReadError::TimedOut),
         |full_ref| ref_exists_until(project_root, full_ref, deadline),
     )
 }
@@ -238,7 +242,7 @@ fn referencing_commits_on_ref(
     git_ref: &str,
     wanted: &HashSet<String>,
     deadline: std::time::Instant,
-) -> Result<Vec<(String, String)>, ScanTimedOut> {
+) -> Result<Vec<(String, String)>, ScanReadError> {
     let mut args: Vec<&str> = vec!["log", git_ref, "-F", "--pretty=format:%h%x1f%s%x1f%B%x1e"];
     for id in wanted {
         args.push("--grep");
@@ -281,7 +285,7 @@ fn trace_files_on_ref(
     git_ref: &str,
     wanted: &HashSet<String>,
     deadline: std::time::Instant,
-) -> Result<usize, ScanTimedOut> {
+) -> Result<usize, ScanReadError> {
     // BUG-1958: `-z` NUL-terminates the `<ref>:<path>` head so a path that
     // itself contains ':' parses intact, and `--` keeps a path named like the
     // branch from making the ref ambiguous. trace:BUG-1958 | ai:claude
@@ -470,26 +474,55 @@ fn scan_refs_until(
         // BUG-1993: a timed-out log ends the scan unknown. A timed-out grep
         // after the log found commits still corroborates; only the file count
         // is then partial. trace:BUG-1993 | ai:claude
-        let read_commits = || referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline);
-        let read_traces = || trace_files_on_ref(project_root, &git_ref, &wanted, deadline);
-        // Overlap the history and tip-tree reads for show. Both use the same
-        // absolute deadline, and refs are still checked in priority order.
         // trace:BUG-2402 | ai:codex
-        let result = if parallel {
-            std::thread::scope(|scope| {
-                let traces = scope.spawn(read_traces);
-                read_commits().map(|commits| (commits, traces.join().unwrap()))
-            })
+        let revision = if parallel {
+            let Ok(Some(sha)) = git_out_until(
+                project_root,
+                &[
+                    "rev-parse",
+                    "--verify",
+                    "--end-of-options",
+                    &format!("{git_ref}^{{commit}}"),
+                ],
+                deadline,
+            ) else {
+                out.scan_incomplete = true;
+                break;
+            };
+            sha
         } else {
-            read_commits().map(|commits| (commits, read_traces()))
+            git_ref.clone()
         };
+        let read_commits =
+            || referencing_commits_on_ref(project_root, &revision, &wanted, deadline);
+        let read_traces = || trace_files_on_ref(project_root, &revision, &wanted, deadline);
+        let read_parallel = || {
+            std::thread::scope(|scope| {
+                let traces = std::thread::Builder::new()
+                    .spawn_scoped(scope, read_traces)
+                    .ok()?;
+                let commits = read_commits();
+                let traces = traces.join().ok()?;
+                match (&commits, &traces) {
+                    (Err(ScanReadError::SpawnFailed), _) | (_, Err(ScanReadError::SpawnFailed)) => {
+                        None
+                    }
+                    _ => Some(commits.map(|commits| (commits, traces))),
+                }
+            })
+        };
+        // Retry only after both overlapping runners have exited.
+        let result = parallel
+            .then(read_parallel)
+            .flatten()
+            .unwrap_or_else(|| read_commits().map(|commits| (commits, read_traces())));
         let Ok((commits, traces)) = result else {
             out.scan_incomplete = true;
             break;
         };
         let trace_files = match traces {
             Ok(n) => n,
-            Err(ScanTimedOut) => {
+            Err(_) => {
                 out.scan_incomplete = true;
                 0
             }

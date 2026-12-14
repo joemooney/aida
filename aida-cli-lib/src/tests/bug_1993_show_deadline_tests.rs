@@ -82,6 +82,20 @@ fn slow_git_on_path(tmp: &Path, slow: &[&str], secs: f64) -> crate::test_env::En
     crate::test_env::EnvVarGuard::set("PATH", std::env::join_paths(paths).unwrap())
 }
 
+#[cfg(unix)]
+fn shipped_repo_with_trace(tmp: &Path) -> PathBuf {
+    let repo = shipped_repo(tmp);
+    std::fs::write(
+        repo.join("tracked.rs"),
+        "// trace:TASK-7\n// trace:TASK-8\n",
+    )
+    .unwrap();
+    git(&repo, &["add", "tracked.rs"]);
+    git(&repo, &["commit", "-qm", "add trace"]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    repo
+}
+
 // trace:BUG-2402 | ai:codex
 #[cfg(unix)]
 #[test]
@@ -90,28 +104,28 @@ fn bug_2402_toon_show_overlaps_history_and_trace_reads() {
         return;
     }
     let tmp = tempfile::TempDir::new().unwrap();
-    let repo = shipped_repo(tmp.path());
-    std::fs::write(repo.join("tracked.rs"), "// trace:TASK-7\n").unwrap();
-    git(&repo, &["add", "tracked.rs"]);
-    git(&repo, &["commit", "-qm", "add trace"]);
-    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let repo = shipped_repo_with_trace(tmp.path());
+    git(&repo, &["checkout", "-qb", "advanced"]);
+    git(&repo, &["rm", "-q", "tracked.rs"]);
+    git(&repo, &["commit", "-qm", "remove trace (TASK-7)"]);
     assert!(std::process::Command::new("mkfifo")
         .arg(repo.join("grep-started"))
         .status()
         .unwrap()
         .success());
 
-    // The log cannot return until grep starts. The normal scan deadline
-    // releases both commands if a regression puts these reads in series.
+    // Advance the remote before either read. The FIFO also requires overlap.
     crate::test_exec::write_executable(
         &tmp.path().join("git"),
         format!(
             "#!/bin/sh\n\
              case \"$3\" in\n\
                log) read -r signal < \"$2/grep-started\" || exit 1 ;;\n\
-               grep) printf 'ready\\n' > \"$2/grep-started\" || exit 1 ;;\n\
+               grep) '{}' -C \"$2\" update-ref refs/remotes/origin/main refs/heads/advanced &&\n\
+                     printf 'ready\\n' > \"$2/grep-started\" || exit 1 ;;\n\
              esac\n\
              exec '{}' \"$@\"\n",
+            real_git().display(),
             real_git().display()
         ),
     );
@@ -120,6 +134,55 @@ fn bug_2402_toon_show_overlaps_history_and_trace_reads() {
     let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-7".into()]);
     assert!(line.contains("shipped=true"), "{line}");
     assert!(line.contains("commits=1 files=1 on=origin/main"), "{line}");
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_toon_show_retries_serially_after_reader_spawn_failure() {
+    use crate::bounded_process::test_hooks::FAIL_STDERR_SPAWN;
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo_with_trace(tmp.path());
+    FAIL_STDERR_SPAWN.set(Some(|cmd| {
+        cmd.get_args().nth(2).is_some_and(|arg| arg == "log")
+    }));
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-8".into()]);
+    assert!(FAIL_STDERR_SPAWN.take().is_none());
+    assert!(
+        line.contains("shipped=true") && line.contains("commits=0 files=1"),
+        "{line}"
+    );
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_toon_show_preserves_evidence_on_parallel_timeouts() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo_with_trace(tmp.path());
+    let real = real_git();
+    let _path = crate::test_env::EnvVarGuard::prepend_path(tmp.path());
+    for (slow, expected) in [
+        ("log", "shipped=unknown commits=0 files=unknown"),
+        (
+            "grep",
+            "commits=1 files=unknown reason=scan-timeout on=origin/main",
+        ),
+    ] {
+        crate::test_exec::write_executable(&tmp.path().join("git"), format!(
+            "#!/bin/sh\ncase \"$3\" in\n  {slow}) exec sleep 30 ;;\n  grep) '{real}' \"$@\" && : > \"$2/grep-done\"; exit $? ;;\nesac\nexec '{real}' \"$@\"\n",
+            real = real.display(),
+        ));
+        let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-7".into()]);
+        assert!(line.contains(expected), "{line}");
+        assert_eq!(line.contains("shipped=true"), slow == "grep", "{line}");
+        if slow == "log" {
+            assert!(repo.join("grep-done").is_file());
+        }
+    }
 }
 
 /// The shared resolvers have no deadline: a slow `git worktree list` /
