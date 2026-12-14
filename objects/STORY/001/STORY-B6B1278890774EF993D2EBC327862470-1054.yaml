@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T16:48:34.422807197Z
+modified_at: 2026-12-14T17:43:40.726982192Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1402,6 +1402,22 @@ comments:
   created_at: 2026-12-14T16:40:21.840381489Z
   modified_at: 2026-12-14T16:40:21.840381489Z
   session_id: 01a2753b5727
+- id: 01a275a7-2fb7-7280-9459-ea789dc639c9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7047e017ea5e2cc6ef12b747beb99ab46704e485 (PR 6050, S1b-1b).
+    - F7 [evidence: behavioral-test]: agent_rotation_tests.rs story_4089_one_invalid_byte_in_the_tail_leaves_the_goal_state_unknown. Invalid UTF-8 after the record, or inside the dropped partial first line, gives Goal state unknown.
+    - F9a [evidence: behavioral-test]: seat_rotation.rs story_4089_an_overflowing_legacy_usage_sum_is_no_count. Covers a record on the seek boundary, and checks that an older valid record does not stand in for an overflowing newest one.
+    - F9b [evidence: behavioral-test]: story_4089_the_assembled_handoff_fits_the_monitor_limit_at_the_boundary. The handoff is exactly 32,000 + {0,1,2,3,777} bytes, with 4-byte queued-job previews and a Unicode goal. fit_handoff cuts only the goal paragraph, at a char boundary, after the whole handoff is assembled. The output is never longer than the plain join.
+    - Must-fail: with the three fixes removed, exactly these three tests failed. They pass again after restoring the fixes.
+    - Gates: story_4089 9/9 ok; fmt; ratchets --only-set; structural 11 OK; check-ci-fast 51 gates; ci-guards 56; gate_paths+registry 81.
+    - Probes: the marker and heading are never cut, so the re-append guard still holds. A goal paragraph shorter than the note is left unchanged, so the output cannot grow. The path is read literally, as on main.
+    - Residual risk: when the content plus the queued-job and process sections already exceed 32,000 bytes, the handoff is still over the limit, but never larger than main's output. F8 and F12 are deferred to S1b-2.
+  created_at: 2026-12-14T17:43:40.726982192Z
+  modified_at: 2026-12-14T17:43:40.726982192Z
+  session_id: 01a275746be0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
