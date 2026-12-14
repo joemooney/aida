@@ -1620,6 +1620,8 @@ pub(crate) fn which_binary(binary: &str) -> Option<std::path::PathBuf> {
 /// the normalizer) is structurally impossible now.
 // trace:BUG-1554 | ai:claude
 pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
+    // trace:STORY-2859 | ai:codex
+    (&["controller-health"], "controller-health"),
     // trace:TASK-3978 | ai:codex
     (&["no-work-produced"], "no-work-produced"),
     // trace:BUG-2490 | ai:codex
