@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T17:57:05.583401886Z
+modified_at: 2026-12-14T20:00:16.157945142Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1432,6 +1432,11 @@ comments:
   content: '2026-12-14 10:55 MST — TWO COMPLETED RUNS + RETIREMENT: (1) Cross-model GPT + gemini-4-hydrogen (af6cf023696) Unseen Large PRs Part 1 & Pooled 8 COMPLETE on work3 (#1340/#1341): Part 1 (3/3 exit 0): High F1 61.54% (4/9, tied v1 & 2xGPT; +11.54 pp vs Argon 50.00% exit-4), High AugP 89.29% (+21.64 pp vs v1 67.65%!), overall AugP 90.41% (+5.45 pp), true/false 132/14 (vs v1 113/20), wall 6,355s (+62%). Pooled 8 (7 exit-0, 1 exit-4 Part 2 Case 1): High F1 74.07% (10/17, 10/0/1 vs v1 78.57%; tied Argon 74.07%), High AugP 91.80% (+11.15 pp vs v1 80.65%!), H+M F1 65.73% (+2.84 pp), overall AugP 92.13% (+2.13 pp), true/false 246/21 (vs v1 234/26), wall 10,771s (+67.5%, slower than Argon 9,034s). (2) bench/codegraph-relevance (69595437f80) RETIRED after work4 test25 Balanced FINAL (#1345/#1346): High Grounded F1 57.14% (14/35, 13/13 = 100% P, 0 new / 6 lost vs Structural Balanced 72.73% and 0 new / 5 lost vs v1 70.37%), High AugP 89.74% (vs Structural 94.59%), H+M 64.17% combined / 66.36% strict, overall AugP 90.09%, true/false 300/33, 0 unchallenged, wall 6,449s (+20% slower). Telemetry: 17 cobatch receipts (1,052 diff edges, 363 coupled files, batches fragmented 157->166!). Root cause: greedy CodeGraph co-batching broke module-stem/source+test grouping and expanded AST node/edge snippets re-triggered the exact same Pass-1 attention-dilution cliff as xctx-targeted (57.14%, 14/35, 0 new). Stopped work3 from running it. Pivoted fleet to: work2 & work3 -> bench/host-multihop-investigator (ce45124139d, smoke passed on work2 with 2 rounds, 6/6 fetched, 22.5 KiB evidence, 0 unchallenged!); work4 -> clean Split-View Primary GPT (Structural Delta) + Secondary gemini-4-argon (clean v1, AIDA_NO_SEMANTIC_TRIAGE=1, GPT-only Synthesis) targeting work4 #1260 23/35 (79.31%) union.'
   created_at: 2026-12-14T17:57:05.583401886Z
   modified_at: 2026-12-14T17:57:05.583401886Z
+- id: 01a27624-3d1e-78b1-9d9e-18f9a529be0f
+  author: joe
+  content: 'bench/host-multihop-investigator v1 (ce45124139d) Unseen Large PRs Part 2 COMPLETE on work3 (5/5 all exit=0, Thorough xhigh/xhigh, confined judges, #1363): High Grounded F1 93.33% (7/8, 7 kept / 0 gained / 0 lost vs v1 & Structural), High AugP 100.0% (27/27, up from 96.43% v1 and 97.06% Structural!), H+M F1 69.71% (+6.99 pp vs v1 62.72%!), overall AugP 94.53%, true/false 121/7 (vs Structural 112/18: +9 true / -11 fewer FPs!), 0 unchallenged, wall 3,119s (+24.3% vs v1). CRITICAL DIAGNOSTIC: across all 5 PRs, multihop receipts were rounds=10 (2 per PR), reqs=30 (6/PR), fetched=18 (129.6 KiB evidence), yet proposed=0 novel=0 confirmed=0 added=0 refuted=0! Same pattern on work2 interim (#1359: rounds=16 across 8 PRs, reqs=46, fetched=36, 196 KiB evidence, proposed=4 novel=1 added=0). Root cause identified: Round 1 is stateless and had NO hypotheses/reason field in its JSON schema, so Round 1s reasoning was discarded and Round 2 woke up with total amnesia staring at a 75 KiB wall of text (48 KiB full PR dump + 27 KiB fetched files) with zero explanation of why those files were fetched — plus Round 2/3 parse failures were silently swallowed. Designing v2: explicit hypothesis-carrying schema + laser-focused Round 2 prompt (only hypotheses + suspect modified files + tagged fetched evidence, cutting Round 2 prompt ~60%) + explicit r2/r3 parse telemetry.'
+  created_at: 2026-12-14T20:00:16.157945142Z
+  modified_at: 2026-12-14T20:00:16.157945142Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
