@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T17:08:00.161292900Z
+modified_at: 2026-12-14T17:08:11.195162091Z
 req_type: Story
 tags:
 - core-boundary
@@ -985,6 +985,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4170-s1aA1-seal-issuance` at head `31b08c5af4d1f44f6fac10df32798885e3486bb2`.'
   created_at: 2026-12-14T17:07:29.387501755Z
   modified_at: 2026-12-14T17:07:29.387501755Z
+  session_id: 01a275507265
+- id: 01a27586-b13b-7693-bfd9-28b7502f4b7f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4170-s1aA1-seal-issuance` at head `unavailable`.'
+  created_at: 2026-12-14T17:08:11.195157643Z
+  modified_at: 2026-12-14T17:08:11.195157643Z
   session_id: 01a275507265
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
