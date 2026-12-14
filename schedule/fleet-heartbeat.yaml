@@ -1,10 +1,7 @@
 job: fleet-heartbeat
-last_run: 2026-12-14T03:23:00.288612068Z
+last_run: 2026-12-14T04:53:48.994288046Z
 last_by:
   seat: advisor
-  session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  session: 01a27299-2703-71e1-a37a-299cff7a08b5
   vendor: claude
 result: done
-note: '20:31: main 34c61ea; landing: #5994 train (#5984), #5995 promo 174 direct-land queued; review: #5996 3181 S2, #5997 2863 sketch (signed off); lanes 5/5 dell1; closed today w/ branch kept: 5986 5988 5990; nothing waits on Joe'
-due_since: 2026-12-14T04:23:06.679819457Z
-due_reason: every 1h
