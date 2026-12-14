@@ -88,6 +88,13 @@ if a[:2]==['pr','view']:
         (r/'transport.json').write_text(json.dumps(s))
         if s['train_metadata_reads']==3:
             if s.get('stop_mandate'): pathlib.Path(s['stop_mandate']).touch()
+            # trace:STORY-3181 | ai:codex
+            if 'hold_history_fifo' in s:
+                import os
+                os.mkfifo(s['hold_history_fifo'], 0o600)
+            if 'late_hold' in s:
+                path, record = s['late_hold']
+                pathlib.Path(path).write_text(json.dumps(record))
             if s['final_base'] is None: print('not JSON'); sys.exit(0)
             v=dict(v,baseRefName=s['final_base'])
     if '-q' in a or '--jq' in a:
@@ -1572,6 +1579,40 @@ fn hold_on(pr: u64, head: &str) -> crate::gate::merge_hold_core::MergeHoldRecord
         spec_key: None,
         placed_by: Some("fixture reviewer".into()),
         absorbed: vec![],
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_train_refuses_holds_placed_after_final_refresh() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for pr in [12, 77] {
+        let f = Fixture::new(true);
+        let forge = GitHubForge::new(f.root());
+        let mut live = f.live(&forge);
+        let (train, change) = f.opened(&mut live);
+        let mut state: Value =
+            serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
+        let head = state["prs"][pr.to_string()]["headRefOid"].as_str().unwrap();
+        let hold = hold_on(pr, head);
+        let path = crate::gate::merge_hold_core::hold_path(f.root(), pr);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        // The third train metadata read is enforce's head check, after refresh.
+        state["final_base"] = json!("main");
+        state["late_hold"] = json!([path, hold]);
+        save(f.root(), &state);
+
+        let lease = live.lease(change.id).unwrap();
+        let result = live.merge_verified(&change, &train, lease.as_ref());
+        assert!(path.exists(), "hold was placed on PR-{pr}");
+        assert!(
+            calls(f.root()).is_empty(),
+            "forge merge issued for hold on PR-{pr}"
+        );
+        let why = format!("{:#}", result.unwrap_err());
+        assert!(why.contains(&hold.detail), "{why}");
     }
 }
 
