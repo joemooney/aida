@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T11:27:27.100272811Z
+modified_at: 2026-12-14T12:07:58.843954731Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:05aa2d0f
@@ -1389,6 +1389,13 @@ comments:
   created_at: 2026-12-14T11:27:50.775595298Z
   modified_at: 2026-12-14T11:27:50.775595298Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27473-d97f-71d3-ae9e-1d4c56d0f65e
+  author: joe
+  content: 'advisor 05:08: landing-drought alarm (main last moved 03:37 MST, #6023). Cause: no eligible PR until 04:54; train #6029 (#6024) is at 9/10 checks, #6022/#6026/#6027 queued behind it.'
+  created_at: 2026-12-14T12:07:58.843954731Z
+  modified_at: 2026-12-14T12:07:58.843954731Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
