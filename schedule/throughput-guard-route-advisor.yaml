@@ -5,4 +5,10 @@ last_by:
   session: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   vendor: claude
 result: done
-note: '5982: full CI then Joe clear; 5984: fixture-only patch ruled 18:45; 5987: fix round queued (integration)'
+note: '[STUCK-REWORK] #5990 has changes requested at f6c75065 (round 1) and no lane or session on it for 51 min -> route rework of #5990 to a lane'
+due_since: 2026-12-14T02:52:44.712077559Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-14T02:52:44Z
+  job: throughput-guard
+  error: '[STUCK-REWORK] #5990 has changes requested at f6c75065 (round 1) and no lane or session on it for 51 min -> route rework of #5990 to a lane'
