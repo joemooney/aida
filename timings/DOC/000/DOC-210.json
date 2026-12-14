@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "DOC-210",
+  "publishes": [
+    {
+      "at": "2026-12-14T04:32:15.867799276Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-14T04:32:15.646769635Z",
+      "spec": "DOC-210",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c",
+        "pr": 5995,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
