@@ -1,6 +1,7 @@
 // trace:STORY-3181 | ai:claude
 use super::*;
 use crate::gate::{mandate, mandate_ship::MandateCover};
+use crate::pr_train::snapshot;
 use aida_core::{DatabaseBackend, ExecutionMode};
 
 type CoverResult = std::result::Result<MandateCover, Option<MemberGateError>>;
@@ -163,15 +164,16 @@ fn drive_case_at(
 }
 
 fn set_mode(root: &Path, mode: ExecutionMode) {
+    edit_bug(root, |req| req.execution_mode = Some(mode));
+}
+
+fn edit_bug(root: &Path, edit: impl FnOnce(&mut aida_core::Requirement)) {
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root)
         .unwrap()
         .with_auto_commit(false);
     let mut store = backend.load().unwrap();
-    store
-        .get_requirement_by_spec_id_mut("BUG-2400")
-        .unwrap()
-        .execution_mode = Some(mode);
+    edit(store.get_requirement_by_spec_id_mut("BUG-2400").unwrap());
     backend.save(&store).unwrap();
     commit(&store_root, "Commit mandate evidence");
 }
@@ -449,5 +451,56 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
                 "{why}"
             );
         }
+    });
+}
+
+/// Car 11's member gate read, captured as the train proof captures it (off a
+/// consenting tty), then `between`, then `ProofPolicy::record`. trace:STORY-3181 | ai:claude
+fn gate_then_record(root: &Path, between: impl FnOnce()) -> Result<snapshot::ProofPolicy> {
+    let forge = GitHubForge::new(root);
+    let head = g(root, &["rev-parse", "source/BUG-2400"]);
+    let mut checks =
+        crate::pr_train::check::read_only_checks(root, root, &forge, "main", false, false);
+    let ((), seen) = snapshot::capture_gates(|| {
+        let mut records = checks.spec_records(&["BUG-2400".into()]);
+        checks.withdraw_unset_defaults(&mut records, &head);
+    });
+    between();
+    let base = g(root, &["rev-parse", "origin/main"]);
+    snapshot::ProofPolicy::record(root, root, &base, &[(11, &head)], seen)
+}
+
+/// (a) a stable proof binds; (b) an effective-mode change after the gate
+/// refuses. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_record_binds_gate_reads_and_refuses_a_mode_drift() {
+    drive_case(false, false, |f, _| {
+        let root = f.root();
+        let proof = gate_then_record(root, || ()).unwrap();
+        let store = root.join(".aida-store").canonicalize().ok();
+        assert_eq!(proof.store.flatten(), store);
+        assert_eq!(proof.cars[0].1, Some(vec!["car11".to_string()]));
+        assert_eq!(proof.cars[0].2[0]["mode"], json!("drive"));
+        let refused = gate_then_record(root, || set_mode(root, ExecutionMode::Guided));
+        assert!(format!("{:#}", refused.unwrap_err()).contains("changed after its gate"));
+    });
+}
+
+/// (c) a neutral tag edit after the gate binds, on a manual-legacy train
+/// whose spec takes an unchanged project Drain default. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_record_ignores_a_neutral_tag_edit() {
+    drive_case(false, false, |f, _| {
+        let root = f.root();
+        ADVISOR_LOOP.with(|v| v.set(false));
+        let drain = "[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]\n";
+        let config = FIXTURE_CONFIG.to_owned() + drain;
+        fs::write(root.join(".aida/config.toml"), config).unwrap();
+        commit(root, "Drain unset bugs");
+        g(root, &["push", "-q", "origin", "main"]);
+        edit_bug(root, |req| req.execution_mode = None);
+        let tag = || edit_bug(root, |req| req.tags = ["area:train".to_string()].into());
+        let proof = gate_then_record(root, tag).unwrap();
+        assert_eq!(proof.cars[0].2[0]["mode"], json!("drain"));
     });
 }

@@ -33,6 +33,9 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
     base_tip: String,
+    /// What the proof's member gates checked (read from S3b). trace:STORY-3181 | ai:claude
+    #[allow(dead_code)]
+    proof: super::snapshot::ProofPolicy,
 }
 
 impl VerifiedTrainMerge<'_> {
@@ -249,7 +252,10 @@ fn verified<'a>(
     train: &'a Built,
     lease: &'a crate::merge_lock::MergeLease,
 ) -> Result<VerifiedTrainMerge<'a>> {
-    let (evidence, mapped) = collect(live, change, train, lease, "proof")?;
+    // trace:STORY-3181 | ai:claude
+    let (proved, seen) =
+        super::snapshot::capture_gates(|| collect(live, change, train, lease, "proof"));
+    let (evidence, mapped) = proved?;
     // trace:BUG-2584 | ai:claude
     let phase = FinalGatePhase::start("proof: record the coverage audit");
     let root = live.project_root.canonicalize()?;
@@ -286,6 +292,9 @@ fn verified<'a>(
         .collect();
     let landing = crate::gate::landing_merge::Entry::capture(&live.project_root);
     let base_ref = live.base.clone();
+    let heads = Vec::from_iter(train.cars.iter().map(|c| (c.member.pr, &*c.member.head)));
+    let (project, worktree) = (&live.project_root, &live.main_worktree); // trace:STORY-3181 | ai:claude
+    let proof = super::snapshot::ProofPolicy::record(project, worktree, &train.base, &heads, seen)?;
     Ok(VerifiedTrainMerge {
         root,
         change: change.clone(),
@@ -300,6 +309,7 @@ fn verified<'a>(
         landing,
         base_ref,
         base_tip: train.base.clone(),
+        proof,
     })
 }
 

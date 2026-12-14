@@ -61,6 +61,8 @@ pub(crate) use status::{
 };
 #[path = "pr_train_promotion.rs"]
 pub(crate) mod promotion;
+#[path = "pr_train_snapshot.rs"] // trace:STORY-3181 | ai:claude
+pub(crate) mod snapshot;
 // trace:BUG-2750 | ai:codex
 #[path = "pr_train_store_refresh.rs"]
 mod store_refresh;
@@ -3166,7 +3168,7 @@ impl MemberChecks for LiveChecks<'_> {
         crate::pr_cmd::probe_ship_drive_block(self.main_worktree, pr).map(|b| b.detail)
     }
     fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord> {
-        crate::pr_cmd::ship_gate_spec_records_for_ids(self.project_root, ids.to_vec())
+        snapshot::gate_spec_records(self.project_root, ids) // trace:STORY-3181 | ai:claude
     }
     // trace:STORY-2884 | ai:claude
     fn withdraw_unset_defaults(
@@ -3175,6 +3177,7 @@ impl MemberChecks for LiveChecks<'_> {
         head: &str,
     ) {
         let (root, base) = (self.main_worktree, self.base);
+        snapshot::note(|seen| seen.withdrawn = true); // trace:STORY-3181 | ai:claude
         crate::pr_cmd::withdraw_unset_defaults(records, || {
             crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head)
         });
