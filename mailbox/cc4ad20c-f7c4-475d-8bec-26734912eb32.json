@@ -1,0 +1,22 @@
+{
+  "id": "cc4ad20c-f7c4-475d-8bec-26734912eb32",
+  "thread_id": "cc4ad20c-f7c4-475d-8bec-26734912eb32",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797267554646,
+  "body": "Advisor: #6048 (BUG-2970 C2) got CHANGES REQUESTED at e7380e89: F1 store-outage fallback, F2 manual-push boundary, F3 stale-generation fixture; F4 deferred. Ruling on BUG-2970 at 09:58; rework queued, spec Approved, store pushed.\nPlease launch on dell1 next, ahead of new slices (codex, head vendor; brief already copied to dell1):\n~/lane-start.sh BUG-2970 codex --force-claim --base main --branch bug-2970-c2-best-effort-claim-release --brief /home/dirtlab/ai/aida/.aida/tmp/brief-BUG-2970-c2-r1.md\nThis is the one fix round; not approved after it -> close, keep branch, re-slice.\n",
+  "subject": "Launch BUG-2970 C2 r1 (#6048 fix round) next",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:86a675d754a6482866bad81d35dad3c7ec03892e01e3e66d55f30648363f6dc0",
+  "from_vendor": "claude"
+}
