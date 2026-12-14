@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2967",
+  "publishes": [
+    {
+      "at": "2026-12-14T08:46:40.839745610Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-14T06:30:41.823836621Z",
+      "spec": "BUG-2967",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6009,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5eee56c52c0c4f3be625c2be974a98dbcc6445d4"
+      }
+    },
+    {
+      "ts": "2026-12-14T06:31:28.064537872Z",
+      "spec": "BUG-2967",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 6009 at 5eee56c52c0c4f3be625c2be974a98dbcc6445d4. Pinned main 75fe434c08d0df406451a6014b5c5242d45336e6 is the merge base. The checked-out head tree equals landed tree d114351e86efa7baddd11e990695e19f427545cb. Reviewed all seven files in the supplied landed diff.\nBUG-2967 bug protocol, the PR touches at least one test file: met. Both aida-cli/tests/story_3966_vendor_run.rs and aida-cli/tests/bug_1502_format_json_audit.rs changed.\nThe launcher listed AC1 through AC4 as untraced. The diff provides tests for all four at the fixture level, with the AC2 gaps below.\nBUG-b6b1278890774ef993d2ebc327862470-694.AC1 verified by source inspection of vendor_check.rs:84 and the whole-stdout list assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes`.\nBUG-b6b1278890774ef993d2ebc327862470-694.AC2 unverified. The diff covers ordinary success and refusal in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes` and an unknown selector in `cargo test -p aida-cli --test bug_1502_format_json_audit checked_in_audit_is_exhaustive_and_every_honoured_probe_parses`, but static inspection shows two invocations that fail to emit the required discovery object.\nBUG-b6b1278890774ef993d2ebc327862470-694.AC3 verified by comparison against the pinned base legacy serialization and dispatch paths, plus the source assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_human_and_toon_keep_legacy_bytes` for stdout and exit status. The fixture accounts for live duration.\nBUG-b6b1278890774ef993d2ebc327862470-694.AC4 verified by source inspection of the full-object equality assertions in `cargo test -p aida-cli --test story_3966_vendor_run bug2967_discovery_schema_and_exit_codes`, beside the existing vendor-run contract test in the core CLI integration target. Presence is checked even for fields with expected null values.\nAC2 can fail before dispatch with an option terminator or during serialization for an admitted non-UTF-8 program path. The completing title and commit subject make the incomplete acceptance a blocking publication issue. BUG-2967 is Done, so a partial republication also needs the status follow-up to keep the spec open.\nCI pending at review time. The fast-tier marker and merge-hold check succeeded, with fast gates and fast compile still running at this head. The acceptance judgments use source inspection and existing evidence. The implementer reported 27 passing tests on the pending diff. No local tests were run by this reviewer.\nThe launcher already held the review claim. The redundant claim command could not write through the read-only filesystem.",
+        "recovery_hint": "address the review findings, move BUG-2967 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-14T06:33:50.656618210Z",
+      "spec": "BUG-2967",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T07:41:42.718814609Z",
+      "spec": "BUG-2967",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6009,
+        "verdict": "APPROVED",
+        "reviewed_sha": "492268b1619baac246b18b0ab1a756c12ef460b5"
+      }
+    },
+    {
+      "ts": "2026-12-14T08:43:52.862927993Z",
+      "spec": "BUG-2967",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6009
+      }
+    },
+    {
+      "ts": "2026-12-14T08:46:39.135080763Z",
+      "spec": "BUG-2967",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "04c34a436811747a4d0058e6f07cf064d28f3413",
+        "pr": 6009,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
