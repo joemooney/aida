@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T23:27:49.774182177Z
+modified_at: 2026-12-14T23:28:07.287428006Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:8a09a248
@@ -98,6 +98,22 @@ comments:
   content: 'Advisor ruling: brief-BUG-2966-s1-r1.md sha256 9a725babd0d8 (advisor ruling 16:28) is binding'
   created_at: 2026-12-14T23:27:35.977738885Z
   modified_at: 2026-12-14T23:27:35.977738885Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276e2-874b-77c2-8a2d-de4291be6b7e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6069):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 275389f886e6
+    Recorded: 2026-12-14T23:26:01.335996769+00:00
+    Findings:
+    1. The early clone coverage refusal newly allows seat-controlled path text to supply the agent's structured help command. session_end.rs:1239 and :2854 append the dirty paths to the guard error. Git path quoting preserves backticks, and agent_errors.rs:44-65 scans the entire message for the first backtick-delimited AIDA command, presenting it as trusted help. For a clone with both an unpublished branch commit and a dirty filename containing command-like text in backticks, the pinned base 8724a4242665a99cfb3e0314454ff733884e5b71 returns the coverage error before adding any dirty path. This head can promote the filename's text into the help field. Keep evidence as display data and source the help field from explicit trusted guidance. Add a renderer assertion covering a dirty path with command-like text on the early guard path.
+    2. The new Linux regression test unconditionally depends on live Bubblewrap. task_2053_seat_clone_lifecycle_tests.rs:1194 calls real session end and asserts a dirty-path refusal without the bwrap_live() preflight used by the neighboring live lifecycle tests. On Linux with missing Bubblewrap or disabled unprivileged user namespaces, the probe returns Unknown before it reads status and the assertion fails. Pinned main 8724a4242665a99cfb3e0314454ff733884e5b71 honors the skip convention for ordinary runs in this environment. Use the existing live preflight and the task_2053_bwrap_ naming used by the required-live workflow so the test skips in ordinary unsupported environments and is exercised by the designated live job.
+    3. AC2 says the refusal 'names the commits or the changed paths it found.' The new wrapper at session_end.rs:2854 borrows evidence from the salvage probe instead of the remote-coverage guard that refused. In a clean clone with an unpublished commit on a local branch that is also reachable from an unpublished host branch, the salvage probe excuses that commit through main_reachable_commits at seat_clone.rs:2374, while remote_missing_commits_via at seat_clone.rs:1990 only excuses applicable remote evidence. The guard can therefore refuse for one commit, and the wrapper says the probe returned no refs without identifying the commit or the branch. Even for an ordinary unpushed branch it displays a count plus a ref rather than commit IDs. Render bounded commit identities directly from the refusal's coverage evidence and cover the host-only-local-ref case. Main 8724a4242665a99cfb3e0314454ff733884e5b71 likewise omitted commit identities, so this is an unmet claim rather than a regression.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T23:28:06.987322335Z
+  modified_at: 2026-12-14T23:28:06.987322335Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
