@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T16:47:54.203247991Z
+modified_at: 2026-12-14T16:48:13.872026970Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:e02c670d
@@ -202,6 +202,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2970-c2-best-effort-claim-release` at head `e7380e89eba9205523550a92a8fcfc28008f7d03`.'
   created_at: 2026-12-14T16:47:54.203244236Z
   modified_at: 2026-12-14T16:47:54.203244236Z
+  session_id: 01a275531260
+- id: 01a27574-6c30-7590-bdff-d57b9e2c3dcd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-c2-best-effort-claim-release` at head `unavailable`.'
+  created_at: 2026-12-14T16:48:13.872024167Z
+  modified_at: 2026-12-14T16:48:13.872024167Z
   session_id: 01a275531260
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
