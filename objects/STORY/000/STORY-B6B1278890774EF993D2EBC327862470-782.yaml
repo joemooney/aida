@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T09:10:06.217260598Z
+modified_at: 2026-12-14T09:29:52.182090325Z
 req_type: Story
 tags:
 - advisor-loop
@@ -208,6 +208,12 @@ comments:
   modified_at: 2026-12-14T09:10:06.217260598Z
   session_id: 01a273ae023a
   harness_version: codex-cli 0.167.0
+- id: 01a273e3-1736-78b1-b074-4f807350e5e4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2859-1c-health-outcomes` at head `e2c5d57264e81085fec1b792d685883083049295`.'
+  created_at: 2026-12-14T09:29:52.182086170Z
+  modified_at: 2026-12-14T09:29:52.182086170Z
+  session_id: 01a273ae023a
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
