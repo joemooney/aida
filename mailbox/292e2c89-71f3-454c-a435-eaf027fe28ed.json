@@ -1,0 +1,22 @@
+{
+  "id": "292e2c89-71f3-454c-a435-eaf027fe28ed",
+  "thread_id": "292e2c89-71f3-454c-a435-eaf027fe28ed",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797253951315,
+  "body": "pushed: #6030 @c660e01a (TASK-4400 F1 r1 fix round, codex, integration; fast gate pass, targeted test rc=0). Ready for re-review. Its post-exit steps ran via ~/lane-post.sh (wrapper stopped in the incident containment). STORY-3537 S1a-2 queue-added 06:11 (#6022 on main), behind 4170 r1 and 4089 S1b-1 in main.",
+  "subject": "pushed: #6030 @c660e01a (TASK-4400 F1 r1); 3537 S1a-2 queued",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:53b0b302e095f02fa949134a6b3c9c60a75ef2e525bc5066dd1f32dfb729537b",
+  "from_vendor": "claude"
+}
