@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T02:30:12.921637305Z
+modified_at: 2026-12-14T02:30:14.503044253Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -792,6 +792,13 @@ comments:
   content: 'LANDED 19:31 MST: #5981 S1 squash 08988020e1d on main, pinned to 74adaba3 with full CI green, on Joe''s 18:55 decision (deputy job 01a27260). The knob auto_train_supervised_under_mandate stays OFF until the next slice re-reads holds in VerifiedTrainMerge::enforce; that slice is next for this spec.'
   created_at: 2026-12-14T02:27:29.530650996Z
   modified_at: 2026-12-14T02:27:29.530650996Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27262-e9b7-7100-b71e-b07c089c8d95
+  author: joe
+  content: 'ADVISOR 19:34: execution_mode guided → drive for S2 (brief 958159e81207). Reason: S2 only tightens VerifiedTrainMerge::enforce (re-reads holds, fails closed), with a must-fail test; its review must be clean. The knob stays off.'
+  created_at: 2026-12-14T02:30:14.503044253Z
+  modified_at: 2026-12-14T02:30:14.503044253Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
 history:
