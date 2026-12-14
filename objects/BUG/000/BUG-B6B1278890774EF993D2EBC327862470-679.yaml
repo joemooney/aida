@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T05:32:46.529427618Z
+modified_at: 2026-12-14T05:32:49.728547465Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -487,6 +487,29 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 REQUEST CHANGES for BUG-2952. Reviewed the entire five-file landed diff for main b1f11d54ffda56bb6e977a92a62a52a38919aaf4, landed tree 7c90e694c8e9ee40d09ed22085878bc760aae780, and original PR head cb37e5fb93e1e1b2ca93e4d3c005bdf74e512e9d. The head is one commit behind the pinned base. The intervening commit only changes review_lockfile.rs, and the landed and merge-base diffs have the same stable patch ID. No finding depends on the intervening change. The standalone launch already holds the review marker.. No triage reason was given.'
   created_at: 2026-12-14T05:32:46.529424712Z
   modified_at: 2026-12-14T05:32:46.529424712Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2730a-11f2-7a50-9007-35f176c2f400
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2952):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cb37e5fb93e1
+    Recorded: 2026-12-14T05:30:16.359212598+00:00
+    Findings:
+    1. Train status can panic before showing a valid waiter or existing train. In aida-cli-lib/src/pr_train_status.rs:143 the new scan passes every parsed waiting job to deputy/ready.rs:62, where adding the maximum wait to a representable creation time near Chrono's upper date limit can overflow and panic. AC2 says “a seat rotation leaves the waiter running and the new seat sees it in a status command.” With a valid pending request and an unrelated incoming job with an out-of-range deadline calculation, the new seat should see the valid request and train status. Instead both status formats abort before output. Pinned main b1f11d54ffda56bb6e977a92a62a52a38919aaf4 reports train state without this spool read. Use checked time arithmetic in the shared validator, skip the invalid row and verify a valid row and train state still render.
+    2. Bound total deputy spool work in train status. The new aida-cli-lib/src/pr_train_status.rs:126-157 walks all deputy directories, materializes every set of IDs and reads entire job files through deputy/mod.rs:898 before rendering either status format. With a large incoming spool or oversized file, even an unrelated deputy can exhaust memory or delay all status output. Pinned main b1f11d54ffda56bb6e977a92a62a52a38919aaf4 uses a capped journal listing and bounded receipt reads, with no deputy scan. Put aggregate bounds on discovery and bytes read, and report unavailable or partial waiting-request evidence without hiding train state.
+    3. Train status inherits a path validation race on the newly read, seat-writable incoming spool. The directory test and file metadata checks in aida-cli-lib/src/pr_train_status.rs:129-140 and deputy/mod.rs:898-918 are separate from the pathname open. The open can therefore reach a different object, including a special file on which status can block indefinitely. Pinned main b1f11d54ffda56bb6e977a92a62a52a38919aaf4 does not open this spool from train status. Pin the directory chain and validate the actual opened nonblocking, no-follow descriptor before reading.
+    4. FIRE loses the CI notification for ordinary in-flight PRs. The pinned runbook at b1f11d54ffda56bb6e977a92a62a52a38919aaf4 starts a bounded background CI watcher for each in-flight PR and tells the seat how to continue on timeout. The replacement at aida-core/templates/skills/aida-fire.md:315 only handles PRs already selected for a train, although step 5 still explicitly ships a single PR directly. For a direct-ship PR whose CI remains pending while the advisor works on the wave, the documented notification and continuation are gone. Preserve the ordinary CI observation path outside deputy-owned train requests, and update the step 6 reference at line 46 to match.
+    5. Both the PR title and its sole commit subject use (BUG-2952) and claim completion while AC2 remains unmet. If publishing a partial fix, both need (Refs BUG-2952) so the change does not carry completion credit from the title, subject, or branch scope. If the next head actually meets all three criteria, the completing form is appropriate.
+    6. Deferred follow-up if the next publication remains partial. AIDA reports BUG-2952 as Done, and the BUG-2696 reconciliation path in aida-cli-lib/src/db_reconcile.rs can complete a Done spec even on Refs landing. The advisor should set BUG-2952 to In Progress before a partial PR lands.
+    7. Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:126-140, permission and directory iteration errors look the same as an absent or empty spool. A rotated seat can therefore see no requests and have no indication that the read was incomplete. Keep absent directories quiet and make read failures visible in text and JSON.
+    8. Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:151 the constant readiness reason 'not yet checked' is also emitted after a deputy scan found the request ineligible. That scan result is not persisted. Report the reason as unavailable or unrecorded in text and JSON.
+    9. Deferred follow-up. At aida-cli-lib/src/pr_train_status.rs:143-151 expired incoming jobs still appear under waiting requests until the deputy retires them, even though deputy/ready.rs:76 will no longer claim them. The same queue-state limitation was documented for deputy status on main. Label these expired pending retirement or exclude them from the active waiting count.
+    10. Deferred follow-up. Update the train status reference at docs/cli/04-git-lifecycle.md:642 to describe the optional waiting_requests JSON field and text output, including that a pending request by itself leaves the prior exit code 40. The command reference currently enumerates the output fields without the new field.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T05:32:49.522775764Z
+  modified_at: 2026-12-14T05:32:49.522775764Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
