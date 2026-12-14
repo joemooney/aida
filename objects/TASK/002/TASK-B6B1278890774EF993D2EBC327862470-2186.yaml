@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T03:45:07.308231695Z
+modified_at: 2026-12-14T03:46:19.952375745Z
 req_type: Task
 tags:
 - adopter
@@ -537,6 +537,29 @@ comments:
   created_at: 2026-12-14T03:45:07.308231695Z
   modified_at: 2026-12-14T03:45:07.308231695Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a272a8-91e1-7190-9900-6860a5c683c3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4395):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d72f8ddf883b
+    Recorded: 2026-12-14T03:44:01.377249594+00:00
+    Findings:
+    1. Preserve the existing queue YAML reader's scalar compatibility. A valid legacy QueueEntry with an unquoted `note: true` is read as the string `true` by pinned main 3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c (serde_norway's typed deserialize_str reads the scalar text). At this head, models.rs:9775–9779 flattens the whole QueueEntry, so Serde buffers its fields as untyped content, and serde_norway resolves that scalar to a boolean. The buffered string field then rejects it. The same issue applies to numeric-looking plain string fields. The strict reader in git_backend.rs:1267–1295 rejects the entire file, breaking own-queue listing and mutations, and git_ops.rs:2866–2884 rejects the same queue on conflict resolution. Keep the old typed decoding for QueueEntry fields and cover an unstamped legacy file through the production reader and conflict resolver.
+    2. A mixed-version conflict can roll back a valid move of a queue row. Start a conflict from a base with stamped role:implementer row X at position 2000. A main 3b6e3f0a2acecc35f4df8b0bf72cb5c4f211032c client adds sibling Y to the same queue file and drops X's unknown stamp while leaving every QueueEntry field intact. A new client moves X to position 1000 with its stamp and added_at preserved. Main's BUG-725 comparisons of the ordinary QueueEntry select 1000 because only one side changed X. At this head, conflict.rs:1272–1282 compares the full StoredQueueEntry, so the metadata-only loss appears to be a second edit, and the equal-timestamp YAML tie-break at :1307–1322 picks the lexically larger position 2000. The accepted older-client fallback covers loss of the stamp itself. Preserve the real row edit by resolving ordinary-field changes separately from marker-only changes, and exercise both merge orientations.
+    3. Failed finding promotion can silently erase an existing handoff's provenance during rollback. Queue a stamped role:implementer finding and use the existing role queue identity (`AIDA_USER=role:implementer`) for an otherwise authorized `findings promote --to work`. When its Approved write fails after the queue upsert, findings_gate.rs:228–240 snapshots the earlier row via queue_list, and :344–350 puts the snapshot back with queue_add. Main's BUG-1651 rollback round-trips the complete stored QueueEntry. The head projects away the marker in git_backend.rs:3400–3406 and restores with stamp None at :3487–3489. A different-scope implementer can see the stamped route before promotion and loses it after a reported successful withdrawal. Preserve the persisted provenance in the rollback snapshot and restore it with the row under the existing comparison.
+    4. AC1 says the entry is addressed to the implementer role or seat, rather than the caller's personal identity. A validated advisor with a blank or unset AIDA_SESSION_ROLE can run `aida queue add X --for implementer` with their normal personal queue identity. The expected destination is role:implementer. add.rs:252–283 selects the destination from the optional label and falls back to the caller; the new stamp branch at :543–555 then declines that valid advisor's add. A different-identity grant-only implementer misses this personal row in the normal local view. Use validated advisor evidence for the unlabeled dispatch route and exercise the actual add and list with distinct identities. Any addressing change should preserve the matching move and remove controls.
+    5. AC1 says “An implementer session's `aida queue` lists it.” Queue a valid stamped handoff from the labeled advisor at scope A, then render a default local TOON queue with a validated implementer grant at scope B and AIDA_SESSION_ROLE blank. Expected X in the queue. list.rs:377–380 disables the old cross-user scan without the label, and :596–651 goes straight through the old TOON pipeline without the stamped union. The fixture at bug_774_queue_role_fallback_tests.rs:550–640 exercises TOON only with the label. The same branch also hides X for a labeled implementer whose personal queue contains the same UUID routed to reviewer, since the fallback deduplicates before the TOON role filter. Add the stamped candidates after that filter while preserving the existing visible rows and order, and cover both cases. For a fresh unscoped role handoff from a labeled advisor, a blank-label implementer also misses X in human and JSON because the new reader requires a nonempty stamp. Cover the grant-only default view of an unscoped handoff separately from the automatic cross-scope exception.
+    6. Persist advisor provenance from the actual advisor seat. A validated product or integrator grant already has dispatch authority. With AIDA_SESSION_ROLE=advisor and a lease, that session can add a role:implementer row and get advisor_scope_stamp from add.rs:543–553, even though the lease is held under another seat. The new human listing then treats that route as an advisor handoff across scopes. Use the actual seat for the provenance decision while preserving the existing dispatch permission and explicit-scope behavior.
+    7. Reuse a single role-scope read for the JSON list. The new candidate predicate at list.rs:509–525 calls active_role_scope for each unseen row whenever filter_store exists. With a configured role scope and multiple recovered candidates, role.rs:545–556 reopens the same role state per row, and a concurrent edit can apply different role scopes to the base rows and appended rows in one response. Capture the same scope once for both filters.
+    8. The launch's supplied untraced TASK-b6b1278890774ef993d2ebc327862470-2186.AC1 now has behavioral assertions for the labeled path, but the marker at bug_774_queue_role_fallback_tests.rs:553 uses TASK-HOME-2186.AC1. The worksheet uses the origin ID, and criteria.rs:137–159 constructs the criterion association from the report's literal ID prefix. Use the worksheet's exact criterion trace so the acceptance test can be discovered, along with the missing cases above.
+    9. TASK-4395 AC1 is partial. Both the PR title and the sole PR commit d72f8ddf883b97a50bf1f9595910606c4101ae97 end in the completing (TASK-4395) trailer. Meet AC1 before keeping completion credit. For a partial publication, use (Refs TASK-4395) in both the title and commit subject and recheck both at the new head.
+    10. If publishing a partial slice, ask the advisor to return TASK-4395 to In Progress before landing. The canonical spec is Done, and BUG-2696 in db_reconcile.rs allows a Refs landing to complete work already marked Done.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-14T03:46:19.745002465Z
+  modified_at: 2026-12-14T03:46:19.745002465Z
+  session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
