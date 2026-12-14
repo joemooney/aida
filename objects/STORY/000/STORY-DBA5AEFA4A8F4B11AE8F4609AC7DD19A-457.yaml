@@ -1,0 +1,32 @@
+id: 01a27336-93c0-7bd1-a987-726705ca27a0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-457
+title: 'Review PR-6009: [AI:codex] fix(vendor): vendor list and vendor check print a versioned JSON object under --format json (BUG-2967)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27312`) for branch `bug-2967-vendor-json`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6009>
+  - Branch: `bug-2967-vendor-json` → `main`
+
+  ## Covers
+
+  - BUG-2967
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6009` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T06:21:26.336405583Z
+modified_at: 2026-12-14T06:21:26.336405583Z
+req_type: Story
+filed_at:
+  code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 60b1224249d
+  session: 01a273124b9f
