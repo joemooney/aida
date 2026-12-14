@@ -19,12 +19,16 @@ review a change to the rules file using the committed base version.
 
 AIDA classifies paths in the selected comparison before batching. It screens
 credential paths and records exclusions, such as generated files, along with
-their reasons. The coverage ledger checks the runner's file statuses against
-that inventory. Missing or duplicate entries, unexplained skips, and files
-that could not be included in review batches make coverage incomplete. A skip
-with a reason counts as accounted for. A model can still miss defects in a
+their reasons. An ordinary `--run-review` requires `reviewed` coverage for
+each reviewable file and every window of a split file. A `skipped` status
+leaves coverage incomplete even if it includes a reason. With a separately
+supplied `--verify-coverage` ledger, a `skipped` entry counts as accounted
+for if its reason contains non-whitespace text. Missing or duplicate entries
+for reviewable files and files that could not be included in review batches
+make coverage incomplete in either mode. A model can still miss defects in a
 file it marks as reviewed.
-[Inventory and coverage][inventory].
+[Inventory and coverage][inventory], [batch execution][batches], and
+[supplied ledger verification][verify-coverage].
 
 ### Batching and cross-file evidence
 
@@ -55,15 +59,17 @@ evidence collection run without LLM calls.
 
 The runner uses Bubblewrap (`bwrap`) for vendors configured with confined auth,
 including Codex. It starts with an empty working directory and a temporary
-home, mounts selected system paths read-only, and leaves the reviewed
-checkout out of the mount set. It can share the network for model access and
-make selected vendor auth files available to the runner. That launch
-path requires Bubblewrap.
+home, and mounts selected system paths read-only. There is no dedicated
+checkout mount. A checkout under a mounted system directory is visible
+through that mount. The wrapper can share the network for model access and
+make selected vendor auth files available to the runner.
+[System mount list][system-mounts].
 
-Claude's review runner uses tool-disabling flags. A custom runner supplied
-through `AIDA_REVIEW_RUNNER_CMD` runs outside the Bubblewrap wrapper. Run
-provenance records the Finder's confinement mode. Automatic PR comment
-posting is opt-in and limited to eligible producers.
+Run provenance reports a `confinement_mode` label. The built-in
+`--agent claude` runner reports `bwrap-zero-tool` and launches directly with
+tool-disabling flags. A custom runner supplied through `AIDA_REVIEW_RUNNER_CMD`
+runs outside the Bubblewrap wrapper. Automatic PR comment posting is opt-in
+and limited to eligible producers.
 [Review runner][runner], [vendor settings][vendors],
 [confinement metadata][run-context], and [posting eligibility][posting].
 
@@ -142,12 +148,14 @@ the finding category.
 [prepare]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_prepare.rs#L566-L645
 [trust]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/launch/review_tuning.rs#L330-L398
 [inventory]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-core/src/review_engine.rs#L850-L1519
+[verify-coverage]: https://github.com/joemooney/aida/blob/3d4e42ae69b2ef093cec38fc62c225417eccc6ab/aida-cli-lib/src/review_prepare.rs#L854-L863
 [batching]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-core/src/review_engine.rs#L1268-L1385
 [codegraph]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_prepare.rs#L9280-L9610
 [enrichment]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_prepare.rs#L3610-L3798
 [imports]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_prepare.rs#L4733-L5035
 [lockfiles]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_lockfile.rs#L489-L563
 [paths]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_path_check.rs#L122-L295
+[system-mounts]: https://github.com/joemooney/aida/blob/3d4e42ae69b2ef093cec38fc62c225417eccc6ab/aida-cli-lib/src/launch/review_runner.rs#L95-L110
 [runner]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/launch/review_runner.rs#L514-L891
 [vendors]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/vendors/review_runner.rs#L366-L451
 [run-context]: https://github.com/joemooney/aida/blob/13a2d69b319ea8753ca3a738d11ef4f192ae1652/aida-cli-lib/src/review_prepare.rs#L974-L1027
