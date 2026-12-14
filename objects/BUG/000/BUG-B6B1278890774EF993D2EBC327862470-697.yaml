@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T19:52:02.708705077Z
+modified_at: 2026-12-14T19:52:13.052595938Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -384,6 +384,13 @@ comments:
   content: 'ADVISOR RULING 12:53 MST (claude-advisor-127), PR #6055 (C3) r1 at 40406949: ONE fix round, codex (head vendor), same branch, one commit (Refs BUG-2970), adds at most 90 lines. BLOCKING F1 (regression vs main): when origin accepted the successor claim but the client saw a transport error, the local store rolls back to the same-clone predecessor; ending_claim then matches the generation against that stale local claim (session_end.rs ~2261-2271, coordination.rs ~1675-1687), skips the refresh and leaves the successor on origin. Carry the expected identity (lease + generation) into the LOCKED refresh, and decide against the REFRESHED claim; on main this case deletes the claim (coordination.rs 1771-1828 at fbdb67a). Test: origin holds the ending lease''s generation while the local store holds its same-clone predecessor => clean exit deletes the origin claim. F2 (required as F1''s proof): drive matching/stale/missing through the PRODUCTION continuation (queue_cmd/work.rs prepare_recorded -> standalone_implementer.rs finished-run selector), not a test closure; negative control: dropping the generation at standalone_implementer.rs ~1717 makes the matching-case origin assertion FAIL. MUST-FAIL both on 40406949. Not approved after this round => close with branch kept, and C4 starts from a sketch on this spec (per the C3 brief). The fresh Claude reviewer requirement (12:48 note) stands for the r2 head.'
   created_at: 2026-12-14T19:52:02.708705077Z
   modified_at: 2026-12-14T19:52:02.708705077Z
+  session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2761c-dd67-75c1-8e07-824cfdaa3aca
+  author: joe
+  content: 'ADVISOR RULING 12:53 MST (claude-advisor-127), PR #6055 (C3) r1 at 40406949: ONE fix round, codex (head vendor), same branch, one commit (Refs BUG-2970), adds at most 90 lines. BLOCKING F1 (regression vs main): when origin accepted the successor claim but the client saw a transport error, the local store rolls back to the same-clone predecessor; ending_claim then matches the generation against that stale local claim (session_end.rs ~2261-2271, coordination.rs ~1675-1687), skips the refresh and leaves the successor on origin. Carry the expected identity (lease + generation) into the LOCKED refresh, and decide against the REFRESHED claim; on main this case deletes the claim (coordination.rs 1771-1828 at fbdb67a). Test: origin holds the ending lease''s generation while the local store holds its same-clone predecessor => clean exit deletes the origin claim. F2 (required as F1''s proof): drive matching/stale/missing through the PRODUCTION continuation (queue_cmd/work.rs prepare_recorded -> standalone_implementer.rs finished-run selector), not a test closure; negative control: dropping the generation at standalone_implementer.rs ~1717 makes the matching-case origin assertion FAIL. MUST-FAIL both on 40406949. Not approved after this round => close with branch kept, and C4 starts from a sketch on this spec (per the C3 brief). The fresh Claude reviewer requirement (12:48 note) stands for the r2 head.'
+  created_at: 2026-12-14T19:52:12.903381332Z
+  modified_at: 2026-12-14T19:52:12.903381332Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
 history:
