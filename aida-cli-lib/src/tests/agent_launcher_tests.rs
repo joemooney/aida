@@ -3446,6 +3446,24 @@ fn renders_agent_launch_context_with_role_guidance_and_briefs() {
     );
 }
 
+// trace:TASK-HOME-2185.AC1 | ai:codex
+#[test]
+fn task_home_2185_role_guidance_explains_advisor_implementation_routing_without_hook() {
+    use crate::role::role_guidance_for;
+
+    let project = TempDir::new().unwrap();
+    let advisor = role_guidance_for(project.path(), "advisor", false);
+    let implementer = role_guidance_for(project.path(), "implementer", false);
+    for sentence in [
+        "Queue the spec for the implementer seat with `aida queue add <SPEC> --for implementer`.",
+        "Launch it with `aida queue work <SPEC> --vendor <vendor>` to give the implementer its own worktree.",
+        "The advisor never implements work or merges its own code.",
+    ] {
+        assert!(advisor.contains(sentence), "{advisor}");
+        assert!(!implementer.contains(sentence), "{implementer}");
+    }
+}
+
 /// STORY-718: the integrator is a first-class agent-wired role, so its
 /// built-in role guidance carries seat-specific context (the merge cascade +
 /// the escalate-never-resolve invariant), not the generic "no stored role
