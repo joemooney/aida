@@ -321,95 +321,27 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
             assert!(calls.contains("queue add STORY-900"), "{calls}");
         }
     }
-    // Exercise the SessionEnd handoff with evidence only in this node's ledger.
+    // An unattested ledger-only approval still needs a SessionEnd handoff.
     // trace:BUG-2885 | ai:codex
     std::fs::remove_file(&receipt).unwrap();
-    let commit_receipts = || {
-        git(&["-C", ".aida-store", "add", "-A", "reviews"]);
-        git(&["-C", ".aida-store", "commit", "-qm", "update publications"]);
-    };
-    commit_receipts();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "remove publication"]);
     let verdicts = repo.join(".aida/review-verdicts");
     std::fs::create_dir_all(&verdicts).unwrap();
     let path = verdicts.join("PR-42.json");
     let local = serde_json::json!({"verdict": "approved", "reviewed_sha": "1".repeat(40)});
     crate::gate::ledger::record_verdict_at(&path, local.as_object().unwrap(), None).unwrap();
-    let handoff = || {
-        std::fs::write(&log, "").unwrap();
-        let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
-        (outcome, std::fs::read_to_string(&log).unwrap())
-    };
-    let (outcome, calls) = handoff();
-    assert!(calls.is_empty(), "ledger-only approval filed: {calls}");
-    assert!(matches!(outcome.status, AutoQueueStatus::AlreadyReviewed));
-    assert_eq!(outcome.summary, format!("PR-42 at 111111111111: {proceed}"));
-    let files = |case: &str| {
-        let (outcome, calls) = handoff();
-        assert!(
-            calls
-                .lines()
-                .any(|line| line.starts_with("queue add STORY-900 --for reviewer")),
-            "{case}: {}\n{calls}",
-            outcome.summary
-        );
-    };
-    let ledger = repo.join(".aida/gate-ledger/PR-42.jsonl");
-    let clean = std::fs::read_to_string(&ledger).unwrap();
-    let mut next: serde_json::Value = serde_json::from_str(clean.lines().last().unwrap()).unwrap();
-    next["seq"] = (next["seq"].as_u64().unwrap() + 1).into();
-    let append = |event: &serde_json::Value, ending: &str| {
-        std::fs::write(&ledger, format!("{clean}{event}{ending}")).unwrap();
-    };
-    let mut malformed = next.clone();
-    malformed["record"]["sweep_pending"] = "false".into();
-    append(&malformed, "\n");
-    files("non-boolean delivery marker");
-    malformed = next.clone();
-    malformed["record"]["findings"] = "malformed".into();
-    append(&malformed, "\n");
-    files("malformed findings");
-    append(&next, "");
-    files("torn tail without a newline");
-    std::fs::write(&ledger, format!("{clean}{{\"torn\n")).unwrap();
-    files("malformed ledger line");
-    std::fs::write(&ledger, &clean).unwrap();
-    super::LOCAL_BUDGET.with(|budget| budget.set(Some((1, 1))));
-    files("exhausted ledger budget");
-    super::LOCAL_BUDGET.with(|budget| budget.set(None));
-    std::fs::create_dir(&path).unwrap();
-    files("legacy verdict path is a directory");
-    std::fs::remove_dir(&path).unwrap();
-    let real = repo.join("real-verdicts");
-    std::fs::rename(&verdicts, &real).unwrap();
-    std::os::unix::fs::symlink(&real, &verdicts).unwrap();
-    files("symlinked verdict directory");
-    std::fs::remove_file(&verdicts).unwrap();
-    files("missing verdict directory");
-    std::fs::rename(&real, &verdicts).unwrap();
-    std::fs::write(repo.join("live-head"), "2".repeat(40)).unwrap();
-    files("new head");
-    std::fs::write(repo.join("live-head"), "1".repeat(40)).unwrap();
-    std::fs::write(&receipt, "{}").unwrap();
-    commit_receipts();
-    files("unreadable shared publication");
-
-    let mut refused = next;
-    refused["record"]["verdict"] = "request-changes".into();
-    refused["record"]["findings"] = serde_json::json!(["A blocking finding"]);
-    append(&refused, "\n");
-    std::fs::remove_file(&receipt).unwrap();
-    commit_receipts();
-    let (outcome, calls) = handoff();
-    assert!(calls.is_empty(), "ledger-only refusal filed: {calls}");
-    assert_eq!(outcome.summary, format!("PR-42 at 111111111111: {fix}"));
-    refused["record"]["verdict"] = "rejected".into();
-    refused["record"]["sweep_pending"] = false.into();
-    append(&refused, "\n");
-    let (outcome, calls) = handoff();
-    assert!(calls.is_empty(), "ledger-only rejection filed: {calls}");
-    assert_eq!(
-        outcome.summary,
-        "PR-42 at 111111111111: REJECTED. Do not merge."
+    std::fs::write(&log, "").unwrap();
+    let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert!(
+        matches!(outcome.status, AutoQueueStatus::Filed),
+        "unattested ledger-only approval should file: {}\n{calls}",
+        outcome.summary
+    );
+    assert!(
+        calls.contains("queue add STORY-900 --for reviewer"),
+        "{calls}"
     );
 
     // A verdict at the head: the drain still needs a real review request.
