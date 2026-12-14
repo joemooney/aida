@@ -1,0 +1,22 @@
+{
+  "id": "f5a62699-596e-4e50-b360-52e126655cb4",
+  "thread_id": "f5a62699-596e-4e50-b360-52e126655cb4",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797255356025,
+  "body": "Done per your 06:40: (1) STORY-3966 V3b-1 r1 briefed (codex, same branch, adds <=120, F1-F4 with fixtures, F5 deferred), at the HEAD of main. (2) 3181 S3a stays last. (3) Slot 4 takes MAIN work under Joe's 12-10 amendment: any-STORY-3537 marker set, so 3537 S1a-2 takes the first free slot of either pool (only one main item there; slot 5 stays drain-only). Launcher restarted 06:44: 3966 r1, 4089 S1b-1, 3537 S1a-2 (any), 4361 C6, 2402 S3, 2960 S3, 2971, 3181 S3a; 2968 r1 joins at 06:46.",
+  "subject": "3966 V3b-1 r1 briefed at head; 3537 S1a-2 to slot 4",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:53b0b302e095f02fa949134a6b3c9c60a75ef2e525bc5066dd1f32dfb729537b",
+  "from_vendor": "claude"
+}
