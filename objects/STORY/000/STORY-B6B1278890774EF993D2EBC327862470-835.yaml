@@ -15,10 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T03:21:41.886899138Z
+modified_at: 2026-12-14T03:26:22.777001617Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
+- deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:f8decabe
 - landing
@@ -834,6 +835,18 @@ comments:
   created_at: 2026-12-14T03:21:41.886894920Z
   modified_at: 2026-12-14T03:21:41.886894920Z
   session_id: 01a2726aa564
+- id: 01a27296-4e38-7bc2-ba3e-bf5ebe671201
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b46e848f
+
+    from-review:PR-5996
+    Reviewed sha: c681e86c0ddb441e9095bda9c0c05575501c9d8f
+
+    The new post-refresh gate can discard a canonical hold placed while its own read is running. The PR claims 'An active hold returns the existing typed refusal with the PR and hold reason before transport.' At aida-cli-lib/src/pr_train_verified.rs:173–176, take a car whose initial read_hold_record returns clear, then place a canonical hold before read_hold finishes scanning activity history. If the scan sees the new MergeHoldChanged event and rereads the car, unrecorded_marker_removals excludes it precisely because state.open is now Some (aida-cli-lib/src/gate/merge_hold_core.rs:799–836). The initial clear result stands and the merge attempt proceeds with an open hold. Pinned main 34c61ea0e752303ee261727e2700c2bbe0b244aa also misses holds placed this late, so this is a gap in the slice's stated behavior. Move history work ahead of a fresh authoritative hold read and test a ledger hold placed during the final gate. The new fixture places a legacy marker before the final hold reads begin.
+  created_at: 2026-12-14T03:26:22.776997981Z
+  modified_at: 2026-12-14T03:26:22.776997981Z
+  session_id: 01a27293a8d8
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
