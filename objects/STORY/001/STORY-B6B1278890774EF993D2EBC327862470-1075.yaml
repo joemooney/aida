@@ -1,5 +1,6 @@
 id: 01a276c5-d890-7760-a930-dd389c18c799
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1075
+agreed_id: STORY-4216
 title: 'Review PR-6068: [AI:claude] chore(promote): integration 179, review prepare cross-batch bodies with main-context Pass-0 dedup and challenger evidence (Refs STORY-4198)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-179`.
@@ -70,6 +71,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-14T23:57:15.411489430Z","completion_sha":"85e18bd0bf33259dadb2a39d0dc81223793f945a"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-14T23:56:31.926021238Z"}'
+- id: 01a276fd-bfe9-7b50-a19f-5beab405602c
+  author: joe
+  timestamp: 2026-12-14T23:57:50.953398632Z
+  changes: []
 filed_at:
   code_sha: cc41c26fc736467b5e47d3c827aa97cd96a5942b
   branch: integration

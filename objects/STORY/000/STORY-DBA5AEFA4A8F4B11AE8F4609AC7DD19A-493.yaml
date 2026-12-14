@@ -1,5 +1,6 @@
 id: 01a27699-54ea-7963-82d3-409939a5d62c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-493
+agreed_id: STORY-4218
 title: 'Review PR-6065: [AI:codex] fix(session): session end files no review request for a PR whose head already has a final verdict, and every doubtful case still files (Refs BUG-2885)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2766f`) for branch `bug-2885-s2-final-verdict-at-head`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T22:08:21.508113302Z
   session_id: 01a2766f8782
+  changes: []
+- id: 01a276fd-c206-7e70-9086-56d50766346c
+  author: joe
+  timestamp: 2026-12-14T23:57:51.494894046Z
   changes: []
 filed_at:
   code_sha: 8e7b4a616172f11ecaaf652de2c6aba8bc8255b2

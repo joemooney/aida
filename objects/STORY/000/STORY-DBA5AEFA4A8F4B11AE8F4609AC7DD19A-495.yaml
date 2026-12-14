@@ -1,5 +1,6 @@
 id: 01a276ed-3310-7761-878d-a19eae152b32
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-495
+agreed_id: STORY-4221
 title: 'Review PR-6071: [AI:claude] test(review): a leaf symlink to a valid matching seal is refused by the publish gate (Refs STORY-4170)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a276c4`) for branch `story-4170-s1aA2-publish-gate`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T23:39:59.239814278Z
   session_id: 01a276c495c3
+  changes: []
+- id: 01a276fd-c271-7422-aff3-32d6b5a99e0a
+  author: joe
+  timestamp: 2026-12-14T23:57:51.601550502Z
   changes: []
 filed_at:
   code_sha: 8724a4242665a99cfb3e0314454ff733884e5b71

@@ -1,5 +1,6 @@
 id: 01a276f7-38d8-7b32-9399-b570597d6f09
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-496
+agreed_id: STORY-4219
 title: 'Review PR-6072: [AI:claude] feat(train): the train proof binds the effective policy, store and paths its gate checked, and refuses only when they meaningfully change (Refs STORY-3181)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a276b4`) for branch `story-3181-s3a2-policy-rebind`.
@@ -25,6 +26,11 @@ feature: Uncategorized
 created_at: 2026-12-14T23:50:43.160954536Z
 modified_at: 2026-12-14T23:50:43.160954536Z
 req_type: Story
+history:
+- id: 01a276fd-c24c-7fb3-89e4-414d268417d2
+  author: joe
+  timestamp: 2026-12-14T23:57:51.564899888Z
+  changes: []
 filed_at:
   code_sha: 8724a4242665a99cfb3e0314454ff733884e5b71
   branch: main
