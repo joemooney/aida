@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T16:09:39.933835034Z
+modified_at: 2026-12-14T16:13:40.959822938Z
 req_type: Story
 tags:
 - architecture
@@ -1062,6 +1062,13 @@ comments:
   created_at: 2026-12-14T16:09:39.933831636Z
   modified_at: 2026-12-14T16:09:39.933831636Z
   session_id: 01a2754e91eb
+- id: 01a27554-cbad-7a80-82de-ee1d5376a749
+  author: joe
+  content: 'Advisor 09:14: #6036 now APPROVED by the reviewer at 4b05ca35 (delta review), so it lands on approval, not only on the ruling. Landing via the pinned direct-land script after full CI green (the merge hold keeps auto-train off it).'
+  created_at: 2026-12-14T16:13:40.959822938Z
+  modified_at: 2026-12-14T16:13:40.959822938Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
