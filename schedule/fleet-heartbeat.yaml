@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '18:58: main PRs 5981 (Joe decides), 5982 (full CI last job, then Joe clear), 5984 fixture patch lane, 5988 r1 fix queued; integration 5983 merged, 5986 closed/re-slice, 5987 fix round; relays only stale Oct entries; advisor grant = mandate end'
+due_since: 2026-12-14T02:52:44.227159566Z
+due_reason: every 1h
