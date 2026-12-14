@@ -969,6 +969,7 @@ mod bug_1195_review_story_lookup_tests {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         }
     }
 

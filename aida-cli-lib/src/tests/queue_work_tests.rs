@@ -272,6 +272,7 @@ fn entry(req_id: Uuid, for_role: Option<&str>, for_scope: Option<&str>) -> Queue
         for_scope: for_scope.map(String::from),
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 
@@ -728,6 +729,7 @@ fn queued_status_fixture(statuses: &[(&str, RequirementStatus)]) -> (tempfile::T
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     }
@@ -765,6 +767,7 @@ fn queued_status_fixture_for_user(
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     }
@@ -3009,6 +3012,7 @@ fn auto_complete_head_names_sibling_role_queue_and_honors_role_override() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
 
@@ -3135,6 +3139,7 @@ fn queue_review_story(storage: &Storage, root: &std::path::Path) {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
 }
@@ -3329,6 +3334,7 @@ fn review_pickup_cross_user_duplicates_choose_canonical_story() {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     }
@@ -3996,6 +4002,7 @@ fn bug_1608_fixture(
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     }

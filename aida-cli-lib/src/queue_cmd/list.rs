@@ -302,6 +302,36 @@ pub(crate) fn queue_list_matches_requested_filters(
     true
 }
 
+// trace:TASK-4395 | ai:codex
+fn advisor_routes_for_implementer(storage: &Storage) -> Vec<aida_core::QueueEntry> {
+    let implementer = match queue_role_fallback::session_role_env() {
+        Some(role) => canonical_role_name(&role) == "implementer",
+        None => {
+            let (role, source) = crate::role::effective_role_with_roster();
+            source == crate::team::RoleSource::Grant && role == "implementer"
+        }
+    };
+    if implementer {
+        return storage
+            .advisor_stamped_implementer_queue()
+            .unwrap_or_default();
+    }
+    Vec::new()
+}
+
+fn unseen_advisor_routes<'a>(
+    entries: impl IntoIterator<Item = &'a aida_core::QueueEntry>,
+    candidates: &'a [aida_core::QueueEntry],
+) -> impl Iterator<Item = &'a aida_core::QueueEntry> {
+    let mut seen = std::collections::HashSet::new();
+    if !candidates.is_empty() {
+        seen.extend(entries.into_iter().map(|row| row.requirement_id));
+    }
+    candidates
+        .iter()
+        .filter(move |row| seen.insert(row.requirement_id))
+}
+
 // trace:TASK-3426 | ai:codex
 pub(super) fn handle_queue_command(
     cmd: &QueueCommand,
@@ -399,6 +429,29 @@ pub(super) fn handle_queue_command(
                 )?;
                 return Ok(());
             }
+            // Grouped views order existing groups by size.
+            let advisor_routes = || {
+                if !*global && user.is_none() && role.is_none() && !*tree && !*by_batch {
+                    advisor_routes_for_implementer(storage)
+                } else {
+                    Vec::new()
+                }
+            };
+            let matches_route = |entry: &aida_core::QueueEntry,
+                                 store: &aida_core::RequirementsStore,
+                                 role_scope: Option<&(Vec<String>, Option<String>)>,
+                                 terminal| {
+                queue_list_matches_requested_filters(
+                    entry,
+                    store,
+                    scope_filter.as_deref(),
+                    batch_filter.as_deref(),
+                    tag_filter.as_deref(),
+                    tag_prefix_filter.as_deref(),
+                    role_scope,
+                    terminal,
+                )
+            };
             // BUG-616: cache-fast JSON queue read for the TUI queue panel.
             // The panel only needs the user's queue head, enriched with each
             // spec's display id / title / status — emitting it straight from
@@ -453,6 +506,26 @@ pub(super) fn handle_queue_command(
                         )
                     });
                 }
+                let routes = advisor_routes();
+                let added: Vec<_> = unseen_advisor_routes(raw.iter(), &routes)
+                    .filter(|entry| {
+                        filter_store.as_ref().is_none_or(|store| {
+                            let scope = if *all || *no_scope {
+                                None
+                            } else {
+                                active_role_scope()
+                            };
+                            matches_route(
+                                entry,
+                                store,
+                                scope.as_ref(),
+                                *include_terminal || *include_completed,
+                            )
+                        })
+                    })
+                    .cloned()
+                    .collect();
+                raw.extend(added);
                 let backend = advance_backend(store_path)?;
                 let summaries = backend.list_summaries(&aida_core::ListFilter::default())?;
                 let mut rows = queue_json_rows(&raw, &summaries);
@@ -797,7 +870,7 @@ pub(super) fn handle_queue_command(
             // trace:TASK-46 | ai:claude
             let mut hidden_terminal_count: usize = 0;
 
-            let entries: Vec<&aida_core::QueueEntry> = raw_entries
+            let mut entries: Vec<&aida_core::QueueEntry> = raw_entries
                 .iter()
                 .filter(|e| {
                     entry_matches_role_filter(
@@ -850,6 +923,12 @@ pub(super) fn handle_queue_command(
                     )
                 })
                 .collect();
+
+            let routes = advisor_routes();
+            let added: Vec<_> = unseen_advisor_routes(entries.iter().copied(), &routes)
+                .filter(|entry| matches_route(entry, &store, scope.as_ref(), *include_terminal))
+                .collect();
+            entries.extend(added);
 
             // STORY-706: row count before the focus/epic narrowing, for the
             // focus header's "showing N of M".

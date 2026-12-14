@@ -823,6 +823,7 @@ fn queue_dead_target_summary_filter_includes_archived_targets_for_gc() {
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }];
     let dead = dead_queue_entries(&entries, &widened_rows, Some("implementer"));
     assert_eq!(dead.len(), 1, "archived completed targets are dead");
@@ -1131,6 +1132,7 @@ fn all_users_view_aggregates_every_users_queue() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
     storage
@@ -1145,6 +1147,7 @@ fn all_users_view_aggregates_every_users_queue() {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         })
         .unwrap();
 

@@ -4485,6 +4485,7 @@ impl<'a> McpServer<'a> {
             for_scope,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         };
         self.storage.queue_add(entry).map_err(|e| e.to_string())?;
         aida_cli_lib::record_role_activity(&spec_id, "queue-add");
@@ -5061,6 +5062,7 @@ impl<'a> McpServer<'a> {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         };
         self.storage.queue_add(entry).map_err(|e| e.to_string())?;
         aida_cli_lib::record_role_activity(&spec_id, "queue-add");

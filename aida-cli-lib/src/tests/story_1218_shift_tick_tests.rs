@@ -1124,6 +1124,7 @@ fn shift_dry_run_on_fixture_queue_prints_argv_specs_guards_mail_and_writes_nothi
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     };
@@ -2101,6 +2102,7 @@ fn shift_redrive_requeue_puts_parks_at_the_queue_head_and_the_next_wave_selects_
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
     };
