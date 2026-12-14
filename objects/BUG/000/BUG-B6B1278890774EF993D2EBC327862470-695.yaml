@@ -20,15 +20,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188453Z
-modified_at: 2026-12-14T10:44:27.630266478Z
+modified_at: 2026-12-14T11:02:42.192930973Z
 req_type: Bug
 tags:
 - data-integrity
 - deferred-comment:finding-hash:47216689
+- deferred-comment:finding-hash:6022defc
+- deferred-comment:finding-hash:6db2f6da
 - deferred-comment:finding-hash:7ef32730
 - deferred-comment:finding-hash:89fe0a3d
 - deferred-comment:finding-hash:d39a20c0
 - deferred-comment:finding-hash:d6abe4c2
+- deferred-comment:finding-hash:e9fbaa10
+- deferred-comment:finding-hash:f4f09f83
+- deferred-comment:finding-hash:fc45492a
 - landing
 - reconcile
 - track:integration
@@ -221,6 +226,66 @@ comments:
   modified_at: 2026-12-14T10:44:27.630266478Z
   session_id: 01a2740b4cf8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27438-12e0-72a0-8f8f-8fbb4cf0aded
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4f09f83
+
+    from-review:PR-6020
+    Reviewed sha: ae2614fd67e2e26b8dffe3ca040208e703b65636
+
+    A competing landing erases a rejected retry's protection against later replay. BUG-2968 AC1 “A held Refs retry with requires_done completes the spec only if its Done existed when the held merge landed, or the Done is tied to that merge.” At aida-cli-lib/src/db_reconcile.rs:3051–3071 and 3125–3151, reject held SHA A after the later Done, then scan a different SHA B for the same spec while another open PR holds B. The spec-ID skip discards A before checking its rejected verdict, and saving the retry list leaves B alone. When the holder closes, a scan whose landing input re-offers A without B treats A as a fresh Refs candidate. It skips B by spec ID and completes from the same A previously rejected. Keep A's verdict when B is only a candidate or is held. Trusted main c28848596b7 already accepts the unsafe replay, so this is a remaining claimed-acceptance gap.
+  created_at: 2026-12-14T11:02:41.632467817Z
+  modified_at: 2026-12-14T11:02:41.632467817Z
+  session_id: 01a2743563fb
+- id: 01a27438-136d-7dd0-a030-67e70a059183
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc45492a
+
+    from-review:PR-6020
+    Reviewed sha: ae2614fd67e2e26b8dffe3ca040208e703b65636
+
+    The auto-bump evidence accepts a seven-character match as an exact merge match. BUG-2968 AC1 “A held Refs retry with requires_done completes the spec only if its Done existed when the held merge landed, or the Done is tied to that merge.” At aida-cli-lib/src/db_reconcile.rs:325–347 and 519–536, let a different merge write the current auto-bump Done after the held merge, with both full SHAs sharing the first seven characters. The production Draft-to-Done note records only those seven characters and the match accepts it, completing from the wrong merge. Record the full object ID with the transition and refuse ambiguous abbreviated evidence. Trusted main c28848596b7 also accepts this unrelated Done.
+  created_at: 2026-12-14T11:02:41.773042715Z
+  modified_at: 2026-12-14T11:02:41.773042715Z
+  session_id: 01a2743563fb
+- id: 01a27438-13f9-7382-b406-8244e6e46504
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6db2f6da
+
+    from-review:PR-6020
+    Reviewed sha: ae2614fd67e2e26b8dffe3ca040208e703b65636
+
+    Landing-order evidence remains approximate. BUG-2968 AC1 “A held Refs retry with requires_done completes the spec only if its Done existed when the held merge landed, or the Done is tied to that merge.” aida-cli-lib/src/db_reconcile.rs:253–269 and 355–367 use Git committer time and truncate the Done timestamp. A Done recorded just after a same-second landing may qualify. A delayed fast-forward may reject a Done that existed when the target ref moved.
+  created_at: 2026-12-14T11:02:41.913230644Z
+  modified_at: 2026-12-14T11:02:41.913230644Z
+  session_id: 01a2743563fb
+- id: 01a27438-1485-7db3-a2bb-e10c2595247f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6022defc
+
+    from-review:PR-6020
+    Reviewed sha: ae2614fd67e2e26b8dffe3ca040208e703b65636
+
+    A replacement Done can still win between the scan and locked write. BUG-2968 AC1 “A held Refs retry with requires_done completes the spec only if its Done existed when the held merge landed, or the Done is tied to that merge.” aida-cli-lib/src/db_reconcile.rs:3080–3099, 3210–3223, 3270–3287 and 1538–1555. Pass the scan with a qualifying Done, then move the spec to In Progress and back to Done before the store lock. The writer sees the new Done but only rechecks status and reopen evidence, allowing completion from the old SHA. Revalidate provenance on the locked copy.
+  created_at: 2026-12-14T11:02:42.053118097Z
+  modified_at: 2026-12-14T11:02:42.053118097Z
+  session_id: 01a2743563fb
+- id: 01a27438-1510-7af3-a037-ef56436dd711
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9fbaa10
+
+    from-review:PR-6020
+    Reviewed sha: ae2614fd67e2e26b8dffe3ca040208e703b65636
+
+    The pre-existing first-scan path at aida-cli-lib/src/db_reconcile.rs:2907–2927 can complete a never-held Refs landing when the first scan sees a later Done. Keep the existing follow-up on BUG-2968 for that path.
+  created_at: 2026-12-14T11:02:42.192927098Z
+  modified_at: 2026-12-14T11:02:42.192927098Z
+  session_id: 01a2743563fb
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
