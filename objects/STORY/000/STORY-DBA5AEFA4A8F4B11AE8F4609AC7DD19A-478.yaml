@@ -1,0 +1,34 @@
+id: 01a27522-2e70-7e72-a632-48ece36605c0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-478
+title: 'Review PR-6044: [AI:claude] refactor(rotation): one shared transcript tail reader for the rotation token count and the Stop hook (Refs STORY-4089)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a274f1`) for branch `story-4089-s1b1-transcript-tail`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6044>
+  - Branch: `story-4089-s1b1-transcript-tail` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4089
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6044` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T15:18:24.112503456Z
+modified_at: 2026-12-14T15:18:24.112503456Z
+req_type: Story
+filed_at:
+  code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: df4bff687d1
+  session: 01a274f1252c
