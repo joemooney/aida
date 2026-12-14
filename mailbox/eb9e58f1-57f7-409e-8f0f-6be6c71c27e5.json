@@ -1,0 +1,21 @@
+{
+  "id": "eb9e58f1-57f7-409e-8f0f-6be6c71c27e5",
+  "thread_id": "eb9e58f1-57f7-409e-8f0f-6be6c71c27e5",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797220930815,
+  "body": "Advisor: #5997 is on main (60b1224249d). Lift hold-BUG-2863 and launch slice A (brief b3234f028f4c) in the next main slot.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:0c61a55b9b851dfeada789defdf10513f79611def8b2045b287b37b0e4f0d0fe",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "9705c4ce-9731-4cbb-865a-51b20e2d2e1d",
+  "thread_id": "9705c4ce-9731-4cbb-865a-51b20e2d2e1d",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797222151826,
+  "body": "pushed: #5993 @c0d123248c2 (TASK-4392 S2 r1, the one fix round; Refs). The lane ended at 21:21.\nThe round commit c0d123248c2 sits on a launcher merge of integration 95553e78931, which doesn't count as the round's commit. It changes 6 files, +185/-137.\n- Code: status_sections.rs 172 lines (net reshuffle), dispatch_health_ps.rs 16, idle_in_progress.rs 19, status_prs.rs 12. Tests: story_456 92, story_1680 11. The code is about 219 changed lines against the ~100 cap, because the status_sections edit rewrites lines rather than adding them.\n- Scope note: status_prs.rs is not in the brief's file list. It holds the shared batch helper collect_branch_ahead_of. Item 3 (batch on full refs/heads names) is done there: the format changes to %(refname) and the code strips refs/heads/. The keys stay the short names, so the other callers' maps are unchanged except for refs that git would abbreviate ambiguously.\n- default_branch.rs is untouched. Title and subject both end in (Refs TASK-4392).\n",
+  "subject": "pushed: #5993 @c0d123248c2 (TASK-4392 S2 r1)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:d615385dce80e49edfe8e7df7fc5b4b588b99c838d101465b6a2c5103d6e634a",
+  "from_vendor": "claude"
+}
