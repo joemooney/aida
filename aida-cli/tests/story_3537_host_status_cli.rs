@@ -3,6 +3,7 @@
 //! project: an absent halt record is clear (exit 0), a fleet halt refuses with
 //! exit 38, and a malformed record, a FIFO, a dangling link or a linked
 //! coordination directory fails closed, naming the path, without blocking.
+//! `aida host halt` and `aida host clear` round-trip through the same CLI.
 // trace:STORY-3537 | ai:claude
 
 #[path = "support/test_git.rs"]
@@ -39,9 +40,10 @@ fn expect(mut cmd: Command, args: &str, repo: &std::path::Path, code: i32, needl
     let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
     let ok = out.status.code() == Some(code) && text.contains(needle);
     assert!(ok, "{:?} wanted {code} {needle:?}: {text}", out.status);
+    let tty = cmd.get_program() == "script"; // a pty ends lines in \r\n. trace:STORY-3537 | ai:claude
     let ctl = (out.stdout.iter())
         .chain(&out.stderr)
-        .any(|b| b.is_ascii_control() && !matches!(b, b'\n' | b'\t'));
+        .any(|b| b.is_ascii_control() && !matches!(b, b'\n' | b'\t') && !(tty && *b == b'\r'));
     assert!(!ctl, "{args:?} printed a raw control byte: {text:?}");
 }
 
@@ -60,6 +62,23 @@ fn story_3537_host_status_cli_clear_halted_and_unreadable() {
     expect(Command::new(AIDA), init, &repo, 0, "");
     let (check, store) = ("host status --check", repo.join(".aida-store"));
     let fleet = store.join("coordination/host-halt-fleet.toml");
+    expect(Command::new(AIDA), check, &repo, 0, "not halted");
+
+    // An operator at a terminal halts, status refuses, clear, status is clear. trace:STORY-3537 | ai:claude
+    let operator = |args: &str, needle: &str| {
+        let mut pty = Command::new("script");
+        pty.args(["-qec", &format!("exec {AIDA} host {args}")]);
+        expect(pty, "/dev/null", &repo, 0, needle);
+    };
+    operator("halt --all --reason drill-7", "all hosts halted by");
+    expect(
+        Command::new(AIDA),
+        check,
+        &repo,
+        38,
+        ": drill-7; launches refused",
+    );
+    operator("clear --all", "cleared the halt on all hosts");
     expect(Command::new(AIDA), check, &repo, 0, "not halted");
 
     let rec = "version = 1\nscope = 'fleet'\nactor = 'operator'\nreason = 'incident 42'\n";

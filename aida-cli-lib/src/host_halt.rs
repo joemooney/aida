@@ -1,14 +1,15 @@
-//! The host halt record, read only: `coordination/host-halts/<host>.toml`
+//! The host halt record and its writers: `coordination/host-halts/<host>.toml`
 //! halts one host and `coordination/host-halt-fleet.toml` every host. The
-//! reader takes the store its caller resolved. An absent record is clear;
+//! store is pinned once per invocation. An absent record is clear;
 //! a present one halts, and one that cannot be read refuses (fail closed).
 // trace:STORY-3537 | ai:claude
 
 use crate::host_halt_args::{HostArgs, HostCommand};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
-use std::path::Path;
+use serde::{Deserialize, Serialize};
+use std::fs::File;
+use std::path::{Path, PathBuf};
 
 /// Exit code of a launch refused because its host is halted.
 pub(crate) const EXIT_CODE: i32 = 38;
@@ -16,7 +17,7 @@ const HOST_DIR: &str = "coordination/host-halts";
 const FLEET: &str = "coordination/host-halt-fleet.toml";
 const MAX_BYTES: u64 = 4096;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct HaltRecord {
     version: u32,
@@ -39,30 +40,37 @@ impl std::fmt::Display for HostHalted {
 
 impl std::error::Error for HostHalted {}
 
-/// The one reader: `None` when clear, else why launches are refused.
-pub(crate) fn status(store: &Path) -> Option<String> {
-    let unreadable = |path: &Path, e: &str| {
-        let path = path.display();
-        Some(format!(
-            "host halt state unreadable at {path}: {e}; launches refused"
-        ))
-    };
-    // An empty or unrelated directory is no evidence of clearance. trace:STORY-3537 | ai:claude
-    if let Err(e) = verify_store(store) {
-        return unreadable(store, &e);
-    }
-    let Some(host) = sysinfo::System::host_name().and_then(|raw| valid_host(&raw)) else {
-        return unreadable(&store.join(HOST_DIR), "this host has no valid name");
+/// One resolved store, opened once: the directory handle every read, write
+/// and authority check uses, and its canonical path. trace:STORY-3537 | ai:claude
+pub(crate) struct Pinned {
+    dir: File,
+    path: PathBuf,
+}
+
+fn unreadable(path: &Path, e: &str) -> String {
+    let path = path.display();
+    format!("host halt state unreadable at {path}: {e}; launches refused")
+}
+
+/// The one reader, over the pinned store: `None` when clear, else why
+/// launches are refused.
+pub(crate) fn status(pin: &Pinned) -> Option<String> {
+    let Some(host) = this_host() else {
+        return Some(unreadable(&pin.path, "this host has no valid name"));
     };
     let host_rel = format!("{HOST_DIR}/{host}.toml");
     for (rel, stem) in [(host_rel.as_str(), Some(host.as_str())), (FLEET, None)] {
-        match read_record(store, rel).and_then(|raw| raw.map(|r| parse(&r, stem)).transpose()) {
+        match read_record(&pin.dir, rel).and_then(|raw| raw.map(|r| parse(&r, stem)).transpose()) {
             Ok(None) => {}
             Ok(Some(record)) => return Some(message(&record)),
-            Err(e) => return unreadable(&store.join(rel), &e),
+            Err(e) => return Some(unreadable(&pin.path.join(rel), &e)),
         }
     }
     None
+}
+
+fn this_host() -> Option<String> {
+    sysinfo::System::host_name().and_then(|raw| valid_host(&raw))
 }
 
 /// The OS host name, lowercased, when it is a safe file stem.
@@ -114,22 +122,37 @@ fn toml_error(text: &str, e: &toml::de::Error) -> String {
     format!("malformed TOML{at}: {msg}")
 }
 
-/// The store must look like an AIDA store (a plain `objects/` directory).
+/// Resolve `store` once. An empty or unrelated directory is no evidence of
+/// clearance, so the store must hold a plain `objects/` directory.
 // trace:STORY-3537 | ai:claude
 #[cfg(unix)]
-fn verify_store(store: &Path) -> Result<(), String> {
+pub(crate) fn pin(store: &Path) -> Result<Pinned, String> {
     use rustix::fs::{openat, Mode, OFlags, CWD};
     let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::DIRECTORY;
     let dir = openat(CWD, store, flags, Mode::empty())
         .map_err(|e| format!("the store is unavailable: {e}"))?;
     openat(&dir, "objects", flags | OFlags::NOFOLLOW, Mode::empty())
-        .map(drop)
-        .map_err(|_| "not a verified AIDA store (no objects directory)".into())
+        .map_err(|_| "not a verified AIDA store (no objects directory)".to_string())?;
+    // Shown and used to find the owning root; authority still compares the handle.
+    let path = std::fs::canonicalize(store).map_err(|e| format!("the store moved: {e}"))?;
+    let dir = File::from(dir);
+    Ok(Pinned { dir, path })
 }
 
 #[cfg(not(unix))]
-fn verify_store(_: &Path) -> Result<(), String> {
+pub(crate) fn pin(_: &Path) -> Result<Pinned, String> {
     Err("no safe reader on this platform".into())
+}
+
+impl Pinned {
+    /// Is `path`, links followed, this very directory?
+    #[cfg(unix)]
+    fn is_at(&self, path: &Path) -> bool {
+        match (rustix::fs::fstat(&self.dir), rustix::fs::stat(path)) {
+            (Ok(a), Ok(b)) => (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino),
+            _ => false,
+        }
+    }
 }
 
 fn message(record: &HaltRecord) -> String {
@@ -144,25 +167,18 @@ fn message(record: &HaltRecord) -> String {
     format!("{who} halted by {actor} since {since}: {reason}; launches refused")
 }
 
-/// The record at `rel` under `store`: `Ok(None)` only when a component is absent inside
+/// The record at `rel` under `root`: `Ok(None)` only when a component is absent inside
 /// a directory opened without following links; a link, FIFO or other non-file errs.
 #[cfg(unix)]
-fn read_record(store: &Path, rel: &str) -> Result<Option<Vec<u8>>, String> {
-    use rustix::fs::{fstat, openat, FileType, Mode, OFlags, CWD};
+fn read_record(root: &File, rel: &str) -> Result<Option<Vec<u8>>, String> {
+    use rustix::fs::{fstat, openat, FileType, Mode, OFlags};
     use rustix::io::Errno;
     use std::io::Read;
     let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK;
-    let dir_flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::DIRECTORY;
-    let mut dir = openat(CWD, store, dir_flags, Mode::empty())
-        .map_err(|e| format!("cannot open the store: {e}"))?;
     let (dirs, name) = rel.rsplit_once('/').unwrap_or(("", rel));
-    for part in dirs.split('/').filter(|p| !p.is_empty()) {
-        dir = match openat(&dir, part, flags | OFlags::DIRECTORY, Mode::empty()) {
-            Ok(fd) => fd,
-            Err(Errno::NOENT) => return Ok(None),
-            Err(e) => return Err(format!("{part} is not a plain directory: {e}")),
-        };
-    }
+    let Some(dir) = walk(root, dirs, false)? else {
+        return Ok(None);
+    };
     let fd = match openat(&dir, name, flags, Mode::empty()) {
         Ok(fd) => fd,
         Err(Errno::NOENT) => return Ok(None),
@@ -183,13 +199,143 @@ fn read_record(store: &Path, rel: &str) -> Result<Option<Vec<u8>>, String> {
     Ok(Some(raw))
 }
 
+/// Open `dirs` under `root` one component at a time, never following a link.
+/// `create` makes a missing component; otherwise a missing one is `None`.
+// trace:STORY-3537 | ai:claude
+#[cfg(unix)]
+fn walk(root: &File, dirs: &str, create: bool) -> Result<Option<File>, String> {
+    use rustix::fs::{mkdirat, openat, Mode, OFlags};
+    use rustix::io::Errno;
+    let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::DIRECTORY | OFlags::NOFOLLOW;
+    let mut dir = root.try_clone().map_err(|e| e.to_string())?;
+    for part in dirs.split('/').filter(|p| !p.is_empty()) {
+        let mut opened = openat(&dir, part, flags, Mode::empty());
+        if create && matches!(opened, Err(Errno::NOENT)) {
+            let _ = mkdirat(&dir, part, Mode::from_raw_mode(0o755));
+            opened = openat(&dir, part, flags, Mode::empty());
+        }
+        dir = match opened {
+            Ok(fd) => File::from(fd),
+            Err(Errno::NOENT) => return Ok(None),
+            Err(e) => return Err(format!("{part} is not a plain directory: {e}")),
+        };
+    }
+    Ok(Some(dir))
+}
+
 /// Without descriptor-relative reads, halt state is never trusted.
 #[cfg(not(unix))]
-fn read_record(_: &Path, _: &str) -> Result<Option<Vec<u8>>, String> {
+fn read_record(_: &File, _: &str) -> Result<Option<Vec<u8>>, String> {
     Err("no safe reader on this platform".into())
 }
 
-/// The early, storeless call continues to the resolved-store call.
+/// Authorize `control` against the authority root that owns the pinned
+/// store: the project whose configured store is this very directory. A
+/// grant valid only for another root (the invoking checkout, say) is refused
+/// here, before anything is written. trace:STORY-3537 | ai:claude
+#[cfg(unix)]
+fn authorize(pin: &Pinned, control: &str) -> Result<String> {
+    let owns = |root: &Path| {
+        aida_core::store_locate::locate_distributed_store_from(root).is_ok_and(|s| pin.is_at(&s))
+    };
+    let shown = pin.path.display();
+    let root = (pin.path.parent())
+        .filter(|root| owns(root))
+        .with_context(|| format!("{control}: no project owns the store at {shown}; refused"))?;
+    let actor = crate::review_watch::control_actor(root, control)?;
+    anyhow::ensure!(owns(root), "{control}: the store changed; refused");
+    Ok(actor)
+}
+
+/// Write `name` in `dir`: a temporary file, fsync, then rename inside `dir`.
+/// An existing entry that is not a regular file (a link) is never replaced.
+// trace:STORY-3537 | ai:claude
+#[cfg(unix)]
+fn write_in(dir: &File, name: &str, text: &str) -> Result<()> {
+    use rustix::fs::{fsync, openat, renameat, statat, unlinkat, AtFlags, FileType, Mode, OFlags};
+    use std::io::Write;
+    match statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(st) if FileType::from_raw_mode(st.st_mode) != FileType::RegularFile => {
+            anyhow::bail!("{name} in the store is not a regular file; refused")
+        }
+        Ok(_) | Err(rustix::io::Errno::NOENT) => {}
+        Err(e) => anyhow::bail!("cannot inspect {name}: {e}"),
+    }
+    let tmp = format!(".{name}.{}.tmp", std::process::id());
+    let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut file = File::from(openat(dir, &tmp, flags, Mode::from_raw_mode(0o644))?);
+    let written = file
+        .write_all(text.as_bytes())
+        .and_then(|()| file.sync_all());
+    let written = written.and_then(|()| Ok(renameat(dir, &tmp, dir, name)?));
+    if written.is_err() {
+        let _ = unlinkat(dir, &tmp, AtFlags::empty());
+    }
+    written?;
+    Ok(fsync(dir)?)
+}
+
+/// Halt (`reason` set) or clear this host (`all` = the fleet), through the
+/// pinned store. A clear never removes a record it cannot read (AC5:
+/// resuming is explicit; fail closed).
+// trace:STORY-3537 | ai:claude
+#[cfg(unix)]
+pub(crate) fn change(pin: &Pinned, all: bool, reason: Option<&str>) -> Result<String> {
+    let control = ["aida host clear", "aida host halt"][usize::from(reason.is_some())];
+    let host = (!all)
+        .then(|| this_host().context("this host has no valid name; refused"))
+        .transpose()?;
+    let actor = authorize(pin, control)?;
+    let (rel, who) = match &host {
+        Some(h) => (format!("{HOST_DIR}/{h}.toml"), format!("host {h}")),
+        None => (FLEET.to_string(), "all hosts".to_string()),
+    };
+    let (dirs, name) = rel.rsplit_once('/').context("no directory")?;
+    let dir = walk(&pin.dir, dirs, reason.is_some()).map_err(anyhow::Error::msg)?;
+    let path = pin.path.join(&rel);
+    if let Some(reason) = reason {
+        let (scope, started_at) = (if all { "fleet" } else { "host" }.into(), Utc::now());
+        let reason = reason.trim().into();
+        let record = HaltRecord {
+            version: 1,
+            scope,
+            host,
+            actor,
+            reason,
+            started_at,
+        };
+        let text = toml::to_string(&record)?;
+        parse(text.as_bytes(), record.host.as_deref()).map_err(anyhow::Error::msg)?;
+        let dir = dir.context("the halt directory was not created")?;
+        write_in(&dir, name, &text)?;
+        let done = message(&record);
+        return Ok(format!("{done}; recorded at {}", path.display()));
+    }
+    let Some(dir) = dir else {
+        return Ok(format!("{who} is not halted"));
+    };
+    match read_record(&dir, name).and_then(|r| r.map(|r| parse(&r, host.as_deref())).transpose()) {
+        Ok(None) => return Ok(format!("{who} is not halted")),
+        Ok(Some(_)) => {}
+        Err(e) => {
+            let why = unreadable(&path, &e);
+            let fix = "it is never cleared unread: inspect it, then repair or remove it by hand";
+            return Err(HostHalted(format!("{why}; {who} stays halted ({fix})")).into());
+        }
+    }
+    rustix::fs::unlinkat(&dir, name, rustix::fs::AtFlags::empty())
+        .with_context(|| format!("cannot remove {}; {who} stays halted", path.display()))?;
+    rustix::fs::fsync(&dir)?;
+    Ok(format!("cleared the halt on {who} (by {actor})"))
+}
+
+#[cfg(not(unix))]
+pub(crate) fn change(_: &Pinned, _: bool, _: Option<&str>) -> Result<String> {
+    anyhow::bail!("no safe writer on this platform")
+}
+
+/// The early, storeless call continues to the resolved-store call, which
+/// pins that store once for everything this invocation reads and writes.
 fn run_host(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -203,12 +349,22 @@ fn run_host(
         }
         Some(StoreCtx::Legacy { .. }) => anyhow::bail!("aida host needs the git-canonical store"),
     };
-    let HostCommand::Status { check } = args.inner;
-    match (status(store_path), check) {
-        (Some(why), true) => return Err(HostHalted(why).into()),
-        (Some(why), false) => println!("HALTED: {why}"),
-        (None, _) => println!("not halted: agent launches on this host may run"),
-    }
+    // trace:STORY-3537 | ai:claude
+    let pinned = pin(store_path).map_err(|e| unreadable(store_path, &e));
+    let (all, reason) = match args.inner {
+        HostCommand::Status { check } => {
+            match (pinned.map_or_else(Some, |p| status(&p)), check) {
+                (Some(why), true) => return Err(HostHalted(why).into()),
+                (Some(why), false) => println!("HALTED: {why}"),
+                (None, _) => println!("not halted: agent launches on this host may run"),
+            }
+            return Ok(Flow::Return);
+        }
+        HostCommand::Halt { all, reason } => (all, Some(reason)),
+        HostCommand::Clear { all } => (all, None),
+    };
+    let pinned = pinned.map_err(HostHalted)?;
+    println!("{}", change(&pinned, all, reason.as_deref())?);
     Ok(Flow::Return)
 }
 
@@ -216,8 +372,11 @@ pub(crate) static HOST: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     name: "host",
     help_after: "history",
     command: <HostArgs as clap::CommandFactory>::command,
-    policy: |_| crate::cmdkit::CmdPolicy {
-        stakeholder: crate::stakeholder_role::StakeholderAction::Read,
+    policy: |matches| crate::cmdkit::CmdPolicy {
+        stakeholder: match matches.subcommand_name() {
+            Some("halt" | "clear") => crate::stakeholder_role::StakeholderAction::Write,
+            _ => crate::stakeholder_role::StakeholderAction::Read,
+        },
         per_write_auto_push: false,
         skip_role_restore_prompt: false,
         team_identity_write: false,
@@ -251,5 +410,87 @@ mod story_3537_host_halt_tests {
             !err.chars().any(char::is_control) && err.len() < 220,
             "{err:?}"
         );
+    }
+
+    /// The writer's must-fail cases through `change` with a real advisor
+    /// grant: a grant for another store's root writes nothing; a linked
+    /// component or record is refused and the outside file is unchanged; a
+    /// malformed record is never cleared; and a store link swapped after the
+    /// pin still reads and writes the pinned store. trace:STORY-3537 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn host_halt_change_is_confined_authorized_and_pinned() {
+        use super::{change, pin, status};
+        use std::{fs, os::unix::fs::symlink};
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let (a, b, home) = (root.join("a"), root.join("b"), root.join("home"));
+        let (sa, sb) = (a.join(".aida-store"), b.join(".aida-store"));
+        fs::create_dir_all(sb.join("objects")).unwrap();
+        fs::create_dir_all(b.join(".aida")).unwrap();
+        let config = "store_path = '.aida-store'\n";
+        fs::write(b.join(".aida/config.toml"), config).unwrap();
+        fs::create_dir_all(&a).unwrap();
+        fs::create_dir_all(&home).unwrap();
+        let home = Some(home.to_str().unwrap());
+        let unset = "AIDA_AGENT_NAME AIDA_AGENT_TYPE AIDA_SESSION_ID AIDA_HEADLESS".split(' ');
+        let mut pins = vec![("HOME", home), ("AIDA_HOME", home)];
+        pins.extend(unset.map(|key| (key, None)));
+        // The advisor grant's roster lives in A's store only. Minted again
+        // under the pinned home, where the grant check reads it.
+        let mut env =
+            crate::test_env::AmbientGuard::hermetic_with_seat_and(&a, "advisor", &[], &pins);
+        let user = crate::test_env::HERMETIC_TEST_USER;
+        let grant =
+            crate::gate::seat_authority::test_support::mint_grant_for(&a, user, "advisor", &[]);
+        env.set_key(crate::gate::seat_authority::GRANT_ENV, &grant);
+        let fleet = |s: &std::path::Path| s.join("coordination/host-halt-fleet.toml");
+
+        // A grant for A's root, used on B's store: refused, nothing written.
+        let err = change(&pin(&sb).unwrap(), true, Some("x")).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("requires an advisor grant"),
+            "{err:#}"
+        );
+        assert_eq!(fs::read_dir(&sb).unwrap().count(), 1);
+
+        let outside = root.join("outside");
+        fs::create_dir(&outside).unwrap();
+        let external = outside.join("host-halt-fleet.toml");
+        fs::write(&external, "external").unwrap();
+        let _ = fs::remove_dir_all(sa.join("coordination"));
+        symlink(&outside, sa.join("coordination")).unwrap();
+        let refused = |want: &str| {
+            let err = change(&pin(&sa).unwrap(), true, Some("x")).unwrap_err();
+            assert!(format!("{err:#}").contains(want), "{err:#}");
+        };
+        refused("coordination is not a plain directory");
+        fs::remove_file(sa.join("coordination")).unwrap();
+        fs::create_dir(sa.join("coordination")).unwrap();
+        symlink(&external, fleet(&sa)).unwrap();
+        refused("host-halt-fleet.toml in the store is not a regular file");
+        assert_eq!(fs::read_to_string(&external).unwrap(), "external");
+        fs::remove_file(fleet(&sa)).unwrap();
+
+        fs::write(fleet(&sa), "version = 1\nscope = 'fleet'\n").unwrap();
+        let err = change(&pin(&sa).unwrap(), true, None).unwrap_err();
+        assert!(err.is::<super::HostHalted>(), "{err:#}");
+        assert!(err.to_string().contains("stays halted") && fleet(&sa).is_file());
+        fs::remove_file(fleet(&sa)).unwrap();
+
+        let link = root.join("store-link");
+        symlink(&sa, &link).unwrap();
+        let pinned = pin(&link).unwrap();
+        fs::remove_file(&link).unwrap();
+        symlink(&sb, &link).unwrap();
+        change(&pinned, true, Some("incident 42")).unwrap();
+        assert!(fleet(&sa).is_file() && !fleet(&sb).exists());
+        assert!(status(&pinned).unwrap().contains("incident 42"));
+        assert_eq!(status(&pin(&link).unwrap()), None);
+        change(&pinned, true, None).unwrap();
+        assert_eq!(status(&pinned), None);
     }
 }

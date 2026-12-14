@@ -95,6 +95,7 @@ const FIXED_FILES: &[(&str, &str)] = &[
     ("objects/.gitkeep", "empty"),
     ("coordination/drain.lock.toml", "toml"),
     ("coordination/solo.lock.toml", "toml"),
+    ("coordination/host-halt-fleet.toml", "toml"), // trace:STORY-3537 | ai:claude
     ("registry/team.toml", "toml"),
     ("registry/nodes.toml", "toml"),
     ("registry/agreed_counters.toml", "toml"),
@@ -112,6 +113,7 @@ const FIXED_FILES: &[(&str, &str)] = &[
 /// Directories holding one user-named file per entry: (dir, extension, format).
 const NAMED_FILES: &[(&str, &str, &str)] = &[
     ("coordination/leases", ".toml", "toml"),
+    ("coordination/host-halts", ".toml", "toml"), // trace:STORY-3537 | ai:claude
     ("registry/queues", ".yaml", "yaml"),
     ("schedule", ".yaml", "yaml"),
     (".aida/agents", ".toml", "toml"),
@@ -123,6 +125,7 @@ const FIXED_DIRECTORIES: &[&str] = &[
     "mailbox",
     "coordination",
     "coordination/leases",
+    "coordination/host-halts", // trace:STORY-3537 | ai:claude
     "registry",
     "registry/queues",
     "schedule",
