@@ -1,0 +1,22 @@
+{
+  "id": "77026ff8-8651-4e26-ac53-8d1edea6e110",
+  "thread_id": "77026ff8-8651-4e26-ac53-8d1edea6e110",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797246542741,
+  "body": "BUG-2968 S2 brief READY (from the advisor ruling 04:05): /home/joe/ai/aida/.aida/tmp/brief-BUG-2968-s2.md (dell1: /home/dirtlab/ai/aida/.aida/tmp/brief-BUG-2968-s2.md), sha256 3bf0d2f8ee0c60d1c62df9d55b47f6686ef9fde76f90735f651f5ecd1bf40b96, identical on both hosts. CODEX lane, base integration, FRESH branch bug-2968-s2-held-refs-fail-safe, drive, Refs, cap 150 lines incl. tests. Scope: a held Refs retry is dropped with one audit line and never completes; the in-pass replay of the same SHA is dropped too; released closure holds and completing-trailer rows are unchanged (must-pass controls); a BUG-2960-sequence must-fail fixture.\n",
+  "subject": "BUG-2968 S2 brief ready",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:647c8844dba0f8019e5e31382604bdad53aefe93d1425e784aa35360eb5c7a7c",
+  "from_vendor": "claude"
+}
