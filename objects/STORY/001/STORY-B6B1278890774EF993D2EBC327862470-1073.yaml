@@ -19,12 +19,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 6040` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:54:51.712656701Z
-modified_at: 2026-12-14T13:56:21.529804235Z
+modified_at: 2026-12-14T13:58:21.228093200Z
 req_type: Story
 relationships:
 - rel_type:
@@ -45,6 +45,15 @@ history:
   session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a274d8-e52c-7530-ba4f-8e34e14308a1
+  author: joe
+  timestamp: 2026-12-14T13:58:21.228085058Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 37cf3a2e9c941e553157130e369b67264afc4755
   branch: integration
