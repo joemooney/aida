@@ -433,6 +433,13 @@ comments:
   created_at: 2026-12-14T03:36:37.618444954Z
   modified_at: 2026-12-14T03:36:37.618444954Z
   session_id: 01a27275ccfa
+- id: 01a272a1-9f26-7382-8134-c2e493dbd847
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 20:40 MST, architecture signoff for #5998 @d72f8ddf883): the persisted advisor_scope_stamp field is ACCEPTED as this spec''s sketch, without a separate design round. Reasons: the field is optional (serde default, skipped when None) and old rows read unchanged. An older binary that rewrites the queue file drops the stamp, so that row falls back to main''s behaviour (hidden from the other-scope implementer). That is the brief''s own fail-toward-main rule, not data loss. The ~320-line size over the 250 cap is also accepted. The independent review BLOCKS on any of these: (1) the generic merge_queue_three_way (BUG-725) changes behaviour for plain QueueEntry callers, or the LWW tie-break serialization differs for unstamped rows; (2) an explicit --scope add gets the stamp (only the automatic advisor stamp may set it; check add.rs); (3) any queue writer reads then rewrites the file and loses a stamp it read; (4) list.rs removes or reorders a row main shows. Everything else follows the 12-06 rules: a follow-up note, not blocking. If the review is clean, it lands under drive and promotes alone.'
+  created_at: 2026-12-14T03:38:44.097077322Z
+  modified_at: 2026-12-14T03:38:44.097077322Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
