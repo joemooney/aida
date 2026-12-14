@@ -1,0 +1,34 @@
+id: 01a27626-922c-7032-a0ee-9d731dc2d941
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-488
+title: 'Review PR-6056: [AI:codex] fix(review): one byte-budget allocator builds the posted comment and never keeps less than main (Refs BUG-2960)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27600`) for branch `bug-2960-s3-comment-allocator`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6056>
+  - Branch: `bug-2960-s3-comment-allocator` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2960
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6056` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T20:02:49.004722265Z
+modified_at: 2026-12-14T20:02:49.004722265Z
+req_type: Story
+filed_at:
+  code_sha: fbdb67adea64ae32b15850f1d6603c619969782e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fbdb67adea6
+  session: 01a2760012c3
