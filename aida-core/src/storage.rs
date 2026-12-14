@@ -1812,12 +1812,6 @@ impl Storage {
     }
 
     // trace:TASK-4395 | ai:codex
-    pub fn queue_add_with_advisor_stamp(&self, entry: crate::models::QueueEntry) -> Result<()> {
-        let stamp = entry.for_scope.clone();
-        self.queue_backend()?
-            .queue_add_with_advisor_stamp(entry, stamp)
-    }
-
     pub fn advisor_stamped_implementer_queue(&self) -> Result<Vec<crate::models::QueueEntry>> {
         if self.is_sqlite() || !self.file_path.is_dir() {
             return Ok(Vec::new());

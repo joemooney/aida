@@ -2865,9 +2865,9 @@ fn resolve_oplog_conflict(repo: &Path, path: &str) -> Result<String> {
 #[cfg(feature = "native")]
 fn resolve_queue_conflict(repo: &Path, path: &str) -> Result<String> {
     use crate::conflict::merge_queue_three_way;
-    use crate::models::StoredQueueEntry;
+    use crate::models::QueueEntry;
 
-    let parse = |label: &str, yaml: Option<String>| -> Result<Vec<StoredQueueEntry>> {
+    let parse = |label: &str, yaml: Option<String>| -> Result<Vec<QueueEntry>> {
         match yaml {
             Some(y) if y.trim().is_empty() => Ok(Vec::new()),
             Some(y) => {
@@ -11454,14 +11454,19 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         }
     }
 
     fn write_queue_file(repo: &Path, entries: &[crate::models::QueueEntry]) {
         std::fs::create_dir_all(repo.join("registry/queues")).unwrap();
+        // trace:TASK-4395 | ai:codex
+        // Model the legacy plain scalar for the seed note.
         std::fs::write(
             repo.join("registry/queues/joe.yaml"),
-            serde_yaml::to_string(&entries).unwrap(),
+            serde_yaml::to_string(&entries)
+                .unwrap()
+                .replace("note: 'true'", "note: true"),
         )
         .unwrap();
     }
@@ -11486,8 +11491,18 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         home_fixture_init(&m1).unwrap();
         configure_user(&m1, "Joe", "joe@example.com").unwrap();
         git(&m1, &["checkout", "-b", "aida-store"]).unwrap();
-        let seed = queue_entry_for_test(1000, 0);
+        // trace:TASK-4395 | ai:codex
+        let mut seed = queue_entry_for_test(1000, 0);
+        seed.note = Some("true".into());
         write_queue_file(&m1, std::slice::from_ref(&seed));
+        let yaml = std::fs::read_to_string(m1.join("registry/queues/joe.yaml")).unwrap();
+        assert!(yaml.lines().any(|line| line.trim() == "note: true"));
+        assert!(!yaml.contains("advisor_scope_stamp:"));
+        let backend = crate::db::GitBackend::new(&m1).unwrap();
+        assert_eq!(
+            crate::db::DatabaseBackend::queue_list(&backend, "joe", false).unwrap(),
+            [seed.clone()]
+        );
         add(&m1, &["registry/queues/joe.yaml"]).unwrap();
         commit(&m1, "seed queue").unwrap();
         git(&m1, &["remote", "add", "origin", hub.to_str().unwrap()]).unwrap();
@@ -11532,6 +11547,7 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         .unwrap();
         let mut got: Vec<uuid::Uuid> = merged.iter().map(|e| e.requirement_id).collect();
         got.sort();
+        assert!(merged.contains(&seed));
         let mut want = vec![
             seed.requirement_id,
             queued_on_m1.requirement_id,

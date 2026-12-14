@@ -41,6 +41,7 @@ fn entry_for(user: &str, req: uuid::Uuid, role: Option<&str>, position: i64) -> 
         for_scope: None,
         for_session: None,
         added_by_machine: None,
+        advisor_scope_stamp: None,
     }
 }
 

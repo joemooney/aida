@@ -183,6 +183,7 @@ fn sweep(
                         for_scope: None,
                         for_session: None,
                         added_by_machine: None,
+                        advisor_scope_stamp: None,
                     })?;
                 }
                 Action::Keep => {}

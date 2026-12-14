@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 use super::traits::{BackendType, DatabaseBackend};
 use crate::models::{
     DispenserHandle, QueueEntry, Requirement, RequirementStatus, RequirementsStore,
-    StoredQueueEntry,
 };
 use crate::object_store;
 
@@ -1249,7 +1248,6 @@ impl GitBackend {
                     && row.advisor_scope_stamp.is_some()
                     && row.advisor_scope_stamp == row.for_scope
             })
-            .map(|row| row.entry)
             .collect())
     }
 
@@ -1267,7 +1265,7 @@ impl GitBackend {
     /// aborts WITHOUT overwriting the file; the corrupt/forward-version file is
     /// left intact for inspection. A genuinely absent file is still the empty
     /// queue (returns `Ok(vec![])`). trace:TASK-712
-    fn read_queue_file(path: &Path) -> Result<Vec<StoredQueueEntry>> {
+    fn read_queue_file(path: &Path) -> Result<Vec<QueueEntry>> {
         // No `exists()` pre-check: a lock-free reader (`queue_list`) can race a
         // writer's temp+rename of this file, and on Windows the open itself
         // can transiently fail (`NotFound` / `PermissionDenied`) while the
@@ -1286,7 +1284,7 @@ impl GitBackend {
         if content.trim().is_empty() {
             return Ok(Vec::new());
         }
-        serde_yaml::from_str::<Vec<StoredQueueEntry>>(&content).with_context(|| {
+        serde_yaml::from_str::<Vec<QueueEntry>>(&content).with_context(|| {
             format!(
                 "Failed to parse queue file {} — refusing to overwrite it \
                  (a partial write or a file from a newer AIDA version?). \
@@ -3400,10 +3398,7 @@ impl DatabaseBackend for GitBackend {
         let user_id = self.resolve_queue_user(user_id);
         let path = queue_file_path(&self.root, &user_id);
         // trace:TASK-712 — propagate parse errors instead of unwrap_or_default.
-        Ok(Self::read_queue_file(&path)?
-            .into_iter()
-            .map(|row| row.entry)
-            .collect())
+        Self::read_queue_file(&path)
     }
 
     // Enumerate every user id with a persisted queue file
@@ -3472,7 +3467,7 @@ impl DatabaseBackend for GitBackend {
                 total += 1;
                 let note = update(entry.note.as_deref());
                 if entry.note.as_ref() != Some(&note) {
-                    entry.entry.note = Some(note);
+                    entry.note = Some(note);
                     changed = true;
                 }
             }
@@ -3485,14 +3480,6 @@ impl DatabaseBackend for GitBackend {
     }
 
     fn queue_add(&self, entry: QueueEntry) -> Result<()> {
-        self.queue_add_with_advisor_stamp(entry, None)
-    }
-
-    fn queue_add_with_advisor_stamp(
-        &self,
-        entry: QueueEntry,
-        advisor_scope_stamp: Option<String>,
-    ) -> Result<()> {
         // Held across the read-modify-write AND the commit below.
         // trace:BUG-1677 | ai:claude
         let _lock = self.lock_queue_write()?;
@@ -3527,10 +3514,7 @@ impl DatabaseBackend for GitBackend {
                 .unwrap_or(0);
             entry.position = max_existing.saturating_add(1000);
         }
-        entries.push(StoredQueueEntry {
-            entry,
-            advisor_scope_stamp,
-        });
+        entries.push(entry);
         entries.sort_by_key(|e| e.position);
         let yaml = serde_yaml::to_string(&entries)?;
         // Temp+rename so a lock-free reader never sees a torn file.
@@ -3609,7 +3593,7 @@ impl DatabaseBackend for GitBackend {
         let mut entries = Self::read_queue_file(&path)?;
         for (id, pos) in items {
             if let Some(entry) = entries.iter_mut().find(|e| e.requirement_id == *id) {
-                entry.entry.position = *pos;
+                entry.position = *pos;
             }
         }
         entries.sort_by_key(|e| e.position);
@@ -3718,7 +3702,7 @@ impl DatabaseBackend for GitBackend {
         let mut kept = Vec::new();
         for entry in entries.into_iter() {
             if dead.contains(&entry.requirement_id) {
-                removed.push(entry.entry);
+                removed.push(entry);
             } else {
                 kept.push(entry);
             }
@@ -4412,6 +4396,7 @@ mod tests {
             for_scope: None,
             for_session: None,
             added_by_machine: None,
+            advisor_scope_stamp: None,
         }
     }
 
@@ -5463,6 +5448,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
         backend
@@ -5477,6 +5463,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
         let before = backend.queue_list(user, true).unwrap();
@@ -5529,6 +5516,7 @@ mod tests {
                 for_scope: None,
                 for_session: None,
                 added_by_machine: None,
+                advisor_scope_stamp: None,
             })
             .unwrap();
 
