@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T03:39:56.551641367Z
+modified_at: 2026-12-14T04:12:05.702253932Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -869,6 +869,24 @@ comments:
   modified_at: 2026-12-14T03:27:53.951680943Z
   session_id: 01a27244-5076-7a60-b457-8169bba4cc22
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272c0-2920-7583-8e1c-76f2e232aa84
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 5e38d5b77e4f172f140d3a2702afbae25bbf06d9 on the same branch as PR 5996, the diff from its merge base with origin/main, and the native pending diff (stable patch ID 3d25e440b31434ec2b52c74db0ee3745fcafa8b9). The checkout has no untracked additions. This round covers the Refs-only S2 ordering correction.
+
+    AC1: [evidence: behavioral-test] `story_3181_mandate_expires_during_final_hold_history` (aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:400) blocks the final activity archive read, lets the active mandate expire, and requires the mandate refusal and an empty forge merge log. `story_3181_ledger_hold_placed_during_final_hold_history_refuses` (line 422) places a canonical ledger hold while that archive read is blocked and requires the hold reason and an empty forge merge log. The existing after-refresh test covers a hold on the second car and on the train change.
+
+    Enforce reads history once, checks the train change even if there are zero cars, and rereads each car's hold on any path that proceeds to the final authority check (aida-cli-lib/src/pr_train_verified.rs:160–186). The same readers preserve canonical and legacy hold formats, missing-marker evidence and typed refusals. Identity, base and caller authority remain required for every attempt, and supervised automation still requires its live mandate. No test was weakened. A concurrent write after a PR's final hold read can still race the forge request.
+
+    With the ordering restored from the reviewed code, both new tests failed with `forge merge issued during final hold gate` (Cargo exit 101, two failures). The production change was restored before the positive validation snapshot.
+
+    The corrected targeted run exited 0 with 415 passing tests, including the existing S2 regression. Formatting, the ratchet set, all 11 structural checks and all 51 FAST gates passed.
+  created_at: 2026-12-14T04:12:05.702253932Z
+  modified_at: 2026-12-14T04:12:05.702253932Z
+  session_id: 01a272a26da3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
