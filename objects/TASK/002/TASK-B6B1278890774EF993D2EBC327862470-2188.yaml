@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T01:17:19.077097415Z
+modified_at: 2026-12-14T01:50:24.131452424Z
 req_type: Task
 tags:
 - adopter
@@ -382,6 +382,33 @@ comments:
   modified_at: 2026-12-14T00:45:31.735973623Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2723e-6fe4-70c0-b46c-73a0abd9410c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b2f6846921406a91ab760e05b44032b5a8883ea8 and the native seat's pending diff against HEAD. Inspected the committed range from the origin/main merge base.
+
+    AC1: [evidence: behavioral-test] The existing stored-spec fixture queues requirements and verifies the newest ruling reaches the pickup after the spec text. The new tests in rework_direction_tests.rs cover the exact 112 KiB boundary, a 106 KiB active review, NUL replacement in description and ruling text, and 5,000 multibyte characters in both a binding brief and a post-verdict disposition. The reported machine-trace gap is deferred, so this round declares Refs.
+
+    Checked precedence for no direction, one direction and overlapping directions. The final byte check includes launch prefixes, skill expansion and delivered brief files. It removes optional spans on UTF-8 boundaries and returns a size error if required content alone is over budget. Direct argv NUL replacement preserves the byte count. The existing selectors and verdict-standing checks still determine which direction leads.
+
+    Validation
+
+    ```text
+    cargo fmt --all -- --check exited 0 (no output)
+    ratchets: --only-set: the manifest matches the 419 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py exited 0 (Ran 11 tests, OK)
+    python3 -m unittest tests/test_exec_context_ratchet.py exited 0 (Ran 19 tests, OK)
+    Targeted pickup and rework (exit 0) — test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 16497 filtered out; finished in 0.52s
+    CI guards (exit 0) — test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s
+    CLI gate paths and command registry (exit 0) — test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16447 filtered out; finished in 4.18s
+    FAST (exit 0) — check-ci-gates: 50 gate(s) passed (fast tier).
+    ```
+  created_at: 2026-12-14T01:50:24.131452424Z
+  modified_at: 2026-12-14T01:50:24.131452424Z
+  session_id: 01a2721f7338
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
