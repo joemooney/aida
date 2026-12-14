@@ -10,12 +10,12 @@ description: |
   - AC2: each such landing records the mandate id in the train record and the landed spec's history, so `aida mandate status` and the audit trail show what it shipped.
   - AC3: when the mandate expires or is stopped, supervised PRs fall back to human-only on the next poll; a test.
   - AC4: set the knob to true in .aida/config.toml once it lands (a follow-up).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T02:27:29.530650996Z
+modified_at: 2026-12-14T02:28:07.518630622Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -918,6 +918,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27260-f8de-7d82-b17f-2dd4bdfc9070
+  author: joe
+  timestamp: 2026-12-14T02:28:07.518625450Z
+  session_id: 01a27244-5076-7a60-b457-8169bba4cc22
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: guided
 filed_at:
   code_sha: fd10cfd3049a6cdf799e17ca5d2d70b27f35d9d7
