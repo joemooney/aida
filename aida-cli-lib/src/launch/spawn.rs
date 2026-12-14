@@ -30,6 +30,8 @@ thread_local! {
 /// containment markers. The caller adds its own launch env and stdio, then
 /// assigns the seat with [`assign_seat`].
 pub(crate) fn spawn_agent(ctx: &LaunchContext) -> Result<Command> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(ctx.host_main().unwrap_or(ctx.cwd()))?;
     let mut cmd = Command::new(ctx.program());
     // Claude is the first vendor cutover. The explicit uncontained fixture
     // override keeps integration harness inputs, never contained launches.

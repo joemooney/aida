@@ -95,6 +95,8 @@ const FIXED_FILES: &[(&str, &str)] = &[
     ("objects/.gitkeep", "empty"),
     ("coordination/drain.lock.toml", "toml"),
     ("coordination/solo.lock.toml", "toml"),
+    // The fleet host halt. trace:STORY-3537 | ai:claude
+    ("coordination/host-halt-fleet.toml", "toml"),
     ("registry/team.toml", "toml"),
     ("registry/nodes.toml", "toml"),
     ("registry/agreed_counters.toml", "toml"),
@@ -112,6 +114,8 @@ const FIXED_FILES: &[(&str, &str)] = &[
 /// Directories holding one user-named file per entry: (dir, extension, format).
 const NAMED_FILES: &[(&str, &str, &str)] = &[
     ("coordination/leases", ".toml", "toml"),
+    // One host halt per host. trace:STORY-3537 | ai:claude
+    ("coordination/host-halts", ".toml", "toml"),
     ("registry/queues", ".yaml", "yaml"),
     ("schedule", ".yaml", "yaml"),
     (".aida/agents", ".toml", "toml"),
@@ -123,6 +127,7 @@ const FIXED_DIRECTORIES: &[&str] = &[
     "mailbox",
     "coordination",
     "coordination/leases",
+    "coordination/host-halts",
     "registry",
     "registry/queues",
     "schedule",
@@ -880,6 +885,9 @@ mod tests {
             ),
             ("coordination/leases/pr-2929-019f7dda.toml", "toml"),
             ("coordination/drain.lock.toml", "toml"),
+            // trace:STORY-3537 | ai:claude
+            ("coordination/host-halts/dell1.toml", "toml"),
+            ("coordination/host-halt-fleet.toml", "toml"),
             ("registry/queues/role%3Aadvisor.yaml", "yaml"),
             ("registry/blocks.lock", "empty"),
             ("registry/agreed_counters.toml", "toml"),
@@ -896,6 +904,7 @@ mod tests {
             "objects/TASK/002",
             "timings/FR/000",
             ".aida/agents",
+            "coordination/host-halts",
         ] {
             p.directory(dir).unwrap();
         }

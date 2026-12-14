@@ -44,6 +44,8 @@ pub(crate) fn build_contained_resume_command(
     target: &ResumeTarget,
     launcher_cwd: &Path,
 ) -> Result<std::process::Command> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(launcher_cwd)?;
     // TASK-2032: the host main this resume is anchored to, resolved from the
     // launcher's own directory (never from the target's recorded checkout).
     // trace:TASK-2032 | ai:claude
@@ -995,6 +997,8 @@ pub(crate) fn spawn_claude_resume_with_grant(
     grant_id: Option<&str>,
     prompt: Option<&str>,
 ) -> Result<std::process::ExitStatus> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch_here(host_main)?;
     // trace:BUG-2172 | ai:codex
     let parent_contained = aida_contained_env()?;
     let contained = contained || parent_contained;
@@ -1440,6 +1444,8 @@ pub(crate) fn build_codex_resume_command(
     contained: bool,
     lane: CodexLane<'_>,
 ) -> Result<std::process::Command> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(&headless_worktree_root())?;
     let requested = contained || drain_contained(&headless_worktree_root())?;
     require_vendor_containment(HeadlessVendor::Codex, requested, "resumed codex session")?;
     let posture = containment_posture(HeadlessVendor::Codex, requested)?;
@@ -1971,6 +1977,8 @@ pub(crate) fn build_claude_resume_exec_command(
     contained: bool,
     grant_id: Option<&str>,
 ) -> Result<std::process::Command> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch_here(host_main)?;
     use std::process::Command;
     let mut args = vec!["--resume".to_string(), id.to_string()];
     if let Some(m) = permission_mode {

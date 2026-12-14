@@ -863,6 +863,19 @@
         "task_4014_default_off_matches_pre_pr_launch",
         "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "story_3537_host_halt_ratchet_tests",
+      "source": "aida-cli-lib/src/tests/story_3537_host_halt_ratchet_tests.rs",
+      "tests": [
+        "story_3537_legacy_vendor_sites_check_the_host_halt",
+        "story_3537_spawn_agent_checks_the_host_halt_first"
+      ]
     }
   ],
   "shared_modules": {

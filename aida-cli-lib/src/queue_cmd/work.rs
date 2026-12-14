@@ -5474,6 +5474,13 @@ pub(crate) fn handle_queue_work(
                 .context("cannot resolve reviewer launch root")?;
             crate::vendor_outage::refuse_launch(root, launch_vendor.as_str())?;
         }
+        // A halted host refuses before any lease, worktree or claim (exit 38).
+        // trace:STORY-3537 | ai:claude
+        if !dry_run && !no_launch && !list_sessions {
+            if let Some(root) = project_root_for_config.as_deref() {
+                crate::host_halt::refuse_launch(root)?;
+            }
+        }
         // BUG-2146: a malformed agents.toml is a refusal naming the file, not a
         // silent "uncontained". trace:BUG-2146 | ai:claude
         let contained_knob = project_root_for_config
@@ -8434,6 +8441,8 @@ pub(crate) fn run_standalone_reviewer(
     // Recheck before clearing the verdict and handing off to the vendor.
     // trace:STORY-3134 | ai:codex
     crate::vendor_outage::refuse_launch(project_root, launch_vendor.as_str())?;
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(project_root)?;
     clear_standalone_reviewer_verdict(verdict_path);
     let (status, log_path, child_grant): (
         std::process::ExitStatus,

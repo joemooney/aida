@@ -476,6 +476,11 @@ pub(crate) fn queue_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::Cmd
 #[path = "../tests/bug_home_045_reviewer_verdict_tests.rs"]
 mod bug_home_045_reviewer_verdict_tests;
 
+// trace:STORY-3537 | ai:claude
+#[cfg(test)]
+#[path = "../tests/story_3537_host_halt_tests.rs"]
+mod story_3537_host_halt_tests;
+
 #[cfg(test)]
 #[path = "../tests/bug_2428_launch_rollback_tests.rs"]
 mod bug_2428_launch_rollback_tests;

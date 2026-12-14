@@ -3259,6 +3259,8 @@ pub(crate) fn spawn_claude_headless_resume_granted(
     contained: bool,
     seat: &str,
 ) -> Result<(std::process::ExitStatus, String)> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(host_main.unwrap_or(cwd))?;
     use std::process::{Command, Stdio};
     // trace:BUG-2172 | ai:codex
     let contained = aida_contained_env()? || contained;
@@ -3398,6 +3400,8 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     contained: bool,
     seat: &str,
 ) -> Result<(std::process::ExitStatus, String)> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(host_main.unwrap_or(cwd))?;
     use std::process::{Command, Stdio};
     let vendor = target.vendor;
     match vendor {

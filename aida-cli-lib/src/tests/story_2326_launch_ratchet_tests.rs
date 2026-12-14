@@ -33,7 +33,7 @@ const LAUNCHER: &[&str] = &[
 /// spelling the scanner cannot tell from a vendor's; PR-C's fn-keyed ledger
 /// allowlists them by site. "Generic helper" entries take their program from
 /// their callers, which PR-C classifies.
-const LEDGER: &[(&str, usize, &str)] = &[
+pub(super) const LEDGER: &[(&str, usize, &str)] = &[
     ("aida-cli-lib/src/agent_codex_background.rs", 8, "slice C: STORY-2254 detached Codex worker (landed on main after slice A)"),
     ("aida-cli-lib/src/agent_launch.rs", 6, "slice C: Codex grant/finalize writes; slice D: the harness version probe"),
     ("aida-cli-lib/src/agent_registry.rs", 2, "not a vendor child: terminal title restore and probe"),
@@ -132,7 +132,7 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// Production code: comment lines dropped and every `#[cfg(test)]` module
 /// (inline body or `#[path]` declaration) skipped.
-fn production(source: &str) -> String {
+pub(super) fn production(source: &str) -> String {
     let lines: Vec<&str> = source.lines().collect();
     let mut out = String::new();
     let mut i = 0;
@@ -327,7 +327,7 @@ fn calls<'a>(normalized: &'a str, name: &'a str) -> impl Iterator<Item = &'a str
 }
 
 /// Launch markers in whitespace-normalized production source.
-fn markers(source: &str) -> usize {
+pub(super) fn markers(source: &str) -> usize {
     let normalized: String = production(source).split_whitespace().collect();
     // `Command` and any `use …Command as X` alias (std or tokio).
     let mut ctors = vec!["Command".to_string()];

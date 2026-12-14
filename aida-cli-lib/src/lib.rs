@@ -533,6 +533,7 @@ pub mod graded_review;
 #[cfg(unix)]
 mod hangup;
 mod hook_activity;
+mod host_halt; // trace:STORY-3537 | ai:claude
 mod identity_gate;
 mod implementer_preflight;
 // trace:STORY-700 | ai:claude — passive first-run hint chain through the core loop.

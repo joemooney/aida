@@ -58,3 +58,8 @@ mod story_2326_launch_tests;
 #[cfg(test)]
 #[path = "../tests/story_2326_launch_ratchet_tests.rs"]
 mod story_2326_launch_ratchet_tests;
+
+// trace:STORY-3537 | ai:claude
+#[cfg(test)]
+#[path = "../tests/story_3537_host_halt_ratchet_tests.rs"]
+mod story_3537_host_halt_ratchet_tests;

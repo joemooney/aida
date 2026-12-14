@@ -1228,6 +1228,8 @@ fn build_worker_exec(
     grant_id: &str,
     mail_wake: agent_registry::MailWake,
 ) -> Result<WorkerExec> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(&plan.project_root)?;
     let vendor = "codex";
     let (ceiling_key, ceiling_value) =
         crate::burndown_run::bg_wait_ceiling_env(Some(&plan.project_root));

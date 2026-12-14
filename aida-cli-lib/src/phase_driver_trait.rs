@@ -4561,6 +4561,8 @@ pub(crate) fn build_phase_driver_ci_fix_command(
     contained: bool,
     grant_env: &str,
 ) -> anyhow::Result<std::process::Command> {
+    // trace:STORY-3537 | ai:claude
+    crate::host_halt::refuse_launch(worktree)?;
     // The Aida path retains its existing os-wrap boundary; PR-B migrates
     // Native/None vendor launches. trace:STORY-2326 | ai:codex
     let posture = session::containment_posture(vendor, contained)?;
