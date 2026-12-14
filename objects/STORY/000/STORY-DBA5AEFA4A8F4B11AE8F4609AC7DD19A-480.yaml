@@ -1,0 +1,34 @@
+id: 01a2756d-f4f4-7622-b5b9-fdb10b565334
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-480
+title: 'Review PR-6047: [AI:claude] feat(launch): aida host halt and host clear write through a pinned store with store-owner authority (Refs STORY-3537)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27514`) for branch `story-3537-s1a2-halt-clear`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6047>
+  - Branch: `story-3537-s1a2-halt-clear` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3537
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6047` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T16:41:10.132517852Z
+modified_at: 2026-12-14T16:41:10.132517852Z
+req_type: Story
+filed_at:
+  code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cbc8b8aa693
+  session: 01a2751427b6
