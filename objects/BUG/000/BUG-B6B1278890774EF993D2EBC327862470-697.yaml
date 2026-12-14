@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T13:09:05.203549545Z
+modified_at: 2026-12-14T13:41:56.402397582Z
 req_type: Bug
 comments:
 - id: 01a2748b-c2fc-7df3-ba44-3c70e5e9f287
@@ -25,6 +25,22 @@ comments:
   modified_at: 2026-12-14T13:09:05.203549545Z
   session_id: 01a27468-3c5d-7f83-b4da-d7f4738b8826
   harness_version: 2.1.346 (Claude Code)
+- id: 01a274c9-de99-7c00-8467-cf93afdbccb8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `68a3d1138a90dd023180f7dc55687ccb939158d3` with the pending native-seat diff (SHA-256 `8a57a3e03120a5eb9603ab44be122fa3396794ab0284b80bc762d8646437d082`).
+
+    - AC1: [evidence: behavioral-test] The clean published lane commits its pending store write, ends its exact claim on origin and admits a fresh lease without force. The temporary revert reproduces the dirty-store refusal and leaves the old claim on origin. `aida-cli-lib/src/coordination.rs:2838`.
+    - AC2: [evidence: behavioral-test] A nonzero child and an unpublished successful child retain their claims and refuse ordinary relaunch. Reverting the standalone child-exit disposition removed the failed child's claim. `aida-cli-lib/src/coordination.rs:2845`.
+    - AC3: [evidence: behavioral-test] A replacement on origin survives changes to either ID. The temporary revert removed the replacement with a reused lease ID. `aida-cli-lib/src/coordination.rs:2853`.
+
+    The diff reuses the existing parsed claim format, scope path and equality check. An absent receipt cannot select a claim. The store refresh sees a successor before comparison and the writer lock serializes local deletion. Only the standalone launcher supplies the setup receipt. Its subprocess selector can suppress the generic write for the exact lease and grants no teardown authority. Store failures surface as cleanup warnings. The BUG-2655 admission predicate still applies.
+  created_at: 2026-12-14T13:41:56.402397582Z
+  modified_at: 2026-12-14T13:41:56.402397582Z
+  session_id: 01a274a4fe5f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
