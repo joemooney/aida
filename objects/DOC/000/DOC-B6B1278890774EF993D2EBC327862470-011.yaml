@@ -75,12 +75,12 @@ description: |
   - `STORY-3120` — `aida review prepare` engine roadmap
   - `STORY-4198` — Cross-batch caller/callee context & touched-symbol digest (Candidate A Slice 1)
   - `docs/plans/2026-12-13-aida-review-standalone-extraction.md` — Standalone `aida-review` extraction & 3 containment modes
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:12:39.092793085Z
+modified_at: 2026-12-14T20:21:07.615535319Z
 req_type: Doc
 tags:
 - architecture
@@ -121,6 +121,12 @@ comments:
   modified_at: 2026-12-14T20:12:39.092793085Z
   session_id: 01a276268525
   harness_version: codex-cli 0.167.0
+- id: 01a27637-559f-7932-87f5-e2c33334bb93
+  author: aida-publication-done
+  content: Implementer push c8399f6e1f63 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-14T20:21:07.615534782Z
+  modified_at: 2026-12-14T20:21:07.615534782Z
+  session_id: 01a276268525
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
@@ -139,6 +145,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27637-559f-7932-87f5-e2b90b8b6a40
+  author: aida-publication-done
+  timestamp: 2026-12-14T20:21:07.615533053Z
+  session_id: 01a276268525
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
