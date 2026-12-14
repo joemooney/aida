@@ -3299,6 +3299,7 @@ impl WorkbenchState {
             deadline: RUN_DEADLINE,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         ensure_agent_installed(&call)?;
@@ -4195,6 +4196,7 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
             deadline,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         ensure_agent_installed(&call)?;
