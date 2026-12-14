@@ -48,6 +48,7 @@
 # trace:TASK-3791 | ai:codex
 "Rust structural ratchets" = "fast"
 "Origin main literal ratchet" = "fast"
+"Review import ratchet" = "fast" # trace:TASK-HOME-2190.AC3 | ai:codex
 "Ratchet-set manifest source check" = "fast" # trace:TASK-3937 | ai:claude
 # Application Cargo checks belong to the compile/full path.
 # trace:STORY-2735 | ai:codex
