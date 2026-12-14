@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T21:35:04.727481710Z
+modified_at: 2026-12-14T21:35:19.428574040Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -373,6 +373,13 @@ comments:
   created_at: 2026-12-14T21:34:31.631768035Z
   modified_at: 2026-12-14T21:34:31.631768035Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2767b-42b5-79b2-9bb3-873aaaac7422
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4361-c6b-r1.md sha 50c2204b5612 is binding (ADVISOR RULING 14:36 MST on #6063 r1)'
+  created_at: 2026-12-14T21:35:19.221555217Z
+  modified_at: 2026-12-14T21:35:19.221555217Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
