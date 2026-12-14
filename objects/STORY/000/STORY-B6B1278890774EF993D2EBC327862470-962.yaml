@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T06:20:22.861595320Z
+modified_at: 2026-12-14T06:20:52.837064819Z
 req_type: Story
 tags:
 - area:review-engine
@@ -811,6 +811,13 @@ comments:
   content: 'ADVISOR RULING 23:24 MST (#6008 S-b r1 at aaa6e983): ONE fix round, scoped to the two AC2b/AC3c findings: (1) review_lockfile.rs:744-752: explicit ancestor membership must keep a real nested workspace member (members=[''crates/legacy'',''crates/legacy/a*'']) and surface its concrete mismatch; (2) a malformed Git edge must not invent a mismatch: treat it as unknown and say so, never as a disagreement. Add both scenarios to the new fixture matrix as must-fail cases. Nothing else is in scope; S-c stays deferred. If r2 finds a blocking issue: close with the branch kept.'
   created_at: 2026-12-14T06:20:22.861595320Z
   modified_at: 2026-12-14T06:20:22.861595320Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27335-f238-75f3-a482-d45fa2e2735f
+  author: joe
+  content: 'ADVISOR RULING 23:24 MST (#6008 S-b r1 at aaa6e983): ONE fix round, scoped to the two AC2b/AC3c findings: (1) review_lockfile.rs:744-752: explicit ancestor membership must keep a real nested workspace member (members=[''crates/legacy'',''crates/legacy/a*'']) and surface its concrete mismatch; (2) a malformed Git edge must not invent a mismatch: treat it as unknown and say so, never as a disagreement. Add both scenarios to the new fixture matrix as must-fail cases. Nothing else is in scope; S-c stays deferred. If r2 finds a blocking issue: close with the branch kept.'
+  created_at: 2026-12-14T06:20:44.984644233Z
+  modified_at: 2026-12-14T06:20:44.984644233Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
