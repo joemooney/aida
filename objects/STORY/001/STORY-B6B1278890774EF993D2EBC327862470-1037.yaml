@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T14:52:09.961580744Z
+modified_at: 2026-12-14T14:52:55.557133965Z
 req_type: Story
 tags:
 - architecture
@@ -954,6 +954,13 @@ comments:
   created_at: 2026-12-14T14:52:09.961576836Z
   modified_at: 2026-12-14T14:52:09.961576836Z
   session_id: 01a275071b2b
+- id: 01a2750a-dc78-7b63-a067-21f002f00ec5
+  author: joe
+  content: 'ADVISOR RULING 07:58 on #6036 (V3b-1 r1 CR at c22a3c9f): LAND ON RULING. The one blocking finding (FIFO at .git/commondir in the review checkout blocks read_to_string before the deadline) needs a local actor to plant a special file in AIDA-created git metadata; PR content cannot commit a FIFO. Not P1, no data loss, no authority bypass. Deferred to V3b-2 (no new spec): bounded regular-file reads that refuse special files, plus a reviewer-path fixture; the preflight/runner-cutoff gap and the 9e3e193d root ordering also stay with V3b-2. Lands pinned at c22a3c9f192fb08d41e854f0ba173c19e8c0f951 after full CI is green.'
+  created_at: 2026-12-14T14:52:55.557133965Z
+  modified_at: 2026-12-14T14:52:55.557133965Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
