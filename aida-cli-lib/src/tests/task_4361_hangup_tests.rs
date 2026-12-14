@@ -74,12 +74,13 @@ fn fixture(mode: &str) -> ! {
         ":"
     };
     let agent = dir.join("agent");
+    // trace:TASK-4361 | ai:codex
     crate::test_exec::write_executable(
         &agent,
         format!(
             "#!/bin/sh\ncase \" $* \" in\n\
              *\" --version \"*) {probe_hangup}; echo 'codex-cli 0.0.0'; exit 0;;\n\
-             *\" --probe-seat \"*) echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
+             *\" --probe-seat \"*) : > '{d}/seat-probe'; echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
              esac\n{trap}\n\
              echo work >> pending.txt\necho $$ > {d}/child-pid\n\
              while [ ! -e {d}/release ]; do sleep 0.05; done\n",
@@ -300,6 +301,8 @@ fn task_4361_hangup() {
         git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
         "before launch"
     );
+    // trace:TASK-4361 | ai:codex
+    assert!(!run.path("seat-probe").exists(), "seat preflight ran");
 
     // 1. The terminal closes while the child runs.
     let (mut master, mut slave) = (-1, -1);

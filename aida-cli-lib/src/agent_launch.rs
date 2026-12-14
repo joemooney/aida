@@ -8164,6 +8164,11 @@ pub(crate) fn run_agent_generation_with_io(
             &mut command,
             harness_version_probe_program_and_args(binary, config, plan, true)?,
         );
+        // A cancelled rotation must stop before child-grant issuance and seat preflight.
+        // trace:TASK-4361 | ai:codex
+        if rotation.is_some() && native_post_exit_spec(config, plan).is_some() {
+            anyhow::ensure!(!hung_up(), "terminal hung up before the generation started");
+        }
     }
     command.env("AIDA_ROLE_INSTANCE", plan.role_instance.as_str());
     if let Some(spec) = &plan.current_spec {
