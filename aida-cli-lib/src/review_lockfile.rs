@@ -255,7 +255,7 @@ pub fn format_checks_markdown(
         if c.skipped_entries > 0 {
             let _ = writeln!(
                 out,
-                "  - skipped: {} entry/entries (unreadable requirement or unresolved workspace key)",
+                "  - skipped: {} entry/entries (unreadable requirement, unresolved workspace key, or malformed lockfile edge)",
                 c.skipped_entries
             );
         }
@@ -338,6 +338,7 @@ struct CheckBuf {
     tr: usize,
     sk: usize,
     cap: usize,
+    unknown_cargo_packages: BTreeSet<String>,
 }
 
 impl CheckBuf {
@@ -412,7 +413,13 @@ fn check_npm(
         let Some(pe) = pkgs.get(rk).and_then(Value::as_object) else {
             let k = if rk.is_empty() { "(root)" } else { rk };
             add("workspace", k, "missing".into());
-            return Ok(CheckBuf { ds, tr, sk, cap });
+            return Ok(CheckBuf {
+                ds,
+                tr,
+                sk,
+                cap,
+                ..Default::default()
+            });
         };
         let secs = "dependencies devDependencies optionalDependencies peerDependencies";
         for sec in secs.split(' ') {
@@ -439,7 +446,13 @@ fn check_npm(
                 }
             }
         }
-        Ok(CheckBuf { ds, tr, sk, cap })
+        Ok(CheckBuf {
+            ds,
+            tr,
+            sk,
+            cap,
+            ..Default::default()
+        })
     })();
     finalize_check(m, lp, chg, res)
 }
@@ -611,6 +624,10 @@ fn check_cargo_table(
             buf.sk += 1;
             continue;
         };
+        if buf.unknown_cargo_packages.contains(pkg) {
+            buf.sk += 1;
+            continue;
+        }
         match lv.get(pkg) {
             Some(list) if list.iter().any(|v| req.matches(v)) => {}
             Some(list) => {
@@ -656,6 +673,7 @@ fn cargo_owner_edges<'a>(
     workspace: &toml::Table,
     lock: &'a toml::Table,
     packages: &'a [toml::Value],
+    unknown: &mut BTreeSet<String>,
 ) -> BTreeMap<CargoEdge<'a>, CargoEdgeMatch> {
     let Some(package) = manifest.get("package").or_else(|| manifest.get("project")) else {
         return BTreeMap::new();
@@ -691,18 +709,32 @@ fn cargo_owner_edges<'a>(
             let (name, version) = (parts.next()?, parts.next());
             // Keep malformed same-name edges as unmatchable entries.
             // trace:STORY-3758 | ai:codex
-            let source = match (parts.next(), parts.next()) {
+            let fields = (parts.next(), parts.next());
+            let source = match fields {
                 (Some(source), None) => source.strip_prefix('(').and_then(|s| s.strip_suffix(')')),
-                (None, None) => return Some(((name, version, None), None)),
                 _ => None,
             };
-            let id = match source.filter(|s| {
+            let source = source.filter(|s| {
                 s.split_once('+').is_some_and(|(kind, url)| {
                     matches!(kind, "git" | "registry" | "sparse" | "path")
                         && reqwest::Url::parse(url).is_ok()
                 })
-            }) {
+            });
+            // Validate the serialized Git edge before normalizing its source.
+            if dep
+                .split_whitespace()
+                .skip(1)
+                .any(|p| p.trim_start_matches('(').starts_with("git+"))
+                && (source.is_none()
+                    || !dep.split(' ').eq(dep.split_whitespace())
+                    || !version.is_some_and(|v| semver::Version::parse(v).is_ok()))
+            {
+                unknown.insert(name.into());
+                return Some(((name, Some(""), None), None));
+            }
+            let id = match source {
                 Some(source) => (name, version, Some(cargo_source_id(source))),
+                None if fields == (None, None) => (name, version, None),
                 None => (name, Some(""), None),
             };
             Some((id, None))
@@ -743,12 +775,16 @@ fn check_cargo(
             // trace:STORY-3758 | ai:codex
             let mem = wsec.get("members").and_then(toml::Value::as_array);
             let exc = wsec.get("exclude").and_then(toml::Value::as_array);
-            let excluded = cargo_workspace_paths(exc).any(|p| Path::new(rk).starts_with(p));
-            if !cargo_workspace_paths(mem).any(|p| {
-                (p == rk && !p.contains(['*', '?', '[']))
-                    || (!excluded
-                        && compile_exclusions(&[p.into()]).is_ok_and(|g| g[0].1.matches(rk)))
-            }) {
+            let member_path = Path::new(rk);
+            let explicit_ancestor = cargo_workspace_paths(mem)
+                .any(|p| !p.contains(['*', '?', '[']) && member_path.starts_with(p));
+            let excluded = !explicit_ancestor
+                && cargo_workspace_paths(exc).any(|p| member_path.starts_with(p));
+            if excluded
+                || !cargo_workspace_paths(mem).any(|p| {
+                    p == rk || compile_exclusions(&[p.into()]).is_ok_and(|g| g[0].1.matches(rk))
+                })
+            {
                 return Err(R::MissingLockfile);
             }
             rt
@@ -760,7 +796,11 @@ fn check_cargo(
             .and_then(toml::Value::as_array)
             .ok_or(R::Unparseable)?;
         // trace:STORY-3758 | ai:codex
-        let mut edges = cargo_owner_edges(&mt, &wt, &lt, pkgs);
+        let mut buf = CheckBuf {
+            cap,
+            ..Default::default()
+        };
+        let mut edges = cargo_owner_edges(&mt, &wt, &lt, pkgs, &mut buf.unknown_cargo_packages);
         let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
         let mut local_used: BTreeSet<String> = BTreeSet::new();
         for p in pkgs.iter().filter_map(toml::Value::as_table) {
@@ -802,10 +842,6 @@ fn check_cargo(
             .get("workspace")
             .and_then(toml::Value::as_table)
             .and_then(|w| w.get("dependencies").and_then(toml::Value::as_table));
-        let mut buf = CheckBuf {
-            cap,
-            ..Default::default()
-        };
         // Compare root [workspace.dependencies] entries used by a local package in Cargo.lock.
         // trace:STORY-3758 | ai:antigravity
         if let Some(w) = mt.get("workspace") {
@@ -1179,7 +1215,13 @@ mod tests {
             let parsed: toml::Table = lock.parse().unwrap();
             let rows = parsed["package"].as_array().unwrap();
             let manifest_table = manifest.parse().unwrap();
-            let edges = cargo_owner_edges(&manifest_table, &toml::Table::new(), &parsed, rows);
+            let edges = cargo_owner_edges(
+                &manifest_table,
+                &toml::Table::new(),
+                &parsed,
+                rows,
+                &mut BTreeSet::new(),
+            );
             if label == "repeated names" {
                 assert_eq!(edges.len(), 512);
                 let (_, versions) = check.disagreements[0].detail.split_once(" has ").unwrap();
@@ -1193,18 +1235,26 @@ mod tests {
     // trace:STORY-3758 | ai:codex
     #[test]
     fn story3758_cargo_source_main_parity() {
-        use LockfileCheckStatus::{Consistent, Mismatch};
+        use LockfileCheckStatus::{Consistent, Mismatch, NotChecked};
         let d = tempfile::tempdir().unwrap();
         let owner = "name='app'\nversion='0.1.0'";
         let registry = "registry+https://example.test/index";
         let git = "git+https://example.test/repo?branch=main";
         let malformed = "'foo 1.0.0', 'foo 2.0.0 bad-source'";
         let explicit = "[workspace]\nmembers=['./crates/legacy/app/']\nexclude=['crates/legacy']";
+        let ancestor =
+            "[workspace]\nmembers=['crates/legacy','crates/legacy/a*']\nexclude=['crates/legacy']";
+        let legacy = "[package]\nname='legacy'\nversion='0.1.0'\n[dependencies]\nfoo='2'";
         let rows = format!(
             "[[package]]\nname='foo'\nversion='1.0.0'\nsource='{registry}'\n\
              [[package]]\nname='foo'\nversion='1.0.0'\n\
              [[package]]\nname='foo'\nversion='2.0.0'\nsource='{git}#new'\n\
              [[package]]\nname='foo'\nversion='2.0.0'\nsource='{registry}'"
+        );
+        let git_first = format!(
+            "[[package]]\nname='foo'\nversion='1.0.0'\nsource='{git}#old'\n\
+             [[package]]\nname='foo'\nversion='2.0.0'\nsource='{registry}'\n\
+             [[package]]\nname='legacy'\nversion='0.1.0'\ndependencies=['foo 2.0.0 ({registry})']"
         );
         for (label, edges, req) in [
             ("Git commit", format!("'foo 2.0.0 ({git}#old)'"), "3"),
@@ -1219,23 +1269,53 @@ mod tests {
                 format!("'foo 2.0.0 ({registry}) extra'"),
                 "3",
             ),
+            ("explicit ancestor", "'foo 1.0.0'".into(), "2"),
+            (
+                "malformed Git spacing",
+                format!("'foo  1.0.0 ({git})'"),
+                "2",
+            ),
         ] {
             let path = "crates/legacy/app/Cargo.toml";
             let manifest = format!("[package]\n{owner}\n[dependencies]\nfoo='{req}'");
-            let lock = format!("[[package]]\n{owner}\ndependencies=[{edges}]\n{rows}");
+            let lock_rows = if label == "malformed Git spacing" {
+                &git_first
+            } else {
+                &rows
+            };
+            let lock = format!("[[package]]\n{owner}\ndependencies=[{edges}]\n{lock_rows}");
+            let workspace = if label == "explicit ancestor" {
+                ancestor
+            } else {
+                explicit
+            };
             let files = [
-                ("Cargo.toml", explicit),
+                ("Cargo.toml", workspace),
+                ("crates/legacy/Cargo.toml", legacy),
+                ("crates/legacy/src/lib.rs", ""),
+                ("crates/legacy/app/src/lib.rs", ""),
                 (path, &manifest),
                 ("Cargo.lock", &lock),
             ];
             git_repo_commit(d.path(), &files);
             let check = &check_paths(d.path(), &[path.into()])[0];
-            let baseline = if req == "2" { Consistent } else { Mismatch };
+            let baseline = match label {
+                "mixed" => Consistent,
+                "malformed Git spacing" => NotChecked(NotCheckedReason::SkippedEntries),
+                _ => Mismatch,
+            };
             assert_eq!(check.status, baseline, "{label}");
+            if baseline == NotChecked(NotCheckedReason::SkippedEntries) {
+                assert_eq!(check.skipped_entries, 1, "{label}");
+                assert!(check.disagreements.is_empty(), "{label}");
+                let md = format_checks_markdown(std::slice::from_ref(check), None).unwrap();
+                assert!(md.contains("NOT CHECKED (skipped_entries)"), "{md}");
+                assert!(md.contains("malformed lockfile edge"), "{md}");
+            }
             if baseline == Mismatch {
                 let have = match label {
                     "Git commit" => "2.0.0",
-                    "qualified" | "path precedence" => "1.0.0",
+                    "qualified" | "path precedence" | "explicit ancestor" => "1.0.0",
                     _ => "1.0.0, 1.0.0, 2.0.0, 2.0.0",
                 };
                 let detail = &check.disagreements[0].detail;
