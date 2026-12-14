@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826975Z
-modified_at: 2026-12-14T20:23:03.100494761Z
+modified_at: 2026-12-14T20:23:26.304451042Z
 req_type: Doc
 tags:
 - architecture
@@ -137,6 +137,12 @@ comments:
   content: 'Lane exit evidence: retained branch `doc-211-code-review-architecture` at head `c8399f6e1f63d1ca3914a8a48d3f6f4a55bf9627`.'
   created_at: 2026-12-14T20:23:03.100491863Z
   modified_at: 2026-12-14T20:23:03.100491863Z
+  session_id: 01a276268525
+- id: 01a27639-7360-70b3-b2fe-1ba363a9050e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `doc-211-code-review-architecture` at head `unavailable`.'
+  created_at: 2026-12-14T20:23:26.304445704Z
+  modified_at: 2026-12-14T20:23:26.304445704Z
   session_id: 01a276268525
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
