@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-14T22:27:07.495450267Z
+modified_at: 2026-12-14T22:27:23.718852646Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -367,6 +367,13 @@ comments:
   created_at: 2026-12-14T22:26:36.642826204Z
   modified_at: 2026-12-14T22:26:36.642826204Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276aa-eebb-7092-a6dd-1cde676b543c
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2885-s2-r1.md sha 923298ba9206 is binding (ADVISOR RULING 15:33 MST on #6065 r1: SHRINK)'
+  created_at: 2026-12-14T22:27:23.451199804Z
+  modified_at: 2026-12-14T22:27:23.451199804Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
