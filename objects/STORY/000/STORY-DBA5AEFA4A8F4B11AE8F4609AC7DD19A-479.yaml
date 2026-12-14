@@ -1,5 +1,6 @@
 id: 01a2755a-2942-7473-8b09-d1cc501e163c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-479
+agreed_id: STORY-4203
 title: 'Review PR-6046: [AI:codex] fix(reconcile): a held Refs retry is dropped only without closure or scan evidence, and every closure release reaches the covers projection (Refs BUG-2968)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2752c`) for branch `bug-2968-s3-held-refs-closure-evidence`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T16:20:04.199488824Z
   session_id: 01a2752c022d
+  changes: []
+- id: 01a2757c-05aa-7de2-acd9-7d7338c40e5d
+  author: joe
+  timestamp: 2026-12-14T16:56:31.914528412Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a

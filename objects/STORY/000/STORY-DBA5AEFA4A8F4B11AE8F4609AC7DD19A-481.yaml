@@ -1,5 +1,6 @@
 id: 01a27572-87d0-71c0-867e-f240e66ee684
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-481
+agreed_id: STORY-4205
 title: 'Review PR-6048: [AI:codex] fix(lanes): a clean lane exit releases its own claim best-effort, and a store refusal never stops session cleanup (Refs BUG-2970)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27553`) for branch `bug-2970-c2-best-effort-claim-release`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T16:46:39.145562546Z
   session_id: 01a275531260
+  changes: []
+- id: 01a2757c-0709-7df1-8b80-3f879a107801
+  author: joe
+  timestamp: 2026-12-14T16:56:32.265213979Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
