@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T13:53:37.749368592Z
+modified_at: 2026-12-14T13:54:33.117273236Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -522,6 +522,13 @@ comments:
   created_at: 2026-12-14T13:53:37.749364512Z
   modified_at: 2026-12-14T13:53:37.749364512Z
   session_id: 01a274d146c3
+- id: 01a274d5-6aef-72f3-ada8-cde28b9e9ce6
+  author: joe
+  content: 'ADVISOR RULING (gen18, 2026-12-14 06:56 MST) on promotion 176 #6038 (TASK-4400 F1 only) CHANGES REQUESTED at c3c1d787: LANDS ON THIS RULING, NOT ON AN APPROVAL, after full CI is green at c3c1d787. The new finding (ownership-liveness ratchet: r#-alias vs bare reference, and raw-named fn scope keys) is the same compatibility class as the #6030 r2 findings. It affects only syntax absent from the repo: no `as r#` alias exists, and the only `fn r#` is inside a test string literal. The real-tree ratchets pass. The other two findings are the already-deferred r2-1/r2-2. DEFERRED to one TASK-4400 follow-up slice covering ALL THREE consumers (exec-context/gate-deps, review-imports baseline, ownership-liveness): canonical identity for bindings, references and scope names, syntax checks on the original tokens, and main-format compatibility fixtures. Landing: direct-land pinned to c3c1d787 per the .aida/tmp/direct-land-6023.sh template (drain, no open train/ PR, pinned PUT), since a train will not admit a PR without an approval.'
+  created_at: 2026-12-14T13:54:33.117273236Z
+  modified_at: 2026-12-14T13:54:33.117273236Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
