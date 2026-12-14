@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T01:03:31.670785472Z
+modified_at: 2026-12-14T01:04:59.486266003Z
 req_type: Task
 tags:
 - ci
@@ -230,6 +230,12 @@ comments:
   content: Implementer push 4dff1402c39e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T01:03:31.670784941Z
   modified_at: 2026-12-14T01:03:31.670784941Z
+  session_id: 01a271fbf977
+- id: 01a27214-dc5e-7e33-bb11-d6faf1374a89
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2190-review-import-ratchet` at head `4dff1402c39e5555106f23926752a46322dc01a0`.'
+  created_at: 2026-12-14T01:04:59.486262536Z
+  modified_at: 2026-12-14T01:04:59.486262536Z
   session_id: 01a271fbf977
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
