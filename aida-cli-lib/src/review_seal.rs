@@ -1,10 +1,11 @@
-//! Seals `review prepare` issues live under the AIDA home, never in the checkout.
+//! Seals `review prepare` issues live under the passwd home, never in the checkout.
 // trace:STORY-4170 | ai:claude
 
-use crate::land_bindings::{open_nofollow, private, private_dirs};
-use crate::review_prepare::ReviewPreparationBundle;
+use crate::{codex_bg_receipt::project_key, review_prepare::ReviewPreparationBundle};
 use anyhow::{bail, Context, Result};
+use rustix::{fs as rfs, fs::FileType, fs::Mode, fs::OFlags, io::Errno};
 use std::io::{Read, Write};
+use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -21,14 +22,68 @@ pub(crate) fn bundle_digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn seal_path(home: &Path, root: &Path, digest: &str, head: &str) -> Result<PathBuf> {
+fn seal_name(digest: &str, head: &str) -> Result<String> {
     let hex = |s: &str| s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     if digest.len() != 64 || !(40..=64).contains(&head.len()) || !hex(digest) || !hex(head) {
         bail!("not a review seal key: {digest} at {head}");
     }
-    let project = crate::codex_bg_receipt::project_key(root);
-    let dir = home.join(".aida").join("review-seals").join(project);
-    Ok(dir.join(format!("{digest}-{head}.json")))
+    Ok(format!("{digest}-{head}.json"))
+}
+
+#[cfg(test)] // The test-only passwd home; production reads the passwd database.
+thread_local!(static TEST_PASSWD_HOME: std::cell::RefCell<Option<PathBuf>> = Default::default());
+
+/// The effective user's home from the passwd database: never AIDA_HOME or HOME.
+fn passwd_home() -> Result<PathBuf> {
+    #[cfg(test)]
+    let home = TEST_PASSWD_HOME.with(|h| h.borrow().clone());
+    #[cfg(not(test))]
+    // SAFETY: getpwuid_r fills only `pw` and `buf`, read after null checks.
+    let home = unsafe {
+        let mut buf = vec![0 as libc::c_char; 16 * 1024];
+        let (mut pw, mut out) = (std::mem::zeroed::<libc::passwd>(), std::ptr::null_mut());
+        let (uid, at) = (libc::geteuid(), buf.as_mut_ptr());
+        let rc = libc::getpwuid_r(uid, &mut pw, at, buf.len(), &mut out);
+        let dir = (rc == 0 && !out.is_null() && !pw.pw_dir.is_null()).then_some(pw.pw_dir);
+        dir.and_then(|d| std::ffi::CStr::from_ptr(d).to_str().ok().map(PathBuf::from))
+    };
+    home.context("the effective user has no passwd home")
+}
+
+/// `fd` is a `kind` this euid owns; `private` also refuses group/world-writable.
+fn checked(fd: &OwnedFd, what: &str, kind: FileType, private: bool) -> Result<()> {
+    let (st, shared) = (rfs::fstat(fd)?, |mode| private && mode & 0o022 != 0);
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    let mine = st.st_uid == unsafe { libc::geteuid() };
+    if FileType::from_raw_mode(st.st_mode) != kind || !mine || shared(st.st_mode) {
+        bail!("refusing review seal {what}: not a private entry this user owns");
+    }
+    Ok(())
+}
+
+/// Pinned `<home>/.aida/review-seals/<project>`; a checkout-local home or link refuses.
+fn seal_dir(home: &Path, root: &Path, create: bool) -> Result<Option<OwnedFd>> {
+    let canon = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    if !home.is_absolute() || home.starts_with(root) || canon(home).starts_with(canon(root)) {
+        bail!("refusing a relative or checkout-local review seal home");
+    }
+    let dir_flags = OFlags::DIRECTORY | OFlags::CLOEXEC;
+    let mut dir = rfs::openat(rfs::CWD, home, dir_flags, Mode::empty()).context("seal home")?;
+    checked(&dir, "home", FileType::Directory, false)?;
+    let nofollow = dir_flags | OFlags::NOFOLLOW;
+    for name in [".aida", "review-seals", &project_key(root)] {
+        dir = match rfs::openat(&dir, name, nofollow, Mode::empty()) {
+            Err(Errno::NOENT) if create => {
+                let _ = rfs::mkdirat(&dir, name, Mode::from_raw_mode(0o700)); // reopen errs
+                rfs::openat(&dir, name, nofollow, Mode::empty())
+            }
+            Err(Errno::NOENT) => return Ok(None),
+            opened => opened,
+        }
+        .with_context(|| format!("refusing review seal dir {name}: not a plain directory"))?;
+        checked(&dir, name, FileType::Directory, true)?;
+    }
+    Ok(Some(dir))
 }
 
 /// Issue the seal for `bundle`'s JSON report (the bytes `--write x.json` holds).
@@ -59,28 +114,29 @@ pub(crate) fn issue_for_prepare(
         verdict,
         head_sha,
     };
-    let home = crate::kernel::aida_home_dir().context("no home directory")?;
-    issue_in(&home, root, &record).map(drop)
+    issue_in(&passwd_home()?, root, &record)
 }
 
-/// An `O_NOFOLLOW|O_EXCL` temp file, linked into place: unlike rename, never replaces.
-pub(crate) fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<PathBuf> {
-    let path = seal_path(home, root, &record.bundle_digest, &record.head_sha)?;
-    let dir = path.parent().context("a review seal has no directory")?;
-    private_dirs(dir)?;
-    let tmp = dir.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
+/// An O_EXCL|O_NOFOLLOW temp in the pinned dir, renamed with RENAME_NOREPLACE.
+fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<()> {
+    let (digest, head) = (&record.bundle_digest, &record.head_sha);
+    let name = seal_name(digest, head)?;
+    let dir = seal_dir(home, root, true)?.context("the review seal dir is missing")?;
+    let tmp = format!(".{}.tmp", uuid::Uuid::new_v4());
+    let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut file = std::fs::File::from(rfs::openat(&dir, &tmp, flags, Mode::from_raw_mode(0o600))?);
+    // This invocation created `tmp`; only now is removing it ours to do.
     let body = serde_json::to_vec(record)?;
-    let written = (|| -> Result<()> {
-        let mut file = open_nofollow(&tmp, true)?;
-        file.write_all(&body).and_then(|()| file.sync_all())?;
-        Ok(std::fs::hard_link(&tmp, &path)?)
-    })();
-    let _ = std::fs::remove_file(&tmp);
+    let rename = || rfs::renameat_with(&dir, &tmp, &dir, &name, rfs::RenameFlags::NOREPLACE);
+    let written = file.write_all(&body).and_then(|()| file.sync_all());
+    let written = written.and_then(|()| rename().map_err(Into::into));
+    let unlink = || rfs::unlinkat(&dir, &tmp, rfs::AtFlags::empty());
+    let _ = written.is_err().then(unlink);
     match written {
-        Ok(()) => Ok(path),
+        Ok(()) => Ok(()),
         // The same record issued before is not an error; anything else there is.
-        Err(_) if lookup_record(home, root, record)?.as_ref() == Some(record) => Ok(path),
-        Err(e) => Err(e.context(format!("issuing review seal {}", path.display()))),
+        Err(_) if read_seal(&dir, &name, digest, head)?.as_ref() == Some(record) => Ok(()),
+        Err(e) => Err(e).context(format!("issuing review seal {name}")),
     }
 }
 
@@ -88,31 +144,31 @@ pub(crate) fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<
 /// but a private regular file naming this bundle and head is an error.
 #[allow(dead_code)] // The publish gate (the next slice) is its caller.
 pub(crate) fn lookup(root: &Path, digest: &str, head: &str) -> Result<Option<SealRecord>> {
-    let home = crate::kernel::aida_home_dir().context("no home directory")?;
-    lookup_in(&home, root, digest, head)
+    lookup_in(&passwd_home()?, root, digest, head)
 }
 
 fn lookup_in(home: &Path, root: &Path, digest: &str, head: &str) -> Result<Option<SealRecord>> {
-    let path = seal_path(home, root, digest, head)?;
-    let dir = path.parent().context("a review seal has no directory")?;
-    let up = dir.parent().unwrap_or(dir);
-    for (entry, is_dir) in [(up, true), (dir, true), (&*path, false)] {
-        match std::fs::symlink_metadata(entry) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e).with_context(|| format!("reading {}", entry.display())),
-            Ok(meta) => private(&meta, entry, is_dir)?,
-        }
-    }
+    let name = seal_name(digest, head)?;
+    seal_dir(home, root, false)?.map_or(Ok(None), |dir| read_seal(&dir, &name, digest, head))
+}
+
+fn read_seal(dir: &OwnedFd, name: &str, digest: &str, head: &str) -> Result<Option<SealRecord>> {
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let fd = match rfs::openat(dir, name, flags, Mode::empty()) {
+        Err(Errno::NOENT) => return Ok(None),
+        opened => opened.with_context(|| format!("refusing review seal {name}"))?,
+    };
+    checked(&fd, name, FileType::RegularFile, true)?;
     let mut body = Vec::new();
-    Read::read_to_end(&mut open_nofollow(&path, false)?.take(1 << 14), &mut body)?;
-    let record: SealRecord = serde_json::from_slice(&body)
-        .with_context(|| format!("{} is not a review seal", path.display()))?;
+    Read::read_to_end(&mut std::fs::File::from(fd).take(1 << 14), &mut body)?;
+    let record: SealRecord = serde_json::from_slice(&body).context("not a review seal")?;
     if record.bundle_digest != digest || record.head_sha != head {
-        bail!("{} names another bundle or head", path.display());
+        bail!("{name} names another bundle or head");
     }
     Ok(Some(record))
 }
 
+#[cfg(test)]
 fn lookup_record(home: &Path, root: &Path, r: &SealRecord) -> Result<Option<SealRecord>> {
     lookup_in(home, root, &r.bundle_digest, &r.head_sha)
 }
@@ -121,13 +177,18 @@ fn lookup_record(home: &Path, root: &Path, r: &SealRecord) -> Result<Option<Seal
 mod story_4170_seal_tests {
     use super::*;
 
+    fn seal_path(home: &Path, root: &Path, digest: &str, head: &str) -> Result<PathBuf> {
+        let dir = home.join(".aida/review-seals").join(project_key(root));
+        Ok(dir.join(seal_name(digest, head)?))
+    }
+
     fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, SealRecord, PathBuf) {
         let tmp = tempfile::tempdir().unwrap();
-        let (home, root) = (tmp.path().join("home"), tmp.path().join("repo"));
+        let (home, root) = (tmp.path().to_path_buf(), tmp.path().join("repo"));
         std::fs::create_dir_all(&root).unwrap();
         let (digest, head) = (bundle_digest(b"{}"), "a".repeat(40));
         let path = seal_path(&home, &root, &digest, &head).unwrap();
-        private_dirs(path.parent().unwrap()).unwrap();
+        seal_dir(&home, &root, true).unwrap();
         let record = SealRecord {
             bundle_digest: digest,
             verdict: "publishable".into(),
@@ -138,15 +199,15 @@ mod story_4170_seal_tests {
 
     #[test]
     fn story_4170_forged_checkout_record_is_not_issued() {
-        let (_tmp, home, root, record, _) = fixture();
+        let (_tmp, home, root, record, real) = fixture();
         let body = serde_json::to_string(&record).unwrap();
         // A record the caller wrote at the seal path, rooted in the checkout.
         let forged = seal_path(&root, &root, &record.bundle_digest, &record.head_sha).unwrap();
         std::fs::create_dir_all(forged.parent().unwrap()).unwrap();
         std::fs::write(&forged, &body).unwrap();
         assert_eq!(lookup_record(&home, &root, &record).unwrap(), None);
-        let real = issue_in(&home, &root, &record).unwrap();
-        assert!(real.starts_with(&home) && issue_in(&home, &root, &record).is_ok());
+        issue_in(&home, &root, &record).unwrap();
+        assert!(real.is_file() && issue_in(&home, &root, &record).is_ok());
         let found = lookup_record(&home, &root, &record).unwrap();
         assert_eq!(found.as_ref(), Some(&record));
         // A record whose body names another bundle is never this bundle's seal.
@@ -170,16 +231,53 @@ mod story_4170_seal_tests {
         std::fs::write(&path, b"earlier").unwrap();
         assert!(issue_in(&home, &root, &record).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"earlier");
+        // A linked ancestor refuses both, and nothing lands in its target (F2).
+        std::fs::remove_file(&path).unwrap();
+        for link in [home.join(".aida/review-seals"), home.join(".aida")] {
+            std::fs::rename(&link, link.with_extension("moved")).unwrap();
+            std::os::unix::fs::symlink(link.with_extension("moved"), &link).unwrap();
+            assert!(issue_in(&home, &root, &record).is_err());
+            assert!(lookup_record(&home, &root, &record).is_err() && !path.exists());
+        }
     }
 
+    /// Real prepare (F3), AIDA_HOME and HOME in the checkout (F1): passwd home only.
     #[test]
     fn story_4170_prepare_seals_the_json_report_with_its_verdict() {
-        let (_tmp, _, root, _, _) = fixture();
-        let mut bundle = crate::review_report::tests::sample_bundle();
-        bundle.head_ref = Some("c".repeat(40));
-        issue_for_prepare(&root, &bundle, &["codex"], false).unwrap();
-        let digest = bundle_digest(serde_json::to_string_pretty(&bundle).unwrap().as_bytes());
-        let seal = lookup(&root, &digest, &"c".repeat(40)).unwrap().unwrap();
-        assert_eq!(seal.verdict, "refused: codex could read local files");
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (_tmp, home, root, _, _) = fixture();
+        let local = root.join(".home");
+        let env = Some(local.to_str().unwrap());
+        let extra = [("AIDA_HOME", env), ("HOME", env)];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "new").unwrap();
+        crate::test_git::submodule::git(&root, &["add", "a.rs"]);
+        let head = crate::test_git::commit_fixture(&root);
+        let found = r#"[{"path":"a.rs","severity":"high","category":"bug","message":"m"}]"#;
+        std::fs::write(root.join("f.json"), found).unwrap();
+        let mut args = crate::review_prepare::ReviewPrepareArgs::default();
+        (args.from, args.json, args.write) = (Some(base), true, Some(root.join("out.json")));
+        args.anchor_findings = Some(root.join("f.json"));
+        let store = crate::Storage::new(root.join("requirements.yaml"));
+        let prepare = |passwd: PathBuf| {
+            TEST_PASSWD_HOME.set(Some(passwd));
+            crate::review_prepare::handle_review_prepare(&args, &store).unwrap();
+            std::fs::read(root.join("out.json")).unwrap()
+        };
+        let digest = bundle_digest(&prepare(home));
+        let seal = lookup(&root, &digest, &head).unwrap().unwrap();
+        let why = "the unknown runner behind --anchor-findings could read local files";
+        assert_eq!(seal.verdict, format!("refused: {why}"));
+        assert!(!local.join(".aida").exists());
+        // A forged env-home record is never read; a checkout-local home warns, renders.
+        let forged = seal_path(&local, &root, &digest, &head).unwrap();
+        std::fs::create_dir_all(forged.parent().unwrap()).unwrap();
+        std::fs::write(&forged, serde_json::to_vec(&seal).unwrap()).unwrap();
+        std::fs::remove_file(root.join("out.json")).unwrap();
+        assert!(!prepare(local.clone()).is_empty());
+        assert!(lookup(&root, &digest, &head).is_err());
     }
 }
