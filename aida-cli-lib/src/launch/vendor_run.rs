@@ -411,7 +411,7 @@ fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
             |answer| {
                 let code = answer.outcome.exit_code();
                 if json {
-                    print(&answer.discovery_json()?, code)
+                    print(&answer.discovery_json(), code)
                 } else {
                     print(&answer, code)
                 }

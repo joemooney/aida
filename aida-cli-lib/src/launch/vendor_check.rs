@@ -105,7 +105,7 @@ impl List {
 
 // trace:BUG-2967 | ai:codex
 impl Checked {
-    pub(super) fn discovery_json(&self) -> Result<Value> {
+    pub(super) fn discovery_json(&self) -> Value {
         let reason = if self.ready {
             None
         } else {
@@ -115,8 +115,16 @@ impl Checked {
                 .or(self.sandbox.detail.as_deref())
                 .or(self.sign_in.detail.as_deref())
         };
-        let program = serde_json::to_value(&self.program)?;
-        Ok(json!({
+        let path = self.program.path.as_deref();
+        let mut program = json!({
+            "state": self.program.state,
+            "path": path.map(Path::to_string_lossy),
+            "detail": self.program.detail,
+        });
+        if path.is_some_and(|path| path.to_str().is_none()) {
+            program["program_lossy"] = json!(true);
+        }
+        json!({
             "schema": self.schema,
             "vendor": self.vendor,
             "can_run": self.ready,
@@ -124,7 +132,7 @@ impl Checked {
             "sandbox": self.sandbox,
             "sign_in": self.sign_in,
             "reason": reason,
-        }))
+        })
     }
 }
 

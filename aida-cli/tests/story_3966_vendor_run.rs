@@ -778,6 +778,9 @@ fn story3966_list_names_every_vendor_and_the_limits_and_reads_nothing() {
 // trace:BUG-2967 | ai:codex
 #[test]
 fn bug2967_discovery_schema_and_exit_codes() {
+    use std::ffi::OsStr;
+    use std::os::unix::{ffi::OsStrExt, fs::symlink};
+
     let host = Host::custom("exit 99");
     let legacy: Value = serde_json::from_str(include_str!("story_3966_vendor_list.json")).unwrap();
     let vendors: Vec<_> = legacy["vendors"]
@@ -794,15 +797,12 @@ fn bug2967_discovery_schema_and_exit_codes() {
         })
         .collect();
     let probe = |args: &[&str], code| {
-        let out = host
-            .aida(&[args, &["--format", "json"]].concat())
-            .output()
-            .unwrap();
+        let out = host.aida(args).output().unwrap();
         assert_eq!(out.status.code(), Some(code), "{out:?}");
         serde_json::from_slice::<Value>(&out.stdout).unwrap()
     };
     assert_eq!(
-        probe(&["list"], 0),
+        probe(&["list", "--format", "json"], 0),
         json!({"schema": 1, "vendors": vendors})
     );
     let vendor = legacy["vendors"][0]["vendor"].as_str().unwrap();
@@ -812,7 +812,8 @@ fn bug2967_discovery_schema_and_exit_codes() {
         "sandbox": {"state": "not_needed", "detail": null},
         "sign_in": {"state": "not_checked", "detail": "the custom command has no sign-in check", "how": null},
     });
-    assert_eq!(probe(&["check", vendor], 0), want);
+    assert_eq!(probe(&["check", vendor, "--format", "json"], 0), want);
+    assert_eq!(probe(&["check", "--format", "json", "--", vendor], 0), want);
     let reason = "the custom command is not an absolute, safe program outside the repository";
     std::fs::remove_file(host.dir.path().join("bin/tool")).unwrap();
     want["can_run"] = json!(false);
@@ -820,7 +821,24 @@ fn bug2967_discovery_schema_and_exit_codes() {
     want["sandbox"]["state"] = json!("not_checked");
     want["sign_in"]["detail"] = Value::Null;
     want["reason"] = json!(reason);
-    assert_eq!(probe(&["check", vendor], 10), want);
+    assert_eq!(probe(&["check", vendor, "--format", "json"], 10), want);
+
+    let host = Host::new();
+    let program = host.script(&format!("bin/{vendor}"), "exit 99");
+    let target = host.dir.path().join(OsStr::from_bytes(b"runner-\xff"));
+    std::fs::rename(&program, &target).unwrap();
+    symlink(&target, &program).unwrap();
+    let out = host
+        .aida(&["check", vendor, "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let answer = serde_json::from_slice::<Value>(&out.stdout).unwrap();
+    assert_eq!(answer["can_run"], true);
+    assert_eq!(
+        answer["program"],
+        json!({"state": "ok", "path": target.canonicalize().unwrap().to_string_lossy(), "detail": null, "program_lossy": true})
+    );
 }
 
 // trace:BUG-2967 | ai:codex
