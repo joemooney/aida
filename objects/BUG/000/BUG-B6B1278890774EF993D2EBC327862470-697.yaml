@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T18:18:29.141911508Z
+modified_at: 2026-12-14T18:23:58.927056471Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:4da7c85e
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
@@ -287,6 +288,18 @@ comments:
   created_at: 2026-12-14T18:18:29.141908361Z
   modified_at: 2026-12-14T18:18:29.141908361Z
   session_id: 01a275836519
+- id: 01a275cc-15cf-7560-a02f-e43e7f26deb1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4da7c85e
+
+    from-review:PR-6048
+    Reviewed sha: 3ef9ab224a8487432be19da2f751ddfc6eb82868
+
+    BUG-2970 deferred follow-up (prior F4, already tracked): a sibling can defer a tracked write before the non-manual claim refresh. The typed dirty-store refusal at coordination.rs:1715 leaves the claim for later reconciliation. Pinned main fbdb67adea64ae32b15850f1d6603c619969782e also refuses this refresh in the presence of tracked store dirt. Keep the deferred-write transaction work in the existing follow-up.
+  created_at: 2026-12-14T18:23:58.927052673Z
+  modified_at: 2026-12-14T18:23:58.927052673Z
+  session_id: 01a275c9744a
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
