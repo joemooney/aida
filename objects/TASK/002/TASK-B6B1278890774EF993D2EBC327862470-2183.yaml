@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T03:36:26.256626822Z
+modified_at: 2026-12-14T04:01:17.898108812Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -406,6 +406,22 @@ comments:
   modified_at: 2026-12-14T02:47:05.929316845Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a272b6-46fe-7853-9089-31ec3bcbdd45
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 46358fad563538bd0387f2e920a7d4b80877dcad plus the pending native-seat tree. Checked the merge-base diff against origin/main, the integration-relative scope, the pending diff, and the empty untracked inventory.
+
+    AC1: [evidence: behavioral-test] Partial. The sole fetched topic fixture preserves the local-main count and row wording, and zero from that fallback leaves the worktree in flight. The ambiguous origin fixture preserves the origin/master worktree count and Moving dispatch state. The idle fixture retains the branch commit date. The full-head batch fixture covers a same-name tag and zero counts. The original per-file trunk-default acceptance remains partial.
+
+    The verified ref path requires a direct commit tracking ref whose full name agrees with origin HEAD. Missing, dangling, or ambiguous evidence uses main's comparison paths. The existing normalization strips only the literal refs/heads/ prefix after batch collection, so tag shadowing cannot change the branch key. The per-branch probe runs only on missing batch entries. The comparison and activity paths are read-only, and the shared resolver and authority paths are outside the pending diff.
+
+    All three TASK-4392 fixtures and the TASK-1056 tests passed in the initial run. The broad status_sections filter also selected unrelated process fixtures requiring a writable checkout, a matching CLI binary, or usable private-clone metadata, and the combined run exited 101. The narrower validation and compiled guard jobs are tracked through the native launcher. Formatting, the ratchet manifest, 11 structural tests, 51 fast gates, and 56 compiled CI guard tests passed. The host owns the Refs publication and the independent review follows it.
+  created_at: 2026-12-14T04:01:17.898108812Z
+  modified_at: 2026-12-14T04:01:17.898108812Z
+  session_id: 01a2729f30f1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
