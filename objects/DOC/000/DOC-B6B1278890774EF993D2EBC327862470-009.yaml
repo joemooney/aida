@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T00:39:02.244632356Z
+modified_at: 2026-12-14T01:04:52.344429888Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1197,6 +1197,19 @@ comments:
     - Dispatched `work3` (`#231`, zero compile time on `v1` `819092f7146`) on **`--agent codex --second-finder codex`** (2x Parallel GPT Dual-Finder + `XCTX v1` + `PR-Wide Synthesis v1` -> Challenger) on Unseen Large PRs (`8/8`) to test Pass-1 variance suppression & recall union.
   created_at: 2026-12-14T00:39:02.244632356Z
   modified_at: 2026-12-14T00:39:02.244632356Z
+- id: 01a27214-c078-7652-9f9e-c7397db39518
+  author: joe
+  content: |-
+    2026-12-13 18:06 MST — Cross-Model Diversity Wave (`v1` `819092f7146`, `test25` Balanced): `gemini-4-argon` FULL RESULT (`work2` `#1191`/`#1192`) + live updates (`work1`/`work3`/`work4`):
+    - `work2` `gemini-4-argon` Finder + default GPT Challenger (`22/25` strict & `24/25` combined, `AIDA_NO_SECOND_LENS=1`):
+      - Standalone High F1 `54.17%` (`13/35`, `8/8 = 100.0%` High P, **`94.12%` High AugP**), H+M F1 `47.06%`, Overall AugP `90.22%`, True/False `83/9`, `5` traps, `0` unchallenged, wall `3,501s` (faster than GPT `3,593s`).
+      - **Exact High complementarity vs GPT `v1` (`70.37%`, `19/35`):** `11` shared / `8` GPT-only / **`2` Argon-only (`1` TS/JS + `1` Java/Kotlin!)** / `14` missed-by-both → **theoretical `GPT ∪ Argon` union = `21/35` (`60.0%` recall → `75.00%` High F1 at 100% P!)**.
+    - `work1` `gemini-4-hydrogen` Finder + default GPT Challenger: `13/25` attempted (`12` scored, `1` unaccounted-coverage exit-1 incomplete, `#1193`).
+    - `work4` `gemini-4-neon` Finder + default GPT Challenger: smoke passed (`#1184`), live `1/25` (`#1189`).
+    - `work3` 2x Parallel GPT Dual-Finder (`--agent codex --second-finder codex` on `v1`, Unseen Large PRs): preflight passed (verified both `finder` + `finder-2` proxied + synthesis active, `#1186`), running Part 2.
+    - Dispatched `work2` (`#232`, zero compile time on `v1`) on **`--agent codex --second-finder codex`** (`test25` Balanced `25/25`) to measure 2x Parallel GPT Dual-Finder vs single-finder `v1` (`70.37%`) and establish the exact baseline for Cross-Model (`GPT + Best Gemini-4`) Dual-Finder!
+  created_at: 2026-12-14T01:04:52.344429888Z
+  modified_at: 2026-12-14T01:04:52.344429888Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
