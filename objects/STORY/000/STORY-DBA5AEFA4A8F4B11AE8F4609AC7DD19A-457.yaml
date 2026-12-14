@@ -1,5 +1,6 @@
 id: 01a27336-93c0-7bd1-a987-726705ca27a0
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-457
+agreed_id: STORY-4175
 title: 'Review PR-6009: [AI:codex] fix(vendor): vendor list and vendor check print a versioned JSON object under --format json (BUG-2967)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27312`) for branch `bug-2967-vendor-json`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T06:21:47.741732982Z
   session_id: 01a273124b9f
+  changes: []
+- id: 01a2734d-d78b-7451-83ed-a3ea9139e711
+  author: joe
+  timestamp: 2026-12-14T06:46:51.019154968Z
   changes: []
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1

@@ -1,5 +1,6 @@
 id: 01a27328-be3b-79e0-ade6-5e676ba1af75
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-455
+agreed_id: STORY-4174
 title: 'Review PR-6008: [AI:codex] fix(review): the Cargo lockfile check normalizes Git sources, keeps explicit members, and resolves source-less edges like Cargo (Refs STORY-3758)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27306`) for branch `story-3758-sb-git-source`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T06:06:32.396161460Z
   session_id: 01a27306d66b
+  changes: []
+- id: 01a2734d-d759-7893-958b-b7669ab72813
+  author: joe
+  timestamp: 2026-12-14T06:46:50.969084578Z
   changes: []
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1

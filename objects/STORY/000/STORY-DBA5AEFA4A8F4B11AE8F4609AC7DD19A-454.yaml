@@ -1,5 +1,6 @@
 id: 01a27317-6c43-7a91-a27f-e12c3ec0b995
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-454
+agreed_id: STORY-4177
 title: 'Review PR-6006: [AI:claude] fix(review): review-watch persists a settling claim before releasing admission, so no holder marks a receipt-owed attempt terminal (Refs BUG-2863)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a272c6`) for branch `bug-2863-a-settling-claim`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-14T05:47:37.145873969Z
   session_id: 01a272c68021
+  changes: []
+- id: 01a2734d-d7a9-7dc2-a309-86c8c7a98f32
+  author: joe
+  timestamp: 2026-12-14T06:46:51.049372900Z
   changes: []
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
