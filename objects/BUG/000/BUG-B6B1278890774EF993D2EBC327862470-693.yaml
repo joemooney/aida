@@ -13,10 +13,8 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-14T19:23:20.557338266Z
+modified_at: 2026-12-14T21:26:33.679039484Z
 req_type: Bug
-tags:
-- track:integration
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
   author: joe
@@ -58,6 +56,15 @@ history:
   - field_name: tags
     old_value: ''
     new_value: track:integration
+- id: 01a27673-3dcf-7841-9b25-b9b999f5e3b4
+  author: joe
+  timestamp: 2026-12-14T21:26:33.679038425Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: track:integration
+    new_value: ''
 execution_mode: drive
 filed_at:
   code_sha: 87d977612cc1ddef293a183e9f1f736389362310
