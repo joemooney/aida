@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1076
 agreed_id: TASK-3793
 title: 'worktree gc: delete orphaned target and lane-overlay build outputs safely'
 description: 'Deferred from PR-4062 (BUG-2587), where target cleanup was made report-only on 2026-11-14. Before deletion is enabled: (1) detect live users of an overlay through active overlay mounts or validated runner/mount ownership, fail closed on unreadable evidence, test a surviving-overlay-user case (seat_target_overlay.rs mounts at the seat target profile, so cwd/fd prefix matching misses them); (2) validate the sessions inventory directory itself (dangling symlink = unknown ownership); (3) bytes_until must not turn PermissionDenied on a populated directory into a complete size. Plus the canonicalized-root and symlink-parent guards already on the PR.'
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-14T14:44:21.164301997Z
+modified_at: 2026-12-14T14:44:23.582759578Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -62,7 +62,6 @@ tags:
 - deferred-comment:finding-hash:f136577c
 - deferred-comment:finding-hash:f3ae7990
 - deferred-comment:finding-hash:f51d1a09
-- track:integration
 comments:
 - id: 01a1e0f7-4535-7f41-8f51-c12556a30f70
   author: joe
@@ -2006,6 +2005,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27503-0a6d-7c32-98dc-1225233a05b6
+  author: joe
+  timestamp: 2026-12-14T14:44:23.277696758Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+- id: 01a27503-0b9e-7d73-8dee-8070795cfe6a
+  author: joe
+  timestamp: 2026-12-14T14:44:23.582758506Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:158bebb6, deferred-comment:finding-hash:17632e62, deferred-comment:finding-hash:224ec4ee, deferred-comment:finding-hash:28784b5a, deferred-comment:finding-hash:2e687cf3, deferred-comment:finding-hash:2e7e90a1, deferred-comment:finding-hash:386e144f, deferred-comment:finding-hash:47d32abe, deferred-comment:finding-hash:4a9f4d74, deferred-comment:finding-hash:52bd8e4c, deferred-comment:finding-hash:537ed401, deferred-comment:finding-hash:5bffd452, deferred-comment:finding-hash:5e5282fc, deferred-comment:finding-hash:5fb516f7, deferred-comment:finding-hash:601683e9, deferred-comment:finding-hash:61eb59ee, deferred-comment:finding-hash:6d2ba562, deferred-comment:finding-hash:6d38afb0, deferred-comment:finding-hash:7dfe3751, deferred-comment:finding-hash:811862f9, deferred-comment:finding-hash:83178c03, deferred-comment:finding-hash:8a7a95c0, deferred-comment:finding-hash:8d12f95a, deferred-comment:finding-hash:920712a7, deferred-comment:finding-hash:953a990e, deferred-comment:finding-hash:98510d39, deferred-comment:finding-hash:9db24386, deferred-comment:finding-hash:a0ac663c, deferred-comment:finding-hash:a16a4660, deferred-comment:finding-hash:a6adf3bc, deferred-comment:finding-hash:ad6efb72, deferred-comment:finding-hash:adfb9528, deferred-comment:finding-hash:b7d3b603, deferred-comment:finding-hash:b9f99412, deferred-comment:finding-hash:ba89a953, deferred-comment:finding-hash:bfa27060, deferred-comment:finding-hash:c98a5c67, deferred-comment:finding-hash:cc8827d4, deferred-comment:finding-hash:d1867304, deferred-comment:finding-hash:d1e44560, deferred-comment:finding-hash:d3eeab6f, deferred-comment:finding-hash:d45c30d2, deferred-comment:finding-hash:d6116b0f, deferred-comment:finding-hash:ddcae4eb, deferred-comment:finding-hash:e24c0444, deferred-comment:finding-hash:e4bb3c51, deferred-comment:finding-hash:eecd0243, deferred-comment:finding-hash:f09062f9, deferred-comment:finding-hash:f136577c, deferred-comment:finding-hash:f3ae7990, deferred-comment:finding-hash:f51d1a09, track:integration
+    new_value: deferred-comment:finding-hash:158bebb6, deferred-comment:finding-hash:17632e62, deferred-comment:finding-hash:224ec4ee, deferred-comment:finding-hash:28784b5a, deferred-comment:finding-hash:2e687cf3, deferred-comment:finding-hash:2e7e90a1, deferred-comment:finding-hash:386e144f, deferred-comment:finding-hash:47d32abe, deferred-comment:finding-hash:4a9f4d74, deferred-comment:finding-hash:52bd8e4c, deferred-comment:finding-hash:537ed401, deferred-comment:finding-hash:5bffd452, deferred-comment:finding-hash:5e5282fc, deferred-comment:finding-hash:5fb516f7, deferred-comment:finding-hash:601683e9, deferred-comment:finding-hash:61eb59ee, deferred-comment:finding-hash:6d2ba562, deferred-comment:finding-hash:6d38afb0, deferred-comment:finding-hash:7dfe3751, deferred-comment:finding-hash:811862f9, deferred-comment:finding-hash:83178c03, deferred-comment:finding-hash:8a7a95c0, deferred-comment:finding-hash:8d12f95a, deferred-comment:finding-hash:920712a7, deferred-comment:finding-hash:953a990e, deferred-comment:finding-hash:98510d39, deferred-comment:finding-hash:9db24386, deferred-comment:finding-hash:a0ac663c, deferred-comment:finding-hash:a16a4660, deferred-comment:finding-hash:a6adf3bc, deferred-comment:finding-hash:ad6efb72, deferred-comment:finding-hash:adfb9528, deferred-comment:finding-hash:b7d3b603, deferred-comment:finding-hash:b9f99412, deferred-comment:finding-hash:ba89a953, deferred-comment:finding-hash:bfa27060, deferred-comment:finding-hash:c98a5c67, deferred-comment:finding-hash:cc8827d4, deferred-comment:finding-hash:d1867304, deferred-comment:finding-hash:d1e44560, deferred-comment:finding-hash:d3eeab6f, deferred-comment:finding-hash:d45c30d2, deferred-comment:finding-hash:d6116b0f, deferred-comment:finding-hash:ddcae4eb, deferred-comment:finding-hash:e24c0444, deferred-comment:finding-hash:e4bb3c51, deferred-comment:finding-hash:eecd0243, deferred-comment:finding-hash:f09062f9, deferred-comment:finding-hash:f136577c, deferred-comment:finding-hash:f3ae7990, deferred-comment:finding-hash:f51d1a09
 execution_mode: drive
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
@@ -2016,3 +2033,6 @@ filed_at:
   vendor: claude
   session: 01a1dc2c-25f2-7d52-aa8c-61e0f270e9d1
   harness_version: 2.1.325 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T14:44:23.135030625Z
