@@ -13,10 +13,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-14T04:39:01.818588392Z
+modified_at: 2026-12-14T04:43:05.742479749Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
+- deferred-comment:finding-hash:0a46c7a3
 - deferred-comment:finding-hash:0d83abe1
 - deferred-comment:finding-hash:2278cc27
 - deferred-comment:finding-hash:493e691f
@@ -25,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:b5bebafd
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:d08965c0
+- deferred-comment:finding-hash:f0bb5a80
 - deferred-comment:finding-hash:f9cfc991
 - track:integration
 relationships:
@@ -276,6 +278,30 @@ comments:
   created_at: 2026-12-14T04:39:01.818583509Z
   modified_at: 2026-12-14T04:39:01.818583509Z
   session_id: 01a272ad9cd7
+- id: 01a272dc-8a02-7f43-ad1a-c0c648f5a2d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a46c7a3
+
+    from-review:BUG-2960
+    Reviewed sha: d47ce12f29401838121325fd236fa3ba7fda3076
+
+    Deferred follow-up. At aida-cli-lib/src/review_prepare.rs:6663–6666, a skipped row is rendered from path and message alone. If findings share the same path and message but point to different lines, and one was attempted while the other was skipped, the blocked report lists both as unchallenged and cannot show which one was skipped. Include the finding span when available or a stable row reference that maps to the structured report.
+  created_at: 2026-12-14T04:43:05.602109026Z
+  modified_at: 2026-12-14T04:43:05.602109026Z
+  session_id: 01a272d9ff7f
+- id: 01a272dc-8a8e-7be1-9630-32286b2ceeef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0bb5a80
+
+    from-review:BUG-2960
+    Reviewed sha: d47ce12f29401838121325fd236fa3ba7fda3076
+
+    Deferred follow-up. The existing `bug2904_malformed_probe_preserves_queued_rows_without_dispatch` regression at aida-cli-lib/src/review_prepare.rs:11100 exercises a malformed probe and queued same-batch rows. It asserts preserved rows and dispatch calls but never checks `diagnostic()`. The new four-batch cases cover the auth-stop skip reason, while the exhausted-probe case has only one finding per batch and cannot hit `skipped_unverified`. Extend the existing multi-chunk test to assert the unverified-probe reason and the skipped row references.
+  created_at: 2026-12-14T04:43:05.742475361Z
+  modified_at: 2026-12-14T04:43:05.742475361Z
+  session_id: 01a272d9ff7f
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
