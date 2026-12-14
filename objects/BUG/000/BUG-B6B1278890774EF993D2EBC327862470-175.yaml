@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T10:01:33.603910319Z
+modified_at: 2026-12-14T10:11:33.738061343Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -295,6 +295,12 @@ comments:
   modified_at: 2026-12-14T10:01:33.603910319Z
   session_id: 01a273e75193
   harness_version: codex-cli 0.167.0
+- id: 01a27409-42ea-7ab0-ac5e-8680f47dd9d9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2402-s2-linkage-phase` at head `a89806c47c1f375256d1207c82e49c2bd78f1dda`.'
+  created_at: 2026-12-14T10:11:33.738057014Z
+  modified_at: 2026-12-14T10:11:33.738057014Z
+  session_id: 01a273e75193
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
