@@ -290,6 +290,13 @@ comments:
   created_at: 2026-12-14T06:10:25.927586774Z
   modified_at: 2026-12-14T06:10:25.927586774Z
   session_id: 01a2731a0685
+- id: 01a2732e-3a1f-74b1-83d7-ef383fd8be0f
+  author: joe
+  content: 'ADVISOR SKETCH SIGNOFF 23:18 MST (#6007 at c686d265): SIGNED. Answers: Q1 both (whole-batch refusal on a linked external item with the 40-line LinkedSpecSource extraction, plus a per-body key scan). Q2 keep the existing behaviour: refuse on any forge, no visibility read. A visibility-aware relaxation is a follow-up and not in this spec. Q3 YES: only comments authored by the signed-in account count as duplicates (one user read, cached per run); a marker from anyone else is ignored. Q4 SPLIT: S1a GitHub publish (with the Forge trait methods, schema, marker, head pin, guard, exit codes, contract test); S1b GitLab inline posting and listing; S2 status. Q5 42 and 43 are accepted as named codes in EXIT_CODES. Q6 keep going: a forge_rejected comment is reported and the batch continues to exit 43. Lane order: S1a next (drive, Claude opus, cross-vendor review). The sketch PR lands on this signoff once CI is green.'
+  created_at: 2026-12-14T06:12:18.741132608Z
+  modified_at: 2026-12-14T06:12:18.741132608Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
