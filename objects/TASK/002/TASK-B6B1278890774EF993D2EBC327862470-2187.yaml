@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:59bf5261
 - deferred-comment:finding-hash:aedb49c5
 - deferred-comment:finding-hash:b291d834
+- deferred-comment:finding-hash:c559a61b
 - onboarding
 - seats
 relationships:
@@ -432,6 +433,18 @@ comments:
   modified_at: 2026-12-14T00:54:32.988427021Z
   session_id: 01a271f1de9f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27211-5cb1-7100-9260-3253a64d8610
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c559a61b
+
+    from-review:PR-5982
+    Reviewed sha: 44323058c4e2d9a6274246c1c5e813092ce26a16
+
+    TASK-HOME-2187 F4, aida-cli-lib/src/launch/worktree_git.rs:287–295. The claimed rule is “a backend we cannot confirm is files is a refusal.” In an otherwise valid linked-worktree fixture with repository format version 1, set extensions.refStorage to FILES. Expected a preflight refusal because Git uses a case-sensitive backend-name lookup and rejects that value. By source inspection, the helper lowercases FILES to files and returns the write set. Require an exact recognized backend value before wiring the helper and cover the invalid value in the existing negative fixture. Previous reviewed head 299b6ca28efb42e42854585cdce1a808f9ca29aa: yes, it also lowercases the value. Pinned main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 has no helper, and the PR adds no runtime caller. https://github.com/git/git/blob/v2.52.0/refs.c#L48-L54 https://github.com/git/git/blob/v2.52.0/setup.c#L633-L642
+  created_at: 2026-12-14T01:01:10.193971093Z
+  modified_at: 2026-12-14T01:01:10.193971093Z
+  session_id: 01a2720f1a59
 - id: 01a27212-ec3d-7e71-a511-eb82c5cae3b5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-home-2187-s1-worktree-write-set` at head `44323058c4e2d9a6274246c1c5e813092ce26a16`.'
