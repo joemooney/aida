@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T18:26:53.622690743Z
+modified_at: 2026-12-14T18:27:04.381138828Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -264,6 +264,13 @@ comments:
     DEFERRED with reason: F2 (a post-fork, pre-exec child reads its fork-time SEEN). Main has no cross-process cancellation either, so it is not a regression. It stays a TASK-4361 comment. The PR body must narrow the 'starts no new generation' claim to 'before fork'.
   created_at: 2026-12-14T18:26:53.622690743Z
   modified_at: 2026-12-14T18:26:53.622690743Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a275ce-e9a6-77b2-b548-67602dcdf33d
+  author: joe
+  content: 'Advisor ruling: ADVISOR r1 on #6051 (11:36): fix F1 (gen-1 hangup), F2 deferred; brief .aida/tmp/brief-TASK-4361-c6-r1.md; codex; one round'
+  created_at: 2026-12-14T18:27:04.230583389Z
+  modified_at: 2026-12-14T18:27:04.230583389Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
