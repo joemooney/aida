@@ -17,13 +17,11 @@ no whole-review command: these two commands post and read single comments.
 
 Both are nested under the existing `review` group. `review` is already in
 `command_registry::REGISTRY` (`&crate::review_cmd::REVIEW`), so the registry and
-the legacy `Command` enum in `cli.rs` stay unchanged. The new parts:
-
-- `aida-cli-lib/src/review_comments_args.rs`: clap types `ReviewCommentsArgs`
-  plus subcommands `Publish` and `Status`.
-- `aida-cli-lib/src/review_comments.rs`: handlers, schema types, marker code.
-- `review_cmd_args.rs` gets one variant, `Comments(ReviewCommentsArgs)`, and
-  `review_cmd.rs` gets one dispatch arm.
+the legacy `Command` enum in `cli.rs` stay unchanged. New: clap types in
+`aida-cli-lib/src/review_comments_args.rs` (`ReviewCommentsArgs`, subcommands
+`Publish` and `Status`), handlers, schema types and marker code in
+`aida-cli-lib/src/review_comments.rs`, one `Comments(ReviewCommentsArgs)`
+variant in `review_cmd_args.rs` and one dispatch arm in `review_cmd.rs`.
 
 Exit codes. The two named codes are added to `orchestrator_leases::EXIT_CODES`
 (42 and 43 are unused today), so the existing exit-code table test covers them:
@@ -50,16 +48,13 @@ applies at both levels, so an unknown field exits 2 before any forge call:
               "body":"markdown","fingerprint":"f1a2:b3"}]}
 ```
 
-Validation, all before any forge call (exit 2):
-
-- `forge` is `github` or `gitlab` and equals the origin's forge kind.
-- `head_sha` passes `forge::is_full_commit_sha`.
-- `path` is relative, has no `..`, no leading `/` and no NUL.
-- `line` ≥ 1 and `side` is `LEFT` or `RIGHT`.
-- `fingerprint` matches `^[A-Za-z0-9][A-Za-z0-9._:]{0,127}$`. This leaves out
-  `-`, so a fingerprint cannot close an HTML comment.
-- Fingerprints are unique within the batch.
-- 1 to 200 comments.
+Validation, all before any forge call (exit 2): `forge` is `github` or
+`gitlab`; `head_sha` passes `forge::is_full_commit_sha`; `path` is relative
+with no `..`, leading `/` or NUL; `line` ≥ 1; `side` is `LEFT` or `RIGHT`;
+`fingerprint` matches `^[A-Za-z0-9][A-Za-z0-9._:]{0,127}$` (no `-`, so it
+cannot close an HTML comment) and is unique in the batch; 1 to 200 comments.
+A `forge` that differs from the origin's forge kind is a batch refusal
+(`forge_mismatch`, exit 42), not an input error.
 
 Publish output (`aida.review.comments.publish/v1`):
 
@@ -73,14 +68,12 @@ Publish output (`aida.review.comments.publish/v1`):
   {"fingerprint":"c","path":"…","line":9,"side":"LEFT","state":"refused","reason":"private_work_item_key"}]}
 ```
 
-- `state` is one of `posted`, `skipped_duplicate`, `refused`, or `would_post`
-  (dry run only).
-- `reason` is one of `private_work_item_key`, `body_too_large`,
-  `marker_in_body`, `forge_rejected`.
-- `batch_refusal` is `null` or `{reason, detail}`. `reason` is one of
-  `head_moved`, `forge_mismatch`, `external_work_item_context`. When it is set,
-  every comment is reported `refused` with that reason and nothing is posted.
-- `id` is a string, because GitLab note ids and GitHub ids differ in width.
+`state`: `posted`, `skipped_duplicate`, `refused`, or `would_post` (dry run
+only). `reason`: `private_work_item_key`, `body_too_large`, `marker_in_body`,
+`forge_rejected`. `batch_refusal` is `null` or `{reason, detail}` with reason
+`head_moved`, `forge_mismatch` or `external_work_item_context`; when set, every
+comment is `refused` with that reason and nothing is posted. `id` is a string
+(GitLab and GitHub ids differ in width).
 
 Status output (`aida.review.comments.status/v1`):
 
@@ -108,24 +101,20 @@ Reading: CR is stripped, then each line is matched whole against
 `^<!-- aida-fingerprint:v1 (FP-grammar) -->$`. A quoted reply (`> <!-- …`) or a
 marker in the middle of a line does not count.
 
-- GitHub (through the pinned `GitHubForge::for_review` client, `-R <repo>`):
-  - `gh api --paginate repos/{repo}/pulls/{n}/comments?per_page=100` gives
-    review-thread comments.
-  - `.../issues/{n}/comments?per_page=100` gives issue comments.
-  - `.../pulls/{n}/reviews?per_page=100` gives review bodies.
-  - Each call uses `--jq '.[] | {id, html_url, body, user: .user.login}'`, so
-    pages come out as one JSON object per line and no page boundary has to be
-    parsed.
+- GitHub (pinned `GitHubForge::for_review` client): `gh api --paginate` over
+  `repos/{repo}/pulls/{n}/comments` (review threads), `.../issues/{n}/comments`
+  (issue comments) and `.../pulls/{n}/reviews` (review bodies), each with
+  `per_page=100` and `--jq '.[] | {id, html_url, body, user: .user.login}'`,
+  so pages come out one JSON object per line with no page boundary to parse.
 - GitLab: `glab api --paginate projects/:id/merge_requests/{iid}/notes?per_page=100`
   returns both diff (discussion) notes and general notes. Notes with
   `system: true` are ignored. The URL is built from the MR `web_url` plus
   `#note_<id>`.
-- Edited bodies: both APIs return the current body. If an edit removes the
-  marker, the comment counts as absent and publish posts it again. A deleted
-  comment is also absent. This is documented, not prevented.
-- Listing fails closed. Any failed page, or more than 100 pages, is an error
-  (exit 1). It never means "absent": a partial list would let publish post
-  duplicates.
+- Edited bodies: both APIs return the current body. An edit that removes the
+  marker, or a deleted comment, counts as absent and publish posts it again
+  (documented, not prevented).
+- Listing fails closed: a failed page, or more than 100 pages, exits 1 and
+  never means "absent", since a partial list would let publish duplicate.
 - Several copies of one fingerprint: the lowest id is reported, with `copies: N`.
 
 ## 4. Head pinning (AC3)
@@ -176,11 +165,10 @@ read in the same call and must carry the same `head_sha`.
 
 ## 6. Credentials
 
-- Only core's existing gh and glab sign-ins, through the existing forge clients.
-- Nothing is stored. The workbench input holds no token, and no token is read
-  from the environment beyond what gh and glab already use.
-- `--dry-run` makes read calls only: head, listing, and linked items. It never
-  reaches `post_inline_comment`. A test fake records zero write calls.
+Only core's existing gh and glab sign-ins, through the existing forge clients.
+Nothing is stored; the input holds no token and none is read beyond what gh
+and glab already use. `--dry-run` makes read calls only (head, listing, linked
+items) and never reaches `post_inline_comment`; a test fake proves zero writes.
 
 ## 7. Slices
 
@@ -204,19 +192,13 @@ see Q4. Tests that must fail without the change:
   records zero writes (AC6).
 - Contract test: the exact key set of each output object and the schema string
   are pinned. Removing a field fails it. 42 and 43 are in `EXIT_CODES` (AC7).
-- Marker: a quoted marker line is not counted, CRLF is counted, and a
-  fingerprint holding `-` is refused.
-- GitHub posting: the body goes on stdin, `-R` is the pinned repo, and
-  `commit_id` equals `head_sha`.
+- Marker: a quoted line is not counted, CRLF is, a `-` fingerprint is refused.
+- GitHub post: body on stdin, pinned repo, `commit_id` equals `head_sha`.
 
 **S2 status** (AC5), about 80 lines on top of `list_change_comments`. Tests
-that must fail:
-
-- The fake records zero writes.
-- A posted fingerprint reports its URL, and one that was asked for but not
-  found is `absent`.
-- Two listing pages are joined.
-- A failed page exits 1 and never reports `absent`.
+that must fail: the fake records zero writes; a posted fingerprint reports its
+URL and one asked for but not found is `absent`; two listing pages are joined;
+a failed page exits 1 and never reports `absent`.
 
 ## 8. Open questions for the advisor
 
