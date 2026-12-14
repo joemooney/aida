@@ -10,6 +10,14 @@ feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
 modified_at: 2026-12-14T18:54:50.812933589Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:25dcdad4
+- deferred-comment:finding-hash:4b3de6d2
+- deferred-comment:finding-hash:5b7c1c16
+- deferred-comment:finding-hash:5ceb2630
+- deferred-comment:finding-hash:66b2d65f
+- deferred-comment:finding-hash:7a3eae46
+- deferred-comment:finding-hash:cedde749
 comments:
 - id: 01a274cd-a03c-7a40-9988-d37e3967a577
   author: joe
@@ -58,6 +66,90 @@ comments:
   modified_at: 2026-12-14T18:45:56.479760177Z
   session_id: 01a275a26c7a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a275e7-1586-7963-be20-696fad82ef3b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b3de6d2
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    Honor the signed requirement 'No new git subprocesses'. With one modified A→B CodeGraph edge in the first three samples, main fbdb67adea64 skips B's body lookup. At review_prepare.rs:9530–9541 and 9582–9592 the PR calls slice_external_symbol_body for the modified edge, which goes through read_review_source to read_file_at_revision and spawns git ls-tree and git cat-file (7391–7428). B is already in content_cache from inventory classification. The extra pair runs even if A and B share a batch and the body is discarded at render time. Slice modified bodies from the screened cache, and verify the committed-range path adds zero Git invocations.
+  created_at: 2026-12-14T18:53:28.326425324Z
+  modified_at: 2026-12-14T18:53:28.326425324Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-1617-7d93-ab30-37f2999275fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25dcdad4
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    AC2 says 'batch(A) renders B’s body snippet' for a modified cross-batch caller/callee. If a modified same-batch sibling calls A's changed symbol at three distinct lines and sorts ahead of its only other caller B in a different batch, review_prepare.rs:9517–9551 gives all three body slots to the same-batch call sites. B can appear as a sample but has no body, and review_engine.rs:2475–2481 suppresses the three same-batch bodies, leaving zero cross-batch caller bodies with ample byte room. The same selection issue affects outgoing edges when the first three samples are same-batch or untouched. Repeated bodies can also consume the render quota across multiple touched symbols. Filter for cross-batch eligibility before allocating the new body slots and deduplicate modified bodies before charging the count. Main fbdb67adea64 had no modified-body enrichment.
+  created_at: 2026-12-14T18:53:28.471199660Z
+  modified_at: 2026-12-14T18:53:28.471199660Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-16a6-7b10-a246-a0b33e110518
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cedde749
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    AC3 requires 'up to 6 touched symbols per sibling file when enabled'. The parser at review_prepare.rs:9646–9685 can output a name that does not exist in the patch's code: an added Rust declaration fn r#type() {} yields r, and a Go method func (s S) Run() {} yields s. A changed pub(super) fn example() {} or const fn example() {} is also skipped. Parse these declaration forms or omit unsupported forms so the digest does not identify a receiver or raw identifier prefix as a touched symbol. Add cases to the digest fixture. Main fbdb67adea64 emitted the plain filename.
+  created_at: 2026-12-14T18:53:28.614763234Z
+  modified_at: 2026-12-14T18:53:28.614763234Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-1735-75c1-89b6-b10bef096495
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66b2d65f
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    AC3 says enabled sibling entries list touched symbols. Take an ordinary batch A and a reviewable sibling B whose patch exceeds the batch token budget but splits successfully, with an added declaration in B. At review_prepare.rs:678–685, B is windowed without retaining its patch for the digest, so A's manifest looks up a missing patch at 3699 and lists B plainly even with the feature enabled. Compute and retain the bounded digest before splitting. Window batches also return at 3676 before the sibling section, so their prompts never receive the digest. Main fbdb67adea64 emitted plain sibling names for ordinary batches and omitted the sibling section for windows.
+  created_at: 2026-12-14T18:53:28.757850526Z
+  modified_at: 2026-12-14T18:53:28.757850526Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-17c5-78a0-9207-0a3eb5088b75
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7a3eae46
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    AC5 requires 'a total added-bytes cap per batch'. At review_engine.rs:2475–2485 the 12,288-byte counter covers only fenced bodies. At review_prepare.rs:3697–3708 full-width symbol names and annotation punctuation are appended outside that counter. For example, a reviewable sibling patch adding a valid Rust name of 13,000 ASCII characters fits the default 12,000-token patch estimate but its annotation alone exceeds the stated cap, even with no CodeGraph index. Main fbdb67adea64 adds zero bytes for these annotations or bodies. Apply one defined byte budget across the added bodies and digest and add an integrated cap test. The current formatter test covers body bytes only.
+  created_at: 2026-12-14T18:53:28.901312889Z
+  modified_at: 2026-12-14T18:53:28.901312889Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-1854-7771-bcfe-495d47985420
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ceb2630
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    Deferred follow-up: keep the batch-only snippets out of whole-PR JSON reports. With the same A→B input and review prepare --json without --run-review, main fbdb67adea64 omits B's modified-edge body_snippet. This head collects it even for report-only mode (review_prepare.rs:827–846), puts it in the public bundle (1435–1445) and serializes it for --json or a JSON --write target (1575–1588). Suppressing the snippet in the Markdown formatter does not preserve the JSON report. Keep batch-local snippets in prompt-only state or explicitly scope and document their publication.
+  created_at: 2026-12-14T18:53:29.044554565Z
+  modified_at: 2026-12-14T18:53:29.044554565Z
+  session_id: 01a275e3ce87
+- id: 01a275e7-18e4-7e41-addc-e43d43978aac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b7c1c16
+
+    from-review:STORY-4198
+    Reviewed sha: 28159a94859d7ef85b41c139601623c385472cba
+
+    Deferred follow-up: the advisor's signed <=300 changed-line limit is exceeded. The pinned comparison is 345 changed lines (327 additions and 18 deletions), 338 in the two Rust files alone. The ratchet manifest is a third changed file beyond the brief's two-file scope. Reduce the patch or get an explicit scope variance for the extra lines and the ratchet registration.
+  created_at: 2026-12-14T18:53:29.188098488Z
+  modified_at: 2026-12-14T18:53:29.188098488Z
+  session_id: 01a275e3ce87
 - id: 01a275e7-8160-73d0-a3e3-f26617f5e3ed
   author: aida-publication-done
   content: Implementer push 28159a94859d declared this spec complete for its scope; Done until it lands.
