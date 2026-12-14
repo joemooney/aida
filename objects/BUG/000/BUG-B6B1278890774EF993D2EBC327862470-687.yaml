@@ -512,6 +512,13 @@ comments:
   modified_at: 2026-12-14T07:23:50.199719506Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2736f-e2ff-7603-baf4-449dfe03ac9e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 source review of 034efc16f9b33973e438ef81d0d3900ff2379d9f. BUG-2960 AC1 PASS: a malformed reply and an exhausted repair allowance preserve later batch calls in the four-batch fixture; typed authentication and quota failures stop dispatch. AC2 PASS: the fixture checks exit 4 and the exact unchallenged rows, and the zero-finding preflight fixture checks success with a retained diagnostic. The PR title and non-merge commit subjects complete BUG-2960, consistent with those passing criteria. The final patch removes repeated row detail from the posted comment and the new 40-finding fixture covers the previous review''s input. A narrower cap-boundary regression remains: the new skip-count text alone can omit a new-waiver audit row that fits on pinned main c095ced261c8620faf3e9c9bf7d24ff8e8e8326a. Previous reviewed head 49f5d0d99a5c09ef74a655f3300d960b215e52df: yes, it fails the same boundary input because it emits the same skip-count text and additionally repeats each skipped row before the waiver section. Integration is two commits ahead of merge base 36d5fdf7c4fd09b9e4a9a5949f13e5f2ce4f14fd, at 816c1a61af96d7cc9c91a52bc47ef67a141da0e7. The intervening tree change is a planning document and the finding does not depend on stale code. The two prior deferred follow-ups remain open. Fast gates and compile were pending at review time. The implementer reported 120 passing targeted tests; this reviewer used source and existing CI evidence without running local tests. The launcher had already placed the claim; attempting to renew it encountered a read-only filesystem.. No triage reason was given.'
+  created_at: 2026-12-14T07:24:02.175427419Z
+  modified_at: 2026-12-14T07:24:02.175427419Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -681,6 +688,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2736f-e2ff-7603-baf4-448ecd296be2
+  author: joe
+  timestamp: 2026-12-14T07:24:02.175411356Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 - id: 01a27370-9ffe-7f91-88ee-0ef8064552cc
   author: aida-auto-bump
   timestamp: 2026-12-14T07:24:50.558801367Z
