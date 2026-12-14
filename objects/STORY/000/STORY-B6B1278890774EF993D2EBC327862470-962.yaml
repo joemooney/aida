@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T08:36:16.115738479Z
+modified_at: 2026-12-14T08:36:39.433468289Z
 req_type: Story
 tags:
 - area:review-engine
@@ -866,6 +866,13 @@ comments:
   content: 'ADVISOR RULING 01:42 MST: #6008 (S-b r2 at 957dbd6e) CLOSED under the one-shot rule, branch kept. r2 fixed both r1 findings but introduced a regression against main: one malformed root-package edge marks the package name unknown globally and suppresses an independent [workspace.dependencies] mismatch that main reports. RE-SLICE S-b2 (main, Claude, drive, <=300 lines, start from the closed branch): scope malformed owner-edge uncertainty to owner-specific comparisons only, so workspace-wide comparisons still use the evidence they have. Add a fixture with distinct Git and registry consumers of the same package name (the reviewer''s exact case), alongside the S-b fixtures. One fix round at most.'
   created_at: 2026-12-14T08:36:16.115738479Z
   modified_at: 2026-12-14T08:36:16.115738479Z
+  session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a273b2-5ef7-7a82-be5c-d59ac41416c4
+  author: joe
+  content: 'ADVISOR RULING 01:42 MST: #6008 (S-b r2 at 957dbd6e) CLOSED under the one-shot rule, branch kept. r2 fixed both r1 findings but introduced a regression against main: one malformed root-package edge marks the package name unknown globally and suppresses an independent [workspace.dependencies] mismatch that main reports. RE-SLICE S-b2 (main, Claude, drive, <=300 lines, start from the closed branch): scope malformed owner-edge uncertainty to owner-specific comparisons only, so workspace-wide comparisons still use the evidence they have. Add a fixture with distinct Git and registry consumers of the same package name (the reviewer''s exact case), alongside the S-b fixtures. One fix round at most.'
+  created_at: 2026-12-14T08:36:39.287152119Z
+  modified_at: 2026-12-14T08:36:39.287152119Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
 history:
