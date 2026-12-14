@@ -14,15 +14,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T06:06:11.353983153Z
+modified_at: 2026-12-14T06:23:56.285138114Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:2a9f298a
+- deferred-comment:finding-hash:2cb87a43
 - deferred-comment:finding-hash:2f51e30b
+- deferred-comment:finding-hash:40f48d17
+- deferred-comment:finding-hash:4cba3333
+- deferred-comment:finding-hash:7340fc1c
 - deferred-comment:finding-hash:76c650c4
 - deferred-comment:finding-hash:84484530
+- deferred-comment:finding-hash:89a1a1b3
 - deferred-comment:finding-hash:8dc7984a
+- deferred-comment:finding-hash:91a01ef6
+- deferred-comment:finding-hash:97bf2e68
 - deferred-comment:finding-hash:985a6dee
 - deferred-comment:finding-hash:a52c5204
 - deferred-comment:finding-hash:d7f6205b
@@ -623,6 +630,90 @@ comments:
   created_at: 2026-12-14T06:06:11.353979920Z
   modified_at: 2026-12-14T06:06:11.353979920Z
   session_id: 01a273081c2d
+- id: 01a27338-cf78-7972-9667-ab30039b22ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91a01ef6
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    Advisor-deferred AC1 follow-up. AC1 says “the entry is addressed to the implementer role or seat, not to the caller's personal identity.” A validated advisor with blank or unset AIDA_SESSION_ROLE who runs queue add X --for implementer should write to role:implementer. The destination still falls back to the caller at add.rs:252–283, and the changed stamp branch at :545–554 declines the row. Cover the grant-only add with distinct identities and preserve the corresponding move and remove controls.
+  created_at: 2026-12-14T06:23:52.696098218Z
+  modified_at: 2026-12-14T06:23:52.696098218Z
+  session_id: 01a27335c618
+- id: 01a27338-d11e-77a1-8b42-e23c42fbd7b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7340fc1c
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    Advisor-deferred AC1 follow-up. AC1 says “An implementer session's `aida queue` lists it.” With X stamped at scope A and a validated implementer at scope B with a blank or unset role label, default TOON should list X. The new additive helper is used in JSON and the human view, and the TOON branch at list.rs:596–708 still goes through label-based fallback. TOON can also lose X when a labeled implementer's personal row for X targets reviewer and deduplication runs before role filtering. The grant-only human and JSON views also miss an unscoped handoff from a labeled advisor because it has no stamp. Cover each route through the default command.
+  created_at: 2026-12-14T06:23:53.118142425Z
+  modified_at: 2026-12-14T06:23:53.118142425Z
+  session_id: 01a27335c618
+- id: 01a27338-d2a8-7023-a639-bda87f60f547
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40f48d17
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    Advisor-deferred provenance follow-up. A product or integrator grant with existing dispatch authority and AIDA_SESSION_ROLE=advisor can mint advisor provenance at add.rs:545–554. Resolve the actual advisor seat for the stamp and preserve the existing dispatch and claim checks.
+  created_at: 2026-12-14T06:23:53.512155666Z
+  modified_at: 2026-12-14T06:23:53.512155666Z
+  session_id: 01a27335c618
+- id: 01a27338-d5e5-7350-80cb-bc6b7494c68a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89a1a1b3
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    Advisor-deferred JSON follow-up. list.rs:484–517 reads active_role_scope for the load decision, again for base rows, and again for each new candidate. A concurrent edit can make one JSON result apply several role scopes. Resolve it once for the base rows and appended candidates.
+  created_at: 2026-12-14T06:23:54.341045163Z
+  modified_at: 2026-12-14T06:23:54.341045163Z
+  session_id: 01a27335c618
+- id: 01a27338-d82d-7b02-aa4a-c7f6ddecdca7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4cba3333
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    The new grant-only JSON route can append a still-queued Completed or Rejected handoff when the caller has no explicit filters and no configured role scope. In that case list.rs:510–524 accepts it with filter_store=None, and queue_json_rows emits its terminal status from the summary. The old grant-only path reads only the caller's own queue, and the new human path hides the handoff. Apply terminal eligibility to appended JSON candidates in the cache-fast path and cover the default and include-terminal cases.
+  created_at: 2026-12-14T06:23:54.925205344Z
+  modified_at: 2026-12-14T06:23:54.925205344Z
+  session_id: 01a27335c618
+- id: 01a27338-db62-7542-8fa6-09abd92b88d2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:97bf2e68
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    Advisor-deferred trace follow-up. The labeled routing fixture at bug_774_queue_role_fallback_tests.rs:553 uses TASK-HOME-2186.AC1. Use the worksheet's criterion trace TASK-b6b1278890774ef993d2ebc327862470-2186.AC1 so the scanner can associate the behavioral evidence with AC1.
+  created_at: 2026-12-14T06:23:55.746129529Z
+  modified_at: 2026-12-14T06:23:55.746129529Z
+  session_id: 01a27335c618
+- id: 01a27338-dd7d-7190-a3af-3dde89565944
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2cb87a43
+
+    from-review:PR-5998
+    Reviewed sha: 4507e31bc024ca37ca03cce7aeb2a9645be4b393
+
+    The round-two commit has 305 added and removed lines against its first parent. Excluding its 71 added initializer-only lines leaves 234, above the advisor's approximate 150-line round budget. Confirm the retained cleanup scope with the advisor when addressing the blockers.
+  created_at: 2026-12-14T06:23:56.285133541Z
+  modified_at: 2026-12-14T06:23:56.285133541Z
+  session_id: 01a27335c618
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
