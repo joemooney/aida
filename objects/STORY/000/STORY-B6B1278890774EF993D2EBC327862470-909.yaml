@@ -8,17 +8,28 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T02:08:25.773494435Z
+modified_at: 2026-12-14T02:11:31.323015027Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:13d67d28
 - deferred-comment:finding-hash:161f8773
 - deferred-comment:finding-hash:33951b84
+- deferred-comment:finding-hash:36b1fc57
+- deferred-comment:finding-hash:4378c396
 - deferred-comment:finding-hash:4ea12a0c
+- deferred-comment:finding-hash:5fb8e682
+- deferred-comment:finding-hash:60ec9735
+- deferred-comment:finding-hash:6453d3bc
 - deferred-comment:finding-hash:71df2f87
+- deferred-comment:finding-hash:8813c2a9
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
+- deferred-comment:finding-hash:9284ec4f
 - deferred-comment:finding-hash:a286b30d
+- deferred-comment:finding-hash:a72ee213
 - deferred-comment:finding-hash:e1660b6e
+- deferred-comment:finding-hash:e5a20475
+- deferred-comment:finding-hash:e9d327cf
 - lanes
 - machinery
 - safety
@@ -606,6 +617,138 @@ comments:
   modified_at: 2026-12-14T02:05:46.824954878Z
   session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27251-bfd9-7c53-833a-d06ef0530a91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36b1fc57
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Check after launch preparation. Sections 0 and 2, lines 78 and 90–96, describe the first statement of spawn_agent as the last fallible boundary. On pinned main, session/headless.rs:518/567/592–597 constructs the command, runs the harness version probe and prepares containment before spawning. The other headless path at :2810–2820 also runs the before_spawn hook after containment preparation, and :2839–2841 binds and releases the held worker afterward. A halt made visible during those steps is missed by row A. Keep the advisor's one-call constructor change as an early check and agree on an actual pre-spawn or held-worker release check for each affected path. Exercise a halt after command construction with a fake vendor, including the contained path.
+  created_at: 2026-12-14T02:11:29.881590076Z
+  modified_at: 2026-12-14T02:11:29.881590076Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c06b-7a50-9261-cddcaa3689ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8813c2a9
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Pin authoritative store resolution. Section 1, lines 50–55, promises a Git-free read and treats projects without configured stores as clear. The named resolver can invoke git rev-parse through aida-core/src/store_locate.rs:226–252 and :372–403. It also reads config via if let Ok, which can turn a present unreadable config into NoConfig or an ancestor-store match. launch/context.rs:315 returns Option<&Path>, so row A does not specify the root when host_main is None. Define trusted store selection before setup, preserve its identity across chdir, distinguish true lack of configuration from failed lookup, and test contained seats, private clones, missing context and unreadable configuration.
+  created_at: 2026-12-14T02:11:30.027885585Z
+  modified_at: 2026-12-14T02:11:30.027885585Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c0fe-7021-bbbc-724b406765b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6453d3bc
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Define first-use directory absence. Section 1, lines 59–64, says only ENOENT for the record itself clears, while S1 at lines 195–200 promises an absent record is clear before the writer ships. On a fresh store without coordination/host-halts, the parent open fails and the strict reading blocks all launches. Specify how an absent halt subdirectory beneath a verified ancestor is distinguished from a linked, unreadable or wrong-type parent, and how the fleet record is still checked. Test a pristine store with and without a fleet halt and carry forward the advisor's Q4 platform ruling.
+  created_at: 2026-12-14T02:11:30.174451042Z
+  modified_at: 2026-12-14T02:11:30.174451042Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c192-73a2-93b0-906d852e6c65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4378c396
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Inventory actual legacy launches. Row B and ratchet rule 2 at lines 79 and 111–116 treat the STORY-2326 ledger as an exact launch census. Its source at aida-cli-lib/src/tests/story_2326_launch_ratchet_tests.rs:36–85 also counts protected environment markers, probes and generic builders, and excludes launch/ from the scanner at :381–415. The four named legacy areas omit concrete routes such as the interactive Codex resume constructor at session/interactive.rs:1448 and the Claude prompt subprocess at aida-core/src/ai/client.rs:246. Decide explicitly whether the latter is in scope. Map actual in-scope spawn/exec sites and give each entry point a behavioral refusal case or documented common coverage. A call somewhere in the same function and one Codex resume fixture cannot cover every branch.
+  created_at: 2026-12-14T02:11:30.322073539Z
+  modified_at: 2026-12-14T02:11:30.322073539Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c224-7bf1-b036-1fba1460475c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5a20475
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Make the relauncher ratchet test actual control flow. Section 3, lines 117–124, lists a few adjacent Rust argv literal spellings and treats a shell check earlier in the same file as sufficient. Split argument construction can evade the Rust patterns, and a shell check outside a loop or on a sibling branch can satisfy file order without guarding a launch. In addition, scripts/drain-loop.sh:83 is a real entry point absent from the matrix, while aida-core/templates/hooks/aida-role-context.sh:284 is instructional text and must not be mistaken for one. Inventory executable paths, document exclusions, and add mutants for alternate argument construction and checks in the wrong branch or loop.
+  created_at: 2026-12-14T02:11:30.468640935Z
+  modified_at: 2026-12-14T02:11:30.468640935Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c2b7-71c2-bbf7-682543c2af20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a72ee213
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Preserve prior reviewer evidence on late refusal. Rows A and D and the fixture at lines 78–81 and 180 protect a prior verdict only when the early D check sees the halt. queue_cmd/work.rs:8436–8437 clears the file before choosing the launch arm, and :10091–10097 removes it directly. If the halt arrives after D and the downstream check refuses, the old verdict is already gone. Defer reset until a replacement attempt is admitted or use a recoverable transition, and test a halt appearing after D.
+  created_at: 2026-12-14T02:11:30.615628901Z
+  modified_at: 2026-12-14T02:11:30.615628901Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c34a-7271-a712-ee1c7fcfe908
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5fb8e682
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Propagate late halt outcomes through cleanup. Lines 90–100 and 212–213 assume the same rollback and halt exit code for early and late checks, but give exit 38 only to row C. On pinned main, queue_cmd/work.rs:8119–8125 does not roll back a marked launch on a generic error, and review_watch.rs:5299–5340 reserves hub admission before starting the dispatcher. A bare HostHalted error after the mark or reservation will not by itself unwind setup, cancel the reservation or reach G/J/K as exit 38. Specify typed error propagation, refund and skip handling at each boundary, with cases for both G spawns and for J and K when the child refuses.
+  created_at: 2026-12-14T02:11:30.762162614Z
+  modified_at: 2026-12-14T02:11:30.762162614Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c3d8-77d1-a2e6-4008c6ba39d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9284ec4f
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Use a real deletion transaction for resume. Section 4, lines 143–154, proposes committing a staged deletion while leaving the live file in place, using git_ops::add and commit_paths. Pinned aida-core/src/git_ops.rs:1644–1666 and :8317 show that commit_paths passes a pathspec and commits its working-tree copy. With the halt still present, this cannot publish the proposed staged deletion. Choose an index-aware isolated commit or another explicit transaction that keeps admission halted until deletion is durable. Define local state after commit, push or unlink failure, and test retries and preservation of unrelated staged changes.
+  created_at: 2026-12-14T02:11:30.904546263Z
+  modified_at: 2026-12-14T02:11:30.904546263Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c463-7471-bd43-0d41cb658ea0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13d67d28
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Bind resume retries to the halt being cleared. Section 4, lines 143–154, names a CAS retry and says an unlink retry finishes the prior resume, but only describes one local lock. If another clone publishes a newer record for the same host between attempts, an unqualified deletion retry can clear the newer incident halt. Define the expected record identity or store tip at the write boundary, refuse on a superseding halt, and test competing writers and a failed push.
+  created_at: 2026-12-14T02:11:31.043674632Z
+  modified_at: 2026-12-14T02:11:31.043674632Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c4ef-7910-b9e5-185888244d36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9d327cf
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Pin mutation directories as well as read directories. Section 1, lines 59–64, pins reader handles, while section 4, lines 143–154, specifies pathname-style temporary write, rename and unlink without extending that rule to mutations. A writer lock and later Git checks cannot make those operations safe if an intermediate directory is linked or replaced. Carry pinned directory handles through the write and removal, validate before touching the record or index, and add write and resume refusal fixtures for that condition.
+  created_at: 2026-12-14T02:11:31.183086607Z
+  modified_at: 2026-12-14T02:11:31.183086607Z
+  session_id: 01a2724ecdbc
+- id: 01a27251-c57b-7922-8b81-803cf051982e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60ec9735
+
+    from-review:PR-5989
+    Reviewed sha: 8e52956b5380e2b9d470f1c765dd68cf841c1d79
+
+    Carry the advisor fleet-resume ruling into S2. Section 4, lines 137–141, and Q2 at lines 236–238 would allow an advisor to resume the fleet via the same control_actor call as host resume. The later advisor signoff in STORY-3537 comment 30 reserves fleet resume for the interactive human operator. Put the target-specific rule in the S2 brief and exercise real dispatch for halt and both resume targets, including an advisor who can resume one host and is refused for --all.
+  created_at: 2026-12-14T02:11:31.323011439Z
+  modified_at: 2026-12-14T02:11:31.323011439Z
+  session_id: 01a2724ecdbc
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
