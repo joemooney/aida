@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T06:12:02.384476002Z
+modified_at: 2026-12-14T07:23:31.455737099Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e1a50e6
@@ -974,6 +974,29 @@ comments:
   created_at: 2026-12-14T05:25:10.978037920Z
   modified_at: 2026-12-14T05:25:10.978037920Z
   session_id: 01a272bad8dc
+- id: 01a2736f-6aff-7a13-9812-21bb3cdbac96
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c3075c7bfc2 (S1a, branch story-3537-s1a-halt-early-check; Refs only)
+
+    Acceptance evidence (S1a scope):
+    - Record + reader [evidence: behavioral-test]: host_halt::status/read_record. Absent record, empty dir, another host's record, missing store, file store -> clear (story_3537_host_halt_absent_record_is_clear). Fleet and this-host records -> refused, exit 38 (story_3537_host_halt_record_refuses_with_exit_38). Bad TOML, unknown field, scope mismatch, oversize, directory, linked record, linked coordination dir, FIFO -> refused naming the path (story_3537_host_halt_unreadable_record_refuses_naming_the_path).
+    - Discovery: uses only the store the caller already resolved (queue Work arm store_path, run_agent Git store_path, storage.path() for the reviewer). No locator walk, git or ancestor scan in the reader.
+    - Entry checks [evidence: behavioral-test]: queue work Work arm before any setup (interactive, --no-human, --auto-complete, --drain refused with an unchanged tree; --dry-run still runs; no record -> not a halt refusal); aida agent new (picker, vendor, --bg refused; --no-exec allowed); run_standalone_reviewer first statement, so the prior verdict is kept. Existing reviewer fixtures (bug_1607, bug_2149_2150, bug_home_045, real_phase_driver_wiring) pass a store with no record and keep main's behaviour.
+    - Commands: aida host halt|clear [HOST|--all] / status [--check]. control_actor under with_store_write_lock; probe_git_repo error is an error; clearing the fleet halt needs an operator (no grant). A halt whose commit fails stays on disk; a clear whose commit fails restores the record. Push via propagate_store_writes.
+
+    Probe findings / residual risks:
+    - Writer path ops (create_dir_all, write_atomic, remove_file) follow links; only the reader is link-safe. S2-type hardening.
+    - A halt whose commit failed (untracked record) cannot then be cleared by aida host clear (commit_paths fails and the record is restored); the operator deletes the named file by hand.
+    - If restoring after a failed clear commit itself fails, the record is gone locally (error returned).
+    - aida queue rework --work reaches handle_queue_work without the Work-arm check (it requeues first); not a named S1a entry.
+    - Size: about 601 hand-written changed lines (host_halt.rs 297, tests 217, args 43, wiring about 44) plus a 240-line generated help golden and 4 audit rows, over the ~300 cap.
+    - Local runs: 22 standalone-reviewer process fixtures need AIDA_TEST_BIN (sandbox cause); they compile with the new argument. CI full tier is the gate.
+  created_at: 2026-12-14T07:23:31.455737099Z
+  modified_at: 2026-12-14T07:23:31.455737099Z
+  session_id: 01a2732d43ba
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
