@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T06:31:21.501918963Z
+modified_at: 2026-12-14T06:35:34.305154191Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -512,6 +512,12 @@ comments:
   modified_at: 2026-12-14T05:32:49.522775764Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27343-8421-7c71-8267-8825639c532e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2952-s2-status-waiting-requests` at head `56c687d6f4a658a20ebf355079a888dccfd95f07`.'
+  created_at: 2026-12-14T06:35:34.305150325Z
+  modified_at: 2026-12-14T06:35:34.305150325Z
+  session_id: 01a2733f45a3
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
