@@ -5195,8 +5195,21 @@ fn covers_path_skips_a_refs_id_in_a_mixed_subject() {
 // trace:TASK-1951 trace:TASK-1765 | ai:claude
 #[test]
 fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("held Refs retry:"));
+        return;
+    }
+    held_completing_retry(false);
+    held_completing_retry(true);
+}
+// trace:BUG-2968 | ai:codex
+fn held_completing_retry(closure_release: bool) {
     let (_tmp, project_root, store_path) = init_test_project();
-    seed_spec_at(&store_path, "BUG-9401", "Done");
+    if closure_release {
+        seed_blocked_spec(&store_path, "BUG-9401", "Done", "STORY-9402", "In Progress");
+    } else {
+        seed_spec_at(&store_path, "BUG-9401", "Done");
+    }
     run_git(
         &project_root,
         &[
@@ -5207,7 +5220,9 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
         ],
     );
     let open_flag = project_root.join("holder-open");
-    std::fs::write(&open_flag, "").unwrap();
+    if !closure_release {
+        std::fs::write(&open_flag, "").unwrap();
+    }
     let fake_gh = project_root.join("fake-gh");
     crate::test_exec::write_executable(
         &fake_gh,
@@ -5222,10 +5237,10 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             flag = open_flag.display()
         ),
     );
-    let _gh = crate::test_env::EnvVarGuard::set(
+    let mut env = crate::test_env::EnvVarsGuard::set(&[(
         "AIDA_TEST_GH_BINARY",
         fake_gh.to_string_lossy().as_ref(),
-    );
+    )]);
     let pre_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
     std::fs::write(project_root.join("first.txt"), "first\n").unwrap();
     run_git(&project_root, &["add", "first.txt"]);
@@ -5239,18 +5254,46 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
     let flips =
         auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
     assert!(!has_flip(&flips, "BUG-9401"), "held while PR #1980 is open");
+    let retry = || {
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&merge_sha), &storage).unwrap()
+    };
+    if closure_release {
+        mutate_spec(&store_path, "STORY-9402", |r| {
+            r.set_status_from_str("Completed")
+        });
+        std::fs::write(&open_flag, "").unwrap();
+        for _ in 0..3 {
+            assert!(retry().is_empty());
+        }
+    }
     assert_eq!(
         crate::db_reconcile::load_held_completions(&project_root),
         vec![crate::db_reconcile::HeldCompletion {
             spec_id: "BUG-9401".into(),
             sha: merge_sha.clone(),
             open_pr: Some(1980),
-            requires_done: Some(false),
+            requires_done: Some(closure_release),
+            closure_release,
         }]
     );
 
     // The holder closes; the next pull's window no longer holds the merge.
     std::fs::remove_file(&open_flag).unwrap();
+    if !closure_release {
+        let held = crate::db_reconcile::held_completions_path(&project_root);
+        let row = serde_json::json!([{"spec_id": "BUG-9401", "sha": merge_sha}]);
+        std::fs::write(&held, row.to_string()).unwrap();
+        crate::test_exec::write_executable(
+            &project_root.join("git"),
+            format!("#!/bin/sh\nif [ \"$*\" = 'log -1 --format=%B {merge_sha}' ]; then exit 1; fi\nPATH=${{PATH#*:}} exec git \"$@\"\n"),
+        );
+        let ambient = aida_core::exec_context::Environment::capture();
+        let path = ambient.var("PATH").unwrap();
+        env.set_key("PATH", format!("{}:{path}", project_root.display()));
+        assert!(!has_flip(&retry(), "BUG-9401"));
+        assert!(held.exists());
+        env.set_key("PATH", path);
+    }
     let flips = auto_bump_done_to_completed(&project_root, &store_path, Some(&merge_sha), &storage)
         .unwrap();
     assert!(
@@ -5346,7 +5389,9 @@ fn bug_2968_s2_held_refs_leaves_later_done_to_implementer() {
 fn bug_2968_s2_released_closure_hold_survives_matching_held_refs() {
     let (_tmp, root, store_path) = init_test_project();
     let spec = "BUG-9684";
-    seed_blocked_spec(&store_path, spec, "Done", "STORY-9685", "In Progress");
+    let (review, _) = seed_cluster_pr_review_story(&store_path, "STORY-9686", 77, &[spec]);
+    seed_spec_at(&store_path, "STORY-9685", "In Progress");
+    add_blocked_by(&store_path, spec, "STORY-9685");
     let pre = run_git(&root, &["rev-parse", "HEAD"]);
     land(&root, "slice.txt", "test: land slice (Refs BUG-9684)");
     let sha = run_git(&root, &["rev-parse", "HEAD"]);
@@ -5368,6 +5413,7 @@ fn bug_2968_s2_released_closure_hold_survives_matching_held_refs() {
         .iter()
         .any(|flip| flip.spec_id == spec && flip.sha == sha));
     assert_eq!(status_of(&storage, spec), RequirementStatus::Completed);
+    assert_eq!(status_of(&storage, &review), RequirementStatus::Completed);
     assert!(crate::db_reconcile::load_held_completions(&root).is_empty());
 }
 

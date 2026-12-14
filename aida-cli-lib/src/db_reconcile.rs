@@ -491,6 +491,7 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
     requires_done: bool,
+    closure_release: bool,
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -545,6 +546,8 @@ pub(crate) struct HeldCompletion {
     // trace:BUG-2797 | ai:codex
     #[serde(default)]
     pub(crate) requires_done: Option<bool>,
+    #[serde(default)]
+    pub(crate) closure_release: bool,
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
@@ -556,26 +559,26 @@ impl HeldCompletion {
             spec_id: flip.spec_id.clone(),
             sha: flip.sha.clone(),
             requires_done: Some(flip.requires_done),
+            closure_release: flip.closure_release,
             open_pr,
         }
     }
 
-    // Pre-upgrade retries stored only an id and SHA. Recover trailer intent
-    // from the commit, requiring Done if the object cannot be inspected.
-    // trace:BUG-2797 | ai:codex
-    fn requires_done_on_retry(
+    // Recover trailer intent for older rows. trace:BUG-2797 BUG-2968 | ai:codex
+    fn refs_on_retry(
         &self,
         project_root: &std::path::Path,
         store: &aida_core::RequirementsStore,
         target: &Requirement,
-    ) -> bool {
-        self.requires_done.unwrap_or_else(|| {
+    ) -> Option<bool> {
+        let lookup = || {
             if !matches!(self.sha.len(), 40 | 64)
                 || !self.sha.bytes().all(|b| b.is_ascii_hexdigit())
             {
-                return true;
+                return None;
             }
-            crate::head_commit_message(project_root, &self.sha).map_or(true, |message| {
+            let result = crate::head_commit_message(project_root, &self.sha);
+            result.ok().map(|message| {
                 let subject = message
                     .lines()
                     .find(|line| !line.trim().is_empty())
@@ -588,7 +591,10 @@ impl HeldCompletion {
                             .is_some_and(|r| r.id == target.id)
                     })
             })
-        })
+        };
+        Some(false)
+            .filter(|_| self.closure_release || self.requires_done == Some(false))
+            .or_else(lookup)
     }
 }
 
@@ -719,6 +725,7 @@ impl AutoBumpFlip {
             sha,
             prior_status,
             requires_done: false,
+            closure_release: false,
         }
     }
 }
@@ -1742,6 +1749,7 @@ pub(crate) fn collect_released_closure_holds(
             let spec_id = r.agreed_id.clone().or_else(|| r.spec_id.clone())?;
             let mut flip = AutoBumpFlip::new(spec_id, sha, r.status.clone());
             flip.requires_done = true;
+            flip.closure_release = true; // trace:BUG-2968 | ai:codex
             Some(flip)
         })
         .collect()
@@ -2785,21 +2793,32 @@ fn auto_bump_scan(
         flips.push(flip);
     }
     // Drop held Refs retries and suppress any replay of that same landing
-    // before deriving covers completions or adding released closure holds.
+    // before deriving covers completions, unless a closure hold releases it.
     // trace:BUG-2968 | ai:codex
+    let mut still_held = Vec::new();
     held_completions.retain(|held| {
         let Some(req) = store.get_requirement_by_spec_id(&held.spec_id) else {
             return false;
         };
-        if !held.requires_done_on_retry(project_root, &store, req) {
+        let Some(refs) = held.refs_on_retry(project_root, &store, req) else {
+            still_held.push(held.clone());
+            return false;
+        };
+        if !refs {
             return true;
         }
-        flips.retain(|flip| {
-            !(flip.requires_done
+        let released = released_holds.iter().any(|flip| {
+            flip.sha.eq_ignore_ascii_case(&held.sha)
+                && Some(&flip.spec_id) == req.agreed_id.as_ref().or(req.spec_id.as_ref())
+        });
+        flips.retain_mut(|flip| {
+            let replay = flip.requires_done
                 && flip.sha.eq_ignore_ascii_case(&held.sha)
                 && store
                     .get_requirement_by_spec_id(&flip.spec_id)
-                    .is_some_and(|candidate| candidate.id == req.id))
+                    .is_some_and(|candidate| candidate.id == req.id);
+            flip.closure_release |= replay && released;
+            !replay || released
         });
         eprintln!(
             "  {} {} — merge {} — held Refs retry: completion left to the implementer",
@@ -2935,11 +2954,14 @@ fn auto_bump_scan(
             continue;
         };
         if auto_bump_eligible_status(&req.status) {
-            flips.push(AutoBumpFlip::new(
-                held.spec_id.clone(),
-                held.sha.clone(),
-                req.status.clone(),
-            ));
+            if held.requires_done == Some(true) && req.status != RequirementStatus::Done {
+                continue;
+            }
+            let mut flip =
+                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
+            flip.requires_done = held.requires_done.unwrap_or(false);
+            flip.closure_release = held.closure_release;
+            flips.push(flip);
         }
     }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
@@ -2965,7 +2987,7 @@ fn auto_bump_scan(
     });
     retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
     let candidate_ids = flips.iter().map(|flip| flip.spec_id.clone());
-    let mut still_held: Vec<HeldCompletion> = Vec::new();
+    still_held.retain(|held| !flips.iter().any(|flip| flip.spec_id == held.spec_id));
     match specs_with_open_prs(project_root, candidate_ids) {
         Some(open) => {
             flips.retain(|flip| {
