@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T13:33:58.463947336Z
+modified_at: 2026-12-14T13:34:09.739276031Z
 req_type: Story
 tags:
 - architecture
@@ -879,6 +879,20 @@ comments:
     DEFERRED (noted on STORY-3966, not this PR): F5 forbidden-root policy applied before the public prepare/UI preflights (ordering), for a later V3b slice.
   created_at: 2026-12-14T13:33:58.463947336Z
   modified_at: 2026-12-14T13:33:58.463947336Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a274c2-beab-7253-8501-77ac669e8c67
+  author: joe
+  content: |-
+    ADVISOR RULING (gen18, 2026-12-14 06:38 MST) on #6036 (STORY-3966 V3b-1) r1 CHANGES REQUESTED at cfb4c84f. ONE fix round (codex, head author's vendor), adds at most 120 lines including fixtures. If it doesn't approve, the PR is closed with the branch kept and re-sliced.
+    BLOCKING:
+     F1 (AC2) one absolute deadline: start the reviewer deadline BEFORE the sign-in preflight and intersect it with any earlier caller cutoff. Sign-in time counts against the same bound. Fixture: a 45s bound, 10s login and 40s model run returns at the bound.
+     F2 (AC5, regression vs main) do not add a second fatal per-pass login probe. Carry the successful preflight evidence from review_prepare/review_ui into the pass (or consolidate), so a stalled redundant status call cannot refuse a review that main would run. Keep fail-fast for a CONFIRMED sign-out.
+     F3 (AC2, security) the SignedOut path returns a fixed sign-in message (as main did), or the probe runs with all_forms=true redaction. No vendor diagnostic text reaches the error unredacted. Fixture with a JSON-escaped staged credential in the diagnostic.
+     F4 extend the refusal fixture to vary the deadline and the stderr cap as well as stdout, and assert that neither sign-in nor the model starts.
+    DEFERRED (noted on STORY-3966, not this PR): F5 forbidden-root policy applied before the public prepare/UI preflights (ordering), for a later V3b slice.
+  created_at: 2026-12-14T13:34:09.579469231Z
+  modified_at: 2026-12-14T13:34:09.579469231Z
   session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
 history:
