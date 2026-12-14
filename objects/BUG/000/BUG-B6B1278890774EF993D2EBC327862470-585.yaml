@@ -14,12 +14,12 @@ description: |
   Acceptance:
   1. `aida worktree gc` on a lane host classifies an ended-lease overlay (no session file, no live process referencing it) as eligible even when overlayfs leaves an unreadable work/work directory inside it. An unreadable subdirectory is not evidence of a live process.
   2. `aida worktree gc --apply` removes those overlays, including their work/work directories (fix permissions first), and below the floor the disk guard frees space without manual removal. A test covers an overlay that has an unreadable work/work directory and no holder.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-14T14:43:21.469536695Z
+modified_at: 2026-12-14T14:43:53.644951651Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -726,6 +726,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27502-96ac-7543-abfe-d24c2f33526a
+  author: joe
+  timestamp: 2026-12-14T14:43:53.644944958Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
   branch: main
@@ -735,3 +744,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-14T14:43:53.501227981Z
