@@ -294,6 +294,24 @@ mod story_4170_seal_tests {
         }
     }
 
+    /// A leaf link to a valid, matching, publishable seal is refused at the open,
+    /// not as junk or as another bundle's seal.
+    #[cfg(unix)]
+    #[test] // trace:STORY-4170 | ai:claude
+    fn story_4170_symlink_to_a_valid_matching_seal_is_refused_by_the_gate() {
+        let (_tmp, home, root, record, path) = fixture();
+        let head = record.head_sha.clone();
+        issue_in(&home, &root, &record).unwrap();
+        assert!(gate_in(&home, &root, b"{}", &head).is_ok());
+        let moved = path.with_extension("moved");
+        std::fs::rename(&path, &moved).unwrap();
+        std::os::unix::fs::symlink(&moved, &path).unwrap();
+        let refused = format!("{:#}", lookup_record(&home, &root, &record).unwrap_err());
+        assert!(refused.contains("refusing review seal"), "{refused}");
+        let gate = gate_in(&home, &root, b"{}", &head).unwrap_err().0;
+        assert!(gate.contains("refusing review seal"), "{gate}");
+    }
+
     /// Real prepare (F3), AIDA_HOME and HOME in the checkout (F1): passwd home only.
     #[test]
     fn story_4170_prepare_seals_the_json_report_with_its_verdict() {
