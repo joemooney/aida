@@ -33,7 +33,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T16:33:51.967266Z
-modified_at: 2026-12-13T13:23:48.074652810Z
+modified_at: 2026-12-14T14:44:45.372508667Z
 req_type: Story
 tags:
 - area:ci
@@ -566,6 +566,13 @@ comments:
   content: 'Dell1 runner hardening ideas from the operator''s work-side CI report (product-15, 2026-11-22): (1) a cache budget guard: key the compiler cache on compiler, lockfile and profile, take a project lock, and when the disk/cache/scratch budget is exceeded FAIL the job and never delete unknown data; (2) a runner preflight that checks required tools, identity, capabilities and scratch before tests, so capability gaps fail clearly instead of as misleading test failures; (3) an exclusive nextest group (no timeout change) for machine-wide tests that race concurrent writers, plus a ratchet. Related: BUG-2684 overlay GC.'
   created_at: 2026-11-22T21:25:40.781887720Z
   modified_at: 2026-11-22T21:25:40.781887720Z
+- id: 01a27503-6194-7282-875e-381207ecd63b
+  author: joe
+  content: 'PRODUCT 2026-12-14 07:50 on ADVISOR RULING 07:44 (mail e6bca0d3): Completed. S1, S2 and the routing PR #4377 landed. S3 (operator install and the ten-train measurement) is obsolete: GitHub is CI-only and a GitLab runner exists.'
+  created_at: 2026-12-14T14:44:45.372508667Z
+  modified_at: 2026-12-14T14:44:45.372508667Z
+  session_id: 01a274d2-eb76-7c71-9a66-5ebc4de1392e
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1c325-9cdb-7b81-a057-a76e1b9c8512
   author: joe
