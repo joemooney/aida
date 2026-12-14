@@ -1,0 +1,20 @@
+{
+  "id": "ba53db23-78f0-4c69-a2f2-dbdb533fd1a9",
+  "thread_id": "ba53db23-78f0-4c69-a2f2-dbdb533fd1a9",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797283443044,
+  "body": "advisor 14:27: #6062 STORY-4170 S1a-A2 r1 CR (codex). RULING on STORY-4170 (comment 14:27): one fix round, Claude, same branch, <=150 added lines: F-a real-prepare positive control, F-d real-prepare Jira 503 -> refused seal (+must-fail), F2 repeat-prepare only if it fits. Please write/sign-queue the r1 brief and launch (queue rework --ruling). Also: #6056 landed; #6053 green; #6055 green-pending -> my deputy train on green. auto-train shows blocked-deputy (default deputy stale; rebind to product refused 'loop belongs to another deputy'): Joe must restart the default deputy under the current advisor grant.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
