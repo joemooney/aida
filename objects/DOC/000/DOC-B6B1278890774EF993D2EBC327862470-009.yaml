@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T17:30:52.895663674Z
+modified_at: 2026-12-14T17:57:05.583401886Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1427,6 +1427,11 @@ comments:
   content: 'bench/split-view-dual-finder (cb64811cf14, 2x GPT Orthogonal Split-View: Primary GPT=Structural Contract Delta ONLY, Secondary GPT=Stage-0 Semantic Triage ONLY, Challenger=BOTH, Synthesis=GPT-ONLY) test25 Balanced FINAL on work2 (25/25 attempted, 22 strict + 2 binary-only exit-6 diagnostics, 1 shared inactive-CodeGraph preflight incomplete, confined judge, #1337/#1338): High Grounded F1 70.37% (R 19/35, P 16/16 = 100.0%, kept/gained/lost 16/3/3 vs v1 70.37%), High AugP 89.74% (+0.33 pp vs v1 89.41%), H+M F1 69.87% strict / 70.00% diag-24 (+3.91 pp vs v1, tying all-time test25 Balanced H+M record!), overall AugP 88.46% strict / 87.93% diag-24, true/false 322/42 strict (335/46 diag-24, +37 true), traps 17/19, 0 unchallenged, wall 5,114s strict / 5,419s diag-24 (30% faster than Triage+GPT/Hydrogen 7,744s). Telemetry: split receipts 36 structural-primary / 168 triage-secondary of 173 batches, triage 19/24 ok (179->168 batches), structural delta 10 receipts, secondary synthesis off 16/16 eligible. Key finding: Split-View cleanly eliminated the -6 to -9 pp prompt-stacking crash and restored 100.0% High Grounded P + 70.00% H+M, but same-model 2x GPT still netted 16/3/3 (70.37%) vs single-finder Structural (72.73%) and Triage (72.73%). work2 immediately started building bench/host-multihop-investigator (ce45124139d, #1339).'
   created_at: 2026-12-14T17:30:52.895663674Z
   modified_at: 2026-12-14T17:30:52.895663674Z
+- id: 01a275b3-77af-77d0-8901-8dd2dfec206f
+  author: joe
+  content: '2026-12-14 10:55 MST — TWO COMPLETED RUNS + RETIREMENT: (1) Cross-model GPT + gemini-4-hydrogen (af6cf023696) Unseen Large PRs Part 1 & Pooled 8 COMPLETE on work3 (#1340/#1341): Part 1 (3/3 exit 0): High F1 61.54% (4/9, tied v1 & 2xGPT; +11.54 pp vs Argon 50.00% exit-4), High AugP 89.29% (+21.64 pp vs v1 67.65%!), overall AugP 90.41% (+5.45 pp), true/false 132/14 (vs v1 113/20), wall 6,355s (+62%). Pooled 8 (7 exit-0, 1 exit-4 Part 2 Case 1): High F1 74.07% (10/17, 10/0/1 vs v1 78.57%; tied Argon 74.07%), High AugP 91.80% (+11.15 pp vs v1 80.65%!), H+M F1 65.73% (+2.84 pp), overall AugP 92.13% (+2.13 pp), true/false 246/21 (vs v1 234/26), wall 10,771s (+67.5%, slower than Argon 9,034s). (2) bench/codegraph-relevance (69595437f80) RETIRED after work4 test25 Balanced FINAL (#1345/#1346): High Grounded F1 57.14% (14/35, 13/13 = 100% P, 0 new / 6 lost vs Structural Balanced 72.73% and 0 new / 5 lost vs v1 70.37%), High AugP 89.74% (vs Structural 94.59%), H+M 64.17% combined / 66.36% strict, overall AugP 90.09%, true/false 300/33, 0 unchallenged, wall 6,449s (+20% slower). Telemetry: 17 cobatch receipts (1,052 diff edges, 363 coupled files, batches fragmented 157->166!). Root cause: greedy CodeGraph co-batching broke module-stem/source+test grouping and expanded AST node/edge snippets re-triggered the exact same Pass-1 attention-dilution cliff as xctx-targeted (57.14%, 14/35, 0 new). Stopped work3 from running it. Pivoted fleet to: work2 & work3 -> bench/host-multihop-investigator (ce45124139d, smoke passed on work2 with 2 rounds, 6/6 fetched, 22.5 KiB evidence, 0 unchallenged!); work4 -> clean Split-View Primary GPT (Structural Delta) + Secondary gemini-4-argon (clean v1, AIDA_NO_SEMANTIC_TRIAGE=1, GPT-only Synthesis) targeting work4 #1260 23/35 (79.31%) union.'
+  created_at: 2026-12-14T17:57:05.583401886Z
+  modified_at: 2026-12-14T17:57:05.583401886Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
