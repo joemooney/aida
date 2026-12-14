@@ -6666,10 +6666,19 @@ impl Unchallenged {
         } else {
             &mut self.skipped_unverified
         };
-        skipped.extend(
-            rows.iter()
-                .map(|row| format!("{:?} ({:?})", row.path, row.message)),
-        );
+        // The span keeps distinct rows distinct; exact repeats are dropped.
+        // trace:BUG-2960 | ai:claude
+        for row in rows {
+            let span = match (row.start_line, row.end_line) {
+                (Some(s), Some(e)) => format!(":{s}-{e}"),
+                (Some(s), None) => format!(":{s}"),
+                _ => String::new(),
+            };
+            let detail = format!("{:?}{span} ({:?})", row.path, row.message);
+            if !skipped.contains(&detail) {
+                skipped.push(detail);
+            }
+        }
         self.rows.extend_from_slice(rows);
     }
 
@@ -8080,23 +8089,26 @@ struct ReportPiece {
     findings: usize,
     /// Skipped-finding detail rows it carries. trace:BUG-2960 | ai:claude
     skips: usize,
-    /// The new-waiver audit: a capped comment reserves its bytes first.
-    reserved: bool,
+    /// Its claim on a capped comment, first claim lowest: 0 the new-waiver
+    /// audit, 1 the other waiver diagnostics, 2 linked acceptance criteria,
+    /// 3 summary and findings, 4 skip details, 5 the inventory and the rest.
+    tier: u8,
 }
 
-/// The report in priority order: summary and coverage, then findings, then
-/// the inventory, so a capped comment trims the inventory first.
+/// The report in document order; each piece's tier sets its claim on a
+/// capped comment.
 // trace:STORY-3120 | ai:claude
 fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     let mut pieces = Vec::new();
     // trace:BUG-2960 | ai:claude
-    let (mut skip_rows, mut audit) = (Vec::new(), None);
+    let mut skip_rows = Vec::new();
+    let tier = std::cell::Cell::new(3);
     let mut push = |text: String, findings: usize| {
         pieces.push(ReportPiece {
             text,
             findings,
             skips: 0,
-            reserved: false,
+            tier: tier.get(),
         });
         pieces.len() - 1
     };
@@ -8217,6 +8229,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             push(finding_markdown("- **Unchallenged**", f), 1);
         }
         // trace:BUG-2960 | ai:codex
+        tier.set(4);
         for (rows, reason) in [
             (&adv.skipped_after_stop, SKIPPED_AFTER_STOP),
             (&adv.skipped_unverified, SKIPPED_UNVERIFIED),
@@ -8228,6 +8241,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                 }
             }
         }
+        tier.set(3);
         push("\n".into(), 0);
     }
 
@@ -8268,8 +8282,10 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             }
             text.push('\n');
             // trace:BUG-2960 | ai:claude
-            audit = Some(push(std::mem::take(&mut text), 0));
+            tier.set(0);
+            push(std::mem::take(&mut text), 0);
         }
+        tier.set(1);
         if !waivers.accepted_base_waivers.is_empty() {
             text.push_str(&format!(
                 "### Accepted Base-Branch Waivers ({})\n\n",
@@ -8307,6 +8323,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
     }
 
+    tier.set(2);
     if !bundle.linked_specs.is_empty() {
         push(
             "## Linked AIDA Requirement Acceptance Criteria\n\n".into(),
@@ -8341,6 +8358,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
     }
 
+    tier.set(5);
     push(
         "## Reviewable File Inventory (100% Accountability Required)\n\n".into(),
         0,
@@ -8479,9 +8497,6 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     for i in skip_rows {
         pieces[i].skips = 1;
     }
-    if let Some(i) = audit {
-        pieces[i].reserved = true;
-    }
     pieces
 }
 
@@ -8490,12 +8505,13 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 // trace:STORY-3120 | ai:claude
 pub(crate) const COMMENT_CAP: usize = 60_000;
 
-/// The report as a comment of at most [`COMMENT_CAP`] bytes. The new-waiver
-/// audit reserves its bytes first and is never cut (unless it alone exceeds
-/// the cap). The other pieces fill what remains, whole and in priority order;
-/// the first that does not fit is cut on a line boundary with any open fence
-/// closed, and every later piece but the audit is dropped behind a note
-/// naming the omitted findings and skip details and where the full report is.
+/// The report as a comment of at most [`COMMENT_CAP`] bytes. After the
+/// truncation note's exact worst-case length is reserved, pieces claim the
+/// room whole, by tier (see [`ReportPiece::tier`]) and then in document
+/// order. The first that does not fit is cut on a line boundary with any
+/// open fence closed, and every later claim is dropped. The kept pieces
+/// render in document order behind a note naming the omitted findings and
+/// skip details and where the full report is.
 // trace:STORY-3120 | ai:claude
 // trace:BUG-2960 | ai:claude
 pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
@@ -8516,30 +8532,27 @@ pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &s
             code_span(full_report)
         )
     };
-    let room = COMMENT_CAP.saturating_sub(note(0, 0).len() + 20);
-    let reserved: usize = pieces
-        .iter()
-        .filter(|p| p.reserved)
-        .map(|p| p.text.len())
-        .sum();
-    let mut left = room.saturating_sub(reserved);
-    let (mut out, mut kept, mut kept_skips, mut cut) = (String::new(), 0, 0, false);
-    for piece in &pieces {
-        if piece.reserved {
-            let text = if out.len() + piece.text.len() <= room {
-                piece.text.clone()
-            } else {
-                cut_balanced(&piece.text, room.saturating_sub(out.len()))
-            };
-            out.push_str(&text);
-        } else if !cut && piece.text.len() <= left {
+    // Fewer omissions never lengthen the note, so this is its longest form.
+    let mut left = COMMENT_CAP.saturating_sub(note(0, 0).len());
+    let mut claims: Vec<usize> = (0..pieces.len()).collect();
+    claims.sort_by_key(|&i| pieces[i].tier);
+    let (mut keep, mut cut) = (vec![false; pieces.len()], None);
+    for i in claims {
+        if pieces[i].text.len() > left {
+            cut = Some((i, left));
+            break;
+        }
+        left -= pieces[i].text.len();
+        keep[i] = true;
+    }
+    let (mut out, mut kept, mut kept_skips) = (String::new(), 0, 0);
+    for (i, piece) in pieces.iter().enumerate() {
+        if keep[i] {
             out.push_str(&piece.text);
-            left -= piece.text.len();
             kept += piece.findings;
             kept_skips += piece.skips;
-        } else if !cut {
-            out.push_str(&cut_balanced(&piece.text, left));
-            cut = true;
+        } else if let Some((_, room)) = cut.filter(|&(c, _)| c == i) {
+            out.push_str(&cut_balanced(&piece.text, room));
         }
     }
     out + &note(kept, kept_skips)
@@ -13996,13 +14009,12 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             "{body:.300}"
         );
 
-        // The reviewer's near-cap case. trace:BUG-2960 | ai:claude
-        // An authentication stop on the first Challenger call leaves its own
-        // row and 39 later rows unchallenged. Row 0 is padded so the sole
-        // new-waiver row ends at byte 59,915 of the render without this
-        // fix's additions: the whole prefix room a 40-finding note leaves.
+        // The reviewer's case. trace:BUG-2960 | ai:claude
+        // An authentication stop on the first of 40 findings skips the other
+        // 39, with distinct 850-byte messages. Every section main kept
+        // stays: all findings, the new-waiver audit, the malformed marker
+        // and the linked acceptance. The skip details fill what is left.
         let stop = "Not logged in · Please run /login";
-        let waiver_row = "- `src/waived.rs`:12 [`bug`]: `handled by the caller`\n";
         bundle.anchored_findings = None;
         bundle.inventory.reviewable_files = (0..300).map(file).collect();
         bundle.waivers = Some(WaiverAuditSummary {
@@ -14013,103 +14025,86 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 reason: "handled by the caller".into(),
                 is_new_in_pr: Some(true),
             }],
+            malformed_waivers: vec![aida_core::review_engine::MalformedWaiver {
+                path: "src/bad.rs".into(),
+                line: 3,
+                raw_text: "aida-review:allow".into(),
+                problem: "missing reason".into(),
+            }],
             ..Default::default()
         });
-        let rows = |pad: usize| -> Vec<RawReviewFinding> {
-            (0..40)
-                .map(|i| {
-                    let extra = if i == 0 { pad } else { 0 };
-                    finding(i, format!("finding {i}: {}", "x".repeat(1300 + extra)))
-                })
-                .collect()
-        };
-        let adversarial = |rows: &[RawReviewFinding], skip_details: bool| {
-            let mut un = Unchallenged {
-                cause: Some(stop.into()),
-                dispatch_stop: Some(stop.into()),
-                ..Default::default()
-            };
-            if skip_details {
-                un.rows.push(rows[0].clone());
-                un.skip(&rows[1..], true);
-            } else {
-                un.rows.extend_from_slice(rows);
-            }
-            AdversarialSummary {
-                challenger_unavailable: if skip_details {
-                    un.diagnostic()
-                } else {
-                    un.cause
-                },
-                unchallenged: un.rows,
-                skipped_after_stop: un.skipped_after_stop,
-                ..Default::default()
-            }
-        };
-        // The render before this fix: pieces in order, cut at one room.
-        let old_note = format!(
-            "\n---\n\ntruncated: 40 findings omitted; full report at {}\n",
-            code_span("report.md")
-        );
-        let old_room = COMMENT_CAP - (old_note.len() + 20);
-        assert_eq!(old_room, 59_915);
-        let old_render = |pieces: Vec<ReportPiece>| {
-            let mut out = String::new();
-            for p in pieces {
-                if out.len() + p.text.len() > old_room {
-                    out.push_str(&cut_balanced(&p.text, old_room - out.len()));
-                    break;
-                }
-                out.push_str(&p.text);
-            }
-            out
-        };
-        bundle.adversarial = Some(adversarial(&rows(0), false));
-        let text: String = report_pieces(&bundle).into_iter().map(|p| p.text).collect();
-        let pad = old_room - (text.find(waiver_row).unwrap() + waiver_row.len());
-        assert!(pad < 5000, "{pad}");
-        let rows = rows(pad);
-        bundle.adversarial = Some(adversarial(&rows, false));
-        let pieces = report_pieces(&bundle);
-        let text: String = pieces.iter().map(|p| p.text.as_str()).collect();
-        assert_eq!(text.find(waiver_row).unwrap() + waiver_row.len(), 59_915);
-        assert!(
-            old_render(pieces).ends_with(waiver_row),
-            "main kept the row"
-        );
-
-        bundle.adversarial = Some(adversarial(&rows, true));
-        // The closed attempt's render: the diagnostic grew, skip details
-        // stayed out of the comment, and the waiver row fell off. Must fail.
-        let closed: Vec<_> = report_pieces(&bundle)
-            .into_iter()
-            .filter(|p| p.skips == 0 && !p.text.starts_with("\n**Skipped"))
+        bundle.linked_specs = vec![LinkedSpecAcceptance {
+            spec_id: "BUG-2960".into(),
+            title: "capped comment".into(),
+            status: "In Progress".into(),
+            acceptance_markdown: "- AC1: the audit survives".into(),
+            external_provider: None,
+        }];
+        let rows: Vec<_> = (0..40)
+            .map(|i| finding(i, format!("finding {i:02}: {}", "x".repeat(838))))
             .collect();
-        assert!(!old_render(closed).contains(waiver_row));
+        let mut un = Unchallenged {
+            cause: Some(stop.into()),
+            dispatch_stop: Some(stop.into()),
+            ..Default::default()
+        };
+        un.rows.push(rows[0].clone());
+        un.skip(&rows[1..], true);
+        bundle.adversarial = Some(AdversarialSummary {
+            challenger_unavailable: un.diagnostic(),
+            unchallenged: un.rows,
+            skipped_after_stop: un.skipped_after_stop,
+            ..Default::default()
+        });
+        let full = render_bundle_markdown(&bundle);
+        assert!(full.len() > COMMENT_CAP + 30_000, "{}", full.len());
+        let last = rows.last().unwrap();
+        assert!(full.contains(&format!("{:?} ({:?})", last.path, last.message)));
         let body = comment_markdown(&bundle, "report.md");
         assert!(body.len() <= COMMENT_CAP, "{}", body.len());
         prose_outside_code(&body);
-        assert_eq!(
-            body.matches(waiver_row).count(),
-            1,
-            "{}",
-            &body[body.len() - 600..]
-        );
-        assert!(body.contains("### New Waivers Introduced in This Change (Audit Required: 1)"));
-        assert!(
-            body.contains("run /login; skipped 39 finding(s) after Challenger dispatch stopped")
-        );
-        assert!(body.contains("- **Unchallenged** `high` `bug` in `src/f38.rs`"));
-        assert!(
-            body.contains("and 39 skipped-finding details omitted; full report at `report.md`"),
-            "{}",
-            &body[body.len() - 300..]
-        );
+        for kept in [
+            "### New Waivers Introduced in This Change (Audit Required: 1)",
+            "- `src/waived.rs`:12 [`bug`]: `handled by the caller`\n",
+            "### Malformed Waiver Markers (Ignored: 1)",
+            "- `src/bad.rs`:3: `missing reason`",
+            "AC1: the audit survives",
+            "run /login; skipped 39 finding(s) after Challenger dispatch stopped",
+            "**Skipped after Challenger dispatch stopped**",
+        ] {
+            assert!(body.contains(kept), "{kept}");
+        }
+        for i in 0..40 {
+            let row = format!("- **Unchallenged** `high` `bug` in `src/f{i}.rs`\n");
+            assert!(body.contains(&row), "{row}");
+        }
         assert!(!body.contains("file_00000.rs"), "inventory trimmed");
-        let full = render_bundle_markdown(&bundle);
-        assert!(full.contains(SKIPPED_AFTER_STOP));
-        let last = rows.last().unwrap();
-        assert!(full.contains(&format!("{:?} ({:?})", last.path, last.message)));
+        let (_, omitted) = body.rsplit_once("truncated: 0 findings and ").unwrap();
+        let omitted: usize = omitted.split(' ').next().unwrap().parse().unwrap();
+        assert!((1..39).contains(&omitted), "{omitted}");
+
+        // A skip detail carries the span; only an exact repeat collapses.
+        let mut twin = rows[1].clone();
+        (twin.start_line, twin.end_line) = (Some(7), Some(9));
+        let mut un = Unchallenged::default();
+        un.skip(&[rows[1].clone(), twin.clone(), twin], true);
+        assert_eq!(un.skipped_after_stop.len(), 2);
+        assert!(un.skipped_after_stop[1].starts_with("\"src/f1.rs\":7-9 ("));
+
+        // An audit that fills exactly what the note leaves is kept whole.
+        bundle.adversarial = None;
+        bundle.linked_specs.clear();
+        let note = "\n---\n\ntruncated: 0 findings omitted; full report at `report.md`\n";
+        let audit = |b: &ReviewPreparationBundle| {
+            let pieces = report_pieces(b);
+            pieces.into_iter().find(|p| p.tier == 0).unwrap().text
+        };
+        let pad = COMMENT_CAP - note.len() - audit(&bundle).len();
+        let waiver = &mut bundle.waivers.as_mut().unwrap().new_pr_waivers[0];
+        waiver.reason.push_str(&"y".repeat(pad));
+        let body = comment_markdown(&bundle, "report.md");
+        assert_eq!(body, audit(&bundle) + note);
+        assert_eq!(body.len(), COMMENT_CAP);
     }
 
     /// A pinned client names its repository on `gh pr comment`, and a hung
