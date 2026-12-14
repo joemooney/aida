@@ -78,6 +78,35 @@ mod tests {
             .unwrap();
         (temp, guard, grant)
     }
+
+    // The supervisor never marks an attempt Superseded while it still owes a
+    // receipt; with no lease it marks it exactly as main did.
+    // trace:BUG-2863 | ai:claude
+    #[test]
+    fn bug2863_deputy_marker_skips_receipt_owed_attempt() {
+        use super::super::bug2863_tests::{confirmed_superseding, fixture};
+        let (temp, store) = fixture();
+        let _env =
+            crate::test_env::AmbientGuard::hermetic_with_seat(temp.path(), "advisor", &["advisor"]);
+        confirmed_superseding(&store, true);
+        let phase = || {
+            store.load().unwrap().entries["PR-1"].attempts[0]
+                .phase
+                .clone()
+        };
+        reconcile_reviews(temp.path(), &store.dir).unwrap();
+        assert_eq!(phase(), Phase::Superseding);
+        assert!(!review_blockers(&store.dir).unwrap().is_empty());
+        store
+            .transaction("PR-1", |state| {
+                state.entries.get_mut("PR-1").unwrap().attempts[0].review_lease = None;
+                Ok(())
+            })
+            .unwrap();
+        reconcile_reviews(temp.path(), &store.dir).unwrap();
+        assert_eq!(phase(), Phase::Superseded);
+        assert!(review_blockers(&store.dir).unwrap().is_empty());
+    }
     // trace:BUG-2640 | ai:codex
     #[test]
     fn bug2640_closed_superseding_reservation_does_not_block_new_change() {

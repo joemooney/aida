@@ -548,6 +548,18 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
+    review_finished_until(root, lease, None)
+}
+
+/// [`review_finished`] whose lease-lock wait ends by `deadline`; running out
+/// is a [`super::store::WaitBudgetExceeded`] with nothing written. Callers
+/// cap the ownership waits with [`super::store::within_wait_budget`].
+// trace:BUG-2863 | ai:claude
+pub(crate) fn review_finished_until(
+    root: &Path,
+    lease: &crate::SessionLease,
+    deadline: Option<std::time::Instant>,
+) -> Result<()> {
     use super::store::{Expect, OwnershipStore};
     // Seat clones cannot publish host ownership evidence. trace:TASK-3777 | ai:codex
     anyhow::ensure!(
@@ -558,16 +570,25 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
         crate::pr_lease_takeover::reviewer_target(lease).is_some(),
         "not a review lease"
     );
-    crate::session::with_lease_write_lock(root, || {
+    let locked = crate::session::with_lease_write_lock_until(root, deadline, || {
         let current: crate::SessionLease = toml::from_str(&std::fs::read_to_string(
             crate::lease_path(root, &lease.id),
         )?)?;
+        let why = review_finished_reason(lease)?;
         anyhow::ensure!(
-            review_finished_reason(&current)? == review_finished_reason(lease)?,
+            review_finished_reason(&current)? == why,
             "review lease changed before completion receipt"
         );
         let record = lease_record(root, lease)?
             .ok_or_else(|| anyhow::anyhow!("review ownership missing"))?;
+        // Another finisher may have published this exact receipt while we waited.
+        // trace:BUG-2863 | ai:codex
+        if matches!(record.key, WorkKey::Review { .. })
+            && matches!(&record.phase, Phase::Closed { why: completed } if completed == &why)
+            && record.holder.is_none()
+        {
+            return Ok(());
+        }
         anyhow::ensure!(
             matches!(record.key, WorkKey::Review { .. })
                 && matches!(record.phase, Phase::Reviewing { .. })
@@ -577,7 +598,6 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
                     .is_some_and(|h| h.session == lease.id),
             "review ownership changed before completion receipt"
         );
-        let why = review_finished_reason(lease)?;
         OwnershipStore::for_project(root)?
             .ok_or_else(|| anyhow::anyhow!("ownership store unavailable"))?
             .update(
@@ -587,6 +607,19 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
                 |cur| super::ops::release(cur, &lease.id, &why),
             )?;
         Ok(())
+    });
+    // Only the bounded lease-lock wait times out; it is no receipt refusal.
+    // trace:BUG-2863 | ai:claude
+    locked.map_err(|error| {
+        let timed_out = error.chain().any(|e| {
+            e.downcast_ref::<std::io::Error>()
+                .is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut)
+        });
+        if deadline.is_some() && timed_out {
+            super::store::WaitBudgetExceeded.into()
+        } else {
+            error
+        }
     })
 }
 

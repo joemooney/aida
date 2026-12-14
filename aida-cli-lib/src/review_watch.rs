@@ -344,8 +344,64 @@ impl PickupRetry {
     }
 }
 
+// A settling claim's lifetime; its owner stops its own receipt path well
+// before it, so a reclaimer never races a still-waiting owner.
+// trace:BUG-2863 | ai:claude
+const SETTLE_CLAIM: chrono::Duration = chrono::Duration::seconds(120);
+const OWNER_BUDGET: std::time::Duration = std::time::Duration::from_secs(90);
+const RECLAIM_CAP: u8 = 3;
+
+/// A durable claim that a confirmed attempt still owes its completion
+/// receipt, persisted under admission before the receipt runs outside it.
+/// Every admission holder treats the attempt as active while it is set.
+// trace:BUG-2863 | ai:claude
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct Settling {
+    attempt: String,
+    // SHA-256 of the exact `review_lease` snapshot: the lease binding.
+    lease: String,
+    claim: String,
+    owner: Identity,
+    started_at: chrono::DateTime<chrono::Utc>,
+    deadline: chrono::DateTime<chrono::Utc>,
+    target: Phase,
+    #[serde(default)]
+    reclaims: u8,
+}
+impl Settling {
+    fn new(attempt: &Attempt, reclaims: u8) -> Result<Self> {
+        let now = chrono::Utc::now();
+        Ok(Self {
+            attempt: attempt.token.clone(),
+            lease: lease_hash(attempt.review_lease.as_deref().unwrap_or_default()),
+            claim: uuid::Uuid::new_v4().to_string(),
+            owner: Identity::current()?,
+            started_at: now,
+            deadline: now + SETTLE_CLAIM,
+            target: Phase::Superseded,
+            reclaims,
+        })
+    }
+    fn reclaimable(&self) -> bool {
+        !self.owner.alive() || chrono::Utc::now() >= self.deadline
+    }
+    fn binds(&self, attempt: &Attempt) -> bool {
+        self.attempt == attempt.token
+            && attempt
+                .review_lease
+                .as_deref()
+                .is_some_and(|l| lease_hash(l) == self.lease)
+    }
+}
+fn lease_hash(snapshot: &str) -> String {
+    format!("{:x}", Sha256::digest(snapshot.as_bytes()))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Attempt {
+    // trace:BUG-2863 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    settling: Option<Settling>,
     // Pin distributed mode through child launch, even if configuration vanishes.
     // trace:STORY-2492 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -843,6 +899,13 @@ impl Store {
         let initialized = self.dir.read("initialized")?.is_some();
         let before = serde_json::to_vec(&state)?;
         let result = f(&mut state)?;
+        // A lease replacement retires the claim on the old binding in the same
+        // write, so no claim outlives its binding. trace:BUG-2863 | ai:claude
+        for a in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
+            if a.settling.as_ref().is_some_and(|s| !s.binds(a)) {
+                a.settling = None;
+            }
+        }
         // A change seen only to be skipped leaves no durable entry, so state
         // tracks reviewed/notified changes rather than every PR ever polled.
         // trace:TASK-1993 | ai:claude
@@ -895,7 +958,9 @@ impl Store {
                     // Keep live/unknown descendants and distributed claims: a
                     // local discovery result cannot cancel hub authority.
                     // trace:BUG-2640 | ai:codex
-                    (active(attempt) && attempt.admission_hub.is_some())
+                    // A pending receipt is never pruned. trace:BUG-2863 | ai:claude
+                    attempt.settling.is_some()
+                        || (active(attempt) && attempt.admission_hub.is_some())
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -956,6 +1021,17 @@ impl Store {
                 !alive,
                 "a recorded review process for {key} is still running; let it finish first"
             );
+            // A live claim's owner is still settling; an expired one owes a
+            // receipt nobody will publish now. trace:BUG-2863 | ai:claude
+            for claim in entry.attempts.iter().filter_map(|a| a.settling.as_ref()) {
+                anyhow::ensure!(
+                    claim.reclaimable(),
+                    "the review of {key} is settling its completion receipt (owner PID {}, deadline {}); let it finish first",
+                    claim.owner.pid,
+                    claim.deadline.to_rfc3339()
+                );
+                eprintln!("{key}: completion receipt unsettled at release; retained checkout requires recovery");
+            }
             let released = entry.attempts.len();
             entry.attempts.clear();
             entry.skipped = None;
@@ -971,6 +1047,10 @@ impl Store {
     fn reconcile_lost_dispatchers(&self, state: &mut State) {
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
+                // A claimed attempt belongs to its settler. trace:BUG-2863 | ai:claude
+                if attempt.settling.is_some() {
+                    continue;
+                }
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
                 {
                     (Phase::Reserved, None, Some(dispatcher)) => {
@@ -1617,6 +1697,16 @@ fn validate_state(state: &State, repository: &str) -> Result<()> {
                         .is_none_or(|i| i.pid > 0 && !i.start.is_empty() && !i.boot.is_empty()),
                 "invalid review-watch diagnostic or dispatcher"
             );
+            // A claim always means a receipt is owed on this exact binding.
+            // trace:BUG-2863 | ai:claude
+            anyhow::ensure!(
+                attempt.settling.as_ref().is_none_or(|s| s.binds(attempt)
+                    && s.reclaims < RECLAIM_CAP
+                    && s.target == Phase::Superseded
+                    && s.owner.pid > 0
+                    && uuid::Uuid::parse_str(&s.claim).is_ok()),
+                "invalid review-watch settling claim"
+            );
         }
         anyhow::ensure!(
             entry.notices.keys().all(|h| valid_sha(h)),
@@ -1890,7 +1980,9 @@ fn parse_key(key: &str) -> Result<u64> {
 }
 /// Holds a capacity slot: admitted, or superseded but not yet confirmed gone.
 fn active(attempt: &Attempt) -> bool {
-    admitted(attempt) || attempt.phase == Phase::Superseding
+    // A stray phase write never frees a slot whose receipt is still owed.
+    // trace:BUG-2863 | ai:claude
+    admitted(attempt) || attempt.phase == Phase::Superseding || attempt.settling.is_some()
 }
 /// May still start or carry the review of its own head.
 // trace:TASK-1945 | ai:claude
@@ -2222,7 +2314,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
+        let attempt = Attempt { settling: None, pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -2559,6 +2651,14 @@ fn capacity_holders(state: &State) -> String {
 /// Why a superseding attempt still holds its slot.
 // trace:TASK-1945 | ai:claude
 fn hold_cause(key: &str, attempt: &Attempt) -> String {
+    // trace:BUG-2863 | ai:claude
+    if let Some(claim) = &attempt.settling {
+        return format!(
+            "settling its completion receipt (owner PID {}, deadline {}); a watcher pass reclaims it after the deadline",
+            claim.owner.pid,
+            claim.deadline.to_rfc3339()
+        );
+    }
     let receipt = attempt.supersede.as_ref();
     format!(
         "superseded for head {}, held until its processes are confirmed gone: {}; if this persists, stop them and run `aida review watch --release {key}`",
@@ -2745,6 +2845,22 @@ fn supersede(
 /// next signal. `Some(cause)` while it still holds its slot.
 // trace:TASK-1945 | ai:claude
 fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
+    advance_within(store, key, token, OWNER_BUDGET)
+}
+
+/// What the first hold of [`advance`] decided. trace:BUG-2863 | ai:claude
+enum Step {
+    Signal(Option<signal::Signal>, String, bool, Attempt),
+    Settle(Attempt),
+    Held(String),
+}
+
+fn advance_within(
+    store: &Store,
+    key: &str,
+    token: &str,
+    budget: std::time::Duration,
+) -> Result<Option<String>> {
     let key = key.to_string();
     // Confirm, or claim the next signal; never signal under the lock.
     let claim = store.transaction(&key, |state| {
@@ -2752,20 +2868,30 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         else {
             return Ok(None);
         };
+        // A live claim's owner settles it; an expired or orphaned one is
+        // reclaimed, at most RECLAIM_CAP claims in all. trace:BUG-2863 | ai:claude
+        if let Some(held) = &a.settling {
+            if !held.reclaimable() {
+                return Ok(Some(Step::Held(hold_cause(&key, a))));
+            }
+            let reclaims = held.reclaims + 1;
+            if reclaims >= RECLAIM_CAP {
+                let note = format!("completion receipt unsettled after {RECLAIM_CAP} claims; retained checkout requires recovery");
+                eprintln!("{key}: {note}");
+                settle_claimed(a, Some(note));
+                return Ok(None);
+            }
+            a.settling = Some(Settling::new(a, reclaims)?);
+            return Ok(Some(Step::Settle(a.clone())));
+        }
         let cause = match confirm(a) {
+            // The receipt runs after admission is released; the persisted
+            // claim keeps the attempt active meanwhile. trace:BUG-2863 | ai:claude
+            Ok(()) if a.review_lease.is_some() => {
+                a.settling = Some(Settling::new(a, 0)?);
+                return Ok(Some(Step::Settle(a.clone())));
+            }
             Ok(()) => {
-                // Process exit frees watcher capacity even when best-effort
-                // ownership evidence cannot be recorded. Pickup still requires
-                // a valid receipt before retiring the retained checkout.
-                // trace:BUG-2498 | ai:codex
-                if let Err(error) = finish_confirmed_review(&store.root, a) {
-                    let diagnostic = bounded_diagnostic(&format!(
-                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
-                    ));
-                    eprintln!("{key}: {diagnostic}");
-                    a.diagnostic = Some(diagnostic);
-                }
-                a.review_lease = None;
                 a.phase = Phase::Superseded;
                 return Ok(None);
             }
@@ -2791,10 +2917,13 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
             }
             _ => None,
         };
-        Ok(Some((signal, cause, killed, a.clone())))
+        Ok(Some(Step::Signal(signal, cause, killed, a.clone())))
     })?;
-    let Some((signal, cause, killed, attempt)) = claim else {
-        return Ok(None);
+    let (signal, cause, killed, attempt) = match claim {
+        None => return Ok(None),
+        Some(Step::Held(cause)) => return Ok(Some(cause)),
+        Some(Step::Settle(attempt)) => return settle_receipt(store, &key, &attempt, budget),
+        Some(Step::Signal(signal, cause, killed, attempt)) => (signal, cause, killed, attempt),
     };
     // Every holding pass rebuilds the cause from the processes running now,
     // so it never names one that has since exited.
@@ -2817,13 +2946,93 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         }
         Ok(())
     })?;
+    still_held(store, &key, token)
+}
+
+fn still_held(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let state = store.load()?;
     Ok(state
         .entries
-        .get(&key)
+        .get(key)
         .and_then(|e| e.attempts.iter().find(|a| a.token == token))
         .filter(|a| a.phase == Phase::Superseding)
-        .map(|a| hold_cause(&key, a)))
+        .map(|a| hold_cause(key, a)))
+}
+
+/// Publish the receipt `attempt`'s claim owes with admission released, its
+/// waits bounded by `budget`, then settle in ONE write under a second hold
+/// only while that same claim (nonce and lease binding) still stands. A
+/// budget timeout writes nothing and leaves the claim for reclaim; a refusal
+/// settles with its diagnostic. trace:BUG-2863 | ai:claude
+fn settle_receipt(
+    store: &Store,
+    key: &str,
+    attempt: &Attempt,
+    budget: std::time::Duration,
+) -> Result<Option<String>> {
+    let mine = attempt.settling.clone().context("settling claim missing")?;
+    let deadline = std::time::Instant::now() + budget;
+    let note = match finish_receipt(&store.root, attempt, Some(deadline)) {
+        Ok(()) => None,
+        Err(error) if crate::ownership::store::budget_exceeded(&error) => {
+            eprintln!("{key}: completion receipt timed out; claim left for reclaim: {error:#}");
+            return still_held(store, key, &attempt.token);
+        }
+        // Process exit frees watcher capacity even when best-effort
+        // ownership evidence cannot be recorded. Pickup still requires
+        // a valid receipt before retiring the retained checkout.
+        // trace:BUG-2498 | ai:codex
+        Err(error) => Some(format!(
+            "review completion receipt refused; retained checkout requires recovery: {error:#}"
+        )),
+    };
+    loop {
+        let settled = store.transaction(key, |state| {
+            match attempt_mut(state, key, &attempt.token).filter(|a| {
+                a.settling
+                    .as_ref()
+                    .is_some_and(|s| s.claim == mine.claim && s.binds(a))
+            }) {
+                Some(a) => {
+                    settle_claimed(a, note.clone());
+                    Ok(true)
+                }
+                None => Ok(false),
+            }
+        });
+        match settled {
+            Ok(true) => {
+                if let Some(note) = &note {
+                    eprintln!("{key}: {}", bounded_diagnostic(note));
+                }
+                return Ok(None);
+            }
+            Ok(false) => {
+                let note = note.as_deref().unwrap_or("completion receipt published");
+                eprintln!(
+                    "{key}: settlement taken over; this finisher wrote nothing ({})",
+                    bounded_diagnostic(note)
+                );
+                return still_held(store, key, &attempt.token);
+            }
+            Err(error) if is_busy(&error) && chrono::Utc::now() < mine.deadline => {}
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// Clear a claim to its target in the current write: diagnostic first, so a
+/// later reader never sees a terminal phase that hides a refusal. An earlier
+/// diagnostic is kept, never overwritten. trace:BUG-2863 | ai:claude
+fn settle_claimed(a: &mut Attempt, note: Option<String>) {
+    if let Some(note) = note {
+        a.diagnostic = Some(bounded_diagnostic(&match a.diagnostic.take() {
+            Some(earlier) => format!("{note}; earlier: {earlier}"),
+            None => note,
+        }));
+    }
+    a.review_lease = None;
+    a.phase = a.settling.take().map_or(Phase::Superseded, |s| s.target);
 }
 
 // A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
@@ -2831,17 +3040,33 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
 // Tree, remote coverage and merge-hold guards remain in the pickup path.
 // trace:BUG-2498 | ai:codex
 fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
-    // Callers have already confirmed all recorded processes gone.
-    // trace:TASK-3777 | ai:codex
-    if let Some(snapshot) = &attempt.review_lease {
-        let lease: crate::SessionLease = toml::from_str(snapshot)?;
-        if crate::lease_path(root, &lease.id).exists()
-            && !crate::ownership::reader::review_lease_ended(root, &lease)
-        {
-            crate::ownership::reader::review_finished(root, &lease)?;
+    finish_receipt(root, attempt, None)
+}
+
+// `deadline` bounds every lease and ownership wait on the receipt path.
+// trace:BUG-2863 | ai:claude
+fn finish_receipt(
+    root: &Path,
+    attempt: &Attempt,
+    deadline: Option<std::time::Instant>,
+) -> Result<()> {
+    let publish = || -> Result<()> {
+        // Callers have already confirmed all recorded processes gone.
+        // trace:TASK-3777 | ai:codex
+        if let Some(snapshot) = &attempt.review_lease {
+            let lease: crate::SessionLease = toml::from_str(snapshot)?;
+            if crate::lease_path(root, &lease.id).exists()
+                && !crate::ownership::reader::review_lease_ended(root, &lease)
+            {
+                crate::ownership::reader::review_finished_until(root, &lease, deadline)?;
+            }
         }
+        Ok(())
+    };
+    match deadline {
+        Some(deadline) => crate::ownership::store::within_wait_budget(deadline, publish),
+        None => publish(),
     }
-    Ok(())
 }
 
 fn attempt_mut<'a>(state: &'a mut State, key: &str, token: &str) -> Option<&'a mut Attempt> {
@@ -4212,7 +4437,8 @@ fn mark_unclaimed_exit(store: &Store, key: &str, token: &str, status: &str) -> R
             .entries
             .get_mut(key)
             .and_then(|e| e.attempts.iter_mut().find(|a| a.token == token))
-            .filter(|a| a.identity.is_none())
+            // A claimed attempt keeps its phase for its settler. trace:BUG-2863 | ai:claude
+            .filter(|a| a.identity.is_none() && a.settling.is_none())
         else {
             return Ok(None);
         };
@@ -4256,6 +4482,10 @@ fn mark_unclaimed_exit(store: &Store, key: &str, token: &str, status: &str) -> R
 fn mark_spawn_failed(store: &Store, key: &str, token: &str) -> Result<()> {
     store.transaction(key, |state| {
         let a = attempt_mut(state, key, token).context("launch reservation disappeared")?;
+        // A claimed attempt keeps its phase for its settler. trace:BUG-2863 | ai:claude
+        if a.settling.is_some() {
+            return Ok(());
+        }
         anyhow::ensure!(a.identity.is_none(), "launch reservation already claimed");
         a.phase = match a.phase {
             Phase::Reserved => Phase::Failed,
@@ -5692,6 +5922,9 @@ pub(crate) fn readiness_reports(root: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
+#[cfg(all(test, target_os = "linux"))]
+#[path = "tests/bug_2863_settling_claim_tests.rs"]
+mod bug2863_tests;
 #[cfg(test)]
 #[path = "tests/task_1993_review_watch_tests.rs"]
 mod tests;
@@ -6157,10 +6390,16 @@ pub(crate) fn admission_quiescent(root: &Path) -> Result<()> {
                         .collect();
                     return Err(busy(format!(
                         "prior review attempts are not quiescent: the review of {key} is {} ({}); inspect review watch and release settled attempts",
-                        match attempt.phase {
-                            Phase::Reserved => "reserved and not yet running",
-                            Phase::Superseding => "being superseded",
-                            _ => "running",
+                        // trace:BUG-2863 | ai:claude
+                        match (&attempt.settling, &attempt.phase) {
+                            (Some(claim), _) => format!(
+                                "settling its completion receipt (owner PID {}, deadline {})",
+                                claim.owner.pid,
+                                claim.deadline.to_rfc3339()
+                            ),
+                            (None, Phase::Reserved) => "reserved and not yet running".into(),
+                            (None, Phase::Superseding) => "being superseded".into(),
+                            (None, _) => "running".into(),
                         },
                         if alive.is_empty() {
                             "no live process recorded".to_string()

@@ -2012,6 +2012,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                     format!("PR-{id}"),
                     Entry {
                         attempts: vec![Attempt {
+                            settling: None,
                             review_lease: None,
                             admission_hub: None,
                             head: format!("{id:040x}"),

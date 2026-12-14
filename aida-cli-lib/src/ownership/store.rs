@@ -30,6 +30,51 @@ const JOURNAL_FILE: &str = "journal.jsonl";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10);
 const LOCK_POLL: Duration = Duration::from_millis(20);
 
+// A caller's overall wait budget caps every ownership lock wait on this thread.
+// trace:BUG-2863 | ai:claude
+thread_local! {
+    static WAIT_BUDGET: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// The caller's wait budget ran out before a lock was free; nothing was written.
+// trace:BUG-2863 | ai:claude
+#[derive(Debug)]
+pub(crate) struct WaitBudgetExceeded;
+impl std::fmt::Display for WaitBudgetExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("wait budget ran out before the lock was free; nothing was written")
+    }
+}
+impl std::error::Error for WaitBudgetExceeded {}
+
+/// Run `f` with every ownership lock wait on this thread ending by `deadline`.
+// trace:BUG-2863 | ai:claude
+pub(crate) fn within_wait_budget<T>(deadline: Instant, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    struct Restore(Option<Instant>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            WAIT_BUDGET.set(self.0);
+        }
+    }
+    let _restore = Restore(WAIT_BUDGET.replace(Some(deadline)));
+    f()
+}
+
+// trace:BUG-2863 | ai:claude
+pub(crate) fn budget_exceeded(error: &anyhow::Error) -> bool {
+    error.chain().any(|e| e.is::<WaitBudgetExceeded>())
+}
+
+// The lock deadline, and whether running out of it is the budget's doing.
+// trace:BUG-2863 | ai:claude
+fn wait_until(timeout: Duration) -> (Instant, bool) {
+    let own = Instant::now() + timeout;
+    match WAIT_BUDGET.get() {
+        Some(budget) if budget <= own => (budget, true),
+        _ => (own, false),
+    }
+}
+
 /// What a writer expects to find before it writes.
 // trace:STORY-2325 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -428,7 +473,7 @@ impl OwnershipStore {
             .create(!contained)
             .truncate(false)
             .open(self.dir.join(LOCK_FILE))?;
-        let deadline = Instant::now() + LOCK_TIMEOUT;
+        let (deadline, budgeted) = wait_until(LOCK_TIMEOUT);
         loop {
             match FileExt::try_lock_shared(&file) {
                 Ok(()) => {
@@ -450,7 +495,12 @@ impl OwnershipStore {
                 Err(e)
                     if aida_core::file_lock::is_lock_contended(&e) && Instant::now() < deadline =>
                 {
-                    std::thread::sleep(LOCK_POLL)
+                    std::thread::sleep(
+                        LOCK_POLL.min(deadline.saturating_duration_since(Instant::now())),
+                    )
+                }
+                Err(e) if budgeted && aida_core::file_lock::is_lock_contended(&e) => {
+                    return Err(WaitBudgetExceeded.into())
                 }
                 Err(e) => return Err(e).context("locking ownership evidence for reading"),
             }
@@ -467,11 +517,14 @@ impl OwnershipStore {
             .write(true)
             .open(&path)
             .with_context(|| format!("opening {}", path.display()))?;
-        let deadline = Instant::now() + timeout;
+        let (deadline, budgeted) = wait_until(timeout);
         loop {
             match file.try_lock_exclusive() {
                 Ok(()) => return Ok(file),
                 Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
+                    if budgeted && Instant::now() >= deadline {
+                        return Err(WaitBudgetExceeded.into());
+                    }
                     if Instant::now() >= deadline {
                         bail!(
                             "the ownership lock {} is held by another writer; waited {}s",
@@ -479,7 +532,9 @@ impl OwnershipStore {
                             timeout.as_secs()
                         );
                     }
-                    std::thread::sleep(LOCK_POLL);
+                    std::thread::sleep(
+                        LOCK_POLL.min(deadline.saturating_duration_since(Instant::now())),
+                    );
                 }
                 Err(e) => return Err(e).with_context(|| format!("locking {}", path.display())),
             }

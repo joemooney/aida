@@ -1518,7 +1518,15 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     // process/group proof; a replacement handles signals and ambiguous cases.
     // trace:STORY-2571 | ai:codex
     for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
-        if attempt.phase == Phase::Superseding && confirm(attempt).is_ok() {
+        // An attempt that still holds a review lease owes a completion
+        // receipt, so only a worker settles it; the supervisor never makes
+        // receipt I/O. This also changes main's behaviour for an UNCLAIMED
+        // attempt that still has a lease (the one parity exception).
+        // trace:BUG-2863 | ai:claude
+        if attempt.phase == Phase::Superseding
+            && attempt.review_lease.is_none()
+            && confirm(attempt).is_ok()
+        {
             attempt.phase = Phase::Superseded;
         }
     }
