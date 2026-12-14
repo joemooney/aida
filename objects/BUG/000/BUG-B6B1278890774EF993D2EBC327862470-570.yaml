@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-14T14:49:21.482978692Z
+modified_at: 2026-12-14T14:49:24.495087416Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -80,6 +80,13 @@ comments:
   created_at: 2026-12-01T22:32:18.594516398Z
   modified_at: 2026-12-01T22:32:18.594516398Z
   session_id: 01a2339264b1
+- id: 01a27507-a3db-7931-88fa-b7d4d319b391
+  author: joe
+  content: 'Advisor burndown 07:50: In Progress -> Approved. No open PR or live lane; last PR closed unmerged or the remaining ACs are unbuilt (audit 07:45). Next lane takes a fresh slice from main.'
+  created_at: 2026-12-14T14:49:24.495087416Z
+  modified_at: 2026-12-14T14:49:24.495087416Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
   author: joe
