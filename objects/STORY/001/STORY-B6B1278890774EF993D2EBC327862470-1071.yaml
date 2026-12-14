@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115041Z
-modified_at: 2026-12-14T13:46:01.026222792Z
+modified_at: 2026-12-14T13:46:02.445571450Z
 req_type: Story
+comments:
+- id: 01a274cd-a03c-7a40-9988-d37e3967a577
+  author: joe
+  content: 'ADVISOR SIGNOFF (gen18, 2026-12-14 06:47 MST): sketch 2332d71c SIGNED with AC4 (disabled = byte-identical prompt to main) and AC5 (bounded added context with a stated per-batch byte cap) added as binding. <=300 lines incl. tests. Vendor: agy (author of the evidence), one retry then Claude per the agy rule. Slice 2 (deterministic import context) and A2 (1-call PR-wide synthesis) are separate specs filed after this lands; the bench branch is kept. Apology for the 21 h wait: the sketch was never filed as a spec, so nothing routed it.'
+  created_at: 2026-12-14T13:46:02.445571450Z
+  modified_at: 2026-12-14T13:46:02.445571450Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
