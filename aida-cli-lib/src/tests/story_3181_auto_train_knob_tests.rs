@@ -163,15 +163,17 @@ fn drive_case_at(
 }
 
 fn set_mode(root: &Path, mode: ExecutionMode) {
+    edit_bug(root, |req| req.execution_mode = Some(mode));
+}
+
+// trace:STORY-3181 | ai:claude
+fn edit_bug(root: &Path, edit: impl FnOnce(&mut aida_core::Requirement)) {
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root)
         .unwrap()
         .with_auto_commit(false);
     let mut store = backend.load().unwrap();
-    store
-        .get_requirement_by_spec_id_mut("BUG-2400")
-        .unwrap()
-        .execution_mode = Some(mode);
+    edit(store.get_requirement_by_spec_id_mut("BUG-2400").unwrap());
     backend.save(&store).unwrap();
     commit(&store_root, "Commit mandate evidence");
 }
@@ -453,13 +455,20 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
 }
 
 // Runs an automatic train merge with `state` applied to the transport and
-// `at_checkpoint` run inside the durable checkpoint of the merge attempt.
+// `at` run once when `point` is reached: the durable checkpoint of the merge
+// attempt ("GitHub merge attempt"), or the end of the final check's policy
+// reads ("final policy reads"). With `journal`, the production train journal
+// is active at the Merge step, so the checkpoint is persisted there. Returns
+// the merge result and the transport calls the merge made.
 // trace:STORY-3181 | ai:claude
-fn race_before_merge_call(
+fn merge_at(
     f: &Fixture,
+    journal: Option<&Path>,
     state_patch: impl FnOnce(&mut Value),
-    at_checkpoint: impl FnOnce(u64, String) + 'static,
-) -> String {
+    point: &'static str,
+    at: impl FnOnce(u64, String) + 'static,
+) -> (Result<()>, Vec<String>) {
+    use crate::pr_train::journal;
     prepare_scan(f);
     let root = f.root();
     let forge = GitHubForge::new(root);
@@ -468,21 +477,49 @@ fn race_before_merge_call(
     let base = live.fetch_main().unwrap();
     let train = live.build(&base, &[member]).unwrap();
     let target = live.open(&train, "train/story3181-checkpoint").unwrap();
+    if let Some(dir) = journal {
+        let mut entry = journal::Entry::new(train.clone(), target.branch.clone());
+        entry.change_id = Some(target.id);
+        entry.step = journal::Step::Merge;
+        journal::activate(dir, entry).unwrap();
+    }
     let mut state = transport_state(f);
     state["final_base"] = json!("main");
     state_patch(&mut state);
     save(root, &state);
     let (pr, tip) = (target.id, train.tip.clone());
-    let at: Box<dyn FnOnce()> = Box::new(move || at_checkpoint(pr, tip));
-    crate::pr_train::CHECKPOINT_HOOK.with(|h| *h.borrow_mut() = Some(("GitHub merge attempt", at)));
+    let at: Box<dyn FnOnce()> = Box::new(move || at(pr, tip));
+    crate::pr_train::CHECKPOINT_HOOK.with(|h| *h.borrow_mut() = Some((point, at)));
     let lease = live.lease(target.id).unwrap();
+    let before = fs::read_to_string(root.join("transport-calls"))
+        .unwrap_or_default()
+        .lines()
+        .count();
     let result = live.merge_verified(&target, &train, lease.as_ref());
+    journal::clear();
     let fired = crate::pr_train::CHECKPOINT_HOOK
         .with(|h| h.borrow_mut().take())
         .is_none();
-    assert!(fired, "the merge attempt checkpoint was never reached");
+    assert!(fired, "{point} was never reached");
+    let transport = fs::read_to_string(root.join("transport-calls"))
+        .unwrap_or_default()
+        .lines()
+        .skip(before)
+        .map(str::to_owned)
+        .collect();
+    (result, transport)
+}
+
+// [`merge_at`] at the checkpoint, required to refuse with no forge merge.
+// trace:STORY-3181 | ai:claude
+fn race_before_merge_call(
+    f: &Fixture,
+    state_patch: impl FnOnce(&mut Value),
+    at_checkpoint: impl FnOnce(u64, String) + 'static,
+) -> String {
+    let (result, _) = merge_at(f, None, state_patch, "GitHub merge attempt", at_checkpoint);
     assert!(
-        calls(root).is_empty(),
+        calls(f.root()).is_empty(),
         "forge merge issued after the checkpoint"
     );
     format!("{:#}", result.unwrap_err())
@@ -549,5 +586,137 @@ fn story_3181_mandate_stopped_during_checkpoint_refuses_before_merge_call() {
             "{why}"
         );
         assert!(tombstone.exists());
+    });
+}
+
+// Finding 1 and 6: a hold placed on the SOURCE car only, after the merge
+// attempt's checkpoint is persisted in the active production journal and
+// while the final check reads the store. The hold state is read last, for
+// every car, so the merge is refused and nothing is written to the forge.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_source_car_hold_during_the_final_reads_refuses_with_no_forge_write() {
+    drive_case(true, true, |f, _| {
+        use crate::gate::merge_hold_core as hold;
+        use crate::pr_train::journal;
+        let root = f.root().to_owned();
+        let journal_dir = tempfile::tempdir().unwrap();
+        let dir = journal_dir.path().to_owned();
+        let (result, transport) = merge_at(
+            f,
+            Some(journal_dir.path()),
+            |_| {},
+            "final policy reads",
+            move |_, _| {
+                let persisted = journal::entries(&dir).unwrap();
+                assert!(
+                    persisted
+                        .iter()
+                        .any(|entry| entry.step == journal::Step::Merge
+                            && entry.call == "GitHub merge attempt"),
+                    "the merge attempt checkpoint is persisted before the hold"
+                );
+                let head = g(&root, &["rev-parse", "source/BUG-2400"]);
+                hold::place_hold(&root, &hold_on(11, &head)).unwrap();
+            },
+        );
+        let why = format!("{:#}", result.unwrap_err());
+        assert!(why.contains("PR-11"), "{why}");
+        assert!(calls(f.root()).is_empty(), "no forge merge: {why}");
+        let writes: Vec<_> = transport
+            .iter()
+            .filter(|call| {
+                ["pr merge", "pr edit", "pr close", "pr comment", "pr create"]
+                    .iter()
+                    .any(|verb| call.starts_with(verb))
+            })
+            .collect();
+        assert!(writes.is_empty(), "forge writes: {writes:?}");
+    });
+}
+
+// Finding 3: a categorization tag added after the refresh leaves the merge
+// policy unchanged, so the train still merges.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_neutral_tag_edit_after_refresh_still_merges() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        let (result, _) = merge_at(
+            f,
+            None,
+            |_| {},
+            "GitHub merge attempt",
+            move |_, _| {
+                edit_bug(&root, |req| {
+                    req.tags.insert("area:fixture-category".into());
+                });
+            },
+        );
+        result.expect("a categorization tag leaves the merge policy unchanged");
+        assert_eq!(calls(f.root()).len(), 1, "one forge merge");
+    });
+}
+
+// Finding 5: an explicit Drain car touching a protected path, whose mode is
+// cleared during the final fetch. The project's drain default for bugs is
+// withdrawn for a protected path, as at the member gate, so the car now
+// needs supervision: refused.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_cleared_drain_on_a_protected_path_refuses_before_merge_call() {
+    let path = "aida-cli-lib/src/gate/fixture.rs";
+    drive_case_at(true, false, path, |f, _| {
+        let root = f.root();
+        fs::write(
+            root.join(".aida/config.toml"),
+            format!(
+                "{FIXTURE_CONFIG}\n[landing]\nauto_train_supervised_under_mandate = true\n\
+                 [gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]\n"
+            ),
+        )
+        .unwrap();
+        commit(root, "Drain default for bugs");
+        g(root, &["push", "-q", "origin", "main"]);
+        let store = root.join(".aida-store");
+        edit_bug(root, |req| req.execution_mode = None);
+        let cleared = g(&store, &["rev-parse", "HEAD"]);
+        set_mode(root, ExecutionMode::Drain);
+        let why = race_before_merge_call(f, |s| s["final_store_head"] = json!(cleared), |_, _| {});
+        assert!(
+            why.contains("spec execution mode changed before the merge call"),
+            "{why}"
+        );
+        assert_eq!(g(&store, &["rev-parse", "HEAD"]), cleared);
+    });
+}
+
+// Finding 4: the canonical store becomes unreadable after the refresh while
+// a project-local legacy copy still matches the proof. Only the canonical
+// store is evidence here: refused.
+// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_unreadable_canonical_store_refuses_despite_a_matching_legacy_copy() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        let why = race_before_merge_call(
+            f,
+            |_| {},
+            move |_, _| {
+                let store_root = root.join(".aida-store");
+                let store = crate::test_env::home_fixture_backend(&store_root)
+                    .unwrap()
+                    .load()
+                    .unwrap();
+                aida_core::Storage::new(root.join("requirements.yaml"))
+                    .save(&store)
+                    .unwrap();
+                fs::rename(&store_root, root.join(".aida-store-unreadable")).unwrap();
+            },
+        );
+        assert!(
+            why.contains("canonical requirements store could not be read"),
+            "{why}"
+        );
     });
 }

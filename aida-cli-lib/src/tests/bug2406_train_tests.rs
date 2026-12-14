@@ -2621,6 +2621,38 @@ mod story_2905_enforce {
         });
     }
 
+    /// STORY-3181 finding 2: the caller's advisor grant expires while the
+    /// final check after the transport checkpoint reads the store. The seat
+    /// is read again at that last step: refused, no forge merge call.
+    // trace:STORY-3181 | ai:claude
+    #[test]
+    fn story_3181_a_grant_expiring_during_the_final_reads_refuses_without_a_forge_call() {
+        review_gated_advisor(|f, forge, train, change| {
+            let dir = crate::gate::seat_authority::grant_dir().unwrap();
+            let expire: Box<dyn FnOnce()> = Box::new(move || {
+                for entry in fs::read_dir(&dir).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.extension().is_some_and(|e| e == "json") {
+                        let mut grant: Value =
+                            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                        let past = chrono::Utc::now() - chrono::Duration::seconds(1);
+                        grant["expires_at"] = json!(past);
+                        fs::write(&path, serde_json::to_vec(&grant).unwrap()).unwrap();
+                    }
+                }
+            });
+            crate::pr_train::CHECKPOINT_HOOK
+                .with(|h| *h.borrow_mut() = Some(("final policy reads", expire)));
+            let why = format!("{:#}", merge_verified(f, forge, train, change).unwrap_err());
+            let fired = crate::pr_train::CHECKPOINT_HOOK
+                .with(|h| h.borrow_mut().take())
+                .is_none();
+            assert!(fired, "the final policy reads were never reached: {why}");
+            assert!(why.contains("has the advisor perform"), "{why}");
+            assert!(calls(f.root()).is_empty(), "no forge merge call: {why}");
+        });
+    }
+
     /// The base the train was built and proved on moved: refused, no call.
     /// (`train_recheck`'s own base pin is exercised directly in
     /// `landing_merge`'s `story_2905_train_recheck_tests`.)

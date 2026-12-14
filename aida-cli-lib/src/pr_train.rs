@@ -195,16 +195,24 @@ pub(crate) fn before_train_forge_call(call: &str) -> Result<Option<std::time::In
     journal::before(call)?;
     // trace:STORY-3181 | ai:claude
     #[cfg(test)]
+    run_checkpoint_hook(call);
+    Ok(crate::forge_lookup::forge_lookup_deadline())
+}
+
+/// Test-only: runs the armed hook once when `point` (a checkpoint call or a
+/// named step of the final merge check) is reached.
+// trace:STORY-3181 | ai:claude
+#[cfg(test)]
+pub(crate) fn run_checkpoint_hook(point: &str) {
     if let Some(at) = CHECKPOINT_HOOK.with(|hook| {
         let mut hook = hook.borrow_mut();
         hook.as_ref()
-            .is_some_and(|(name, _)| *name == call)
+            .is_some_and(|(name, _)| *name == point)
             .then(|| hook.take().map(|(_, at)| at))
             .flatten()
     }) {
         at();
     }
-    Ok(crate::forge_lookup::forge_lookup_deadline())
 }
 
 // Test-only: runs once inside the named checkpoint, after its journal write.

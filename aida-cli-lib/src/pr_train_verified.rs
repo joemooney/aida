@@ -30,6 +30,9 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     cars: Vec<(u64, Vec<String>)>,
     // trace:STORY-3181 | ai:codex
     automatic_cars: Option<&'a [Car]>,
+    /// Cars whose hold the train released under a mandate.
+    // trace:STORY-3181 | ai:claude
+    released: Vec<u64>,
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
     base_tip: String,
@@ -189,18 +192,25 @@ impl VerifiedTrainMerge<'_> {
 
     /// Called after the durable transport checkpoint, immediately before the
     /// forge merge call. The final fetches and the checkpoint can outlast a
-    /// hold, a car spec's execution mode or a mandate, so each is read again
-    /// from its source; nothing read before the checkpoint is reused. Only a
-    /// pass marks the call as issued, so a refusal leaves the PR untouched.
+    /// hold, a car's merge policy, a mandate or the caller's seat, so each is
+    /// read again, in this order: every car's merge policy from ONE read of
+    /// the canonical store, the forge hold labels, the mandate and the
+    /// caller's seat, then, as the last step, the canonical hold markers. A
+    /// hold or a seat change during the slower reads is therefore seen. Only
+    /// a pass marks the call as issued, so a refusal leaves the PR untouched.
     // trace:STORY-3181 | ai:claude
     pub(crate) fn before_merge_call(&mut self, root: &Path, change: &ChangeRef) -> Result<()> {
-        for pr in std::iter::once(change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
-            if let Some(hold) = corpus::read_hold_record(root, pr) {
-                return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
-            }
-        }
-        // The proof recorded each car's spec records as the collect pass read
-        // them; the refresh in `enforce` required them unchanged.
+        let _phase = FinalGatePhase::start("recheck: before the merge call");
+        // The canonical distributed store only: a legacy copy that still
+        // matches the proof says nothing about the current policy.
+        let (store, _) = crate::gate::dispatch_deps::load_store_for_lookup_with_path(root)
+            .filter(|(_, source)| source.distributed)
+            .context(
+                "the canonical requirements store could not be read before the merge call; \
+                 the train is not merged",
+            )?;
+        let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(root);
+        let main = crate::main_worktree_root_from(root);
         for source in self.evidence["sources"]
             .as_array()
             .context("train sources missing")?
@@ -215,16 +225,33 @@ impl VerifiedTrainMerge<'_> {
                         .context("train source spec id")
                 })
                 .collect::<Result<Vec<_>>>()?;
-            let mut now = crate::pr_cmd::ship_gate_spec_records_for_ids(root, ids);
-            for (_, tags, _) in &mut now {
-                tags.sort();
-                tags.dedup();
-            }
+            let head = source["head"].as_str().context("train source head")?;
+            let records = crate::pr_cmd::ship_gate_spec_records_in(&store, &unset_mode, ids);
             anyhow::ensure!(
-                json!(now) == source["policy_specs"],
+                merge_policy(records, &main, &self.base_ref, head) == source["policy"],
                 "train car #{} spec execution mode changed before the merge call; rebuild the train",
                 source["pr"]
             );
+        }
+        drop(store);
+        #[cfg(test)]
+        crate::pr_train::run_checkpoint_hook("final policy reads");
+        // The hold state of the train and every car: the forge labels (the
+        // network reads) here, the canonical markers last. A car whose hold
+        // the train released under a mandate keeps its deferred label, as at
+        // readiness. The verified train runs on GitHub only (`collect`).
+        let cars = self
+            .cars
+            .iter()
+            .map(|(pr, _)| (*pr, self.released.contains(pr)));
+        let prs: Vec<_> = std::iter::once((change.id, false)).chain(cars).collect();
+        for (pr, released) in &prs {
+            let kind = crate::forge::ForgeKind::GitHub;
+            let labels = crate::merge_hold::fetch_pinned_change(root, kind, *pr)
+                .map_err(anyhow::Error::msg)?;
+            if let Some(why) = labels.and_then(|c| member_label_refusal(&c, *released)) {
+                return Err(crate::forge::MergeHoldRefusal::new(*pr, &why).into());
+            }
         }
         if let Some(cars) = self.automatic_cars {
             for cover in cars.iter().filter_map(|car| car.member.live_cover()) {
@@ -232,6 +259,25 @@ impl VerifiedTrainMerge<'_> {
                     crate::gate::mandate_ship::mandate_cover_still_active(cover),
                     "automatic train mandate expired, was revoked, or was narrowed by a renewal before the merge call"
                 );
+            }
+        }
+        // The caller's seat and the floor authority as they are now, after
+        // the label reads; the author rule was judged in `enforce`.
+        if self.landing.policy.advisor_merges() {
+            use crate::gate::ship;
+            let subject = format!("PR-{}", change.id);
+            let floor = crate::gate::role_authority::has_integrity_floor_authority();
+            let seat = crate::gate::seat_authority::current_seat(root);
+            if let Some(why) = ship::floor_lapse_refusal(self.landing.floor, floor, &subject)
+                .or_else(|| ship::advisor_merge_refusal(true, seat.as_deref(), floor, &subject))
+            {
+                return Err(ship::ShipRefusal::Review.error(why));
+            }
+        }
+        // LAST: the canonical hold markers, after every other read.
+        for (pr, _) in prs {
+            if let Some(hold) = corpus::read_hold_record(root, pr) {
+                return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
             }
         }
         // trace:BUG-2433 | ai:claude
@@ -347,6 +393,13 @@ fn verified<'a>(
         cars,
         // trace:STORY-3181 | ai:codex
         automatic_cars: ADVISOR_LOOP.with(|flag| flag.get().then_some(train.cars.as_slice())),
+        // trace:STORY-3181 | ai:claude
+        released: train
+            .cars
+            .iter()
+            .filter(|car| car.member.release.is_some())
+            .map(|car| car.member.pr)
+            .collect(),
         landing,
         base_ref,
         base_tip: train.base.clone(),
@@ -591,6 +644,13 @@ fn collect(
             tags.sort();
             tags.dedup();
         }
+        // trace:STORY-3181 | ai:claude
+        let policy = merge_policy(
+            policy_specs.clone(),
+            &live.main_worktree,
+            &live.base,
+            &fresh.head,
+        );
 
         // The exact-head publication answers first, as it does at the member
         // gate. Without one, alias-aware local inputs retain every conflict.
@@ -697,7 +757,7 @@ fn collect(
             !originals.is_empty(),
             "train car has no original authorized approval"
         );
-        sources.push(json!({"pr": fresh.pr, "head": fresh.head, "branch": source.head_ref, "specs": ids, "originals": original_references(&live.project_root, &originals)?, "superseded": compact_bodies(&superseded_here)?, "metadata":metadata, "policy_specs":policy_specs, "mandate_ship_reason":fresh.live_cover().filter(|c| c.supervised_by_mode).map(|_| "supervised-by-mode")}));
+        sources.push(json!({"pr": fresh.pr, "head": fresh.head, "branch": source.head_ref, "specs": ids, "originals": original_references(&live.project_root, &originals)?, "superseded": compact_bodies(&superseded_here)?, "metadata":metadata, "policy_specs":policy_specs, "policy":policy, "mandate_ship_reason":fresh.live_cover().filter(|c| c.supervised_by_mode).map(|_| "supervised-by-mode")}));
         all_specs.extend(ids);
     }
     all_specs.sort();
@@ -749,6 +809,32 @@ fn collect(
         "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?}),
         mapped,
     ))
+}
+
+/// The merge-policy inputs of one car's spec records: per spec, the effective
+/// execution mode after the member gate's own withdrawal of a drain default
+/// for a change that touches a protected path, and the draft-only tag. Other
+/// tags are policy-neutral and are left out, so a categorization edit never
+/// changes it.
+// trace:STORY-3181 | ai:claude
+fn merge_policy(
+    mut records: Vec<crate::pr_cmd::ShipGateSpecRecord>,
+    main_worktree: &Path,
+    base: &str,
+    head: &str,
+) -> Value {
+    crate::pr_cmd::withdraw_unset_defaults(&mut records, || {
+        crate::gate::unset_mode::changed_paths(main_worktree, &format!("origin/{base}"), head)
+    });
+    Value::Array(
+        records
+            .iter()
+            .map(|(id, tags, mode)| {
+                json!({"id": id, "mode": mode,
+                    "draft_only": crate::gate::ship::is_draft_only_tagged(tags)})
+            })
+            .collect(),
+    )
 }
 
 /// One car's approval-authority answers in one evidence pass, by verdict.
