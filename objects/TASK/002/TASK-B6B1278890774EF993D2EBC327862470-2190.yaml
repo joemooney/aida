@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T01:10:56.641756872Z
+modified_at: 2026-12-14T01:11:20.890701451Z
 req_type: Task
 tags:
 - ci
@@ -308,6 +308,13 @@ comments:
   created_at: 2026-12-14T01:10:56.951397628Z
   modified_at: 2026-12-14T01:10:56.951397628Z
   session_id: 01a27217fd21
+- id: 01a2721a-af08-7363-921e-083f0805f22f
+  author: joe
+  content: 'ADVISOR RULING 18:25 (12-06 rules: one fix round, then land): #5983 r2 CR at 4dff1402 lands as (Refs TASK-4400) once fast CI is green. These are not blocking (no lost work, security issue or main breakage); they become follow-up scope for a later slice: (1) cfg_attr-selected submodules are not scanned; (2) crate-alias imports are missed; (3) a new import in a separate inline scope is missed when its absolute spelling is already baselined; (4) the guard fails FAST on a valid disabled module with no source file (false positive; fix it first if any PR trips it); (5) trusted-base baseline comparison (deferred earlier). AC2 and AC3 PASS; AC1 PARTIAL. Spec reopened to Approved, not Done.'
+  created_at: 2026-12-14T01:11:20.890701451Z
+  modified_at: 2026-12-14T01:11:20.890701451Z
+  session_id: 01a27213-0af7-7d81-9450-9a4dac9ec60d
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
