@@ -14,12 +14,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T03:31:51.968176413Z
+modified_at: 2026-12-14T03:40:00.433499379Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:04bf28b4
 - deferred-comment:finding-hash:19d5c0f5
+- deferred-comment:finding-hash:1e7b84ff
 - deferred-comment:finding-hash:3d5273b9
 - deferred-comment:finding-hash:7b3bc9a9
 - deferred-comment:finding-hash:8f2688bd
@@ -27,6 +28,7 @@ tags:
 - deferred-comment:finding-hash:af1ad25b
 - deferred-comment:finding-hash:c6395b09
 - deferred-comment:finding-hash:c82e4892
+- deferred-comment:finding-hash:d4f73b9e
 - integration-feeder
 - track:integration
 relationships:
@@ -502,6 +504,30 @@ comments:
   created_at: 2026-12-14T03:31:51.968173569Z
   modified_at: 2026-12-14T03:31:51.968173569Z
   session_id: 01a2726df544
+- id: 01a272a2-c769-7b81-9171-4cbaffa010a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e7b84ff
+
+    from-review:PR-5987
+    Reviewed sha: 763026210ad4676554b0c17d59b694aed8985545
+
+    Deferred follow-up. The standalone headless implementer appends the stop contract and any lane-job contract at standalone_implementer.rs:1828–1844 after queue work has enforced the 112 KiB budget. A queue prompt at 114,688 bytes exceeds the advertised budget as delivered. Include these suffixes before trimming and cover the production boundary.
+  created_at: 2026-12-14T03:40:00.233624054Z
+  modified_at: 2026-12-14T03:40:00.233624054Z
+  session_id: 01a2729f4891
+- id: 01a272a2-c831-76d3-abc8-2616fb8ab9ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4f73b9e
+
+    from-review:PR-5987
+    Reviewed sha: 763026210ad4676554b0c17d59b694aed8985545
+
+    Deferred follow-up. The AC1 behavioral fixture queues the stored requirement and checks ruling order, but its markers at rework_direction_tests.rs:990, :1024 and :1045 use TASK-HOME-2188.AC1. Use the worksheet criterion TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 so the review tooling can attribute the fixture.
+  created_at: 2026-12-14T03:40:00.433495759Z
+  modified_at: 2026-12-14T03:40:00.433495759Z
+  session_id: 01a2729f4891
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
