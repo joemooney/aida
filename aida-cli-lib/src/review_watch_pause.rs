@@ -264,16 +264,28 @@ fn human_operator(env: &aida_core::exec_context::Environment) -> bool {
 /// the advisor loops drain; both call it under the lock they mutate under.
 // trace:BUG-2703 | ai:claude
 pub(crate) fn control_actor(root: &Path, control: &str) -> Result<String> {
+    control_caller(root, control).map(|(actor, _)| actor)
+}
+
+/// [`control_actor`] with the advisor grant it rests on; `None` is a human
+/// operator. trace:STORY-3537 | ai:claude
+pub(crate) fn control_caller(
+    root: &Path,
+    control: &str,
+) -> Result<(String, Option<crate::gate::seat_authority::SeatGrant>)> {
     use crate::gate::seat_authority::{grant_check, GrantCheck};
     let env = aida_core::exec_context::Environment::capture();
     match grant_check(root) {
         GrantCheck::Valid(grant) if grant.seat == "advisor" => {
-            Ok(format!("{} (advisor {})", grant.principal, grant.subject))
+            let actor = format!("{} (advisor {})", grant.principal, grant.subject);
+            Ok((actor, Some(grant)))
         }
-        GrantCheck::Absent if human_operator(&env) => Ok(format!(
+        GrantCheck::Absent if human_operator(&env) => Ok((format!(
             "{} (uid {})",
             crate::gate::kernel_deps::operator_principal_from(&env),
             effective_uid()
+            ),
+            None,
         )),
         _ => anyhow::bail!(
             "{control} requires an advisor grant or an operator at an interactive terminal outside any agent session"

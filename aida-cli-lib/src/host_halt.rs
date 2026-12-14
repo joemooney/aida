@@ -16,6 +16,7 @@ pub(crate) const EXIT_CODE: i32 = 38;
 const HOST_DIR: &str = "coordination/host-halts";
 const FLEET: &str = "coordination/host-halt-fleet.toml";
 const MAX_BYTES: u64 = 4096;
+const ROSTER: (&str, u64) = ("registry/team.toml", 1 << 20); // trace:STORY-3537 | ai:claude
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -60,7 +61,9 @@ pub(crate) fn status(pin: &Pinned) -> Option<String> {
     };
     let host_rel = format!("{HOST_DIR}/{host}.toml");
     for (rel, stem) in [(host_rel.as_str(), Some(host.as_str())), (FLEET, None)] {
-        match read_record(&pin.dir, rel).and_then(|raw| raw.map(|r| parse(&r, stem)).transpose()) {
+        match read_record(&pin.dir, rel, MAX_BYTES)
+            .and_then(|raw| raw.map(|r| parse(&r, stem)).transpose())
+        {
             Ok(None) => {}
             Ok(Some(record)) => return Some(message(&record)),
             Err(e) => return Some(unreadable(&pin.path.join(rel), &e)),
@@ -135,8 +138,15 @@ pub(crate) fn pin(store: &Path) -> Result<Pinned, String> {
         .map_err(|_| "not a verified AIDA store (no objects directory)".to_string())?;
     // Shown and used to find the owning root; authority still compares the handle.
     let path = std::fs::canonicalize(store).map_err(|e| format!("the store moved: {e}"))?;
-    let dir = File::from(dir);
-    Ok(Pinned { dir, path })
+    let pinned = Pinned {
+        dir: File::from(dir),
+        path,
+    };
+    // trace:STORY-3537 | ai:claude
+    pinned
+        .is_at(&pinned.path)
+        .then_some(pinned)
+        .ok_or_else(|| "the store moved".into())
 }
 
 #[cfg(not(unix))]
@@ -170,7 +180,7 @@ fn message(record: &HaltRecord) -> String {
 /// The record at `rel` under `root`: `Ok(None)` only when a component is absent inside
 /// a directory opened without following links; a link, FIFO or other non-file errs.
 #[cfg(unix)]
-fn read_record(root: &File, rel: &str) -> Result<Option<Vec<u8>>, String> {
+fn read_record(root: &File, rel: &str, max: u64) -> Result<Option<Vec<u8>>, String> {
     use rustix::fs::{fstat, openat, FileType, Mode, OFlags};
     use rustix::io::Errno;
     use std::io::Read;
@@ -190,11 +200,11 @@ fn read_record(root: &File, rel: &str) -> Result<Option<Vec<u8>>, String> {
     }
     let mut raw = Vec::new();
     std::fs::File::from(fd)
-        .take(MAX_BYTES + 1)
+        .take(max + 1)
         .read_to_end(&mut raw)
         .map_err(|e| e.to_string())?;
-    if raw.len() as u64 > MAX_BYTES {
-        return Err(format!("larger than {MAX_BYTES} bytes"));
+    if raw.len() as u64 > max {
+        return Err(format!("larger than {max} bytes"));
     }
     Ok(Some(raw))
 }
@@ -225,16 +235,18 @@ fn walk(root: &File, dirs: &str, create: bool) -> Result<Option<File>, String> {
 
 /// Without descriptor-relative reads, halt state is never trusted.
 #[cfg(not(unix))]
-fn read_record(_: &File, _: &str) -> Result<Option<Vec<u8>>, String> {
+fn read_record(_: &File, _: &str, _: u64) -> Result<Option<Vec<u8>>, String> {
     Err("no safe reader on this platform".into())
 }
 
 /// Authorize `control` against the authority root that owns the pinned
 /// store: the project whose configured store is this very directory. A
 /// grant valid only for another root (the invoking checkout, say) is refused
-/// here, before anything is written. trace:STORY-3537 | ai:claude
+/// here, before anything is written. An advisor must also be listed in the
+/// roster read through the pinned handle, and may never resume the fleet
+/// (human operator only). trace:STORY-3537 | ai:claude
 #[cfg(unix)]
-fn authorize(pin: &Pinned, control: &str) -> Result<String> {
+fn authorize(pin: &Pinned, control: &str, fleet_clear: bool) -> Result<String> {
     let owns = |root: &Path| {
         aida_core::store_locate::locate_distributed_store_from(root).is_ok_and(|s| pin.is_at(&s))
     };
@@ -242,7 +254,19 @@ fn authorize(pin: &Pinned, control: &str) -> Result<String> {
     let root = (pin.path.parent())
         .filter(|root| owns(root))
         .with_context(|| format!("{control}: no project owns the store at {shown}; refused"))?;
-    let actor = crate::review_watch::control_actor(root, control)?;
+    let (actor, grant) = crate::review_watch::control_caller(root, control)?;
+    if let Some(grant) = grant {
+        let fleet = "resuming every host is for a human operator only";
+        anyhow::ensure!(!fleet_clear, "{control} --all: {fleet}; refused");
+        let roster = read_record(&pin.dir, ROSTER.0, ROSTER.1).ok().flatten();
+        let roster = roster.and_then(|raw| String::from_utf8(raw).ok());
+        let roster = roster.and_then(|t| toml::from_str::<aida_core::team::TeamRoster>(&t).ok());
+        let seats = roster.and_then(|r| r.seats_for(&grant.principal));
+        let canon = aida_core::team::canonical_role;
+        let listed = seats.is_some_and(|s| s.iter().any(|seat| canon(seat) == grant.seat));
+        let unlisted = "the pinned store's roster does not list this advisor";
+        anyhow::ensure!(listed, "{control}: {unlisted}; refused");
+    }
     anyhow::ensure!(owns(root), "{control}: the store changed; refused");
     Ok(actor)
 }
@@ -285,7 +309,20 @@ pub(crate) fn change(pin: &Pinned, all: bool, reason: Option<&str>) -> Result<St
     let host = (!all)
         .then(|| this_host().context("this host has no valid name; refused"))
         .transpose()?;
-    let actor = authorize(pin, control)?;
+    // The temporary file and every check sit under the store writer lock, so a
+    // concurrent push never stages a half-written entry. trace:STORY-3537 | ai:claude
+    aida_core::db::with_store_write_lock(&pin.path, || locked(pin, host, reason, control))
+}
+
+#[cfg(unix)]
+fn locked(
+    pin: &Pinned,
+    host: Option<String>,
+    reason: Option<&str>,
+    control: &str,
+) -> Result<String> {
+    let all = host.is_none();
+    let actor = authorize(pin, control, all && reason.is_none())?;
     let (rel, who) = match &host {
         Some(h) => (format!("{HOST_DIR}/{h}.toml"), format!("host {h}")),
         None => (FLEET.to_string(), "all hosts".to_string()),
@@ -314,7 +351,9 @@ pub(crate) fn change(pin: &Pinned, all: bool, reason: Option<&str>) -> Result<St
     let Some(dir) = dir else {
         return Ok(format!("{who} is not halted"));
     };
-    match read_record(&dir, name).and_then(|r| r.map(|r| parse(&r, host.as_deref())).transpose()) {
+    match read_record(&dir, name, MAX_BYTES)
+        .and_then(|r| r.map(|r| parse(&r, host.as_deref())).transpose())
+    {
         Ok(None) => return Ok(format!("{who} is not halted")),
         Ok(Some(_)) => {}
         Err(e) => {
@@ -455,7 +494,7 @@ mod story_3537_host_halt_tests {
             format!("{err:#}").contains("requires an advisor grant"),
             "{err:#}"
         );
-        assert_eq!(fs::read_dir(&sb).unwrap().count(), 1);
+        assert!(!sb.join("coordination").exists());
 
         let outside = root.join("outside");
         fs::create_dir(&outside).unwrap();
@@ -475,11 +514,14 @@ mod story_3537_host_halt_tests {
         assert_eq!(fs::read_to_string(&external).unwrap(), "external");
         fs::remove_file(fleet(&sa)).unwrap();
 
-        fs::write(fleet(&sa), "version = 1\nscope = 'fleet'\n").unwrap();
-        let err = change(&pin(&sa).unwrap(), true, None).unwrap_err();
+        let host = super::this_host().expect("a valid host name"); // trace:STORY-3537 | ai:claude
+        let mine = sa.join(format!("coordination/host-halts/{host}.toml"));
+        fs::create_dir_all(mine.parent().unwrap()).unwrap();
+        fs::write(&mine, "version = 1\nscope = 'host'\n").unwrap();
+        let err = change(&pin(&sa).unwrap(), false, None).unwrap_err();
         assert!(err.is::<super::HostHalted>(), "{err:#}");
-        assert!(err.to_string().contains("stays halted") && fleet(&sa).is_file());
-        fs::remove_file(fleet(&sa)).unwrap();
+        assert!(err.to_string().contains("stays halted") && mine.is_file());
+        fs::remove_file(&mine).unwrap();
 
         let link = root.join("store-link");
         symlink(&sa, &link).unwrap();
@@ -490,7 +532,60 @@ mod story_3537_host_halt_tests {
         assert!(fleet(&sa).is_file() && !fleet(&sb).exists());
         assert!(status(&pinned).unwrap().contains("incident 42"));
         assert_eq!(status(&pin(&link).unwrap()), None);
-        change(&pinned, true, None).unwrap();
-        assert_eq!(status(&pinned), None);
+
+        // trace:STORY-3537 | ai:claude
+        // Bare halt and clear route to this host's record; the fleet record is a control.
+        let has = |out: anyhow::Result<String>, want: &str| {
+            let text = out.unwrap_or_else(|e| format!("refused: {e:#}"));
+            assert!(text.contains(want), "{want:?} not in {text}");
+        };
+        let (h, clear) = (
+            format!("host {host} halted"),
+            format!("cleared the halt on host {host}"),
+        );
+        has(change(&pinned, false, Some("drill 8")), &h);
+        assert!(fs::read_to_string(&mine).unwrap().contains("host = "));
+        let fleet_text = fs::read_to_string(fleet(&sa)).unwrap();
+        assert!(status(&pinned).unwrap().starts_with(&h));
+        has(change(&pinned, false, None), &clear);
+        assert!(!mine.exists() && fs::read_to_string(fleet(&sa)).unwrap() == fleet_text);
+
+        // An advisor never resumes the fleet: a human operator only.
+        has(
+            change(&pinned, true, None),
+            "refused: aida host clear --all: resuming",
+        );
+        assert!(status(&pinned).unwrap().contains("incident 42"));
+        fs::remove_file(fleet(&sa)).unwrap();
+
+        // The roster is read through the pinned handle: one that resolves
+        // only by following a link is refused, nothing written.
+        let team = sa.join("registry/team.toml");
+        fs::rename(&team, outside.join("team.toml")).unwrap();
+        symlink(outside.join("team.toml"), &team).unwrap();
+        has(
+            change(&pinned, false, Some("x")),
+            "the pinned store's roster",
+        );
+        assert!(!mine.exists());
+        fs::remove_file(&team).unwrap();
+        fs::rename(outside.join("team.toml"), &team).unwrap();
+
+        // Every write waits for the shared store writer lock.
+        env.set_key("AIDA_STORE_LOCK_TIMEOUT_SECS", "1");
+        let (held, release) = (std::sync::mpsc::channel(), std::sync::mpsc::channel::<()>());
+        let store = sa.clone();
+        let holder = std::thread::spawn(move || {
+            aida_core::db::with_store_write_lock(&store, || {
+                held.0.send(()).unwrap();
+                Ok(release.1.recv().ok())
+            })
+        });
+        held.1.recv().unwrap();
+        assert!(change(&pinned, false, Some("x")).is_err() && !mine.exists());
+        release.0.send(()).unwrap();
+        holder.join().unwrap().unwrap();
+        change(&pinned, false, Some("x")).unwrap();
+        assert!(mine.is_file());
     }
 }

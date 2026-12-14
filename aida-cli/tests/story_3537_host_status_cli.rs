@@ -65,9 +65,11 @@ fn story_3537_host_status_cli_clear_halted_and_unreadable() {
     expect(Command::new(AIDA), check, &repo, 0, "not halted");
 
     // An operator at a terminal halts, status refuses, clear, status is clear. trace:STORY-3537 | ai:claude
+    // The binary path is one single-quoted shell word. trace:STORY-3537 | ai:claude
+    let quoted = format!("'{}'", AIDA.replace('\'', r"'\''"));
     let operator = |args: &str, needle: &str| {
         let mut pty = Command::new("script");
-        pty.args(["-qec", &format!("exec {AIDA} host {args}")]);
+        pty.args(["-qec", &format!("exec {quoted} host {args}")]);
         expect(pty, "/dev/null", &repo, 0, needle);
     };
     operator("halt --all --reason drill-7", "all hosts halted by");
@@ -80,6 +82,21 @@ fn story_3537_host_status_cli_clear_halted_and_unreadable() {
     );
     operator("clear --all", "cleared the halt on all hosts");
     expect(Command::new(AIDA), check, &repo, 0, "not halted");
+    // Bare halt and clear route to this host's record, never the fleet's. trace:STORY-3537 | ai:claude
+    let host = Command::new("uname").arg("-n").output().unwrap().stdout;
+    let host = String::from_utf8(host).unwrap().trim().to_ascii_lowercase();
+    let mine = store.join(format!("coordination/host-halts/{host}.toml"));
+    operator("halt --reason drill-8", &format!("host {host} halted by"));
+    assert!(mine.is_file() && !fleet.exists());
+    expect(
+        Command::new(AIDA),
+        check,
+        &repo,
+        38,
+        ": drill-8; launches refused",
+    );
+    operator("clear", &format!("cleared the halt on host {host}"));
+    assert!(!mine.exists() && !fleet.exists());
 
     let rec = "version = 1\nscope = 'fleet'\nactor = 'operator'\nreason = 'incident 42'\n";
     std::fs::create_dir_all(fleet.parent().unwrap()).unwrap();
@@ -118,8 +135,6 @@ fn story_3537_host_status_cli_clear_halted_and_unreadable() {
     std::fs::remove_file(&fleet).unwrap();
 
     eprintln!("case: a halt for this host alone refuses; another host's does not");
-    let host = Command::new("uname").arg("-n").output().unwrap().stdout;
-    let host = String::from_utf8(host).unwrap().trim().to_ascii_lowercase();
     let host_rec = |h: &str| {
         let body = rec.replace("'fleet'", &format!("'host'\nhost = '{h}'"));
         let path = store.join(format!("coordination/host-halts/{h}.toml"));

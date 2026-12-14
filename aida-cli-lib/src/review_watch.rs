@@ -47,7 +47,7 @@ pub(crate) mod train_service;
 #[path = "review_watch_pause.rs"]
 mod pause;
 // trace:BUG-2703 | ai:claude
-pub(crate) use pause::control_actor;
+pub(crate) use pause::{control_actor, control_caller};
 
 #[derive(Args, Debug, Clone)]
 pub struct ReviewWatchArgs {
