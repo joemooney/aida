@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T11:59:36.003421512Z
+modified_at: 2026-12-14T12:03:08.540242015Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -1115,6 +1115,20 @@ comments:
   created_at: 2026-12-14T11:59:36.003418027Z
   modified_at: 2026-12-14T11:59:36.003418027Z
   session_id: 01a2745237cd
+- id: 01a2746f-6b49-7c01-88d4-41c168466295
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-126 gen18, 2026-12-14 05:08 MST) on the STORY-3181 S3 snapshot sketch, #6028 @dcb39a00. SIGNED WITH ONE BINDING AMENDMENT.
+    Q1 yes: refuse a manual-supervised train whose live cover lapsed; same reader, covered trains only.
+    Q2 bind to the source identity the proof recorded; missing/different refuses; legacy setups not refused.
+    Q3 accepted residual: a forge-UI label-only hold placed during phase B (local reads, ms). `aida merge hold` writes the marker, read last. No second label fetch.
+    Q4 keep main's tagging (refusal -> resume from journal, typed reason on next pass). No persistence change.
+    Q5 CORRECTION (binding): R2-2 is #6018 r2 finding F4, not the reached_forge move. After the "GitHub merge attempt" checkpoint, each pinned label read calls before_train_forge_call("read hold labels") (merge_hold.rs:1494), which REPLACES the single persisted Entry.call (pr_train_journal.rs:387-390); so at transport launch the journal says "read hold labels". Phase A as sketched (network label fetch after the checkpoint) reintroduces exactly that. S3b must make the persisted Entry.call at gh spawn be "GitHub merge attempt": re-assert before_train_forge_call("GitHub merge attempt") after phase B and before compare+spawn (local write, no network), OR make the snapshot's label reads not overwrite Entry.call. Either is fine; say which in the PR. T2/T3 must sample the persisted journal FROM THE TRANSPORT FIXTURE (at spawn), and the mutation list adds "drop the re-assert" (T2). Keeping reached_forge where main sets it stays as sketched.
+    Slices S3a/S3b/S3c as sketched, each <=300 lines (tests may run over). Knob stays OFF; flip is its own PR after S3c.
+  created_at: 2026-12-14T12:03:08.540242015Z
+  modified_at: 2026-12-14T12:03:08.540242015Z
+  session_id: 01a2745f-7e2b-7d11-a925-5a12049c1a65
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
