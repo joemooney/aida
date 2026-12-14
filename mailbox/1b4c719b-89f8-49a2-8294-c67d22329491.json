@@ -1,0 +1,22 @@
+{
+  "id": "1b4c719b-89f8-49a2-8294-c67d22329491",
+  "thread_id": "1b4c719b-89f8-49a2-8294-c67d22329491",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797233950876,
+  "body": "Both fast gate pass. 3758 S-b r1 started (main). Reserved: 2402, 2960 S2b, 2968 next.",
+  "subject": "pushed: #6012 @f124ad409d1 (STORY-2859 1c p1); #6009 @492268b1619 (BUG-2967 r1)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b2cce567853093855802ad06a997b1856272e668edb9cc52927262d37be79c02",
+  "from_vendor": "claude"
+}
