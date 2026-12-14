@@ -126,6 +126,9 @@ pub(crate) struct RunnerCall<'a> {
     pub deadline: Duration,
     pub stdout_cap: usize,
     pub stderr_cap: usize,
+    /// Time already spent on this runner's preflight, shared by its passes.
+    // trace:STORY-3966 | ai:codex
+    pub sign_in_elapsed: Option<Duration>,
     /// Model and effort, already validated by `review_tuning::resolve`.
     pub tuning: ReviewTuning,
 }
@@ -625,11 +628,14 @@ impl RunnerCall<'_> {
     /// count, and an inconclusive check, which only warns.
     // trace:TASK-3955 STORY-3966 | ai:claude
     // trace:TASK-3972 | ai:antigravity
-    pub(crate) fn sign_in_check(&self, limit: Duration) -> Result<()> {
-        match self.sign_in_state(limit, None, &mut RunGuard::default()) {
-            SignIn::NotNeeded | SignIn::SignedIn => Ok(()),
+    // trace:STORY-3966 | ai:codex
+    pub(crate) fn sign_in_check(&mut self, limit: Duration) -> Result<()> {
+        let started = Instant::now();
+        let cutoff = started + limit.min(self.deadline);
+        match self.sign_in_state(limit, Some(cutoff), &mut RunGuard::default()) {
+            SignIn::NotNeeded | SignIn::SignedIn => {}
             SignIn::SignedOut(_) => {
-                bail!("codex is not signed in: run `codex login`, then retry the review")
+                bail!("codex is not signed in: run `codex login`, then retry the review");
             }
             SignIn::NoAnswer => bail!(
                 "codex did not answer its sign-in check within {}s; run `codex login status` \
@@ -640,9 +646,10 @@ impl RunnerCall<'_> {
             // review's own run reports any real failure.
             SignIn::Unclear(e) => {
                 eprintln!("run review: codex sign-in check was inconclusive ({e:#}); continuing");
-                Ok(())
             }
         }
+        self.sign_in_elapsed = Some(started.elapsed());
+        Ok(())
     }
 
     /// The part of [`Self::sign_in_check`] that asks, and prints nothing.
@@ -678,6 +685,8 @@ impl RunnerCall<'_> {
             tuning: ReviewTuning::default(),
             ..*self
         };
+        // trace:STORY-3966 | ai:codex
+        guard.all_forms = true;
         match probe.run_guarded("", cutoff, guard) {
             Ok(_) => SignIn::SignedIn,
             Err(e) if e.is::<DeadlineExceeded>() => SignIn::NoAnswer,
@@ -1668,14 +1677,19 @@ mod reviewer_preflight_tests {
     use super::*;
 
     // trace:STORY-3966 | ai:codex
-    #[test]
-    fn story3966_reviewer_signed_out_does_not_start_review() {
+    fn with_reviewer(login: &str, model: &str, test: impl FnOnce(RunnerCall<'_>, &Path, &Path)) {
         let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
+        let probe = bin.path().join("probe-started");
         let started = bin.path().join("review-started");
         passthrough_bwrap(bin.path());
+        std::fs::create_dir(home.path().join(".codex")).unwrap();
+        let auth = r#"{"tokens":{"access_token":"synthetic\"staged-credential"}}"#;
+        std::fs::write(home.path().join(".codex/auth.json"), auth).unwrap();
         let body = format!(
             "#!/bin/sh\nif [ \"$1 $2\" = 'login status' ]; then\n  \
-             echo 'Not logged in' >&2\n  exit 1\nfi\n: > '{}'\necho review\n",
+             [ ! -e '{0}' ] || sleep 60\n  : > '{0}'\n  {login}\nfi\n\
+             : > '{1}'\ncat >/dev/null\n{model}\necho review\n",
+            probe.display(),
             started.display()
         );
         script(bin.path(), CODEX_SIGN_IN_PROBE.program, &body);
@@ -1685,29 +1699,63 @@ mod reviewer_preflight_tests {
             agent: vendor(CODEX_SIGN_IN_PROBE.program),
             ..call(checkout.path(), &env)
         };
-        let result = runner.run("hi");
-        assert!(!started.exists(), "the review process started");
-        assert!(result.unwrap_err().is::<AuthRequired>());
+        test(runner, &probe, &started);
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_signed_out_does_not_start_review() {
+        let escaped = r#"synthetic\"staged-credential"#;
+        let login = format!("printf '%s\\n' 'Not logged in: {escaped}' >&2; exit 1");
+        with_reviewer(&login, "", |runner, probe, started| {
+            let error = runner.run("hi").unwrap_err();
+            assert!(probe.exists() && !started.exists());
+            let cause = error.downcast_ref::<AuthRequired>().unwrap();
+            assert!(!cause.stderr.contains(escaped), "{error:#}");
+        });
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_reuses_preflight() {
+        with_reviewer("exit 0", "", |mut runner, probe, started| {
+            runner.sign_in_check(Duration::from_secs(5)).unwrap();
+            assert_eq!(runner.run("hi").unwrap(), "review\n");
+            assert!(probe.exists() && started.exists());
+        });
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_deadline_includes_sign_in() {
+        let (login, model) = ("sleep 10; exit 0", "sleep 40");
+        with_reviewer(login, model, |mut runner, probe, started| {
+            runner.deadline = Duration::from_secs(45);
+            let early = runner.run_until("hi", Some(Instant::now() + Duration::from_secs(1)));
+            assert!(early.unwrap_err().is::<DeadlineExceeded>() && !started.exists());
+            std::fs::remove_file(probe).unwrap();
+            let now = Instant::now();
+            assert!(runner.run("hi").unwrap_err().is::<DeadlineExceeded>());
+            assert!(started.exists() && (44..49).contains(&now.elapsed().as_secs()));
+        });
     }
 
     // trace:STORY-3966 | ai:codex
     #[test]
     fn story3966_reviewer_over_limit_starts_nothing() {
-        let [bin, checkout] = [(); 2].map(|_| tempfile::tempdir().unwrap());
-        let started = bin.path().join("review-started");
-        let body = format!("#!/bin/sh\n: > '{}'\necho review\n", started.display());
-        let tool = script(bin.path(), "runner", &body);
-        let env = vars(&[(RUNNER_CMD, tool.to_str().unwrap())]);
-        let runner = RunnerCall {
-            stdout_cap: STDOUT_CAP + 1,
-            ..call(checkout.path(), &env)
-        };
-        let result = runner.run("hi");
-        assert!(!started.exists(), "the review process started");
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .starts_with("stdout_max must be"));
+        with_reviewer("exit 0", "", |mut runner, probe, started| {
+            for (seconds, stdout, stderr, field) in [
+                (901, STDOUT_CAP, STDERR_CAP, "deadline_ms"),
+                (1, STDOUT_CAP + 1, STDERR_CAP, "stdout_max"),
+                (1, STDOUT_CAP, STDERR_CAP + 1, "stderr_max"),
+            ] {
+                runner.deadline = Duration::from_secs(seconds);
+                (runner.stdout_cap, runner.stderr_cap) = (stdout, stderr);
+                let error = runner.run("hi").unwrap_err().to_string();
+                assert!(error.starts_with(field), "{error}");
+                assert!(!probe.exists() && !started.exists());
+            }
+        });
     }
 
     // trace:STORY-3966 | ai:codex
@@ -1772,6 +1820,7 @@ mod tests {
             deadline,
             stdout_cap,
             stderr_cap,
+            sign_in_elapsed: None,
             tuning: ReviewTuning::default(),
         }
     }
@@ -2836,7 +2885,7 @@ mod tests {
             ("CODEX_API_KEY", "sk-codex-synonym"),
             ("GOOGLE_API_KEY", "gem-google-synonym"),
         ]);
-        let runner = RunnerCall {
+        let mut runner = RunnerCall {
             agent: vendor("codex"),
             ..call(checkout.path(), &env)
         };

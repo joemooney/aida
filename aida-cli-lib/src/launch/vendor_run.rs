@@ -216,6 +216,7 @@ fn run(
         deadline: left(),
         stdout_cap,
         stderr_cap,
+        sign_in_elapsed: None,
         tuning,
     };
     *vendor = Some(call.vendor().map_or("custom", |agent| agent.program));
@@ -254,7 +255,6 @@ fn start(
         cancel: guard.cancel,
         die_with_parent: guard.die_with_parent,
         forbidden: guard.forbidden.clone(),
-        all_forms: guard.all_forms,
         ..RunGuard::default()
     };
     let limit = cutoff.map_or(sign_in_max, |end| {
@@ -289,6 +289,7 @@ pub(super) fn run_review(
     prompt: &str,
     cutoff: Option<Instant>,
 ) -> Result<String> {
+    let started = Instant::now();
     // Round up so sub-millisecond limits stay positive and anything above
     // the allowance is refused. Keep the caller's exact duration for the run.
     let deadline_ms =
@@ -308,18 +309,27 @@ pub(super) fn run_review(
         Some(call.stderr_cap as u64),
         STDERR_CAP as u64,
     )?;
+    // trace:STORY-3966 | ai:codex
+    let budget = call
+        .deadline
+        .saturating_sub(call.sign_in_elapsed.unwrap_or_default());
+    let end = started + budget;
+    let cutoff = cutoff.map_or(end, |earlier| earlier.min(end));
     let late = DeadlineExceeded(call.deadline);
-    if cutoff.is_some_and(|end| Instant::now() >= end) {
+    if Instant::now() >= cutoff {
         return Err(late.into());
     }
     let mut guard = RunGuard {
         forbidden: start_repository(&std::env::current_dir()?)?,
         ..RunGuard::default()
     };
+    if call.sign_in_elapsed.is_some() {
+        return call.run_guarded(prompt, Some(cutoff), &mut guard);
+    }
     start(
         call,
         prompt,
-        cutoff,
+        Some(cutoff),
         late,
         SIGN_IN_CHECK_MAX.min(call.deadline),
         &mut guard,

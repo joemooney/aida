@@ -190,6 +190,7 @@ pub(crate) fn challenger_call_with_profile<'a>(
         deadline: finder.deadline,
         stdout_cap: finder.stdout_cap,
         stderr_cap: finder.stderr_cap,
+        sign_in_elapsed: None,
         tuning: Default::default(),
     };
     call.tuning = resolve_challenger_with_profile(
@@ -345,6 +346,7 @@ mod tests {
             deadline: Duration::from_secs(20),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         }
     }
