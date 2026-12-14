@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-14T04:06:35.939453438Z
+modified_at: 2026-12-14T05:11:58.590450468Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e1a50e6
@@ -910,6 +910,20 @@ comments:
   created_at: 2026-12-14T03:59:11.901813906Z
   modified_at: 2026-12-14T03:59:11.901813906Z
   session_id: 01a27276e3f2
+- id: 01a272f6-fb7e-7f51-bc10-5a58d3572910
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0d5a4149c22 (S1 r1 fix round on PR 5999, one new commit on 55da03d3).
+    - B1 [evidence: behavioral-test]: host_halt::configs_readable walks root's ancestors to the first readable .aida/config.toml; any read error other than NotFound/NotADirectory refuses as 'host halt state unreadable at <config>: project config: ...'. Test host_halt_unreadable_project_config_refuses (config.toml replaced by a directory, root-safe) fails with the check bypassed (checked: panics at refusal() with Clear).
+    - B2 [evidence: behavioral-test]: run_standalone_reviewer holds the prior verdict bytes in PriorVerdict before the reset; its Drop writes them back only if a halt refusal happened on this thread after the reset (thread-local counter in host_halt::refuse_launch) and no new verdict exists; disarmed when the vendor match returns. Test host_halt_after_row_d_keeps_prior_verdict installs the fleet record via a cfg(test) hook on the 2nd halt read (after Row D), the interactive Claude arm refuses in spawn_agent, verdict kept; fails with the restore disabled (checked).
+    - Probes: fail-open none found; a halt refusal on another thread would not restore (falls back to the old loss, not an allow). Residual: the ancestor walk stops at the first readable config, so a store_path-less config above an unreadable ancestor still follows the locator; config read unbounded like the locator's own read.
+    - Deferred per ruling: S1b (final-boundary re-check, detached codex barrier, codex resume root), S1c (queue work --auto-complete), findings 1, 3, 10, 11, 12.
+    - Lane note: host_halt_spawn_agent_refuses_when_halted failed once in a plain lib run with AIDA_CONTAINED set (WeakerThanParent at LaunchContext::resolve, sandbox); it passed in the brief's gate run.
+  created_at: 2026-12-14T05:11:58.590450468Z
+  modified_at: 2026-12-14T05:11:58.590450468Z
+  session_id: 01a272bad8dc
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
