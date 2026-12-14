@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826Z
-modified_at: 2026-12-14T21:09:15.935491164Z
+modified_at: 2026-12-14T21:10:27.388591534Z
 req_type: Doc
 tags:
 - architecture
@@ -269,6 +269,12 @@ comments:
   content: Implementer push a7b7fda5c1c3 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-14T21:09:15.935488398Z
   modified_at: 2026-12-14T21:09:15.935488398Z
+  session_id: 01a276543e79
+- id: 01a27664-7f3c-7752-9afc-94f871d2253c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `doc-211-code-review-architecture` at head `a7b7fda5c1c3b14cd90627c1c02343f50e632cbb`.'
+  created_at: 2026-12-14T21:10:27.388588117Z
+  modified_at: 2026-12-14T21:10:27.388588117Z
   session_id: 01a276543e79
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
