@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
+  position: -2355000
+  added_by: role:implementer
+  added_at: 2026-12-14T14:20:33.502431142Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a27489-7f1c-72e3-8be2-1aeee5637735
   position: -2354000
   added_by: role:implementer
@@ -102,13 +108,6 @@
   added_by: role:implementer
   note: '#5984 r2 final item'
   added_at: 2026-12-14T00:46:04.867728041Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
-  position: -2320000
-  added_by: role:implementer
-  note: 're-slice S1b after #5980 closed'
-  added_at: 2026-12-14T00:33:00.539498122Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a270c6-66b5-7d00-a222-30be331d7a70
