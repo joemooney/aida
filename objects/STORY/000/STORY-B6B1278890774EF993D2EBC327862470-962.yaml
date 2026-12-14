@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039Z
-modified_at: 2026-12-14T09:05:56.906257989Z
+modified_at: 2026-12-14T09:56:58.050658795Z
 req_type: Story
 tags:
 - area:review-engine
@@ -880,6 +880,21 @@ comments:
   content: Reference merge `b1f11d54ffda56bb6e977a92a62a52a38919aaf4` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-14T08:37:12.540276Z
   modified_at: 2026-12-14T08:37:12.540276Z
+- id: 01a273fb-e642-75d0-893e-e99d534e040a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0f07f9441299194fe8b43223084782d51d851f18 (PR #6023, S-b2). Reviewed: the merge-base diff and the working tree (only unrelated seat-provisioned untracked dirs, none added).
+
+    S-b2 scope: [evidence: behavioral-test] The malformed owner-edge set is collected locally in check_cargo. It is placed into buf.unknown_cargo_packages only after the [workspace.dependencies] comparison, so that comparison uses the global lockfile versions and owner tables still skip the name as unknown. Fixture: story3758_malformed_owner_edge_keeps_workspace_comparison in review_lockfile.rs. The root has a malformed Git foo edge plus a registry foo rename. A member uses registry foo through workspace=true, and workspace.dependencies foo='3'. Expected: MISMATCH on workspace.dependencies/foo with 'Cargo.lock has 1.0.0, 2.0.0', and 1 skipped owner entry. Against the closed branch's review_lockfile.rs it fails (NotChecked(SkippedEntries) vs Mismatch).
+
+    Probes: (1) Cross-reference: unknown is keyed by the lock edge's name token, and check_cargo_table looks up the resolved package name, both the real crate name. (3) Multiplicity: several malformed edges each add a name; the set applies to owner tables only. The workspace pass has only_used = local_used, which is unchanged. (4) Adversarial: a manifest that is both root package and workspace root is the reviewer's case and is covered. A non-root member has no [workspace] table in its manifest, so the workspace pass does not run for it.
+
+    Residual: the workspace-wide comparison remains as permissive as main's, because it is satisfied by any same-name lock version, including the Git consumer's version. That is main's existing behavior and is out of scope. Gates: targeted tests 10/10, ci-guards 56/56, gate-path/registry 81/81, fmt, ratchets, and check-ci-fast (51 gates) all rc=0.
+  created_at: 2026-12-14T09:56:58.050658795Z
+  modified_at: 2026-12-14T09:56:58.050658795Z
+  session_id: 01a273ccefbf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
