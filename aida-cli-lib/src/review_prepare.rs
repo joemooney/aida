@@ -955,6 +955,7 @@ fn review_prepare(
             deadline: RUN_DEADLINE,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         ensure_agent_installed(&call)?;
@@ -1024,7 +1025,7 @@ fn review_prepare(
             Ok(p)
         };
         // trace:STORY-3120 | ai:claude
-        let challenge = if effective_adversarial {
+        let mut challenge = if effective_adversarial {
             let log_rev = head.unwrap_or("HEAD");
             let log_range;
             let log: &[&str] = if mode == "commit" {
@@ -1081,7 +1082,7 @@ fn review_prepare(
             .second_finder_effort
             .as_deref()
             .or(rules_cfg.second_finder_effort.as_deref());
-        let second_finder_call = resolve_second_finder_call(
+        let mut second_finder_call = resolve_second_finder_call(
             &call,
             second_finder_spec,
             second_finder_effort_flag,
@@ -1112,14 +1113,16 @@ fn review_prepare(
         if !batches.is_empty() && resume.is_none() {
             call.sandbox_check(SIGN_IN_DEADLINE)?;
             call.sign_in_check(SIGN_IN_DEADLINE)?;
-            if let Some(sf) = second_pass {
+            if let Some(sf) = second_finder_call.as_mut() {
                 sf.sandbox_check(SIGN_IN_DEADLINE)?;
                 sf.sign_in_check(SIGN_IN_DEADLINE)?;
             }
         }
         // A signed-out or unsandboxable challenger is unavailable from the
         // start (exit 4), never a silent hang. trace:TASK-3955 TASK-3670 | ai:claude
-        let challenge_pass = pass.map(|p| {
+        let second_pass = second_finder_call.as_ref();
+        // trace:STORY-3966 | ai:codex
+        let challenge_pass = challenge.as_mut().map(|(p, _)| {
             let check = (!batches.is_empty()).then(|| {
                 let sandbox = p
                     .sandbox_check(SIGN_IN_DEADLINE)
@@ -1130,8 +1133,9 @@ fn review_prepare(
             });
             let failed = check.and_then(Result::err);
             let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
-            (p, cause)
+            (&*p, cause)
         });
+        let pass = challenge_pass.as_ref().map(|(p, _)| *p);
         let pass0_enabled = resolved_profile.pass0_lookup;
         let max_pass0_batches = resolved_profile.max_pass0_batches;
         let lookup_env = target_rev
@@ -1932,6 +1936,7 @@ fn review_propose_fixes(args: &ReviewProposeFixesArgs) -> Result<()> {
             deadline: RUN_DEADLINE,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         ensure_agent_installed(&call)?;
@@ -5301,6 +5306,7 @@ fn resolve_second_finder_call<'a>(
         deadline: primary.deadline,
         stdout_cap: primary.stdout_cap,
         stderr_cap: primary.stderr_cap,
+        sign_in_elapsed: None,
         tuning: Default::default(),
     };
     ensure_agent_installed(&second)?;
@@ -5540,6 +5546,7 @@ fn review_batches_from(
             deadline: std::time::Duration::from_secs(45).min(call.deadline),
             stdout_cap: call.stdout_cap,
             stderr_cap: call.stderr_cap,
+            sign_in_elapsed: call.sign_in_elapsed,
             tuning: call.tuning.with_effort(low_effort),
         };
         let mut total_pass0_prompt_bytes = 0usize;
@@ -10700,6 +10707,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 deadline: std::time::Duration::from_secs(20),
                 stdout_cap: STDOUT_CAP,
                 stderr_cap: STDERR_CAP,
+                sign_in_elapsed: None,
                 tuning: Default::default(),
             };
             let batch = ReviewBatch {
@@ -10813,6 +10821,7 @@ printf ']}}'
             deadline: std::time::Duration::from_millis(ms),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let inventory = serde_json::from_str(concat!(
@@ -11173,6 +11182,7 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
                 deadline: std::time::Duration::from_secs(2),
                 stdout_cap: cap,
                 stderr_cap: STDERR_CAP,
+                sign_in_elapsed: None,
                 tuning: Default::default(),
             };
             let batches = [batch.clone()];
@@ -11804,6 +11814,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             deadline: std::time::Duration::from_secs(2),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let text = ensure_agent_installed(&call("claude"))
@@ -12182,6 +12193,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             deadline: RUN_DEADLINE,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let line = |pass| runner_failure(&call(pass), "b 1", anyhow::anyhow!("x")).to_string();
@@ -12227,6 +12239,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             deadline: RUN_DEADLINE,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let base = crate::launch::review_tuning::TrustedBase::default();
@@ -12422,6 +12435,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             deadline: std::time::Duration::from_secs(20),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let labelled = format!("{good},{}", bad.replace("a.rs", &batch.label));
@@ -15780,6 +15794,7 @@ printf '{"findings":[{"path":"%s","severity":"high","category":"bug","message":"
             deadline: std::time::Duration::from_secs(10),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let (out, prog) = run_with_transient_retry(&call, "ping").unwrap();
@@ -16339,6 +16354,7 @@ func (e *Engine) generateStatisticalSummary() string {
             deadline: std::time::Duration::from_secs(5),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         let err = format!(
@@ -17245,6 +17261,7 @@ pub fn label() -> &'static str {
             deadline: std::time::Duration::from_secs(20),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
+            sign_in_elapsed: None,
             tuning: Default::default(),
         };
         prep(r#"{"findings":[],"files":[]}"#, only_b);

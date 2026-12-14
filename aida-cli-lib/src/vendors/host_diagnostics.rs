@@ -125,6 +125,7 @@ pub(crate) fn agy_auth_probe(
         deadline,
         stdout_cap: STDERR_CAP,
         stderr_cap: STDERR_CAP,
+        sign_in_elapsed: None,
         tuning: Default::default(),
     };
     call.on_path(&AGY_AUTH_PROBE)?;

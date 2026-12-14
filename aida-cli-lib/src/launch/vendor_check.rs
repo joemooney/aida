@@ -150,6 +150,7 @@ fn call<'a>(
         deadline: SIGN_IN_CHECK_MAX,
         stdout_cap: STDOUT_CAP,
         stderr_cap: STDERR_CAP,
+        sign_in_elapsed: None,
         tuning: Default::default(),
     }
 }

@@ -101,6 +101,7 @@ allowed_hosts = [
 # Codex uses its native sandbox, not AIDA containment, until vendor-neutral support.
 # This opt-in is read only from committed origin/main; branch-local edits are ignored.
 [contained.vendors]
+antigravity = "none"
 codex = "native"
 
 # BUG-1180/ADR-39 informational CI allow-list. Under ADR-72 the
