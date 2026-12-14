@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T00:54:03.282007130Z
+modified_at: 2026-12-14T01:14:08.509169443Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1014,6 +1014,22 @@ comments:
   modified_at: 2026-12-14T00:46:03.851675526Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2721d-3d89-7f33-8605-f76c15f8b630
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 73151c818c2e1af337078816bd8e11aef2d33e1c against origin/main, plus the pending native-seat diff with SHA-256 91da5d09351cb8f899974e69f19ebe5d84987896f6bd7108016659c0c0590502.
+
+    - Final write-boundary item [evidence: behavioral-test]. The custom SessionStart entry runs the existing shell handler with an inherited foreign AIDA_SESSION_PROJECT. The handler changes directory, and the regression checks the resulting refusal and the absence of a .aida directory in the foreign repository. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:751.
+    - The write boundary in aida-cli-lib/src/status_awaiting.rs:1639 compares canonical main-worktree roots. The source is the hook payload's original cwd and the destination comes from the CLI's actual cwd. Both rotation write paths stop on a mismatch. Existing linked-worktree coverage exercises two checkout paths mapping to the same project root.
+    - The check accepts an absolute, resolvable cwd and fails closed for missing or invalid checkout evidence in a supervised Antigravity hook. The diagnostic goes to stdout because the existing SessionStart relay discards stderr. The check adds no grant or launch authority. It relies on cwd supplied by the harness for the invocation. F7–F9 remain deferred.
+
+    The targeted Rust run passed all 81 tests. Formatting, the 419-test ratchet manifest, all 11 structural checks and all 50 fast gates passed. The two standalone Rust guards will report separately before the native publication handoff.
+  created_at: 2026-12-14T01:14:08.509169443Z
+  modified_at: 2026-12-14T01:14:08.509169443Z
+  session_id: 01a2720a9cc7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
