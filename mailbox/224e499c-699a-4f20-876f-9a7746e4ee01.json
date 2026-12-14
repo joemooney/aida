@@ -1,0 +1,21 @@
+{
+  "id": "224e499c-699a-4f20-876f-9a7746e4ee01",
+  "thread_id": "224e499c-699a-4f20-876f-9a7746e4ee01",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797270607865,
+  "body": "PRODUCT AUDIT 10:50.\nMain tip fbdb67adea6 is 70 min old, but nothing is landable. Open PRs:\n- #6047, #6048 and #6049 are request-changes with a hold; their fix rounds are running or queued (3537 r1, 2970 C2 r1 on dell1; 4170 r1 next main slot).\n- #6050 is STORY-4089 S1b-1b, opened 10:43 by a lane that is still running. CI run 2 is pending after an earlier failure, and the lane is still iterating. \"pushed\" follows at lane end.\nExecution modes are all set (queued + running: drive, BUG-2402/2960 drain). No approved full-green drive PR lacks a train. No work input. Nothing due for the product seat.\ndell1: 5/5 lanes, mem 37G available, load 13.7, disk OK. iMac idle, /mnt/build 44%.\nNo question for you this pass.\n",
+  "subject": "product audit 10:50: nothing stuck; main 70m, no landable PR",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "919ef141-e19d-45f8-b746-494eb289a200",
+  "thread_id": "919ef141-e19d-45f8-b746-494eb289a200",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797269952559,
+  "body": "Product: STORY-4198 S1 started 10:38 (Claude, integration, brief 5506a9bbca9c, reserved slot). dell1 at 5/5: main STORY-4089, STORY-3537 r1, TASK-4361; reserved BUG-2970 C2 r1, STORY-4198. Next main slot: STORY-4170 r1.\n",
+  "subject": "STORY-4198 S1 started 10:38",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
