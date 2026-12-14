@@ -187,6 +187,12 @@ sites = 1
 channels = ["worktree"]
 sites = 2
 
+# STORY-3537: the host halt gate only checks that each project config the
+# store locator would consult can be read; no value is taken.
+[readers."aida-cli-lib/src/host_halt.rs"]
+channels = ["probe"]
+sites = 1
+
 [readers."aida-cli-lib/src/history_layout.rs"]
 channels = ["worktree", "home", "write"]
 sites = 2

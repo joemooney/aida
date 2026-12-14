@@ -53,7 +53,10 @@ pub(crate) enum HaltView {
 pub(crate) fn refuse_launch(root: &Path) -> Result<()> {
     match status(root) {
         HaltView::Clear => Ok(()),
-        HaltView::Halted(halted) => Err(halted.into()),
+        HaltView::Halted(halted) => {
+            REFUSALS.with(|n| n.set(n.get() + 1));
+            Err(halted.into())
+        }
     }
 }
 
@@ -81,6 +84,13 @@ fn status_at(root: &Path, now: DateTime<Utc>) -> HaltView {
     #[cfg(test)]
     if TEST_HOST.with(|h| h.borrow().is_none()) {
         return HaltView::Clear;
+    }
+    #[cfg(test)]
+    TEST_BEFORE_READ.with(|hook| hook.borrow_mut().as_mut().map(|f| f()));
+    // The locator reads an unreadable config as absent; the gate must not.
+    // trace:STORY-3537 | ai:claude
+    if let Err(view) = configs_readable(root) {
+        return view;
     }
     let store = match aida_core::store_locate::locate_distributed_store_from(root) {
         Ok(store) => store,
@@ -116,6 +126,35 @@ fn status_at(root: &Path, now: DateTime<Utc>) -> HaltView {
     HaltView::Clear
 }
 
+/// Every project config the locator would consult, from `root` up to the
+/// first one that reads, is absent or readable: an I/O failure (permission,
+/// a directory in the file's place) refuses with the path named, so a failed
+/// discovery never reads as "genuinely unconfigured".
+// trace:STORY-3537 | ai:claude
+fn configs_readable(root: &Path) -> Result<(), HaltView> {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    for dir in root.ancestors() {
+        let config = dir.join(".aida").join("config.toml");
+        match std::fs::read(&config) {
+            Ok(_) => return Ok(()),
+            Err(e) if matches!(e.kind(), NotFound | NotADirectory) => {}
+            Err(e) => return Err(unreadable(&config, &format!("project config: {e}"))),
+        }
+    }
+    Ok(())
+}
+
+/// Halt refusals issued on this thread; a reset taken before a launch
+/// restores its prior state when this moves (see `PriorVerdict`).
+// trace:STORY-3537 | ai:claude
+pub(crate) fn refusals() -> u64 {
+    REFUSALS.with(std::cell::Cell::get)
+}
+
+thread_local! {
+    static REFUSALS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 fn unreadable(path: &Path, error: &str) -> HaltView {
     HaltView::Halted(HostHalted(format!(
         "host halt state unreadable at {}: {error}; launches refused",
@@ -127,6 +166,10 @@ fn unreadable(path: &Path, error: &str) -> HaltView {
 thread_local! {
     /// The host name a test pretends to run on.
     pub(crate) static TEST_HOST: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+    /// Runs before each read, so a test can install a halt between checks.
+    // trace:STORY-3537 | ai:claude
+    pub(crate) static TEST_BEFORE_READ: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
         const { std::cell::RefCell::new(None) };
 }
 

@@ -336,13 +336,34 @@ fn host_halt_queue_work_spawns_no_vendor_while_halted() {
 /// Row D: a halted reviewer launch keeps the prior round's verdict.
 #[test]
 fn host_halt_reviewer_keeps_prior_verdict() {
+    reviewer_keeps_prior_verdict(false);
+}
+
+/// B2: so does a halt installed after Row D's own check, which the vendor
+/// constructor refuses once the verdict is already reset.
+// trace:STORY-3537 | ai:claude
+#[test]
+fn host_halt_after_row_d_keeps_prior_verdict() {
+    reviewer_keeps_prior_verdict(true);
+}
+
+fn reviewer_keeps_prior_verdict(late: bool) {
     let _host = OnHost::new();
     let tmp = tempfile::tempdir().unwrap();
     let project_dir = tmp.path().join("project");
     let worktree = tmp.path().join("review-worktree");
     std::fs::create_dir_all(&worktree).unwrap();
     let store = project(&project_dir);
-    std::fs::write(fleet_file(&store), record(None, "")).unwrap();
+    // trace:STORY-3537 | ai:claude
+    let (fleet, mut reads) = (fleet_file(&store), 0);
+    host_halt::TEST_BEFORE_READ.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            reads += 1;
+            if reads == if late { 2 } else { 1 } {
+                std::fs::write(&fleet, record(None, "")).unwrap();
+            }
+        }))
+    });
     let verdict_path = project_dir.join(".aida/review-verdicts/PR-3157.json");
     std::fs::create_dir_all(verdict_path.parent().unwrap()).unwrap();
     std::fs::write(&verdict_path, "{\"verdict\":\"Approved\"}").unwrap();
@@ -356,17 +377,35 @@ fn host_halt_reviewer_keeps_prior_verdict() {
         "pr-3157",
         "reviewer",
         &worktree,
-        true,
+        !late,
         true,
         &verdict_path,
         false,
         session::HeadlessVendor::Claude,
-        crate::seat_clone::launcher_main().as_deref(),
+        Some(&project_dir),
     )
     .unwrap_err();
+    host_halt::TEST_BEFORE_READ.with(|hook| *hook.borrow_mut() = None);
     assert!(err.chain().any(|e| e.is::<HostHalted>()), "{err:#}");
     assert_eq!(
         std::fs::read_to_string(&verdict_path).unwrap(),
         "{\"verdict\":\"Approved\"}"
     );
+}
+
+/// B1: a project config the gate cannot read refuses, naming the path,
+/// where the store locator would read it as "unconfigured" and clear.
+// trace:STORY-3537 | ai:claude
+#[test]
+fn host_halt_unreadable_project_config_refuses() {
+    let _host = OnHost::new();
+    let tmp = tempfile::tempdir().unwrap();
+    let store = project(tmp.path());
+    std::fs::write(fleet_file(&store), record(None, "")).unwrap();
+    let config = tmp.path().join(".aida/config.toml");
+    std::fs::remove_file(&config).unwrap();
+    std::fs::create_dir(&config).unwrap();
+    let msg = refusal(tmp.path());
+    let at = format!("host halt state unreadable at {}", config.display());
+    assert!(msg.starts_with(&at), "{msg}");
 }

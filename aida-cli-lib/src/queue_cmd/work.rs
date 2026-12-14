@@ -8443,6 +8443,9 @@ pub(crate) fn run_standalone_reviewer(
     crate::vendor_outage::refuse_launch(project_root, launch_vendor.as_str())?;
     // trace:STORY-3537 | ai:claude
     crate::host_halt::refuse_launch(project_root)?;
+    // A halt that refuses a later, pre-spawn check puts the prior verdict
+    // back. trace:STORY-3537 | ai:claude
+    let mut prior_verdict = PriorVerdict::take(verdict_path);
     clear_standalone_reviewer_verdict(verdict_path);
     let (status, log_path, child_grant): (
         std::process::ExitStatus,
@@ -8697,6 +8700,8 @@ pub(crate) fn run_standalone_reviewer(
             }
         }
     };
+    // trace:STORY-3537 | ai:claude
+    prior_verdict.disarm();
 
     // TASK-1460: the skill wrote the verdict file with a heredoc, outside
     // the record path — archive its round by reviewed commit the same way a
@@ -10092,6 +10097,43 @@ pub(crate) fn auto_complete_sibling_role_hint(
     Ok(format!(
         " — {summary}; re-run with `aida queue work --auto-complete --role {command_role}` or re-route them"
     ))
+}
+
+/// The verdict a reviewer launch is about to reset. Dropped armed after a
+/// host halt refused on this thread (every halt check precedes its vendor
+/// spawn), it writes the prior verdict back so a halted launch keeps it.
+// trace:STORY-3537 | ai:claude
+struct PriorVerdict<'a> {
+    path: &'a std::path::Path,
+    bytes: Option<Vec<u8>>,
+    refusals: u64,
+}
+
+impl<'a> PriorVerdict<'a> {
+    fn take(path: &'a std::path::Path) -> Self {
+        let bytes = std::fs::read(path).ok();
+        let refusals = crate::host_halt::refusals();
+        Self {
+            path,
+            bytes,
+            refusals,
+        }
+    }
+
+    fn disarm(&mut self) {
+        self.bytes = None;
+    }
+}
+
+impl Drop for PriorVerdict<'_> {
+    fn drop(&mut self) {
+        if crate::host_halt::refusals() == self.refusals || self.path.exists() {
+            return;
+        }
+        if let Some(bytes) = self.bytes.take() {
+            let _ = std::fs::write(self.path, bytes);
+        }
+    }
 }
 
 // Keep the queue's reset boundary available to admission-history regressions.
