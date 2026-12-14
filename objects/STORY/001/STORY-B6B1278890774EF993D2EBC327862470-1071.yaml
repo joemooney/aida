@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T20:52:20.491979071Z
+modified_at: 2026-12-14T22:20:30.446057587Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06336b54
@@ -627,6 +627,13 @@ comments:
   modified_at: 2026-12-14T20:52:20.491979071Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a276a4-a347-73f2-81b0-a3ab118c46ee
+  author: joe
+  content: 'S1b opened as PR #6067 (base integration) @2c91f946aed per the 13:59 ruling. The fix adds 80 lines: Pass-0 dedup + challenger evidence use main-equivalent per-batch contexts (attached_contexts). Must-fail evidence: the new test is red with the enriched prompt and green once restored. Awaiting the full review.'
+  created_at: 2026-12-14T22:20:30.446057587Z
+  modified_at: 2026-12-14T22:20:30.446057587Z
+  session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
