@@ -82,6 +82,182 @@ fn slow_git_on_path(tmp: &Path, slow: &[&str], secs: f64) -> crate::test_env::En
     crate::test_env::EnvVarGuard::set("PATH", std::env::join_paths(paths).unwrap())
 }
 
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+fn shipped_repo_with_trace(tmp: &Path) -> PathBuf {
+    let repo = shipped_repo(tmp);
+    std::fs::write(
+        repo.join("tracked.rs"),
+        "// trace:TASK-7\n// trace:TASK-8\n",
+    )
+    .unwrap();
+    git(&repo, &["add", "tracked.rs"]);
+    git(&repo, &["commit", "-qm", "add trace"]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    repo
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_overlap_matrix() {
+    use crate::bounded_process::test_hooks::FAIL_STDERR_SPAWN;
+    use crate::shipped_linkage::{render_toon_linkage, scan_default_branch_linkage_until};
+    use std::sync::atomic::Ordering::Relaxed;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let trace = "shipped=true commits=0 files=1 on=origin/main";
+    let history =
+        "shipped=true commit=<sha> commits=1 files=unknown reason=scan-timeout on=origin/main";
+    let unknown = "shipped=unknown commits=0 files=unknown reason=scan-timeout checked=origin/main";
+    let trace_floor = "shipped=true commits=unknown files=1 reason=scan-timeout on=origin/main";
+    let both = "shipped=true commit=<sha> commits=1 files=1 on=origin/main";
+    for (case, subcommand, expected, tokens) in [
+        ("spawn", b'l', (true, 0, 1, false), trace),
+        ("slow-retry", b'g', (true, 1, 0, true), history),
+        ("slow-grep", 0, (true, 1, 0, true), history),
+        ("slow-log", 0, (true, 0, 1, true), trace_floor),
+        ("grep-once", 0, (true, 0, 1, false), trace),
+        ("grep-persistent", 0, (false, 0, 0, true), unknown),
+        ("advance", 0, (true, 1, 1, false), both),
+        ("slow-both", 0, (false, 0, 0, true), unknown),
+    ] {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo = shipped_repo_with_trace(tmp.path());
+        let commit = git(&repo, &["rev-parse", "--short", "HEAD~"]);
+        let id = match case {
+            "spawn" | "grep-once" | "grep-persistent" => "TASK-8",
+            _ => "TASK-7",
+        };
+        git(&repo, &["checkout", "-qb", "advanced"]);
+        git(&repo, &["rm", "-q", "tracked.rs"]);
+        git(&repo, &["commit", "-qm", "remove trace (TASK-7)"]);
+        assert!(std::process::Command::new("mkfifo")
+            .arg(repo.join("ready"))
+            .status()
+            .unwrap()
+            .success());
+        let real = real_git();
+        crate::test_exec::write_executable(
+            &tmp.path().join("git"),
+            format!(
+                r#"#!/bin/sh
+real='{}'
+cd "$2" || exit 2
+case "$3" in log|grep) echo call >> "$3.calls" ;; esac
+case '{case}:'"$3" in
+    slow-retry:log) [ "$(wc -l < log.calls)" = 1 ] || exec sleep 30 ;;
+    slow-retry:grep|slow-grep:grep|slow-log:log|slow-both:log|slow-both:grep) exec sleep 30 ;;
+    grep-once:grep) [ "$(wc -l < grep.calls)" != 1 ] || exit 128 ;;
+    grep-persistent:grep) exit 128 ;;
+    advance:log) read -r ready < ready || exit 2 ;;
+    advance:grep) "$real" update-ref refs/remotes/origin/main refs/heads/advanced &&
+                  echo ready > ready || exit 2 ;;
+esac
+exec "$real" "$@"
+"#,
+                real.display()
+            ),
+        );
+        let _path = crate::test_env::EnvVarGuard::prepend_path(tmp.path());
+        FAIL_STDERR_SPAWN.store(subcommand, Relaxed);
+        let out = scan_default_branch_linkage_until(
+            &repo,
+            &[id.into()],
+            Instant::now() + Duration::from_secs(3),
+        );
+        assert_eq!(FAIL_STDERR_SPAWN.load(Relaxed), 0, "injection did not fire");
+        let calls = |name| {
+            std::fs::read_to_string(repo.join(format!("{name}.calls")))
+                .unwrap_or_default()
+                .lines()
+                .count()
+        };
+        match case {
+            "slow-retry" => assert_eq!(calls("log"), 2),
+            "grep-once" | "grep-persistent" => assert_eq!((calls("log"), calls("grep")), (2, 2)),
+            "slow-both" => assert_eq!((calls("log"), calls("grep")), (1, 1)),
+            _ => {}
+        }
+        let line = render_toon_linkage(&out);
+        assert_eq!(
+            (
+                out.corroborated(),
+                out.commits.len(),
+                out.trace_files,
+                out.scan_incomplete
+            ),
+            expected,
+            "{case}: {line}"
+        );
+        assert_eq!(out.found_on.as_deref(), expected.0.then_some("origin/main"));
+        assert!(
+            line.starts_with(&tokens.replace("<sha>", &commit)),
+            "{case}: {line}"
+        );
+    }
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_pinned_history_ignores_signature_output_and_body_separators() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo(tmp.path());
+    let signer = tmp.path().join("gpg");
+    crate::test_exec::write_executable(
+        &signer,
+        r#"#!/bin/sh
+case " $* " in *" --verify "*) echo 'fixture verification' >&2; exit 1 ;; esac
+cat >/dev/null
+printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '-----END PGP SIGNATURE-----'
+echo '[GNUPG:] SIG_CREATED D 1 10 00 1 TEST' >&2
+"#,
+    );
+    git(&repo, &["config", "gpg.format", "openpgp"]);
+    git(&repo, &["config", "gpg.program", signer.to_str().unwrap()]);
+    git(&repo, &["config", "log.showSignature", "true"]);
+    let message = "ship (TASK-8)\n\nbody\x1econtent";
+    git(&repo, &["commit", "-Sq", "--allow-empty", "-m", message]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-8".into()]);
+    assert!(line.starts_with("linkage: shipped=true commit="), "{line}");
+    assert!(line.ends_with("commits=1 files=0 on=origin/main"), "{line}");
+}
+
+// trace:BUG-2402 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_2402_pinned_remote_error_still_checks_diverged_local() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = shipped_repo(tmp.path());
+    git(&repo, &["checkout", "-qb", "remote"]);
+    git(&repo, &["commit", "-q", "--allow-empty", "-m", "remote"]);
+    let remote = git(&repo, &["rev-parse", "HEAD"]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", &remote]);
+    git(&repo, &["checkout", "-q", "main"]);
+    git(
+        &repo,
+        &["commit", "-q", "--allow-empty", "-m", "ship (TASK-8)"],
+    );
+    crate::test_exec::write_executable(
+        &tmp.path().join("git"),
+        format!(
+            "#!/bin/sh\ncase \"$3:$9\" in grep:{remote}) exit 128 ;; esac\nexec '{}' \"$@\"\n",
+            real_git().display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(tmp.path());
+    let line = crate::shipped_linkage::toon_show_linkage_line(&repo, &["TASK-8".into()]);
+    assert!(line.starts_with("linkage: shipped=true commit="), "{line}");
+    assert!(line.ends_with("commits=1 files=0 on=main"), "{line}");
+}
+
 /// The shared resolvers have no deadline: a slow `git worktree list` /
 /// `git symbolic-ref` still yields the main root and `origin/main`. The
 /// show-only resolver, whose deadline passes while the slow call is in

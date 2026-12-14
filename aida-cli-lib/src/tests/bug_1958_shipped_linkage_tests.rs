@@ -147,19 +147,19 @@ fn path_named_like_the_branch_does_not_break_the_scan() {
 
     let ids = wanted(&["TASK-6"]);
     assert_eq!(
-        referencing_commits_on_ref(&root, "main", &ids, far_deadline())
+        referencing_commits_on_ref(&root, "main", &ids, far_deadline(), false)
             .unwrap()
             .len(),
         1
     );
     assert_eq!(
-        referencing_commits_on_ref(&root, "origin/main", &ids, far_deadline())
+        referencing_commits_on_ref(&root, "origin/main", &ids, far_deadline(), false)
             .unwrap()
             .len(),
         1
     );
     assert_eq!(
-        trace_files_on_ref(&root, "main", &wanted(&["TASK-5"]), far_deadline()).unwrap(),
+        trace_files_on_ref(&root, "main", &wanted(&["TASK-5"]), far_deadline(), false).unwrap(),
         1
     );
 
@@ -249,7 +249,7 @@ fn trace_files_on_ref_counts_colon_path() {
         "feat: second colon path, same prefix",
     );
     assert_eq!(
-        trace_files_on_ref(&root, "main", &wanted(&["TASK-9"]), far_deadline()).unwrap(),
+        trace_files_on_ref(&root, "main", &wanted(&["TASK-9"]), far_deadline(), false).unwrap(),
         2
     );
 }
