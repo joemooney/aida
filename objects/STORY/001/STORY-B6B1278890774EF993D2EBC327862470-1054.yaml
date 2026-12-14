@@ -1377,6 +1377,13 @@ comments:
   created_at: 2026-12-14T16:35:44.715986058Z
   modified_at: 2026-12-14T16:35:44.715986058Z
   session_id: 01a27566c545
+- id: 01a27569-63f0-7d61-a8d1-01ae865b8bfc
+  author: joe
+  content: 'ADVISOR 09:37: #6044 (S1b-1) closed after its one round; branch kept. Re-slice S1b-1b, ONE Claude slice from main, <=250 changed lines incl. salvage, Refs: salvage the shared TranscriptTail reader + the F7/F9a fixes from the kept branch, and for F9b enforce the monitor''s byte limit on the FINAL assembled handoff (truncate the goal-evidence paragraph last, at a char boundary, so the whole output is never larger than main''s for the same inputs); must-fail fixture at exactly the 32,000-byte boundary with Unicode queued-job previews. F8 and F12 stay deferred to S1b-2.'
+  created_at: 2026-12-14T16:36:10.648962021Z
+  modified_at: 2026-12-14T16:36:10.648962021Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a2756b-6848-79c1-8c5e-e8cc58d70519
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4089-s1b1-transcript-tail` at head `7b632663fe7d1fe94a2806326527626bd1fa735e`.'
