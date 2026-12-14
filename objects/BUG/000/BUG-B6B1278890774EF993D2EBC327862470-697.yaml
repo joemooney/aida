@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T22:25:27.629988179Z
+modified_at: 2026-12-14T22:29:26.817404836Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -509,6 +509,37 @@ comments:
   created_at: 2026-12-14T22:25:27.629988179Z
   modified_at: 2026-12-14T22:25:27.629988179Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276ac-d18a-7132-9e21-5b4f95a296bc
+  author: joe
+  content: |-
+    SKETCH DRAFT for C4 (product seat, 2026-12-14 15:50 MST, drafted from the ADVISOR RULING 15:27 scope; NOT binding until the advisor signs it). Base: main f25bb547efd. The C3 branch is kept for salvage only.
+
+    WHY C1-C3 FAILED: on main, `coordination::release_claim` (coordination.rs ~1759-1832) always refreshes and pushes the deletion, but `refresh_store_or_stop` stops when the lane's store has a pending write. A clean lane usually has one, so the release silently no-ops and the claim strands (the original bug). C3 avoided the refresh by skipping refresh AND push under `auto_push = manual` (the default), so under manual the deletion never reached origin: the 15:27 P1. Its policy read (strict config load at session_end.rs ~2266) also made an unused, invalid mirror_remotes entry abort the release (F2).
+
+    DESIGN (one mechanism, the same under every sync policy):
+    D1. Release is coordination state, not user store content: it ALWAYS goes to origin, as on main, whatever `auto_push` says. So C4 reads NO sync policy at all, which removes F2 (no config read, so no mirror validation).
+    D2. Build the deletion commit on ORIGIN'S tip, not on the local branch. Under the store write lock: fetch origin/aida-store; read the claim at that tip; re-check ownership there (lease_id AND generation AND clone_path all equal the ending session's, the same rule as main's `may_release` plus generation); then create the commit with git plumbing on a temporary index (read-tree <origin tip>, remove leases/<scope>.toml, write-tree, commit-tree with parent = origin tip) and `push_exact` that sha. The checkout's working tree, index and local commits are never touched, so unrelated pending local edits stay local and unpushed under manual, and are never committed.
+    D3. Lost ack: on a push error, fetch again; if origin's tip has no claim for the scope, or a claim that is not ours, treat it as released / successor-owned (no retry, no delete). Otherwise retry once on the new tip (re-check ownership first), then stop.
+    D4. Best-effort, as the C2 ruling set: any fetch/push failure records a durable warning (the existing session-end warning channel) and session end continues every remaining cleanup step. Never an early return.
+    D5. The local checkout catches up on its next ordinary pull/rebase; nothing in C4 rewrites the local branch.
+
+    TESTS (all through PRODUCTION teardown: session_end -> release; no test closure that builds the expected claim itself):
+    T1 cross-clone pickup (scope a): two clones of one origin store. Clone A, auto_push = manual, has an UNRELATED pending local store edit and ends a published lane with rc 0. Assert: origin has no claim for the spec; clone B acquires it WITHOUT --force; A's unrelated edit is still uncommitted in A and absent from origin.
+    T2 manual vs auto: T1 repeated with auto_push = auto. Same claim result (proves D1).
+    T3 invalid mirror (scope b): a config with mirror_remotes = [42] and manual: the release still reaches origin and session end completes.
+    T4 successor retention (scope c), each varied SEPARATELY: (i) same clone + same generation, different lease_id at origin's tip => kept; (ii) same lease_id, different checkout/clone_path => kept; (iii) a newer generation at origin's tip while local holds the predecessor (C3 r1 F1) => kept. Each case asserts origin still has the successor claim after teardown.
+    T5 lost ack: the push reports a transport error after origin accepted it => no second delete, no warning about a stranded claim.
+    T6 push refused (D4): the push fails => warning recorded, every later session-end step still runs.
+    MUST-FAILS: (1) build on local HEAD instead of origin's tip => T1 red (the unrelated edit reaches origin, or the push is refused); (2) skip the push under manual => T1 red (B refused); (3) drop the lease_id or clone check => T4 (i)/(ii) red; (4) drop the generation check => T4 (iii) red.
+
+    SCOPE / SIZE: coordination.rs (a new release path that replaces release_claim's body; release_claim_receipt unchanged), session_end.rs (call site only, no config read), scripts/store-writers.toml (the new writer entry), tests. No gate/, grant, mandate or transport code. Estimate ~120 production + ~200 test lines. If the advisor wants it smaller: C4a = D1-D4 + T1-T3 + T6 + must-fails (1)-(2); C4b = T4/T5 + must-fails (3)-(4).
+    VENDOR: codex (the head vendor of C1-C3); a codex review AND a fresh Claude review on the same head (12:48 rule).
+    AFTER LANDING: product reverts dell1 lane-run.sh --force-claim (new file + mv), lifts hold-BUG-2971, and removes BUG-2970 from ~/.aida/autoland-skip.
+    OPEN QUESTION for the advisor: is "release ignores auto_push" (D1) acceptable as policy? It matches main's release_claim today; the alternative is a tolerant policy read, which keeps F2's risk.
+  created_at: 2026-12-14T22:29:26.817404836Z
+  modified_at: 2026-12-14T22:29:26.817404836Z
+  session_id: 01a27638-9f44-7c90-97f3-b62415a0c7fe
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
