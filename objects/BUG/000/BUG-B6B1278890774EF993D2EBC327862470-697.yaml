@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T18:25:12.504113974Z
+modified_at: 2026-12-14T18:25:13.663211835Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -333,6 +333,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-14T18:25:12.298635632Z
   modified_at: 2026-12-14T18:25:12.298635632Z
+  session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a275cd-38d2-7d71-bdde-f2346694fa89
+  author: joe
+  content: '#6048 closed after r1 CR'
+  created_at: 2026-12-14T18:25:13.426487971Z
+  modified_at: 2026-12-14T18:25:13.426487971Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
 history:
