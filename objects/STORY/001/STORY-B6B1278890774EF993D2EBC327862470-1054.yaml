@@ -13,12 +13,12 @@ description: |
   AC3: no silent ignore remains: every agy launch flag is honoured or refused; a test asserts the warn-and-ignore table has no agy entries for --rotate and --permission-mode.
 
   Design question for the advisor before slicing: the Antigravity rotation signal (AC1) and the native no-approval flag name (AC2) need a short spike on the installed agy CLI.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T12:56:53.042785857Z
+modified_at: 2026-12-14T12:57:45.867262286Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1529,6 +1529,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a274a1-6c8b-7970-99ee-edc901382a81
+  author: dirtlab
+  timestamp: 2026-12-14T12:57:45.867342805Z
+  session_id: 01a274a05732
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
@@ -1539,3 +1548,9 @@ filed_at:
   vendor: claude
   session: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   harness_version: 2.1.346 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'Stale relaunch: the S1b brief (04:05 MST) is already fully executed. Branch story-4089-s1b-agy-transcript-read head 64f1f8c1 is that commit, published as PR 6034, which the gen18 ADVISOR RULING (05:55 MST) CLOSED with the branch kept and re-sliced into S1b-1 (shared TranscriptTail reader, <=200 lines, F6-F10/F12/F14) and S1b-2 (trust-boundary wiring, <=250 lines). Re-running this brief would reproduce the rejected PR. Needs a new brief for S1b-1 on a fresh branch (e.g. story-4089-s1b1-transcript-tail) from origin/main. Nothing was changed or pushed in this lane.'
+  lean: Issue an S1b-1 brief (Claude opus, fresh branch from origin/main, reusing code from the kept branch by copy) per the 05:55 ruling.
+  raised_by: implementer
+  raised_at: 2026-12-14T12:57:45.867262286Z
