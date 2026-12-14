@@ -14,10 +14,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T00:18:40.746300794Z
+modified_at: 2026-12-14T00:21:42.726821811Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:2a9f298a
+- deferred-comment:finding-hash:8dc7984a
 - deferred-comment:finding-hash:a52c5204
 - deferred-comment:finding-hash:e9b97a57
 - integration-feeder
@@ -262,6 +264,30 @@ comments:
   modified_at: 2026-12-14T00:18:40.746300794Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ed-3c3c-7d11-8b77-d8614c4a2a1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a9f298a
+
+    from-review:TASK-4395
+    Reviewed sha: 5a3b2c3659bbc0d8756e8eb275798566adef42f6
+
+    AC1 says “An implementer session's `aida queue` lists it.” With a valid implementer grant, export `AIDA_SESSION_ROLE=` and run a default local list after a different advisor identity routes an unscoped spec to implementer. The blank display label is treated as unset by the existing queue role helper, but queue_cmd/list.rs:348–359 sees `Some("")` and skips the validated grant fallback. The implementer gets only its own file and misses the handoff. Main had the same empty-label visibility failure. Treat a blank display label as absent and test this case with different advisor and implementer queue identities.
+  created_at: 2026-12-14T00:21:42.588186210Z
+  modified_at: 2026-12-14T00:21:42.588186210Z
+  session_id: 01a271e9d93e
+- id: 01a271ed-3cc6-7c61-8753-988f109373ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8dc7984a
+
+    from-review:TASK-4395
+    Reviewed sha: 5a3b2c3659bbc0d8756e8eb275798566adef42f6
+
+    Deferred follow-up if this lands as a partial slice: `aida show TASK-4395` reports Done. Under BUG-2696 in db_reconcile.rs, a Refs commit can still complete a Done spec. The advisor should return TASK-4395 to In Progress before a partial landing.
+  created_at: 2026-12-14T00:21:42.726818136Z
+  modified_at: 2026-12-14T00:21:42.726818136Z
+  session_id: 01a271e9d93e
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
