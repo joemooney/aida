@@ -5,6 +5,10 @@
     {
       "at": "2026-12-01T04:23:19.564127122Z",
       "closed_by": "edit"
+    },
+    {
+      "at": "2026-12-14T14:47:14.178015137Z",
+      "closed_by": "edit"
     }
   ],
   "events": [
@@ -39,6 +43,25 @@
     },
     {
       "ts": "2026-12-01T04:23:19.370114468Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1788",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    },
+    {
+      "ts": "2026-12-14T14:47:13.796392527Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1788",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-14T14:47:13.840284326Z",
       "spec": "TASK-b6b1278890774ef993d2ebc327862470-1788",
       "kind": {
         "event": "SpecCompleted",
