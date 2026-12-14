@@ -86,7 +86,7 @@ Each train has exactly one kind, assigned at proof time and recorded in the proo
 
 | State | auto | manual-supervised | manual-legacy |
 |---|---|---|---|
-| Labels (1) | read. Any hold label refuses (`member_label_refusal(_, false)`) | read. A released car keeps its deferred label (`released = true`), as at readiness | read. `member_label_refusal(_, false)`, as `collect` does today |
+| Labels (1) | read. Any hold label refuses (`member_label_refusal(_, false)`) | read. A released car keeps its deferred label (`released = true`), as at readiness | read. `member_label_refusal(_, false)`, as the member gate's label read does today (pr_train.rs:2990) |
 | Store (2) | the canonical distributed store at the proof's pinned real path and snapshot (the pin in `mandate_cover`, pr_train.rs:3204-3240). Missing, different or legacy: refuse | read only for the cars with a cover, from the source identity the proof recorded. A different source refuses (Q2) | **not read** |
 | Mode (3) | compared, policy fields only: `{id, effective mode, draft_only}` | compared for the covered cars | **not read**. Main's full-record comparison inside `enforce`'s refresh is unchanged |
 | Mandate (4) | every live cover must still be active | every live cover must still be active (Q1) | **not read**; there are no covers |
@@ -195,10 +195,12 @@ policy. The knob flip remains its own one-line PR after S3c.
 
 ## 7. Open questions for the advisor
 
-1. **The mandate re-read for manual-supervised trains.** `main` re-reads the mandate in
-   `enforce` only for auto trains. Should manual-supervised trains also refuse a mandate
-   that lapsed at the checkpoint? Recommendation: yes. The mandate is that train's
-   release authority, and the re-read refuses only trains that have a cover.
+1. **The mandate re-read for manual-supervised trains.** On `main`, the explicit mandate
+   check at the end of `enforce` covers only auto trains. `enforce`'s refresh (`collect`,
+   pr_train_verified.rs:463-470) already re-checks liveness for any car that has a live
+   cover, manual cars included. Should the snapshot also refuse a manual-supervised
+   train whose mandate lapsed at the checkpoint? Recommendation: yes. It is the same
+   reader at a later point, and it refuses only trains that have a cover.
 2. **The store source for manual-supervised trains.** Should the snapshot bind to the
    source identity the proof recorded, even when that source is legacy, or require the
    distributed store as auto does? Recommendation: bind to the recorded identity. A
