@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T21:19:13.356687502Z
+modified_at: 2026-12-14T21:23:07.985025632Z
 req_type: Story
 tags:
 - core-boundary
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
 - deferred-comment:finding-hash:273b7683
+- deferred-comment:finding-hash:2a6807d9
 - deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
 - deferred-comment:finding-hash:37673909
@@ -41,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:66c28ddf
 - deferred-comment:finding-hash:67cf547d
 - deferred-comment:finding-hash:7ff2321e
+- deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
@@ -50,6 +52,7 @@ tags:
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:da0f5618
+- deferred-comment:finding-hash:ddd69eb9
 - deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
 - deferred-comment:finding-hash:f1966efe
@@ -1126,6 +1129,42 @@ comments:
   created_at: 2026-12-14T21:19:13.356683699Z
   modified_at: 2026-12-14T21:19:13.356683699Z
   session_id: 01a276424ecb
+- id: 01a27670-18a8-7a91-9123-2c6dcb4af700
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ddd69eb9
+
+    from-review:PR-6062
+    Reviewed sha: 2a4b20a768521994084d49cfc0b2b3dbda2480de
+
+    F2 repeat-prepare defect. The slice promises that a Jira provider failure becomes a refusal, never a clean seal. With a deterministic publish-eligible runner and telemetry disabled, prepare the same head twice: the first lookup for an auto-detected key returns 404 from v3 and v2, and the second returns 503. If the anchored findings and other report fields stay the same, both bundles omit the key and serialize identically. The unavailable keys are kept outside the report (review_prepare.rs:816,1439,1571–1595). The second run renders the same bytes, fails to replace the existing publishable seal (review_seal.rs:127–146), and only warns. The new gate still accepts those bytes at that head (review_seal.rs:206–215). Protected main 3d4e42ae69b2 ignored the 503 and had no consumer for a report seal. This head misses its claimed F2 refusal. Bind the failed-provider outcome to the issued report or otherwise enforce a refusal on the conflicting state without weakening safe seal writes. Test both runs and their gate results.
+  created_at: 2026-12-14T21:23:07.560749561Z
+  modified_at: 2026-12-14T21:23:07.560749561Z
+  session_id: 01a2766cc6bf
+- id: 01a27670-1996-79e3-9c63-89de3c28cc21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9398e4bd
+
+    from-review:PR-6062
+    Reviewed sha: 2a4b20a768521994084d49cfc0b2b3dbda2480de
+
+    Deferred follow-up. The expanded Jira fixture can hang if the new double-404 case stops making its v2 request. A v3-only shortcut for GONE-1 returning Ok(None) passes the assertion at review_work_items.rs:2435–2436, and the final oversized request can still pass. The worker then waits indefinitely for its seventh accept while the test joins it at line 2441. Protected main 3d4e42ae69b2 used a fixed count as well, but did not have this new double-404 case. Bound server shutdown and assert which endpoints were observed so a missing fallback fails promptly.
+  created_at: 2026-12-14T21:23:07.798550213Z
+  modified_at: 2026-12-14T21:23:07.798550213Z
+  session_id: 01a2766cc6bf
+- id: 01a27670-1a51-7ca1-8865-3a6c05794877
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a6807d9
+
+    from-review:PR-6062
+    Reviewed sha: 2a4b20a768521994084d49cfc0b2b3dbda2480de
+
+    Deferred follow-up. review_seal.rs:150–158 and 200–208 now have separate production wrappers for the passwd-home lookup. The PR removes the dead-code allowance from lookup as though the gate called it, but rg shows lookup is now called only by tests. Reuse the lookup wrapper or make the test-only entry explicit so tests and production exercise the intended entry point.
+  created_at: 2026-12-14T21:23:07.985017764Z
+  modified_at: 2026-12-14T21:23:07.985017764Z
+  session_id: 01a2766cc6bf
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
