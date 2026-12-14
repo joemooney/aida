@@ -455,20 +455,12 @@ impl LandingPolicy {
         policy
     }
 
-    /// Why the automatic train does not land a supervised PR under this
-    /// policy, or `None` once it may. Off, the refusal names the setting.
-    /// On, the landing path is not built yet (the mandate cover and the
-    /// pre-merge recheck come in later slices), so it still refuses.
-    // trace:STORY-3181 | ai:claude
+    /// The default-off setting refuses supervised PRs before a mandate read.
+    // trace:STORY-3181 | ai:codex
     pub(crate) fn auto_train_supervised_refusal(&self) -> Option<String> {
-        Some(if self.auto_train_supervised_under_mandate {
+        (!self.auto_train_supervised_under_mandate).then(|| {
             format!(
-                "`[landing] {AUTO_TRAIN_SUPERVISED_KEY}` is on, but this build of the automatic \
-                 train does not land supervised PRs yet; a human ships it"
-            )
-        } else {
-            format!(
-                "the automatic train does not land supervised PRs (`[landing] \
+                "the automatic train lands only drive specs under a mandate (`[landing] \
                  {AUTO_TRAIN_SUPERVISED_KEY}` is off); a human ships it"
             )
         })
@@ -965,14 +957,7 @@ mod story2897_landing_policy_tests {
         let p = parse("[landing]\nauto_train_supervised_under_mandate = true # S6\n");
         assert!(p.auto_train_supervised_under_mandate);
         assert_eq!(p.origin(AUTO_TRAIN_SUPERVISED_KEY), Origin::Explicit);
-        // Not yet a landing path: on still refuses, naming the setting.
-        let why = p
-            .auto_train_supervised_refusal()
-            .expect("on refuses until S2");
-        assert!(
-            why.contains("is on, but") && why.contains(AUTO_TRAIN_SUPERVISED_KEY),
-            "{why}"
-        );
+        assert_eq!(p.auto_train_supervised_refusal(), None);
         for bad in ["\"true\"", "1", "\"yes\""] {
             let p = parse(&format!(
                 "[landing]\nauto_train_supervised_under_mandate = {bad}\n"

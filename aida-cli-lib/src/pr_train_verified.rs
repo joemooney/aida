@@ -28,6 +28,8 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     /// floor authority at the proof, and the base the stacked proof is on.
     // trace:STORY-2905 | ai:claude
     cars: Vec<(u64, Vec<String>)>,
+    // trace:STORY-3181 | ai:codex
+    automatic_cars: Option<&'a [Car]>,
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
     base_tip: String,
@@ -157,6 +159,15 @@ impl VerifiedTrainMerge<'_> {
         // authority is judged again as the last step before the forge
         // transport (round 2 finding 1). trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
+        // trace:STORY-3181 | ai:codex
+        if let Some(cars) = self.automatic_cars {
+            for cover in cars.iter().filter_map(|car| car.member.live_cover()) {
+                anyhow::ensure!(
+                    crate::gate::mandate_ship::mandate_cover_still_active(cover),
+                    "automatic train mandate expired, was revoked, or was narrowed by a renewal"
+                );
+            }
+        }
         // trace:BUG-2433 | ai:claude
         self.reached_forge = true;
         Ok(())
@@ -268,6 +279,8 @@ fn verified<'a>(
         refresh: Box::new(|| collect(live, change, train, lease, "recheck")),
         reached_forge: false,
         cars,
+        // trace:STORY-3181 | ai:codex
+        automatic_cars: ADVISOR_LOOP.with(|flag| flag.get().then_some(train.cars.as_slice())),
         landing,
         base_ref,
         base_tip: train.base.clone(),
@@ -430,10 +443,13 @@ fn collect(
             "train member has an active merge hold"
         );
         if car.member.release.is_none() {
-            if let Some(expected) = car.member.live_cover() {
+            // trace:STORY-3181 | ai:codex
+            let expected = car.member.live_cover();
+            if expected.is_some() || ADVISOR_LOOP.with(std::cell::Cell::get) {
                 anyhow::ensure!(
-                    fresh.live_cover() == Some(expected)
-                        && crate::gate::mandate_ship::mandate_cover_still_active(expected),
+                    fresh.live_cover() == expected
+                        && expected
+                            .is_none_or(crate::gate::mandate_ship::mandate_cover_still_active),
                     "train member mandate coverage changed"
                 );
             }
