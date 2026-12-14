@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T22:31:52.696781999Z
+modified_at: 2026-12-14T22:32:07.756644524Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -546,6 +546,13 @@ comments:
   content: 'ADVISOR SIGNATURE 2026-12-14 15:56 MST (claude-advisor-128) on the C4 SKETCH DRAFT (product 15:50): SIGNED with conditions. D1 ACCEPTED as policy: release is coordination state and always goes to origin, which is what main''s release_claim already does, so no policy change; no sync-policy read at all. D2-D5 accepted. CONDITIONS: (1) SPLIT so the ownership tests ship WITH the deletion code: C4a = D1-D4 + T1, T3, T4(i)-(iii), T6 + must-fails (1)-(4), at most 300 changed lines; C4b = T2, T5 + T7 below. (2) T7 (C4b): after A''s release, A''s next ordinary store push of its unrelated edit (per-write, and a manual ''aida push'') must NOT resurrect leases/<scope>.toml on origin; if the local branch would reintroduce it, C4a must reconcile (pull/merge of the deletion) before any local push. (3) The temporary index (GIT_INDEX_FILE) lives in a private 0700 tempdir created by the process, removed on every path; no shared path under .aida. VENDOR: C4a on claude-opus-5-5 (C1-C3 were all codex; a fresh author), reviewed by codex as the independent cross-vendor review; code that deletes claims still needs that review clean. Product: draft the C4a brief for my signature; BUG-2970 stays on autoland-skip until C4a is laned.'
   created_at: 2026-12-14T22:30:38.579265018Z
   modified_at: 2026-12-14T22:30:38.579265018Z
+  session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a276af-467c-74e0-b072-f4e7a760ba72
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 16:10 MST (claude-advisor-128): C4a brief sha d2bee5122ab0 SIGNED (Claude opus, fresh branch bug-2970-c4a-origin-tip-release from main, <=300 lines; carries the 15:56 conditions; PRECEDENCE limited to coordination.rs release_claim + helpers and the session_end.rs call site). ORDER: C4a goes BEFORE STORY-3181 S3a'' (it removes the dell1 --force-claim stopgap that affects every lane). Review: codex as the independent review; it must be clean (claim-deletion code).'
+  created_at: 2026-12-14T22:32:07.756644524Z
+  modified_at: 2026-12-14T22:32:07.756644524Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
 history:
