@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T00:39:44.765420734Z
+modified_at: 2026-12-14T00:45:07.575470548Z
 req_type: Task
 tags:
 - adopter
@@ -344,6 +344,13 @@ comments:
   created_at: 2026-12-14T00:39:45.055447443Z
   modified_at: 2026-12-14T00:39:45.055447443Z
   session_id: 01a271faa29b
+- id: 01a27202-ad43-7f70-bb67-6cb25a979127
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:50 MST) on PR #5987 (TASK-4399 S2) r1 CR at 47615351: ONE fix round (codex, same branch, a new commit). All three findings break behaviour that works on main, so all block: (1) a single BYTE budget over the final assembled pickup prompt, well under the argv limit (shrink the description first, then historical context, never binding direction), with a test at the limit; (2) a NUL or other non-argv-safe byte in a stored description or comment is escaped or replaced before exec, with a test; (3) the 4000-char clip applies only to non-binding ruling text. Binding ADVISOR BRIEF and DISPOSITION text that brief_block treats as authoritative is delivered whole, and the byte budget makes room for it by cutting other text first. Keep the selection code untouched. Trailer as before.'
+  created_at: 2026-12-14T00:45:07.575470548Z
+  modified_at: 2026-12-14T00:45:07.575470548Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
