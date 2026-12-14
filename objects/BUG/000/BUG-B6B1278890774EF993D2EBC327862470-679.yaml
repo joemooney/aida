@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-679
 agreed_id: BUG-2952
 title: Manual-train waiters die with the agent session that started them; the deputy/train service must own them
 description: 'On 2026-12-12 the advisor session stalled 06:00-09:50 MST; the manual-train waiters it had armed lived inside that session and died with it, so nothing landed for ~3 h. Waiters that drive a train a human or mandate already requested must be owned by the deputy/train service (outlive any agent session and rotation), not by an agent session. Raised by the Fable aidad design review, finding F6 (STORY-4063 rulings, docs/plans/2026-12-12-aidad-design-review-rulings.md). ACCEPTANCE: (1) killing the session that requested a train does not stop its waiter; the train still runs when its CI turns green. (2) a seat rotation leaves the waiter running and the new seat sees it in a status command. (3) the waiter acts only under the deputy''s existing consent checks (no new authority).'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-14T06:45:20.501243488Z
+modified_at: 2026-12-14T07:19:22.276185943Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -664,6 +664,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2736b-9da4-79d0-983d-d9b2619d535e
+  author: aida-session-start
+  timestamp: 2026-12-14T07:19:22.276184657Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 441da11e89343fdbc64a75ecc619a91b313a5c26
