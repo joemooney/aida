@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-14T01:30:16.887077003Z
+modified_at: 2026-12-14T01:40:58.112132226Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1864768e
@@ -654,6 +654,12 @@ comments:
   modified_at: 2026-12-14T01:30:16.887077003Z
   session_id: 01a272167c17
   harness_version: codex-cli 0.167.0
+- id: 01a27235-cc80-7b52-991e-60a3cafe079c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-s1b-worker-two-hold` at head `2a003ce3a6bf1fed0c1eb0bc1c202e75865e382b`.'
+  created_at: 2026-12-14T01:40:58.112127580Z
+  modified_at: 2026-12-14T01:40:58.112127580Z
+  session_id: 01a272167c17
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
