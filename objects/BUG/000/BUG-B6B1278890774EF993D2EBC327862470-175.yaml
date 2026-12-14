@@ -16,12 +16,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T11:40:09.478825825Z
+modified_at: 2026-12-14T11:46:32.046260731Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
 - closure:pending
+- deferred-comment:finding-hash:02b0100d
+- deferred-comment:finding-hash:1c967fc1
 - deferred-comment:finding-hash:31d272e3
+- deferred-comment:finding-hash:3ccc5a99
+- deferred-comment:finding-hash:d0faa2fe
+- deferred-comment:finding-hash:e2ab9a48
+- deferred-comment:finding-hash:e5f75191
+- deferred-comment:finding-hash:e73cb240
 - guard-recurrence
 - latency
 - performance
@@ -344,6 +351,90 @@ comments:
   modified_at: 2026-12-14T11:39:20.969146900Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27460-32aa-7613-954d-42a6ead53247
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1c967fc1
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:29 — The proposed Clean definition does not account for pipe read errors that the named runner hides. Pinned main's bounded_process.rs:373 ignores read_to_end's result, and the proposed verbatim reader-spawn hunk leaves that code in place. If stdout fails before the first record or after a complete record, exit 0 and parsing all returned records can still accept empty or truncated history. Require successful complete pipe collection in the TOON status-aware path and cover read failure independently of nonzero Git exit.
+  created_at: 2026-12-14T11:46:31.210892436Z
+  modified_at: 2026-12-14T11:46:31.210892436Z
+  session_id: 01a2745e0243
+- id: 01a27460-3335-77f3-adde-20d28f33552f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e73cb240
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:57 — The fallback's promise of Clean negative evidence conflicts with extracting the serial body unchanged. On pinned main, git_out_until maps a persistent grep exit 128 to Ok(None) and trace_files_on_ref turns it into zero files. For trace-only TASK-8, the unchanged body therefore yields shipped=false while the matrix requires unknown. Specify that the pinned retry keeps main's traversal but uses status-aware read and parse outcomes, with the legacy mapping retained for the serial-only callers.
+  created_at: 2026-12-14T11:46:31.349723575Z
+  modified_at: 2026-12-14T11:46:31.349723575Z
+  session_id: 01a2745e0243
+- id: 01a27460-33c0-7453-82e7-eeadcbf318a9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0faa2fe
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:75 — The floor and fallback can both have shipped=true while supplying different evidence. For example, a clean overlapping grep finds a trace, the overlapping log fails to start, then the fallback log finds a commit and the fallback grep fails. Choosing either equally ranked rendering loses one known count. Define how evidence and unknown counts combine at the pinned SHA, and add this mixed-result case to the matrix.
+  created_at: 2026-12-14T11:46:31.488727728Z
+  modified_at: 2026-12-14T11:46:31.488727728Z
+  session_id: 01a2745e0243
+- id: 01a27460-344b-7072-8394-b84a04f10815
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e2ab9a48
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:60 — Joining the two overlap callers and reaping their Git children does not guarantee main's task-slot demand on retry. The kept a89806c4 stderr-spawn error path drops the stdout reader handle when its bounded recv_timeout expires, and pinned main's ordinary timeout cleanup can also return with a pipe-reader thread still alive. A delayed reader or an inherited pipe can therefore still consume a task slot when retry starts. State what cleanup evidence permits retry, and define the bounded floor or unknown result when cleanup cannot be confirmed.
+  created_at: 2026-12-14T11:46:31.627735222Z
+  modified_at: 2026-12-14T11:46:31.627735222Z
+  session_id: 01a2745e0243
+- id: 01a27460-34d7-7631-b11f-a8b080673bb5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02b0100d
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:116 — The mandatory P1-B test cannot exercise the prescribed failure on a89806c4 as written. That head runs grep on a scoped worker and FAIL_STDERR_SPAWN is thread-local, so setting the hook on the test thread never triggers the grep failure or the second-log stall. Define equivalent fixture-only injection on both heads, and assert that both the failed grep reader spawn and the second log occurred before counting the baseline failure.
+  created_at: 2026-12-14T11:46:31.767298228Z
+  modified_at: 2026-12-14T11:46:31.767298228Z
+  session_id: 01a2745e0243
+- id: 01a27460-3562-7532-9e63-e7238aa88938
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5f75191
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:120 — The persistent exit-128 row requires reason=scan-timeout even when both grep attempts fail immediately with time left. Pinned main's renderer uses that reason for timeout. Specify a truthful incomplete-read reason for non-deadline failure and assert it separately from the timeout rows.
+  created_at: 2026-12-14T11:46:31.906647814Z
+  modified_at: 2026-12-14T11:46:31.906647814Z
+  session_id: 01a2745e0243
+- id: 01a27460-35ee-75b2-add9-ec221f2c7634
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ccc5a99
+
+    from-review:PR-6026
+    Reviewed sha: d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72
+
+    docs/plans/2026-12-14-bug-2402-linkage-overlap-design.md:9 — The caller description omits the flags that activate this TOON linkage path. At pinned main requirements_cli.rs:7267, it runs only with full or verbose output and without --no-git. Spell out those flags in the design and its measurement instructions so a plain aida show sample cannot be taken as evidence about the overlap.
+  created_at: 2026-12-14T11:46:32.046256868Z
+  modified_at: 2026-12-14T11:46:32.046256868Z
+  session_id: 01a2745e0243
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
