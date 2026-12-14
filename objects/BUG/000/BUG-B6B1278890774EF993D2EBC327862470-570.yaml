@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-14T23:58:00.878592343Z
+modified_at: 2026-12-14T23:58:39.491776559Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -115,6 +115,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2810-s1-probe-retry` at head `2b7fb7b0bbc7ee2e144597c29d1122de24397ac9`.'
   created_at: 2026-12-14T23:58:00.878583186Z
   modified_at: 2026-12-14T23:58:00.878583186Z
+  session_id: 01a276da4850
+- id: 01a276fe-7d83-7a93-83c3-8d3f3dd416ae
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2810-s1-probe-retry` at head `unavailable`.'
+  created_at: 2026-12-14T23:58:39.491771760Z
+  modified_at: 2026-12-14T23:58:39.491771760Z
   session_id: 01a276da4850
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
