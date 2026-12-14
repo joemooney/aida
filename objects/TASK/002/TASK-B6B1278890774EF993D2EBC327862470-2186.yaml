@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T04:33:27.641757349Z
+modified_at: 2026-12-14T04:43:49.994872202Z
 req_type: Task
 tags:
 - adopter
@@ -817,6 +817,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a272dd-37f7-7050-b840-864389effa0e
+  author: dirtlab
+  timestamp: 2026-12-14T04:43:50.135899739Z
+  session_id: 01a272cbfd2b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -827,3 +836,9 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: F1–F3 require a direct QueueEntry field. The targeted build reports Rust E0063 in a gate fixture covered by the brief’s explicit exclusions. Two existing MCP constructors also require the same field initializer. Approval for these three mechanical edits was requested. Required Rust gates cannot pass within the current file scope.
+  lean: 'Allow advisor_scope_stamp: None in the one gate fixture and the two MCP queue constructors so the direct-field repair can be tested and published as a Refs slice.'
+  raised_by: implementer
+  raised_at: 2026-12-14T04:43:49.994872202Z
