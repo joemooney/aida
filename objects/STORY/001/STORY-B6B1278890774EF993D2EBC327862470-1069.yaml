@@ -20,12 +20,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039993Z
-modified_at: 2026-12-14T17:57:44.617167742Z
+modified_at: 2026-12-14T18:33:38.311547696Z
 req_type: Story
 tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0a0b343d
+- deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:32986c11
@@ -48,6 +49,7 @@ tags:
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:da0f5618
+- deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
 - deferred-comment:finding-hash:f1966efe
 - deferred-comment:finding-hash:fad99f31
@@ -999,6 +1001,30 @@ comments:
   modified_at: 2026-12-14T17:24:35.725415656Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a275d4-ec79-7ac1-b8c9-178d6c07ae72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20057610
+
+    from-review:PR-6049
+    Reviewed sha: a64759b38c5cc7481b1379ea1863f10cf9c7d208
+
+    Deferred follow-up. review_seal.rs:155–165 still parses only the first 16 KiB. A valid JSON prefix padded to the cap with whitespace can pass even when the file contains invalid trailing data. Read past the cap by one byte and reject oversized records before deserializing. This is the previously deferred F4, finding-hash:2038d656.
+  created_at: 2026-12-14T18:33:38.169457548Z
+  modified_at: 2026-12-14T18:33:38.169457548Z
+  session_id: 01a275d2a330
+- id: 01a275d4-ed07-73e2-bb3e-29ec3085b98c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e2f5f050
+
+    from-review:PR-6049
+    Reviewed sha: a64759b38c5cc7481b1379ea1863f10cf9c7d208
+
+    Deferred follow-up. The PR description still attributes the seal root to kernel::aida_home_dir and describes hard-link publication. The current head uses the passwd home, pinned descriptors, and a no-replace rename. Its reported mutation and test outputs identify the earlier head. Refresh the description with the current mechanism and per-guard mutation evidence tied to the reviewed head.
+  created_at: 2026-12-14T18:33:38.311544609Z
+  modified_at: 2026-12-14T18:33:38.311544609Z
+  session_id: 01a275d2a330
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
