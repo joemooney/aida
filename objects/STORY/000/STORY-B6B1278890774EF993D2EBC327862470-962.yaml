@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-14T04:23:48.105387835Z
+modified_at: 2026-12-14T04:24:19.072348436Z
 req_type: Story
 tags:
 - area:review-engine
@@ -734,6 +734,13 @@ comments:
   created_at: 2026-12-14T04:23:48.105382786Z
   modified_at: 2026-12-14T04:23:48.105382786Z
   session_id: 01a272c7501c
+- id: 01a272cb-5acf-7502-9c4f-0cf2d67df92a
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 21:28 MST): PR #6000 (S-a) @29d8bd89 LANDS ON THIS RULING (Joe 12-06/12-07 rules), as (Refs STORY-3758), not on a review approval. The codex r1 review recorded request-changes with three findings; none is lost work, a security problem or a break of main for a Cargo-generated lockfile. (F1) a source-less edge that matches both a path row and a registry row of the same name and version prints both as owner evidence; pinned main also lists both global rows, so nothing regresses. (F2) a MALFORMED owner edge (''foo 2.0.0 bad-source'') is dropped before the fallback, so the evidence narrows to the other row where main uses both. A trailing token after a parenthesized source is accepted as exact. Cargo never writes either form, and the tool is advisory review evidence. (F3) the parity corpus lacks source-qualified and mixed matched/unmatched fixtures. All three go to S-b: resolve an omitted source with Cargo''s path precedence and fall back globally when the edge stays ambiguous (review_lockfile.rs:751-759); parse the full edge identity and keep the global fallback for malformed or unresolved same-name edges, or report the lockfile unparseable (:681-691, :798-805); add the F3 fixtures (:1097-1153). Lands once the ci:full run at 29d8bd89 is green.'
+  created_at: 2026-12-14T04:24:19.072348436Z
+  modified_at: 2026-12-14T04:24:19.072348436Z
+  session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
