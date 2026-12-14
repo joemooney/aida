@@ -1,0 +1,21 @@
+{
+  "id": "bb398c55-80ba-4b54-9cdd-f89c5fcee202",
+  "thread_id": "bb398c55-80ba-4b54-9cdd-f89c5fcee202",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797248680032,
+  "body": "pushed: #6027 @6003ca681dd (2960 note, +159). 2402 S3 brief 999ab8f32f02 (codex) queued next main; 2402 set Approved.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:41d436ec5a50b5cce6db94c457ab407c2751f8550c4fe977edcbbb6a201bfd3f",
+  "from_vendor": "claude"
+}
