@@ -151,6 +151,14 @@ class StructuralSelection(unittest.TestCase):
         tiers = tomllib.loads((ROOT / 'scripts/ci-gate-tiers.toml').read_text())
         self.assertEqual(tiers['tiers'][step['name']], 'fast')
 
+        # trace:TASK-HOME-2190.AC3 | ai:codex
+        # trace:TASK-4400 | ai:codex
+        review_imports = next(s for s in workflow['jobs']['build']['steps']
+                              if s.get('name') == 'Review import ratchet')
+        self.assertEqual(tiers['tiers'][review_imports['name']], 'fast')
+        self.assertEqual(review_imports['if'], "matrix.shard == 'gates'")
+        self.assertIn('python3 scripts/check-review-imports.py', review_imports['run'].splitlines())
+
 
 APT_INSTALL = ROOT / 'scripts/ci/apt-install.sh'
 # Fake apt-get: line N of $FAKE_PLAN scripts the Nth call as "<update|install>:<rc>[:output]".
