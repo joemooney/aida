@@ -1691,10 +1691,32 @@ pub(crate) fn ending_claim(
 /// adopted claims never produce a rollback receipt.
 // trace:BUG-2188 | ai:codex
 pub(crate) fn release_claim_receipt(store_root: &Path, expected: &Claim) -> Result<bool> {
+    release_claim_with_policy(store_root, expected, None)
+}
+
+/// Session end supplies its manual-push policy and allows local transport
+/// fallback. Rollback requires a successful refresh.
+// trace:BUG-2970 | ai:codex
+pub(crate) fn release_claim_with_policy(
+    store_root: &Path,
+    expected: &Claim,
+    manual_push: Option<bool>,
+) -> Result<bool> {
     let branch = aida_core::git_ops::current_branch(store_root)?;
+    let mut publish = false;
+    let mut outage = None;
     let committed_sha = aida_core::db::with_store_write_lock(store_root, || {
-        if let Err(error) = refresh_store(store_root, &branch)? {
-            anyhow::bail!("cannot refresh claim before rollback: {error}");
+        use aida_core::git_ops as git;
+        anyhow::ensure!(
+            !git::rebase_in_progress(store_root),
+            "store rebase in progress"
+        );
+        if manual_push != Some(true) {
+            match refresh_store(store_root, &branch)? {
+                Ok(tip) => publish = manual_push.is_none() || git::head_sha(store_root)? == tip,
+                Err(error) if manual_push.is_some() => outage = Some(error),
+                Err(error) => anyhow::bail!("cannot refresh claim before rollback: {error}"),
+            }
         }
         if delete_claim_receipt_locked(store_root, expected)? {
             Ok(Some(aida_core::git_ops::head_sha(store_root)?))
@@ -1703,7 +1725,10 @@ pub(crate) fn release_claim_receipt(store_root: &Path, expected: &Claim) -> Resu
         }
     })?;
     if let Some(sha) = committed_sha {
-        if !aida_core::git_ops::push_exact(store_root, "origin", &sha, &branch)? {
+        if let Some(error) = outage {
+            anyhow::bail!("claim released locally; store refresh failed: {error}");
+        }
+        if publish && !aida_core::git_ops::push_exact(store_root, "origin", &sha, &branch)? {
             anyhow::bail!("claim rollback committed locally; push rejected; run `aida pull` and inspect the shared claim");
         }
         Ok(true)
@@ -1712,7 +1737,7 @@ pub(crate) fn release_claim_receipt(store_root: &Path, expected: &Claim) -> Resu
     }
 }
 
-// trace:BUG-2188 | ai:codex
+// trace:BUG-2188 BUG-2970 | ai:codex
 fn delete_claim_receipt_locked(store_root: &Path, expected: &Claim) -> Result<bool> {
     let path = claim_path(store_root, &expected.scope);
     let Some(current) = read_claim(&path) else {
@@ -1724,10 +1749,10 @@ fn delete_claim_receipt_locked(store_root: &Path, expected: &Claim) -> Result<bo
     }
     std::fs::remove_file(&path)?;
     let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&expected.scope));
-    aida_core::git_ops::add(store_root, &[&rel])?;
-    aida_core::git_ops::commit(
+    aida_core::git_ops::commit_paths(
         store_root,
         &format!("chore(coordination): rollback lease {}", expected.scope),
+        &[&rel],
     )?;
     Ok(true)
 }
@@ -2720,11 +2745,15 @@ mod tests {
         }
         use crate::standalone_implementer::LANE_END_CLAIM_ID;
         use std::fs;
-        for reject_push in [false, true] {
+        for case in ["healthy", "push", "fetch", "manual", "stale", "missing"] {
             let (dir, store, mut claim) = bug_2902_fixture();
             let root = dir.path();
-            let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
-            crate::test_env::write_project_config_fixture(root, config);
+            let policy = match case {
+                "manual" => "manual",
+                _ => "per-write",
+            };
+            let config = format!("store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n[store.sync]\nauto_push = \"{policy}\"\n");
+            crate::test_env::write_project_config_fixture(root, &config);
             let gh = root.join("fake-gh");
             crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
             let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
@@ -2734,12 +2763,33 @@ mod tests {
             claim.clone_path = canonical_clone_path(root);
             claim.started_at = Utc::now().to_rfc3339();
             claim.heartbeat_at = claim.started_at.clone();
-            bug_2902_seed(&store, &claim);
             let draft = fs::read_to_string(store.join(object)).unwrap();
             let active = draft.replace("status: Draft", "status: InProgress");
             assert_ne!(active, draft);
             fs::write(store.join(object), active).unwrap();
-            if reject_push {
+            let other = store.join("objects/BUG/000/BUG-NODE-2.yaml");
+            let mut unrelated = aida_core::Requirement::new("admission".into(), "fixture".into());
+            unrelated.spec_id = Some("BUG-node-2".into());
+            fs::write(&other, serde_yaml::to_string(&unrelated).unwrap()).unwrap();
+            bug_2902_git(&store, &["add", "objects"]);
+            bug_2902_seed(&store, &claim);
+            let mut picked_up = claim.clone();
+            picked_up.claim_id = picked_up.claim_id.filter(|_| case != "missing");
+            let receipt = crate::session_start::SessionStartReceipt::fixture_claim(root, picked_up);
+            if matches!(case, "stale" | "missing") {
+                claim.claim_id = Some("replacement".into());
+                bug_2902_seed(&store, &claim);
+            }
+            let origin_tip = bug_2902_origin_tip(root, &store);
+            if case == "manual" {
+                unrelated.title = "pending".into();
+                fs::write(&other, serde_yaml::to_string(&unrelated).unwrap()).unwrap();
+                bug_2902_git(&store, &["add", other.to_str().unwrap()]);
+            }
+            if case == "fetch" {
+                bug_2902_git(&store, &["remote", "set-url", "origin", "missing.git"]);
+            }
+            if case == "push" {
                 let hook = root.join("origin.git/hooks/pre-receive");
                 crate::test_exec::write_executable(&hook, "#!/bin/sh\nexit 1\n");
             }
@@ -2761,33 +2811,49 @@ mod tests {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
             let marker = crate::zen::mark_needs_human(root, id, "fixture").unwrap();
-            let worker = std::process::Command::new("true").status().unwrap();
-            assert!(worker.success());
-            let pins = [
-                (LANE_END_CLAIM_ID, claim.claim_id.as_deref()),
-                ("AIDA_TEST_GH_BINARY", gh.to_str()),
-            ];
-            let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
-            use crate::session_end::session_end as end;
-            #[rustfmt::skip]
-            end(Some(id), None, None, true, false, false, false, false, true, false, false, false).unwrap();
+            crate::queue_cmd::run_pickup_launch(root, receipt, |mark| {
+                mark.starting();
+                let pins = [
+                    (LANE_END_CLAIM_ID, Some(mark.shared_claim_id.as_deref().unwrap_or_default())),
+                    ("AIDA_TEST_GH_BINARY", gh.to_str()),
+                ];
+                let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
+                use crate::session_end::session_end as end;
+                #[rustfmt::skip]
+                return end(Some(id), None, None, true, false, false, false, false, true, false, false, false);
+            }).0.unwrap();
             std::env::set_current_dir(root.parent().unwrap()).unwrap();
             assert!(!path.exists() && !root.join("code").exists() && !marker.exists());
             let warning = path.with_extension("claim-warning");
-            if reject_push {
+            let local = claim_path(&store, &claim.scope);
+            if case != "healthy" {
+                assert_eq!(bug_2902_origin_tip(root, &store), origin_tip, "{case}");
+            }
+            if matches!(case, "stale" | "missing") {
+                assert_eq!(read_claim(&local), Some(claim));
+                continue;
+            }
+            assert!(!local.exists(), "{case}");
+            if case == "push" {
                 assert!(fs::read_to_string(warning)
                     .unwrap()
                     .contains("push rejected"));
-            } else {
-                assert!(!warning.exists());
-                let snapshot = aida_core::Storage::new(&store).load().unwrap();
-                let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
-                assert_eq!(req.status, aida_core::RequirementStatus::Approved);
-                let scope = &claim.scope;
-                let next =
-                    acquire_claim_bound(&store, scope, root, "test", false, false, Some("next"));
-                assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
+                continue;
             }
+            let snapshot = aida_core::Storage::new(&store).load().unwrap();
+            let req = snapshot.get_requirement_by_spec_id(&claim.scope).unwrap();
+            assert_eq!(req.status, aida_core::RequirementStatus::Approved);
+            if case != "healthy" {
+                assert!(case != "manual" || !git::has_changes_checked(&store).unwrap());
+                continue;
+            }
+            assert!(!warning.exists());
+            let remote = root.join("origin.git");
+            let tip = bug_2902_origin_tip(root, &store);
+            assert!(bug_2902_git(&remote, &["ls-tree", &tip, LEASES_SUBDIR]).is_empty());
+            let scope = &claim.scope;
+            let next = acquire_claim_bound(&store, scope, root, "test", false, false, Some("next"));
+            assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
         }
     }
 

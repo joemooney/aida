@@ -2263,8 +2263,12 @@ pub(crate) fn session_end_with_discard_unpushed(
             if let Some(claim) = coordination::ending_claim(&project_root, &target, claim_id) {
                 anyhow::ensure!(removal.is_ok(), "the lane lease could not be removed");
                 let store = project_root.join(".aida-store");
-                aida_core::git_ops::commit_pending_store_changes_on_host(&store)?;
-                coordination::release_claim_receipt(&store, &claim)?;
+                let sync = crate::store_sync::read_store_sync_config_strict(&project_root)?;
+                let manual = sync.auto_push == StoreAutoPushMode::Manual;
+                anyhow::ensure!(
+                    coordination::release_claim_with_policy(&store, &claim, Some(manual))?,
+                    "exact claim compare-delete refused"
+                );
             }
             Ok(())
         };

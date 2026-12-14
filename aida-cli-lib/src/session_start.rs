@@ -1592,6 +1592,17 @@ pub(crate) struct SessionStartReceipt {
     cleanup: Option<SessionStartCleanup>,
 }
 impl SessionStartReceipt {
+    #[cfg(test)]
+    // trace:BUG-2970 | ai:codex
+    pub(crate) fn fixture_claim(root: &std::path::Path, claim: coordination::Claim) -> Self {
+        let mut cleanup = SessionStartCleanup::new(root, &claim.scope);
+        let mut receipt = Self::existing(claim.lease_id.clone());
+        cleanup.armed = false;
+        cleanup.claim = Some(claim);
+        receipt.cleanup = Some(cleanup);
+        receipt
+    }
+
     fn existing(lease_id: Option<String>) -> Self {
         Self {
             lease_id,
