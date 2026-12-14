@@ -1,0 +1,34 @@
+id: 01a27448-e8da-7533-a38d-18bdb47a874f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-467
+title: 'Review PR-6025: [AI:codex] feat(controller): read-only controller and supervisor health probes that take no lock and explain every Unknown (Refs STORY-2859)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27423`) for branch `story-2859-1c-p1a-readonly-probes`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6025>
+  - Branch: `story-2859-1c-p1a-readonly-probes` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2859
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6025` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-14T11:21:04.986330440Z
+modified_at: 2026-12-14T11:21:04.986330440Z
+req_type: Story
+filed_at:
+  code_sha: 684e4e0325c71408b31734ce272756ee3f9419e6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 684e4e0325c
+  session: 01a27423bd1f
