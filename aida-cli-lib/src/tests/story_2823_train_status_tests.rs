@@ -143,6 +143,44 @@ fn bug_2952_status_shows_only_incoming_waiting_train_requests() {
         .unwrap()
         .get("waiting_requests")
         .is_none());
+
+    std::fs::rename(
+        spool.job_path("running", &job.id),
+        spool.job_path("incoming", &job.id),
+    )
+    .unwrap();
+    let mut poisoned = job.clone();
+    poisoned.id = deputy::new_job_id();
+    poisoned.created_at = chrono::DateTime::<chrono::Utc>::MAX_UTC;
+    let poison_bytes = std::fs::read(spool.submit(&poisoned).unwrap()).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<JobRecord>(&poison_bytes).unwrap(),
+        poisoned
+    );
+
+    let mut oversized = job.clone();
+    oversized.id = deputy::new_job_id();
+    let large_path = spool.submit(&oversized).unwrap();
+    let mut bytes = std::fs::read(&large_path).unwrap();
+    bytes.resize(MAX_RECORD_BYTES as usize + 1, b' ');
+    std::fs::write(large_path, bytes).unwrap();
+
+    let train_dir = root.path().join(".aida/train");
+    let _lock = journal::lock(&train_dir).unwrap();
+    journal_train(&train_dir, journal::Step::Ci);
+    let probes = Probes {
+        observe: &|_| alive(),
+        ci: &no_ci,
+        ..probes
+    };
+    let status = collect_status(root.path(), &probes).unwrap();
+    assert_eq!(status.exit_code, 0);
+    assert_eq!(status.waiting_requests.len(), 1);
+    let text = render(&status);
+    assert!(text.contains("PR #17 @") && text.contains("train PR #900"));
+    let json = serde_json::to_value(&status).unwrap();
+    assert_eq!(json["trains"][0]["train_pr"], 900);
+    assert_eq!(json["waiting_requests"][0]["pr"], 17);
 }
 
 #[test]

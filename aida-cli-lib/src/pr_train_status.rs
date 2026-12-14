@@ -8,7 +8,10 @@
 use super::*;
 use crate::deputy;
 use aida_core::proc_identity::{HolderRecord, Verdict};
+use rustix::fs::{self as fd_fs, Dir, Mode, OFlags};
 use serde::Serialize;
+use std::io::Read;
+use std::os::unix::fs::MetadataExt;
 
 /// Exit code when no train is journaled and nothing drives one.
 pub(crate) const NO_TRAIN_EXIT_CODE: i32 = 40;
@@ -120,25 +123,97 @@ struct WaitingRequest {
     reason: &'static str,
 }
 
+// Bounds on the incoming-spool read, so a large or hostile spool never stalls status.
+// trace:BUG-2952 | ai:claude
+const MAX_SPOOL_ENTRIES: usize = 1024;
+const MAX_RECORD_BYTES: u64 = 64 * 1024;
+
+fn read_waiter(dir: &std::os::fd::OwnedFd, name: &str, id: &str) -> Result<deputy::JobRecord> {
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let file = std::fs::File::from(fd_fs::openat(dir, name, flags, Mode::empty())?);
+    let md = file.metadata()?;
+    anyhow::ensure!(
+        md.is_file()
+            && md.uid() == deputy::current_uid()
+            && md.mode() & 0o022 == 0
+            && md.nlink() == 1,
+        "unsafe job file"
+    );
+    let mut bytes = Vec::new();
+    file.take(MAX_RECORD_BYTES + 1).read_to_end(&mut bytes)?;
+    anyhow::ensure!(
+        bytes.len() as u64 <= MAX_RECORD_BYTES,
+        "record exceeds {MAX_RECORD_BYTES} bytes"
+    );
+    let job: deputy::JobRecord = serde_json::from_slice(&bytes).context("malformed job record")?;
+    anyhow::ensure!(
+        job.id == id && job.sha256 == job.body.digest(),
+        "job ID or digest mismatch"
+    );
+    // The shared readiness validator adds this duration without checking for overflow.
+    let max_wait = chrono::Duration::hours(deputy::ready::MAX_WAIT_HOURS);
+    anyhow::ensure!(
+        job.wait_until_ready.is_none() || job.created_at.checked_add_signed(max_wait).is_some(),
+        "creation time overflows the wait deadline"
+    );
+    Ok(job)
+}
+
 // trace:BUG-2952 | ai:codex
 fn waiting_requests(root: &Path, now: chrono::DateTime<chrono::Utc>) -> Vec<WaitingRequest> {
     let mut requests = Vec::new();
-    let Ok(deputies) = std::fs::read_dir(deputy::deputy_incoming_base(root)) else {
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let Ok(mut base) = fd_fs::open(root, flags, Mode::empty()) else {
         return requests;
     };
-    for entry in deputies.flatten() {
-        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+    for part in deputy::deputy_incoming_base(Path::new("")).iter() {
+        let Ok(dir) = fd_fs::openat(&base, part, flags, Mode::empty()) else {
+            return requests;
+        };
+        base = dir;
+    }
+    let Ok(deputies) = Dir::read_from(&base) else {
+        return requests;
+    };
+    // Share one discovery budget across deputy directories and all their entries.
+    let mut entries = 0..MAX_SPOOL_ENTRIES;
+    'scan: for entry in deputies {
+        if entries.next().is_none() {
+            break;
+        }
+        let Ok(entry) = entry else { continue };
+        let Ok(name) = entry.file_name().to_str() else {
+            continue;
+        };
+        if deputy::spool_for(root, name).is_err() {
             continue;
         }
-        let Some(name) = entry.file_name().into_string().ok() else {
+        let Ok(dir) = fd_fs::openat(&base, entry.file_name(), flags, Mode::empty()) else {
             continue;
         };
-        let Ok(spool) = deputy::spool_for(root, &name) else {
+        let Ok(jobs) = Dir::read_from(&dir) else {
             continue;
         };
-        for id in spool.list_ids("incoming") {
-            let Ok(job) = deputy::read_job_file(&spool.job_path("incoming", &id), &id) else {
+        for entry in jobs {
+            if entries.next().is_none() {
+                break 'scan;
+            }
+            let Ok(entry) = entry else { continue };
+            let Ok(name) = entry.file_name().to_str() else {
                 continue;
+            };
+            let Some(id) = name.strip_suffix(".job") else {
+                continue;
+            };
+            if deputy::validate_id(id).is_err() {
+                continue;
+            }
+            let job = match read_waiter(&dir, name, id) {
+                Ok(job) => job,
+                Err(err) => {
+                    eprintln!("warning: train status skipped deputy job {id}: {err}");
+                    continue;
+                }
             };
             if let (Some(pr), Some(wait)) = (deputy::ready::well_formed(&job), job.wait_until_ready)
             {
@@ -152,6 +227,11 @@ fn waiting_requests(root: &Path, now: chrono::DateTime<chrono::Utc>) -> Vec<Wait
                 });
             }
         }
+    }
+    if entries.is_empty() {
+        eprintln!(
+            "warning: train status reached the deputy spool scan limit ({MAX_SPOOL_ENTRIES} entries); waiting requests may be incomplete"
+        );
     }
     requests.sort_unstable_by(|a, b| {
         (a.pr, &a.head, a.expires_at, a.age_secs).cmp(&(b.pr, &b.head, b.expires_at, b.age_secs))
