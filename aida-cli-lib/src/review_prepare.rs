@@ -1327,6 +1327,9 @@ fn review_prepare(
                 refuted,
                 challenger_unavailable: unchallenged.diagnostic(),
                 unchallenged: anchor_review_findings(&unchallenged.rows),
+                // trace:BUG-2960 | ai:codex
+                skipped_after_stop: unchallenged.skipped_after_stop,
+                skipped_unverified: unchallenged.skipped_unverified,
                 ..summary
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -6653,6 +6656,9 @@ struct Unchallenged {
 }
 
 // trace:BUG-2960 | ai:codex
+const SKIPPED_AFTER_STOP: &str = "after Challenger dispatch stopped";
+const SKIPPED_UNVERIFIED: &str = "in a batch whose probe did not verify the Challenger";
+
 impl Unchallenged {
     fn skip(&mut self, rows: &[RawReviewFinding], blocked: bool) {
         let skipped = if blocked {
@@ -6675,17 +6681,11 @@ impl Unchallenged {
             }
         }
         for (rows, reason) in [
-            (
-                &self.skipped_after_stop,
-                "after Challenger dispatch stopped",
-            ),
-            (
-                &self.skipped_unverified,
-                "in a batch whose probe did not verify the Challenger",
-            ),
+            (&self.skipped_after_stop, SKIPPED_AFTER_STOP),
+            (&self.skipped_unverified, SKIPPED_UNVERIFIED),
         ] {
             if !rows.is_empty() {
-                cause.push_str(&format!("; skipped {reason}: {}", rows.join(", ")));
+                cause.push_str(&format!("; skipped {} finding(s) {reason}", rows.len()));
             }
         }
         Some(cause)
@@ -8201,6 +8201,18 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
         for f in &adv.unchallenged {
             push(finding_markdown("- **Unchallenged**", f), 1);
+        }
+        // trace:BUG-2960 | ai:codex
+        for (rows, reason) in [
+            (&adv.skipped_after_stop, SKIPPED_AFTER_STOP),
+            (&adv.skipped_unverified, SKIPPED_UNVERIFIED),
+        ] {
+            if !rows.is_empty() {
+                push(format!("\n**Skipped {reason}**\n\n"), 0);
+                for row in rows {
+                    push(format!("- {}\n", code_span(row)), 0);
+                }
+            }
         }
         push("\n".into(), 0);
     }
@@ -13936,6 +13948,36 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             body.contains("truncated: 1 findings omitted"),
             "{body:.300}"
         );
+
+        // trace:BUG-2960 | ai:codex
+        let mut skipped = Unchallenged {
+            cause: Some("runner output rejected".into()),
+            dispatch_stop: Some("use /login".into()),
+            ..Default::default()
+        };
+        let rows: Vec<_> = (0..80)
+            .map(|i| finding(i, format!("skip detail {i}: {}", "ü".repeat(425))))
+            .collect();
+        skipped.skip(&rows, true);
+        bundle.anchored_findings = None;
+        bundle.adversarial = Some(AdversarialSummary {
+            challenger_unavailable: skipped.diagnostic(),
+            unchallenged: skipped.rows,
+            skipped_after_stop: skipped.skipped_after_stop,
+            ..Default::default()
+        });
+        let body = comment_markdown(&bundle, "report.md");
+        assert!(body.len() <= COMMENT_CAP);
+        prose_outside_code(&body);
+        assert!(body.contains("truncated:"));
+        assert!(
+            body.contains("use /login; skipped 80 finding(s) after Challenger dispatch stopped")
+        );
+        assert!(body.contains("- **Unchallenged** `high` `bug` in `src/f0.rs`"));
+        assert!(body.contains(&rows[0].message));
+        let full = render_bundle_markdown(&bundle);
+        assert!(full.contains(SKIPPED_AFTER_STOP));
+        assert!(full.contains(&format!("{:?} ({:?})", rows[79].path, rows[79].message)));
     }
 
     /// A pinned client names its repository on `gh pr comment`, and a hung
@@ -17742,13 +17784,16 @@ fi
             "runner output rejected",
             "Challenger dispatch stopped:",
             "use /login",
-            "skipped",
-            "\"d.rs\" (\"finding d.rs\")",
+            "skipped 1 finding(s) after Challenger dispatch stopped",
         ] {
             assert!(
                 cause.contains(expected) && err.to_string().contains(expected),
                 "{cause}; {err}"
             );
         }
+        assert_eq!(
+            adv["skipped_after_stop"],
+            serde_json::json!(["\"d.rs\" (\"finding d.rs\")"])
+        );
     }
 }
