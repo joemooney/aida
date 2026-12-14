@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T07:29:45.546188Z
-modified_at: 2026-12-14T14:51:28.499078553Z
+modified_at: 2026-12-14T14:51:31.392455393Z
 req_type: Bug
 tags:
 - data-integrity
@@ -448,6 +448,13 @@ comments:
   created_at: 2026-12-14T14:49:05.651293424Z
   modified_at: 2026-12-14T14:49:05.651293424Z
   session_id: 01a275039397
+- id: 01a27509-939f-7291-9b20-58565228ba3e
+  author: joe
+  content: 'ADVISOR 07:53: #6032 (S2) closed after its only fix round; branch kept. Remaining scope for ONE fresh slice from integration (<=200 lines, salvage from bug-2968-s2-held-refs-fail-safe): (a) the distinct-SHA closure release must run the covers projection so the linked review story is not left Done; (b) a point-lookup failure must not allow replay when the bulk scan has fresh trailer evidence (AC1); (c) the legacy closure row shows the correct reason (AC2). Deferred, no new specs: retry-file write observability (12639005), never-held first scans, cross-pull replay (ca2e9ee5), the upgraded-clone message wording.'
+  created_at: 2026-12-14T14:51:31.392455393Z
+  modified_at: 2026-12-14T14:51:31.392455393Z
+  session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27375-5adf-7ad1-b902-86ee8b79752a
   author: joe
