@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-14T11:29:36.441842773Z
+modified_at: 2026-12-14T11:37:39.446704285Z
 req_type: Bug
 tags:
 - batch:shift-20261213-1323
@@ -325,6 +325,12 @@ comments:
   modified_at: 2026-12-14T11:29:36.441842773Z
   session_id: 01a27445ab22
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27458-1576-7132-a903-aa26512e289f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2402-overlap-design-note` at head `d6fc6229bb6bd8c36d397c17970fc1c3a87b6c72`.'
+  created_at: 2026-12-14T11:37:39.446701025Z
+  modified_at: 2026-12-14T11:37:39.446701025Z
+  session_id: 01a27445ab22
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
