@@ -2268,6 +2268,15 @@ pub(crate) fn session_end_with_discard_unpushed(
             eprintln!("Shared claim kept because it belongs to a different clone.");
         }
         ReleaseClaimOutcome::NoNotice => {}
+        // Recorded; every later cleanup step still runs. trace:BUG-2970 | ai:claude
+        ReleaseClaimOutcome::Unreleased(error) => {
+            let warning = format!("warning: shared claim release failed: {error}");
+            let path = lease_target.with_extension("claim-warning");
+            eprintln!("{warning} ({})", path.display());
+            if let Err(error) = aida_core::write_atomic(&path, warning) {
+                eprintln!("warning: could not record the claim release warning: {error}");
+            }
+        }
     }
     // trace:BUG-2549 | ai:codex — a retained sibling lease or open PR keeps
     // the spec claimed; the last PR-less lease returns unfinished work.
