@@ -180,7 +180,7 @@ impl BindingStore {
 
 /// A private entry: not a symlink, of the expected kind, owned by this user,
 /// and not group- or world-writable.
-fn private(meta: &std::fs::Metadata, path: &Path, dir: bool) -> Result<()> {
+pub(crate) fn private(meta: &std::fs::Metadata, path: &Path, dir: bool) -> Result<()> {
     let kind_ok = if dir {
         meta.file_type().is_dir()
     } else {
@@ -208,7 +208,7 @@ fn private(meta: &std::fs::Metadata, path: &Path, dir: bool) -> Result<()> {
     Ok(())
 }
 
-fn private_dirs(dir: &Path) -> Result<()> {
+pub(crate) fn private_dirs(dir: &Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
@@ -226,7 +226,7 @@ fn private_dirs(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn open_nofollow(path: &Path, create: bool) -> Result<std::fs::File> {
+pub(crate) fn open_nofollow(path: &Path, create: bool) -> Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     if create {
         options.write(true).create_new(true);

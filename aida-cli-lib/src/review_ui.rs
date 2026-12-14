@@ -23,10 +23,10 @@ use crate::review_hub::{
 };
 use crate::review_line_comments as lc;
 use crate::review_prepare::{
-    code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
+    allocate, code_span, collect_working_tree_waivers_markdown, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
-    read_review_source, run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP,
-    MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
+    read_review_source, run_review_agent, write_output, CommentTier, DiscoveredSarif, ReportPiece,
+    COMMENT_CAP, MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
 };
 use crate::review_report::{
     escape_html_text, highlight_code_line_for_path_html, strip_appended_suggested_fix,
@@ -3387,7 +3387,7 @@ impl WorkbenchState {
     }
 
     /// Build a sanitized, code-fenced PR review summary preview using the exact
-    /// audited helpers (`code_span`, `fenced`, `fenced_suggestion`, `cut_balanced`)
+    /// audited helpers (`code_span`, `fenced`, `fenced_suggestion`, `allocate`)
     /// from `review_prepare`. The Workbench only shows and copies this text; it
     /// never posts it.
     // trace:STORY-3557 | ai:antigravity
@@ -3614,13 +3614,9 @@ impl WorkbenchState {
             }
         }
 
-        let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
-        let (markdown, truncated) = if total_len <= COMMENT_CAP {
-            (
-                pieces.into_iter().map(|(s, _)| s).collect::<String>(),
-                false,
-            )
-        } else {
+        // trace:BUG-2960 | ai:codex
+        let truncated = pieces.iter().map(|(s, _)| s.len()).sum::<usize>() > COMMENT_CAP;
+        let markdown = {
             let total_findings: usize = pieces.iter().map(|(_, c)| *c).sum();
             // The comment is public: name the file, never its local folder.
             // trace:STORY-3557 | ai:claude
@@ -3636,18 +3632,11 @@ impl WorkbenchState {
                     code_span(&report)
                 )
             };
-            let room = COMMENT_CAP.saturating_sub(note(0).len() + 20);
-            let (mut out, mut kept) = (String::new(), 0usize);
-            for (text, count) in &pieces {
-                if out.len() + text.len() <= room {
-                    out.push_str(text);
-                    kept += *count;
-                    continue;
-                }
-                out.push_str(&cut_balanced(text, room.saturating_sub(out.len())));
-                break;
-            }
-            (out + &note(kept), true)
+            let pieces: Vec<_> = pieces
+                .into_iter()
+                .map(|(text, findings)| ReportPiece::new(text, findings, CommentTier::Findings))
+                .collect();
+            allocate(&pieces, COMMENT_CAP, note)
         };
 
         PrCommentPreviewResponse {

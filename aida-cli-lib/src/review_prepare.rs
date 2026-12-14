@@ -1589,6 +1589,11 @@ fn review_prepare(
         };
         println!("{rendered}");
     }
+    // A seal-write failure warns, as before. trace:STORY-4170 | ai:claude
+    let (resumed, seal) = (resume.is_some(), crate::review_seal::issue_for_prepare);
+    if let Err(e) = seal(&project_root, &bundle, &unconfined, resumed) {
+        eprintln!("warning: review seal not issued: {e:#}");
+    }
 
     if args.sarif.is_some() || auto_save_sarif_target.is_some() {
         let mut report = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
@@ -8026,17 +8031,40 @@ fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
 /// A slice of the rendered report with balanced fences, and how many
 /// findings it carries.
 // trace:STORY-3120 | ai:claude
-struct ReportPiece {
+pub(crate) struct ReportPiece {
     text: String,
     findings: usize,
+    tier: CommentTier,
 }
 
-/// The report in priority order: summary and coverage, then findings, then
-/// the inventory, so a capped comment trims the inventory first.
+impl ReportPiece {
+    pub(crate) fn new(text: String, findings: usize, tier: CommentTier) -> Self {
+        Self {
+            text,
+            findings,
+            tier,
+        }
+    }
+}
+
+// trace:BUG-2960 | ai:codex
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CommentTier {
+    Audit,
+    Waivers,
+    Acceptance,
+    Findings,
+    Skip,
+    Other,
+}
+
+/// Render in document order, tagging each piece with its claim on the cap.
 // trace:STORY-3120 | ai:claude
+// trace:BUG-2960 | ai:codex
 fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
+    use CommentTier::*;
     let mut pieces = Vec::new();
-    let mut push = |text: String, findings: usize| pieces.push(ReportPiece { text, findings });
+    let mut push = |text, findings| pieces.push(ReportPiece::new(text, findings, Findings));
     let mut out = String::new();
     out.push_str("# AIDA Deterministic Review Preparation\n\n");
     out.push_str(&format!("- **Mode**: `{}`\n", bundle.mode));
@@ -8156,6 +8184,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         push("\n".into(), 0);
     }
 
+    let mut push = |text, tier| pieces.push(ReportPiece::new(text, 0, tier));
     if let Some(pf) = &bundle.propose_fixes {
         let mut text = String::from("## Proposed Fixes\n\n");
         text.push_str(&format!(
@@ -8172,7 +8201,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             ));
         }
         text.push('\n');
-        push(text, 0);
+        push(text, Other);
     }
 
     if let Some(waivers) = &bundle.waivers {
@@ -8192,6 +8221,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                 ));
             }
             text.push('\n');
+            push(std::mem::take(&mut text), Audit);
         }
         if !waivers.accepted_base_waivers.is_empty() {
             text.push_str(&format!(
@@ -8225,13 +8255,15 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             }
             text.push('\n');
         }
-        push(text, 0);
+        if !text.is_empty() {
+            push(text, Waivers);
+        }
     }
 
     if !bundle.linked_specs.is_empty() {
         push(
             "## Linked AIDA Requirement Acceptance Criteria\n\n".into(),
-            0,
+            Acceptance,
         );
         for spec in &bundle.linked_specs {
             // Redact external private tracker prose from forge-publishable report comments
@@ -8244,7 +8276,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                         code_span(&spec.spec_id),
                         code_span(provider),
                     ),
-                    0,
+                    Acceptance,
                 );
                 continue;
             }
@@ -8257,11 +8289,12 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                     // Spec text is fenced, as agent text is. trace:STORY-3120 | ai:claude
                     acceptance_block(&spec.acceptance_markdown)
                 ),
-                0,
+                Acceptance,
             );
         }
     }
 
+    let mut push = |text, findings| pieces.push(ReportPiece::new(text, findings, Other));
     push(
         "## Reviewable File Inventory (100% Accountability Required)\n\n".into(),
         0,
@@ -8405,16 +8438,9 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 // trace:STORY-3120 | ai:claude
 pub(crate) const COMMENT_CAP: usize = 60_000;
 
-/// The report as a comment of at most [`COMMENT_CAP`] bytes. Pieces are kept
-/// whole in priority order; the first that does not fit is cut on a line
-/// boundary with any open fence closed, and everything after it is dropped
-/// behind a note naming the omitted findings and where the full report is.
-// trace:STORY-3120 | ai:claude
+// trace:BUG-2960 | ai:codex
 pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
     let pieces = report_pieces(bundle);
-    if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= COMMENT_CAP {
-        return pieces.into_iter().map(|p| p.text).collect();
-    }
     let total: usize = pieces.iter().map(|p| p.findings).sum();
     let note = |kept: usize| {
         format!(
@@ -8423,9 +8449,18 @@ pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &s
             code_span(full_report)
         )
     };
-    let room = COMMENT_CAP.saturating_sub(note(0).len() + 20);
+    allocate(&pieces, COMMENT_CAP, note)
+}
+
+// trace:BUG-2960 | ai:codex
+fn legacy_cut<'a>(
+    pieces: impl Iterator<Item = &'a ReportPiece>,
+    cap: usize,
+    note: &impl Fn(usize) -> String,
+) -> (String, usize) {
+    let room = cap.saturating_sub(note(0).len() + 20);
     let (mut out, mut kept) = (String::new(), 0);
-    for piece in &pieces {
+    for piece in pieces {
         if out.len() + piece.text.len() <= room {
             out.push_str(&piece.text);
             kept += piece.findings;
@@ -8434,7 +8469,61 @@ pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &s
         out.push_str(&cut_balanced(&piece.text, room - out.len()));
         break;
     }
-    out + &note(kept)
+    (out, kept)
+}
+
+/// Reserve main's document-order cut, then spend the remainder by claim.
+// trace:BUG-2960 | ai:codex
+pub(crate) fn allocate(
+    pieces: &[ReportPiece],
+    cap: usize,
+    note: impl Fn(usize) -> String,
+) -> String {
+    use CommentTier::*;
+    if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= cap {
+        return pieces.iter().map(|p| p.text.as_str()).collect();
+    }
+    let Some(room) = cap.checked_sub(note(0).len()) else {
+        return String::new();
+    };
+    // Skip text is new and cannot claim bytes from the original report.
+    let (floor, mut count) = legacy_cut(pieces.iter().filter(|p| p.tier != Skip), cap, &note);
+    let mut prefix = floor.as_str();
+    let mut kept: Vec<_> = pieces
+        .iter()
+        .map(|p| {
+            if p.tier == Skip {
+                return String::new();
+            }
+            let (text, rest) = prefix.split_at(prefix.len().min(p.text.len()));
+            prefix = rest;
+            text.to_owned()
+        })
+        .collect();
+    let mut left = room - floor.len();
+    for tier in [Audit, Waivers, Acceptance, Findings, Skip, Other] {
+        for (p, text) in pieces.iter().zip(&mut kept).filter(|(p, _)| p.tier == tier) {
+            let additional = p.text.len() - text.len();
+            if additional == 0 {
+                continue;
+            }
+            if additional <= left {
+                left -= additional;
+                count += p.findings;
+                text.clone_from(&p.text);
+            } else {
+                // With extra room, recompute from the original, replacing any
+                // synthetic fence closer in the floor cut.
+                if left > 0 && tier != Acceptance {
+                    let cut = cut_balanced(&p.text, text.len() + left);
+                    left = left + text.len() - cut.len();
+                    *text = cut;
+                }
+                break;
+            }
+        }
+    }
+    kept.concat() + &note(count)
 }
 
 /// The longest whole-line prefix of `text` that, with any fence it leaves
@@ -10014,6 +10103,10 @@ fn collect_cross_batch_route_matches(
     }
     matches
 }
+
+// trace:BUG-2960 | ai:codex
+#[cfg(test)]
+mod comment_budget_tests;
 
 // trace:TASK-3862 | ai:codex
 #[cfg(test)]
@@ -12790,6 +12883,15 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
     fn bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+        // trace:BUG-2960 | ai:codex
+        let commit = |args: &[&str]| {
+            let output = crate::test_git::git_command()
+                .current_dir(root)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
         for args in [
             &["init", "-q"][..],
             &["config", "user.email", "t@example.com"],
@@ -12799,10 +12901,10 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         }
         std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
         git_text(root, &["add", "a.rs"]).unwrap();
-        git_text(root, &["commit", "-q", "-m", "base"]).unwrap();
+        commit(&["commit", "-q", "-m", "base"]);
         let base = git_text(root, &["rev-parse", "HEAD"]).unwrap();
         std::fs::write(root.join("a.rs"), "fn a() { let _ = 1; }\n").unwrap();
-        git_text(root, &["commit", "-q", "-am", "fix thing (Refs TASK-42)"]).unwrap();
+        commit(&["commit", "-q", "-am", "fix thing (Refs TASK-42)"]);
 
         let (store_path, lock_path) =
             (root.join(".aida-store"), root.join(".aida-store.yaml.lock"));
@@ -13784,7 +13886,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     }
 
     /// `body` outside fenced blocks and code spans; panics on an unclosed fence.
-    fn prose_outside_code(body: &str) -> String {
+    pub(super) fn prose_outside_code(body: &str) -> String {
         let mut prose = String::new();
         let mut fence: Option<String> = None;
         for line in body.lines() {
