@@ -1164,7 +1164,7 @@ pub(crate) fn resolve_work_item(
     Ok(None)
 }
 
-fn is_aida_key(key: &str) -> bool {
+pub(crate) fn is_aida_key(key: &str) -> bool {
     key.split('-')
         .next()
         .is_some_and(|prefix| AIDA_SPEC_PREFIXES.contains(&prefix.to_ascii_uppercase().as_str()))
@@ -1181,7 +1181,7 @@ fn looks_like_jira_key(key: &str) -> bool {
         && num.chars().all(|c| c.is_ascii_digit())
 }
 
-fn parse_forge_issue_key(key: &str) -> Option<(Option<ForgeKind>, u64)> {
+pub(crate) fn parse_forge_issue_key(key: &str) -> Option<(Option<ForgeKind>, u64)> {
     if let Some(rest) = key.strip_prefix('#') {
         return rest.parse::<u64>().ok().map(|n| (None, n));
     }

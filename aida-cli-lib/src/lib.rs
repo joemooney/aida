@@ -340,6 +340,8 @@ pub mod advisor_handshake;
 mod remote_cmd;
 pub mod requirements_cli;
 mod review_cmd;
+// trace:STORY-4170 | ai:claude
+mod review_comments;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 pub mod review_lockfile;

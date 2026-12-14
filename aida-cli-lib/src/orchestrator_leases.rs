@@ -912,6 +912,15 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE,
         "review prepare: changed files not reviewed",
     ),
+    // trace:STORY-4170 | ai:claude
+    (
+        crate::review_comments::BATCH_REFUSED_EXIT_CODE,
+        "review comments publish: batch refused, nothing posted",
+    ),
+    (
+        crate::review_comments::COMMENT_REFUSED_EXIT_CODE,
+        "review comments publish: a comment was refused",
+    ),
     (drain_next_n::DRAIN_CAP_EXIT_CODE, "drain cap reached"),
     (pr_rebase::REBASE_EXIT_CODE_CONFLICT, "pr rebase conflict"),
     (pr_rebase::REBASE_EXIT_CODE_REFUSED, "pr rebase refused"),
@@ -1048,6 +1057,10 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
         .is_some()
     {
         return named_exit_code(crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE);
+    }
+    // trace:STORY-4170 | ai:claude
+    if let Some(exit) = err.downcast_ref::<crate::review_comments::ReviewCommentsExit>() {
+        return named_exit_code(exit.0);
     }
     if err.is::<vendor_outage::LaunchRefused>() {
         return named_exit_code(vendor_outage::LAUNCH_REFUSED_EXIT_CODE);

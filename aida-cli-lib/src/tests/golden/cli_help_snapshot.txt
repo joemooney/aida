@@ -22577,6 +22577,7 @@ Commands:
                   tracked source files and flag malformed or newly added waivers
   sync            Sync team review runs and feedback logs over a conflict-free Git ref
                   (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
+  comments        Post the Review Workbench's line comments on a pull request
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -23455,6 +23456,67 @@ Options:
 
       --json
           Emit machine-readable JSON output
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review comments
+Post the Review Workbench's line comments on a pull request
+
+Usage: aida review comments [OPTIONS] <COMMAND>
+
+Commands:
+  publish  Post line comments from a JSON file on the pull request it names
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review comments publish
+Post line comments from a JSON file on the pull request it names.
+
+Each comment carries a hidden fingerprint, so a comment already posted from this account is skipped.
+Nothing is posted when the pull request head is not the input's `head_sha`. Exit codes: 0 done, 1
+error, 2 bad input, 42 batch refused (nothing posted), 43 some comments refused.
+
+Usage: aida review comments publish [OPTIONS] --input <FILE>
+
+Options:
+      --input <FILE>
+          The comments file (`aida.review.comments.input/v1`), or `-` for stdin
+
+      --dry-run
+          Report what would be posted, skipped or refused; post nothing
+
+      --json
+          Emit the result as JSON (`aida.review.comments.publish/v1`)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -57931,6 +57993,74 @@ Working on aida itself
         "name": "status",
         "takes_value": false,
         "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "comments"
+    ],
+    "about": "Post the Review Workbench's line comments on a pull request",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "comments",
+      "publish"
+    ],
+    "about": "Post line comments from a JSON file on the pull request it names",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "dry-run",
+        "takes_value": false,
+        "help": "Report what would be posted, skipped or refused; post nothing"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "input",
+        "takes_value": true,
+        "help": "The comments file (`aida.review.comments.input/v1`), or `-` for stdin"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit the result as JSON (`aida.review.comments.publish/v1`)"
       }
     ],
     "hidden": false

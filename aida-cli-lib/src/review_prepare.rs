@@ -815,7 +815,7 @@ fn review_prepare(
         crate::review_work_items::EffectiveWorkItemConfig::load(&project_root, wi_rules.as_ref());
     enrich_linked_specs_with_work_items(
         &project_root,
-        args,
+        &LinkedSpecSource::from(args),
         &wi_cfg,
         merge_base.as_deref(),
         head_ref.as_deref(),
@@ -2607,7 +2607,7 @@ fn resolve_comparison_endpoints_with_pr_context(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
@@ -7805,6 +7805,25 @@ fn linked_spec_ids(
     Ok(spec_ids)
 }
 
+/// What names a change's work items: explicit `--work-item` keys, a single
+/// `--commit`, and whether the target is pinned (never the checkout's branch).
+// trace:STORY-4170 | ai:claude
+pub(crate) struct LinkedSpecSource<'a> {
+    pub(crate) work_item: Option<&'a str>,
+    pub(crate) commit: bool,
+    pub(crate) pinned: bool,
+}
+
+impl<'a> From<&'a ReviewPrepareArgs> for LinkedSpecSource<'a> {
+    fn from(args: &'a ReviewPrepareArgs) -> Self {
+        Self {
+            work_item: args.work_item.as_deref(),
+            commit: args.commit.is_some(),
+            pinned: args.pr.is_some() || args.to.is_some() || args.commit.is_some(),
+        }
+    }
+}
+
 fn resolve_linked_specs(
     project_root: &Path,
     storage: &Storage,
@@ -7870,9 +7889,9 @@ fn resolve_linked_specs(
 /// best-effort auto-detected keys from PR metadata / commits when `[work_items].enabled` is true.
 /// Enforces per-item (8 KiB) and aggregate (32 KiB) prompt budgets plus an overall deadline.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-fn enrich_linked_specs_with_work_items(
+pub(crate) fn enrich_linked_specs_with_work_items(
     project_root: &Path,
-    args: &ReviewPrepareArgs,
+    args: &LinkedSpecSource<'_>,
     wi_cfg: &crate::review_work_items::EffectiveWorkItemConfig,
     merge_base: Option<&str>,
     head_ref: Option<&str>,
@@ -7881,7 +7900,7 @@ fn enrich_linked_specs_with_work_items(
 ) -> Result<()> {
     let explicit = args.work_item.is_some();
     let mut keys: Vec<String> = Vec::new();
-    if let Some(ref csv) = args.work_item {
+    if let Some(csv) = args.work_item {
         for raw in csv.split(',') {
             let k = raw.trim();
             if !k.is_empty() {
@@ -7907,7 +7926,7 @@ fn enrich_linked_specs_with_work_items(
             corpus.push('\n');
         }
         if let (Some(mb), Some(head)) = (merge_base, head_ref) {
-            let text = if args.commit.is_some() {
+            let text = if args.commit {
                 git_text(project_root, &["show", "-s", "--format=%B", head, "--"])
                     .unwrap_or_default()
             } else {
@@ -7930,7 +7949,7 @@ fn enrich_linked_specs_with_work_items(
             corpus.push('\n');
         }
         // Only scan the local checkout's HEAD branch when NOT reviewing an explicit PR/range/commit.
-        if pr_context.is_none() && args.pr.is_none() && args.to.is_none() && args.commit.is_none() {
+        if pr_context.is_none() && !args.pinned {
             if let Ok(branch) = git_text(project_root, &["rev-parse", "--abbrev-ref", "HEAD"]) {
                 let b = branch.trim();
                 if b != "HEAD" {

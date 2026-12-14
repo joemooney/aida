@@ -289,6 +289,8 @@ pub(crate) fn handle_review_command(
         ReviewCommand::Waivers(args) => crate::review_prepare::handle_review_waivers(args),
         // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
         ReviewCommand::Sync(args) => crate::review_hub::handle_review_sync(args),
+        // trace:STORY-4170 | ai:claude
+        ReviewCommand::Comments(args) => crate::review_comments::handle_review_comments(args),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Record {
             no_carry,

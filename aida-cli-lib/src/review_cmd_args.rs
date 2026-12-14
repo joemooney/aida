@@ -126,6 +126,10 @@ pub enum ReviewCommand {
     #[command(long_about = crate::review_hub::SYNC_LONG_HELP)]
     Sync(crate::review_hub::ReviewSyncArgs),
 
+    /// Post the Review Workbench's line comments on a pull request.
+    // trace:STORY-4170 | ai:claude
+    Comments(crate::review_comments::ReviewCommentsArgs),
+
     /// Record a review verdict for a spec as first-class state.
     ///
     /// A verdict written only as prose (a comment saying "changes

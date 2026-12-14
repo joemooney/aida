@@ -437,6 +437,34 @@ pub struct ChangeRef {
     pub title: Option<String>,
 }
 
+/// A line comment on a change's diff. `side` is `LEFT` or `RIGHT`.
+// trace:STORY-4170 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InlineComment {
+    pub path: String,
+    pub line: u32,
+    pub side: String,
+    pub body: String,
+}
+
+/// A comment the forge accepted. Ids are strings: forges differ in width.
+// trace:STORY-4170 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PostedComment {
+    pub id: String,
+    pub url: String,
+}
+
+/// A comment read back from a change.
+// trace:STORY-4170 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForgeComment {
+    pub id: String,
+    pub url: String,
+    pub author: String,
+    pub body: String,
+}
+
 /// STORY-516: the outcome of looking up the open change for a branch — the
 /// forge-neutral equivalent of the orchestrator's `PrLookup`. Preserves the
 /// BUG-257 distinction the orchestrator's phase-1 verdict depends on:
@@ -1250,6 +1278,24 @@ pub trait Forge {
 
     /// `gh pr comment` / `glab mr note` / pure-git log-only.
     fn comment(&self, c: &ChangeRef, body: &str) -> Result<()>;
+
+    /// Post one line comment on the change's diff, anchored to `head_sha`.
+    // trace:STORY-4170 | ai:claude
+    fn post_inline_comment(
+        &self,
+        _c: &ChangeRef,
+        _head_sha: &str,
+        _comment: &InlineComment,
+    ) -> Result<PostedComment> {
+        anyhow::bail!("inline comments are unsupported by this forge")
+    }
+
+    /// Every comment on the change (line, conversation and review bodies).
+    /// A failed page is an error, never a shorter list.
+    // trace:STORY-4170 | ai:claude
+    fn list_change_comments(&self, _c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        anyhow::bail!("comment listing is unsupported by this forge")
+    }
 
     /// `gh pr close` / `glab mr close` / pure-git no-op.
     ///
@@ -2474,6 +2520,19 @@ impl GitHubForge {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
             landing_cache: None,
+        }
+    }
+
+    /// `gh api` host and `owner/repo`: the pin when set, else gh's placeholders.
+    // trace:STORY-4170 | ai:claude
+    fn api_repo(&self) -> (Option<&str>, String) {
+        match self.metadata_repo.as_deref() {
+            Some(pin) if pin.matches('/').count() >= 2 => {
+                let (host, path) = pin.split_once('/').unwrap_or_default();
+                (Some(host), path.to_string())
+            }
+            Some(pin) => (None, pin.to_string()),
+            None => (None, "{owner}/{repo}".to_string()),
         }
     }
 
@@ -3942,6 +4001,76 @@ impl Forge for GitHubForge {
             String::from_utf8_lossy(&out.stderr).trim()
         );
         Ok(())
+    }
+
+    // trace:STORY-4170 | ai:claude
+    fn post_inline_comment(
+        &self,
+        c: &ChangeRef,
+        head_sha: &str,
+        comment: &InlineComment,
+    ) -> Result<PostedComment> {
+        let (host, repo) = self.api_repo();
+        let path = format!("repos/{repo}/pulls/{}/comments", c.id);
+        let mut args = vec!["api", "-X", "POST", path.as_str(), "--input", "-"];
+        if let Some(h) = host {
+            args.extend(["--hostname", h]);
+        }
+        let payload = serde_json::json!({"body": comment.body, "commit_id": head_sha,
+            "path": comment.path, "line": comment.line, "side": comment.side});
+        let out = self.gh_stdin(&args, &payload.to_string())?;
+        anyhow::ensure!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+        Ok(PostedComment {
+            id: v["id"]
+                .as_u64()
+                .context("posted comment has no id")?
+                .to_string(),
+            url: v["html_url"].as_str().unwrap_or_default().to_string(),
+        })
+    }
+
+    // trace:STORY-4170 | ai:claude
+    fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        let (host, repo) = self.api_repo();
+        let mut all = Vec::new();
+        for kind in [
+            "pulls/{}/comments",
+            "issues/{}/comments",
+            "pulls/{}/reviews",
+        ] {
+            let path = format!(
+                "repos/{repo}/{}?per_page=100",
+                kind.replace("{}", &c.id.to_string())
+            );
+            let mut args = vec!["api", "--paginate", path.as_str(), "--jq"];
+            args.push(".[] | {id, html_url, body, user: .user.login}");
+            if let Some(h) = host {
+                args.extend(["--hostname", h]);
+            }
+            let out = self.gh(&args)?;
+            anyhow::ensure!(
+                out.status.success(),
+                "comment listing failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            // One object per result; a stream parse also takes indented output.
+            for v in serde_json::Deserializer::from_slice(&out.stdout).into_iter() {
+                let v: serde_json::Value = v.context("unreadable comment listing")?;
+                all.push(ForgeComment {
+                    id: v["id"].as_u64().context("comment has no id")?.to_string(),
+                    url: v["html_url"].as_str().unwrap_or_default().to_string(),
+                    author: v["user"].as_str().unwrap_or_default().to_string(),
+                    body: v["body"].as_str().unwrap_or_default().to_string(),
+                });
+            }
+        }
+        anyhow::ensure!(all.len() <= 10_000, "more than 10000 comments on #{}", c.id);
+        Ok(all)
     }
 
     // trace:TASK-1289 | ai:claude
@@ -7096,6 +7225,14 @@ pub(crate) mod fake {
         pub(crate) between_attempts: Option<Arc<dyn Fn() + Send + Sync>>,
         /// Every transport attempt `merge_change_guarded` sent.
         pub(crate) attempts: Arc<Mutex<u32>>,
+        /// Comments on the change; `post_inline_comment` appends as `codex-bot`.
+        // trace:STORY-4170 | ai:claude
+        pub(crate) change_comments: Arc<Mutex<Vec<ForgeComment>>>,
+        /// `(head_sha, comment)` per inline post, and the number of listings.
+        pub(crate) inline_posts: Arc<Mutex<Vec<(String, InlineComment)>>>,
+        pub(crate) listings: Arc<Mutex<u32>>,
+        /// An inline comment on this line is rejected by the forge.
+        pub(crate) reject_line: Option<u32>,
     }
 
     impl RecordingForge {
@@ -7129,6 +7266,10 @@ pub(crate) mod fake {
                 transient_attempts: 0,
                 between_attempts: None,
                 attempts: Arc::new(Mutex::new(0)),
+                change_comments: Arc::default(),
+                inline_posts: Arc::default(),
+                listings: Arc::default(),
+                reject_line: None,
             }
         }
 
@@ -7330,6 +7471,36 @@ pub(crate) mod fake {
                 .unwrap()
                 .push((c.id, body.to_string()));
             Ok(())
+        }
+        // trace:STORY-4170 | ai:claude
+        fn post_inline_comment(
+            &self,
+            _: &ChangeRef,
+            head_sha: &str,
+            comment: &InlineComment,
+        ) -> Result<PostedComment> {
+            self.inline_posts
+                .lock()
+                .unwrap()
+                .push((head_sha.to_string(), comment.clone()));
+            anyhow::ensure!(
+                self.reject_line != Some(comment.line),
+                "line outside the diff"
+            );
+            let mut all = self.change_comments.lock().unwrap();
+            let id = (1000 + all.len()).to_string();
+            let url = format!("https://forge.test/c/{id}");
+            all.push(ForgeComment {
+                id: id.clone(),
+                url: url.clone(),
+                author: "codex-bot".into(),
+                body: comment.body.clone(),
+            });
+            Ok(PostedComment { id, url })
+        }
+        fn list_change_comments(&self, _: &ChangeRef) -> Result<Vec<ForgeComment>> {
+            *self.listings.lock().unwrap() += 1;
+            Ok(self.change_comments.lock().unwrap().clone())
         }
         fn close_change(&self, c: &ChangeRef, reason: &str) -> Result<()> {
             self.closed.lock().unwrap().push((c.id, reason.to_string()));
