@@ -2983,6 +2983,87 @@ fn pr_train_check_dispatch_bounds_ci_prediction_after_linked_preflight() {
     assert!(elapsed < std::time::Duration::from_secs(13), "{elapsed:?}");
 }
 
+// trace:BUG-2751 | ai:codex
+#[test]
+fn bug_2751_linked_train_uses_primary_hold_ledger() {
+    use crate::gate::merge_hold_core as hold;
+
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains("it is under a merge hold (fixture supervision hold on PR-11)"),
+            "train --check did not report the primary hold's reason:\n{stdout}"
+        );
+        return;
+    }
+    let mut fixture = Fixture::new(true);
+    let root = fixture.root().canonicalize().unwrap();
+    g(&root, &["worktree", "add", "-q", "--detach", "linked"]);
+    let linked = root.join("linked");
+    std::os::unix::fs::symlink(root.join("transport.json"), linked.join("transport.json")).unwrap();
+    std::os::unix::fs::symlink(root.join(".aida-store"), linked.join(".aida-store")).unwrap();
+    fixture.reenv(&[("GIT_DISCOVERY_ACROSS_FILESYSTEM", Some("1"))]);
+    std::env::set_current_dir(&linked).unwrap();
+
+    let check = || {
+        let cli =
+            crate::command_registry::parse_from("aida pr train --check 11".split_whitespace());
+        crate::landing_preflight::run(&cli.command);
+        let crate::Command::Registered(invocation) = cli.command;
+        invocation.run_early(&cli.globals)
+    };
+    let project = crate::find_project_root().unwrap();
+    assert_eq!(project, linked);
+    let main = crate::main_worktree_root_from(&project);
+    assert_eq!(main, root);
+    let forge = GitHubForge::new(&project);
+    let mut live = LiveTrainForge {
+        project_root: project.clone(),
+        main_worktree: main,
+        ..fixture.live(&forge)
+    };
+    let assert_admitted = |live: &mut LiveTrainForge<'_>, stage: &str| {
+        assert!(
+            check().unwrap_or_else(|err| panic!("{stage}: {err:#}")) == crate::cmdkit::Flow::Return
+        );
+        live.gate(11).unwrap_or_else(|why| panic!("{stage}: {why}"));
+    };
+    assert_admitted(&mut live, "before hold");
+
+    let record = hold_on(11, fixture.records[0]["reviewed_sha"].as_str().unwrap());
+    hold::place_hold(&root, &record).unwrap();
+    assert_eq!(
+        hold::read_hold_record(&root, 11).unwrap().detail,
+        record.detail
+    );
+    assert!(!ledger::ledger_dir(&linked).exists());
+    assert!(!ledger::legacy::marker_dir(&linked).exists());
+    assert!(!hold::hold_path(&root, 11).exists());
+    let change = crate::merge_hold::fetch_pinned_change(&project, forge.kind(), 11)
+        .unwrap()
+        .unwrap();
+    assert!(!change.hold_label && !change.recorded_label, "{change:?}");
+
+    let error = check().err().expect("train --check admitted held PR 11");
+    assert!(
+        error.to_string().contains("1 of 1 PR(s) would not ride"),
+        "{error:#}"
+    );
+    let why = live.gate(11).unwrap_err();
+    assert!(why.contains(&record.detail), "live member gate: {why}");
+
+    // Train dispatch normally supplies the resolved main root. Exercise the gate
+    // with the linked root as well, so the ledger has to resolve it itself.
+    let result = gate_member(&project, &linked, &forge, "main", 11, true);
+    assert!(
+        matches!(&result, Err(why) if why.contains(&record.detail)),
+        "live member gate given the linked root must refuse for the primary hold: {result:?}"
+    );
+
+    hold::release_hold_by(&root, &record, "user:train-test-operator", None).unwrap();
+    assert_admitted(&mut live, "after release");
+}
+
 /// BUG-2584: a long history expands into many bodies with one verdict; the
 /// evidence pass asks the approval policy once per distinct verdict.
 // trace:BUG-2584 | ai:claude
