@@ -1,5 +1,6 @@
 id: 01a27975-bd49-7ad3-9aee-7e1f1f4d43a3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-515
+agreed_id: STORY-4246
 title: 'Review PR-6100: [AI:codex] feat(pr): pr state and pr list show the reserving train''s owner and when protection is unknown (STORY-2901)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2793c`) for branch `story-2901-train-owner-protection-unknown`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T11:28:19.835573294Z
   session_id: 01a2793c6bb9
+  changes: []
+- id: 01a27979-59cc-7cf0-887d-df115d1f5ca2
+  author: joe
+  timestamp: 2026-12-15T11:32:05.708275447Z
+  session_id: 01a27963-73f4-7011-8b18-6cae9073f36b
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: 221dc473b5218e7ba129630469df2bb0f0c329e0
