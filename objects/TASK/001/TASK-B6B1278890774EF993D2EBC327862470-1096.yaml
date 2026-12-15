@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T06:16:06.572679503Z
-modified_at: 2026-11-17T23:47:29.519197180Z
+modified_at: 2026-12-15T18:39:26.250394975Z
 req_type: Task
 tags:
 - landing-emergency
@@ -319,6 +319,14 @@ comments:
   modified_at: 2026-11-17T23:47:29.451706710Z
   session_id: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
+- id: 01a27b00-9a25-7ef0-95a4-e549c15a81ed
+  author: joe
+  content: |
+    KNOWN DEFECT, not a lane instruction (advisor ruling 2026-12-15: no spec and no lane now; it gets one when somebody next needs the numbers). `aida land metrics` fails on the primary for every window: "the aggregate gate-ledger read budget is exhausted at PR-4384.jsonl". land_metrics::run reads the ledger of every PR ever recorded (5105 files, 182 MB on 2026-12-15) against one 64 MB budget (MAX_SELECTION_BYTES in gate/ledger/checked.rs). Repair: read only the ledgers of the PRs the window needs (landed in it, or waiting during it). Workaround used for TASK-3817: a scratch clone with copies of only those ledgers, then `aida doctor --heal --yes --category gate-ledger-bindings` inside the clone.
+  created_at: 2026-12-15T18:39:26.250394975Z
+  modified_at: 2026-12-15T18:39:26.250394975Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e826-fa0e-7b10-9537-e112d7867f5f
   author: joe
