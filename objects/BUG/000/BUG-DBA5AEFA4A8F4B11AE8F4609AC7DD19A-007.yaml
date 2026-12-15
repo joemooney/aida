@@ -26,10 +26,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:50:53.455247468Z
+modified_at: 2026-12-15T02:57:23.062454195Z
 req_type: Bug
 tags:
 - conflict-repair
+- deferred-comment:finding-hash:e8a1d412
+- deferred-comment:finding-hash:ed37417c
 - lanes
 comments:
 - id: 01a24cea-bd1a-71d2-a85e-c9e54c4b337c
@@ -165,6 +167,30 @@ comments:
   created_at: 2026-12-15T02:50:53.455244040Z
   modified_at: 2026-12-15T02:50:53.455244040Z
   session_id: 01a277796bc0
+- id: 01a277a2-1de7-7b73-ab49-aa6cf93482c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ed37417c
+
+    from-review:PR-6079
+    Reviewed sha: ee83d8d3127e69a6be1701ccb8b3bc0733035c5f
+
+    BUG-2869 AC3 says 'the seat path, branch and merge parent appear in the lane’s final error and in a spec comment.' The PR claims recovery coordinates for repair refusals, but commit_pending_with has already resolved MERGE_HEAD at seat_clone.rs:6117 when a missing or ambiguous matching journal entry, or a failed journal lock, returns directly at 6141-6143. With an intact staged merge and no matching journal row, the lane reports 'pending merge has no matching host repair journal evidence' plus the wrapper's seat path, omits the known branch and merge parent, and writes no spec comment. Pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43 has the same early refusal, so this is incomplete claimed coverage. Keep the refusal and report the known coordinates using the preflight's verified lease or spec when the journal cannot supply a lane.
+  created_at: 2026-12-15T02:57:22.919016484Z
+  modified_at: 2026-12-15T02:57:22.919016484Z
+  session_id: 01a2779deebf
+- id: 01a277a2-1e76-7240-9441-7d28850dc644
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e8a1d412
+
+    from-review:PR-6079
+    Reviewed sha: ee83d8d3127e69a6be1701ccb8b3bc0733035c5f
+
+    BUG-2869 — Preserve both diagnostics when both checks are deferred. A failed CLI-help renderer restores the golden and sets the snapshot warning at scripts/repair-generated.py:465-476. If the final exec-context check then times out, line 507 replaces that warning and the Rust host records only the exec-context deferral. Pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43 refuses on the second failure. Now the host can commit with the old golden and no record that regeneration failed, including when the renderer produced a distinct actionable diagnostic. Carry both diagnostics through the successful deferral and keep the mandatory compile check whenever exec-context validation is deferred.
+  created_at: 2026-12-15T02:57:23.062450352Z
+  modified_at: 2026-12-15T02:57:23.062450352Z
+  session_id: 01a2779deebf
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
