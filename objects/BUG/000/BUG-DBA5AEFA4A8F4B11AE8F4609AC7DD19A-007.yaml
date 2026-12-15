@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:41:29.283248277Z
+modified_at: 2026-12-15T05:43:30.546724369Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -347,6 +347,18 @@ comments:
   created_at: 2026-12-15T05:41:29.283248277Z
   modified_at: 2026-12-15T05:41:29.283248277Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2783a-36c0-7832-b0c2-4360a34cd2c9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-14 22:46 MST on PR 6087 S1'' @7eceb95ba9d. Step 1 of the 22:42 ruling is DONE: the independent Claude review found no functional defect. Its two blocking findings are missing tests. The TESTS-ONLY round r1 is RELEASED. This text completes the 22:42 ruling; its scope is now two tests:
+    T1 (Rust seat test, same as the codex finding): CLI-help deferral and exec-context timeout together. Both diagnostics survive in the journal warning; a red repair compile refuses with MERGE_HEAD intact; no spec comment is added. Must-fail: drop the appended "; {warning}" in scripts/repair-generated.py -> red.
+    T2 (tests/test_repair_generated.py, publish phase): check-exec-context.py --base exits NONZERO after changing a file. The driver must not return 75, and the pre-run bytes must be restored. Must-fail: widen the clause to except (subprocess.TimeoutExpired, subprocess.CalledProcessError) -> red.
+    Codex, same branch, ONE commit, Refs BUG-2869, adds at most 120 lines (was 80, raised for T2), test code only, LIGHT gate. Restore each mutation and run the tests last, on the final tree. Any change outside tests -> close and park. If T1 or T2 shows a real fault in the code: do not fix it, punt with the failing output; the PR then closes.
+    After r1: codex and Claude reviews both clean at the new head, and full CI shows task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view and bug_2756_repair_runner_requires_completed_command green. No r2.
+  created_at: 2026-12-15T05:43:30.546724369Z
+  modified_at: 2026-12-15T05:43:30.546724369Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
