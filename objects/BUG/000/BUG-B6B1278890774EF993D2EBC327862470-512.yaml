@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-12-15T10:35:11.809607128Z
+modified_at: 2026-12-15T10:35:32.848994721Z
 req_type: Bug
 tags:
 - holds
@@ -63,6 +63,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2751-linked-worktree-hold-test` at head `d140b053878b33742ca8f2803e794242d197c60f`.'
   created_at: 2026-12-15T10:35:11.809602953Z
   modified_at: 2026-12-15T10:35:11.809602953Z
+  session_id: 01a2791fe0c1
+- id: 01a27945-9470-7ff0-a950-8083aa263223
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2751-linked-worktree-hold-test` at head `unavailable`.'
+  created_at: 2026-12-15T10:35:32.848987495Z
+  modified_at: 2026-12-15T10:35:32.848987495Z
   session_id: 01a2791fe0c1
 history:
 - id: 01a20e46-3577-72a1-9767-1b4e3f075ce3
