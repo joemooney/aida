@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T16:31:10.216031910Z
+modified_at: 2026-12-15T16:34:31.162893699Z
 req_type: Task
 tags:
 - mailbox
@@ -35,6 +35,19 @@ comments:
   created_at: 2026-12-15T16:31:10.216031910Z
   modified_at: 2026-12-15T16:31:10.216031910Z
   session_id: 01a27a67-8dbc-79f0-a8c8-687deaae95c5
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a8e-3b7c-78e3-877e-b98bfa7e7806
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 09:42 MST on the strict S7 run (product, live 556b9834b55).
+
+    1. S7 WARN is ACCEPTED as the ruled behaviour. The harness sends to a peer with no roster entry and no claim, and the 2026-11-15 ruling on BUG-2615 refuses that peer. Broadcast mail reached node B, and bug_2615_multinode_mail.rs covers a peer with a live claim. A direct send to a permitted peer was not shown live; that limit is accepted. The measurement part of this task is done.
+    2. COMMAND NAME: a real defect. The refusal (aida-cli-lib/src/mailbox_resolver.rs, two places), docs/advanced/mailbox.md:78 and the test bug_2615_multinode_mail.rs (two assertions) name `aida team add`, which does not exist. Fix it here, with no new spec: name the roster command that exists, `aida team set-role`, in a form that can be run as printed. Codex, main, drain, at most 20 changed lines, those three files only, completing (TASK-3810). Test: the refusal names `aida team set-role` and no longer `aida team add`; run that test file last.
+    3. S4a FAIL is not part of this task. It belongs to BUG-2613 (completed), which promised that a colliding scalar edit is not overridden silently. The harness only greps the push output for "conflict" or "overrid", so first establish the fact: after node B's push, does the push output, a conflict record or the spec's history name node B's lost title and priority? Product checks that in the kept run folder or a fresh one and posts it on BUG-2613. If nothing names them, it is silent loss: tell the advisor, who reopens BUG-2613. If something does, only the harness's wording is out of date.
+    4. S2 (comment author) and the script stop before S17 to S19: no action, nothing filed.
+  created_at: 2026-12-15T16:34:31.162893699Z
+  modified_at: 2026-12-15T16:34:31.162893699Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
