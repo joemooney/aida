@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:40:25.970020887Z
+modified_at: 2026-12-15T10:42:24.640007400Z
 req_type: Task
 tags:
 - adopter
@@ -248,6 +248,20 @@ comments:
   modified_at: 2026-12-15T10:31:47.342946342Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2794b-dd63-7fa1-a09e-87d1bc85a350
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD dd9e52c9367 plus the pending docs/two-seats.md edit (blob d93d7d257825). The integration merge and original PR commit are ancestors. I reviewed the origin/main merge-base diff and the pending edit.
+
+    AC1 [evidence: documentation-inspection]. Steps 4 and 5 cover the advisor terminal grant with both delegations, explicit implementer pickup in a worktree, PR publication, reviewer pickup from the same terminal after the implementer exits, and direct ship after approval with the ci:full retry. The edit is 9 additions and 5 deletions, leaving 48 source lines. The adopter landing links and the new publication anchor resolve. The archive inventory, docs link and tracked-path checks passed.
+
+    I checked repeatable --delegate-seat, the queue work role and vendor options, the PR/MR scope parser, and the numeric pr ship argument. The queue preflight validates the resolved child seat against the active parent grant before setup. The GitHub workflow selects FULL on a ci:full label event, and direct ship checks for a passing FULL marker on the current Build run. The placeholders distinguish PR/MR pickup IDs from the numeric ship argument. I inspected the commands without minting a grant or launching a vendor.
+  created_at: 2026-12-15T10:42:24.640007400Z
+  modified_at: 2026-12-15T10:42:24.640007400Z
+  session_id: 01a27949c565
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
