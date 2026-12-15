@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-14T14:50:12.890617719Z
+modified_at: 2026-12-15T03:58:55.329594394Z
 req_type: Story
 tags:
 - landing-emergency
@@ -368,6 +368,13 @@ comments:
   modified_at: 2026-12-14T14:50:12.890617719Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a277da-762f-7501-beb6-1f2de987fab2
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: only the read-only ''what expires when'' view becomes the extension ''aida expiring'', reading core JSON and never the grant files. Extending, caps and notices stay in core.'
+  created_at: 2026-12-15T03:58:55.329594394Z
+  modified_at: 2026-12-15T03:58:55.329594394Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
   author: joe
