@@ -1,0 +1,17 @@
+{
+  "id": "c0d77b6a-ecfa-4f34-ab12-63943f318613",
+  "thread_id": "c0d77b6a-ecfa-4f34-ab12-63943f318613",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797326792915,
+  "body": "Subject: fix/test-servers-left ready at 922de37 (188 leftover test servers stopped)\n\nDone: 25-test-servers-left-running.md\n\nBranch: fix/test-servers-left (from main 9367a18, one commit, tests/test.sh only, pushed to origin, kept off main; fix/ext-unreadable-source untouched at 193b90e)\nCommit: 922de37 — fix(tests): exec workbench servers directly and stop saved PIDs in EXIT/INT/TERM trap\n\nChanges in tests/test.sh:\n- Added `exec` before `\"$wb_bin\"` in all 8 subshell launches (`rs_pid`, `gl_pid`, `gl2_pid`, `ps_pid`, `rem_pid`, `sp_pid`, `v23_pid`, `v24_pid`) so `$!` is the workbench process itself.\n- Kept `--bind 0.0.0.0` on `v24_pid` (Docker/portal mode test).\n- Tracked started PIDs in `SERVER_PIDS=()` with `stop_server_pid()` (SIGTERM -> wait up to 2s -> SIGKILL fallback -> wait -> remove from array; never pkill or name matching) and wired `cleanup` to `EXIT`, `INT` (`exit 130`), and `TERM` (`exit 143`).\n\nProcess count checks (counting `aida-review-workbench` binaries in /proc):\n- Full run (before cleanup): pgrep -fc before=193, after=193, diff=0 (rc=0, all 193 tests passed)\n- Forced failure in the middle (inserted `false` right after `--bind 0.0.0.0` server `v24_pid=2485885` started listening, bypassing explicit stop): before=191, after=191, diff=0 (rc=1, leaked=[])\n- Ctrl-C (SIGINT to process group while server PID 2491434 was live): before=191, during_live=[2491434], after=191, diff=0 (rc=130, leaked=[])\n- Full run (after cleanup): before=3, after=3, diff=0 (rc=0, all 193 tests passed)\n\nLeftover cleanup:\n- Stopped: 188 processes (all matched uid=joe, `HOME=/tmp/tmp.*/home`, and deleted cwd; all exited cleanly on SIGTERM, 0 needed SIGKILL).\n- Unsure: 0.\n- Remaining: 3 (Joe's protected PIDs, all untouched and alive: 2332941, 2969570, 3151056).\n\nWaiting for product check before merging to main.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
