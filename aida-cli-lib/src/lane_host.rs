@@ -169,6 +169,34 @@ fn bwrap_check(availability: crate::session::BwrapAvailability) -> Check {
 }
 
 // trace:BUG-2972 | ai:codex
+fn posture_error_detail(error: &anyhow::Error) -> String {
+    let cause = error.root_cause();
+    let detail = if let Some(parse) = cause.downcast_ref::<toml::de::Error>() {
+        let context = if error.chain().len() > 1 {
+            error.to_string()
+        } else {
+            "parsing policy".into()
+        };
+        // Only the numeric location is safe. The excerpt and message can quote source.
+        let position = parse.to_string().lines().next().and_then(|line| {
+            let location = line.strip_prefix("TOML parse error at line ")?;
+            let (line, column) = location.split_once(", column ")?;
+            Some((line.parse::<usize>().ok()?, column.parse::<usize>().ok()?))
+        });
+        if let Some((line, column)) = position {
+            format!("{context}: TOML parse error at line {line}, column {column}")
+        } else {
+            context
+        }
+    } else if cause.is::<std::io::Error>() {
+        format!("{error:#}")
+    } else {
+        // An opaque inner error may contain a preformatted parse diagnostic.
+        error.to_string()
+    };
+    detail.replace(char::is_control, " ")
+}
+
 fn posture_check(vendor: &str, posture: Result<crate::session::ContainmentPosture>) -> Check {
     use aida_core::vendors::{session_name, SandboxSupport, PROFILES};
     let (pass, detail) = match posture {
@@ -176,7 +204,7 @@ fn posture_check(vendor: &str, posture: Result<crate::session::ContainmentPostur
             p != crate::session::ContainmentPosture::None,
             p.label().to_string(),
         ),
-        Err(error) => (false, format!("{error:#}").replace(['\r', '\n'], " ")),
+        Err(error) => (false, posture_error_detail(&error)),
     };
     let mut row = check("agent-containment", pass, true, detail,
         "aida doctor --lane-host --fix; configure trusted [contained.vendors] for non-Claude vendors");
@@ -331,7 +359,15 @@ fn release_binary_check(installed: &str, latest: Option<&str>, dirty: bool) -> C
 pub(crate) fn containment_checks(root: &Path, vendor: &str, sandbox: bool) -> Vec<Check> {
     let requested =
         crate::agent_config::load_agents_contained(root).map(|configured| sandbox || configured);
-    let posture = requested.and_then(|on| crate::session::containment_posture_in(root, vendor, on));
+    let posture =
+        requested.and_then(
+            |on| match crate::session::containment_posture_in(root, vendor, on) {
+                Err(error) if error.is::<toml::de::Error>() => {
+                    Err(error.context(crate::trusted_config::CONFIG_RELPATH))
+                }
+                posture => posture,
+            },
+        );
     let mut checks = vec![
         posture_check(vendor, posture),
         wrap_check(crate::session::os_wrap_explicit(root)),
@@ -707,10 +743,10 @@ mod tests {
         let posture_check =
             |posture| posture_check(crate::session::HeadlessVendor::Claude.as_str(), posture);
         assert!(!posture_check(Ok(None)).pass);
-        let error = anyhow::anyhow!("invalid\nvalue").context("reading policy");
+        let error = anyhow::anyhow!("opaque parse diagnostic").context("reading\u{85}policy");
         let failed = posture_check(Err(error));
         assert!(!failed.pass);
-        assert_eq!(failed.detail, "reading policy: invalid value");
+        assert_eq!(failed.detail, "reading policy");
         assert!(posture_check(Ok(Aida)).pass);
         let native = posture_check(Ok(Native));
         assert!(native.pass);
@@ -759,6 +795,26 @@ mod tests {
         ] {
             assert!(!row.pass);
             assert!(row.detail.contains(reason), "{}", row.detail);
+        }
+    }
+
+    #[test]
+    fn bug_2972_redacts_malformed_agents_toml() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", root.to_str().unwrap())]);
+        let path = root.join(".aida/agents.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let body = "[agents]\ndefault_flags = [\"sentinel-credential\x1b[31m\"\n";
+        std::fs::write(&path, body).unwrap();
+        let row = containment_checks(root, crate::session::HeadlessVendor::Claude.as_str(), true)
+            .remove(0);
+        assert!(!row.pass);
+        for output in [check_text(&row), serde_json::to_string(&row).unwrap()] {
+            assert!(!output.contains("sentinel-credential"), "credential leaked");
+            assert!(!output.contains('\x1b') && !output.contains("\\u001b"));
+            assert!(output.contains(path.to_str().unwrap()), "{output}");
+            assert!(output.contains("line 2, column "), "{output}");
         }
     }
     #[test]
