@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T04:38:26.656881393Z
+modified_at: 2026-12-15T05:18:06.886543064Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -434,6 +434,24 @@ comments:
   modified_at: 2026-12-15T04:34:02.775547140Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27822-f696-7483-a660-f34b6c58ca00
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 plus the pending native diff, SHA-256 77e7c80401dcb844f5c795c3832daacf66e9080472549b62a2f192917ac2948f.
+
+    AC2: [evidence: behavioral-test] The live fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3088 checks the full ID of a commit reachable from an unpublished host branch, the exact total of eleven with ten IDs listed, and refusal when the coverage walk fails. Dropping the IDs, sourcing them from the clone probe, and accepting a failed walk as empty each failed at the intended assertion.
+
+    I checked the initial clone walk, the walk after remote-tip refresh, and the linked-worktree path. Successful empty output remains the empty-sample case. Nonzero exit, timeout or cut-off fails through the existing runners, and the sample parser rejects malformed output and accepts only bounded full IDs. The existing agent-renderer fixture checks that paths supply no help. There are no removal-path diff matches and the patch totals 120 changed lines.
+
+    The recount at aida-cli-lib/src/session_end.rs:2894 can refresh the remote tips again. It changes only the printed total. Binding one recount to the precise set of tips from the sampled walk is the remaining refinement. AC1 stays open for the advisor-approved removal design.
+
+    Formatting, the 424-test ratchet manifest, 11 structural tests, 56 Rust source guards, 81 registry and gate-path tests, all 51 fast gates, and both focused tests passed. The final LIGHT gate is running on the reviewed diff with the seven specified lane exclusions.
+  created_at: 2026-12-15T05:18:06.886543064Z
+  modified_at: 2026-12-15T05:18:06.886543064Z
+  session_id: 01a277fe62f7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
