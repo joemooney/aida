@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T16:38:35.218601591Z
+modified_at: 2026-12-15T17:14:24.599239013Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -342,6 +342,23 @@ comments:
   modified_at: 2026-12-15T16:32:06.863643558Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27ab2-c036-7511-b444-841ea13ae7e0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 27d1822e2388cdf2a088680d7a27aa25d70f4a39 plus the pending Round 4 changes on the same branch. The launcher tested frozen tree `4e2248d0382bbd4175815ce05750c01a539391f6` and owns the final commit.
+
+    - AC1 [evidence: behavioral-test] The legacy verdict-reader guard failed on the original tree for exactly one unlisted call. The round adds exactly that call to the allow-list. The candidate scan still passes verdict selection to `current_verdict`.
+    - AC2 [evidence: behavioral-test] `sweep_matches_full_walk` stretches the canonical `TASK-2.json` index to 64 MiB + 1, verifies the full key list, and restores the original size. Disabling only the new predicate made the sweep return six keys instead of ten.
+    - Probe findings [evidence: manual-inspection] The production check uses the same canonical key and sibling path as the index projection. No index syntax is parsed by the added check. An empty index set leaves the existing scan behavior in place, and any oversized indexed spec causes fallback. Metadata is sampled before the scan, so a concurrent file replacement can still race the size sample. Candidates carry no approval or closure authority, and the ownership-sensitive reconciliation regression still checks exactly one discovery for multiple waits.
+    - TASK-3798 remains open for deployed pull measurements. The pushed head still requires independent approval and FULL CI.
+
+    Final combined test exited 0 with 146 passed and one existing timing benchmark ignored. The ledger projection guard, shared ownership discovery test, and mixed fixture passed. Formatting, ratchet set, structural tests, both CI guard suites, and all 51 fast gates passed.
+  created_at: 2026-12-15T17:14:24.599239013Z
+  modified_at: 2026-12-15T17:14:24.599239013Z
+  session_id: 01a27a91bd13
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
