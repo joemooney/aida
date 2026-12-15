@@ -25,15 +25,21 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T08:07:47.215741838Z
+modified_at: 2026-12-15T08:12:20.653808441Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:521348fc
 - deferred-comment:finding-hash:5dbade2f
 - deferred-comment:finding-hash:748c56fc
 - deferred-comment:finding-hash:7ab799e9
+- deferred-comment:finding-hash:8338bffe
 - deferred-comment:finding-hash:8df93389
 - deferred-comment:finding-hash:a5fa2b46
+- deferred-comment:finding-hash:bac75e5f
+- deferred-comment:finding-hash:ce8c4ccd
 - deferred-comment:finding-hash:d6ea4a3c
+- deferred-comment:finding-hash:f421953a
+- deferred-comment:finding-hash:f44889ee
 - extension-candidate
 comments:
 - id: 01a1e6d5-3e2c-71c0-b763-f10c07e49685
@@ -298,6 +304,78 @@ comments:
   modified_at: 2026-12-15T08:07:47.215741838Z
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
+- id: 01a278c2-7666-7d12-80c4-132a961bf1f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8338bffe
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    F5 still treats an inaccessible lease path as an empty inventory. The rework criterion says “A lease file that cannot be read or parsed makes complete false when the selection uses leases.” With a healthy empty agent registry and a supported .aida/sessions symlink whose target is unavailable, leases.rs:2440–2445 returns Ok(empty) before trying to read the directory. A dangling <id>.toml entry inside an otherwise readable sessions directory is also silently skipped at leases.rs:2488–2494. agent_registry_root.rs:390–396 and :418–437 then report complete=true with no fallback rows. Distinguish a genuinely absent entry from a failed lookup through an existing entry, and exercise both paths. Pinned main a07abdebb0e61d7ea69bb6c37f45766eeee21031 shares this best-effort omission in the table and has no supported JSON projection. The PR is the first to use this result as affirmative JSON completeness.
+  created_at: 2026-12-15T08:12:19.942824434Z
+  modified_at: 2026-12-15T08:12:19.942824434Z
+  session_id: 01a278be99e6
+- id: 01a278c2-76f4-7483-b289-fdf1aeb0ea15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce8c4ccd
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    A shell with no readable PID namespace can report a complete empty view. The signed criterion says “No view of other processes -> complete is false.” With /proc unavailable, PidNamespaceProbe::read returns no namespace or init evidence and is_isolated returns false (aida-core/src/pid_observer.rs:48–104). Given a readable empty registry and no leases, the aggregate check in agent_registry_root.rs:399–415 accepts this observer and the JSON has complete=true. Require readable observer evidence for that empty result and cover PidObserver { namespace: None, isolated: false }. The amendment exempts individual rows with neither seat nor role. The pinned main table already lacks the warning for this observer and offers no affirmative JSON completeness field.
+  created_at: 2026-12-15T08:12:20.084735284Z
+  modified_at: 2026-12-15T08:12:20.084735284Z
+  session_id: 01a278be99e6
+- id: 01a278c2-7783-76e2-9a79-0fe8a8f6ea1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:521348fc
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    Existing deferred issue, STORY-2860 finding-hash:8df93389. With a dangling retired registry link, load_entries_in treats the resulting NotFound as an absent optional directory at agent_registry.rs:2150–2154. The signed unreadable-registry rule expects complete=false with a reason. The pinned main table already ignores the unreadable retired directory. Distinguish missing from present-but-unreadable.
+  created_at: 2026-12-15T08:12:20.227970322Z
+  modified_at: 2026-12-15T08:12:20.227970322Z
+  session_id: 01a278be99e6
+- id: 01a278c2-7811-7b40-9d4c-dc1c22e896a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f421953a
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    Existing deferred issue, STORY-2860 finding-hash:a5fa2b46. A registry entry named *.toml that is a FIFO with no writer stalls read_to_string at agent_registry.rs:2163 before the list can report incomplete. The pinned main table already uses this blocking read and the advisor left it outside r1. Use a nonblocking regular-file read for the machine inventory.
+  created_at: 2026-12-15T08:12:20.369659817Z
+  modified_at: 2026-12-15T08:12:20.369659817Z
+  session_id: 01a278be99e6
+- id: 01a278c2-789f-7a83-9c5a-560ed225823c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bac75e5f
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    Existing deferred issue, STORY-2860 finding-hash:d6ea4a3c. The signed rule says “The JSON route only reads and skips the maintenance step.” With stdin and stdout attached to a TTY and an existing away record, the JSON invocation reaches cli_entry.rs's unconditional presence::auto_flip_if_interactive and rewrites the operator's presence to home. The pinned main interactive table has the same common hook. The advisor left this outside r1. Preserve away state for interactive machine inventory calls.
+  created_at: 2026-12-15T08:12:20.511545942Z
+  modified_at: 2026-12-15T08:12:20.511545942Z
+  session_id: 01a278be99e6
+- id: 01a278c2-792d-7441-818f-57d7b174bd53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f44889ee
+
+    from-review:PR-6090
+    Reviewed sha: 18d601829c72847bea569df0aa570df72d9e8d89
+
+    Advisor-accepted parity follow-up. The JSON prune at agent_registry_root.rs:399–400 removes process-dead non-resumable registrations even for --all and --stale, before those selections run. The pinned main table includes such rows for those modes and the PR's table retains them. The advisor's note on 18d601829c7 accepted the difference for this slice. Apply in-memory pruning only to the default selection when restoring historical parity.
+  created_at: 2026-12-15T08:12:20.653804870Z
+  modified_at: 2026-12-15T08:12:20.653804870Z
+  session_id: 01a278be99e6
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
