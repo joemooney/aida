@@ -26,10 +26,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:34:00.075361582Z
+modified_at: 2026-12-15T05:38:25.694226889Z
 req_type: Bug
 tags:
 - conflict-repair
+- deferred-comment:finding-hash:6c03df6d
+- deferred-comment:finding-hash:d4c16350
 - deferred-comment:finding-hash:e8a1d412
 - deferred-comment:finding-hash:ed37417c
 - lanes
@@ -302,6 +304,30 @@ comments:
   created_at: 2026-12-15T05:34:00.075357736Z
   modified_at: 2026-12-15T05:34:00.075357736Z
   session_id: 01a277f309f0
+- id: 01a27835-8e8e-7770-ae13-f01838d8a904
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c03df6d
+
+    from-review:PR-6087
+    Reviewed sha: 7eceb95ba9d83a7a01ae3984ad3af6bf713ad09d
+
+    BUG-2869 AC3 says 'the seat path, branch and merge parent appear in the lane’s final error.' For a fully resolved merge with an intact MERGE_HEAD and a missing host user.email, commit_pending_with returns at aida-cli-lib/src/seat_clone.rs:6044-6059 before inspecting the parent or entering the new reporter at 6118-6145. The lane wrapper adds the seat path but the final refusal omits the lease branch and readable merge parent. The same scenario also omits those coordinates on pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34, so this is incomplete claimed coverage. Route the host identity refusal through recovery-context reporting when the pinned seat and pending merge can be confirmed, while preserving the original Git identity error.
+  created_at: 2026-12-15T05:38:25.550414896Z
+  modified_at: 2026-12-15T05:38:25.550414896Z
+  session_id: 01a27832e5b5
+- id: 01a27835-8f1e-71f3-96d7-38260f911311
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4c16350
+
+    from-review:PR-6087
+    Reviewed sha: 7eceb95ba9d83a7a01ae3984ad3af6bf713ad09d
+
+    BUG-2869 S1'' calls for the deferral to be 'reported in the lane’s output and final result only.' With a timed-out final validator and a successful compile, aida-cli-lib/src/seat_clone.rs:4125-4133 emits stderr and stores the warning in the repair journal, then 6393-6396 returns only the tip. aida-cli-lib/src/ship_from_seat.rs:557-560 and 596-599 produce a tip-only Committed result, and aida-cli-lib/src/standalone_implementer.rs:1492-1497 and 2335-2340 supply no successful-commit note to the final lane result. A consumer of that result cannot tell that exec-context validation was deferred. Pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 refused this timeout and had no successful deferred result. Carry the diagnostic to the final lane result along with the successful commit.
+  created_at: 2026-12-15T05:38:25.694222934Z
+  modified_at: 2026-12-15T05:38:25.694222934Z
+  session_id: 01a27832e5b5
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
