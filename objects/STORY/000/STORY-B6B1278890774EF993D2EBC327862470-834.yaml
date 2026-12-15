@@ -631,6 +631,27 @@ comments:
   created_at: 2026-12-15T16:35:04.812988193Z
   modified_at: 2026-12-15T16:35:04.812988193Z
   session_id: 01a27a8b9e7f
+- id: 01a27a8f-3530-7200-a792-47dcd3b12b91
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 09:40 MST on #6113 @f8b19a9b9ea (STORY-3148 s5, codex round 2, CHANGES REQUESTED, one finding): ACCEPTED, one last TEXT round, at most 12 changed lines plus generated files. It starts only after the running lane has ended. Vendor Claude, main, drive, same branch; the completing title stays.
+
+    FINDING: the promotion does restart the mail-wake service and says so ("Restarted mail-wake service: ..."), and then the notice says that nothing was restarted. The playbook says the same.
+
+    CHANGES, nothing else:
+    1. dev_provisional.rs, RESTART_NOTICE: "Keeps the old binary until you restart it (nothing was restarted):" becomes "Keeps the old binary until you restart it:". In its doc comment, drop "Nothing is restarted or rebound" or limit it to the services named in the notice.
+    2. docs/operator-setup.md step 3: drop "and restarts nothing itself"; the sentence ends "the command prints this list after a promotion."
+    3. dev_build_tests.rs: remove the "nothing was restarted" entry from the content test, assert that the notice does NOT contain "nothing was restarted", and rename the test so that its name no longer ends in "restarts_nothing".
+    4. Regenerate the showcase files.
+    Search the PR's own diff and body for any other blanket "nothing is restarted" claim and remove it too.
+    AUTHORITY_PATHS, handle(), the mail-wake and MCP restart behaviour and the refusal test stay byte for byte.
+
+    GATE: the targeted dev_build tests last, then the fast gate.
+    LANDING: unchanged: only a clean independent approval at the new exact head plus green full CI lands it, because authority paths are in the diff.
+  created_at: 2026-12-15T16:35:35.029167131Z
+  modified_at: 2026-12-15T16:35:35.029167131Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 - id: 01a27a8f-b993-75c3-99ef-2f8e915ca7c9
   author: aida-publication-done
   content: Implementer push f8b19a9b9eaa declared this spec complete for its scope; Done until it lands.
