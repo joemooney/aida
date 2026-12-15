@@ -14,12 +14,12 @@ description: |
   - AC2: The unified **Dismiss & Sign-Off** dialog lets the reviewer choose between (a) inserting an in-code `aida-review:allow(...)` waiver comment (default when the finding has a pinned source file) or (b) recording a SARIF-only dismissal, using the same written rationale.
   - AC3: The dialog offers an optional **Ask AI to rebut** check (`POST /api/rebut-dismiss`) that runs a single bounded zero-tool confined check (reusing the existing Ask AI exclusion/confinement pipeline) and returns a structured `concede` or `pushback` verdict plus concise explanation.
   - AC4: The human always retains final sign-off authority regardless of the AI verdict (or if the rebuttal fails/is skipped); if a rebuttal was requested, its verdict and summary are recorded alongside the dismissal rationale in SARIF suppression metadata.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-15T09:44:21.053600045Z
+modified_at: 2026-12-15T09:44:23.113086316Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -633,6 +633,15 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27916-bd49-7f52-82c0-3a1cd3b68832
+  author: joe
+  timestamp: 2026-12-15T09:44:23.113079748Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
