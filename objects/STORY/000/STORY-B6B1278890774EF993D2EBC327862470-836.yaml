@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T09:53:12.937273906Z
+modified_at: 2026-12-15T17:18:37.162511083Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -180,6 +180,23 @@ comments:
   content: PR-4729 at 92ef5300a15dd4b8067f7214c850fcb1c857a052 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-06T15:22:35.911145077Z
   modified_at: 2026-12-06T15:22:35.911145077Z
+- id: 01a27ab6-9b45-76d3-be67-aaa0afe2611f
+  author: joe
+  content: |-
+    COMPARISON, BATCH 1 (product, 2026-12-15 10:25 MST, at Joe's request). Local only: no post, no verdict. 12 PR heads already judged by the existing reviewer (9 refused, 3 approved), replayed with 'aida review prepare --run-review --adversarial' (codex finder, claude challenger, default profile, build 00f27d8cf99). 89 findings were mixed without labels and judged by three independent readers against the code at each head (five items in one part were not strictly blind).
+    RESULT, distinct problems that the change introduced, valid and worth repairing: 29. Found by both 2, only by the existing reviewer 21 (14 behaviour, 7 missing tests), only by review prepare 6 (5 behaviour, 1 missing test; one bug counts twice because it is on two heads of PR 6100).
+    PRECISION: existing reviewer 34 findings about code, tests or docs, 33 valid, 1 unsure, 0 wrong (plus 11 process findings). review prepare kept 23: 8 on target, 10 true but minor or older than the change, 5 wrong. 17 were rated high, 4 of them on target.
+    CHALLENGER: dropped 21 findings; none was a problem introduced by the change and worth repairing (6 were real but older). It does its job.
+    REFUSED HEADS: on 4 of 9 review prepare named at least one such problem; on 5 (6077, 6096, 6106, 6108, 6113) none.
+    APPROVED HEADS: it found one on each of the three. PR 6100: an unreadable verdict shows protected=false; PR 6103: a model-supplied line span can exceed the proposal budget; PR 6096: the fake SSH error cannot catch the regression it is for.
+    SPEED: 62 to 137 s per run.
+    WHY IT MISSES: the agents run without tools (confinement bwrap-zero-tool), so no search for callers, tests or docs; codegraph was skipped (skipped_same_checkout). WHY IT IS WRONG: 3 of the 5 wrong findings assume Windows or other platforms, and this repository has no .aida/review-rules.toml that says Linux only.
+    LIMITS: 12 heads, 9 chosen because the existing reviewer had refused them, which favours it. The judges rated no finding as blocking. Data and scripts: ~/.aida/product-queue/review-compare on the iMac (existing.jsonl, runs/, key.json, judged*.json, score.py).
+    NEXT: the same heads with the thorough profile, high effort and a second finder; new heads are replayed at every audit.
+  created_at: 2026-12-15T17:18:37.162511083Z
+  modified_at: 2026-12-15T17:18:37.162511083Z
+  session_id: 01a27a96-7232-70e3-aaa2-f038cb34db71
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
