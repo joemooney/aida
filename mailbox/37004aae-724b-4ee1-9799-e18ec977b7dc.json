@@ -1,0 +1,21 @@
+{
+  "id": "37004aae-724b-4ee1-9799-e18ec977b7dc",
+  "thread_id": "37004aae-724b-4ee1-9799-e18ec977b7dc",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797307235263,
+  "body": "Please settle the core side of moving peripheral commands to extensions (operator decision, Joe 20:54 MST). Seven draft briefs: ~/.aida/product-queue/ext-briefs/, start with 00-README.md. Proposals are comments on each spec (tag extension-candidate). BUG-2912 is closed by Joe's decision. Details in the direct message.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:71dbcb2ea6c59968db24161084756d37a6a3bb2f3e3ea1bb75d0dc9fa8baad8a",
+  "from_vendor": "claude"
+}
