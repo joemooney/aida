@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-15T02:41:46.411379557Z
+modified_at: 2026-12-15T02:51:28.912015988Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1057,6 +1057,12 @@ comments:
   modified_at: 2026-12-15T02:41:46.411379557Z
   session_id: 01a27776a743
   harness_version: codex-cli 0.167.0
+- id: 01a2779c-b710-7c82-98bb-63642b9ab7b5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-s4-challenger-per-batch` at head `e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc`.'
+  created_at: 2026-12-15T02:51:28.912011936Z
+  modified_at: 2026-12-15T02:51:28.912011936Z
+  session_id: 01a27776a743
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
