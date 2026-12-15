@@ -9,12 +9,12 @@ description: |
   AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
 
   Scope: pickup prompt assembly only.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T14:16:55.599747326Z
+modified_at: 2026-12-15T14:21:09.824164988Z
 req_type: Task
 tags:
 - adopter
@@ -855,6 +855,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27a14-2340-7b63-afd6-09934e914348
+  author: aida-session-start
+  timestamp: 2026-12-15T14:21:09.824162431Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
