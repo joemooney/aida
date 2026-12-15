@@ -11,12 +11,12 @@ description: |-
   1. `aida add` (and other single-object store writes) do no O(store) work while holding the store write lock. Cache or index refresh happens after the lock is released, or incrementally for the one object. A test asserts that a single add writes O(1) objects under the lock.
   2. Lock hold time is bounded and observable: hold-time telemetry per operation (store-writer-info already records the holder), and a warning when a holder exceeds N seconds.
   3. The pull "running" marker can't be held indefinitely by a sleeping process: a bounded wait, or the marker is released while the holder retries.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T22:03:09.597505530Z
+modified_at: 2026-12-15T23:11:46.115303089Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -794,6 +794,11 @@ comments:
   created_at: 2026-12-15T22:03:09.597501451Z
   modified_at: 2026-12-15T22:03:09.597501451Z
   session_id: 01a27bb85023
+- id: 01a27bf9-ebc3-73c1-a190-803ea9be78ec
+  author: lane-recovery
+  content: Reference merge `3310080a430f5180a3e81dd88042e157dd7dd282` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-15T23:11:46.115290211Z
+  modified_at: 2026-12-15T23:11:46.115290211Z
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
@@ -1022,6 +1027,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27bf9-ebc3-73c1-a190-8045bcf464f8
+  author: lane-recovery
+  timestamp: 2026-12-15T23:11:46.115303027Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
