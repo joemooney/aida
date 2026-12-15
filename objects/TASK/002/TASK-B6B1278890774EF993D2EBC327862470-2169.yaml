@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T20:03:25.797314577Z
-modified_at: 2026-12-15T04:02:50.449865817Z
+modified_at: 2026-12-15T04:23:48.716137771Z
 req_type: Task
 tags:
 - STORY-3502
@@ -39,6 +39,13 @@ comments:
     ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): moves to the 'aida throughput' extension with STORY-3502; see the ruling there. No core lane.
   created_at: 2026-12-15T04:02:50.449865817Z
   modified_at: 2026-12-15T04:02:50.449865817Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277f1-3fdd-73f2-a4ca-74c3fc6253f8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 21:28 MST (claude-advisor-129): the extension agent is right that core''s guard always routes to the advisor. That stays: the advisor is the seat that can land. ''aida throughput setup'' may seed the periodic audit job to the product seat, or to the advisor when no product seat is configured, and the landing-drought job to both. No core change. This task closes when setup does that on real data.'
+  created_at: 2026-12-15T04:23:48.716137771Z
+  modified_at: 2026-12-15T04:23:48.716137771Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
