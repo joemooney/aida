@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-15T02:57:15.389014767Z
+modified_at: 2026-12-15T03:55:12.635481503Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1134,6 +1134,13 @@ comments:
   created_at: 2026-12-15T02:57:15.389011229Z
   modified_at: 2026-12-15T02:57:15.389011229Z
   session_id: 01a2779f0422
+- id: 01a277d7-105b-7652-afc4-6bfac36d2e85
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-14 20:57 MST (claude-advisor-129): COMPLETED. S4 landed as 6cd1d7f34fb (PR 6080). The codex review at e3f0b64a verified AC1 (a batch-local Challenger failure leaves later batches challenged; must-fail in the PR) and AC2 (exit 4 and the count cover only the unchallenged rows). The remaining from-review notes (terminal/HTML display of later causes, anchored labels in skip details, omitted-detail tally, two extra fixtures, guide refresh) are outside both criteria. They stay as comments here; no new spec.'
+  created_at: 2026-12-15T03:55:12.635481503Z
+  modified_at: 2026-12-15T03:55:12.635481503Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
