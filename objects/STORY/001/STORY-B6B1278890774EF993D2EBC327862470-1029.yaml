@@ -11,12 +11,12 @@ description: |-
   AC3. Nothing is dropped silently: a refuted finding stays in the list of refuted findings with its reason, as today.
   AC4. A prompt test pins the new text.
   AC5. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers. If one real high finding is lost, the change does not land.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:53.612000100Z
-modified_at: 2026-12-15T09:37:45.827990648Z
+modified_at: 2026-12-15T09:37:55.276707334Z
 req_type: Story
 tags:
 - area:review-engine
@@ -78,6 +78,15 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27910-d24c-72f3-b850-4bbfef6473d9
+  author: joe
+  timestamp: 2026-12-15T09:37:55.276698404Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
