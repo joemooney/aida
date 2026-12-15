@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The self-hosted runner on imac runs nextest with a capped thread count (e.g. NEXTEST_TEST_THREADS / --test-threads sized for the HDD), OR full-workspace CI is not scheduled on imac while seats are active (documented runner label/schedule). The config change is in the runner setup checked into the repo.
   - AC2: /ci-cache (the runner's cargo target) lives on the NVMe (sdb), not the HDD root FS, with the runner setup docs updated; an operator step for Joe is acceptable.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T16:40:46.093204655Z
+modified_at: 2026-12-15T18:12:11.044412418Z
 req_type: Task
 tags:
 - ci
@@ -153,6 +153,20 @@ history:
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a27ae7-a47f-7232-9bb3-049c0586be15
+  author: aida-auto-bump
+  timestamp: 2026-12-15T18:12:11.007523539Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27ae7-a4a4-7872-bc5e-05be500c5843
+  timestamp: 2026-12-15T18:12:11.044407503Z
+  agent: aida
+  commit_sha: 1fdf8256fa7157c25166b76d2886c804f47f38fe
+  summary: APPROVE with two deferred follow-ups on TASK-3868. The PR title and sole commit subject carry completing references for TASK-3868, which is Done and has no unmet active criterion. The full two-file diff was reviewed on landed tree 4434637a1db7fbb2d3d65e54b2d5f6fb29d2492c against pinned main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. Main's one intervening commit changes headless grant handling. Neither finding depends on it. Main used the nextest profile's CPU-based pool and the landed job defaults to four. The findings cover the missing traced regression test and the omitted faster-disk note. Both were previously documented on the constituent review. CI pending at review time on the attested head, with nine pending and no failures reported. TASK-b6b1278890774ef993d2ebc327862470-1334.AC1 — verified by .gitlab-ci.yml:124–146, docs/advanced/gitlab-ci-runner.md:61, and .config/nextest.toml:48–73. The GitLab test job exports the quoted default "4" to its existing nextest invocation. The command unsets only AIDA_SESSION_ROLE. A project variable can override the job default. Both heavy overrides reserve the active four-slot pool and the serial group remains capped at one. This is source evidence. The supplied untraced list correctly identifies missing regression coverage. TASK-b6b1278890774ef993d2ebc327862470-1334.AC2 — not-applicable-because the advisor's December 15 08:20 MST ruling explicitly dropped the NVMe migration. The remaining guide note about faster storage is a documentation follow-up. References - [Nextest environment variables](https://nexte.st/docs/configuration/env-vars/) - [Nextest heavy-test scheduling](https://nexte.st/docs/configuration/threads-required/) - [GitLab variable precedence](https://docs.gitlab.com/ci/variables/#cicd-variable-precedence)
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 91c070eb012a63da0770c0f5d76cd883dda414af
@@ -161,3 +175,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T18:12:11.007516698Z
+  completion_sha: 1fdf8256fa7157c25166b76d2886c804f47f38fe
