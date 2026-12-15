@@ -11,7 +11,9 @@ created_at: 2026-12-14T12:31:37.756950715Z
 modified_at: 2026-12-15T00:41:05.166795930Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:075fb64d
 - deferred-comment:finding-hash:4da7c85e
+- deferred-comment:finding-hash:5bd1fac7
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:63e0c444
 - deferred-comment:finding-hash:94bcd1ad
@@ -19,6 +21,8 @@ tags:
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
 - deferred-comment:finding-hash:f8640bfd
+- deferred-comment:finding-hash:fac137ee
+- deferred-comment:finding-hash:fe4fe708
 relationships:
 - rel_type:
     custom: implemented-by
@@ -586,6 +590,54 @@ comments:
   created_at: 2026-12-15T00:41:05.166793005Z
   modified_at: 2026-12-15T00:41:05.166793005Z
   session_id: 01a276bad155
+- id: 01a27725-d44e-7ce3-9a2b-844a989cdb90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:075fb64d
+
+    from-review:PR-6075
+    Reviewed sha: af0c5ccc6f1114150481a43a210e1911c57451e9
+
+    F7. D1 says the release always reaches origin. On a supported clone with push hubs that exclude origin, fetch_rebase_target consults store_pull_remote and reads the first hub, and push_exact writes to the configured hubs (git_ops.rs:1747–1815, :2085–2105 and :2172). coordination.rs:1807–1826 reports hub acceptance as success while origin can still show the claim. Pinned main f1ab936cebbe08a2b71ec29c57cca568f600dc02 used the same routing. Align the claim and result with the actual authorized destination and distinguish hub acceptance from publication on origin. Cover the supported redirected configuration without overriding the push-hub policy.
+  created_at: 2026-12-15T00:41:37.614093847Z
+  modified_at: 2026-12-15T00:41:37.614093847Z
+  session_id: 01a2771f4fe9
+- id: 01a27725-d514-7af2-a9cc-71cca8f286bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fac137ee
+
+    from-review:PR-6075
+    Reviewed sha: af0c5ccc6f1114150481a43a210e1911c57451e9
+
+    F8. D4 promises a durable warning for failed release steps. At coordination.rs:1864–1883 every reconcile error is reduced to stderr and NoNotice. For example, if the remote deletion succeeds but the local worktree holds an edit to the claimed path, the fast-forward can refuse and leave the claim locally while session_end.rs:2272–2279 receives no durable warning outcome. A failed remote lookup at :1793 is also treated as absence through has_remote. After a confirmed push, a failure to reacquire the local lock can conversely be reported as a remote release failure at :1825–1826. Distinguish confirmed remote outcomes from unconfirmed remote and local cleanup failures, use a fallible remote probe, and persist the relevant diagnostic while continuing teardown.
+  created_at: 2026-12-15T00:41:37.812124601Z
+  modified_at: 2026-12-15T00:41:37.812124601Z
+  session_id: 01a2771f4fe9
+- id: 01a27725-d61b-7690-a4eb-356068e84080
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5bd1fac7
+
+    from-review:PR-6075
+    Reviewed sha: af0c5ccc6f1114150481a43a210e1911c57451e9
+
+    F9. The temporary-index implementation does not enforce the claimed private-only index behavior or verify the deletion. At coordination.rs:1840–1856, configured core.splitIndex can put sharedindex files in the repository Git directory outside the tempdir guard, and tempdir() follows TMPDIR, including a TMPDIR under shared .aida. Also, an existing tree entry at the claim pathname can pass the ls-tree existence check without giving update-index a file at that exact path to remove, so an unchanged tree can be committed and reported released. Reuse git_ops::commit_without_path, which disables split index, places its scratch dir under /tmp and verifies exactly one path deletion. Reject unexpected entry types without reporting release.
+  created_at: 2026-12-15T00:41:38.075860633Z
+  modified_at: 2026-12-15T00:41:38.075860633Z
+  session_id: 01a2771f4fe9
+- id: 01a27725-d707-7733-96e8-d18220cfb98b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fe4fe708
+
+    from-review:PR-6075
+    Reviewed sha: af0c5ccc6f1114150481a43a210e1911c57451e9
+
+    F10. The updated writer inventory covers reconcile's unlink but omits its commit_paths write and the new deletion_commit object writer. scripts/check-store-writers.py intentionally does not resolve aliased or bare Rust calls, so the reported FAST guard pass is compatible with both omissions. Route through the already-inventoried commit_without_path and commit_paths seams or inventory the real sinks explicitly, then verify the regenerated inventory includes both new write paths.
+  created_at: 2026-12-15T00:41:38.311987558Z
+  modified_at: 2026-12-15T00:41:38.311987558Z
+  session_id: 01a2771f4fe9
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
