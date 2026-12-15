@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T23:55:51.986685659Z
+modified_at: 2026-12-15T14:13:08.954950885Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -207,6 +207,13 @@ comments:
   modified_at: 2026-12-13T23:55:51.986685659Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27a0c-cdae-7570-91ea-826bf65c9585
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:20 MST: COMPLETED, no further lane. AC1 is met by the landed slice (#5976, promotion 173). F4 (a local tag named origin/<branch> shadows the short ref) is DROPPED: it needs a hand-made tag, it was ruled minor twice, and it touches only read-only reports. The proposed fix would not have closed it either: integrate_view, flow_report and digest_throughput pass the returned short name on to git log, where the tag would still win. doctor/lane_binaries.rs already reads its tip through refs/remotes/.'
+  created_at: 2026-12-15T14:13:08.954950885Z
+  modified_at: 2026-12-15T14:13:08.954950885Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270c7-6e35-77e1-8462-175fc34c1670
   author: joe
