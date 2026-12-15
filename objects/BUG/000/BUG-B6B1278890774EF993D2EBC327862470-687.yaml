@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-15T02:10:13.325871275Z
+modified_at: 2026-12-15T02:41:46.411379557Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1037,6 +1037,26 @@ comments:
   modified_at: 2026-12-15T01:29:43.611702184Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27793-d408-7fa2-acd0-771ac806abd5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4b94da4bac00400d1feca21ba61e2808f22e9b43 and the pending native worktree diff against origin/main. The host will create the single S4 commit.
+
+    AC1: [evidence: behavioral-test] The four-batch test at aida-cli-lib/src/review_prepare.rs:18072 records the retry on batch 2, calls to batches 3 and 4, and the sibling follow-up call. Restoring the sticky match arm removed the follow-up call and failed the assertion.
+
+    AC2: [evidence: behavioral-test] The four-batch report keeps exactly the failed finding and returns exit 4. The malformed-probe fixture at aida-cli-lib/src/review_prepare.rs:11343 identifies the exact queued rows. Row 7 at aida-cli-lib/src/review_prepare/comment_budget_tests.rs:196 preserves 201 skipped rows as 200 distinct details with one repeat. Collapsing spans and category left 3 detail lines and failed the assertion.
+
+    The diff uses the same raw finding fields for skip grouping and for the serialized rows. The review checked multiplicity at an exact repeat and at category-, span-, severity-, and fix-only differences, plus multiline Markdown rendering and byte-budget priority. A terminal dispatch stop remains separate from a local verdict failure. The allocator preserves a full-fit original report when there is insufficient room for a truncation footer.
+
+    S4 is a Refs slice. The operator guide refresh and focused zero-row preflight regression remain deferred. The capped skip heading reports the raw total and leaves the omitted-detail tally for follow-up. Independent review is for the published head.
+
+    The final job on the pending source diff passed 127 tests. The CI guard crate passed 56 tests, the registry and gate-path check passed 81, and the fast gate passed 51 checks. Formatting, the 424-test ratchet manifest, and 11 structural checks passed.
+  created_at: 2026-12-15T02:41:46.411379557Z
+  modified_at: 2026-12-15T02:41:46.411379557Z
+  session_id: 01a27776a743
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
