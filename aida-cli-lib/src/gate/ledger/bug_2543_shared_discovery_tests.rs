@@ -332,6 +332,28 @@ fn bug_2551_reconcile_discovers_once_for_n_keys() {
         "{} discoveries for {WAITS} closures",
         discoveries()
     );
+
+    let spec = GateSpec::resolve(&root, "BUG-2492");
+    let waiting = record("waiting", &ts(10), Some(&attestation("reviewer")));
+    let mut foreign = record("approved", &ts(11), Some(&attestation("reviewer")));
+    foreign.insert("reviewed_sha".into(), serde_json::json!(OTHER_HEAD));
+    let changes = [ChangeKey::pr(FIRST), ChangeKey::pr(SECOND + 1)];
+    for change in changes {
+        let events = [&waiting, &foreign]
+            .map(|verdict| event::verdict_event(&root, change, verdict, Some(&spec)));
+        store::append(&root, change, events.into()).unwrap();
+    }
+    foreign.insert("mode".into(), serde_json::json!(project::PHASE3_MODE));
+    let witness = event::verdict_event(&root, ChangeKey::pr(SECOND), &foreign, Some(&spec));
+    store::append_one(&root, witness).unwrap();
+    let mut observed = Vec::new();
+    reset();
+    crate::review_waiting::reconcile_waiting_verdicts_with(&root, None, |change| {
+        observed.push(change);
+        None
+    });
+    assert!(changes.iter().all(|change| observed.contains(change)));
+    assert_eq!(discoveries(), 1, "shared ownership discovery");
 }
 
 // Timing of a listing over a corpus of many change ledgers, fresh (one

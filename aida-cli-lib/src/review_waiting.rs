@@ -58,6 +58,7 @@ pub(crate) fn reconcile_waiting_verdicts(project_root: &Path, keys: Option<&[Str
 fn waiting_candidates(root: &Path) -> Vec<String> {
     use crate::gate::ledger::{self, ChangeKey};
     use std::collections::HashSet;
+    const MAX_LEDGER_BYTES: u64 = 64 * 1024 * 1024;
     let mut keys = rv::verdict_keys(root);
     // Publications have a separate committed spec index. Keep the full walk
     // when their namespace exists or its absence cannot be established.
@@ -75,8 +76,20 @@ fn waiting_candidates(root: &Path) -> Vec<String> {
     let mut labels = HashSet::new();
     let ledger_root = ledger::store_root(root).ok();
     if let Some(ledger_root) = &ledger_root {
+        let recorded = ledger::project::recorded_keys(ledger_root);
+        // Check every input before the candidate scan reads any ledger.
+        if recorded.iter().any(|key| {
+            let path = match ChangeKey::parse(key) {
+                Some(change) => ledger::store::ledger_file(ledger_root, change),
+                None => ledger::store::unbound_file(ledger_root, key),
+            };
+            std::fs::metadata(path)
+                .is_ok_and(|meta| meta.is_file() && meta.len() > MAX_LEDGER_BYTES)
+        }) {
+            return keys;
+        }
         // Skipping ownership filtering can only add candidates for current_verdict to decide.
-        for key in ledger::project::recorded_keys(ledger_root) {
+        for key in recorded {
             let events = match ChangeKey::parse(&key) {
                 Some(change) => ledger::store::read_file(ledger_root, change),
                 None => ledger::store::read_unbound(ledger_root, &key),
@@ -296,6 +309,16 @@ mod tests {
                 ledger::store::append(root, change, history).unwrap();
             }
             assert_eq!(waiting_candidates(root), expected);
+            for path in [
+                ledger::store::ledger_file(root, ChangeKey::pr(20)),
+                ledger::store::unbound_file(root, "TASK-4"),
+            ] {
+                let file = std::fs::File::options().write(true).open(path).unwrap();
+                let original_len = file.metadata().unwrap().len();
+                file.set_len(64 * 1024 * 1024 + 1).unwrap();
+                assert_eq!(waiting_candidates(root), rv::verdict_keys(root));
+                file.set_len(original_len).unwrap();
+            }
             let mut keys = rv::verdict_keys(root);
             let observe = |_| Some((crate::forge::ChangeState::Merged, HEAD.into()));
             reconcile_waiting_verdicts_with(root, full.then_some(&keys), observe);
