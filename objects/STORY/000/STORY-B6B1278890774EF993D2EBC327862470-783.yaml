@@ -2,30 +2,42 @@ id: 01a1e6d2-9f92-7222-8fce-e7212ca4b537
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-783
 agreed_id: STORY-2860
 title: 'Advisor-outage fallbacks: watchdog relaunch, pre-authorized product relaunch, cross-vendor standby, opt-in degraded mode, off-terminal alerts'
-description: |-
-  ## Why
+description: '## Why
+
   Operator, 2026-11-16 17:04 MST: "for reliability though we cannot be out of commission for hours, we need to consider backup/fallback solutions." The advisor seat was dead 11:40-16:50 because the relay stopped on a recoverable error (BUG-2639), and nothing relaunched it. The product seat could not act: it may not use the advisor grant (seat separation), and pages reached only the terminal.
 
+
   ## Non-goal
-  No seat acts with another seat's authority. Using a deputy that holds the advisor grant to carry out advisor actions from the product seat is rejected, because it removes the independent check.
+
+  No seat acts with another seat''s authority. Using a deputy that holds the advisor grant to carry out advisor actions from the product seat is rejected, because it removes the independent check.
+
 
   ## Slices (each one a separate child spec; advisor orders them)
+
   1. Watchdog: a supervisor outside the relay (systemd user timer or cron) sees no live advisor row for N min (knob, default 10). It launches `aida agent new claude --role advisor --rotate` through the normal grant path and records the event. Ends with N failed attempts, then escalation.
+
   2. Pre-authorized relaunch: an operator-issued mandate scope lets the product seat run the advisor relaunch command after N min of absence. Launching only, never disposition.
+
   3. Cross-vendor standby: if the Claude advisor cannot start (vendor or credit failure), a codex advisor on dell1 is launched, configured per project.
+
   4. Degraded mode (project knob, default off): while no advisor exists for more than M min, the product seat may only (a) train PRs that already hold an advisor approval and green CI and (b) queue rework the advisor has already ruled on. No approvals, reviews or new decisions. Every use is recorded and listed for the advisor on its return.
+
   5. Off-terminal alerts: blocked-seat and dead-seat escalations (BUG-2631) reach the operator through a channel that works away from the terminal.
 
+
   ## Acceptance
+
   - A simulated relay stop (kill the relay and block relaunch once) is followed by a live advisor within N+2 min with no human action (slices 1 and 2).
+
   - Degraded mode is off by default; when on, an attempted approve, review or merge of an unapproved PR by the product seat is refused, and the refusal names the knob.
-  - aida doctor reports which fallbacks are configured.
+
+  - aida doctor reports which fallbacks are configured.'
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T07:10:45.856358278Z
+created_at: 2026-11-17 00:05:25.522507+00:00
+modified_at: 2026-12-15 07:10:45.856358+00:00
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -39,224 +51,275 @@ comments:
 - id: 01a1e6d5-3e2c-71c0-b763-f10c07e49685
   author: joe
   content: 'Advisor-117 disposition 17:10: APPROVED as an umbrella; decompose into one child per slice. ORDER: BUG-2639 -> slice 1 (watchdog) -> slice 5 (off-terminal alerts, folding in the BUG-2631 escalation channel) -> slice 3 (codex standby) -> slice 2 (pre-authorized product relaunch) -> slice 4 (degraded mode). Slices 2 and 4 change seat authority, so each needs a sketch on its child spec and advisor sign-off before code, and STRICT review. Slice 4 ships as a project knob, default off, as written. I agree with the non-goal: no seat acts with another seat''s grant.'
-  created_at: 2026-11-17T00:08:17.196744177Z
-  modified_at: 2026-11-17T00:08:17.196744177Z
+  created_at: 2026-11-17 00:08:17.196744+00:00
+  modified_at: 2026-11-17 00:08:17.196744+00:00
   session_id: 01a1e6c6-612e-7822-a53e-00f739b03c18
   harness_version: 2.1.326 (Claude Code)
 - id: 01a1e6d7-77c4-72c0-91ef-2de50b1dd5bd
   author: joe
   content: 'Operator 2026-11-16 17:09 MST, standing authorization for interim slice 2: "yes, you may relaunch the advisor after say 30 minutes because you have several other escalation paths you identified to get another advisor operational that would come first." The product seat follows a ladder counted from when the seat is empty: diagnose and run prescribed fixes (0-10 min), page the operator (15 min), then relaunch via a detached tmux running aida agent new claude --role advisor --rotate (30 min). Relaunch only: never while any advisor row exists, never acting with advisor authority. The tmux path is untested; grant issuance may need the operator. This interim rule ends when slice 2 lands.'
-  created_at: 2026-11-17T00:10:43.012927469Z
-  modified_at: 2026-11-17T00:10:43.012927469Z
+  created_at: 2026-11-17 00:10:43.012927+00:00
+  modified_at: 2026-11-17 00:10:43.012927+00:00
   session_id: 01a1e30d-99f2-77d1-b9f3-5fe9c78e5d3f
   harness_version: 2.1.325 (Claude Code)
 - id: 01a277da-8454-7ae3-9c2c-b87669ee49ff
   author: joe
   content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: only the dead-seat alert becomes the extension ''aida seat-alert''. It never relaunches or holds authority. Watchdog relaunch, standby and degraded mode stay in core.'
-  created_at: 2026-12-15T03:58:58.948878015Z
-  modified_at: 2026-12-15T03:58:58.948878015Z
+  created_at: 2026-12-15 03:58:58.948878+00:00
+  modified_at: 2026-12-15 03:58:58.948878+00:00
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
 - id: 01a277dd-9c12-79c0-ba90-699ca7ee3ffb
   author: joe
-  content: |
-    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for 'aida seat-alert' (brief 99998e86e446), slice 5 only, after rework-brief, lanes and throughput. One addition: 'aida seat-alert pause SEAT --until TIME', so a planned stop raises no alert; a pause always has an end. Installing the timer and choosing the push command are Joe's steps. Relaunch, standby and degraded mode stay in core, unplanned tonight. No core lane on slice 5.
-  created_at: 2026-12-15T04:02:21.626621526Z
-  modified_at: 2026-12-15T04:02:21.626621526Z
+  content: 'ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for ''aida seat-alert'' (brief 99998e86e446), slice 5 only, after rework-brief, lanes and throughput. One addition: ''aida seat-alert pause SEAT --until TIME'', so a planned stop raises no alert; a pause always has an end. Installing the timer and choosing the push command are Joe''s steps. Relaunch, standby and degraded mode stay in core, unplanned tonight. No core lane on slice 5.
+
+    '
+  created_at: 2026-12-15 04:02:21.626621+00:00
+  modified_at: 2026-12-15 04:02:21.626621+00:00
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 - id: 01a2782c-3653-7a52-b69a-7a300a3a98f7
   author: joe
-  content: |
-    ADVISOR RULING 2026-12-14 22:30 MST on slice 5 (`aida seat-alert`): the extension waits for ONE core slice of this story (Refs STORY-2860, no new spec): `aida agent list --format json`. I checked core: `aida ps` lists claims, and the seat-health check in `aida notify check` covers live seats that are blocked or unreachable, not a seat that is gone. Scraping the table is not allowed.
-    Slice: handle, seat, role, pid, start time, live, last-activity time (UTC, not "3d"), worktree and spec per row. Same selection as the table for --all, --stale and --ended. A registry that cannot be read completely gives an error exit, or "complete": false, and never an empty list that looks like "no seats". Local host only. The table and toon output do not change. Regenerate the format-json audit. At most 150 lines, codex, main. After tonight's running lanes; product writes the brief and I sign it.
-  created_at: 2026-12-15T05:28:12.923145362Z
-  modified_at: 2026-12-15T05:28:12.923145362Z
+  content: 'ADVISOR RULING 2026-12-14 22:30 MST on slice 5 (`aida seat-alert`): the extension waits for ONE core slice of this story (Refs STORY-2860, no new spec): `aida agent list --format json`. I checked core: `aida ps` lists claims, and the seat-health check in `aida notify check` covers live seats that are blocked or unreachable, not a seat that is gone. Scraping the table is not allowed.
+
+    Slice: handle, seat, role, pid, start time, live, last-activity time (UTC, not "3d"), worktree and spec per row. Same selection as the table for --all, --stale and --ended. A registry that cannot be read completely gives an error exit, or "complete": false, and never an empty list that looks like "no seats". Local host only. The table and toon output do not change. Regenerate the format-json audit. At most 150 lines, codex, main. After tonight''s running lanes; product writes the brief and I sign it.
+
+    '
+  created_at: 2026-12-15 05:28:12.923145+00:00
+  modified_at: 2026-12-15 05:28:12.923145+00:00
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 - id: 01a27830-b04c-7f50-96bf-8762d969f7b0
   author: joe
-  content: |
-    ADVISOR SIGNATURE 2026-12-14 22:37 MST: brief-STORY-2860-s5.md sha d16d26185edf SIGNED (codex, drive, main, fresh branch story-2860-s5-agent-list-json, Refs, at most 150 lines). Start only after tonight's running lanes have ended. Product's four choices are confirmed:
+  content: 'ADVISOR SIGNATURE 2026-12-14 22:37 MST: brief-STORY-2860-s5.md sha d16d26185edf SIGNED (codex, drive, main, fresh branch story-2860-s5-agent-list-json, Refs, at most 150 lines). Start only after tonight''s running lanes have ended. Product''s four choices are confirmed:
+
     1. Incomplete -> "complete": false with a reason, exit 0. A missing registry folder is incomplete.
+
     2. live is true, false or null; null is never counted as live or as dead. No view of other processes -> complete is false.
+
     3. The JSON route only reads and skips the maintenance step.
+
     4. `agent list --mail --json` becomes reachable, with its output unchanged.
+
     For the extension: complete=false or live=null means "cannot tell", never "seat is gone".
-  created_at: 2026-12-15T05:33:06.294175043Z
-  modified_at: 2026-12-15T05:33:06.294175043Z
+
+    '
+  created_at: 2026-12-15 05:33:06.294175+00:00
+  modified_at: 2026-12-15 05:33:06.294175+00:00
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 - id: 01a27868-a035-7ed3-bfed-30219bcbadee
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 (native seat base). Reviewed the pending 150-line diff against origin/main. Pending diff SHA-256: d5bfdf5c0af553832e08aac2ffde43360ee3bd0eddf0c23dac953f46a41362ce.
 
-    AC1: [evidence: behavioral-test] The rebuilt CLI produced equivalent JSON through the leaf flag, the global flag and the output-format environment pin. Mail emitted its array. The status leaf keeps its existing capability. See aida-cli-lib/src/cli_entry.rs:510 and aida-cli-lib/src/agent_launch_args.rs:1021.
-    AC2: [evidence: behavioral-test] The temporary registry CLI probe confirmed the nine keys, UTC times, selector parity and byte-for-byte Human and TOON output against the baseline for default, all, stale and ended listings. See aida-cli-lib/src/agent_registry_root.rs:205 and :390.
-    AC3: [evidence: behavioral-test] The registry fixture covers missing and malformed input and a live process row. The namespace fixture asserts unknown heartbeat liveness. Both mutants tripped their intended assertions. CLI probes additionally covered an unreadable active folder, a corrupt retired entry, and null PID/liveness for a lease-only row. See aida-cli-lib/src/agent_registry.rs:2145 and aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:65 and :94.
-    AC4: [evidence: manual-inspection] The JSON path skips allocation maintenance. The fixture left registry files alone and observed the CLI's normal usage event. The generated help and JSON audit were verified. See aida-cli-lib/src/agent_registry_root.rs:194 and docs/internal/cli-format-json-audit.md:523.
 
-    Cross-reference, format, multiplicity and race probes checked selector precedence, optional and archived rows, unreadable entries, and the distinction between a disappeared file and an unreadable target. The help snapshot discrepancy was addressed by regenerating its displayed help and embedded command catalog. The diff adds no seat authority. Four-mode parity has local CLI fixture evidence. A checked-in parity fixture is outside this line cap. The seat-alert extension and the other slices remain open.
-  created_at: 2026-12-15T06:34:12.227222850Z
-  modified_at: 2026-12-15T06:34:12.227222850Z
+    AC1: [evidence: behavioral-test] The rebuilt CLI produced equivalent JSON through the leaf flag, the global flag and the output-format environment pin. Mail emitted its array. The status leaf keeps its existing capability. See aida-cli-lib/src/cli_entry.rs:510 and aida-cli-lib/src/agent_launch_args.rs:1021.
+
+    AC2: [evidence: behavioral-test] The temporary registry CLI probe confirmed the nine keys, UTC times, selector parity and byte-for-byte Human and TOON output against the baseline for default, all, stale and ended listings. See aida-cli-lib/src/agent_registry_root.rs:205 and :390.
+
+    AC3: [evidence: behavioral-test] The registry fixture covers missing and malformed input and a live process row. The namespace fixture asserts unknown heartbeat liveness. Both mutants tripped their intended assertions. CLI probes additionally covered an unreadable active folder, a corrupt retired entry, and null PID/liveness for a lease-only row. See aida-cli-lib/src/agent_registry.rs:2145 and aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:65 and :94.
+
+    AC4: [evidence: manual-inspection] The JSON path skips allocation maintenance. The fixture left registry files alone and observed the CLI''s normal usage event. The generated help and JSON audit were verified. See aida-cli-lib/src/agent_registry_root.rs:194 and docs/internal/cli-format-json-audit.md:523.
+
+
+    Cross-reference, format, multiplicity and race probes checked selector precedence, optional and archived rows, unreadable entries, and the distinction between a disappeared file and an unreadable target. The help snapshot discrepancy was addressed by regenerating its displayed help and embedded command catalog. The diff adds no seat authority. Four-mode parity has local CLI fixture evidence. A checked-in parity fixture is outside this line cap. The seat-alert extension and the other slices remain open.'
+  created_at: 2026-12-15 06:34:12.227222+00:00
+  modified_at: 2026-12-15 06:34:12.227222+00:00
   session_id: 01a2783a1c41
   harness_version: codex-cli 0.167.0
 - id: 01a27877-0b93-7393-9ad7-4923631c0453
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2860-s5-agent-list-json` at head `4e3da146e70382fc74b35530eb56b01503b04156`.'
-  created_at: 2026-12-15T06:49:57.395967249Z
-  modified_at: 2026-12-15T06:49:57.395967249Z
+  created_at: 2026-12-15 06:49:57.395967+00:00
+  modified_at: 2026-12-15 06:49:57.395967+00:00
   session_id: 01a2783a1c41
 - id: 01a27877-6b16-7ab1-bc8e-f1cdc4e352f1
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2860-s5-agent-list-json` at head `unavailable`.'
-  created_at: 2026-12-15T06:50:21.846898055Z
-  modified_at: 2026-12-15T06:50:21.846898055Z
+  created_at: 2026-12-15 06:50:21.846898+00:00
+  modified_at: 2026-12-15 06:50:21.846898+00:00
   session_id: 01a2783a1c41
 - id: 01a2787a-3e27-7331-a93d-da46dbc48071
   author: joe
-  content: |
-    ADVISOR RULING 2026-12-14 23:57 MST on PR 6090 (s5) @4e3da146e70, two deviations from the signed brief:
+  content: 'ADVISOR RULING 2026-12-14 23:57 MST on PR 6090 (s5) @4e3da146e70, two deviations from the signed brief:
+
     1. ACCEPTED: unreadable files in the retired folder make `complete` false for every selection, not only --ended. The table already reads that folder for every selection (load_entries), so a damaged file there really can hide a row, and the error is on the safe side: "cannot tell" instead of a wrong "absent". On this machine 0 of 6552 registry files are damaged.
+
     2. ACCEPTED without a fix round: no checked-in test that the four selections match the table. By reading: JSON and table now come from one function and one filter, and merge_agent_views_with_lease_fallback sorts again, so the table order is unchanged.
+
     Neither blocks. A real defect in selection, liveness or stdout validity still does.
-  created_at: 2026-12-15T06:53:26.651786492Z
-  modified_at: 2026-12-15T06:53:26.651786492Z
+
+    '
+  created_at: 2026-12-15 06:53:26.651786+00:00
+  modified_at: 2026-12-15 06:53:26.651786+00:00
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 - id: 01a2787f-c1a8-7cf3-9d92-0ecbb3d04a90
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:748c56fc
+  content: '## Deferred review finding — finding-hash:748c56fc
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    Liveness certainty ignores unobservable registry rows outside an isolated shell. The signed rule says “No view of other processes -> complete is false.” In agent_registry_root.rs:205–219 and :390–395 a clean non-isolated observer gets complete=true solely because observer.isolated is false. A valid advisor row stamped with a different PID namespace gives Heartbeat in agent_registry.rs:2901–2920. It has live=null while fresh and is dropped by the default selector after its 24-hour display TTL. With only that row and no lease, the default JSON then looks like a complete empty inventory. Derive aggregate process completeness from pre-filter observer evidence, and cover fresh and expired foreign rows with a non-isolated observer.
-  created_at: 2026-12-15T06:59:28.296594616Z
-  modified_at: 2026-12-15T06:59:28.296594616Z
+
+    Liveness certainty ignores unobservable registry rows outside an isolated shell. The signed rule says “No view of other processes -> complete is false.” In agent_registry_root.rs:205–219 and :390–395 a clean non-isolated observer gets complete=true solely because observer.isolated is false. A valid advisor row stamped with a different PID namespace gives Heartbeat in agent_registry.rs:2901–2920. It has live=null while fresh and is dropped by the default selector after its 24-hour display TTL. With only that row and no lease, the default JSON then looks like a complete empty inventory. Derive aggregate process completeness from pre-filter observer evidence, and cover fresh and expired foreign rows with a non-isolated observer.'
+  created_at: 2026-12-15 06:59:28.296594+00:00
+  modified_at: 2026-12-15 06:59:28.296594+00:00
   session_id: 01a2787be216
 - id: 01a2787f-c255-7782-902a-4a86b40f50d5
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:7ab799e9
+  content: '## Deferred review finding — finding-hash:7ab799e9
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    Default JSON omits a live fallback row that the default table shows. The PR claims “The rebuilt CLI matched the table for default, --all, --stale, and --ended.” Use a dead, non-resumable registration and a live lease with the same scope or worktree. The default table still prunes the registration in maintain_allocation_records before merging. JSON skips that cleanup at agent_registry_root.rs:194, so the stale registration suppresses the lease in status_sections.rs:1894–1900 and is then removed at agent_registry_root.rs:212–220. The table shows the live lease while JSON can return complete=true with no agents. Keep JSON read-only and account for rows the default table would prune before merging fallbacks.
-  created_at: 2026-12-15T06:59:28.469990014Z
-  modified_at: 2026-12-15T06:59:28.469990014Z
+
+    Default JSON omits a live fallback row that the default table shows. The PR claims “The rebuilt CLI matched the table for default, --all, --stale, and --ended.” Use a dead, non-resumable registration and a live lease with the same scope or worktree. The default table still prunes the registration in maintain_allocation_records before merging. JSON skips that cleanup at agent_registry_root.rs:194, so the stale registration suppresses the lease in status_sections.rs:1894–1900 and is then removed at agent_registry_root.rs:212–220. The table shows the live lease while JSON can return complete=true with no agents. Keep JSON read-only and account for rows the default table would prune before merging fallbacks.'
+  created_at: 2026-12-15 06:59:28.469990+00:00
+  modified_at: 2026-12-15 06:59:28.469990+00:00
   session_id: 01a2787be216
 - id: 01a2787f-c312-78a1-bce2-2de6a62de9f4
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:8df93389
+  content: '## Deferred review finding — finding-hash:8df93389
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    An unreadable retired registry target is treated as an absent optional directory. The signed rule says “A registry that cannot be read completely gives an error exit, or complete: false.” With a readable active directory and an existing retired symlink whose target is missing, load_entries_in at agent_registry.rs:2145–2149 receives NotFound and suppresses it because retired is optional. The JSON can report complete=true even though the retired registry cannot be read. Distinguish a genuinely absent optional directory from a failed lookup through an existing entry, as the per-row loader already attempts.
-  created_at: 2026-12-15T06:59:28.658868237Z
-  modified_at: 2026-12-15T06:59:28.658868237Z
+
+    An unreadable retired registry target is treated as an absent optional directory. The signed rule says “A registry that cannot be read completely gives an error exit, or complete: false.” With a readable active directory and an existing retired symlink whose target is missing, load_entries_in at agent_registry.rs:2145–2149 receives NotFound and suppresses it because retired is optional. The JSON can report complete=true even though the retired registry cannot be read. Distinguish a genuinely absent optional directory from a failed lookup through an existing entry, as the per-row loader already attempts.'
+  created_at: 2026-12-15 06:59:28.658868+00:00
+  modified_at: 2026-12-15 06:59:28.658868+00:00
   session_id: 01a2787be216
 - id: 01a2787f-c3cb-7372-829c-77ced9a0a7b6
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:d6ea4a3c
+  content: '## Deferred review finding — finding-hash:d6ea4a3c
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    Interactive JSON listing rewrites operator presence. The signed rule says “The JSON route only reads and skips the maintenance step.” With stdin and stdout attached to a terminal and stored presence away, an agent list --format json invocation runs the unconditional presence hook at cli_entry.rs:634 after the JSON pin is installed at :515. presence.rs:858–872 flips the persisted intent to home. Preserve the away record for interactive JSON listings. The ordinary interactive table remains on the existing path.
-  created_at: 2026-12-15T06:59:28.843401230Z
-  modified_at: 2026-12-15T06:59:28.843401230Z
+
+    Interactive JSON listing rewrites operator presence. The signed rule says “The JSON route only reads and skips the maintenance step.” With stdin and stdout attached to a terminal and stored presence away, an agent list --format json invocation runs the unconditional presence hook at cli_entry.rs:634 after the JSON pin is installed at :515. presence.rs:858–872 flips the persisted intent to home. Preserve the away record for interactive JSON listings. The ordinary interactive table remains on the existing path.'
+  created_at: 2026-12-15 06:59:28.843401+00:00
+  modified_at: 2026-12-15 06:59:28.843401+00:00
   session_id: 01a2787be216
 - id: 01a2787f-c49b-7371-9b15-cf7391dfbd70
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:5dbade2f
+  content: '## Deferred review finding — finding-hash:5dbade2f
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    The JSON completeness flag excludes failed lease fallback reads. agent_registry_root.rs:204–210 consumes best-effort list_leases. In leases.rs:840–865 a malformed or unreadable lease silently drops out. A healthy empty agent registry plus an unreadable otherwise eligible lease then produces a complete empty JSON inventory, even though the same scope would have a fallback row with a readable lease file. Carry an incomplete result from the lease input into JSON when that selection uses lease fallbacks. The best-effort table behavior is inherited from main.
-  created_at: 2026-12-15T06:59:29.051004319Z
-  modified_at: 2026-12-15T06:59:29.051004319Z
+
+    The JSON completeness flag excludes failed lease fallback reads. agent_registry_root.rs:204–210 consumes best-effort list_leases. In leases.rs:840–865 a malformed or unreadable lease silently drops out. A healthy empty agent registry plus an unreadable otherwise eligible lease then produces a complete empty JSON inventory, even though the same scope would have a fallback row with a readable lease file. Carry an incomplete result from the lease input into JSON when that selection uses lease fallbacks. The best-effort table behavior is inherited from main.'
+  created_at: 2026-12-15 06:59:29.051004+00:00
+  modified_at: 2026-12-15 06:59:29.051004+00:00
   session_id: 01a2787be216
 - id: 01a2787f-c570-7612-bca0-ad05a4eec69b
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:a5fa2b46
+  content: '## Deferred review finding — finding-hash:a5fa2b46
+
 
     from-review:PR-6090
+
     Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
 
-    A non-regular registry entry can stall the JSON listing. The changed error-counting loader at agent_registry.rs:2155–2164 opens any entry with a .toml suffix through a blocking read_to_string. A named pipe at that path with no writer never reaches the error counter, so the seat-alert invocation never gets an incomplete reason or a return status. The same blocking read already exists in main’s table path. Reject unsupported entry types through a nonblocking, validated file read for the machine listing.
-  created_at: 2026-12-15T06:59:29.264449509Z
-  modified_at: 2026-12-15T06:59:29.264449509Z
+
+    A non-regular registry entry can stall the JSON listing. The changed error-counting loader at agent_registry.rs:2155–2164 opens any entry with a .toml suffix through a blocking read_to_string. A named pipe at that path with no writer never reaches the error counter, so the seat-alert invocation never gets an incomplete reason or a return status. The same blocking read already exists in main’s table path. Reject unsupported entry types through a nonblocking, validated file read for the machine listing.'
+  created_at: 2026-12-15 06:59:29.264449+00:00
+  modified_at: 2026-12-15 06:59:29.264449+00:00
   session_id: 01a2787be216
 - id: 01a27882-ffdb-7291-ace8-ec06af21cdf2
   author: joe
-  content: |
-    ADVISOR RULING 2026-12-15 00:06 MST on PR 6090 (s5) @4e3da146e70: codex APPROVED, but it deferred two major findings that defeat the purpose of the slice: the output says complete=true while a live seat is missing, so seat-alert would report a false "absent". Under my 23:57 ruling a real defect in selection or liveness blocks. ONE fix round r1, same branch, codex, one commit, Refs, adds at most 90 lines including tests, LIGHT gate. Full finding texts: .aida/gate-ledger/PR-6090.jsonl.
+  content: 'ADVISOR RULING 2026-12-15 00:06 MST on PR 6090 (s5) @4e3da146e70: codex APPROVED, but it deferred two major findings that defeat the purpose of the slice: the output says complete=true while a live seat is missing, so seat-alert would report a false "absent". Under my 23:57 ruling a real defect in selection or liveness blocks. ONE fix round r1, same branch, codex, one commit, Refs, adds at most 90 lines including tests, LIGHT gate. Full finding texts: .aida/gate-ledger/PR-6090.jsonl.
+
     Fix:
+
     F1. A registry row that is not ended, whose process this shell cannot observe (heartbeat basis, other PID namespace), makes `complete` false, also when the default selection then drops the row because of its age. Decide it before filtering. Tests: one fresh and one expired foreign row.
-    F2. A dead registration must not hide a live lease in the JSON. The JSON route stays read-only: leave out, in memory, the rows that the table's maintenance step would prune, before the merge with the leases. If that cannot be decided from a read, set complete to false. Test: dead non-resumable registration plus a live lease with the same scope: the lease row is there, or complete is false.
+
+    F2. A dead registration must not hide a live lease in the JSON. The JSON route stays read-only: leave out, in memory, the rows that the table''s maintenance step would prune, before the merge with the leases. If that cannot be decided from a read, set complete to false. Test: dead non-resumable registration plus a live lease with the same scope: the lease row is there, or complete is false.
+
     F5. A lease file that cannot be read or parsed makes `complete` false when the selection uses leases. One test.
+
     Rule for doubt: complete=false, never a silent omission. What the table prints does not change.
+
     NOT in this round, they stay as comments: the dangling retired link, the presence write from an interactive terminal, a named pipe in the registry folder.
+
     Must-fail: drop each of F1, F2, F5 -> red. If 90 lines are not enough: do F1 and F2, name F5 as open in the PR body, do not exceed the cap.
+
     After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.
-  created_at: 2026-12-15T07:03:00.329367061Z
-  modified_at: 2026-12-15T07:03:00.329367061Z
+
+    '
+  created_at: 2026-12-15 07:03:00.329367+00:00
+  modified_at: 2026-12-15 07:03:00.329367+00:00
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 - id: 01a27885-3682-7e00-ac0f-92dabf42ac11
   author: joe
-  content: |-
-    [despite-approval] PR-6090@4e3da146e70382fc74b35530eb56b01503b04156 advisor ruling 00:06: the approval deferred two major findings that let complete=true omit a live seat; fix them before landing
+  content: '[despite-approval] PR-6090@4e3da146e70382fc74b35530eb56b01503b04156 advisor ruling 00:06: the approval deferred two major findings that let complete=true omit a live seat; fix them before landing
 
-    Rework requested although PR-6090 is approved at its current head (reviewer reviewer:87029981-5d68-446a-a1c4-b08c5a20337e, recorded 2026-12-15T06:59:17.078737+00:00).
-  created_at: 2026-12-15T07:05:25.890162612Z
-  modified_at: 2026-12-15T07:05:25.890162612Z
+
+    Rework requested although PR-6090 is approved at its current head (reviewer reviewer:87029981-5d68-446a-a1c4-b08c5a20337e, recorded 2026-12-15T06:59:17.078737+00:00).'
+  created_at: 2026-12-15 07:05:25.890162+00:00
+  modified_at: 2026-12-15 07:05:25.890162+00:00
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 - id: 01a27885-d3b6-7bc3-9407-8e55f929aa9f
   author: joe
-  content: |-
-    ADVISOR RULING 2026-12-15 00:06 MST on PR 6090 (s5) @4e3da146e70: codex APPROVED, but it deferred two major findings that defeat the purpose of the slice: the output says complete=true while a live seat is missing, so seat-alert would report a false "absent". Under my 23:57 ruling a real defect in selection or liveness blocks. ONE fix round r1, same branch, codex, one commit, Refs, adds at most 90 lines including tests, LIGHT gate. Full finding texts: .aida/gate-ledger/PR-6090.jsonl.
+  content: 'ADVISOR RULING 2026-12-15 00:06 MST on PR 6090 (s5) @4e3da146e70: codex APPROVED, but it deferred two major findings that defeat the purpose of the slice: the output says complete=true while a live seat is missing, so seat-alert would report a false "absent". Under my 23:57 ruling a real defect in selection or liveness blocks. ONE fix round r1, same branch, codex, one commit, Refs, adds at most 90 lines including tests, LIGHT gate. Full finding texts: .aida/gate-ledger/PR-6090.jsonl.
+
     Fix:
+
     F1. A registry row that is not ended, whose process this shell cannot observe (heartbeat basis, other PID namespace), makes `complete` false, also when the default selection then drops the row because of its age. Decide it before filtering. Tests: one fresh and one expired foreign row.
-    F2. A dead registration must not hide a live lease in the JSON. The JSON route stays read-only: leave out, in memory, the rows that the table's maintenance step would prune, before the merge with the leases. If that cannot be decided from a read, set complete to false. Test: dead non-resumable registration plus a live lease with the same scope: the lease row is there, or complete is false.
+
+    F2. A dead registration must not hide a live lease in the JSON. The JSON route stays read-only: leave out, in memory, the rows that the table''s maintenance step would prune, before the merge with the leases. If that cannot be decided from a read, set complete to false. Test: dead non-resumable registration plus a live lease with the same scope: the lease row is there, or complete is false.
+
     F5. A lease file that cannot be read or parsed makes `complete` false when the selection uses leases. One test.
+
     Rule for doubt: complete=false, never a silent omission. What the table prints does not change.
+
     NOT in this round, they stay as comments: the dangling retired link, the presence write from an interactive terminal, a named pipe in the registry folder.
+
     Must-fail: drop each of F1, F2, F5 -> red. If 90 lines are not enough: do F1 and F2, name F5 as open in the PR body, do not exceed the cap.
-    After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.
-  created_at: 2026-12-15T07:06:06.134002291Z
-  modified_at: 2026-12-15T07:06:06.134002291Z
+
+    After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.'
+  created_at: 2026-12-15 07:06:06.134002+00:00
+  modified_at: 2026-12-15 07:06:06.134002+00:00
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 - id: 01a2788a-1a06-7a93-a9b0-9eaccb14f87f
   author: joe
-  content: |
-    ADVISOR AMENDMENT 2026-12-15 00:14 MST to the 00:06 ruling (PR 6090 r1), replaces F1:
+  content: 'ADVISOR AMENDMENT 2026-12-15 00:14 MST to the 00:06 ruling (PR 6090 r1), replaces F1:
+
     F1. A registry row that is not ended, whose process this shell cannot observe, makes `complete` false ONLY when the row names a seat or a role, or cannot be told to lack both. It is decided before filtering, so an expired row with a seat or role counts as well. A row with neither (for example a leftover MCP client) cannot be a missing seat: it never makes the list incomplete. If the selection shows it, its `live` is null as now.
+
     Tests: a fresh and an expired foreign row with a seat -> complete=false; an expired foreign row without seat and role -> complete=true.
-    Why: .aida/agents on the operator's machine holds one such leftover (other-70.toml, source mcp, last active 2026-11-03) that gc cannot prune. The old F1 would have kept the list incomplete for good and switched the seat alert off.
+
+    Why: .aida/agents on the operator''s machine holds one such leftover (other-70.toml, source mcp, last active 2026-11-03) that gc cannot prune. The old F1 would have kept the list incomplete for good and switched the seat alert off.
+
     The cap (90 added lines), F2, F5 and everything else stay. Registry files are not deleted or retired by hand.
-  created_at: 2026-12-15T07:10:45.856358278Z
-  modified_at: 2026-12-15T07:10:45.856358278Z
+
+    '
+  created_at: 2026-12-15 07:10:45.856358+00:00
+  modified_at: 2026-12-15 07:10:45.856358+00:00
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
-  timestamp: 2026-11-17T00:08:15.908560976Z
+  timestamp: 2026-11-17 00:08:15.908560+00:00
   session_id: 01a1e6c6-612e-7822-a53e-00f739b03c18
   harness_version: 2.1.326 (Claude Code)
   changes:
@@ -265,7 +328,7 @@ history:
     new_value: Approved
 - id: 01a277da-8ba5-7c73-a5e6-f3db404d480c
   author: joe
-  timestamp: 2026-12-15T03:59:01.029998625Z
+  timestamp: 2026-12-15 03:59:01.029998+00:00
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
   changes:
@@ -274,26 +337,33 @@ history:
     new_value: extension-candidate
 - id: 01a27830-6dc1-7a71-8c97-ffc255be58fd
   author: joe
-  timestamp: 2026-12-15T05:32:49.473302478Z
+  timestamp: 2026-12-15 05:32:49.473302+00:00
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
   changes: []
 - id: 01a2783a-555f-7572-baf9-284b58c92fd0
   author: aida-session-start
-  timestamp: 2026-12-15T05:43:38.591376877Z
+  timestamp: 2026-12-15 05:43:38.591376+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27885-8b6b-7500-862a-9457b45307d8
   author: joe
-  timestamp: 2026-12-15T07:05:47.627942612Z
+  timestamp: 2026-12-15 07:05:47.627942+00:00
   session_id: 01a27845-d9ba-73a3-80d7-b41ef79d5790
   harness_version: 2.1.347 (Claude Code)
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27889-bbb8-7e71-a9c4-0629b6eec867
+  author: aida-session-start
+  timestamp: 2026-12-15 07:10:22.136137+00:00
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: c2534b3c44349d530f0acb1dfff859eace946c74
