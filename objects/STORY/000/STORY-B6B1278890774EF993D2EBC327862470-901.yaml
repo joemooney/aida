@@ -13,12 +13,12 @@ description: |
   - AC3: a rework, narrow or conflict brief for a closed PR is refused; a fresh brief says "new PR" and labels the old head as the source commit.
 
   Dropped: queue rework or lane launch using the brief by itself. A ruling is recognised by its text and is not authenticated; the advisor's signature on the brief's sha is the check.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T05:08:56.857731015Z
+modified_at: 2026-12-15T05:08:58.457302687Z
 req_type: Story
 tags:
 - doctor:no-code
@@ -187,6 +187,15 @@ history:
   - field_name: tags
     old_value: extension-candidate, memory-to-substrate
     new_value: doctor:no-code, extension-candidate, memory-to-substrate
+- id: 01a2781a-97d9-7361-9125-f8268935f7bb
+  author: joe
+  timestamp: 2026-12-15T05:08:58.457293402Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
