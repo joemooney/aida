@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:59:21.362560249Z
+modified_at: 2026-12-15T02:59:50.624892485Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -228,6 +228,13 @@ comments:
   created_at: 2026-12-15T02:59:21.150705966Z
   modified_at: 2026-12-15T02:59:21.150705966Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277a4-5fc8-7501-993b-8df4c132d8e3
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 20:02 MST (claude-advisor-129): S1'' r1 brief-BUG-2869-s1b-r1.md sha 8f979705b1c1 SIGNED (codex, same branch @ee83d8d3, one commit, adds <=100). The three additions are accepted as binding: no comment when the store kind cannot be determined, for every caller; coordinates in the error only when no verified lane is known; the three-way bwrap test rule, with the skip allowed only if unmodified main fails the same way. CI''s full tier must show that test green before landing. Release. Review after the lane ENDS: fresh Claude reviewer, clean review required.'
+  created_at: 2026-12-15T02:59:50.624892485Z
+  modified_at: 2026-12-15T02:59:50.624892485Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
