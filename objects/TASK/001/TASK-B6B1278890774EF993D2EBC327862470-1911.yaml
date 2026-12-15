@@ -21,8 +21,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T19:13:21.918347795Z
+modified_at: 2026-12-15T19:19:45.031633833Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:ba19ac13
 relationships:
 - rel_type: References
   target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
@@ -136,6 +138,18 @@ comments:
   created_at: 2026-12-15T19:13:21.918344556Z
   modified_at: 2026-12-15T19:13:21.918344556Z
   session_id: 01a27afaad59
+- id: 01a27b25-8087-7ea0-a54e-1ec96f913247
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba19ac13
+
+    from-review:PR-6130
+    Reviewed sha: 03f35547c31d6b945de90967cbde134d8c8b67ae
+
+    Deferred follow-up for TASK-4013: aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs in task3682_forge_command_allowlist excludes output_at_launch regardless of its callback. Replacing forge_calls::record with || {} at disk_emergency.rs:1480, harvest.rs:1005, orchestrator_leases.rs:2070 or worktree_reclaim.rs:831 preserves the launch and the expected allowlist but drops the consumer count. Add a callback-sensitive guard or direct attribution assertions for these four calls.
+  created_at: 2026-12-15T19:19:45.031629965Z
+  modified_at: 2026-12-15T19:19:45.031629965Z
+  session_id: 01a27b230de7
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
