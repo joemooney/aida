@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T10:25:36.197265732Z
+modified_at: 2026-12-15T10:26:40.622962019Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -577,6 +577,20 @@ comments:
   created_at: 2026-12-15T10:25:36.563465953Z
   modified_at: 2026-12-15T10:25:36.563465953Z
   session_id: 01a279386d27
+- id: 01a2793d-7648-7ca1-b39c-d87c731c999b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 03:32 MST on PR 6096 @41929cc3f8f, round 1 (the one fix round). BLOCKING: findings 1 and 2; with them AC2 is met and the completing title stays right.
+    1. SCOPE OF THE HINT. The accepted directory is too wide: AIDA's own flock files lie beside the worktree, inside the intake directory. Name a recovery command only for a path whose canonical parent lies inside the intake worktree's own Git directory (`<worktree>/.git`, canonical), reached without a symlink, with a name that ends in `.lock`. Anything beside the worktree keeps today's message.
+    2. NO TRANSPORT TEXT. `fetch` and every other command that talks to a remote goes back to plain `git()`: the remote or SSH can write to its stderr, so that text never selects a path. Nothing is lost: the local `update-ref -d` before the fetch meets a leftover lock on that ref first.
+    3. ONE COMMAND FOR AN INTERRUPTED REF DELETION. When a hint is given, the single `rm --` command also lists `packed-refs.lock` and `packed-refs.new` of that same Git directory if they exist as regular files and are not the reported path. No other file is added. The code still removes nothing and never says that the owner is dead.
+    TESTS: (a) unit: a lock beside the worktree, a message or transport flock name, and a parent that is a symlink inside the intake get no command; (b) real CLI: a fetch whose transport prints a fake "Unable to create '<an AIDA lock>.lock': File exists." yields no `rm` (red at 41929cc3f8f); (c) real CLI: a leftover lock on the incoming ref together with packed-refs.lock and packed-refs.new: one refusal, its one command run as printed, then the same aida command succeeds with exactly one receipt or spec (red at 41929cc3f8f).
+    NOT NEEDED: the trace links for AC1, AC3 and AC4 (finding 5); finding 4 falls away.
+    CAP: the round adds at most 110 changed lines, in the same two files plus the inventories the checks name. Same branch, one commit on top. CODEX. The gate of the brief stands, TEST LAST included. An independent review of the new head follows the publish.
+  created_at: 2026-12-15T10:26:40.622962019Z
+  modified_at: 2026-12-15T10:26:40.622962019Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
