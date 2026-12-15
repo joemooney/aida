@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T06:15:59.972738452Z
-modified_at: 2026-11-17T06:27:08.249299416Z
+modified_at: 2026-12-15T04:02:24.040012631Z
 req_type: Story
 tags:
 - landing-emergency
@@ -45,6 +45,14 @@ comments:
   modified_at: 2026-11-17T06:27:08.249299416Z
   session_id: 01a1e7c2-b004-7c43-ae32-7ceb8122c76d
   harness_version: 2.1.326 (Claude Code)
+- id: 01a277dd-a585-7e10-b47e-c44ce1d04642
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): the 24-hour shadow run is NO LONGER WANTED, and this story is REJECTED with TASK-4325, TASK-4326 and TASK-4318. In four weeks no stage was started. The problem it was for was met another way: auto-train is the landing driver, manual trains share its admission lock, and landing readiness was unified in later work (PRs 4652 and 5926). I did not re-test the PR 4130 case itself; if a verdict and the train gate disagree again, file that as its own bug. Reopen only on a decision to replace auto-train.
+  created_at: 2026-12-15T04:02:24.040012631Z
+  modified_at: 2026-12-15T04:02:24.040012631Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e826-acf4-7630-b71e-73245620cd3f
   author: joe
