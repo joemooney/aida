@@ -1,5 +1,6 @@
 id: 01a27b7d-889c-7041-9dbb-921b17ea1a48
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-530
+agreed_id: STORY-4268
 title: 'Review PR-6136: [AI:codex] fix(store): filter unrelated claims before store lookup (BUG-2861)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27b5d`) for branch `bug-2861-c3-claim-check`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T20:56:05.647708627Z
   session_id: 01a27b5dbc3c
+  changes: []
+- id: 01a27b84-1e80-7d01-8a77-d9421679a3e9
+  author: joe
+  timestamp: 2026-12-15T21:03:05.856279794Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: cfc86454a169901d2823b57b8286fa8d662aba73
