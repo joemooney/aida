@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The approved-small drain default is also recognised (approval-preserving) on the SubagentStart lease-hook path and the completing-publication path, consistent with the main landing path.
   - AC2: Tests for both paths.
-status: Approved
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T15:40:32.480918297Z
-modified_at: 2026-12-15T09:37:44.396176901Z
+modified_at: 2026-12-15T09:37:53.802803727Z
 req_type: Task
 tags:
 - gate
@@ -27,6 +27,16 @@ comments:
   modified_at: 2026-12-15T09:37:44.396176901Z
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
+history:
+- id: 01a27910-cc8a-7c92-bb58-8700fb0af5bf
+  author: joe
+  timestamp: 2026-12-15T09:37:53.802796303Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 9cc76437f4f2054f6c97da341ed1b482c60c221d
   branch: main
