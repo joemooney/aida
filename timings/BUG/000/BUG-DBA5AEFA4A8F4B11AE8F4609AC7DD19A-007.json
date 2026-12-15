@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007",
+  "publishes": [
+    {
+      "at": "2026-12-15T13:29:14.827579285Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T19:54:03.240561405Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T14:49:39.854592908Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T01:24:31.338573572Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-15T04:19:44.675695215Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T05:39:12.584249623Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:29:12.909074119Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:29:12.943077004Z",
+      "spec": "BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
