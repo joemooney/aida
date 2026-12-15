@@ -531,6 +531,13 @@ comments:
   content: Reference merge `3f632b6865cece56257ce79c4d8475d997a6c9a9` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-15T08:04:06.450348665Z
   modified_at: 2026-12-15T08:04:06.450348665Z
+- id: 01a278bb-026d-7792-9bf2-fe52746652bd
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 3f632b6865ce
+    A reference merge (commit 3f632b6865ce, `(Refs BUG-2966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-15T08:04:11.501697121Z
+  modified_at: 2026-12-15T08:04:11.501697121Z
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
