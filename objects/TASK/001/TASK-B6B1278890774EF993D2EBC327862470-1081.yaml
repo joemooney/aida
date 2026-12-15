@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T22:33:22.219882696Z
+modified_at: 2026-12-15T22:33:25.627403191Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -525,6 +525,27 @@ comments:
     Note with the signature: for DO 3 only the FIFO can fail on the old code (a directory already reads as "no record" there), so the must-fail run uses the FIFO.
   created_at: 2026-12-15T22:33:01.820512522Z
   modified_at: 2026-12-15T22:33:01.820512522Z
+  session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27bd6-d0aa-70b3-adcb-03291bbe1ee5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6140):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fc1066f51e10
+    Recorded: 2026-12-15T22:29:29.090298250+00:00
+    Findings:
+    1. Preserve store evidence admission and finalization on equal heads. At store_push_pull.rs:2649–2658, a clean local branch equal to origin synthesizes Clean before reaching the core checks. On 680d169c4aa0d1c6f481067d49253a0a17a16bd7, git_ops.rs:2408–2426 validates the pinned graph and materializes required locks even when rebase has no commits to replay. For example, a clone of a commit from an older writer containing a hypothesis linked to a Completed result with no persisted lock should leave pull with a committed lock. The shortcut reports success without writing it. It also reports success for an equal-head commit with a mismatched hypothesis-lock digest that index_snapshot previously refused, and skips the core refusal when a clean attached branch still has rebase recovery state. Keep these checks on the no-fetch path and add coverage for equal-head materialization, invalid evidence, and interrupted recovery.
+    2. Preserve configured remote-tracking updates. With a freshly added origin using the normal fetch refspec, a clean store at the same commit as the remote, and no local origin/aida-store ref, an explicit store-only pull at 680d169c4aa0d1c6f481067d49253a0a17a16bd7 creates the tracking ref through fetch_rebase_target_within (git_ops.rs:2155–2198). At store_push_pull.rs:2649–2658, ls-remote observes the SHA without updating the ref, and repeated pulls keep taking the shortcut. Local consumers such as status and worktree GC are left with missing or stale evidence after the pull succeeds. Require fresh configured tracking evidence for the shortcut or preserve those updates, and test the missing/stale-ref cases.
+    3. The PR claims “Dirty, untracked, ignored, index-hidden and non-regular entries prevent reuse.” Prime a successful collision scan with a clean store one registry-only commit ahead of origin, then add an empty directory named objects/bug/00/BUG-999.yaml and pull again. At store_pull_coalesce.rs:35–66, the tree hash, status, untracked file list and index modes are unchanged because Git does not report empty directories with those arguments. The cached result skips the strict scan. On 680d169c4aa0d1c6f481067d49253a0a17a16bd7, store_push_pull.rs:2665–2674 rescans the canonical inventory when local is ahead. list_objects_strict includes the YAML-named directory and the read fails, so the pull refuses. Check eligibility against the inventory actually consumed by the checks and cover an empty YAML-named directory after priming the cache.
+    4. Include auto-gate registry prerequisites in cache eligibility. After priming a no-op gate record on an authoritative clone with no counters file, an empty directory at registry/agreed_counters.toml leaves the cached objects key unchanged. At store_pull_coalesce.rs:65–67 and store_push_pull.rs:2717–2725, the gate is skipped and its failure disappears. On 680d169c4aa0d1c6f481067d49253a0a17a16bd7, the automatic gate attempts to read the path, reports the failure, and prints its manual retry instruction. The auto-gate cache must preserve this diagnostic when its non-object prerequisites change.
+    5. Malformed check records must cause bounded cache misses. The new cache hit path at store_pull_coalesce.rs:65–67 uses store_push_pull.rs:3358–3364, which opens the path with unbounded read_to_string. If the cache entry is a FIFO with no writer, an otherwise clean pull waits indefinitely while holding the store write lock. On 680d169c4aa0d1c6f481067d49253a0a17a16bd7, the pull does not open either new cache path and that store still pulls. Use a bounded regular-file read that refuses special files without waiting, and cover the invalid-entry case with a deadline.
+    6. Preserve the manual db merge-gate writer route in the inventory. The manual call at db_cmd.rs:936 still promotes IDs, but git_ops.rs:8489 now delegates through a bare merge_gate_with_read_status call. The inventory scanner follows qualified calls only (check-store-writers.py:256–276, 402–439). The change at store-writers.toml:437 and :4155 drops the manual wrapper and its lock/mutation edge from cli:db. On 680d169c4aa0d1c6f481067d49253a0a17a16bd7, those rows gave the explicit manual command a discoverable route to the store writer lock and merge_gate_locked. Retain that route through the new implementation, and keep the new cache-state writes discoverable through the pull path by using qualified calls where the inventory requires them.
+    7. Deferred follow-up. The PR claims that both records bind to the “running build.” store_pull_coalesce.rs:56 uses BUILD_GIT_SHA alone, which build_git_stamp.rs:8–19 derives from the checkout HEAD and can set to unknown. Two builds with different uncommitted checker code at one HEAD, or source exports without a Git revision, can reuse the same result despite having different check logic. Make build identity conclusive for reuse or disable reuse when it is unavailable.
+    8. Deferred follow-up. The head comparison at store_push_pull.rs:2649–2658 always probes origin before considering the configured pull route, and :2684–2685 may probe origin again. A clean clone with a local registry commit ahead of its remote now makes ls-remote, fetch, and a second ls-remote, where 680d169c4aa0d1c6f481067d49253a0a17a16bd7 made fetch and one ls-remote. A hub-routed pull can also wait on origin before fetching its configured hub. Preserve the pre-PR network work on the fallback path while keeping the remote evidence comparison correct.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T22:33:25.418556692Z
+  modified_at: 2026-12-15T22:33:25.418556692Z
   session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
   harness_version: 2.1.348 (Claude Code)
 history:
