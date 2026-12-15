@@ -3221,7 +3221,7 @@ fn story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing() {
 }
 
 #[test]
-fn story_3148_s5_restart_notice_names_each_service_and_restarts_nothing() {
+fn story_3148_s5_restart_notice_names_each_service_and_which_needs_a_restart() {
     let notice = crate::dev_provisional::RESTART_NOTICE;
     for part in [
         "Moves to the new binary by itself, do not stop it:",
@@ -3233,10 +3233,10 @@ fn story_3148_s5_restart_notice_names_each_service_and_restarts_nothing() {
         "command deputy (`aida deputy`): stop it with Ctrl-C when no job runs",
         "relay controllers: stop and launch again",
         "\"Review-watch service recovery\" in docs/cli/06-roles-sessions.md",
-        "nothing was restarted",
     ] {
         assert!(notice.contains(part), "missing {part:?} in {notice}");
     }
+    assert!(!notice.contains("nothing was restarted"), "{notice}");
     let (moves, keeps) = notice.split_once("Keeps the old binary").unwrap();
     assert!(moves.contains("script deputy") && !keeps.contains("script deputy"));
     assert!(!moves.contains("Ctrl-C") && !notice.contains("rebind"));

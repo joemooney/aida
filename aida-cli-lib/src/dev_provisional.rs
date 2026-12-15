@@ -65,14 +65,14 @@ pub(crate) const AUTHORITY_PATHS: &[&str] = &[
 ];
 
 /// The long-running services after a promote: which move to the new binary
-/// by themselves and which keep the old one. Nothing is restarted or rebound.
+/// by themselves and which keep the old one.
 // trace:STORY-3148 | ai:claude
 pub(crate) const RESTART_NOTICE: &str = "\
 Moves to the new binary by itself, do not stop it:
   - script deputy (`aida deputy shell run`): when it is idle, never during a job.
   - review-watch and auto-train workers: when their current work ends. \
 Check with `aida advisor loops status` and `aida advisor loops train-status`.
-Keeps the old binary until you restart it (nothing was restarted):
+Keeps the old binary until you restart it:
   - command deputy (`aida deputy`): stop it with Ctrl-C when no job runs, \
 then start it again with the same options.
   - relay controllers: stop and launch again.
