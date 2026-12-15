@@ -1172,7 +1172,12 @@ fn bwrap_shim_path(fx: &Fixture, fail_on: &str) -> String {
 }
 
 fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
-    crate::session_end::session_end(
+    end_session_discard(id, force, false)
+}
+
+// trace:BUG-2966 | ai:codex
+fn end_session_discard(id: &str, force: bool, discard: bool) -> anyhow::Result<()> {
+    crate::session_end::session_end_with_discard_unpushed(
         Some(id),
         None,
         None,
@@ -1185,6 +1190,7 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
         false,
         false,
         false,
+        discard,
     )
 }
 
@@ -1201,7 +1207,7 @@ fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() 
                 .lines()
                 .filter(|line| line.starts_with("  discarding "))
                 .collect();
-            assert_eq!(discarded.len(), 2, "{stderr}");
+            assert_eq!(discarded.len(), 4, "{stderr}");
             assert!(
                 discarded.join("\n").contains("README.md") && discarded.join("\n").contains(second),
                 "{stderr}"
@@ -1227,39 +1233,42 @@ fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() 
     std::fs::write(clone.join("README.md"), "edited\n").unwrap();
     seat_git(&clone, &["rm", "-q", "--", second]);
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
-    let error = end_session(id, false).unwrap_err();
+    // trace:BUG-2966 | ai:codex
+    let discard = || end_session_discard(id, false, true);
+    seat_git(&clone, &["add", "README.md"]);
+    std::fs::write(clone.join("README.md"), "restaged\n").unwrap();
+    let error = discard().unwrap_err();
     assert!(crate::lease_path(&fx.main, id).exists());
-    assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
     let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
-    assert!(rendered.contains("modified: README.md"), "{rendered}");
+    assert!(rendered.contains("staged and modified: README.md"));
     assert_eq!(rendered.lines().last(), Some("help: aida session end"));
     assert!(
         rendered.contains(&format!(r#"staged deleted: \"{second}\""#)),
         "{rendered}"
     );
-    // trace:BUG-2966 | ai:codex
-    crate::session_end::session_end_with_discard_unpushed(
-        Some(id),
-        None,
-        None,
-        true,
-        false,
-        false,
-        false,
-        false,
-        true,
-        false,
-        false,
-        false,
-        true,
-    )
-    .expect("discard-unpushed must accept a tracked diff on origin");
-    assert!(!crate::lease_path(&fx.main, id).exists());
-    assert!(!clone.exists());
+    seat_git(&clone, &["reset", "-q", "HEAD", "--", "README.md"]);
     let dir = fx
         .main
         .join(".aida/salvage")
         .join(clone.file_name().unwrap());
+    seat_git(&clone, &["reset", "-q", "HEAD", "--", second]);
+    std::fs::write(clone.join(second), vec![b'x'; SALVAGE_OUTPUT_CAP as usize]).unwrap();
+    let error = discard().expect_err("the oversized tracked patch must refuse");
+    assert!(error.to_string().contains("cut off"), "{error:#}");
+    let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
+    assert!(rendered.contains(second), "{rendered}");
+    assert!(!rendered.contains("\nhelp:"), "{rendered}");
+    seat_git(&clone, &["rm", "-q", "-f", "--", second]);
+    let path = clone.join("README.md");
+    let write = move || std::fs::write(path, "edited\n").unwrap();
+    crate::mail_retention::on_before_guarded_removal(write);
+    discard().expect_err("a write after salvage must keep the seat");
+    assert!(crate::lease_path(&fx.main, id).exists());
+    assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
+    std::fs::remove_dir_all(&dir).unwrap();
+    discard().expect("discard-unpushed must accept a tracked diff on origin");
+    assert!(!crate::lease_path(&fx.main, id).exists());
+    assert!(!clone.exists());
     let patch = dir.read_dir().unwrap().next().unwrap().unwrap().path();
     let diff = std::fs::read_to_string(patch).unwrap();
     assert!(

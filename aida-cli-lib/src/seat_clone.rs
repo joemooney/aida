@@ -1161,10 +1161,9 @@ impl ProbeFacts {
         self.head.is_some()
             && self.unpushed == 0
             && !self.dirty.is_empty()
-            && self
-                .dirty
-                .iter()
-                .all(|line| line.starts_with("1 ") || line.starts_with("2 "))
+            && self.dirty.iter().all(|line| {
+                matches!(line.as_bytes(), [b'1' | b'2', b' ', x, y, b' ', ..] if (*x == b'.') != (*y == b'.'))
+            })
     }
 }
 
@@ -6773,7 +6772,7 @@ pub(crate) fn checked_out_branch(clone_root: &Path) -> Option<String> {
 /// How [`destroy`] treats a clone holding work origin does not have.
 // trace:TASK-2053 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DestroyMode {
+pub(crate) enum DestroyMode<'a> {
     /// Reap: salvage a patch and KEEP the clone; also keep a clone a live
     /// process is using.
     KeepUnshipped,
@@ -6785,7 +6784,7 @@ pub(crate) enum DestroyMode {
     /// patch, then remove the clone.
     SalvageUnshipped,
     // trace:BUG-2966 | ai:codex
-    SalvageTrackedDiff,
+    SalvageTrackedDiff(&'a std::cell::RefCell<Option<ProbeFacts>>),
 }
 
 /// What [`destroy`] did.
@@ -6914,11 +6913,13 @@ fn destroy_inner(
     let mut salvaged = None;
     // A pinned retain keeps the clone even if publication moves. trace:BUG-2868 | ai:codex
     let retain_expected = mode == DestroyMode::RetainUnshipped && expect_head.is_some();
-    if retain_expected || std::fs::symlink_metadata(clone).is_ok() {
+    let tracked = matches!(mode, DestroyMode::SalvageTrackedDiff(_));
+    if retain_expected || tracked || std::fs::symlink_metadata(clone).is_ok() {
         // Recheck publication against origin, including explicit refspec pushes
         // that left no tracking ref. Keep fresh dirty/unpublished work protected.
         // trace:BUG-2630 | ai:codex
-        let facts = match probe_counting_origin(main, clone, None, shipped, None) {
+        let probe = || probe_counting_origin(main, clone, None, shipped, None);
+        let facts = match probe() {
             Probe::Known(facts) => facts,
             Probe::Unknown(why) => {
                 return Ok(Destroyed::Kept {
@@ -6935,6 +6936,9 @@ fn destroy_inner(
                 })
             }
         };
+        if let DestroyMode::SalvageTrackedDiff(latest) = mode {
+            latest.replace(Some(facts.clone()));
+        }
         if let Some(expected) = expect_head {
             if facts.head.as_deref() != Some(expected) {
                 return Ok(Destroyed::Kept {
@@ -6978,12 +6982,13 @@ fn destroy_inner(
             }
         };
         // trace:BUG-2966 | ai:codex
-        if mode == DestroyMode::SalvageTrackedDiff {
+        if tracked {
+            let mut ids = String::new();
+            let roots = ("", None, "--remotes=origin");
+            let missing = remote_missing_commits_via(main, clone, true, roots, Some(&mut ids))?;
             anyhow::ensure!(
-                facts.has_only_tracked_diff()
-                    && !checkpoints
-                    && origin_missing_commits(main, clone, "")? == 0,
-                "the clone no longer holds only a tracked diff on origin-covered history"
+                facts.has_only_tracked_diff() && !checkpoints && missing == 0,
+                "the clone no longer holds only a tracked diff on origin-covered history (unpublished origin commits: [{ids}])"
             );
             salvaged = Some(salvage_complete(main, clone)?);
             for item in unshipped_items(&facts) {
@@ -7048,7 +7053,28 @@ fn destroy_inner(
         let removed = aida_core::mailbox_lifecycle::guard::remove_retired(
             clone,
             retirement,
-            || remove_checkout(clone, main),
+            || {
+                if let DestroyMode::SalvageTrackedDiff(latest) = mode {
+                    // trace:BUG-2966 | ai:codex
+                    crate::mail_retention::before_guarded_removal();
+                    let state = probe();
+                    let Probe::Known(current) = state else {
+                        anyhow::bail!("could not verify the clone after salvage: {state:?}");
+                    };
+                    let unchanged = current == facts;
+                    latest.replace(Some(current));
+                    anyhow::ensure!(unchanged, "the clone state changed after salvage");
+                    let missing = origin_missing_commits(main, clone, "")?;
+                    anyhow::ensure!(missing == 0, "origin coverage changed after salvage");
+                    let saved = std::fs::read(salvaged.as_ref().context("missing patch")?)?;
+                    let args = ["-c", SALVAGE_SCRIPT, "aida-seat-salvage", &base, "complete"];
+                    let args = args.map(std::ffi::OsStr::new);
+                    let ran = run_sandboxed(clone, main, "sh", &args, SALVAGE_OUTPUT_CAP);
+                    let patch = ran.map_err(|error| anyhow::anyhow!("{error}"))?;
+                    anyhow::ensure!(patch == saved, "the clone patch changed after salvage");
+                }
+                remove_checkout(clone, main)
+            },
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         );
         if let Err(error) = removed {

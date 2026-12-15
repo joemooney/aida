@@ -1695,6 +1695,15 @@ pub(crate) fn session_end_with_discard_unpushed(
             }
         };
 
+    // trace:BUG-2966 | ai:codex
+    let latest = std::cell::RefCell::new(None);
+    macro_rules! late_bail {
+        ($($arg:tt)*) => {{
+            let latest = latest.borrow();
+            let facts = latest.as_ref().or(clone_facts.as_ref()).filter(|_| discard_tracked_diff);
+            return Err(with_clone_changes(anyhow::anyhow!($($arg)*), facts));
+        }};
+    }
     // BUG-61 under --include-in-use: terminate live claudes in the tree only
     // now, once the confirmation and the dirty gate have both passed.
     // trace:BUG-1986 | ai:claude
@@ -1725,7 +1734,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             include_in_use,
             &holder_check, // trace:BUG-1988 | ai:claude
         ) {
-            anyhow::bail!(
+            late_bail!(
                 "{refusal}\n\nThe session was NOT ended; its lease is kept and its worktree \
                  was not removed or reset."
             );
@@ -1854,7 +1863,7 @@ pub(crate) fn session_end_with_discard_unpushed(
                         .unwrap_or(&lease_file_via_symlink),
                     &refusal,
                 );
-                anyhow::bail!(
+                late_bail!(
                     "{}\n\nThe session was NOT ended: its lease is kept (marked ending-retained, \
                      its grant revoked) and its worktree was not removed or reset. Retry \
                      `aida session end` once the cause is fixed.",
@@ -1942,7 +1951,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-1843 | ai:claude
     let had_retirement = retirement.is_some();
     let mut failed_step: Option<String> = None;
-    crate::mail_retention::before_guarded_removal();
+    if !discard_tracked_diff {
+        crate::mail_retention::before_guarded_removal();
+    }
     if !has_worktree {
         // BUG-734: worktree-less lease — the record is removed below; nothing
         // on disk to remove or return. trace:BUG-734 | ai:claude
@@ -1985,7 +1996,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             &project_root,
             &target.worktree_path,
             if discard_tracked_diff {
-                crate::seat_clone::DestroyMode::SalvageTrackedDiff
+                crate::seat_clone::DestroyMode::SalvageTrackedDiff(&latest)
             } else if discard_unpushed {
                 crate::seat_clone::DestroyMode::SalvageUnshipped
             } else {
@@ -2037,7 +2048,7 @@ pub(crate) fn session_end_with_discard_unpushed(
         // trace:STORY-1843 | ai:claude
         if let Some((step, detail)) = left_in_place {
             if discard_tracked_diff {
-                anyhow::bail!("{step}: {detail}. The session was NOT ended.");
+                late_bail!("{step}: {detail}. The session was NOT ended.");
             }
             if had_retirement
                 && aida_core::mailbox_lifecycle::guard::checkout_holds_mail(&target.worktree_path)
@@ -2155,7 +2166,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             }
         }
         crate::mail_retention::keep_ending_retained(lease_target, &refusal);
-        anyhow::bail!("{}", lines.join("\n"));
+        late_bail!("{}", lines.join("\n"));
     }
 
     // FINAL: only the punt append and the activity merge run between this
