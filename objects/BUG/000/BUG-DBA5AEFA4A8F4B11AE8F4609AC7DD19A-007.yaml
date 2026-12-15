@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T08:06:38.177777761Z
+modified_at: 2026-12-15T13:29:02.226820194Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -444,6 +444,17 @@ comments:
     A reference merge (commit a07abdebb0e6, `(Refs BUG-2869)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T08:06:38.177770568Z
   modified_at: 2026-12-15T08:06:38.177770568Z
+- id: 01a279e4-6ade-75d0-95bf-c5e4754d8f9b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 06:40 MST: BUG-2869 is COMPLETED on what landed in #6087 (a07abdebb0e). No further lane.
+    AC1 reworded: when the exec-context validator times out during the host commit, the resolved merge is committed with a deferral diagnostic and CI verifies it; the repair compile must still pass. MET (seat_clone.rs EXEC_CONTEXT_DEFERRED, tests bug_2869_exec_context_timeout_keeps_resolved_merge_committable and bug_2869_combined_deferral_keeps_both_diagnostics_and_requires_compile).
+    AC2 dropped: resuming a retained merge automatically after a real refusal would relax the dirty-tree refusal in ownership/judge.rs `reclaim_dead_tree`, which protects unpushed work. Such a merge is published by hand from the seat named in the error.
+    AC3 MET for the refusals after the merge state is read: seat path, branch and merge parent are in the error. Accepted gaps, not tracked further: a missing host user.email refuses before that report (the lane wrapper still names the seat), the deferral is on stderr and in the repair journal but not in the final lane result, and the reason is printed twice.
+  created_at: 2026-12-15T13:29:02.226820194Z
+  modified_at: 2026-12-15T13:29:02.226820194Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
