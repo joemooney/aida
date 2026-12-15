@@ -514,6 +514,8 @@ pub fn parse_failure_hint(path: Option<&Path>) -> String {
 /// Load all requirements from the object store into a Vec.
 #[cfg(feature = "native")]
 pub fn load_all_objects(objects_root: &Path) -> Result<Vec<Requirement>> {
+    #[cfg(test)]
+    crate::db::cache_refresh::test_count("load_all_objects");
     Ok(load_all_objects_with_fingerprints(objects_root)?.0)
 }
 

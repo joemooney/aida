@@ -650,12 +650,19 @@ impl GitBackend {
     /// when no object file matches.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
     pub fn id_holder(&self, id: &str) -> Result<Option<uuid::Uuid>> {
+        match self.object_id_holder(id)? {
+            Some(owner) => Ok(Some(owner)),
+            None => self.agreed_id_holder(id, None),
+        }
+    }
+
+    fn object_id_holder(&self, id: &str) -> Result<Option<uuid::Uuid>> {
         for stem in object_store::numeric_twin_stems(&self.objects_root, id)? {
             if let Ok(req) = object_store::read_object(&self.objects_root, &stem) {
                 return Ok(Some(req.id));
             }
         }
-        self.agreed_id_holder(id, None)
+        Ok(None)
     }
 
     /// The UUID of a requirement whose `agreed_id` names `id`'s number under
@@ -678,10 +685,27 @@ impl GitBackend {
     pub(crate) fn agreed_id_index(&self) -> Result<AgreedIdIndex> {
         let mut by_key: std::collections::HashMap<String, Vec<(String, uuid::Uuid)>> =
             std::collections::HashMap::new();
+        let mut identities = Some(ObjectIdentities::default());
         for (name, path) in object_store::list_objects(&self.objects_root)? {
             let Ok(text) = crate::read_atomic(&path) else {
+                identities = None;
                 continue;
             };
+            // Collect evidence even for rows without an agreed ID.
+            identities = identities.and_then(|mut identities| {
+                let single = |key| {
+                    let mut values = text.lines().filter_map(|line| line.strip_prefix(key));
+                    let value = values.next()?.trim();
+                    values.next().is_none().then_some(value)
+                };
+                identities
+                    .uuids
+                    .insert(uuid::Uuid::parse_str(single("id:")?).ok()?);
+                let spec = crate::id_identity::IdKey::parse(single("spec_id:")?)?;
+                identities.specs.insert(spec.to_string());
+                identities.specs.insert(crate::id_identity::id_key(&name));
+                Some(identities)
+            });
             let field = |key: &str| {
                 text.lines().find_map(|line| {
                     line.strip_prefix(key)
@@ -708,7 +732,7 @@ impl GitBackend {
                 .or_default()
                 .push((name, owner));
         }
-        Ok(AgreedIdIndex { by_key })
+        Ok(AgreedIdIndex { by_key, identities })
     }
 
     /// Create a new git backend rooted at the given directory.
@@ -767,11 +791,19 @@ impl GitBackend {
         // trace:BUG-1612 | ai:claude — serialize with every other store writer.
         let _lock = self.lock_store()?;
         let mut req = requirement;
+        let agreed = std::cell::OnceCell::new();
+        let agreed_index = || -> Result<&AgreedIdIndex> {
+            if let Some(index) = agreed.get() {
+                return Ok(index);
+            }
+            let index = self.agreed_id_index()?;
+            Ok(agreed.get_or_init(|| index))
+        };
         if req.spec_id.is_some() || req.agreed_id.is_some() {
             self.admit_allocations(std::slice::from_ref(&req))?;
             if req.spec_id.is_some() {
                 // trace:TASK-B6B1278890774EF993D2EBC327862470-149 | ai:claude
-                self.admit_numeric_identity(&req, &self.agreed_id_index()?, &[])?;
+                self.admit_numeric_identity(&req, agreed_index()?, &[])?;
             }
         }
         // CR-8: stamp filing provenance at creation (write-once; a caller that
@@ -809,7 +841,11 @@ impl GitBackend {
                         .and_then(|r| r.spec_id.clone())
                         .unwrap_or_default())
                 },
-                &|id| self.id_holder(id),
+                &|id| match self.object_id_holder(id)? {
+                    Some(owner) => Ok(Some(owner)),
+                    None if crate::id_identity::IdKey::parse(id).is_none() => Ok(None),
+                    None => Ok(agreed_index()?.holder(id, None)),
+                },
                 req.id,
             )?;
             req.spec_id = Some(minted);
@@ -820,7 +856,7 @@ impl GitBackend {
 
         // trace:STORY-1675 | ai:codex
         let mut planned = vec![req.clone()];
-        self.prepare_hypothesis_updates(&mut planned, &[])?;
+        self.prepare_hypothesis_updates_indexed(&mut planned, &[], agreed.get())?;
         req = planned.iter().find(|r| r.id == req.id).unwrap().clone();
         let mut paths = Vec::new();
         if let Some(meta) = new_metadata {
@@ -1536,6 +1572,15 @@ impl GitBackend {
         updates: &mut Vec<Requirement>,
         deleted: &[String],
     ) -> Result<()> {
+        self.prepare_hypothesis_updates_indexed(updates, deleted, None)
+    }
+
+    fn prepare_hypothesis_updates_indexed(
+        &self,
+        updates: &mut Vec<Requirement>,
+        deleted: &[String],
+        agreed: Option<&AgreedIdIndex>,
+    ) -> Result<()> {
         use std::collections::{HashMap, HashSet};
         self.admit_allocations(updates)?;
         if updates.is_empty() && deleted.is_empty() {
@@ -1577,18 +1622,32 @@ impl GitBackend {
         // An edge change, a status change into or out of Completed, or any
         // hypothesis tag/stamp requires the graph. trace:STORY-1675 | ai:claude
         let completed = |r: &Requirement| r.effective_status().eq_ignore_ascii_case("completed");
+        // trace:BUG-2861 | ai:codex
+        // Bulk finish cannot reuse its pre-lock admission snapshot.
+        let fresh = std::cell::OnceCell::new();
+        let absent = |next: &Requirement| {
+            let index =
+                agreed.or_else(|| fresh.get_or_init(|| self.agreed_id_index().ok()).as_ref());
+            let spec = crate::id_identity::id_key(next.spec_id.as_deref().unwrap());
+            index
+                .and_then(|index| index.identities.as_ref())
+                .is_some_and(|ids| !ids.uuids.contains(&next.id) && !ids.specs.contains(&spec))
+        };
         if deleted.is_empty()
             && updates.iter().zip(&existing).all(|(next, old)| {
-                old.as_ref().is_some_and(|old| {
-                    old.id == next.id
-                        && old.hypothesis_lock.is_none()
-                        && next.hypothesis_lock.is_none()
-                        && !crate::hypothesis::has_tag(old)
-                        && !crate::hypothesis::has_tag(next)
-                        && !completed(old)
-                        && !completed(next)
-                        && old.relationships == next.relationships
-                })
+                next.hypothesis_lock.is_none()
+                    && !crate::hypothesis::has_tag(next)
+                    && !completed(next)
+                    && old.as_ref().map_or_else(
+                        || next.relationships.is_empty() && absent(next),
+                        |old| {
+                            old.id == next.id
+                                && old.hypothesis_lock.is_none()
+                                && !crate::hypothesis::has_tag(old)
+                                && !completed(old)
+                                && old.relationships == next.relationships
+                        },
+                    )
             })
         {
             return Ok(());
@@ -3771,6 +3830,13 @@ impl DatabaseBackend for GitBackend {
 pub(crate) struct AgreedIdIndex {
     /// Id key -> `(object stem, owning uuid)`, in object-listing order.
     by_key: std::collections::HashMap<String, Vec<(String, uuid::Uuid)>>,
+    identities: Option<ObjectIdentities>,
+}
+
+#[derive(Default)]
+struct ObjectIdentities {
+    uuids: std::collections::HashSet<uuid::Uuid>,
+    specs: std::collections::HashSet<String>,
 }
 
 impl AgreedIdIndex {
@@ -4099,6 +4165,57 @@ mod tests {
         crate::allocation_authority::home_fixture_backend(root)
     }
     use super::*;
+
+    #[test]
+    fn bug2861_c1_ordinary_add_skips_full_graph() {
+        use super::super::cache_refresh::test_counts;
+        let loads = [Some("TASK-201".into()), None].map(|spec_id| {
+            let dir = tempfile::tempdir().unwrap();
+            let backend = home_fixture_backend(dir.path())
+                .unwrap()
+                .with_auto_commit(false);
+            for n in 1..=200 {
+                bug_046_plant(&backend, &format!("TASK-{n}"), "existing");
+            }
+            let _lock = backend.lock_store().unwrap();
+            let mut row = Requirement::new("new".into(), String::new());
+            row.spec_id = spec_id;
+            test_counts();
+            backend.add_requirement(row).unwrap();
+            test_counts().get("load_all_objects").copied()
+        });
+        assert_eq!(loads, [None, None]);
+    }
+
+    #[test]
+    fn bug2861_c1_sensitive_adds_load_full_graph() {
+        use super::super::cache_refresh::test_counts;
+        let dir = tempfile::tempdir().unwrap();
+        let backend = home_fixture_backend(dir.path())
+            .unwrap()
+            .with_auto_commit(false);
+        let mut hypothesis = Requirement::new("prediction".into(), "original".into());
+        hypothesis.spec_id = Some("SPIKE-1".into());
+        hypothesis.req_type = crate::models::RequirementType::Spike;
+        hypothesis.tags.insert("hypothesis".into());
+        test_counts();
+        backend.add_requirement(hypothesis.clone()).unwrap();
+        assert_eq!(test_counts().get("load_all_objects"), Some(&1));
+        use sha2::{Digest, Sha256};
+        hypothesis.hypothesis_lock = Some(crate::models::HypothesisLock {
+            locked_at: hypothesis.created_at,
+            description_sha256: format!("{:x}", Sha256::digest(&hypothesis.description)),
+        });
+        assert!(hypothesis.agreed_id.is_none());
+        object_store::write_object(&backend.objects_root, &hypothesis).unwrap();
+        let mut reuse = Requirement::new("replacement".into(), String::new());
+        reuse.id = hypothesis.id;
+        reuse.spec_id = Some("TASK-2".into());
+        backend
+            .add_requirement(reuse)
+            .expect_err("locked UUID reused");
+        assert!(!object_store::object_exists(&backend.objects_root, "TASK-2").unwrap());
+    }
 
     #[test]
     fn bug2860_shared_walk() {
