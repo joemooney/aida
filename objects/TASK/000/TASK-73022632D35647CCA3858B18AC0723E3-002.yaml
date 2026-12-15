@@ -99,6 +99,26 @@ comments:
   created_at: 2026-12-15T11:53:27.971407378Z
   modified_at: 2026-12-15T11:53:27.971407378Z
   session_id: 01a2795f5497
+- id: 01a2798d-3c62-71b0-8dfe-569771a3c5f2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 04:58 MST on #6102 @9ee163f2be5 (codex round 1, CHANGES REQUESTED): ONE fix round, TESTS AND PR TEXT ONLY. The production change is right and stays byte for byte; if a test shows that it is wrong, punt with the evidence. Adds at most 120 changed lines to the current head. The completing title (TASK-3104) stays. Vendor Claude, STRICT review by codex, as before: it lands only on a clean independent approval at the exact head.
+
+    ADD three launch cases. Each one calls the launch entry point with a minted parent grant and a recording fake vendor, and asserts (1) a refusal that names the parent grant or the roster, (2) no new grant record, (3) the fake did not run:
+    1. FRESH CODEX, which reaches `issue_contained_child`: the main roster refuses the seat, the seat's roster allows it. The refusal comes before any keyring use, so the lane needs no session keyring; the reviewer names the native Codex route for it.
+    2. CODEX RESUME through `spawn_vendor_headless_resume_granted`: distinct main and seat rosters, main refuses, seat allows.
+    3. MAIN ROSTER UNAVAILABLE (missing or unreadable) while the seat's roster allows: on a fresh launch and on one resume.
+    Also tighten T2: check the refusal text, not only `is_err()`.
+
+    MUST-FAIL evidence in the PR body: put the old root back at EACH of these sites separately (the `issue_contained_child` argument alone, the Codex resume argument alone) and show that the matching new test goes red. For case 3, mutate the helper so that it falls back to the seat root when the main roster cannot be read, and show red. The final green targeted run comes after every mutation is reverted.
+
+    PR BODY: complete the `host_main: None` list. Add session/inline_tests.rs:4795 and :4859 (root: headless_worktree_root()), tests/bug_2932_private_launch_tmp_tests.rs:58 (root: cwd), and the optional host_main that run_queue_resume_to_exit forwards (queue_cmd/work.rs:7726, phase_driver_trait.rs:3675), each with the root used when it is None. Remove the two "Residual risk" points that the new tests close.
+
+    AMENDED: the brief's "real temporary repositories with a roster" means temporary directories with real AIDA rosters and config. Git repositories are not required, because the root reaches only the grant check and the roster lookup. The PR body says "directories", not "checkouts".
+  created_at: 2026-12-15T11:53:48.898534098Z
+  modified_at: 2026-12-15T11:53:48.898534098Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 - id: 01a2798d-9e8f-7bc1-bbff-85c98baea382
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `unavailable`.'
