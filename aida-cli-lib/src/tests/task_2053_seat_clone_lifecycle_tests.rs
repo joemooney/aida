@@ -1149,7 +1149,11 @@ fn task_2053_bwrap_a_salvage_past_its_cap_is_marked_and_keeps_the_clone() {
 
 /// A `bwrap` first on PATH that fails every run whose arguments contain
 /// `fail_on` (all runs when empty) and execs the real one otherwise.
-fn bwrap_shim_path(fx: &Fixture, fail_on: &str) -> String {
+fn failing_bwrap_shim_path(fx: &Fixture, fail_on: &str) -> String {
+    bwrap_shim_path(fx, &format!("*{fail_on}*) exit 1;;"))
+}
+
+fn bwrap_shim_path(fx: &Fixture, arm: &str) -> String {
     let real = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
         .map(|dir| dir.join("bwrap"))
         .find(|candidate| candidate.is_file())
@@ -1158,11 +1162,7 @@ fn bwrap_shim_path(fx: &Fixture, fail_on: &str) -> String {
         .to_string();
     let dir = fx.root.join("bwrap-shim");
     std::fs::create_dir_all(&dir).unwrap();
-    let body = if fail_on.is_empty() {
-        "#!/bin/sh\nexit 1\n".to_string()
-    } else {
-        format!("#!/bin/sh\ncase \"$*\" in *{fail_on}*) exit 1;; esac\nexec '{real}' \"$@\"\n")
-    };
+    let body = format!("#!/bin/sh\ncase \"$*\" in {arm} esac\nexec '{real}' \"$@\"\n");
     crate::test_exec::write_executable(&dir.join("bwrap"), body);
     format!(
         "{}:{}",
@@ -1720,7 +1720,7 @@ fn task_2053_bwrap_session_end_refuses_an_unreadable_seat_clone() {
     let id = "c0ffee000023";
     let clone = seat(&fx, "unknown", id);
     let pin = pin_ref(&clone).unwrap();
-    let path = bwrap_shim_path(&fx, "");
+    let path = failing_bwrap_shim_path(&fx, "");
     let _ambient =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     for force in [false, true] {
@@ -1752,7 +1752,7 @@ fn task_2053_bwrap_session_end_keeps_a_clone_destroy_could_not_salvage() {
     let clone = seat(&fx, "kept", id);
     let pin = pin_ref(&clone).unwrap();
     seat_commit(&clone, "work.txt");
-    let path = bwrap_shim_path(&fx, "aida-seat-salvage");
+    let path = failing_bwrap_shim_path(&fx, "aida-seat-salvage");
     let _ambient =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     let _ = end_session(id, true);
@@ -3085,8 +3085,8 @@ fn bug_2384_probe_cap_is_scoped_to_ship_cleanup() {
 // trace:BUG-2450 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
-fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
-    if !bwrap_live() {
+fn task_2053_bwrap_bug_2966_remote_coverage_protects_host_only_side_branches() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
         return;
     }
     let fx = fixture();
@@ -3121,6 +3121,11 @@ fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
         remote_missing_commits(&fx.main, &clone, true, "").unwrap(),
         1
     );
+    let oid = git_ok(&clone, &["rev-parse", "only-local"]);
+    let lease = crate::list_leases(&fx.main).pop().unwrap();
+    let guard = || crate::session_end::guard_remote_commits(&fx.main, &lease, false);
+    let error = guard().unwrap_err().to_string();
+    assert!(error.contains(oid.trim()), "missing commit ID: {error}");
     git_ok(
         &fx.main,
         &[
@@ -3138,6 +3143,79 @@ fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
         remote_missing_commits(&fx.main, &clone, true, "").unwrap(),
         0
     );
+    for n in 0..11 {
+        seat_commit(&clone, &format!("local-{n}"));
+    }
+    let error = guard().unwrap_err().to_string();
+    assert!(error.contains("holds 11 commit(s)"), "{error}");
+    let end = error.find(" (only the first ten are listed)").unwrap();
+    assert_eq!(error[..end].matches(", ").count(), 9, "{error}");
+    // trace:BUG-2966 | ai:codex
+    let sample = git_ok(&clone, &["rev-list", "--max-count=10", "HEAD"]);
+    let sample = sample.lines().collect::<Vec<_>>().join(", ");
+    for action in ["exit 1", "printf '0\\n'; exit 0"] {
+        let path = bwrap_shim_path(&fx, &format!("*aida-remote-missing*--count*) {action};;"));
+        let vars = [("PATH", Some(path.as_str()))];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+        let error = guard().expect_err("an inconclusive recount must preserve the refusal");
+        let error = error.to_string();
+        assert!(error.contains("holds at least 10 commit(s)"), "{error}");
+        assert!(
+            error.contains(&format!(": {sample} (only the first ten are listed)")),
+            "{error}"
+        );
+    }
+    let path = failing_bwrap_shim_path(&fx, "aida-remote-missing");
+    let vars = [("PATH", Some(path.as_str()))];
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+    let error = guard().expect_err("the failed coverage walk must refuse");
+    assert!(error
+        .to_string()
+        .contains("cannot establish remote commit coverage"));
+}
+
+// trace:BUG-2966 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_bug_2966_session_end_refuses_bad_coverage_ids() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    for boundary in ["initial", "refreshed"] {
+        let fx = fixture();
+        let id = "b2966c0ffee1";
+        let clone = seat(&fx, "bad-coverage-ids", id);
+        seat_commit(&clone, "unpublished");
+        let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+        let marker = fx.root.join("sampled");
+        let marker = marker.display();
+        let action = if boundary == "initial" {
+            // A successful empty refresh must never erase a malformed first sample.
+            format!("[ -f '{marker}' ] && exit 0; touch '{marker}'; printf '1234\\n'; exit 0")
+        } else {
+            // The refreshed walk returns a full ID with the record terminator cut off.
+            format!("if [ -f '{marker}' ]; then printf '%s' '{head}'; exit 0; fi; touch '{marker}'")
+        };
+        let path = bwrap_shim_path(
+            &fx,
+            &format!("*aida-remote-missing*--max-count=10*) {action};;"),
+        );
+        let vars = [("PATH", Some(path.as_str()))];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+        let lease = crate::lease_path(&fx.main, id);
+        let before = std::fs::read(&lease).unwrap();
+        let error = end_session(id, false).unwrap_err().to_string();
+        assert!(
+            error.contains("cannot establish remote commit coverage"),
+            "{boundary}: {error}"
+        );
+        assert!(
+            error.contains("invalid remote-missing commit identities"),
+            "{boundary}: {error}"
+        );
+        assert_eq!(std::fs::read(lease).unwrap(), before);
+        assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), head);
+    }
 }
 
 // A hung sandbox cannot wedge explicit lease release. Preserve all seat data,
@@ -4475,7 +4553,7 @@ fn bug_2828_an_unreadable_clone_keeps_its_overlay() {
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
-    let path = bwrap_shim_path(&fx, "");
+    let path = failing_bwrap_shim_path(&fx, "");
     let _ambient =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     let id = "c0ffee282808";
@@ -4528,7 +4606,7 @@ fn bug_2828_an_unreadable_clone_keeps_its_overlay() {
 // trace:TASK-4023 | ai:claude
 fn slow_count_env(fx: &Fixture, always: bool) -> (crate::test_env::AmbientGuard, PathBuf) {
     // The pass-through shim (a filter that never matches) runs the real bwrap.
-    let path = bwrap_shim_path(fx, "aida-task-4023-never-matches");
+    let path = failing_bwrap_shim_path(fx, "aida-task-4023-never-matches");
     let real = fx.root.join("bwrap-shim/bwrap");
     let dir = fx.root.join("slow-bwrap");
     std::fs::create_dir_all(&dir).unwrap();
