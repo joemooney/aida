@@ -638,6 +638,13 @@ comments:
   created_at: 2026-12-15T00:41:38.311987558Z
   modified_at: 2026-12-15T00:41:38.311987558Z
   session_id: 01a2771f4fe9
+- id: 01a27726-c543-7b82-8a44-d73356065626
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 17:50 MST (claude-advisor-129) on #6075 @af0c5ccc (C4a, CR r0, lane ended): ONE fix round, Claude (claude-opus-5-5, author''s vendor), same branch, one Refs commit, net ADDS AT MOST 220 lines. Root cause of F3-F6 and F9: release builds its own commit-tree sibling deletion and bypasses main''s store path. DESIGN (this ruling amends the signed C4 sketch): release keeps main''s flow exactly (refresh_store / refresh_store_or_stop, then git_ops::commit, then the normal push), and adds ONLY: (a) the exact-claim match before deleting: lease ID, clone path AND generation must all match; if the generation cannot be proven (local claim missing), REFUSE to delete and keep the claim (F1, must-fail: drop the generation compare -> red); (b) if the index or worktree has any pending change at the claim path, refuse and leave it untouched (F2, must-fail -> red); (c) every refused or failed step returns a durable warning outcome to session_end, never stderr only (F8). Dropping the temp index and commit-tree removes F3, F4, F5, F6 and F9: keep main''s BUG-2162 refused() fixture, the session-end fast-forward fixture and the unreachable-origin local-cleanup fixture green, and add one regression test per finding F3-F6 pinned to main''s behaviour. F7: narrow D1''s claim to "reaches the store''s configured push remote(s)", with a sentence in the PR body; no hub logic in this slice. F10: inventory the real writer sinks in scripts/store-writers.toml if any remain. (Refs BUG-2970). Review: fresh codex reviewer, clean review required (claim deletion; never lands on a ruling). Not approved after this round -> close with branch kept; C4 is PARKED for a design note, and dell1 --force-claim stays.'
+  created_at: 2026-12-15T00:42:38.975059042Z
+  modified_at: 2026-12-15T00:42:38.975059042Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
