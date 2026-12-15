@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:15:26.191341239Z
+modified_at: 2026-12-15T10:15:56.251541678Z
 req_type: Task
 tags:
 - adopter
@@ -153,6 +153,22 @@ comments:
   created_at: 2026-12-15T10:15:26.481149608Z
   modified_at: 2026-12-15T10:15:26.481149608Z
   session_id: 01a2792fdba3
+- id: 01a27933-a125-7b12-8fc9-5376c11a894b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 03:22 MST on PR 6095 @48816c2330b, round 1 (the one fix round). I checked the findings in the code. BLOCKING: findings 1 and 2. `aida queue work` runs `validate_child_delegation` before it launches, and that refuses in a terminal without a grant that delegates the child seat, so steps 4 and 5 fail as written.
+    FIX, docs/two-seats.md only, adds at most 15 changed lines; the page stays at 55 lines or fewer:
+    1. Step 4: the separate terminal first runs `eval "$(aida role enter advisor --delegate-seat implementer --delegate-seat reviewer)"`, with one sentence that says why: this lets that terminal start both seats. Then `aida queue work <SPEC> --role implementer --vendor <vendor>`. Remove "with no active seat, because the advisor's shell reads the advisor's queue"; the explicit --role replaces it.
+    2. Step 5: the reviewer pickup runs in that same terminal, after the implementer has ended. Say so.
+    3. Between 4 and 5, one sentence: the implementer opens the pull request when its work is done; link the page that documents publication.
+    4. Step 5, one sentence: if ship says it needs a FULL CI run, use `aida pr train <N>`, or add the `ci:full` label and wait, then ship (docs/cli/04-git-lifecycle.md).
+    Check each command and flag against `--help` and the preflight in queue_cmd/work.rs, and paste what you checked in the PR body. A lane has no terminal, so do not try to mint a grant.
+    NOT NEEDED: an acceptance test and a display size for "one screen" (finding 5). Findings 6 and 7 fall away: with these fixes AC1 is met, so the completing title stays right.
+    GATE: the docs checks and `make check-ci-fast`, rc=0; no cargo. Same branch, one commit on top. CODEX. An independent review of the new head follows the publish.
+  created_at: 2026-12-15T10:15:56.251541678Z
+  modified_at: 2026-12-15T10:15:56.251541678Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
