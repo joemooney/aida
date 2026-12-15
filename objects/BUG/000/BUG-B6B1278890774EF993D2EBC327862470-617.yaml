@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T04:48:15.645534247Z
+modified_at: 2026-12-15T04:52:48.812054611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -377,6 +377,14 @@ comments:
   created_at: 2026-12-15T04:48:15.645530766Z
   modified_at: 2026-12-15T04:48:15.645530766Z
   session_id: 01a277ea2baa
+- id: 01a2780b-cd0e-73b2-a835-c11cdd57e801
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:00 MST on PR 6084 @9eec217f6f3: the missing test "one unreadable object -> full path" (point 3 of my signature) does not block landing. I read the code: an unreadable file sets identities to None, and the add then takes the full graph path. If a fix round is needed for another reason, add the test in it; otherwise it goes with the next slice of this spec.
+  created_at: 2026-12-15T04:52:48.812054611Z
+  modified_at: 2026-12-15T04:52:48.812054611Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
