@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: Either find a Codex :workspace configuration (flag or config key for the installed versions) that honours an extra writable root, and make the live control pass under REQUIRE on imac and dell1; OR replace the live control with an equivalent check this Codex can satisfy, and document why. Evidence: the required-live command passing on both hosts.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T17:15:40.605618671Z
+modified_at: 2026-12-15T17:20:36.047564429Z
 req_type: Task
 tags:
 - codex
@@ -110,6 +110,13 @@ comments:
   created_at: 2026-12-15T17:15:40.605611420Z
   modified_at: 2026-12-15T17:15:40.605611420Z
   session_id: 01a27ab28049
+- id: 01a27ab8-6acf-7652-b7aa-3e4b8a314332
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes on PR #6118 at ef1afa70913352b73733cbd3fbc86ce09c1d261b. Reviewed both files in the complete merge-base diff from d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57, against pinned main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. Integration was four commits ahead at 2494927473cd2862d31725e616240cc91aa50273. Those commits change neither reviewed file nor the trace scanner used in the finding. The PR title and sole commit subject both claim completion for TASK-3842, and the spec is Done.. No triage reason was given.'
+  created_at: 2026-12-15T17:20:36.047555557Z
+  modified_at: 2026-12-15T17:20:36.047555557Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27a5c-28b7-72c3-b180-95db5817f861
   author: joe
@@ -145,6 +152,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27ab8-6acf-7652-b7aa-3e330614ee9f
+  author: joe
+  timestamp: 2026-12-15T17:20:36.047530320Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 5470336db35805f5b13a85d8a2fff124ec69f557
@@ -153,18 +169,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5470336db35
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 request changes on PR #6118 at ef1afa70913352b73733cbd3fbc86ce09c1d261b. Reviewed both files in the complete merge-base diff from d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57, against pinned main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. Integration was four commits ahead at 2494927473cd2862d31725e616240cc91aa50273. Those commits change neither reviewed file nor the trace scanner used in the finding. The PR title and sole commit subject both claim completion for TASK-3842, and the spec is Done.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1230.AC1 — unverified
-
-    The replacement workspace-write control retains the workspace and granted-root positive checks, the ungranted sibling check, the required-live failure behavior, and the seat cache, store and protected Git checks. The test comment explains the named-profile limitation and the host checklist explains TMPDIR. The product seat reported required-live passes on iMac and dell1 (Codex 0.177.4 and 0.167.0) with the closure patch on main 556b9834b55d0ba35ed1c54c203ef3b335707721. The signed brief also asks for final-head host evidence. The PR reports an ordinary lane run and an aggregate publication-tree run, with no final-head required-live iMac result in the available evidence. The host operator or product seat can supply the result for TMPDIR=/var/tmp AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1 AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_TEST_AIDA_BIN=<built-aida> cargo test --profile agent -p aida-cli-lib --lib task_2712_codex_sandbox_live_seat_commit_and_denials -- --nocapture at the resulting head. The brief allows iMac alone when the executable closure matches the two-host patch byte for byte. The source finding is separate from the outstanding host result.
-
-    Fast gates and merge-hold-gate passed at the reviewed head. Fast compile was pending. Source review and existing evidence only.
-  recovery_hint: address the review findings, move TASK-3842 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T16:27:54.932960876Z
