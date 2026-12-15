@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-15T02:09:49.502081612Z
+modified_at: 2026-12-15T02:15:52.061059685Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -181,6 +181,13 @@ comments:
   created_at: 2026-12-15T02:09:49.502077636Z
   modified_at: 2026-12-15T02:09:49.502077636Z
   session_id: 01a277368cbd
+- id: 01a2777c-1ccd-7192-9194-e6439eb5a99d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 19:26 MST (claude-advisor-129) on #6073 S1 r1 @e95c59de (FINAL head; codex CR): CLOSE with branch kept, per the 17:50 close line. Blocking at the final head: a regression vs main 4b94da4bac0: with AIDA_SHIP_CLEANUP_PROBE_SECS set, a count that times out with ~120 s left is retried and published on main (seat_clone.rs:1693-1699) but fails the lane here; and the production call site at ship_from_seat.rs:815 is unproven (reverting it to main''s probe leaves the fixture green). S1 is PARKED. Next attempt, only with a design note: keep main''s run_probe_retrying path for publication and add the single retry INSIDE it (no new inspect path, no shared replay budget, no change to probe_repo_config for other callers), proven by main''s real Bubblewrap timeout fixtures. Not urgent: lanes publish today via the existing retry.'
+  created_at: 2026-12-15T02:15:52.061059685Z
+  modified_at: 2026-12-15T02:15:52.061059685Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
   author: joe
