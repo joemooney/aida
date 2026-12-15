@@ -12,6 +12,8 @@ pub(crate) struct Check {
     pub(crate) pass: bool,
     containment: bool,
     required: bool,
+    #[serde(skip)]
+    unsupported_headless_vendor: bool,
     detail: String,
     fix: String,
 }
@@ -28,6 +30,7 @@ pub(crate) fn check(
         pass,
         containment,
         required: true,
+        unsupported_headless_vendor: false,
         detail: detail.into(),
         fix: fix.into(),
     }
@@ -165,19 +168,34 @@ fn bwrap_check(availability: crate::session::BwrapAvailability) -> Check {
         "run `aida doctor --fix-sandbox` for the exact install/sysctl/AppArmor steps; run its sudo commands yourself")
 }
 
-fn posture_check(posture: Result<crate::session::ContainmentPosture>) -> Check {
+// trace:BUG-2972 | ai:codex
+fn posture_check(vendor: &str, posture: Result<crate::session::ContainmentPosture>) -> Check {
+    use aida_core::vendors::{session_name, SandboxSupport, PROFILES};
     let (pass, detail) = match posture {
         Ok(p) => (
             p != crate::session::ContainmentPosture::None,
             p.label().to_string(),
         ),
-        Err(_) => (
-            false,
-            "containment policy missing, invalid or unsupported for this vendor".into(),
-        ),
+        Err(error) => (false, error.to_string().replace(char::is_control, " ")),
     };
-    check("agent-containment", pass, true, detail,
-        "aida doctor --lane-host --fix; configure trusted [contained.vendors] for non-Claude vendors")
+    let mut row = check("agent-containment", pass, true, detail,
+        "aida doctor --lane-host --fix; configure trusted [contained.vendors] for non-Claude vendors");
+    if !pass
+        && session_name(vendor).is_ok_and(|name| {
+            PROFILES.iter().any(|profile| {
+                profile.session_name == name
+                    && profile.sandbox == SandboxSupport::OuterOnlyPendingConformance
+            })
+        })
+    {
+        row.unsupported_headless_vendor = true;
+        row.fix = format!(
+            "use --vendor {} for AIDA containment or --vendor {} with a trusted policy, or start an interactive operator session",
+            crate::vendors::claude_profile().launch_name,
+            crate::vendors::codex_profile().launch_name
+        );
+    }
+    row
 }
 
 // Advisory evidence remains explicit in text/JSON without making readiness
@@ -311,11 +329,15 @@ fn release_binary_check(installed: &str, latest: Option<&str>, dirty: bool) -> C
 }
 
 pub(crate) fn containment_checks(root: &Path, vendor: &str, sandbox: bool) -> Vec<Check> {
-    let requested =
-        crate::agent_config::load_agents_contained(root).map(|configured| sandbox || configured);
-    let posture = requested.and_then(|on| crate::session::containment_posture_in(root, vendor, on));
+    let posture = crate::agent_config::load_agents_contained(root)
+        .map_err(|_| {
+            anyhow::anyhow!(
+                "the containment setting in .aida/agents.toml or .aida/config.toml is unreadable or invalid"
+            )
+        })
+        .and_then(|configured| crate::session::containment_posture_in(root, vendor, sandbox || configured));
     let mut checks = vec![
-        posture_check(posture),
+        posture_check(vendor, posture),
         wrap_check(crate::session::os_wrap_explicit(root)),
         bwrap_check(crate::session::bwrap_availability()),
     ];
@@ -367,6 +389,13 @@ fn preflight_with(contained_parent: bool, inspect: impl FnOnce() -> Vec<Check>) 
 fn validate_containment(checks: &[Check]) -> Result<()> {
     if checks.iter().any(|c| c.containment && !c.pass) {
         render(checks);
+        let mut required_failures = checks.iter().filter(|c| c.required && !c.pass);
+        if matches!(
+            (required_failures.next(), required_failures.next()),
+            (Some(c), None) if c.unsupported_headless_vendor
+        ) {
+            anyhow::bail!("lane host containment checks failed");
+        }
         anyhow::bail!("lane host containment checks failed; run `aida doctor --lane-host --fix` on the host before retrying");
     }
     Ok(())
@@ -374,22 +403,21 @@ fn validate_containment(checks: &[Check]) -> Result<()> {
 
 fn render(checks: &[Check]) {
     for c in checks {
-        println!(
-            "{} {}: {}",
-            if !c.required {
-                "NOTE"
-            } else if c.pass {
-                "PASS"
-            } else {
-                "FAIL"
-            },
-            c.id,
-            c.detail
-        );
-        if !c.pass {
-            println!("  Fix: {}", c.fix);
-        }
+        print!("{}", check_text(c));
     }
+}
+
+fn check_text(c: &Check) -> String {
+    let status = match (c.required, c.pass) {
+        (false, _) => "NOTE",
+        (true, true) => "PASS",
+        (true, false) => "FAIL",
+    };
+    let mut text = format!("{status} {}: {}\n", c.id, c.detail);
+    if !c.pass {
+        text.push_str(&format!("  Fix: {}\n", c.fix));
+    }
+    text
 }
 
 fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
@@ -680,12 +708,89 @@ mod tests {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-565.ace1a25e | ai:codex
     fn policy_errors_and_uncontained_posture_refuse() {
         use crate::session::ContainmentPosture::*;
+        let posture_check =
+            |posture| posture_check(crate::session::HeadlessVendor::Claude.as_str(), posture);
         assert!(!posture_check(Ok(None)).pass);
-        assert!(!posture_check(Err(anyhow::anyhow!("invalid"))).pass);
+        let error = anyhow::anyhow!("opaque parse diagnostic").context("reading\u{85}policy");
+        let failed = posture_check(Err(error));
+        assert!(!failed.pass);
+        assert_eq!(failed.detail, "reading policy");
         assert!(posture_check(Ok(Aida)).pass);
         let native = posture_check(Ok(Native));
         assert!(native.pass);
         assert!(native.detail.contains("not AIDA-contained"));
+    }
+
+    #[test]
+    fn bug_2972_reports_headless_policy_refusals() {
+        use crate::session::HeadlessVendor::{Agy, Claude, Codex};
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", root.to_str().unwrap())]);
+        let policy = format!(
+            "[contained.vendors]\n{} = 'none'\n{} = 'invalid'\n",
+            Agy.launch_vendor().as_str(),
+            Codex.as_str()
+        );
+        let _remove_policy_blob = crate::trusted_config::task_2161_commit_policy(root, &policy);
+        let check = |vendor: crate::session::HeadlessVendor| {
+            containment_checks(root, vendor.launch_vendor().as_str(), true).remove(0)
+        };
+        let agy = check(Agy);
+        assert!(!agy.pass);
+        for output in [check_text(&agy), serde_json::to_string(&agy).unwrap()] {
+            for reason in [
+                "only to an interactive operator start",
+                "Supported [contained.vendors] settings",
+                "explicit opt-in in the trusted default-branch config",
+            ] {
+                assert!(output.contains(reason), "{output}");
+            }
+            assert!(!output.contains("--lane-host --fix"), "{output}");
+        }
+        assert!(agy.fix.contains(Claude.as_str()) && agy.fix.contains(Codex.as_str()));
+        assert!(agy.fix.contains("interactive"));
+        let final_line = |checks: &[Check]| validate_containment(checks).unwrap_err().to_string();
+        assert!(!final_line(std::slice::from_ref(&agy)).contains("--lane-host --fix"));
+        assert!(final_line(&[agy, wrap_check(Some(false))]).contains("--lane-host --fix"));
+
+        let invalid = check(Codex);
+        let missing =
+            containment_checks(tempfile::tempdir().unwrap().path(), Codex.as_str(), true).remove(0);
+        for (row, reason) in [
+            (invalid, "must be \"aida\" or \"native\""),
+            (missing, "without a trusted policy"),
+        ] {
+            assert!(!row.pass);
+            assert!(row.detail.contains(reason), "{}", row.detail);
+        }
+    }
+
+    #[test]
+    fn bug_2972_redacts_malformed_agents_toml() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", root.to_str().unwrap())]);
+        let path = root.join(".aida/agents.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for body in [
+            "[vendors.sentinel-credential]\nenv_passthrough = true\n",
+            "[agents]\ndefault_flags = [\"sentinel-credential\x1b[31m\"\n",
+        ] {
+            std::fs::write(&path, body).unwrap();
+            let row =
+                containment_checks(root, crate::session::HeadlessVendor::Claude.as_str(), true)
+                    .remove(0);
+            assert!(!row.pass);
+            for output in [check_text(&row), serde_json::to_string(&row).unwrap()] {
+                assert!(
+                    !output.contains("sentinel-credential"),
+                    "config text leaked: {output}"
+                );
+                assert!(!output.contains('\x1b') && !output.contains("\\u001b"));
+                assert!(output.contains("the containment setting in .aida/agents.toml or .aida/config.toml is unreadable or invalid"), "{output}");
+            }
+        }
     }
     #[test]
     // trace:STORY-b6b1278890774ef993d2ebc327862470-565.ace1a25e | ai:codex
@@ -977,6 +1082,8 @@ mod tests {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-565.ac1692c8 | ai:codex
     fn containment_refusals_stop_before_following_mutation() {
         use crate::session::{BwrapAvailability, ContainmentPosture};
+        let posture_check =
+            |posture| posture_check(crate::session::HeadlessVendor::Claude.as_str(), posture);
         for failed in [
             posture_check(Ok(ContainmentPosture::None)),
             wrap_check(Some(false)),
