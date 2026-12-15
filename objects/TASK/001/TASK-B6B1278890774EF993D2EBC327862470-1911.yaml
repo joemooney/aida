@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T21:01:18.340928757Z
+modified_at: 2026-12-15T21:25:21.815462214Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:ba19ac13
@@ -182,6 +182,24 @@ comments:
   modified_at: 2026-12-15T20:52:40.066685512Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b98-8178-70a2-bc6c-7b16ae6433ca
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e272ece1d2e37e7bd7269dabd7566ce6e052b6fe, integration base, and pending diff SHA-256 bf1b3bea2f32433b53d52f5f572bad48f6bb91ac4f8c95dce750a7215988fe1a. The native launcher owns the commit.
+
+    AC1 (slice): [evidence: behavioral-test] The board, welcome panel, and dashboard timeout runner use the launch boundary in `aida-tui/src/forge_calls.rs:13`. Its fixture at line 34 distinguishes a missing executable, a successful non-`gh` executable, and a successful `gh` executable. Both spawn mutations failed. The source guard at `aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:301` failed with all four empty callbacks. Restoring the two raw spawns failed the command allowlist for exactly those entries. Both guards passed after restoration. The remaining raw launch migrations and workspace-wide boundary stay open.
+
+    AC2: Deferred by this slice. The CLI's `forge_calls::tracks` and its ambient-name behavior remain in the spec.
+
+    AC3 (slice): [evidence: behavioral-test] Both constructors in `aida-cli-lib/src/tui_entry.rs:51` supply the same scoped recorder at line 9. The scratch-process test at `aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:322` asserts the single caller line and failed with `cli` when the scope was removed. The broader checks, merge, registration, and CI-watch coverage stays on the parent spec.
+
+    Probe findings: The basename comparison uses the executable path's case-sensitive OS string, including absolute paths. The install is process-wide and the first recorder wins. Each launch attempt uses one spawn, preserves the original subprocess configuration, and records on the calling thread after successful spawn. The callback closes its caller scope on return. The source check ignores test modules and standalone comment lines and requires all four positive-control files. Both test manifests cover the new tests, and the writer inventory limits the fixture row to a test-owned temporary directory. The pending diff contains no authority-path changes. The remaining legacy allowances and manual shell actions are outside this slice.
+  created_at: 2026-12-15T21:25:21.815462214Z
+  modified_at: 2026-12-15T21:25:21.815462214Z
+  session_id: 01a27b82112b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
