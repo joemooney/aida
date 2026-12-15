@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T20:36:10.085706265Z
+modified_at: 2026-12-15T20:36:38.447584352Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -1010,6 +1010,18 @@ comments:
   created_at: 2026-12-15T20:36:10.085706265Z
   modified_at: 2026-12-15T20:36:10.085706265Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b6b-e67c-7662-ae6a-df754b355e48
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 13:37 MST on #6127 (TASK-3133) at dd2acb1da87. It REPLACES the 11:52 ruling, which became void when the 12:18 run failed.
+    1. Criterion 3 is MET: three consecutive full `seat_clone::` runs on the primary host at exactly this head, each 531 passed, 0 failed (product, 13:37). They ran the cargo-built binary directly, with a plain temporary folder in /dev/shm, not through the host's cargo wrapper. I accept that: the two failures of 12:18 and 12:38 were caused by that wrapper, which deleted the live run's folder from inside the sandbox. It is a host tool outside this repository, corrected in aida-host PR 24 and live since 13:08. After the correction one of the two failed tests (bug_2657) was seen to pass in a folder with the wrapper's own kind of name; no full run through the corrected wrapper was made.
+    2. The 11:52 decisions on the executable folder under /tmp, the /var/tmp fallback, the missing regression test for those two layouts, and criterion 2 stand for the same reasons.
+    3. Two other tests depend on where the temporary folder is: lifecycle_tests::task_2053_bwrap_session_end_and_dismiss_... fails with a folder on /mnt/build, and bug_2827_from_seat_... fails in /tmp when stray /tmp/.aida and /tmp/.git exist. This PR does not touch them. Accepted: both pass in the layouts of point 2.
+    4. The scope is complete, so the completing trailer is right. Points 1 to 4 are settled, and nothing else is. The PR still needs an independent approval at this exact head; full CI is green there.
+  created_at: 2026-12-15T20:36:38.447584352Z
+  modified_at: 2026-12-15T20:36:38.447584352Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
