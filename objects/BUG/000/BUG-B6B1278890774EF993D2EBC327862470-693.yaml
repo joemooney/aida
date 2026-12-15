@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: --discard-unpushed covers uncommitted tracked changes as well as unpushed commits. It salvages them to .aida/salvage as the help text promises, then ends the session. A test ends a seat whose HEAD is on origin and whose tree is dirty, and asserts that the session ended and the salvage file holds the diff.
   - AC2: when session end does refuse for unpushed or dirty work, the message names the commits or the changed paths it found. A test asserts that at least one path appears in the refusal.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T02:23:49.816870967Z
+modified_at: 2026-12-15T02:27:47.375362992Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -257,6 +257,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27787-062f-7230-a65c-fd44dfe9650a
+  author: aida-session-start
+  timestamp: 2026-12-15T02:27:47.375361503Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 87d977612cc1ddef293a183e9f1f736389362310
