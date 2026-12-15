@@ -554,6 +554,16 @@ comments:
   created_at: 2026-12-15T06:46:19.221453526Z
   modified_at: 2026-12-15T06:46:19.221453526Z
   session_id: 01a27845dd1c
+- id: 01a27875-5c65-7e11-9631-32bad140a381
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:52 MST on PR 6089 C2 @a3c5f8773c5: CLOSED, branch kept, no review outcome needed.
+    Why: the measured gain is 33 ms on one add (329 -> 296 ms, 10000 specs). The 22:42 ruling asked for a clear gain. 33 ms is not one: it buys 200 lines of new identity and tag rules in the store's lock path, which every later reader must keep correct. The lane did what the brief asked; the idea is simply not worth its cost. No further slice on skipping the graph load for adds.
+    This spec came from an add that held the lock for 5-6 minutes; PRs 5274 and 5318 fixed that cause. The lock-hold warnings now in our logs name `aida db sync`, for 10 to 42 s. Any next work on this spec starts there, with a measurement of what sync does under the lock, not with add. Not tonight.
+  created_at: 2026-12-15T06:48:06.797263003Z
+  modified_at: 2026-12-15T06:48:06.797263003Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
