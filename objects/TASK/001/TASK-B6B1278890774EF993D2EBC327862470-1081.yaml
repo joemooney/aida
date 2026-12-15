@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T21:24:26.221026420Z
+modified_at: 2026-12-15T22:15:09.427511420Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -442,6 +442,25 @@ comments:
   modified_at: 2026-12-15T21:19:28.630531778Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27bc6-17cc-7f43-a9a1-f4229334bbb3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 680d169c4aa0d1c6f481067d49253a0a17a16bd7, with the pending native-seat diff frozen as tree 18fdee7f7ce0ca79de6853ab0119192a7839dbfc.
+
+    - AC1: [evidence: behavioral-test] The equal-head regression observes zero rebases and one gate across two pulls. The missing-origin regression retains the fetch failure and Git diagnostic. The existing fetch route stays in use for configured hubs. See `aida-cli-lib/src/store_push_pull.rs:2649` and `aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:1319`.
+    - AC2: [evidence: behavioral-test] Registry commits reuse both clean records. Spec edits, ordinary and ignored untracked files, assume-unchanged entries, another build, and invalid record UTF-8 invalidate reuse. Distinct records preserve repeated refusals for duplicate numeric IDs on the unpushed store. See `aida-cli-lib/src/store_pull_coalesce.rs:35` and `aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:1329`.
+    - AC3: [evidence: behavioral-test] Assignment and unread-object tests exercise the record veto. Both read passes contribute to the completeness reported by core. See `aida-core/src/git_ops.rs:8496` and `aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:1402`.
+    - AC4: [evidence: manual-inspection] Both timed phases and the pull summary remain in their existing positions. A reused result emits no additional output. See `aida-cli-lib/src/store_push_pull.rs:2648`.
+
+    The adversarial pass checked worktree/index agreement, missing and malformed evidence, ignored files, separate check identity, and allocation authority before reuse. Git's NUL-delimited index inventory rejects non-regular entries and hidden index flags. Existing manual and automatic authority checks still govern allocation. The first duplicate fixture hit the hypothesis preflight before the scanner. Distinct spellings of the same numeric ID now reach the scanner and reproduce the shared-record bug. All intended negative controls exited 101.
+
+    Final combined test passed with 73 CLI-library and 11 core tests. The targeted tests, both CI guard runs, formatting, structural guards, ratchet manifest and 51 FAST gates passed. The diff is 257 changed lines. TASK-3798 stays open for product's live under-10-second measurement.
+  created_at: 2026-12-15T22:15:09.427511420Z
+  modified_at: 2026-12-15T22:15:09.427511420Z
+  session_id: 01a27b976b60
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
