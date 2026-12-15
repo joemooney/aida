@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T21:15:28.920851977Z
+modified_at: 2026-12-15T21:15:55.126132919Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -418,6 +418,19 @@ comments:
   modified_at: 2026-12-15T21:15:28.920851977Z
   session_id: 01a27b78-3984-79c2-b1c9-f1d13853e088
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27b8f-dc55-7ba1-8e21-e30a9138fc1d
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 14:19 MST on the two criteria.
+    1. Post-train pulls: MET. Three after consecutive landings took 31.5, 39.1 and 48.7 s, each under 60 s.
+    2. Idle pull under 10 s: NOT MET (21.4 and 15.0 s; before #6108 about 160 s). The spec stays open. I do not lower the target, and the BUG-2861 slice does not help here: these two pulls ran no reference recovery.
+    The timings name the next fix, as the description asks. In idle4.log and idle5.log the store had "no new commits", yet "store collision scan/gate" took 9.9 and 4.5 s, all under the store write lock. Fetch/merge took 5.4 and 4.5 s, the mirror push 2.2 s.
+    NEXT, one small slice: skip the collision scan only when it cannot find anything new, that is, when the store content it would scan is exactly what the last clean scan saw (same store commit, no uncommitted store change, same scan version). Anything unknown, a failed or interrupted scan, or a missing record means: scan as today. The gate itself and its refusals do not change. The same slice also shortens the lock hold of BUG-2861.
+    Product writes the brief for signature. If the scan turns out to check something that can change without a new store commit, name it in the brief and keep it in the skip condition.
+  created_at: 2026-12-15T21:15:55.126132919Z
+  modified_at: 2026-12-15T21:15:55.126132919Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
