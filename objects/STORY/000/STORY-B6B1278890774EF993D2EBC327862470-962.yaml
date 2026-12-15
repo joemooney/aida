@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039Z
-modified_at: 2026-12-14T11:30:43.693888892Z
+modified_at: 2026-12-15T14:20:21.105765895Z
 req_type: Story
 tags:
 - area:review-engine
@@ -980,6 +980,13 @@ comments:
     A reference merge (commit c28848596b7c, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T11:30:43.693875809Z
   modified_at: 2026-12-14T11:30:43.693875809Z
+- id: 01a27a13-66ed-77b2-adea-75b8f69b99b5
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:28 MST: COMPLETED with AC2 reduced to package.json/package-lock.json and Cargo.toml/Cargo.lock, both on main with tests for a mismatch and for a consistent pair. DROPPED: pyproject.toml (uv.lock, poetry.lock) and go.mod (go.sum), plus the four minor findings from #6023. The review engine is due to leave core (STORY-3963); other formats belong there, if somebody needs them.'
+  created_at: 2026-12-15T14:20:21.105765895Z
+  modified_at: 2026-12-15T14:20:21.105765895Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
