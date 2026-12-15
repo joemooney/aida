@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T12:30:37.353081382Z
+modified_at: 2026-12-15T12:30:40.847481997Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -870,6 +870,29 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6106. Request changes for the missed unborn-HEAD refusal, the lost interrupted-cleanup retry, ADR-76 coverage gaps, and the completing trailer while AC3 remains unmet.. No triage reason was given.'
   created_at: 2026-12-15T12:30:37.353078322Z
   modified_at: 2026-12-15T12:30:37.353078322Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a279ae-fbdd-7ac0-b739-7a26410c4e78
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4348):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e3f2fd493146
+    Recorded: 2026-12-15T12:29:17.832039795+00:00
+    Findings:
+    1. AC3 and the signed ruling require an explicit dismissal with “no HEAD” to refuse nonzero and say why. At aida-cli-lib/src/worktree_dismiss.rs:105–127 and :139–169 an unlocked linked worktree on an unborn branch can supply both a branch and an all-zero HEAD in Git porcelain. The new refusal checks for a missing field only. Git accepts the zero OID as a ref deletion, reports success, and dismiss prints “Archived tip” and can force-remove the worktree with its uncommitted files. An existing same-name archive ref can also be removed. Reject the null OID before any write, and verify the worktree, local files and any existing archive survive. This same case is unsafe on pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a; the defect is a missed claimed refusal. Git 2.43 source: https://github.com/git/git/blob/v2.43.0/builtin/worktree.c#L930-L947 and https://github.com/git/git/blob/v2.43.0/refs/files-backend.c#L2503-L2507.
+    2. Retrying dismissal after clone removal and successful pin deletion can no longer clean up a surviving lease. In pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a, the missing path at a valid clone location still enters dismiss_seat_clone, where destroy handles an already absent clone and dismissal releases the remaining lease. An interruption between release_pin in seat_clone.rs:7104 and release_lease_files in aida-cli-lib/src/worktree_dismiss.rs:399 leaves exactly this state. At aida-cli-lib/src/worktree_dismiss.rs:78–87 the new pin-only gate sends the same known seat to linked-worktree lookup and returns “path does not exist,” leaving the lease behind. Preserve idempotent cleanup using verified host-owned evidence for the exact absent seat, while retaining refusal for names with neither a pin nor matching seat evidence. Add a retry regression that starts with the folder and pin gone and the lease still present.
+    3. AC3 and ADR-76: no dismiss-level fixture drives either holder refusal at aida-cli-lib/src/worktree_dismiss.rs:133–137 or :369–372. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a already kept those targets, but the new status propagation is untested on both routes. The detached and archive fixtures would still pass if either route returned success on refusal. Exercise a holder for each seat kind and assert an explicit error, no archive or deletion, and preservation of the clone lease. Where a category target reaches the holder check, assert that the next eligible target still runs.
+    4. AC3 and ADR-76: aida-cli-lib/src/worktree_dismiss.rs:166–170 has no fixture through dismiss for a refused linked-worktree mail retirement. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a preserved the worktree but returned success on this branch. The archive-collision tests refuse before reaching it. Cause the retention guard to refuse and assert the path and reason, explicit failure, mail and branch preservation, and category continuation.
+    5. AC3 and ADR-76: the direct Result::Err from seat_clone::destroy at aida-cli-lib/src/worktree_dismiss.rs:374–379 has no dismiss behavior fixture. The unreadable .git and submodule cases exercise Destroyed::Kept instead. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a swallowed this direct error, and restoring that behavior would leave those tests green. Induce a direct teardown refusal and assert nonzero with its reason and preservation of the lease.
+    6. AC3 and ADR-76: the changed missing-path selection at aida-cli-lib/src/worktree_dismiss.rs:78–127 lacks a command-level positive fixture for an absent folder that Git still registers. The pinned-main route at d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a can archive the registered tip and retire the missing registration. The new negative fixture covers only an unregistered seat-shaped name, and the retained positive case covers a clone with a surviving pin. Add a missing linked-folder fixture that verifies success, the archived tip and removal of only the selected registration and branch.
+    7. TASK-4348 has a concrete unmet claimed AC3 scenario. Both the PR title and the sole PR commit subject at e3f2fd493146 end in (TASK-4348), which claims completion. Fix the criterion before retaining completion credit. If publishing a partial slice, use (Refs TASK-4348) in the title and commit subject.
+    8. Deferred follow-up for the advisor if the rework lands as Refs. aida show TASK-4348 reports Done. Move the spec to In Progress before a partial Refs landing, since the BUG-2696 reconciliation rule can complete a Done spec even from a reference merge.
+    9. Deferred follow-up outside the signed refusal routes. aida-cli-lib/src/worktree_dismiss.rs:179–188 ignores the exit status of git branch -D. If a branch ref lock blocks deletion after a successful archive and worktree removal, the command returns success and appends its normal ledger entry while leaving the branch. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a has the same behavior. Report the partial outcome and retain the archive for recovery.
+    10. Deferred follow-up for Git lookup failures. aida-cli-lib/src/worktree_dismiss.rs:92–122 reads the worktree-list stdout without checking status and can diagnose a failed lookup as a missing registration or detached worktree. A spawn failure also exits the whole category invocation via ?. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a already discarded the status and had the same category spawn-error exit. Surface the Git lookup cause and make per-target category failures skip with that cause.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T12:30:40.605681963Z
+  modified_at: 2026-12-15T12:30:40.605681963Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
 history:
