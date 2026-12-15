@@ -16,12 +16,12 @@ description: |
   3. A protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. The protection flag is never hidden by the classification.
   4. Tests: cache hit within the TTL, refresh after it, the cold-cache bound, a protected+held PR shows both, and a train-pinned PR shows the train owner.
   Out of scope: refusing head moves (S1) and the shared coordination boundary / raw-head invalidation (S3).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T11:36:46.758148514Z
+modified_at: 2026-12-15T11:36:57.189157162Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -367,6 +367,13 @@ comments:
   modified_at: 2026-12-15T11:36:46.600118454Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2797d-cc65-7441-81e3-b8dcd5f68ab4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES for PR #6100 at 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the complete landed diff (tree 3449890e6e74a1d27e006e9e5144ad2757a58880) against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge base is the pinned main commit. STORY-2901 claims completion. I used the generated worksheet and the December 15 advisor rulings, which replace background refresh with bounded foreground refresh on expiry and keep GitLab pagination out of scope. Source review and author-reported targeted evidence (43 passing pr_state/pr_list tests) support ordinary cache expiry, stale age, owner output and protection rendering. The exact-head FAST gates and compile were pending at review time and the merge-hold gate was green. No local build or tests were run. The completion trailer blocks while claimed criteria remain unmet. The store reports Done, so changing the trailer to Refs alone can still complete the story under BUG-2696.. No triage reason was given.'
+  created_at: 2026-12-15T11:36:57.189154691Z
+  modified_at: 2026-12-15T11:36:57.189154691Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
@@ -477,6 +484,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2797d-cc65-7441-81e3-b8cf10a315f1
+  author: joe
+  timestamp: 2026-12-15T11:36:57.189147414Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
@@ -487,17 +503,3 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — REQUEST CHANGES for PR #6100 at 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the complete landed diff (tree 3449890e6e74a1d27e006e9e5144ad2757a58880) against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge base is the pinned main commit. STORY-2901 claims completion. I used the generated worksheet and the December 15 advisor rulings, which replace background refresh with bounded foreground refresh on expiry and keep GitLab pagination out of scope. Source review and author-reported targeted evidence (43 passing pr_state/pr_list tests) support ordinary cache expiry, stale age, owner output and protection rendering. The exact-head FAST gates and compile were pending at review time and the merge-hold gate was green. No local build or tests were run. The completion trailer blocks while claimed criteria remain unmet. The store reports Done, so changing the trailer to Refs alone can still complete the story under BUG-2696.
-
-    - STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — verified by the existing configurable 10-second TTL and bounded foreground forge calls, the fresh-hit/expiry/unavailable cases in `cargo test -p aida-cli-lib --lib pr_state_display_cache_refreshes_and_labels_failed_reads`, and changed live rows plus stale age in both handlers in `cargo test -p aida-cli-lib --lib bug_2873_list_waits_longer_and_labels_the_last_known_list`. The December 15 advisor ruling supersedes the worksheet's background-refresh wording.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified — both renderers share the head, approval comparison, holds and train evidence, and the command fixture checks the owner and open-set source. A readable reserving journal's ID and owner disappear if an unrelated journal is unreadable.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified — `cargo test -p aida-cli-lib --lib story3499_protection_survives_classification` verifies the separate flag across Held, BehindBase and InFlight with known inputs. Mixed journal evidence can still hide a readable pin, and an inaccessible journal directory via a dangling link is reported as clean absence.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified — the new traced fixtures cover train owner, both commands after expiry with changed rows, ownership-only riders, corrupt and pending ownership, and three-valued rendering. The diff adds no directly traced assertion for a warm hit, the cold bound or held-plus-protected output. Existing cache and renderer fixtures supply partial evidence. The new journal paths lack realistic mixed-evidence coverage.
-  recovery_hint: address the review findings, move STORY-2901 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T11:35:52.141411076Z
