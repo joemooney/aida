@@ -18,12 +18,12 @@ description: |
   - A test fails if the error is dropped again.
 
   Not in scope: running Antigravity as a headless lane or reviewer seat (STORY-2460, blocked on confinement conformance).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T07:15:57.325570765Z
+modified_at: 2026-12-15T07:23:57.438071030Z
 req_type: Bug
 tags:
 - area:containment
@@ -64,6 +64,12 @@ comments:
   modified_at: 2026-12-15T07:15:57.325570765Z
   session_id: 01a278765f99
   harness_version: codex-cli 0.167.0
+- id: 01a27896-2c7e-7533-83d3-8f6b45d4de0e
+  author: aida-publication-done
+  content: Implementer push a880b1a9f4ef declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T07:23:57.438070431Z
+  modified_at: 2026-12-15T07:23:57.438070431Z
+  session_id: 01a278765f99
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
@@ -81,6 +87,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27896-2c7e-7533-83d3-8f50b28dd59c
+  author: aida-publication-done
+  timestamp: 2026-12-15T07:23:57.438052248Z
+  session_id: 01a278765f99
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
