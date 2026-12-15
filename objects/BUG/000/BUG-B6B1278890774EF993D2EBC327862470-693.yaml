@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T04:26:02.815215335Z
+modified_at: 2026-12-15T04:27:09.958383060Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -368,6 +368,12 @@ comments:
   content: Implementer push 7c63ed6b1c51 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T04:26:02.815214772Z
   modified_at: 2026-12-15T04:26:02.815214772Z
+  session_id: 01a277c40b0e
+- id: 01a277f4-5106-73c0-9a6a-bc3aea2d7a05
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2966-s2-discard-dirty-seat` at head `7c63ed6b1c51feb7c19fdfef0e7bc3b95c8f5b21`.'
+  created_at: 2026-12-15T04:27:09.958379772Z
+  modified_at: 2026-12-15T04:27:09.958379772Z
   session_id: 01a277c40b0e
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
