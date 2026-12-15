@@ -17,9 +17,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T18:38:19.253081030Z
+modified_at: 2026-12-15T18:45:09.158514604Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:26bc78ae
+- deferred-comment:finding-hash:8ba56171
+- deferred-comment:finding-hash:cd2b779a
 - from-advisor:BUG-2603
 - kind:observation
 - linked:BUG-2603
@@ -903,6 +906,42 @@ comments:
   created_at: 2026-12-15T18:38:19.253077500Z
   modified_at: 2026-12-15T18:38:19.253077500Z
   session_id: 01a27ac267cd
+- id: 01a27b05-d215-7410-baa6-422811b44f79
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ba56171
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:991 — AC ac977928 requires “Every class (a) test is made hermetic.” With a read-only checkout and a writable executable directory under /tmp, selection stops at that directory and the marker is hidden in the unrestricted control at line 1040 by seat_clone.rs:1390. This is a supported lane layout: lane_job.rs:2011 defaults a frozen targeted build without a target directory to /tmp/aida-test-target. Expected the unrestricted probe to read the synthetic marker. Pinned main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b fails earlier with EROFS on the same layout. Select a location that survives the unrestricted probe mount.
+  created_at: 2026-12-15T18:45:08.757789810Z
+  modified_at: 2026-12-15T18:45:08.757789810Z
+  session_id: 01a27b0315b0
+- id: 01a27b05-d300-7111-ba70-19063d3a5c6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd2b779a
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:996 — AC ac977928 requires “Every class (a) test is made hermetic.” With a read-only checkout, an unavailable or read-only executable directory, and ordinary writable /var/tmp, the final fallback creates a marker visible in both controls. The narrowed probe retains /var via session/containment.rs:1802 and seat_clone.rs:1380, so the denial assertion at line 1045 fails. Expected the narrowed probe to deny the synthetic marker. Pinned main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b fails earlier with EROFS on this layout. Choose a location outside the narrowed reads while retaining the unrestricted positive control.
+  created_at: 2026-12-15T18:45:08.992473252Z
+  modified_at: 2026-12-15T18:45:08.992473252Z
+  session_id: 01a27b0315b0
+- id: 01a27b05-d3a6-7ca3-8087-a1eb16f20779
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:26bc78ae
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    If the next head is Refs-only, the advisor should set TASK-3133 back to In Progress before it lands. AIDA currently reports Done from publication of dd2acb1da875, and BUG-2696 permits a Refs landing to complete a Done spec.
+  created_at: 2026-12-15T18:45:09.158510580Z
+  modified_at: 2026-12-15T18:45:09.158510580Z
+  session_id: 01a27b0315b0
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
