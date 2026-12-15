@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1100",
+  "publishes": [
+    {
+      "at": "2026-12-15T18:38:36.621713235Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-17T23:33:48.211603794Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-17T23:38:57.153682019Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:25:19.298875133Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:38:26.419258608Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:38:29.080474101Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:38:36.290766884Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:38:36.355995696Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1100",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
