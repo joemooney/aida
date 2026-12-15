@@ -23,10 +23,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T08:12:22.491803581Z
+modified_at: 2026-12-15T08:17:07.730633994Z
 req_type: Bug
 tags:
 - area:containment
+- deferred-comment:finding-hash:73a4e648
+- deferred-comment:finding-hash:e0660b28
 - vendor:agy
 relationships:
 - rel_type:
@@ -182,6 +184,30 @@ comments:
   created_at: 2026-12-15T08:12:22.491800697Z
   modified_at: 2026-12-15T08:12:22.491800697Z
   session_id: 01a278a24bcf
+- id: 01a278c6-da03-7012-be9f-26dc6c4c47ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73a4e648
+
+    from-review:BUG-2972
+    Reviewed sha: c965817b6d64426ff85798239227e56540988cf6
+
+    aida-cli-lib/src/lane_host.rs:174–189 omits every typed TOML parser message. The revised criterion says to ‘print the path, the parser's message and the line and column’ when the message contains no copied config text. For an agents.toml array with a valid element and a missing closing bracket, the pinned TOML parser constructs a fixed expected-bracket diagnostic from its grammar. The row returns only the path and location in text and JSON. Preserve a vetted safe reason for this case. Pinned main a07abdebb0e61d7ea69bb6c37f45766eeee21031 also omitted the reason, so this is incomplete acceptance.
+  created_at: 2026-12-15T08:17:07.587836265Z
+  modified_at: 2026-12-15T08:17:07.587836265Z
+  session_id: 01a278c46421
+- id: 01a278c6-da92-7911-8abe-9d06f67c01ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0660b28
+
+    from-review:BUG-2972
+    Reviewed sha: c965817b6d64426ff85798239227e56540988cf6
+
+    Deferred follow-up for the advisor: BUG-2972 is Done. If the PR lands with any criterion outstanding, change the spec to In Progress first. BUG-2696 can give a Refs-only landing completion credit while the spec is Done.
+  created_at: 2026-12-15T08:17:07.730629930Z
+  modified_at: 2026-12-15T08:17:07.730629930Z
+  session_id: 01a278c46421
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
