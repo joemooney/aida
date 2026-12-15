@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T00:18:04.059358240Z
+modified_at: 2026-12-15T00:27:15.664639747Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -425,6 +425,12 @@ comments:
   modified_at: 2026-12-15T00:18:04.059358240Z
   session_id: 01a276dd3fbb
   harness_version: codex-cli 0.167.0
+- id: 01a27718-ad50-7893-935b-c55f4d71f06d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4361-c6b-hangup-before-probe` at head `2328a9742e9e2c41ff015504cac6719f260f482a`.'
+  created_at: 2026-12-15T00:27:15.664636464Z
+  modified_at: 2026-12-15T00:27:15.664636464Z
+  session_id: 01a276dd3fbb
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
