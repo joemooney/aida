@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-512",
+  "publishes": [
+    {
+      "at": "2026-12-15T11:51:06.150286186Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-24T15:56:53.080576767Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-512",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:51:04.648525279Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-512",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ec449626b26290639597463dd69c44eb6145630c",
+        "pr": 6097,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
