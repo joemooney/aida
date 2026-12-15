@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ONE shared seat-probe helper with a bounded retry and a PER-COMMAND loaded-host budget (not capped at the old single-command ceiling) is used by EVERY sandboxed seat probe: the leased-branch reachability check (seat_clone.rs ~1786, ship_from_seat.rs ~724/~2233), the unpushed commit count, the session-end probes (session_end.rs ~1171/~1224/~1712), and the fast-gate inspection.
   - AC2: REAL-probe tests (a sandboxed command that is slow once and then completes; no injected results): each probe site retries and succeeds; a probe that always exceeds the budget still fails with a clear error naming the probe and the seat.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-15T09:36:26.700486150Z
+modified_at: 2026-12-15T09:37:11.634300621Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:88d53b03
@@ -605,6 +605,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27910-27d2-7ce2-ac3d-9eaefed0312c
+  author: joe
+  timestamp: 2026-12-15T09:37:11.634293448Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
@@ -615,3 +624,6 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T09:37:11.490293983Z
