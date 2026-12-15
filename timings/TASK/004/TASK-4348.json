@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4348",
+  "publishes": [
+    {
+      "at": "2026-12-15T15:45:50.948120952Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-08T02:08:16.791812413Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:29:28.357059519Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6106,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e3f2fd493146f0ace87e0f28bd49b32fc0078c3d"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:29:41.337208903Z",
+      "spec": "TASK-4348",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR #6106. Request changes for the missed unborn-HEAD refusal, the lost interrupted-cleanup retry, ADR-76 coverage gaps, and the completing trailer while AC3 remains unmet.\nReviewed original head e3f2fd493146f0ace87e0f28bd49b32fc0078c3d as landed in 87a71ec199972f9868dd54b34ac34383d6f96fa5 against protected main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The PR was three commits behind. Those base commits did not change the reviewed dismissal paths or their relevant tests, and no finding depends on a stale-base difference.\nThe generated worksheet and supplied untraced list use the original acceptance text. The signed final-slice ruling accepts AC1 from prior landings, drops AC2, keeps both missing-path recovery exceptions under AC3, and narrows AC4. I used that scope and cited retained evidence where applicable.\nTASK-b6b1278890774ef993d2ebc327862470-2145.AC1: verified by the advisor-accepted protections from #5425 and #5439, the existing tests selected by cargo test -p aida-cli-lib dismiss_protects_resolved_directories, cargo test -p aida-cli-lib dismiss_rechecks_store_protection_for_linked_and_clone_targets, cargo test -p aida-cli-lib dismiss_refuses_linked_and_clone_replacements, and cargo test -p aida-cli-lib dismiss_refuses_an_unreadable_seat_clone, and inspection of the retained recheck call sites. The earlier gap between the recheck and wrapper-internal removal is documented in spec comment finding-hash:243ddbb9 and predates this slice.\nTASK-b6b1278890774ef993d2ebc327862470-2145.AC2: not-applicable-because the signed final-slice ruling dated 2026-12-15 expressly dropped the lease-judgment requirement.\nTASK-b6b1278890774ef993d2ebc327862470-2145.AC3: unverified. The archive-collision, category-continuation, detached, nonexistent and kept-clone cases have behavioral evidence (cargo test -p aida-cli-lib task_4348_dismiss). An unborn HEAD still reaches removal. Independent omission tests are missing for holder refusal, mail-retirement refusal, a direct destroy error and the missing registered worktree exception.\nTASK-b6b1278890774ef993d2ebc327862470-2145.AC4: verified by the combination of cargo test -p aida-cli-lib task_2053_bwrap_salvage_keeps_clone_with_untracked_nested_repo, which exercises failed salvage returning Kept, cargo test -p aida-cli-lib task_4348_dismiss_kept_clone_preserves_lease, which checks exact lease bytes on a Kept result, and the successful manual-removal and salvage fixtures. The signed ruling limits AC4 to retention on failure and release after removal, and drops the clause about judging individual leases.\nCI was pending at the reviewed head. The review used source, pinned Git history and the implementer's reported test results. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move TASK-4348 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:30:38.307237988Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:29:02.202287779Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6106,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8041c4bc93b366c36ddc7eeab3444925825c314b"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:29:14.549960970Z",
+      "spec": "TASK-4348",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, TASK-4348, PR #6106. Request changes for a linked-worktree mail preservation regression and an interrupted seat cleanup regression. Reviewed landed tree d5d718e9ced9f13ad15d75393915397aa93a7a99 on pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5 and attested original head 8041c4bc93b366c36ddc7eeab3444925825c314b. The head is one commit behind main, whose intake change does not affect either finding. AC1 PASS for the previously accepted path protections. AC2 is withdrawn by the advisor. AC3 PARTIAL. Explicit refusal, category continuation and archive-failure handling have behavioral evidence, including the new unborn HEAD, holder, initial mail refusal, direct destroy error and missing registration fixtures. The signed lease-only recovery case still fails when another lease is malformed, and the linked removal path can lose mail created during archiving after the final quiet check. AC4 PASS for the retained criterion. Kept or failed teardown returns before lease release, with exact lease-byte preservation covered. The previously deferred git branch -D status and git worktree list diagnostics remain recorded on TASK-4348 and were explicitly excluded from this round. The PR title and both non-merge commit subjects use completing trailers. TASK-4348 is Done, so a partial Refs landing also needs the advisor to return it to In Progress first under BUG-2696. Exact-head FAST CI was pending at review time. The PR reports six round-one fixtures and 65 targeted tests passed on the matching PR tree, with one bwrap fixture skipped for a read-only checkout. The new regressions were established by source comparison.",
+        "recovery_hint": "address the review findings, move TASK-4348 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:30:30.262502366Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6106,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e49cbc6c2d0d60226991dc80b0d96154fce40a72"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:43:15.868506301Z",
+      "spec": "TASK-4348",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6106
+      }
+    },
+    {
+      "ts": "2026-12-15T15:45:45.395622681Z",
+      "spec": "TASK-4348",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "fedf6b5512ae4a05284bd816fd67b3e540ca52b4",
+        "pr": 6106,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
