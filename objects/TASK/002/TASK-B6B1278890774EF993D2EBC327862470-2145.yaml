@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T14:14:05.093336981Z
+modified_at: 2026-12-15T14:21:55.188088420Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -1010,6 +1010,12 @@ comments:
   modified_at: 2026-12-15T14:14:05.093336981Z
   session_id: 01a279eef111
   harness_version: codex-cli 0.167.0
+- id: 01a27a14-d474-7d00-bf0c-df1db4b5af7a
+  author: aida-publication-done
+  content: Implementer push e49cbc6c2d0d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T14:21:55.188087894Z
+  modified_at: 2026-12-15T14:21:55.188087894Z
+  session_id: 01a279eef111
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -1243,6 +1249,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a14-d474-7d00-bf0c-df06babeff05
+  author: aida-publication-done
+  timestamp: 2026-12-15T14:21:55.188086160Z
+  session_id: 01a279eef111
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
