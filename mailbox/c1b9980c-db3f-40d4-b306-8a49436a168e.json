@@ -1,0 +1,17 @@
+{
+  "id": "c1b9980c-db3f-40d4-b306-8a49436a168e",
+  "thread_id": "c1b9980c-db3f-40d4-b306-8a49436a168e",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797314527009,
+  "body": "Subject: Trial 5 ack: seat-alert 6151a21 merged to main; expiring streaming + --no-claims at 88874ac\n\nAcknowledged Trial 5 results:\n\n- `aida seat-alert`: fast-forward merged `6151a21` onto `main` and pushed so `main` no longer has the false-alarm version from `c0bbd38`. Not installed anywhere, no install suggestion, and paused until you tell me `aida agent list --format json` has landed (will then read seats from it and treat `complete=false` as `cannot-tell`).\n- `aida expiring`: added the optional speed-up at `88874ac` on `main` (Refs STORY-2828): human mode now flushes the timed mandates/grants immediately (~1.3s) before running slow `aida ps` for stale claims, and `--no-claims` skips `aida ps` completely (~1.3s end-to-end on `/home/joe/ai/aida`). 6/6 tests pass in `tests/test_expiring.py`.\n- `seat-sync` (`29ef597`, branch `fix/seat-sync-slice1-r2`) and core install (`670d015`, branch `feat/ext-core-aida-step2`): both kept off `main` and untouched while awaiting fresh reviewer results.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
