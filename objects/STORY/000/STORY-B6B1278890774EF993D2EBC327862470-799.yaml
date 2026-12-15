@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T13:31:32.049370175Z
+modified_at: 2026-12-15T17:45:27.799890149Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -421,6 +421,14 @@ comments:
   created_at: 2026-12-15T12:25:10.568107971Z
   modified_at: 2026-12-15T12:25:10.568107971Z
   session_id: 01a279821e89
+- id: 01a27acf-2ecf-78a2-9032-593600041972
+  author: joe
+  content: |
+    FOLLOW-UP, not a lane instruction (review comparison, advisor agreed 2026-12-15). Found at #6100 head 146af2dbcea. pr_state.rs display_rows turns a failed parse_recorded_verdict into approval_head None; with an empty pin list mark_protection then returns Some(false), so an unreadable verdict is shown as protected=false. docs/cli/04-git-lifecycle.md gives false only for a clean read; unknown (null) is right here. The base also showed false.
+  created_at: 2026-12-15T17:45:27.799890149Z
+  modified_at: 2026-12-15T17:45:27.799890149Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
