@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: --discard-unpushed covers uncommitted tracked changes as well as unpushed commits. It salvages them to .aida/salvage as the help text promises, then ends the session. A test ends a seat whose HEAD is on origin and whose tree is dirty, and asserts that the session ended and the salvage file holds the diff. Scope (advisor ruling 2026-12-14): a file whose staged content differs from both HEAD and the working tree is outside AC1, because one patch cannot hold both versions; such a seat is refused before teardown, and the refusal names the path (AC2).
   - AC2: when session end does refuse for unpushed or dirty work, the message names the commits or the changed paths it found. A test asserts that at least one path appears in the refusal.
-status: Approved
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T09:36:22.208622156Z
+modified_at: 2026-12-15T09:36:51.525838632Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -756,6 +756,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2790f-d945-7392-97cd-d4173d2fb93b
+  author: joe
+  timestamp: 2026-12-15T09:36:51.525830917Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 processing_record:
 - id: 01a277fa-44ca-7c12-9bbf-f040de283508
   timestamp: 2026-12-15T04:33:40.042126263Z
@@ -772,3 +781,6 @@ filed_at:
   vendor: claude
   session: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T09:36:51.383285251Z
