@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-14T23:22:39.667702096Z
+modified_at: 2026-12-15T00:18:04.059358240Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -403,6 +403,28 @@ comments:
   modified_at: 2026-12-14T22:08:53.900070631Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27710-4316-74d0-b3c2-53aafdeeca52
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49bc2e706af6e8788f0d387c2295d77b7380bd48. Also reviewed the pending native-seat diff (SHA-256 4a97bf9d1d71a3c8a7704004922f412db30b7e075384c07b979b1729d2b21e1d) against HEAD and the combined diff against origin/main. Host publication is pending.
+
+    - AC1: [evidence: behavioral-test] `task_4361_hangup` (aida-cli-lib/src/tests/task_4361_hangup_tests.rs:319) verifies the pending file is present in HEAD with its prelaunch contents and the Refs subject after each startup hangup. The existing PTY case covers a hangup during a running session.
+    - AC2: [evidence: behavioral-test] The leased fixture (aida-cli-lib/src/tests/task_4361_hangup_tests.rs:110) holds the real session lock and injects SIGHUP after a contended lock attempt. The two later fixtures inject after the version checkpoint, at issuance and immediately before the probe spawn. All require a SIGHUP exit and absent seat-probe and session invocation markers. The pre-issuance case requires zero child grants. The later case requires one issued child grant with recorded revocation.
+    - AC3: [evidence: behavioral-test] The existing nohup case (aida-cli-lib/src/tests/task_4361_hangup_tests.rs:380) requires the launcher and child to keep running after ignored SIGHUP and to complete normally when released.
+
+    The startup lease path uses the existing lease filename, holder capture and locked read-modify-write. The cancellation callback is selected only for native implementer rotation. Free and contended acquisition share the same lock. Cancellation before acquiring it exits through the existing Refs path. Grant issuance still requires ordinary delegation. The launcher's existing rollback guard revokes the grant if the requested-seat preflight returns cancellation. The preflight recognizes the explicitly copied rotation-generation setting. These checks introduce no persisted production format or new authority path.
+
+    Removing the lease check failed at the fixture's 30-second watchdog. Removing the issuance check failed on one unexpected child grant. Removing the preflight check failed on the probe invocation marker. Each test invocation exited 101. All three checks were restored.
+
+    The earlier post-fork finding (d5224139) remains deferred. The round adds 120 lines including the writer-inventory update.
+
+    Validation on this diff passed formatting, the 419-test ratchet inventory, 11 structural checks, 51 FAST gates, 56 CI guard tests, 81 gate-path and command-registry tests, and the final 58 targeted tests. The targeted test ran last.
+  created_at: 2026-12-15T00:18:04.059358240Z
+  modified_at: 2026-12-15T00:18:04.059358240Z
+  session_id: 01a276dd3fbb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
