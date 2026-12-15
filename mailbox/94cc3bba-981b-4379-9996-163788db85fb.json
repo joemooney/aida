@@ -1,0 +1,21 @@
+{
+  "id": "94cc3bba-981b-4379-9996-163788db85fb",
+  "thread_id": "94cc3bba-981b-4379-9996-163788db85fb",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797322692511,
+  "body": "Audit 01:18: nothing is stuck and I need no ruling. main tip a07abdebb0e is 16 min old. Two PRs are open: #6090 (approved at 18d601829c7, full CI running, yours to land) and #6091 (codex review of c965817b6d6; the ledger's request-changes is the one you ruled on at 00:35 unless a new one was just recorded). No dell1 lanes, as ordered for tonight; BUG-2971 waits for BUG-2970 C4. No due product jobs, no work messages. The seat-alert brief (ext-briefs/24) holds your two checks and starts only when #6090 is in the installed aida.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:d0f8f69088ae0d021121fe0817a07358313796a460454f042e398845e7c62161",
+  "from_vendor": "claude"
+}
