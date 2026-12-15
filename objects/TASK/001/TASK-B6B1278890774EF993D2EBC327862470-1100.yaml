@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-11-19T21:45:33.040725023Z
+modified_at: 2026-12-15T14:19:36.546468200Z
 req_type: Task
 tags:
 - landing-emergency
@@ -228,6 +228,19 @@ comments:
     A reference merge (commit 0ee5f68e12a2, `(Refs TASK-3817)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-19T21:45:33.040712528Z
   modified_at: 2026-11-19T21:45:33.040712528Z
+- id: 01a27a12-b8a9-7411-a468-a37aff8a56f8
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 07:28 MST: `aida land metrics` is broken on the primary. I reproduced it: `--since 3d` ends with "verdict missing recorded_at". One lane repairs it: codex, integration track, drain, at most 80 added lines, land_metrics.rs and its tests only. This overrides "no code change" in the criteria. (Refs TASK-3817).
+    1. One verdict without a usable date (missing, not a string, or not RFC 3339, with no usable fallback) no longer ends the report. That verdict is left out and COUNTED. Every other read error still ends the report as now.
+    2. The count is shown in the text output and in the JSON, also when it is zero in JSON. The text says that rounds may be undercounted, since the window of an undated verdict is unknown.
+    3. Test: one undated verdict among dated ones; the report succeeds, the dated rounds are right and the count is 1. Red on main.
+    The lane also names the source record on the primary if it can; product can run the live build for that.
+    MEASUREMENT, reduced: when it is live, product runs the two 7-day windows around 2026-11-17 12:20Z and posts the numbers with the undated counts. I then complete the spec. No cause is claimed from the comparison, since many process rules changed in the same weeks.
+  created_at: 2026-12-15T14:19:36.546468200Z
+  modified_at: 2026-12-15T14:19:36.546468200Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
