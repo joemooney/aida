@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T03:58:27.265073543Z
+modified_at: 2026-12-15T04:02:07.642529645Z
 req_type: Story
 tags:
 - extension-candidate
@@ -78,6 +78,14 @@ comments:
   created_at: 2026-12-15T03:58:25.212153091Z
   modified_at: 2026-12-15T03:58:25.212153091Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277dd-659c-7ee1-9355-272c34879bf3
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for 'aida rework-brief' (brief a7bbaf7d05dd) with these changes. (1) Output quotes the WHOLE newest advisor ruling, before the findings, and says that the ruling wins: a ruling can accept, narrow or reject a finding. (2) Every seat comments as the same author, so a comment counts as a ruling only when its body STARTS with 'ADVISOR RULING'; the same words inside a finding, self-review or quoted text never count. The output says this is recognised by text and not authenticated; the advisor's signature on the sha is the check. (3) Acceptance 4 uses frozen copies of the two specs and ledgers, because the live ones change. Criterion 2 (queue rework uses the brief by itself) is dropped. COMMON: no core lane on this spec meanwhile. When the command meets the moved criteria on real data, I narrow this spec to those criteria and mark it completed; core-only leftovers stay as a comment. Not 'superseded': that status needs a successor spec.
+  created_at: 2026-12-15T04:02:07.642529645Z
+  modified_at: 2026-12-15T04:02:07.642529645Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24798-146d-7b60-8aef-58d490d11038
