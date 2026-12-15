@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T09:38:44.933016339Z
+modified_at: 2026-12-15T10:09:32.779358766Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -489,6 +489,25 @@ comments:
   modified_at: 2026-12-15T09:36:10.228520552Z
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2792d-c72b-7a83-bb27-d29ec5793266
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ef8b0689b2e6749c4b0514cd61ff8abc5fe32388 and the pending native worktree diff, 148 changed lines across the two requested files.
+
+    AC1: [evidence: behavioral-test] Main includes f2ffc5deb9e and the orphaned create/comment writer regression in the intake transport target.
+    AC2: [evidence: behavioral-test] The CLI fixture in aida-cli/tests/task_3096_intake_transport.rs:931 exercises an existing index.lock. It verifies the recovery command and unchanged lock bytes, then removes the lock and retries to confirm exactly one remote receipt. The fixture failed against main because the message omitted the command. The unit test in aida-cli-lib/src/intent_intake.rs:2010 covers out-of-scope paths, parent traversal, suffix checking, a symlinked parent that escapes the intake, shell quoting, and a ref-lock diagnostic.
+    AC3: [evidence: behavioral-test] Main includes the busy-store retry coverage from dfe8ca788ae and 6e012041561.
+    AC4: [evidence: behavioral-test] Main includes the 250 ms post-exit grace and helper cleanup tests accepted in the advisor's closing ruling.
+
+    The probe checked C-locale index and ref lock output, component boundaries, paths containing spaces and apostrophes, and symlinked parents. A diagnostic outside the scoped forms falls back to the existing refusal. Recovery remains a manual action after verifying that Git activity has stopped.
+
+    Validation on the pending diff passed. The final intake transport run executed 39 tests (j20261215T100315695-2-0-bd3a338568a1). The scoped-path unit test, 81 gate-path and command-registry tests, 56 CI guard tests, 51 fast gates, formatting, and both structural inventory checks passed.
+  created_at: 2026-12-15T10:09:32.779358766Z
+  modified_at: 2026-12-15T10:09:32.779358766Z
+  session_id: 01a279113dbe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
