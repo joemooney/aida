@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T07:24:18.306460469Z
+modified_at: 2026-12-15T07:56:17.132395819Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -253,6 +253,34 @@ comments:
   modified_at: 2026-12-15T07:10:45.856358Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a278b3-c5ca-7f13-8d4b-2ddd778e2501
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed the merge-base diff against origin/main and the pending changes on native seat HEAD `8cf6f36f079c704a04e4138a744180dfd9b1b542`. Pending diff SHA-256 `b29bbee0fde4240b2ac4b381f67cc26a8a268f62ddde473cc05efb33f0f35205`. The round covers the three findings in the advisor ruling and leaves STORY-2860 open.
+
+    - F1 [evidence: behavioral-test] The registry fixture covers observable vs. foreign process evidence, fresh and expired foreign seat rows, and an expired row with neither seat nor role. The JSON assembler sets completeness before applying display selection and keeps heartbeat liveness null. See `aida-cli-lib/src/agent_registry_root.rs:384` and `aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:121`.
+    - F2 [evidence: behavioral-test] The fixture pairs a dead non-resumable registration with a live same-scope lease. The lease remains visible and the registry file remains on disk. The listing applies observed-dead and retention evidence in memory, and retained history cannot suppress a lease fallback. See `aida-cli-lib/src/agent_registry.rs:2516` and `aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:137`.
+    - F5 [evidence: behavioral-test] A malformed session lease makes the active selection incomplete. Ended-only output excludes lease-read failures from completeness. See `aida-cli-lib/src/agent_registry_root.rs:390` and `aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:142`.
+
+    The self-review compared the active and archived registry paths, the namespace and heartbeat rules, lock-only and companion lease files, and multiple rows sharing a scope. The JSON changes add no write, grant, or gate path. The reviewed table path keeps its existing maintenance and fallback. The original slice's dangling retired symlink, TTY presence hook, and registry FIFO findings remain outside this round.
+
+    ### Validation
+
+    - `cargo fmt --all -- --check` exited 0.
+    - `python3 scripts/check-ratchets.py --only-set` exited 0. `ratchets: --only-set: the manifest matches the 424 tests cargo would run (no build)`.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` exited 0. `Ran 11 tests`. `OK`.
+    - `make check-ci-fast` exited 0. `check-ci-gates: 51 gate(s) passed (fast tier).`
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0. `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0. `test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16511 filtered out; finished in 3.46s`
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- agent_ls agent_list output_policy agent_list_json_registry_completeness heartbeat_rows_are_footnoted_as_heartbeat_based` exited 0. `test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 16582 filtered out; finished in 0.19s`
+
+    All three single-correction mutations failed at the intended assertion before restoration. The final agent-list run tested the pending publication tree.
+  created_at: 2026-12-15T07:56:17.132395819Z
+  modified_at: 2026-12-15T07:56:17.132395819Z
+  session_id: 01a27896364e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
