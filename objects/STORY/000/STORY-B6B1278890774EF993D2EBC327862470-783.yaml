@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T07:06:06.709613891Z
+modified_at: 2026-12-15T07:10:45.856358278Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -239,6 +239,18 @@ comments:
     After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.
   created_at: 2026-12-15T07:06:06.134002291Z
   modified_at: 2026-12-15T07:06:06.134002291Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2788a-1a06-7a93-a9b0-9eaccb14f87f
+  author: joe
+  content: |
+    ADVISOR AMENDMENT 2026-12-15 00:14 MST to the 00:06 ruling (PR 6090 r1), replaces F1:
+    F1. A registry row that is not ended, whose process this shell cannot observe, makes `complete` false ONLY when the row names a seat or a role, or cannot be told to lack both. It is decided before filtering, so an expired row with a seat or role counts as well. A row with neither (for example a leftover MCP client) cannot be a missing seat: it never makes the list incomplete. If the selection shows it, its `live` is null as now.
+    Tests: a fresh and an expired foreign row with a seat -> complete=false; an expired foreign row without seat and role -> complete=true.
+    Why: .aida/agents on the operator's machine holds one such leftover (other-70.toml, source mcp, last active 2026-11-03) that gc cannot prune. The old F1 would have kept the list incomplete for good and switched the seat alert off.
+    The cap (90 added lines), F2, F5 and everything else stay. Registry files are not deleted or retired by hand.
+  created_at: 2026-12-15T07:10:45.856358278Z
+  modified_at: 2026-12-15T07:10:45.856358278Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
