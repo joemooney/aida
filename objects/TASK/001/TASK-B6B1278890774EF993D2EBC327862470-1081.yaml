@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T13:23:48.107398783Z
+modified_at: 2026-12-15T13:29:21.421660315Z
 req_type: Task
 tags:
 - landing-emergency
@@ -111,6 +111,20 @@ comments:
   created_at: 2026-12-15T13:23:48.107393853Z
   modified_at: 2026-12-15T13:23:48.107393853Z
   session_id: 01a279af5ff0
+- id: 01a279e4-b5f4-7c03-a58e-e910a56f6c8f
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 06:40 MST on #6108 @aeaf761aa45 (codex round 1, CHANGES REQUESTED): ONE fix round, at most 60 changed lines, aida-cli-lib/src/review_waiting.rs only, nothing in gate/. Codex, main, drive, same branch; title and commits stay (Refs TASK-3798). The finding is accepted: the verdict lines on the primary are about 172 MB, and `all_verdict_events` holds all of them parsed at once on each idle pull.
+
+    FIX: `waiting_candidates` no longer calls `all_verdict_events`. It walks `ledger::project::recorded_keys` and reads ONE ledger at a time (`ledger::store::read_file` for a change key, `ledger::store::read_unbound` for the rest), keeps only the change and spec names of waiting verdicts, and drops the events before the next ledger. All three functions are pub(crate) already.
+    OWNERSHIP FILTER: leave it out on purpose. `MiskeyOwners::filter` only removes events, so without it the set can only grow, and the superset rule of my 05:36 ruling allows a key too many; `current_verdict` still decides. One comment line says so.
+    TEST: extend the mixed fixture with several ledgers that hold large unrelated approved histories; the candidate set and the closed waits stay the same. No memory-limit test and no new production seam. Must-fail: skip the unbound ledgers, or one of several ledgers, and show red.
+    PR BODY: says that the walk holds one ledger at a time, and claims no measured memory or pull time. After landing, product also records the peak RSS of the measured pulls (/usr/bin/time -v).
+    Everything else in the 05:36 ruling stands.
+  created_at: 2026-12-15T13:29:21.421660315Z
+  modified_at: 2026-12-15T13:29:21.421660315Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
