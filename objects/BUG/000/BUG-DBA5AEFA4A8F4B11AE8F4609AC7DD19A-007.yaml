@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:47:50.833606692Z
+modified_at: 2026-12-15T05:48:00.516724403Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -365,6 +365,21 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 22:46 MST (on PR 6087): one tests-only codex round on the same branch bug-2869-s1c-resolved-merge-kept, at most 120 added lines; two tests, T1 and T2. Full text: the advisor''s own 22:46 comment on this spec; brief brief-BUG-2869-s1c-r1.md sha 7deb8a9b798c'
   created_at: 2026-12-15T05:47:50.692487464Z
   modified_at: 2026-12-15T05:47:50.692487464Z
+  session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2783e-53b3-7b21-b1ba-ba00063e67f2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6087):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7eceb95ba9d8
+    Recorded: 2026-12-15T05:42:39.200785575+00:00
+    Findings:
+    1. BUG-2869 / ADR-76. The refusal side of the new validator deferral has no checked-in test. Pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 runs `check-exec-context.py --base` bare, so every failure refuses. This head wraps it at scripts/repair-generated.py:498-509 and turns one failure kind (subprocess.TimeoutExpired) into a commit. The ledger ceiling now depends on that except clause staying narrow. No fixture makes the `--base` check exit nonzero through the driver: tests/test_repair_generated.py fixtures ignore `--base`, the STORY-2710 seat fixture only acts on `--write-ledger`, and the new BUG-2869 fixture only times out. Mutation: widen the clause to `except (subprocess.TimeoutExpired, subprocess.CalledProcessError)`. By source reading the checked-in tests stay green, while a ledger above main's ceiling would be committed as 'deferred'. The PR body reports an exit-22 check with an isolated fixture that was not committed. Add a publish-phase test where `--base` exits nonzero after changing a file: it must not return 75, and the pre-run bytes must be restored.
+    2. BUG-2869 / ADR-76. The combined CLI-help and exec-context deferral has no checked-in test (same gap as the earlier codex review at this head, confirmed independently). On pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 the second failure refuses; here scripts/repair-generated.py:508-509 joins both warnings, and the leading prefix makes aida-cli-lib/src/seat_clone.rs:4124-4136 skip the snapshot comment and seat_clone.rs:6324-6329 keep the compile mandatory. The new Rust fixture registers only the ledger and the BUG-2657 fixture only the golden. Mutation: drop the appended `; {warning}` and the checked-in tests still pass, so a commit with a stale CLI-help golden would lose its diagnostic. Add a seat test asserting that both diagnostics survive in the journal warning, a red compile refuses with MERGE_HEAD intact, and no spec comment is added.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T05:48:00.307548405Z
+  modified_at: 2026-12-15T05:48:00.307548405Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
 history:
