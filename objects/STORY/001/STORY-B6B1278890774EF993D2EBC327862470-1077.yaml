@@ -1,5 +1,6 @@
 id: 01a27a5d-529b-7dd1-bbca-725bcfd94fc3
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1077
+agreed_id: STORY-4254
 title: 'Review PR-6114: [AI:claude] chore(promote): integration 181, tests that the newest advisor ruling reaches the pickup prompt (TASK-4399)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-181`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-15T15:41:23.992935337Z
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27a62-5a19-7cd3-8a2c-d3b31b5e22a4
+  author: joe
+  timestamp: 2026-12-15T15:46:35.673317496Z
   changes: []
 filed_at:
   code_sha: d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57
