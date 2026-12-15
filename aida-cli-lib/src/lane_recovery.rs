@@ -1,6 +1,8 @@
 //! Preserve retry evidence without claiming completion or releasing leases.
 // trace:BUG-2549 | ai:codex
 use aida_core::conflict::{set_status_recorded, LANE_RECOVERY_AUTHOR};
+use aida_core::id_identity::id_key;
+use aida_core::node_alias::resolve_literal_first_opt;
 use aida_core::{Comment, RequirementStatus, Storage};
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -199,8 +201,7 @@ pub(crate) fn reconcile_references_in(
             let held = shared_claim_holds(root, storage, store, spec).unwrap_or(true)
                 || crate::punt::signal_path(root, spec).try_exists().unwrap_or(true)
                 || crate::punt::hold_signal_path(root, spec).try_exists().unwrap_or(true)
-                || leases.iter().any(|lease| lease.scope.eq_ignore_ascii_case(spec)
-                    || store.get_requirement_by_spec_id(&lease.scope).is_some_and(|r| r.id == *id));
+                || local_lease_holds(store, spec, id, leases.iter().map(|lease| lease.scope.as_str()));
             if let Ok(Some(req)) = store.get_requirement_unambiguous_mut(spec) {
                 if req.id == *id && req.status == RequirementStatus::InProgress && !held {
                     let note = format!("Reference merge `{merge}` left unfinished work with no lease or open PR; returned to Approved.");
@@ -222,6 +223,43 @@ pub(crate) fn storage_for(root: &Path) -> Result<Storage> {
         None => aida_core::resolve_requirements_path_in(root, None, None, Path::new(""))?,
     };
     Ok(Storage::new(path))
+}
+
+// The store decides which owner wins when a literal or expanded scope may match.
+// trace:BUG-2861 | ai:codex
+fn scope_keys(store: &aida_core::RequirementsStore, spec: &str, id: uuid::Uuid) -> Vec<String> {
+    let row_ids = store
+        .requirements
+        .iter()
+        .filter(|r| r.id == id)
+        .flat_map(|r| [r.spec_id.as_deref(), r.agreed_id.as_deref()])
+        .flatten();
+    std::iter::once(spec).chain(row_ids).map(id_key).collect()
+}
+
+fn scope_can_name(scope: &str, keys: &[String]) -> bool {
+    resolve_literal_first_opt(scope, |id| keys.contains(&id_key(id)).then_some(())).is_some()
+}
+
+fn local_lease_holds<'a>(
+    store: &aida_core::RequirementsStore,
+    spec: &str,
+    id: &uuid::Uuid,
+    mut scopes: impl Iterator<Item = &'a str>,
+) -> bool {
+    let keys = scope_keys(store, spec, *id);
+    scopes.any(|scope| {
+        scope.eq_ignore_ascii_case(spec)
+            || (scope_can_name(scope, &keys)
+                && store
+                    .get_requirement_by_spec_id(scope)
+                    .is_some_and(|r| r.id == *id))
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static CLAIM_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 // Recovery is deliberately conservative about cross-clone claims: even an old
@@ -247,7 +285,9 @@ fn shared_claim_holds(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error.into()),
     };
-    let wanted = store.get_requirement_unambiguous(spec)?.map(|r| r.id);
+    let wanted = store
+        .get_requirement_unambiguous(spec)?
+        .map(|r| (r.id, scope_keys(store, spec, r.id)));
     for entry in entries {
         let path = entry?.path();
         if path.extension().and_then(|s| s.to_str()) != Some("toml") {
@@ -255,10 +295,15 @@ fn shared_claim_holds(
         }
         let claim: crate::coordination::Claim = toml::from_str(&std::fs::read_to_string(path)?)?;
         if claim.scope.eq_ignore_ascii_case(spec)
-            || wanted.is_some_and(|id| {
+            || wanted.as_ref().is_some_and(|(id, keys)| {
+                if !scope_can_name(&claim.scope, keys) {
+                    return false;
+                }
+                #[cfg(test)]
+                CLAIM_LOOKUPS.with(|count| count.set(count.get() + 1));
                 store
                     .get_requirement_by_spec_id(&claim.scope)
-                    .is_some_and(|r| r.id == id)
+                    .is_some_and(|r| r.id == *id)
             })
         {
             return Ok(true);
@@ -318,6 +363,99 @@ fn apply(req: &mut aida_core::Requirement, branch: &str, head: Option<&str>, hel
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aida_core::{Requirement, RequirementsStore};
+
+    fn claim_record(scope: &str) -> String {
+        format!(
+            "scope = {scope:?}\nnode_id = 'test'\nclone_path = '/test'\nhost = 'test'\n\
+             pid = 1\nagent = 'test'\nstarted_at = ''\nheartbeat_at = ''\nttl_secs = 1\n"
+        )
+    }
+
+    fn claim_fixture() -> (tempfile::TempDir, Storage, std::path::PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let storage = Storage::new(root.path().join(".aida-store"));
+        let dir = storage.path().join("coordination/leases");
+        std::fs::create_dir_all(&dir).unwrap();
+        (root, storage, dir)
+    }
+
+    fn full_claim_lookup(store: &RequirementsStore, id: uuid::Uuid, raw: &str) -> bool {
+        toml::from_str::<crate::coordination::Claim>(raw).map_or(true, |claim| {
+            store.get_requirement_by_spec_id(&claim.scope).map(|r| r.id) == Some(id)
+        })
+    }
+
+    fn requirement(id: String) -> Requirement {
+        let mut req = Requirement::new(String::new(), String::new());
+        req.spec_id = Some(id);
+        req
+    }
+
+    #[test]
+    fn bug_2861_claim_lookup_matches_full_scan() {
+        let (root, storage, dir) = claim_fixture();
+        let node = "0123456789abcdef0123456789abcdef";
+        let mut aliases = aida_core::node_alias::NodeAliasMap::default();
+        aliases.set("laptop", node).unwrap();
+        let _aliases = aida_core::node_alias::install_for_thread(aliases);
+        let long = format!("TASK-{node}-003");
+        let collision = format!("TASK-{node}-0003");
+        let mut store = RequirementsStore::new();
+        store.requirements = [long.clone(), collision.clone(), "TASK-99".into()]
+            .map(requirement)
+            .into();
+        store.requirements[0].agreed_id = Some("TASK-42".into());
+        let id = store.requirements[0].id;
+        let spec = id.to_string();
+        let display = ["TASK-42", "task-42", "TASK-00042", " TASK-42 "];
+        let other = ["TASK-LAPTOP-3", &long, &collision, "TASK-99"];
+        let records = display.into_iter().chain(other).map(claim_record);
+        for raw in records.chain(["[".into()]) {
+            std::fs::write(dir.join("claim.toml"), &raw).unwrap();
+            let held = shared_claim_holds(root.path(), &storage, &store, &spec);
+            let expected = full_claim_lookup(&store, id, &raw);
+            assert_eq!(held.unwrap_or(true), expected, "{raw:?}");
+        }
+
+        store.requirements.remove(1);
+        store.requirements[1].id = id;
+        let scope = "TASK-99";
+        std::fs::write(dir.join("claim.toml"), claim_record(scope)).unwrap();
+        let shared = shared_claim_holds(root.path(), &storage, &store, &spec).unwrap();
+        let local = local_lease_holds(&store, &spec, &id, std::iter::once(scope));
+        assert_eq!((shared, local), (true, true), "(shared claim, local lease)");
+    }
+
+    #[test]
+    fn bug_2861_claim_lookup_count() {
+        let (root, storage, dir) = claim_fixture();
+        let mut store = RequirementsStore::new();
+        store.requirements = (0..10_000)
+            .map(|i| requirement(format!("TASK-{i}")))
+            .collect();
+        let held = || shared_claim_holds(root.path(), &storage, &store, "TASK-0").unwrap();
+        let mut first_count = 0;
+        for i in 1..=2_500 {
+            let prefix = if i <= 250 { "TASK" } else { "pr" };
+            let raw = claim_record(&format!("{prefix}-{i}"));
+            std::fs::write(dir.join(format!("{i}.toml")), raw).unwrap();
+            if i == 200 {
+                assert!(!held());
+                first_count = CLAIM_LOOKUPS.with(|count| count.replace(0));
+            }
+        }
+        let start = std::time::Instant::now();
+        assert!(!held());
+        eprintln!("10,000 specs / 2,500 mixed claims: {:?}", start.elapsed());
+        assert_eq!(
+            [first_count, CLAIM_LOOKUPS.with(|count| count.get())],
+            [0, 0]
+        );
+        std::fs::write(dir.join("held.toml"), claim_record("task-000")).unwrap();
+        assert!(held());
+        assert_eq!(CLAIM_LOOKUPS.with(|count| count.get()), 1);
+    }
 
     #[test]
     fn bug_2549_prless_exit_preserves_head_and_returns_unheld_work() {
