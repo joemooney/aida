@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T14:21:09.824164988Z
+modified_at: 2026-12-15T14:59:12.655562419Z
 req_type: Task
 tags:
 - adopter
@@ -646,6 +646,19 @@ comments:
   modified_at: 2026-12-15T14:13:21.139679739Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a36-f8ec-7650-b302-810c641b362f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: fee99b098814677c4f953ef48d1d18cd03be3c89 and the pending test-only diff. The lane runner recorded the final test tree as 363f2fcbc29f09e854c9ecdc3367d5f1ded79642.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli/tests/story_1662_queue_work_wiring.rs:388 sends two distinct rework rulings through the binary and checks the fake vendor's trailing prompt argument for the newest ruling and the order of any older one. Line 412 verifies a ruling recorded solely by comment add. Both tests fail at their missing-ruling assertions when ruling selection is suppressed for prompt assembly. The production file was restored, then the final whole-file run passed 7/7.
+
+    The fixture checks zero delivered rulings through mutation, one stored ruling through the comment path, and two through rework. Quoted capture preserves spaces and line breaks, and the existing exit-32 outcome confirms the recording fake ran. The tests use independent temporary stores, exercise uppercase and CLI-generated ruling prefixes, and make no assertion about ruling placement relative to spec text. The launch uses existing fixture authority. The coverage targets the standalone headless implementer pickup.
+  created_at: 2026-12-15T14:59:12.655562419Z
+  modified_at: 2026-12-15T14:59:12.655562419Z
+  session_id: 01a27a13e932
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
