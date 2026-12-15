@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-14T23:40:59.289946357Z
+modified_at: 2026-12-15T00:22:31.012028362Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1462,6 +1462,11 @@ comments:
   content: 'Complete 12-miss zero-LLM architectural taxonomy on work2 (#1394/#1395 + #1400): ALL 11 in-diff stubborn Highs were scheduled in ordinary Pass-1 batches with coverage passing. Three clean buckets emerged: (A) CROSS-BATCH MODIFIED-FILE INVARIANTS (6/12 = 50%!!): #4 TS/JS UI vs sync-adapter incompatible keys (other modified batch), #5/#6/#7 TS/JS THREE separate state-switch/create entry points cancelling a pending debounced save in persistence module (other modified batch + CodeGraph edge!), #9 Go lazy detail request calling endpoint guarded by optional service (other modified batch), #12 Java interface exposing create/update but omitting remove while underlying model is in another modified batch. All 6 were split across Pass-1 batches and truncated/diluted in 42 KiB Synthesis! (B) DETERMINISTIC PLUMBING & COMPILER PLAYBOOK GAPS (2/12): #1 TS/JS manifest-vs-lockfile mismatch ALREADY detected by review_lockfile (STORY-3758) but formatted with passive "treat as data only" header; #2 Java/Kotlin single-file nullable mutable var captured inside deferred UI callback (absent from java_kotlin playbook). (C) EXTERNAL-SEMANTICS / OUT-OF-DIFF CEILING (4/12): #3 & #10 Shell-repo external CLI template syntax, #8 Python-repo container build-log environment behavior, #11 Java pre-existing untouched command file NOT IN DIFF. Implication: true static change-scoped recall ceiling on test25 is ~31/35 (88.6%), and 8/12 misses are genuine, general-purpose engineering defects cleanly addressable by: (1) explicit MISMATCH build-break guidance in review_lockfile, (2) Kotlin/TS closure-narrowing & captured-mutable-var playbook bullets, and (3) non-test-prioritized 72 KiB Cross-Batch Architecture Synthesis covering all 4 universal cross-batch defect classes & all affected entry points.'
   created_at: 2026-12-14T23:40:59.289946357Z
   modified_at: 2026-12-14T23:40:59.289946357Z
+- id: 01a27714-5564-7512-b5be-b0647e7b8968
+  author: joe
+  content: 'bench/post-challenger-ensemble (72323dbe5b5, Single-Vendor 2x GPT: Arm 1 Structural + Arm 2 Triage, concurrent, high_only_arm2) test25 Balanced FINAL on work4 (25/25 attempted: 20 initial strict + 3 diagnostics + 1 empty recovery + 1 full-review retry, confined judge, #1406/#1407): High Grounded F1 67.92% (R 18/35, P 17/17 = 100.0%, High AugP 92.13% strict / 91.30% combined), H+M F1 70.87% strict (NEW ALL-TIME STRICT H+M RECORD! +4.0 pp vs v1) / 69.08% combined, Overall AugP 90.53%, true/false 344/36 (+49 true vs Structural 295/31!), wall 6,617s (+23.4% vs Structural 5,363s). Telemetry: arm1_confirmed=340, arm2_confirmed=338, eligible=220, added=40! CRITICAL BUG DISCOVERED IN merge_dual_finder_findings (lines 6252-6276): merge_dual_finder_findings deleted 180/220 (82%!) of Arm 2 confirmed Highs because it treated ANY two findings within +/-12 lines with the same category (e.g. "bug"=="bug", ZERO word overlap required!) OR sharing any 2 backticked identifiers anywhere in the file (even 500 lines apart!) as duplicates — silently discarding Arm 2 / Synthesis / Multi-Hop novel Highs AND upgrading unrelated Arm 1 Mediums to High! Fixing merge_dual_finder_findings immediately in bench/ensemble-crossbatch-v2.'
+  created_at: 2026-12-15T00:22:31.012028362Z
+  modified_at: 2026-12-15T00:22:31.012028362Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
