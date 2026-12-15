@@ -14,15 +14,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T11:28:38.043962478Z
+modified_at: 2026-12-15T11:36:28.263633613Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:03b0fefb
+- deferred-comment:finding-hash:0435118b
+- deferred-comment:finding-hash:175e8ef9
 - deferred-comment:finding-hash:3e3fde11
 - deferred-comment:finding-hash:73289b72
 - deferred-comment:finding-hash:7fe70232
 - deferred-comment:finding-hash:a7f265ed
+- deferred-comment:finding-hash:b176be95
 - deferred-comment:finding-hash:b4176a1f
 - integration-feeder
 - track:integration
@@ -279,6 +282,42 @@ comments:
   created_at: 2026-12-15T10:59:48.282462554Z
   modified_at: 2026-12-15T10:59:48.282462554Z
   session_id: 01a27949c565
+- id: 01a2797d-5a2e-7c72-b9b2-ab693800a4d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b176be95
+
+    from-review:TASK-4398
+    Reviewed sha: fd121ec9cd495aa709c4098666a8f8abb62a5bfd
+
+    The supplied untraced-criteria list names TASK-b6b1278890774ef993d2ebc327862470-2189.AC1. The diff adds no criterion-traced check. The passing documentation guards cover inventory, links, paths and landing smoke, while the two-seat walkthrough and one-screen presentation rely on source inspection and the advisor's line cap. Retain this as a documentation evidence gap.
+  created_at: 2026-12-15T11:36:27.950588118Z
+  modified_at: 2026-12-15T11:36:27.950588118Z
+  session_id: 01a2797a7732
+- id: 01a2797d-5acb-77e2-b5d3-fa2c59c2163b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:175e8ef9
+
+    from-review:TASK-4398
+    Reviewed sha: fd121ec9cd495aa709c4098666a8f8abb62a5bfd
+
+    docs/two-seats.md:5–8 makes pushing setup conditional on files being uncommitted. If an adopter accepts init's offer to commit the scaffold in a checkout with an existing origin, init can leave a clean worktree with an unpublished setup commit (aida-cli-lib/src/init_cmd.rs:2511–2527). Tell adopters to push the scaffold to the default branch whether init created the commit or they committed it themselves.
+  created_at: 2026-12-15T11:36:28.107665732Z
+  modified_at: 2026-12-15T11:36:28.107665732Z
+  session_id: 01a2797a7732
+- id: 01a2797d-5b67-7590-a308-37522f9051ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0435118b
+
+    from-review:TASK-4398
+    Reviewed sha: fd121ec9cd495aa709c4098666a8f8abb62a5bfd
+
+    docs/two-seats.md:35 says the implementer opens the pull request after finishing. For the native Codex setup offered in step 4, the implementer can declare publication but the host opens the PR after the implementer exits, as documented in docs/cli/06-roles-sessions.md under Native Codex finish. Clarify who publishes so an adopter knows when to expect the PR number.
+  created_at: 2026-12-15T11:36:28.263629112Z
+  modified_at: 2026-12-15T11:36:28.263629112Z
+  session_id: 01a2797a7732
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
