@@ -314,7 +314,7 @@ pub(crate) struct PrDisplay {
     pub approved_at_head: bool,
     pub train_pins: Option<Vec<String>>,
     pub active_holds: Vec<String>,
-    pub protected: bool,
+    pub protected: Option<bool>, // trace:STORY-2901 | ai:codex
 }
 
 impl PrDisplay {
@@ -322,8 +322,10 @@ impl PrDisplay {
         let heads = self.head.as_deref().zip(self.approval_head.as_deref());
         self.approved_at_head =
             heads.is_some_and(|(head, approved)| head.eq_ignore_ascii_case(approved));
-        self.protected =
-            self.approved_at_head || !self.train_pins.as_deref().unwrap_or_default().is_empty();
+        self.protected = self
+            .approved_at_head
+            .then_some(true)
+            .or_else(|| self.train_pins.as_ref().map(|pins| !pins.is_empty()));
         self
     }
     pub(crate) fn human(&self) -> String {
@@ -340,10 +342,64 @@ impl PrDisplay {
             if self.approved_at_head { "yes" } else { "no" },
             train,
             if holds.is_empty() { "—" } else { &holds },
-            if self.protected { " | PROTECTED" } else { "" },
+            match self.protected {
+                Some(true) => " | PROTECTED",
+                None => " | PROTECTION UNKNOWN",
+                Some(false) => "",
+            },
         )
         .replace(char::is_control, " ")
     }
+}
+
+// trace:STORY-2901 | ai:codex
+fn display_train_pins(root: &Path, pr: u64, listed: Option<bool>) -> Option<Vec<String>> {
+    use crate::ownership::{
+        dual::change, reader::ended_record, store::OwnershipStore, Ownership, Phase, WorkKey,
+    };
+
+    let store = OwnershipStore::at(root.join(".aida/ownership"));
+    let load_train = |train| store.peek_record(&WorkKey::Train { train }).ok().flatten();
+    let owner = |record: Option<&Ownership>| {
+        record
+            .and_then(|record| record.holder.as_ref())
+            .map(|holder| format!("{} ({})", holder.seat, holder.session))
+            .unwrap_or_else(|| "unknown".into())
+    };
+    let mut pins = Vec::new();
+    let mut journal_trains = Vec::new();
+    if listed == Some(true) {
+        for pin in crate::pr_train::pr_head_pins(root, pr).unwrap_or_default() {
+            let number = pin
+                .rsplit_once(" (PR #")
+                .and_then(|(_, n)| n.strip_suffix(')'))
+                .and_then(|n| n.parse().ok());
+            let record = number.and_then(|n| load_train(change(n)));
+            journal_trains.extend(number);
+            pins.push(format!("{pin} (owner: {})", owner(record.as_ref())));
+        }
+        if pins.is_empty() {
+            pins.push("unknown (owner: unknown)".into());
+        }
+    }
+    let rider = store.peek_record(&WorkKey::Change { change: change(pr) });
+    if let Ok(Some(Ownership {
+        phase: Phase::Training { train },
+        ..
+    })) = &rider
+    {
+        if !journal_trains.contains(&train.n) {
+            let record = load_train(train.clone());
+            if record.as_ref().and_then(ended_record).is_none() {
+                pins.push(format!(
+                    "PR #{} (owner: {})",
+                    train.n,
+                    owner(record.as_ref())
+                ));
+            }
+        }
+    }
+    (!pins.is_empty() || (listed.is_some() && rider.is_ok())).then_some(pins)
 }
 
 pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMap<u64, PrDisplay> {
@@ -381,12 +437,14 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
             .and_then(|record| review_verdict::parse_recorded_verdict(&record.body))
             .filter(|v| review_approval::independent_approval_authorized(root, &specs, branch, v))
             .and_then(|v| v.reviewed_sha);
-        let train_pins = match &members {
-            Some(members) if members.contains(&number) => {
-                crate::pr_train::pr_head_pins(root, number).ok()
-            }
-            Some(_) => Some(Vec::new()),
-            None => None,
+        let train_pins = if github {
+            display_train_pins(
+                root,
+                number,
+                members.as_ref().map(|prs| prs.contains(&number)),
+            )
+        } else {
+            Some(Vec::new())
         };
         let labels = |name| {
             row["labels"]

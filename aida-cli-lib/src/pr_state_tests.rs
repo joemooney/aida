@@ -471,3 +471,52 @@ fn bug_2873_untrusted_cache_files_are_ignored() {
     std::fs::create_dir(&path).unwrap();
     assert_eq!(shown(&repo), 0, "unreadable");
 }
+
+// trace:STORY-2901 | ai:codex
+#[test]
+fn pr_state_story2901_rider_without_journal() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::test_git::commit_fixture(root);
+    crate::ownership::dual::enable_for_test();
+    crate::ownership::dual::train_opened(root, 8, &[7]);
+    let store = root.join(".aida/ownership");
+    std::fs::remove_file(store.join(".lock")).unwrap();
+    std::fs::remove_file(store.join("journal.jsonl")).unwrap();
+    let shown = display_rows(root, &[row(7)], true);
+    assert_eq!(shown[&7].protected, Some(true));
+    assert!(shown[&7].human().contains("PR #8 (owner: train ("));
+    assert_eq!(std::fs::read_dir(&store).unwrap().count(), 2);
+    std::fs::write(store.join(".pending.json"), "pending").unwrap();
+    assert!(display_rows(root, &[row(7)], true)[&7].protected.is_none());
+}
+
+// trace:STORY-2901 | ai:codex
+#[test]
+fn pr_state_story2901_unreadable_record() {
+    use crate::ownership::dual::FORGE;
+    let dir = tempfile::tempdir().unwrap();
+    let change = dir.path().join(".aida/ownership/change");
+    std::fs::create_dir_all(&change).unwrap();
+    std::fs::write(change.join(format!("{FORGE}-7.json")), "broken").unwrap();
+    let mut shown = display_rows(dir.path(), &[row(7), row(8)], true);
+    let mut unreadable = shown.remove(&7).unwrap();
+    let protected =
+        |display: &PrDisplay| serde_json::to_value(display).unwrap()["protected"].clone();
+    assert_eq!(protected(&unreadable), Value::Null);
+    assert!(unreadable.human().ends_with(" | PROTECTION UNKNOWN"));
+    unreadable.approval_head = unreadable.head.clone();
+    assert_eq!(protected(&unreadable.mark_protection()), true);
+    assert_eq!(protected(&shown[&8]), false);
+    assert!(!shown[&8].human().contains("PROTECT"));
+    let journals = dir.path().join(".aida/train");
+    std::fs::create_dir_all(&journals).unwrap();
+    std::fs::write(journals.join("broken.json"), "broken").unwrap();
+    let display = PrDisplay {
+        train_pins: display_train_pins(dir.path(), 7, Some(true)),
+        ..PrDisplay::default()
+    }
+    .mark_protection();
+    assert_eq!(protected(&display), true);
+    assert!(display.human().contains("owner: unknown"));
+}
