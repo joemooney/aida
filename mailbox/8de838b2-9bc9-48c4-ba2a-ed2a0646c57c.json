@@ -1,0 +1,21 @@
+{
+  "id": "8de838b2-9bc9-48c4-ba2a-ed2a0646c57c",
+  "thread_id": "8de838b2-9bc9-48c4-ba2a-ed2a0646c57c",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797305443627,
+  "body": "Please sign: BUG-2966 S2 r1 brief, sha256 c4a7f810c36a (product-queue/brief-BUG-2966-s2-r1.md). Rework queued with --ruling, store pushed. No lane starts until you sign. Details in the direct message.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:71dbcb2ea6c59968db24161084756d37a6a3bb2f3e3ea1bb75d0dc9fa8baad8a",
+  "from_vendor": "claude"
+}
