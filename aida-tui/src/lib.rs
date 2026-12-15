@@ -43,6 +43,7 @@ mod dashboard;
 mod dispatch;
 mod event;
 mod exe_path;
+mod forge_calls;
 mod help;
 mod intent;
 mod launcher;
@@ -111,6 +112,7 @@ pub struct TuiOptions {
     /// Skip crash-recovery re-attach on launch (STORY-135): start clean
     /// and discard any stale `.aida/tui-state.json`.
     pub no_recover: bool,
+    pub record_forge_call: fn(),
 }
 
 /// Launch the AIDA TUI in **launcher mode** (STORY-244). Renders a
@@ -118,6 +120,7 @@ pub struct TuiOptions {
 /// intent line for the `aida-tui` bash wrapper to dispatch. Does not
 /// PTY-host Claude — the wrapper does.
 pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
+    forge_calls::install(opts.record_forge_call);
     launcher::run(opts)
 }
 
@@ -125,6 +128,7 @@ pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
 /// so neither a normal exit nor a panic ever strands the terminal in raw
 /// mode.
 pub fn run(opts: TuiOptions) -> Result<()> {
+    forge_calls::install(opts.record_forge_call);
     let cwd = std::env::current_dir()?;
     let project_root = ensure_project_context(&cwd)?;
 

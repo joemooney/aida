@@ -292,7 +292,44 @@ fn task3682_forge_command_allowlist() {
     let allowed = "
         aida-cli-lib/forge.rs:3 aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:1
         aida-cli-lib/orchestrator_leases.rs:1 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
-        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2
-        aida-tui/board.rs:1 aida-tui/welcome.rs:1";
+        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2";
     assert_eq!(measured, allowed.split_whitespace().collect::<Vec<_>>());
+}
+
+// trace:TASK-4013 | ai:codex
+#[test]
+fn task4013_output_at_launch_passes_the_recorder() {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let call = regex::Regex::new(r"\.\s*output_at_launch\s*\(([^)]*)\)").unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut violations = Vec::new();
+    for (file, src) in workspace_sources(workspace) {
+        let lines: Vec<_> = src.lines().collect();
+        let tests = test_module_lines(&lines);
+        let code = lines
+            .into_iter()
+            .enumerate()
+            .filter(|(i, line)| !tests.contains(i) && !line.trim_start().starts_with("//"))
+            .map(|(_, line)| line)
+            .collect::<Vec<_>>()
+            .join("\n");
+        for args in call.captures_iter(&code) {
+            seen.insert(file.clone());
+            let arg = args[1].trim().trim_end_matches(',').trim_end();
+            if arg != "crate::forge_calls::record"
+                && !(file == "aida-cli-lib/src/forge_lookup.rs" && arg == "record")
+            {
+                violations.push(format!("{file}: {arg}"));
+            }
+        }
+    }
+    let required = "disk_emergency harvest orchestrator_leases worktree_reclaim";
+    for required in required.split_whitespace() {
+        assert!(seen.contains(&format!("aida-cli-lib/src/{required}.rs")));
+    }
+    assert!(
+        violations.is_empty(),
+        "output_at_launch must pass the recorder:\n{}",
+        violations.join("\n")
+    );
 }

@@ -791,7 +791,8 @@ pub fn fetch_open_pr_rows() -> Vec<ListRow> {
 fn run_gh_pr_list(timeout: Duration) -> Option<Vec<u8>> {
     use std::io::Read;
     use std::process::Stdio;
-    let mut child = Command::new("gh")
+    let mut cmd = Command::new("gh");
+    let cmd = cmd
         .args([
             "pr",
             "list",
@@ -802,9 +803,8 @@ fn run_gh_pr_list(timeout: Duration) -> Option<Vec<u8>> {
         ])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .stdin(Stdio::null())
-        .spawn()
-        .ok()?;
+        .stdin(Stdio::null());
+    let mut child = crate::forge_calls::launch(cmd).ok()?;
     let start = std::time::Instant::now();
     loop {
         match child.try_wait() {
