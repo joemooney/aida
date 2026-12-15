@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-690",
+  "publishes": [
+    {
+      "at": "2026-12-15T14:13:44.760440067Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-15T20:48:10.590437380Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-23T20:01:26.895637673Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-10T07:20:32.908901372Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T09:38:36.959008252Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-10T09:38:36.978283656Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:13:44.239778811Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:13:44.372994867Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-690",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
