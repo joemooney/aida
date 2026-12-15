@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T07:01:43.710703283Z
+modified_at: 2026-12-15T07:26:14.570798112Z
 req_type: Story
 tags:
 - extension-candidate
@@ -148,6 +148,18 @@ comments:
     A reference merge (commit a8db10ef78be, `(Refs STORY-3856)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T07:01:43.710696229Z
   modified_at: 2026-12-15T07:01:43.710696229Z
+- id: 01a27898-4504-7d20-8e9a-5a39ac030793
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 00:30 MST: core install (step 2 of STORY-3856) is PARKED at 9bb089b, branch kept, no further round. The third review found two more ways to lose the installed `aida`: AIDA_EXT_REF=<older commit> with `aida ext update` gets around the N5 refusal, and a damaged core-state.json lets plain `rollback` through, after which the next `link` deletes the binary. It can also overwrite a foreign `aida` in a race. The 23:12 ruling closes the branch for this.
+    Why not one more round: the shared cause is the design. `aida` is an ordinary link among the extension links, so every path that rebuilds those links can delete it, and each round guarded one path.
+    To reopen: a short design note that I sign first. The core binary lives outside the set of links that `link`, `update`, `rollback` and `remove` manage, and only one command may replace or delete it. Publishing core binaries and installing on a real machine remain Joe's steps.
+    Until then scripts/install.sh in core stays the supported way to install aida.
+    STILL OPEN AND FIRST: the `aida ext remove` path fix with the seat-sync withdrawal, the symlink finding, and the rule that link and update refuse to delete links when no sources are found. It must not depend on this branch. After it is on extensions main, tell Joe to run `aida ext update` once.
+  created_at: 2026-12-15T07:26:14.570798112Z
+  modified_at: 2026-12-15T07:26:14.570798112Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe
