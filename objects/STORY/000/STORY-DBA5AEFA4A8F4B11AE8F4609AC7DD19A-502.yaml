@@ -1,5 +1,6 @@
 id: 01a2779b-1141-7ef0-9662-b7d19faac95e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-502
+agreed_id: STORY-4228
 title: 'Review PR-6080: [AI:codex] fix(review): a Challenger failure in one batch no longer skips the Challenger for later batches, and each skipped finding keeps its identity (Refs BUG-2960)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27776`) for branch `bug-2960-s4-challenger-per-batch`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T02:50:20.062837707Z
   session_id: 01a27776a743
+  changes: []
+- id: 01a277bc-b9bf-7980-91dd-096e328a0d1d
+  author: joe
+  timestamp: 2026-12-15T03:26:26.751611244Z
   changes: []
 filed_at:
   code_sha: f1ab936cebbe08a2b71ec29c57cca568f600dc02

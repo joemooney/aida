@@ -1,5 +1,6 @@
 id: 01a2777e-d9ee-7ff0-9bfd-6d769c9a8694
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-500
+agreed_id: STORY-4230
 title: 'Review PR-6078: [AI:codex] test(launch): agent_launch fixtures use their own temp cwd and profile, never the host clone profile or the process cwd (Refs BUG-2842)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27754`) for branch `bug-2842-s3-fixture-isolation`.
@@ -50,6 +51,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a277bc-ba51-7032-8e40-25955f563e8d
+  author: joe
+  timestamp: 2026-12-15T03:26:26.897724713Z
+  changes: []
 filed_at:
   code_sha: f1ab936cebbe08a2b71ec29c57cca568f600dc02
   branch: main
