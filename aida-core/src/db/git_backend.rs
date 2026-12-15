@@ -693,17 +693,28 @@ impl GitBackend {
             };
             // Collect evidence even for rows without an agreed ID.
             identities = identities.and_then(|mut identities| {
+                // trace:BUG-2861 | ai:codex
+                if !text.contains("\nhypothesis_lock:\n  locked_at:")
+                    && (text.to_ascii_lowercase().contains("hypothesis")
+                        || (text.contains('\\')
+                            && crate::hypothesis::has_tag(&serde_yaml::from_str(&text).ok()?)))
+                {
+                    return None;
+                }
                 let single = |key| {
                     let mut values = text.lines().filter_map(|line| line.strip_prefix(key));
                     let value = values.next()?.trim();
                     values.next().is_none().then_some(value)
                 };
-                identities
-                    .uuids
-                    .insert(uuid::Uuid::parse_str(single("id:")?).ok()?);
-                let spec = crate::id_identity::IdKey::parse(single("spec_id:")?)?;
-                identities.specs.insert(spec.to_string());
-                identities.specs.insert(crate::id_identity::id_key(&name));
+                let uuid = uuid::Uuid::parse_str(single("id:")?).ok()?;
+                let spec = crate::id_identity::IdKey::parse(single("spec_id:")?)?.to_string();
+                let stem = crate::id_identity::id_key(&name);
+                if !identities.uuids.insert(uuid)
+                    || !identities.specs.insert(spec.clone())
+                    || (stem != spec && !identities.specs.insert(stem))
+                {
+                    return None;
+                }
                 Some(identities)
             });
             let field = |key: &str| {
@@ -1639,7 +1650,7 @@ impl GitBackend {
                     && !crate::hypothesis::has_tag(next)
                     && !completed(next)
                     && old.as_ref().map_or_else(
-                        || next.relationships.is_empty() && absent(next),
+                        || next.relationships.is_empty(),
                         |old| {
                             old.id == next.id
                                 && old.hypothesis_lock.is_none()
@@ -1649,6 +1660,11 @@ impl GitBackend {
                         },
                     )
             })
+            && updates
+                .iter()
+                .zip(&existing)
+                .filter(|(_, old)| old.is_none())
+                .all(|(next, _)| absent(next))
         {
             return Ok(());
         }
@@ -4215,6 +4231,36 @@ mod tests {
             .add_requirement(reuse)
             .expect_err("locked UUID reused");
         assert!(!object_store::object_exists(&backend.objects_root, "TASK-2").unwrap());
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_c1_ambiguous_or_unreadable_objects() {
+        use super::super::cache_refresh::test_counts;
+        for field in ["id", "spec_id", "unreadable"] {
+            let dir = tempfile::tempdir().unwrap();
+            let b = home_fixture_backend(dir.path()).unwrap();
+            let first = bug_046_plant(&b, "TASK-1", "first");
+            let mut second = bug_046_plant(&b, "TASK-2", "second");
+            let path = object_store::object_path(&b.objects_root, "TASK-2").unwrap();
+            match field {
+                "id" => second.id = first.id,
+                "spec_id" => second.spec_id = first.spec_id,
+                _ => {}
+            }
+            if field == "unreadable" {
+                std::fs::write(path, [0xff]).unwrap();
+            } else {
+                std::fs::write(path, serde_yaml::to_string(&second).unwrap()).unwrap();
+            }
+            test_counts();
+            let result = b.add_requirement(Requirement::new("draft".into(), String::new()));
+            if field != "unreadable" {
+                let error = result.unwrap_err().to_string();
+                assert!(error.contains("duplicate requirement"), "{field}: {error}");
+            }
+            assert_eq!(test_counts().get("load_all_objects"), Some(&1), "{field}");
+        }
     }
 
     #[test]
