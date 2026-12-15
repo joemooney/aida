@@ -35,12 +35,14 @@ use crate::{
     main_worktree_root_from, merge_agent_views_with_lease_fallback, output_format_is_json,
     process_probe, status_sections, validate_registered_agent_role,
 };
+use agent_registry::AgentRegistryView;
 #[cfg(test)]
 use aida_core::vendors::PromptTransport as AgentPromptStyle;
 #[cfg(test)]
 use aida_core::{Requirement, RequirementStatus};
 use anyhow::{Context, Result};
 use colored::Colorize;
+use serde_json::Value;
 
 /// The HANDLE column: the agent's address, or `-` when it has none, so a
 /// pid or lease id never reads as something mail can be sent to.
@@ -189,7 +191,7 @@ pub(crate) fn agent_ls_in(
     ended_only: bool,
 ) -> Result<()> {
     let project_root = project_root.to_path_buf();
-    if !show_all && !stale_only && !ended_only {
+    if !output_format_is_json() && !show_all && !stale_only && !ended_only {
         // trace:BUG-2639 | ai:codex
         if let Err(error) = agent_registry::maintain_allocation_records(&project_root) {
             eprintln!("warning: automatic agent maintenance failed: {error:#}");
@@ -199,16 +201,9 @@ pub(crate) fn agent_ls_in(
     for fault in crate::relay_mail::rotation_faults(&project_root) {
         eprintln!("warning: {} — {}", fault.summary, fault.action);
     }
-    let leases = list_leases(&project_root);
-    // trace:TASK-2272 | ai:claude
-    let agent_ctx = build_agent_classify_context(&project_root, &leases).for_display();
-    let observer = agent_ctx.observer;
-    let mut agents = if ended_only {
-        agent_registry::ended_resumable_agent_views(&project_root, &agent_ctx)
-    } else {
-        let registry_agents = agent_registry::list_agent_views(&project_root, &agent_ctx);
-        merge_agent_views_with_lease_fallback(&project_root, &leases, registry_agents, &agent_ctx)
-    };
+    let observer = agent_registry::PidObserver::current();
+    let (mut agents, errors, unobservable) =
+        agent_list_inputs(&project_root, ended_only, output_format_is_json(), observer);
     if !show_all || stale_only || ended_only {
         agents.retain(|agent| {
             let is_stale = agent.status == agent_registry::AgentStatus::Stale;
@@ -230,15 +225,7 @@ pub(crate) fn agent_ls_in(
         crate::seat_health::notes_by_id(&project_root)
     };
     if output_format_is_json() {
-        let mut rows = serde_json::to_value(&agents)?;
-        if let Some(rows) = rows.as_array_mut() {
-            for (row, agent) in rows.iter_mut().zip(&agents) {
-                if let Some(note) = health.get(&agent.id) {
-                    row["operator_input"] = serde_json::Value::String(note.clone());
-                }
-            }
-        }
-        println!("{}", serde_json::to_string_pretty(&rows)?);
+        println!("{}", agent_list_json(&agents, errors, unobservable));
         return Ok(());
     }
 
@@ -391,6 +378,63 @@ pub(crate) fn agent_ls_in(
         println!("{note}");
     }
     Ok(())
+}
+
+// trace:STORY-2860 | ai:codex
+fn agent_list_inputs(
+    root: &std::path::Path,
+    ended: bool,
+    json: bool,
+    observer: agent_registry::PidObserver,
+) -> (Vec<AgentRegistryView>, usize, bool) {
+    let listed = if json && !ended {
+        crate::leases::list_leases_strict_all(root)
+    } else {
+        Ok(list_leases(root))
+    };
+    let lease_error = usize::from(listed.is_err());
+    let leases = listed.unwrap_or_else(|_| list_leases(root));
+    let ctx = build_agent_classify_context(root, &leases).for_display();
+    let ctx = ctx.with_observer(observer);
+    let (mut agents, errors) =
+        agent_registry::agent_views_for_list(root, &ctx, ended, json && !ended);
+    let unobservable = observer.isolated
+        || agents.iter().any(|agent| {
+            !agent.liveness.is_process() && (agent.seat.is_some() || agent.role.is_some())
+        });
+    if !ended {
+        // Retained history and unobservable rows cannot stand in for a live lease.
+        let (covering, retained) = agents.into_iter().partition::<Vec<_>, _>(|agent| {
+            !json
+                || (agent.liveness.is_process()
+                    && agent.status != agent_registry::AgentStatus::Stale)
+        });
+        agents = merge_agent_views_with_lease_fallback(root, &leases, covering, &ctx);
+        agents.extend(retained);
+    }
+    (agents, errors + lease_error, unobservable)
+}
+
+fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: bool) -> Value {
+    let reason = (errors > 0)
+        .then_some("registry or lease listing missing or unreadable")
+        .or_else(|| unobservable.then_some("processes are not observable from this shell"));
+    let mut rows = Vec::with_capacity(views.len());
+    for agent in views {
+        let lease = agent.source == "lease";
+        rows.push(serde_json::json!({
+            "handle": agent.name.as_deref().map(str::trim).filter(|name| !name.is_empty()),
+            "seat": agent.seat,
+            "role": agent.role,
+            "pid": (!lease).then_some(agent.pid),
+            "started_at": agent.started_at,
+            "live": (!lease && agent.liveness.is_process()).then_some(agent.status != agent_registry::AgentStatus::Stale),
+            "last_active_at": agent.last_active_at,
+            "worktree": (!agent.worktree_path.as_os_str().is_empty()).then_some(&agent.worktree_path),
+            "spec": agent.current_spec,
+        }));
+    }
+    serde_json::json!({"complete": reason.is_none(), "incomplete_reason": reason, "agents": rows})
 }
 
 /// Footnotes for `agent ls` when this shell cannot see agent processes, so a

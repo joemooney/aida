@@ -162,7 +162,7 @@ fn recycled_row(pid: u32) -> AgentRegistryEntry {
 }
 
 fn retired_rows(root: &Path) -> Vec<AgentRegistryEntry> {
-    load_entries_in(&agents_dir(root).join("retired"))
+    load_entries_in(&agents_dir(root).join("retired"), &mut 0, false)
         .into_iter()
         .map(|(_, e)| e)
         .collect()
