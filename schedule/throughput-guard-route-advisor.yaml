@@ -5,3 +5,22 @@ last_by:
   session: 01a276fb-fb3f-7171-be04-63de46a1d78f
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6082.
+
+  land #6080 (the reconciler shows STALE-CI-BASE: update branch from base) (#6080 is approved at e3f0b64a and has not landed for 50 min (approved at e3f0b64a0d13))
+  route rework of #6079 to a lane (#6079 has changes requested at ee83d8d3 (round 1) and no lane or session on it for 50 min)
+due_since: 2026-12-15T03:47:56.396637828Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-15T03:47:56Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6082.
+
+    land #6080 (the reconciler shows STALE-CI-BASE: update branch from base) (#6080 is approved at e3f0b64a and has not landed for 50 min (approved at e3f0b64a0d13))
+    route rework of #6079 to a lane (#6079 has changes requested at ee83d8d3 (round 1) and no lane or session on it for 50 min)
