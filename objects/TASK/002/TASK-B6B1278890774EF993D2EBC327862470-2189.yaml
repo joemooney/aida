@@ -209,6 +209,17 @@ comments:
   created_at: 2026-12-15T10:23:02.308169340Z
   modified_at: 2026-12-15T10:23:02.308169340Z
   session_id: 01a27937faec
+- id: 01a2793b-7853-7e62-b307-5863ae22f099
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 03:27 MST: item 4 of my 03:22 ruling on PR 6095 was WRONG and is replaced; the lane's punt was correct. `aida pr train` takes a PR only when its exact head already has a green full-tier run, so it is no way round the FULL requirement.
+    Item 4 is now, in step 5, one sentence: "If ship says it needs a full CI run, add the `ci:full` label, wait for that run to pass, then run `aida pr ship <N>` again." Do not mention `aida pr train`.
+    Items 1 to 3, the limits (docs/two-seats.md only, at most 15 changed lines, page 55 lines or fewer), the gate and the rest of the 03:22 ruling stand. The launcher's merge of the base stays and does not count as the commit of the round.
+    Known and out of scope here: docs/cli/04-git-lifecycle.md ("FAST PRs should use `aida pr train`") omits that the train needs the green full run too.
+  created_at: 2026-12-15T10:24:30.074492932Z
+  modified_at: 2026-12-15T10:24:30.074492932Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
