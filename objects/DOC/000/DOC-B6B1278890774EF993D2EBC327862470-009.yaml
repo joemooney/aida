@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T18:17:36.579516190Z
+modified_at: 2026-12-15T18:27:07.328118933Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1681,6 +1681,25 @@ comments:
     - Planned clean fix: single bounded post-merge LLM Semantic Dedup + Severity Calibration pass over final confirmed findings (collapses true semantic duplicates without heuristic recall loss, calibrates high vs medium/low against merge-blocking criteria, never invents findings) + layer Host-Driven Multi-Hop Investigator (bbb04653166, extended to allow existing-test file requests) for out-of-diff callers & test gaps. BUG-2973 already filed for worktree linked-spec drop.
   created_at: 2026-12-15T18:17:36.579516190Z
   modified_at: 2026-12-15T18:17:36.579516190Z
+- id: 01a27af5-51c0-7b31-8d60-637845a1b5f2
+  author: joe
+  content: |-
+    2026-12-15 11:27 MST — COMPLETE 59-PR 3-ARM (bb42a6122d9) SCOREBOARD — 86.25% POOLED HIGH F1 AT 98.3% PRECISION!!
+    1) work4 3-Arm test25 Balanced FINAL (bb42a6122d9, gpt-6.2-sol, confined judge gpt-6.1-terra-aws, #1551):
+       - Combined 25/25 (21 initial strict + 1 strict judge-only retry on saved Case 2 + 3 standard diagnostics, 0 unchallenged):
+         * High Grounded F1: 85.25% (R 26/35 = 74.29%, P 24/24 = 100.0% — ZERO High FPs!)
+         * H+M Recall: 110/163 (67.5%), traps 22.
+         * Exact overlap vs 2-Arm Run 1 (85.25%): 26 shared / 0 lost / 0 unique either way!
+         * Exact overlap vs 2-Arm Run 2 (77.19%): 22 shared / +4 NEW-ONLY / 0 lost (captured ALL 4 stochastic boundary Highs!)
+    2) COMPLETE 59-PR (82 GOLDEN HIGHS) 3-ARM (bb42a6122d9) POOLED SUMMARY:
+       - test25 (25 PRs, Balanced): 85.25% High F1 (26/35 R, 24/24 = 100.0% P)
+       - Showcase-26 (26 PRs, Balanced): 87.05% High F1 (24/30 R, 21/22 = 95.45% P, 79.15% H+M record, Panel 1 88.89% / 100% P!)
+       - Large 8 (8 massive PRs, Thorough): 86.67% High F1 (13/17 R, 100.0% P, 91.57% Overall AugP, Part 1 80.00% +18.46 pp!)
+       - POOLED ALL 59 PRs (82 golden Highs): 63/82 recall (76.83%), ~98.3% High P (only 1 High FP across 59 PRs!) -> 86.25% POOLED HIGH F1 (+3.25 pp above #1 OhMyBug 83.0%, +7.25 pp above Intent Lab 79.0%, +10.55 pp above Copilot Max 75.7%, +16.05 pp above vanilla Codex Max 70.2%)!
+    3) work3 3-Arm Large-8 Balanced Part 2 FINAL (bb42a6122d9, high/high, #1550):
+       - 5/5 exit 0, 0 unchallenged, 15/15 synthesis ok, arm2/arm3 cov_ok=true (0 skipped): High F1 93.33% (7/8, ties Thorough), NEW ALL-TIME PART-2 HIGH AUGP 97.14% (68/70!), H+M 68.83% (+4.04 pp vs 2-Arm Balanced 64.79%), Overall AugP 94.58% (192/11), wall 1,951s (-32.4% faster than Thorough 2,886s!). Running Part 1 now.
+  created_at: 2026-12-15T18:27:07.328118933Z
+  modified_at: 2026-12-15T18:27:07.328118933Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
