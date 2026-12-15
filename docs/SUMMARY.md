@@ -11,6 +11,7 @@
 
 # Product guides
 
+- [Two seats in a new project](two-seats.md)
 - [Capabilities](product-capabilities.md)
 - [Integrations](product-integrations.md)
 - [Configuration](configuration-guide.md)
