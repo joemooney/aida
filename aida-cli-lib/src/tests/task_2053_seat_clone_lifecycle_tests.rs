@@ -4460,11 +4460,13 @@ fn slow_count_env(fx: &Fixture, always: bool) -> (crate::test_env::AmbientGuard,
     } else {
         r#"[ "$(wc -l < "$log")" -eq 1 ]"#
     };
+    // trace:BUG-2810 | ai:codex
     crate::test_exec::write_executable(
         &dir.join("bwrap"),
         format!(
             "#!/bin/sh\nlog='{}'\ncase \"$*\" in *aida-seat-unpushed*)\n  echo x >> \"$log\"\n  \
-             if {slow}; then sleep 30; fi;;\nesac\nexec '{}' \"$@\"\n",
+             if grep -qx true \"$log.fail\" 2>/dev/null; then echo 'did not finish within 120s' >&2; exit 1; fi\n  \
+             if {slow}; then sleep 30; else sleep .25; fi;;\nesac\nexec '{}' \"$@\"\n",
             log.display(),
             real.display()
         ),
@@ -4478,6 +4480,46 @@ fn slow_count_env(fx: &Fixture, always: bool) -> (crate::test_env::AmbientGuard,
 
 fn launches(log: &Path) -> usize {
     std::fs::read_to_string(log).map_or(0, |log| log.lines().count())
+}
+
+// trace:BUG-2810 | ai:codex
+#[test]
+fn task_2053_bwrap_bug_2810_real_probe_controls_publication() {
+    use crate::ship_from_seat::{publish_queue_exit_with, PostExitCommit};
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "publish-retry", "c0ffee002810");
+    seat_commit(&clone, "pending.txt");
+    let origin = fx.origin.to_str().unwrap();
+    for (always, refused, tries) in [(false, false, 2), (true, false, 2), (false, true, 1)] {
+        let (_env, log) = slow_count_env(&fx, always);
+        std::fs::write(log.with_extension("fail"), refused.to_string()).unwrap();
+        let published = format!("refs/heads/probe-{always}-{refused}");
+        let result = publish_queue_exit_with(
+            &fx.main,
+            "BUG-2810",
+            || PostExitCommit::Clean,
+            || probe_for_publication(&fx.main, &clone),
+            || {
+                seat_git(&clone, &["push", origin, &format!("HEAD:{published}")]);
+                Ok(())
+            },
+            || panic!("unpublished work is never unchanged"),
+        );
+        assert_eq!(result.is_ok(), !always && !refused, "{result:?}");
+        assert_eq!(ref_exists(&fx.origin, &published), result.is_ok());
+        assert_eq!(launches(&log), tries);
+        std::fs::remove_file(&log).unwrap();
+    }
+    let (_env, log) = slow_count_env(&fx, false);
+    let script = "#!/bin/sh\nsleep .1\necho x >> \"${0%/*}/launches\"\necho sha256";
+    crate::test_exec::write_executable(&log.with_file_name("git"), script);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(50);
+    let result = run_sandboxed_until(&clone, &fx.main, "true", &[], 1, Some(deadline));
+    assert!(result.is_err());
+    assert_eq!(launches(&log), 2, "format lookups outlive scan deadline");
 }
 
 /// T1: a count slower than one try once, then fast, is answered by the retry.

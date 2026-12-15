@@ -1588,56 +1588,6 @@ mod queue_exit_tests {
         .is_err());
     }
 
-    // trace:BUG-2810 | ai:codex
-    #[test]
-    fn bug_2810_clean_lane_publishes_after_one_inspection_timeout() {
-        use crate::seat_clone::{retry_publication_probe, Probe, ProbeFacts};
-        use std::{cell::Cell, time::Duration};
-
-        let tmp = tempfile::tempdir().unwrap();
-        let why = "unpushed commit count: the sandboxed sh did not finish within 120s";
-        let known = Probe::Known(ProbeFacts {
-            unpushed: 1,
-            ..Default::default()
-        });
-        for (attempts, failure) in [
-            (vec![Err(why.into()), Ok(known)], None),
-            (
-                vec![Err(why.into()), Err(why.into())],
-                Some(" (retried once)"),
-            ),
-            (vec![Ok(Probe::Unknown(why.into()))], Some("")),
-        ] {
-            let published = Cell::new(0);
-            let mut probes = attempts.into_iter();
-            let result = publish_queue_exit_with(
-                tmp.path(),
-                "BUG-2810",
-                || PostExitCommit::Clean,
-                || {
-                    retry_publication_probe(Duration::ZERO, Duration::from_secs(1), |_| {
-                        probes.next().unwrap()
-                    })
-                },
-                || {
-                    published.set(published.get() + 1);
-                    Ok(())
-                },
-                || panic!("no inspection here establishes that the lane is unchanged"),
-            );
-            if let Some(suffix) = failure {
-                assert_eq!(
-                    result.unwrap_err().to_string(),
-                    format!("could not inspect clean lane for pending publication: {why}{suffix}")
-                );
-            } else {
-                assert_eq!(result.unwrap(), QueueExitOutcome::Continue);
-            }
-            assert_eq!(published.get(), usize::from(failure.is_none()));
-            assert!(probes.next().is_none());
-        }
-    }
-
     #[test]
     fn story_2475_publication_and_notification_are_exclusive_and_fail_closed() {
         use std::cell::Cell;
