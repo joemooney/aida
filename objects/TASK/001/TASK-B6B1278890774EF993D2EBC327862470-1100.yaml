@@ -15,13 +15,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T15:22:28.713324295Z
+modified_at: 2026-12-15T16:07:49.530368441Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0d37f967
 - deferred-comment:finding-hash:186b29e0
 - deferred-comment:finding-hash:1b720973
 - deferred-comment:finding-hash:2a37fb23
+- deferred-comment:finding-hash:4134c978
 - deferred-comment:finding-hash:834fb141
+- deferred-comment:finding-hash:967733af
+- deferred-comment:finding-hash:ee455f07
 - landing-emergency
 relationships:
 - rel_type: BlockedBy
@@ -321,6 +325,54 @@ comments:
   created_at: 2026-12-15T15:22:28.713320103Z
   modified_at: 2026-12-15T15:22:28.713320103Z
   session_id: 01a27a499935
+- id: 01a27a75-c867-7930-868a-d4933dfad548
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee455f07
+
+    from-review:PR-6117
+    Reviewed sha: 90f40a29fbb4b6aa14e4f4610addcea1e2befccc
+
+    aida-cli-lib/src/land_metrics.rs:389–415, 575–580. Repair 1 says the verdict is left out and counted. Put one undated request-changes act in its legacy archive and the same act inside the current approval's rounds, without a ledger fallback. The report returns 2 omissions for one act because each copy increments before deduplication. Copies with a dated representation can also still add to the omission count. Deduplicate identified acts across retained sources and test archive plus current history. Protected main 139af83a982cac811f3a4ceea07cfb21dd2021d9 aborts on the missing date.
+  created_at: 2026-12-15T16:07:49.095352703Z
+  modified_at: 2026-12-15T16:07:49.095352703Z
+  session_id: 01a27a7387a2
+- id: 01a27a75-c8f7-7540-a5b2-7b8b1adf40a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4134c978
+
+    from-review:PR-6117
+    Reviewed sha: 90f40a29fbb4b6aa14e4f4610addcea1e2befccc
+
+    aida-cli-lib/src/land_metrics.rs:407–413. Repair 1 limits omission to verdicts without a usable date. With only reviewed_at or date set to 2026-11-17T12:00:00Z and no ledger fallback, the report omits a round that has a usable date. The canonical parser recognizes both keys in gate/review_verdict.rs:706 and :1043. Try supported date keys before the ledger fallback. Protected main 139af83a982cac811f3a4ceea07cfb21dd2021d9 aborts on this record.
+  created_at: 2026-12-15T16:07:49.239825691Z
+  modified_at: 2026-12-15T16:07:49.239825691Z
+  session_id: 01a27a7387a2
+- id: 01a27a75-c989-7671-8906-48180a71aeb0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:967733af
+
+    from-review:PR-6117
+    Reviewed sha: 90f40a29fbb4b6aa14e4f4610addcea1e2befccc
+
+    aida-cli-lib/src/land_metrics.rs:389–413. Repair 1 says to omit and count verdicts without a usable date. A historical request-changes child with invalid recorded_at inherits the later containing ledger event's append time. If that event is appended after the approval and merge, the child contributes neither a review round nor an omission even though no date for the child is known. Reserve the append-time fallback for the event's own verdict and exercise independently dated and undated children. Protected main 139af83a982cac811f3a4ceea07cfb21dd2021d9 aborts on malformed child timestamps and already inherits the parent fallback for missing child timestamps.
+  created_at: 2026-12-15T16:07:49.385251215Z
+  modified_at: 2026-12-15T16:07:49.385251215Z
+  session_id: 01a27a7387a2
+- id: 01a27a75-ca1a-79c3-9e67-09c01dfb1a0a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d37f967
+
+    from-review:PR-6117
+    Reviewed sha: 90f40a29fbb4b6aa14e4f4610addcea1e2befccc
+
+    aida-cli-lib/src/land_metrics.rs:878–910. The fixture exercises add_rounds and calculate. It can pass even if run drops the accumulated count, fails to emit zero in JSON, or loses the text warning. Add report-level evidence for a mixed-date input and zero omissions, checking the dated results, count and warning together. This is newly added reporting behavior with no production-output assertion.
+  created_at: 2026-12-15T16:07:49.530364752Z
+  modified_at: 2026-12-15T16:07:49.530364752Z
+  session_id: 01a27a7387a2
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
