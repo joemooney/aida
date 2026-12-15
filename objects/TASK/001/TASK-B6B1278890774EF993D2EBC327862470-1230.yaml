@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: Either find a Codex :workspace configuration (flag or config key for the installed versions) that honours an extra writable root, and make the live control pass under REQUIRE on imac and dell1; OR replace the live control with an equivalent check this Codex can satisfy, and document why. Evidence: the required-live command passing on both hosts.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T17:46:38.905433345Z
+modified_at: 2026-12-15T18:50:32.993655510Z
 req_type: Task
 tags:
 - codex
@@ -194,6 +194,22 @@ history:
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a27b0a-c472-7a41-843f-4a8e146424c2
+  author: aida-auto-bump
+  timestamp: 2026-12-15T18:50:32.946816187Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27b0a-c4a1-7300-97f1-5b1ff23e5867
+  timestamp: 2026-12-15T18:50:32.993650931Z
+  agent: aida
+  commit_sha: 0a468e219f3ae5de039509d76c786accf2ee55c9
+  summary: 'TASK-b6b1278890774ef993d2ebc327862470-1230.AC1 — verified by the product seat''s required-live runs of task_2712_codex_sandbox_live_seat_commit_and_denials on imac (Codex 0.177.4, 6.41 s) and dell1 (Codex 0.167.0, 1.44 s) with the same launcher change, reported in PR #6118, and the iMac confirmation at ef1afa70913352b73733cbd3fbc86ce09c1d261b recorded on TASK-3842 (1 passed, 0 ignored, 5.40 s). The live test and checklist have identical blobs at that constituent head and in the pinned landing tree. Reviewed both changed files in landed tree d1d2c3df5113d1a3929976a01fdd57c2d5bbf964 against protected main 817048e3dad61a0fb7d3cd9b5620b492465a5d16 and checked attribution against merge base f8b239eb975458b1d65c78c0c7ce0e61e3e89896. The intervening main commit changes landing metrics only. The replacement uses the model launch''s workspace-write mode because the named profile ignores the configured writable roots. The live control still requires workspace and granted-root writes, denies an ungranted sibling, and checks seat writes, the host commit fallback, and protected-path denials. The PR title and sole commit subject both carry the completing TASK-3842 reference. Deferred P3 follow-up. The worksheet still marks AC1 untraced. The live test at aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2451 uses the agreed ID TASK-3842.AC1, while aida-cli-lib/src/criteria.rs matches the stored ID. Resolve agreed IDs in the criteria scanner so it recognizes this existing test evidence. The live test covers AC1. The advisor already deferred the scanner behavior on TASK-3842 under finding-hash:1249a14d. CI pending at review time. The host evidence came from the recorded runs.'
+  punted:
+  - 'punted: Round 1 request changes on PR #6118 at ef1afa70913352b73733cbd3fbc86ce09c1d261b. Reviewed both files in the complete merge-base diff from d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57, against pinned main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. Integration was four commits ahead at 2494927473cd2862d31725e616240cc91aa50273. Those commits change neither reviewed file nor the trace scanner used in the finding. The PR title and sole commit subject both claim completion for TASK-3842, and the spec is Done. TASK-b6b1278890774ef993d2ebc327862470-1230.AC1 — unverified The replacement workspace-write control retains the workspace and granted-root positive checks, the ungranted sibling check, the required-live failure behavior, and the seat cache, store and protected Git checks. The test comment explains the named-profile limitation and the host checklist explains TMPDIR. The product seat reported required-live passes on iMac and dell1 (Codex 0.177.4 and 0.167.0) with the closure patch on main 556b9834b55d0ba35ed1c54c203ef3b335707721. The signed brief also asks for final-head host evidence. The PR reports an ordinary lane run and an aggregate publication-tree run, with no final-head required-live iMac result in the available evidence. The host operator or product seat can supply the result for TMPDIR=/var/tmp AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1 AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_TEST_AIDA_BIN=<built-aida> cargo test --profile agent -p aida-cli-lib --lib task_2712_codex_sandbox_live_seat_commit_and_denials -- --nocapture at the resulting head. The brief allows iMac alone when the executable closure matches the two-host patch byte for byte. The source finding is separate from the outstanding host result. Fast gates and merge-hold-gate passed at the reviewed head. Fast compile was pending. Source review and existing evidence only.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 5470336db35805f5b13a85d8a2fff124ec69f557
@@ -202,3 +218,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5470336db35
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T18:50:32.946808904Z
+  completion_sha: 0a468e219f3ae5de039509d76c786accf2ee55c9
