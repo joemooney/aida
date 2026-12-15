@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T16:49:19.909539336Z
+modified_at: 2026-12-15T17:18:13.918879700Z
 req_type: Task
 tags:
 - mailbox
@@ -49,6 +49,20 @@ comments:
   modified_at: 2026-12-15T16:34:31.162893699Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27ab6-3ffa-7c51-bbd4-0df5e4958662
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec` and the pending diff `419569b81e274ff8277ab3addd86df57964b8e5c`.
+
+    Both mailbox refusals and the docs match the existing roster command syntax. The explicit person route uses the resolved person name and the general route uses the refused recipient. Both use the existing shell-word quoter, which preserves spaces and escapes metacharacters. Recipient routing and the live-lease alternative are preserved.
+
+    Both strengthened assertions failed on the old message. All six mailbox integration tests passed on the final tree. Formatting, the 424-test ratchet manifest, all 51 fast gates, all 56 CI guard tests, and all 81 gate-path and command-registry tests passed. The two strengthened assertions exercise unprefixed recipients. I inspected the explicit person hint directly.
+  created_at: 2026-12-15T17:18:13.918879700Z
+  modified_at: 2026-12-15T17:18:13.918879700Z
+  session_id: 01a27a9b9196
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
   author: joe
