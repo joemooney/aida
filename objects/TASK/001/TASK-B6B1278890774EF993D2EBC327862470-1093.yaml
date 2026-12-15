@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1093
 agreed_id: TASK-3810
 title: 'BUG-2615 follow-up: strict multinode harness S7 evidence for leased-peer mailbox discovery'
 description: 'Split from BUG-2615 by advisor-117 on 2026-11-16 19:45. #4144''s code is clean at f8cca67 (reviewer: no actionable defects). Only the strict multinode harness S7 result is missing, and it needs a host/operator run. Acceptance: run the strict multinode harness S7 against the landed BUG-2615 revision, record the binary revision, command and result on BUG-2615, and file a bug for any failure.'
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T17:36:53.677083386Z
+modified_at: 2026-12-15T17:37:20.135736117Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0186b4b0
@@ -157,6 +157,13 @@ comments:
   modified_at: 2026-12-15T17:36:53.677083386Z
   session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27ac7-bd07-79a3-81be-4158e8fa3986
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — TASK-3810 acceptance review. No triage reason was given.'
+  created_at: 2026-12-15T17:37:20.135726654Z
+  modified_at: 2026-12-15T17:37:20.135726654Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
   author: joe
@@ -207,6 +214,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27ac7-bd07-79a3-81be-41415a356bb5
+  author: joe
+  timestamp: 2026-12-15T17:37:20.135714780Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: f3b5ff108a9e30d411e7ba0ecb1003ecc1641d8c
@@ -217,23 +233,3 @@ filed_at:
   vendor: claude
   session: 01a1e6c6-612e-7822-a53e-00f739b03c18
   harness_version: 2.1.326 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — TASK-3810 acceptance review
-
-    - Run strict multinode harness S7 against the landed BUG-2615 revision — verified by the Dec 15 Product run with binary 556b9834b55, which contains BUG-2615 landing 06bf94fbd16. S7 returned WARN and the strict run exited 1. The advisor accepted the unenrolled-peer refusal and the live-evidence limit at 09:42 MST.
-    - Record the binary revision, command, and result on BUG-2615 — verified by the Dec 15 Product comment on BUG-2615, including harness revision 5f07202, the strict command, exit status, and S7 output.
-    - File a bug for any failure — not-applicable-because the advisor accepted the S7 WARN as expected, assigned its diagnostic defect to TASK-3810 without a new filing, and routed S4a to existing BUG-2613. The ruling requested no action for S2 or the early stop.
-    - Replace the nonexistent roster command in both refusals and mailbox documentation, retaining the live-lease alternative — verified by both changed resolver branches, docs/advanced/mailbox.md:75–78, and the registered team set-role command.
-    - Name the roster command “in a form that can be run as printed” — unverified. The emitted <ROLE> is shell redirection and the explicit person hint uses a lowercased roster key even when the failed request supplies an exact mixed-case user ID.
-    - Update the two assertions to require set-role and exclude team add, and run the mailbox test file last — verified by the two changed assertions and implementer-reported final cargo test --profile agent -p aida-cli --test bug_2615_multinode_mail (6 passed). The assertions cover bare recipients and currently require the broken placeholder text.
-    - Limit the change to the three named files and 20 changed lines — verified by the pinned landing diff (9 insertions and 5 deletions in those three files).
-    - Use a completing trailer only for complete scope — unverified. The PR title and sole commit subject both use (TASK-3810) while the runnable-command criterion is unmet. TASK-3810 is Done, so a switch to Refs also needs the advisor to restore In Progress before landing under BUG-2696.
-
-    Reviewed the full landed diff for original head 632ff234f5a8d4ab6ec7a81c35705d50df06781b against protected main f8b239eb975458b1d65c78c0c7ce0e61e3e89896 and attributed changes using merge base 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. The intervening base commit changed only the queue-work integration test. No finding depends on that commit. CI pending at review time (fast gates and fast compile).
-  recovery_hint: address the review findings, move TASK-3810 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T17:35:47.206698604Z
