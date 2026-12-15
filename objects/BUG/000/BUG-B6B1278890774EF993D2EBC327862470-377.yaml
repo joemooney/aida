@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T01:37:19.860964613Z
-modified_at: 2026-11-19T04:28:16.189963927Z
+modified_at: 2026-12-15T16:36:21.283204431Z
 req_type: Bug
 tags:
 - area:sync
@@ -150,6 +150,21 @@ comments:
   modified_at: 2026-11-19T01:33:23.733849616Z
   session_id: 01a1ef34-1ce2-7c60-b875-1d93f9457c72
   harness_version: 2.1.327 (Claude Code)
+- id: 01a27a8f-eae5-7eb3-b602-d7d43d660eb0
+  author: joe
+  content: |
+    PRODUCT evidence, 2026-12-15 09:36 MST: strict harness S4a FAIL on the live binary 556b9834b55 is NOT a silent loss. Only the harness's search word is out of date.
+
+    Checked in the kept run folder and with one repeat of the race (A edits title and priority and pushes; B, not yet synced, edits the same title and priority and pushes):
+    - Push output on B in the repeat: "Push rejected. Pulling and retrying... auto-merged FR-...-001: unioned 6 history entries, status upstream=Draft; upstream overrode local fields: title". The harness searches for "conflict" or "overrid"; "overrode" matches neither.
+    - Recoverable: in the original run the spec file on both nodes holds B's own edit (title "S4a Title B", priority Low) and an entry by `aida-pull-merge` with the fields title ("S4a Title B" -> "S4a Title A") and priority ("Low" -> "High"). The repeat recorded its title the same way.
+    - In the repeat, A's priority did not change (it was High already), so B's one-sided "Low" was kept. That is also as ruled.
+    The original run's push output was not saved, so the printed line is shown for the repeat only.
+    Note: `aida history <ID>` shows only status changes and prints 0 events here. The overridden values are in the spec's stored history.
+  created_at: 2026-12-15T16:36:21.283204431Z
+  modified_at: 2026-12-15T16:36:21.283204431Z
+  session_id: 01a27a67-8dbc-79f0-a8c8-687deaae95c5
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e21d-a08f-7331-a8d2-98ba51c7921e
   author: joe
