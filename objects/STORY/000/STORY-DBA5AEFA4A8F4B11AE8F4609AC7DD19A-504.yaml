@@ -1,5 +1,6 @@
 id: 01a27806-25f6-7c60-ac25-593a480d0093
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-504
+agreed_id: STORY-4231
 title: 'Review PR-6084: [AI:codex] perf(store): skip graph loads for ordinary adds (Refs BUG-2861)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a277ea`) for branch `bug-2861-c1-add-no-graph-load`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T04:46:49.922916198Z
   session_id: 01a277ea2baa
+  changes: []
+- id: 01a2781b-2cdc-7ad3-a283-ca67ddd33917
+  author: joe
+  timestamp: 2026-12-15T05:09:36.604559100Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
