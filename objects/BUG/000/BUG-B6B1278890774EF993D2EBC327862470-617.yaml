@@ -16,11 +16,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T04:52:48.812054611Z
+modified_at: 2026-12-15T04:53:28.781713603Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
+- deferred-comment:finding-hash:7d3a62f2
 - deferred-comment:finding-hash:c95ba62a
+- deferred-comment:finding-hash:d549e243
 - lock
 - performance
 - store
@@ -385,6 +387,30 @@ comments:
   modified_at: 2026-12-15T04:52:48.812054611Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2780c-67be-7763-ba98-610b01f99aee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d3a62f2
+
+    from-review:PR-6084
+    Reviewed sha: 9eec217f6f38243487e893eedcd29cc4407f95b8
+
+    Deferred follow-up for BUG-2861. Mixed bulk imports can now read the entire store twice under the writer lock. With a fresh ordinary Draft first and a fresh Completed row second, git_backend.rs:1628-1655 builds a fresh index while examining the first row, then reads all objects again when the second row forces graph validation. Reversing that input order skips the extra pass. With the same mixed batch, 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 goes directly to one graph load during this preflight. Check batch eligibility before building the fresh index and keep the scan count independent of row ordering.
+  created_at: 2026-12-15T04:53:28.638748092Z
+  modified_at: 2026-12-15T04:53:28.638748092Z
+  session_id: 01a27809d291
+- id: 01a2780c-684d-7602-a67a-6fb74ec5afef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d549e243
+
+    from-review:PR-6084
+    Reviewed sha: 9eec217f6f38243487e893eedcd29cc4407f95b8
+
+    Deferred follow-up for BUG-2861. The advisor's signed C1 acceptance evidence calls for an unreadable-object fallback fixture. The tests at git_backend.rs:4169-4217 cover an ordinary add, a tagged add, and UUID reuse without an agreed ID, but never make the identity inventory undecidable. Add a fixture that makes one listed object unreadable, then asserts a fresh ordinary add enters full graph validation. The fallback itself is present at git_backend.rs:689-693 and 1632-1655.
+  created_at: 2026-12-15T04:53:28.781709009Z
+  modified_at: 2026-12-15T04:53:28.781709009Z
+  session_id: 01a27809d291
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
