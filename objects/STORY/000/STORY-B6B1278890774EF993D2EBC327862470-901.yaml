@@ -18,9 +18,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T05:08:54.696542090Z
+modified_at: 2026-12-15T05:08:56.857731015Z
 req_type: Story
 tags:
+- doctor:no-code
 - extension-candidate
 - memory-to-substrate
 comments:
@@ -177,6 +178,15 @@ history:
       - AC3: a rework, narrow or conflict brief for a closed PR is refused; a fresh brief says "new PR" and labels the old head as the source commit.
 
       Dropped: queue rework or lane launch using the brief by itself. A ruling is recognised by its text and is not authenticated; the advisor's signature on the brief's sha is the check.
+- id: 01a2781a-9199-7453-a631-6fad785f1b78
+  author: joe
+  timestamp: 2026-12-15T05:08:56.857729933Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: extension-candidate, memory-to-substrate
+    new_value: doctor:no-code, extension-candidate, memory-to-substrate
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
