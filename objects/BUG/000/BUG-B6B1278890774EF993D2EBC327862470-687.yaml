@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-15T02:52:12.004014984Z
+modified_at: 2026-12-15T02:57:15.389014767Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -21,23 +21,28 @@ tags:
 - deferred-comment:finding-hash:0d83abe1
 - deferred-comment:finding-hash:0f9d4ee9
 - deferred-comment:finding-hash:14b40876
+- deferred-comment:finding-hash:1a61cbb5
 - deferred-comment:finding-hash:2278cc27
 - deferred-comment:finding-hash:33adb09f
 - deferred-comment:finding-hash:40b414a0
 - deferred-comment:finding-hash:493e691f
 - deferred-comment:finding-hash:4d2c6405
 - deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:5c98057d
 - deferred-comment:finding-hash:5e77ba3e
 - deferred-comment:finding-hash:71b7df98
+- deferred-comment:finding-hash:79b90563
 - deferred-comment:finding-hash:7c0a5654
 - deferred-comment:finding-hash:7ded42ce
 - deferred-comment:finding-hash:7e75b931
+- deferred-comment:finding-hash:89d4e46d
 - deferred-comment:finding-hash:94d3f927
 - deferred-comment:finding-hash:9f82b4f7
 - deferred-comment:finding-hash:a0fff9f5
 - deferred-comment:finding-hash:aaf353e3
 - deferred-comment:finding-hash:b317958c
 - deferred-comment:finding-hash:b5bebafd
+- deferred-comment:finding-hash:b71865aa
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:b96b4ba8
 - deferred-comment:finding-hash:c2c0e4c4
@@ -1069,6 +1074,66 @@ comments:
   created_at: 2026-12-15T02:52:12.004011184Z
   modified_at: 2026-12-15T02:52:12.004011184Z
   session_id: 01a27776a743
+- id: 01a277a1-fe39-7be2-90fc-3401e6437478
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b71865aa
+
+    from-review:PR-6080
+    Reviewed sha: e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc
+
+    Deferred follow-up. Use the same anchored row identity in both parts of the report. aida-cli-lib/src/review_prepare.rs:1347–1351 anchors unchallenged rows only, and skip_details at 8118–8143 uses raw start_line/end_line. A skipped finding with a unique existing_code snippet and no supplied line has a resolved location in its unchallenged card but shows ?–? in the skip detail. Two raw messages differing only by a line break versus a space also render identical labels after code_span flattens them. Carry the anchored span and an unambiguous cross-reference into the skip detail so a reader can identify the corresponding row. Main 4b94da4bac has the anchored card and no separate skip-detail view.
+  created_at: 2026-12-15T02:57:14.809633826Z
+  modified_at: 2026-12-15T02:57:14.809633826Z
+  session_id: 01a2779f0422
+- id: 01a277a1-fec8-7fc0-a902-11cb1ccd405a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79b90563
+
+    from-review:PR-6080
+    Reviewed sha: e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc
+
+    Deferred follow-up. Surface later Challenger failures and skip reasons in the interactive and HTML reports. With an ordinary parse failure followed by typed authentication failure, aida-cli-lib/src/review_prepare.rs:1346–1351 retains both causes and the skipped rows, and :8305–8319 renders them in Markdown. The default terminal cards (aida-cli-lib/src/review_report.rs:1155–1183) show the first parse cause and unchallenged rows, so login guidance and the dispatch-stop reason are absent. HTML likewise has no projection for the new fields. Main 4b94da4bac also lacks these diagnostics. Reuse the retained evidence across supported report renderers.
+  created_at: 2026-12-15T02:57:14.952650679Z
+  modified_at: 2026-12-15T02:57:14.952650679Z
+  session_id: 01a2779f0422
+- id: 01a277a1-ff58-7f53-af87-82148ace8f41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1a61cbb5
+
+    from-review:PR-6080
+    Reviewed sha: e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc
+
+    Deferred follow-up. Exercise the changed initial-probe repair cutoff through later outer batches. In aida-cli-lib/src/review_prepare.rs:6082–6150, restoring the original runner error classification would still pass the four-batch S4 test, since batch 1 already verifies the Challenger and batch 2 does not exhaust its repair allowance. The clocked repair test at :11304 has no later outer batch. Use a first nonempty batch that returns No verdict at the cutoff, then assert later calls and exact unchallenged rows. Also cover a later typed terminal error after a prior local failure in the same report path to verify preserved secondary cause and skipped identities.
+  created_at: 2026-12-15T02:57:15.096149594Z
+  modified_at: 2026-12-15T02:57:15.096149594Z
+  session_id: 01a2779f0422
+- id: 01a277a1-ffe6-7123-b8eb-73b77e570c5d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c98057d
+
+    from-review:PR-6080
+    Reviewed sha: e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc
+
+    Deferred follow-up. Add a cap-boundary fixture for aida-cli-lib/src/review_prepare.rs:8621–8628 with a baseline finding or audit that fits in full, but whose byte count plus a Skip piece exceeds the cap. Row 7 fits in full, and the existing oracle sweep supplies no Skip pieces. Assert the full original bytes survive when the footer would take protected space, and that the footer can be emitted when there is room for it.
+  created_at: 2026-12-15T02:57:15.238959706Z
+  modified_at: 2026-12-15T02:57:15.238959706Z
+  session_id: 01a2779f0422
+- id: 01a277a2-007d-79d2-8393-fab08d6a0a5a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89d4e46d
+
+    from-review:PR-6080
+    Reviewed sha: e3f0b64a0d13d7114abc6637f6461ea9bcb45ecc
+
+    Deferred follow-up already scoped by the PR. When skip details are dropped, aida-cli-lib/src/review_prepare.rs:8315 and :8580–8585 report a raw skip total and a finding-only omission count. The comment can say 0 findings omitted while it hides skip diagnostics. Report the number of omitted details when space permits. When the footer points to a SARIF-only artifact at :1735–1739, that artifact currently lacks the skip reasons and additional failures, so make the referenced complete evidence available there or point at the report that carries those fields.
+  created_at: 2026-12-15T02:57:15.389011229Z
+  modified_at: 2026-12-15T02:57:15.389011229Z
+  session_id: 01a2779f0422
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
