@@ -1,0 +1,17 @@
+{
+  "id": "83b046bc-37bf-4d01-b6cb-32e20d230bed",
+  "thread_id": "83b046bc-37bf-4d01-b6cb-32e20d230bed",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797317125623,
+  "body": "Subject: Item 3 pushed: core install (N1-N5 + guard tests) rebased on both fixes at 9675521 on feat/ext-core-aida-step2\n\nItem 3 from 18-purge-first-and-scope.md / 16-core-install-review-2.md is rebased onto `main` + `fix/ext-remove-purge` (`205fd69`) + `fix/ext-remove-path-check` (`10530aa`) and pushed on branch `feat/ext-core-aida-step2` at commit `9675521` (kept off `main`, Refs STORY-3856):\n\nSummary of changes:\n- N1: Closed by rebasing onto `205fd69` (all `--purge` deletion removed; `--purge` refused before unregistering with manual paths named, keeping foreign `bin/`, `extensions/`, `state/` intact).\n- N2: Distinguished explicit `--include-core` / `AIDA_EXT_INCLUDE_CORE` (`explicit_core_requested()`) from remembered local opt-in (including across `_update_single_prefix()` -> `install.sh` -> child `aida-ext link`). Explicit `--include-core` now exits nonzero and explains why when no core `aida` entry is published or no build exists for this platform; remembered opt-in only warns and exits 0.\n- N3: `_rollback_core_aida()` now writes `pending` + `pending_action: \"rollback\"` via `_save_core_state_safe()` BEFORE switching `aida` (refusing cleanly before switching with zero traceback if state is unwritable), and `_reconcile_pending_core_state()` reconciles rollback pending records so subsequent `link`, `update`, and `rollback aida` recognize `aida` as ours after SIGKILL between switch and finalize.\n- N4: `disable_remembered_core_opt_in()` persists `include_core: false` when `pending` is present too, `_update_single_prefix()` propagates `AIDA_EXT_NO_INCLUDE_CORE=1` to `install.sh`, and `_reconcile_pending_core_state()` preserves `include_core: false` so an explicit `--no-include-core` always wins after a post-switch kill.\n- N5: Plain `aida ext rollback` (for `aida-extensions`) now inspects `git show <prev>:bin/aida-ext` when core `aida` is managed by `aida-ext`, refusing with nonzero exit before `git reset --hard` if `<prev>` predates `is_ours_core_aida`.\n\nVerification (temp HOME only; real `~/.local/bin/aida` untouched; `seat-sync` `0f87ffb` untouched):\n- `tests/test_ext_core_aida.py` + `tests/test_ext_remove_purge.py` + `tests/test_ext_remove_path_check.py`: 20/20 passed (covering N1-N5, \"ours\" means recorded in `core-state.json`, post-kill repair + its SHA-256 check + pending counts as ours, and exported `AIDA_EXT_INCLUDE_CORE=1` never installing core on NAS targets).\n- `tests/test.sh`: all 194 tests passed.\n- Reviewer scripts `16-scripts/r1.py` and `16-scripts/r2.py` re-run in temp dirs: all N1-N5 and B1-B5 scenarios confirmed closed.\n- Mutation verification: removed each fix and guard (N1-N5, B1-B5, pending/reconcile/SHA/ours/NAS-env guards); every fix and guard confirmed caught by `tests/test_ext_core_aida.py`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
