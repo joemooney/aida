@@ -1060,7 +1060,7 @@ extra review and says why.
 
 Fix proposals appear in the SARIF file and never change the working tree.
 Each key adds agent calls when enabled and applicable.
-A rework sweep prefers a challenger from a different vendor than the author's.
+A rework sweep challenges findings only with a vendor distinct from the authors.
 
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->

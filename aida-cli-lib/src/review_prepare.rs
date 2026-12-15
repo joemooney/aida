@@ -1084,6 +1084,11 @@ fn review_prepare(
                 resolved_profile.default_effort.as_deref(),
                 trusted,
             )?;
+            let distinct = pass.vendor().is_some_and(|v| !authors.contains(v.program));
+            if is_advisory && (authors.is_empty() || !distinct) {
+                eprintln!("  pre-PR review: no verified cross-vendor challenger");
+                return Ok(None);
+            }
             if let Some(note) = &summary.note {
                 eprintln!("adversarial review: {note}");
             }
@@ -1183,10 +1188,16 @@ fn review_prepare(
         let effective_follow_up = resolved_profile.follow_up_pass && resume.is_none();
         // True only when a follow-up runner call was made. trace:STORY-3765 | ai:claude
         // trace:BUG-2960 | ai:codex
-        if effective_follow_up && !found.is_empty() && !unchallenged.dispatch_stopped {
+        let fallback = is_advisory && unchallenged.cause.is_some();
+        let judged = found.len();
+        if fallback {
+            found.append(&mut unchallenged.rows);
+        }
+        if effective_follow_up && !found.is_empty() && (fallback || !unchallenged.dispatch_stopped)
+        {
             effective_follow_up_used = run_sibling_followup_pass(
                 &call,
-                challenge_pass,
+                if fallback { None } else { challenge_pass },
                 lookup_env,
                 &inventory,
                 &patches,
@@ -1196,6 +1207,9 @@ fn review_prepare(
                 &mut unchallenged,
                 &mut metrics,
             );
+        }
+        if fallback && metrics.challenger_program.is_some() {
+            unchallenged.rows = found.split_off(judged);
         }
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
@@ -1280,8 +1294,14 @@ fn review_prepare(
             }
         }
         let mut kept_after_waivers = Vec::with_capacity(consolidated_found.len());
+        let mut unjudged = anchor_review_findings(&unchallenged.rows);
+        let judged = consolidated_found.len();
+        if is_advisory {
+            consolidated_found.append(&mut unjudged);
+        }
         let mut accepted_for_threshold = Vec::new();
-        for f in consolidated_found {
+        let mut kept = [&mut kept_after_waivers, &mut unjudged];
+        for (i, f) in consolidated_found.into_iter().enumerate() {
             let target_text = content_cache.get(&f.path);
             let base_text = load_base(&f.path);
             if let Some(m) =
@@ -1298,7 +1318,7 @@ fn review_prepare(
                     continue;
                 }
             }
-            kept_after_waivers.push(f);
+            kept[usize::from(i >= judged)].push(f);
         }
         consolidated_found = kept_after_waivers;
         if let (Some(count), Some(threshold)) =
@@ -1335,7 +1355,7 @@ fn review_prepare(
             // trace:TASK-4281 | ai:codex
             match summary {
                 Ok(summary) => {
-                    proposals_failed = summary.unavailable.is_some() && summary.applied == 0;
+                    proposals_failed = summary.unavailable.is_some();
                     propose_fixes_summary = Some(summary);
                 }
                 Err(_) if is_advisory => proposals_failed = true,
@@ -1356,12 +1376,15 @@ fn review_prepare(
                 reason: dup.dismissal_reason,
             });
         }
+        if is_advisory && effective_adversarial && executed_challenger_program.is_none() {
+            unjudged = std::mem::take(&mut consolidated_found);
+        }
         adversarial = match challenge {
             Some((_, summary)) => Some(AdversarialSummary {
                 challenger_program: executed_challenger_program,
                 refuted,
                 challenger_unavailable: unchallenged.cause,
-                unchallenged: anchor_review_findings(&unchallenged.rows),
+                unchallenged: unjudged,
                 // trace:BUG-2960 | ai:codex
                 additional_failures: unchallenged.additional_failures,
                 skipped_after_stop: unchallenged.skipped_after_stop,
@@ -1372,7 +1395,7 @@ fn review_prepare(
             None if effective_adversarial => Some(AdversarialSummary {
                 refuted,
                 challenger_unavailable: Some("could not choose a challenger".into()),
-                unchallenged: std::mem::take(&mut consolidated_found),
+                unchallenged: unjudged,
                 ..Default::default()
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -1739,7 +1762,11 @@ fn review_prepare(
             }
         }
         if proposals_failed {
-            writeln!(output, "  pre-PR review: no fixes were proposed")?;
+            let notice = match bundle.propose_fixes.as_ref().map(|s| s.applied) {
+                Some(1..) => "some fixes could not be proposed",
+                _ => "no fixes were proposed",
+            };
+            writeln!(output, "  pre-PR review: {notice}")?;
         }
         if let Some(path) = &args.sarif {
             writeln!(output, "  pre-PR review SARIF: {}", path.display())?;

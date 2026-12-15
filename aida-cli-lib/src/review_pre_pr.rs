@@ -297,26 +297,34 @@ mod tests {
         let root = temp.join("repo");
         let runner = temp.join("runner");
         std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let path = format!("{}:/usr/bin:/bin", temp.display());
         let _env = crate::test_env::AmbientGuard::hermetic_and(
             &root,
             None,
-            &[("AIDA_REVIEW_RUNNER_CMD", runner.to_str())],
+            &[if refused > 0 && runner.with_extension("fail").exists() {
+                ("PATH", Some(path.as_str()))
+            } else {
+                ("AIDA_REVIEW_RUNNER_CMD", runner.to_str())
+            }],
         );
         git_text(&root, &["init", "-q"]).unwrap();
         let rules = root.join(".aida/review-rules.toml");
         std::fs::write(&rules, format!("exclude = ['.aida/**']\n{base_policy}")).unwrap();
-        std::fs::write(root.join("auth.rs"), "fn old() {}\n").unwrap();
+        std::fs::create_dir(root.join("src")).unwrap();
+        let waiver = "// aida-review:allow(bug) -- fixture\nfn guarded() {}\n";
+        std::fs::write(root.join("src/auth.rs"), format!("{waiver}fn old() {{}}\n")).unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
         git_text(&root, &["update-ref", "refs/remotes/origin/main", &base]).unwrap();
         let path = if base_policy.is_empty() {
-            "auth.rs"
+            "src/auth.rs"
         } else {
             "docs/**"
         };
         let head_policy = format!("[pre_pr_review]\nmode = 'warn'\npaths = ['{path}']\n");
         std::fs::write(&rules, head_policy + "spec_tags = ['security']\n").unwrap();
-        std::fs::write(root.join("auth.rs"), "fn new() {}\n").unwrap();
+        std::fs::write(root.join("src/auth.rs"), format!("{waiver}fn new() {{}}\n")).unwrap();
+        std::fs::write(root.join("src/peer.rs"), "fn peer() {}\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         git_text(&root, &["config", "user.name", "f"]).unwrap();
         git_text(&root, &["config", "user.email", "f@localhost"]).unwrap();
@@ -342,11 +350,25 @@ case "$AIDA_REVIEW_PASS" in
 finder) cat >"$0.prompt" ;;
 *) cat >/dev/null ;;
 esac
-[ "$AIDA_REVIEW_PASS" != "$(cat "$0.fail" 2>/dev/null)" ] || exit 1
+mode=$(cat "$0.fail" 2>/dev/null)
+[ "$AIDA_REVIEW_PASS" != "${mode%%:*}" ] || exit 1
 case "$AIDA_REVIEW_PASS" in
 challenger) echo '{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"false alarm"},{"index":2,"verdict":"reproduced"}]}' ;;
-propose-fixes) echo '{"fixes":[{"index":1,"existing_code":"fn new() {}","replacement_code":"fn fixed() {}","explanation":"Correct the high finding"}]}' ;;
-*) echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"auth.rs","severity":"high","category":"bug","message":"high finding","existing_code":"fn new() {}","start_line":1,"end_line":1},{"path":"auth.rs","severity":"high","category":"bug","message":"false alarm"},{"path":"auth.rs","severity":"low","category":"style","message":"low finding"}]}' ;;
+propose-fixes)
+   [ "$mode" != partial ] || [ "$(grep -c '^propose-fixes$' "$0.calls")" = 1 ] || exit 1
+   echo '{"fixes":[{"index":1,"existing_code":"fn new() {}","replacement_code":"fn fixed() {}","explanation":"Correct the high finding"}]}' ;;
+*)
+   code='fn new() {}'
+   [ "$mode" != challenger:waiver ] || code='fn guarded() {}'
+   reply='{"files":[{"path":"src/auth.rs","status":"reviewed"},{"path":"src/peer.rs","status":"reviewed"}],"findings":[{"path":"src/auth.rs","severity":"high","category":"bug","message":"high finding","existing_code":"'"$code"'"},{"path":"src/auth.rs","severity":"high","category":"bug","message":"false alarm"},{"path":"src/auth.rs","severity":"low","category":"style","message":"low finding"}]}'
+   if [ "$mode" = partial ]; then
+       for n in 1 2 3 4 5 6 7; do
+           reply="${reply%\]\}}, {\"path\":\"src/auth.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"extra $n\"}]}"
+       done
+   elif grep -q 'Sibling-Defect Propagation' "$0.prompt"; then
+       reply='{"findings":[{"path":"src/peer.rs","severity":"high","category":"bug","message":"sibling finding"}]}'
+   fi
+   printf '%s\n' "$reply" ;;
 esac
 "#).unwrap();
         std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -377,9 +399,12 @@ esac
     ) -> (String, String, serde_json::Value) {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
+        std::os::unix::fs::symlink(dir.join("runner"), dir.join("claude")).unwrap();
         std::fs::write(dir.join("runner.fail"), fail).unwrap();
+        let author = if fail == "same" { "claude" } else { "codex" };
+        let refs = format!("[AI:{author}] (TASK-1)");
         let (output, count, _) =
-            exercise_runner(dir, policy, Some("x"), "(TASK-1)", refused, (false, 1)).remove(0);
+            exercise_runner(dir, policy, Some("x"), &refs, refused, (false, 1)).remove(0);
         assert_eq!(count, 1);
         let passes = std::fs::read_to_string(dir.join("runner.calls")).unwrap();
         let archive = output
@@ -402,11 +427,18 @@ esac
             assert!(high["message"]["text"].to_string().contains("high finding"));
             assert_eq!(high["fixes"].is_array(), enabled, "{high}");
         }
+        let (out, _, rows) =
+            review_output("[pre_pr_review]\nmode='warn'\npaths=['**']", 0, "partial");
+        assert!(rows[0]["fixes"].is_array(), "{rows}");
+        assert!(out.contains("some fixes could not be proposed"));
     }
 
     // trace:TASK-4281 | ai:codex
     #[test]
     fn pre_pr_sweep_warns_only_about_surviving_high_finding() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let (output, passes, results) = review_output(&format!("{ROUNDS}fail_on='low'"), 2, "");
         assert!(passes.contains("challenger"), "{passes}");
         assert!(output.contains("high finding"), "{output}");
@@ -415,11 +447,17 @@ esac
         assert_eq!(results.as_array().unwrap().len(), 3);
         assert_eq!(results[2]["message"]["text"], "false alarm");
         assert_eq!(results[2]["suppressions"][0]["kind"], "external");
+        let (output, passes, _) = review_output(ROUNDS, 2, "same");
+        assert!(!passes.contains("challenger"), "{passes}");
+        assert!(output.contains("high finding\" (not challenged)"));
     }
 
     // trace:TASK-4281 | ai:codex
     #[test]
     fn pre_pr_path_and_opted_out_sweep_skip_challenger() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let path = "[pre_pr_review]\nmode='warn'\npaths=['**/auth.rs']\nfail_on='low'";
         let sweep = format!("{ROUNDS}fail_on='low'\nrework_adversarial=false");
         for (policy, refused) in [(path, 0), (sweep.as_str(), 2)] {
@@ -428,11 +466,18 @@ esac
             assert!(output.contains("false alarm"), "{output}");
             assert!(output.contains("low finding"), "{output}");
         }
+        let (output, _, rows) =
+            review_output(&format!("follow_up_pass=true\n{ROUNDS}"), 2, "challenger");
+        assert!(output.contains("sibling finding\" (not challenged)"));
+        assert_eq!(rows[3]["message"]["text"], "sibling finding", "{rows}");
     }
 
     // trace:TASK-4281 | ai:codex
     #[test]
     fn pre_pr_failed_optional_passes_keep_findings() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let failures = [
             ("challenger", "not challenged"),
             ("propose-fixes", "no fixes were proposed"),
@@ -456,6 +501,10 @@ esac
             output.contains("\"low finding\" (not challenged)"),
             "{output}"
         );
+        let (output, passes, rows) = review_output(ROUNDS, 2, "challenger:waiver");
+        assert!(passes.contains("challenger"), "{passes}");
+        assert!(!output.contains("high finding"), "waived warning: {output}");
+        assert_eq!(rows[2]["suppressions"][0]["kind"], "external", "{rows}");
     }
 
     #[test]
