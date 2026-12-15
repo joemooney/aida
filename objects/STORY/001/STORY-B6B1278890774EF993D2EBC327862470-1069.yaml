@@ -15,12 +15,12 @@ description: |
   AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T01:18:35.018559269Z
+modified_at: 2026-12-15T01:20:25.407556694Z
 req_type: Story
 tags:
 - core-boundary
@@ -1517,6 +1517,11 @@ comments:
   modified_at: 2026-12-15T01:18:35.018559269Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27749-593f-7883-9e68-e17553dd2e64
+  author: lane-recovery
+  content: Reference merge `13a2d69b319ea8753ca3a738d11ef4f192ae1652` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-15T01:20:25.407548933Z
+  modified_at: 2026-12-15T01:20:25.407548933Z
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
@@ -1751,6 +1756,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27749-593f-7883-9e68-e18c6dca2f46
+  author: lane-recovery
+  timestamp: 2026-12-15T01:20:25.407556399Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
