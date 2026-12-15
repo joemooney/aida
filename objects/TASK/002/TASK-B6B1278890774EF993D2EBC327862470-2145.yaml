@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T13:40:57.087291316Z
+modified_at: 2026-12-15T14:14:05.093336981Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -989,6 +989,27 @@ comments:
   modified_at: 2026-12-15T13:34:51.176753205Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a0d-a884-7ab0-bd45-0e5008d0f279
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 12bb666cb82626ff943e4a82947206573a90a397. I reviewed the merge-base diff against origin/main and the native seat's pending patch. The pending patch has no untracked additions and its binary diff from HEAD has SHA-256 `37522a3ff1f2264ee43b679bc3f21b22accea723e5f838f9e458a438770df6c3`.
+
+    - AC1 [evidence: behavioral-test] `worktree_dismiss.rs:67` judges the target before writes. The recheck at line 173 guards removal after the archive update. The tests at `task_2053_seat_clone_lifecycle_tests.rs:4434` and line 4479 exercise a newly created real store and directory replacement on both routes.
+    - AC2 was withdrawn by the advisor. The holder refusal still runs before archive or clone teardown, with coverage for both routes and category continuation at `task_2053_seat_clone_lifecycle_tests.rs:4202`.
+    - AC3 [evidence: behavioral-test] Explicit archive failures and mail refusals report the protected target, and the category fixture verifies continued processing. The regression fixtures at `task_2053_seat_clone_lifecycle_tests.rs:4181` and line 4260 each fail with the reviewed implementation. The absent-seat fixture first refuses a same-name lease at another path, then releases the exact-path lease and checks that the malformed record survives.
+    - AC4 [evidence: behavioral-test] `worktree_dismiss.rs:386` rechecks the clone before teardown. Release at line 409 follows successful teardown. The kept-clone fixture at `task_2053_seat_clone_lifecycle_tests.rs:4137` checks that lease bytes survive refusal.
+
+    I checked that discovery and release share the same exact-path and clone-kind predicate, that malformed TOML cannot satisfy it, and that empty and multiple lease sets follow the existing scan semantics. The archive command receives the ref and object ID as separate argv values. A failed archive stops before mail retirement. The Git hook fixture exercises a mail write during the archive update and the recheck fixtures exercise directory changes before removal. The scoped edits do not add authorization paths. The authorized mail-refusal fixture now checks the folder, message, and branch; a refusal may leave the archive ref. Independent review at the published head remains required.
+
+    The final targeted run passed 66 tests with the single authorized bwrap skip for the read-only checkout. Formatting, the structural suite, the ratchet manifest, all 51 fast gates, all 56 CI guard tests, and all 81 CLI guard tests passed.
+
+    Final tested tree: `42b4479043d5a67cdce886757b0892bd16a1e282`.
+  created_at: 2026-12-15T14:14:05.093336981Z
+  modified_at: 2026-12-15T14:14:05.093336981Z
+  session_id: 01a279eef111
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
