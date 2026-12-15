@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T02:52:41.022020243Z
+modified_at: 2026-12-15T03:28:50.150450617Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -536,6 +536,22 @@ comments:
   modified_at: 2026-12-15T02:23:52.050249452Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277be-ea41-7462-8461-dee7ae2f33ae
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4d5685f5b989955f34b975f0881a24c5e039163e (launcher merge over PR head 9bb2fdddcf7b); reviewed the merge-base diff and pending publication patch SHA-256 3a90ae0ed91762573a5e95fd92b191d564e9a86d012b201b92e3d30b20bb8c3e.
+
+    - AC1: [evidence: behavioral-test] The TASK-4361 fixture verifies Refs commits through the post-exit callback across the startup checkpoints and after a child has run. The startup salvage claim excludes reused seats with a retained stale declaration (c76b3a53). The fixture substitutes a Git commit for the real publication step.
+    - AC2: [evidence: behavioral-test] A successful preflight delivers SIGHUP before interactive launch, a contended namespace bind refuses after SIGHUP, and a hangup before the version attempt leaves no probe marker. The live-child and rotation-wait cases verify SIGHUP exit, and the wait cases require a fresh handoff and a single generation.
+    - AC3: [evidence: behavioral-test] The inherited SIG_IGN case still runs the rotating launcher and child through release and normal completion.
+
+    Probe findings: The version and interactive spawn checks run inside each ETXTBSY attempt. Ordinary setup errors still propagate when no hangup was caught. The preflight uses the existing seat check, and the early hangup path disarms the existing rollback guard so an issued grant can expire normally. The publication veto and declaration binding still apply. Both requested mutations failed with rc=101, and both checks were restored. The final targeted suite was the last Cargo job, after formatting, ratchets, structural checks, FAST and both CI guard suites.
+  created_at: 2026-12-15T03:28:50.150450617Z
+  modified_at: 2026-12-15T03:28:50.150450617Z
+  session_id: 01a2779d987d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
