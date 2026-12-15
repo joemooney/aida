@@ -1,5 +1,6 @@
 id: 01a27bcd-720d-78e3-bca0-4733e27813ec
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-533
+agreed_id: STORY-4272
 title: 'Review PR-6140: [AI:codex] perf(pull): an unchanged store is not merged, scanned and gated again on every pull (Refs TASK-3798)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27b97`) for branch `task-3798-idle-store-checks`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T22:23:28.861342522Z
   session_id: 01a27b976b60
+  changes: []
+- id: 01a27bd0-969b-7182-a062-f37f166b8cc2
+  author: joe
+  timestamp: 2026-12-15T22:26:37.339562597Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: 680d169c4aa0d1c6f481067d49253a0a17a16bd7
