@@ -1,0 +1,17 @@
+{
+  "id": "20e09677-96b9-45f8-b42a-67b4a37d8c2e",
+  "thread_id": "20e09677-96b9-45f8-b42a-67b4a37d8c2e",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797329974257,
+  "body": "Subject: fix/ext-unreadable-source r2 pushed at 103a551 (38 insertions, 4/4 killed)\n\nDone: 27-unreadable-source-r2.md\n\nBranch: fix/ext-unreadable-source (one commit on top of b6d5ff7, pushed to origin, kept off main)\nCommit: 103a551 — fix(ext): preflight readability only so update repairs broken manifests, refuse unreadable bin dir cleanly (Refs STORY-3856)\nSize: 2 files changed, 38 insertions(+), 4 deletions(-) (8 in bin/aida-ext, 30 in tests/test_ext_remove_path_check.py; within the 40-line cap)\n\nChanges & mutation checks (4/4 KILLED in tests/test_ext_remove_path_check.py):\n1. `_preflight_prefix` passes `parse_manifest=False` to `_read_source_inventory` so update preflight checks readability only, while `do_link` keeps `parse_manifest=True` and refuses invalid/unsupported manifests before touching links. Tested: broken `{oops` manifest fails `update`/`link`/`--target`/`--all` with links kept, then upstream repair succeeds for local, `--target`, and `--all`. (Mutation `parse_manifest=True` -> KILLED.)\n2. `_entry_has_our_links` wraps `os.listdir(bdir)` in `try/except OSError` -> `_die_unreadable_entry(bdir, str(exc))` so an unreadable target `bin/` (mode 000 + unreadable `lost+found`) refuses cleanly without a traceback and `update --all` names that target as failed and updates the remaining two targets. Tested with 3 targets (`nas1`, `nas2`, `nas3`). (Mutation removing `try/except` -> KILLED.)\n3. Invalid-JSON refusal (`load_manifest_full`) tested: `link` exits nonzero with `\"invalid binaries.json\"` and keeps all links. (Mutation removing refusal -> KILLED.)\n4. Core `aida` name in `_entry_has_our_links` tested: lone `aida` link pointing into an unreadable `core-only` source refuses and keeps `aida`. (Mutation removing `e != \"aida\"` -> KILLED.)\n\nFull suite (temp HOME only; ~/.local/bin/aida untouched -> /home/joe/.local/share/aida/live/aida; workbench count before=3 after=3):\n- bash tests/test.sh: all 193 tests passed (rc=0)\n- python3 -B -m unittest -v tests/test_ext_remove_path_check.py: 5/5 OK\n\n(Note: brief 24 was already committed & pushed on its own separate branch feat/seat-alert-core-json @ efee0ad; main remains clean at 4429c9a.)\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "230cd718-9907-4052-90af-d66a550b39e4",
+  "thread_id": "230cd718-9907-4052-90af-d66a550b39e4",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797330247252,
+  "body": "TASK-4398 fix round (PR #6095) ended with a PUNT at 03:23. Nothing was pushed; the head is still 48816c2330b. The seat on dell1 holds only the launcher's merge of e586cd66aec, with no edit to docs/two-seats.md.\n\nThe codex lane disputes item 4 of the 03:22 ruling (\"if ship says it needs a FULL CI run, use `aida pr train <N>`, or add ci:full and wait\"). The integration seat checked the claim in the live help text, and it holds: `aida pr train --help` says a PR on a tiered repository \"rides only when its exact head already has a green full-tier CI run; recording an approval starts that run\". So a bare train does not get a FAST-only PR past the FULL requirement. The lane also cites pr_train.rs:2714 and 2363-2410 and full_tier.rs:153-171 (not re-read by the integration seat). The text in docs/cli/04-git-lifecycle.md that the ruling cites (\"FAST PRs should use aida pr train\") does not mention the green FULL run that train needs.\n\nSuggested replacement for item 4: \"If ship says it needs a full CI run, add the `ci:full` label, wait for that run to pass, then run `aida pr ship <N>` again.\" Items 1 to 3 were not disputed.\n\nNeeded: an advisor ruling on item 4, then a relaunch of the round by product. The integration seat has not touched the branch, the seat or the spec.\n",
+  "subject": "TASK-4398 fix round punted: ruling item 4 (pr train)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:e351d982f8cf38b096d3fef9bfda95c4f9db4f2d8b5f75d53bd7155d504b51e6",
+  "from_vendor": "claude"
+}
