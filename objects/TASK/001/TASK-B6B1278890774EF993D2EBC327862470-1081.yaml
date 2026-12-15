@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T22:37:26.625200152Z
+modified_at: 2026-12-15T23:19:06.475228988Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -548,6 +548,25 @@ comments:
   modified_at: 2026-12-15T22:33:25.418556692Z
   session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c00-a44d-7091-aec5-8fade138bb0e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD fc1066f51e10112d198484d92ee0f26bbc5d5811 and the pending native-seat diff against merge base 680d169c4aa0d1c6f481067d49253a0a17a16bd7. This is the Refs-only slice for PR 6140.
+
+    - AC1 [evidence: behavioral-test] The equal-head pull recreates the missing tracking ref. The pull always calls the main rebase path, with main's collision-scan condition and its remote probe. The tracking-ref regression failed on the old head. The unreachable-origin regression retains the prior Git diagnostic (bug_2565_store_pull_coalesce_tests.rs:1314 and :1417).
+    - AC2 [evidence: behavioral-test] Separate collision and gate records survive repeat checks and registry-only commits. A no-writer FIFO failed the old regression within its 15-second watchdog. The corrected pull replaces it after running the gate. The reader checks the named entry and then uses a bounded no-follow handle (store_pull_coalesce.rs:66).
+    - AC3 [evidence: behavioral-test] Cache reuse refuses dirty, ignored, index-hidden, stale-build and malformed records or inputs. Duplicate IDs still refuse a collision scan even when the separate gate record exists. The gate records only full-read, allocation-free results. The unread-object test exercises the automatic gate directly because merge preflight independently refuses a malformed committed snapshot. Production cache lookup returns no key on an empty or unknown build stamp. Unit tests use a fixed fixture stamp.
+    - AC4 [evidence: configuration-validation] The writer inventory discovers cli:db through the qualified merge_gate wrapper to with_store_write_lock and merge_gate_locked. It discovers the record writes and clears from cli:pull. The pending-change commit, publication ordering, roster checks and store-lock scope remain on the main path. The automatic path still requires its enable flag and authoritative allocation mode. Both manual and automatic promotion still reach the core authority check inside the writer lock. An unreadable or stale record runs the existing check.
+
+    The live measurements remain pending after landing. The ruling accepts the empty-directory cases and requires a clean-main build for the measurement.
+
+    The focused regressions passed 6/6, the CI guard suite passed 56/56, and the CLI gate-path and registry checks passed 81/81. Formatting, ratchet counts, structural guard fixtures and the writer inventory passed. The exact-tree FAST rerun and final combined suite are in the lane queue. The pending diff totals 260 changed lines excluding the generated writer inventory.
+  created_at: 2026-12-15T23:19:06.475228988Z
+  modified_at: 2026-12-15T23:19:06.475228988Z
+  session_id: 01a27bda3fac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
