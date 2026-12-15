@@ -17,6 +17,8 @@ created_at: 2026-11-14T14:27:11.257848643Z
 modified_at: 2026-12-15T11:54:14.031356021Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:45a52f35
+- deferred-comment:finding-hash:cedb904c
 - from-implementer:BUG-2544
 - kind:bug-spotted
 - severity:minor
@@ -61,6 +63,30 @@ comments:
   created_at: 2026-12-15T11:52:36.448358302Z
   modified_at: 2026-12-15T11:52:36.448358302Z
   session_id: 01a2795f5497
+- id: 01a2798c-7790-7f82-9ac1-02f796cc18f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45a52f35
+
+    from-review:TASK-3104
+    Reviewed sha: 9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f
+
+    The signed brief requires tests with 'real temporary repositories with a roster,' and the PR body says each test uses real main and seat checkouts. The added task_3104_run fixture in aida-cli-lib/src/tests/task_3104_child_grant_root_tests.rs:14-46 only creates directories and roster/config files, then injects a main path and pins a cwd seam. No Git repositories or checkout identities are created. Use actual temporary Git repositories so the dangling-store and conflicting-roster cases exercise the stated fixture and Git-aware root/store discovery.
+  created_at: 2026-12-15T11:52:58.512889371Z
+  modified_at: 2026-12-15T11:52:58.512889371Z
+  session_id: 01a279887140
+- id: 01a2798c-7822-77d3-9a7b-0ddb128e0ff2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cedb904c
+
+    from-review:TASK-3104
+    Reviewed sha: 9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f
+
+    The signed brief requires 'List in the PR body every caller that passes host_main: None to these functions, and what root it uses now.' The PR body claims an exhaustive literal-None list but omits aida-cli-lib/src/session/inline_tests.rs:4795 and :4859, which fall back to headless_worktree_root(), and the forwarding resume fixture at aida-cli-lib/src/tests/bug_2932_private_launch_tmp_tests.rs:58, which falls back to cwd. It also omits the optional host_main forwarded by run_queue_resume_to_exit for queue pickup and leased phase resume (queue_cmd/work.rs:7726 and phase_driver_trait.rs:3675). Complete the inventory for the fallback implemented in headless.rs:642, including the roots used.
+  created_at: 2026-12-15T11:52:58.658481484Z
+  modified_at: 2026-12-15T11:52:58.658481484Z
+  session_id: 01a279887140
 - id: 01a2798c-eaa3-7fc2-9fbe-640f9fc9fff6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f`.'
