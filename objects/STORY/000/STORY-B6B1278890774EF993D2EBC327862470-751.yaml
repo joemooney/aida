@@ -17,12 +17,12 @@ description: |
   - Under 5 s: measured 12-13 s on the AIDA store, 11 s of it inside `aida ps`. `aida mandate status --format json` alone takes about 1.2 s.
   - Relay names as dependants, merge holds with a release condition, and the age of seat handoffs are not in the view.
   - A mandate that nears its end sends no notice of its own.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-15T06:00:44.669375845Z
+modified_at: 2026-12-15T06:00:46.828125851Z
 req_type: Story
 tags:
 - extension-candidate
@@ -615,6 +615,15 @@ history:
       - Under 5 s: measured 12-13 s on the AIDA store, 11 s of it inside `aida ps`. `aida mandate status --format json` alone takes about 1.2 s.
       - Relay names as dependants, merge holds with a release condition, and the age of seat handoffs are not in the view.
       - A mandate that nears its end sends no notice of its own.
+- id: 01a2784a-05ec-7fd3-b223-281e1583000e
+  author: joe
+  timestamp: 2026-12-15T06:00:46.828118092Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ce660d553f782fd223ca091bb3bd2dc394352eb5
   branch: main
