@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T15:09:38.785767151Z
+modified_at: 2026-12-15T15:10:01.045874356Z
 req_type: Task
 tags:
 - adopter
@@ -675,6 +675,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4399-ruling-in-pickup-test` at head `b79f42d49eba7a4815a6b273a2bee58dbd20bbd9`.'
   created_at: 2026-12-15T15:09:38.785763737Z
   modified_at: 2026-12-15T15:09:38.785763737Z
+  session_id: 01a27a13e932
+- id: 01a27a40-dd55-78e0-97f0-4df828a989b5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4399-ruling-in-pickup-test` at head `unavailable`.'
+  created_at: 2026-12-15T15:10:01.045870516Z
+  modified_at: 2026-12-15T15:10:01.045870516Z
   session_id: 01a27a13e932
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
