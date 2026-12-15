@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T05:28:10.493726762Z
+modified_at: 2026-12-15T05:28:30.179839266Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -457,6 +457,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2966-s3-coverage-commit-ids` at head `01467b8c2b0922ab3c9da339d072d8c7455c2082`.'
   created_at: 2026-12-15T05:28:10.493723956Z
   modified_at: 2026-12-15T05:28:10.493723956Z
+  session_id: 01a277fe62f7
+- id: 01a2782c-78e3-7972-9fb7-b687f4380266
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2966-s3-coverage-commit-ids` at head `unavailable`.'
+  created_at: 2026-12-15T05:28:30.179836154Z
+  modified_at: 2026-12-15T05:28:30.179836154Z
   session_id: 01a277fe62f7
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
