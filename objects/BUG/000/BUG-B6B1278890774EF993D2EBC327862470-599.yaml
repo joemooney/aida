@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-599
 agreed_id: BUG-2842
 title: agent_launch test fixtures fail on the lane host (49 of 328), so every agent_launch change punts in a lane
 description: '2026-12-05 (BUG-2838 lane): the lane punted with ''the broad agent_launch test gate exited 101 in the native lane; its launch fixtures could not read the private clone profile or process cwd''. The product seat reproduced it UNSANDBOXED on dell1: `cargo test --profile agent -p aida-cli-lib --lib -- agent_launch cli_help --test-threads=2` gives 278 passed / 49 failed on clean origin/main 4e6016279f4. Each failing test passes when run alone, and the agent_launch::bug_2002_launch_lease_tests subset passes 41/41 in a batch. So it''s batch interference between agent_launch submodules (for example bug_2385_vendor_routing_tests, claude_agent_new_*), plus fixtures that depend on the clone profile or cwd. Consequence: any change touching agent launch can''t pass its own lane gate and has to be hand-published. AC1: the agent_launch + cli_help set passes on the lane host, in a batch, in the lane sandbox. AC2: fixtures use their own temp cwd and profile and never the process cwd or the host clone profile. AC3: a CI job runs the set in a batch so this can''t regress silently. Drain-eligible if the fix stays in test fixtures (advisor 18:05).'
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-15T09:26:17.411681906Z
+modified_at: 2026-12-15T09:26:20.633987202Z
 req_type: Bug
 tags:
 - lanes
@@ -356,6 +356,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27906-38d9-7403-970b-adb418791299
+  author: joe
+  timestamp: 2026-12-15T09:26:20.633979428Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
@@ -368,4 +377,5 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-15T09:26:20.466398248Z
   reopened_at_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
