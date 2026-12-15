@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T03:56:09.604532673Z
-modified_at: 2026-12-13T18:47:09.409877482Z
+modified_at: 2026-12-15T16:22:27.303051895Z
 req_type: Task
 tags:
 - area:integration
@@ -43,6 +43,14 @@ comments:
   content: 'ADVISOR DISPOSITION (advisor-122 2026-11-25 14:24, delegated authority): APPROVED (product+advisor backlog pass).'
   created_at: 2026-11-25T21:19:05.359882326Z
   modified_at: 2026-11-25T21:19:05.359882326Z
+- id: 01a27a83-30da-7f10-bca7-c5d4a10c5f48
+  author: joe
+  content: |
+    ADVISOR DISPOSITION 2026-12-15 09:26 MST: REJECTED, nothing was built. Joe's order of 2026-12-14 is to shrink the core, not to add settings for one seat. The cause has also mostly gone: since 2026-12-13 promotions are made per approved integration merge instead of in batches, so little waits behind an open one. If the integration seat idles behind a promotion again, a standing order for that seat can allow one prepared successor without any code. This was Joe's own request of 2026-11-15; Joe can reopen it.
+  created_at: 2026-12-15T16:22:27.303051895Z
+  modified_at: 2026-12-15T16:22:27.303051895Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21493-9a20-7790-9d2f-a33b10b25619
   author: joe
