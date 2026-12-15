@@ -89,6 +89,7 @@ extending-skills.md first-project.md getting-started.md git-workflow.md lifecycl
 metrics-guide.md operator-setup.md product-capabilities.md product-integrations.md
 product-workflow.md requirement-types.md review-process.md selectable-autonomy.md
 trust-and-evidence.md troubleshooting.md user-guide.md using-aida-with-claude-code.md
+two-seats.md
 what-is-aida.md what-is-aida.html""".split())
 
 
