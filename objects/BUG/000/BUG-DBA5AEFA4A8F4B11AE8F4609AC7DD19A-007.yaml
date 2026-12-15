@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T03:03:23.759023825Z
+modified_at: 2026-12-15T04:04:51.178016357Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -236,6 +236,28 @@ comments:
   modified_at: 2026-12-15T02:59:50.624892485Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277df-e3c4-7762-ba98-028424e4756a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `ee83d8d3127e69a6be1701ccb8b3bc0733035c5f` and the 100-line native-seat patch. Compared the merge-base diff and the working diff. There are no non-ignored untracked additions.
+
+    - AC1: [evidence: behavioral-test] The advisor's Refs slice allows the bounded exec-context check to defer after rollback. The regression at `aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6289` checks the exact committed ledger bytes, the restored README, the expected staged tree, the merge parent, and the mandatory compile refusal. Removing the generated overlay committed the old ledger in the mutation run.
+    - AC2: [evidence: behavioral-test] The same resolved merge remains committable after compile refusal. The STORY-2710 tests also exercise host journal ownership on orphan adoption.
+    - AC3: [evidence: behavioral-test] The regression exercises the missing journal row through the reporter at `aida-cli-lib/src/seat_clone.rs:6133` with the original refusal and all three coordinates in the error and a canonical spec comment. The lock and ambiguous-row errors use the same path. An ordinary compile refusal with the SQLite writer restored erased the interleaved unrelated row. The fixed reporter skips legacy and unclassified stores for refusals and warnings.
+
+    Deep pass. The combined warning keeps the leading exec-context marker and final CI suffix that the host validates. The committed ledger comparison includes its trailing newline. Journal multiplicity remains governed by the existing lookup. The reporting path uses preflight's lease only when the branch and pinned directory match, rechecks the merge parent before claiming retention, and preserves each journal refusal. The Git backend transaction prevents a fallback through a legacy writer.
+
+    Final targeted job j20261215T035219839-2-0-53c4bcfbfd00 exited 0 on tree acb3878fdabfad5e4c986e622eed39f87924a3ad.
+
+    test result: ok. 532 passed; 0 failed; 3 ignored; 0 measured; 16056 filtered out; finished in 365.90s
+
+    FAST passed 51 gates. The two Rust guard jobs passed 56 and 81 tests. Formatting and the 424-test ratchet manifest passed. TASK-2053 fails at the same read-only fixture location on pinned main and the final patch. It is the only local skip and requires a green hosted FULL run. The launcher reported its target overlay stale after the final run and retained the successful frozen-tree receipt.
+  created_at: 2026-12-15T04:04:51.178016357Z
+  modified_at: 2026-12-15T04:04:51.178016357Z
+  session_id: 01a277a75b5f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
