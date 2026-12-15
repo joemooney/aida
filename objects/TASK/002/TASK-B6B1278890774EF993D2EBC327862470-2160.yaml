@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T02:18:56.001158890Z
+modified_at: 2026-12-15T02:19:05.670927612Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -509,6 +509,24 @@ comments:
   content: 'Advisor ruling: brief-TASK-4361-c6c-r1.md sha256 00446f7e9208 (advisor ruling 19:18) is binding'
   created_at: 2026-12-15T02:18:55.846875892Z
   modified_at: 2026-12-15T02:18:55.846875892Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2777f-0f75-7c53-9e48-17ad37872c00
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6077):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9bb2fdddcf7b
+    Recorded: 2026-12-15T02:12:33.090541302+00:00
+    Findings:
+    1. A caught SIGHUP can start the interactive Codex generation after the terminal closes. Send SIGHUP to the native rotating launcher while a valid requested-seat preflight is running, then allow the preflight to succeed. On pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43, the launcher skips the rotation guard and terminates before reaching the interactive spawn. At this head the guard catches the signal, finalize_codex returns, and agent_launch.rs:8332–8381 reaches the vendor spawn without another check. The launch callback and child registration can then run before hangup supervision. This is a pre-fork regression at the interactive spawn, distinct from the deferred post-fork issue and from preventing the preflight itself from starting. Ensure a caught SIGHUP before the interactive spawn cancels the generation and reaches the Refs exit step. Cover a successful preflight that delivers SIGHUP and assert that the interactive child never starts. If cancellation requires post-issuance cleanup, exercise that cleanup under contention.
+    2. A SIGHUP during the first relay-child bind can start a new Codex version process after the hangup. Pause a native rotating launch inside run.bind_child at agent_launch.rs:7803 by contending its namespace lock, send SIGHUP, then let the bind succeed inside its lock budget. The check at :7800 has passed, generation preparation starts the version subprocess at :8177, and :8182 observes SIGHUP only after the subprocess returns. That subprocess has its own process group at :7043 and can run until its two-second probe deadline. On pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43, a launcher hit before the version spawn terminates and starts no subprocess. Recheck before starting the version probe and cover SIGHUP observed before it starts. The first-probe fixture delivers SIGHUP from inside an already running probe and cannot cover this case.
+    3. Relay setup errors can swallow a SIGHUP caught by the new rotation guard. With the handle namespace lock held through the relay bind timeout, deliver SIGHUP during RotationRun::bind_for_role at agent_launch.rs:7757–7761. Pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43 has the default SIGHUP disposition for rotation and the launcher terminates on that signal. Here the bind error escapes via ? at :7761 and :7600, skipping :7625–7640, so the caught SIGHUP becomes an ordinary setup error and the Refs step never runs. The first-generation bind_child error branch at :7803–7807 similarly bypasses the hangup path if the bind refuses after the signal. Preserve ordinary setup errors when there is no hangup and route an already-caught hangup through the existing exit handling. Test a relay bind refusal concurrent with SIGHUP.
+    4. The C6c claim that “The existing exit step saves pending work with a Refs trailer” fails on a reused native seat with a retained stale publication declaration. Start a fresh rotation on that seat with dirty files and an old declaration whose binding no longer matches. Deliver SIGHUP during the startup lease wait or the first version probe. The new returns at agent_launch.rs:7779–7780 and :8182–8183 reach post-exit before :8193 prepares the generation. native_publication.rs:145–167 normally clears the old declaration on fresh generation preparation. Without that step, :377–399 rejects it and ship_from_seat.rs:534–541 exits before committing. Expected is a Refs salvage commit, observed by source trace is a publication refusal with the files still dirty. Pinned main 4b94da4bac00400d1feca21ba61e2808f22e9b43 also leaves the work uncommitted on this hangup, so this misses the new startup claim. Preserve publication veto and binding checks while ensuring startup salvage uses the current launch's intent. Add a recorded-clone case exercising the production exit step because the fixture substitutes a direct git commit.
+    5. The new SIGHUP path through the seat grant renewal wait and rotation countdown lacks behavioral coverage. The fixture at task_4361_hangup_tests.rs:164–175 signals from on_spawn, so the supervisor returns at agent_launch.rs:7873 before either wait. Existing rotation and relay-grant tests cover Ctrl-C and grant expiry but do not drive the newly added SIGHUP-to-stop wiring at :7972–8007. Removing that wiring leaves the submitted fixture green. A rotating native Codex session with a fresh handoff needs a case that receives SIGHUP during the countdown and another during an expired-grant hold. Assert that no second generation starts, the launcher exits on SIGHUP, and the first generation's pending work receives a Refs commit. This is new behavior in the grant-gated launch path under ADR-76.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T02:19:05.461859837Z
+  modified_at: 2026-12-15T02:19:05.461859837Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
