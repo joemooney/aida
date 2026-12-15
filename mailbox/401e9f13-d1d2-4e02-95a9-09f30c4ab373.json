@@ -1,0 +1,17 @@
+{
+  "id": "401e9f13-d1d2-4e02-95a9-09f30c4ab373",
+  "thread_id": "401e9f13-d1d2-4e02-95a9-09f30c4ab373",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797312544990,
+  "body": "Subject: Pushed to main: `aida expiring` trial-4 corrections (Refs STORY-2828)\n\nCommitted and pushed the three trial-4 corrections for `aida expiring` to `origin/main` (5/5 offline tests in `tests/test_expiring.py` pass; live check on `/home/joe/ai/aida` now prints `OK (nothing expiring within 2h)` with 0 unknown rows):\n\n1. Revoked/expired delegated grants (`\"the grant it was delegated from is invalid: it was revoked at ...\"`) are treated as dead grants (hidden without `--include-expired`), never `UNKNOWN`; only records core couldn't parse/read or entries missing required fields are `unknown`. Tested with the exact sentence.\n2. Stale claims never suggest `aida unclaim`; they render in their own `Stale claims (no deadline; N):` section after timed items, showing `session_id` when `spec` is absent (no `pid-None`), `worktree`, and core's `dispatch_hint` (falling back to `inspect: aida ps`), and do not trip `--exit-code` as an expiring deadline.\n3. Valid grants sharing `(seat, subject, expires_at)` group into one line with a count (e.g., `25 grants`) in human output while `--json` keeps every individual row.\n\nMoving to the two `aida seat-alert` corrections on a feature branch (NOT `main`) next.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
