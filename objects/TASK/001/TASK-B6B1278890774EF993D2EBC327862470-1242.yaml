@@ -13,12 +13,12 @@ description: |
   ## Acceptance
   - AC1: Attesting a release while a host publication for the same entry is mid-flight is refused, with the in-flight evidence named. A test covers it.
   - AC2: The PTY fixtures assert the integrity-floor, managed-agent and orchestrated refusals strongly enough that removing any one check fails a test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T10:28:31.336415069Z
+modified_at: 2026-12-15T10:36:45.258649040Z
 req_type: Task
 tags:
 - repair-journal
@@ -50,6 +50,12 @@ comments:
   modified_at: 2026-12-15T10:28:31.336415069Z
   session_id: 01a27917d169
   harness_version: codex-cli 0.167.0
+- id: 01a27946-af4a-7f02-b70a-a0208a5df285
+  author: aida-publication-done
+  content: Implementer push 4f29147c4a0f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T10:36:45.258648554Z
+  modified_at: 2026-12-15T10:36:45.258648554Z
+  session_id: 01a27917d169
 history:
 - id: 01a2790f-48b4-7cb1-a5bc-d95b4337045e
   author: joe
@@ -64,6 +70,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27946-af4a-7f02-b70a-a01659ad382e
+  author: aida-publication-done
+  timestamp: 2026-12-15T10:36:45.258646945Z
+  session_id: 01a27917d169
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: a16f3592f015e06580a94c1f7879ea9c877c088e
