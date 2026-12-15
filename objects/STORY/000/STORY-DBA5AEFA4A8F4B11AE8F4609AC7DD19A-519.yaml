@@ -1,0 +1,34 @@
+id: 01a279dc-86e6-7f20-b898-739a6ad03423
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-519
+title: 'Review PR-6108: [AI:codex] perf(pull): the waiting-verdict sweep looks only at keys that can hold a wait (Refs TASK-3798)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a279af`) for branch `task-3798-waiting-sweep-candidates`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6108>
+  - Branch: `task-3798-waiting-sweep-candidates` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3798
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6108` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T13:20:25.318057491Z
+modified_at: 2026-12-15T13:20:25.318057491Z
+req_type: Story
+filed_at:
+  code_sha: d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d43c63c7899
+  session: 01a279af5ff0
