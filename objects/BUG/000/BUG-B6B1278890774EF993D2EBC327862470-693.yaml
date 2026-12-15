@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T05:28:30.179839266Z
+modified_at: 2026-12-15T05:34:51.631644726Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -464,6 +464,20 @@ comments:
   created_at: 2026-12-15T05:28:30.179836154Z
   modified_at: 2026-12-15T05:28:30.179836154Z
   session_id: 01a277fe62f7
+- id: 01a27832-4bbf-74e2-a92a-6d491e04b604
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:42 MST on PR 6086 S3 @01467b8c2b0, codex CHANGES REQUESTED. All three findings are missing tests; the review found no defect, and neither did I reading the diff. They stand, because this guard protects unpublished work. ONE FIX ROUND (r1): codex, SAME branch bug-2966-s3-coverage-commit-ids, one commit, Refs, TESTS ONLY, at most 90 added lines, LIGHT gate. If a test shows a real defect, correct it and say so in the PR body.
+    1. The walk succeeds but prints malformed or incomplete IDs (not a full ID; last line cut off), at the first walk and at the final one -> evidence error, lease and clone kept. Include a malformed first answer followed by a refreshed walk that would return empty: still refused.
+    2. Linked reviewer checkout: a commit covered by the forge head plus an unpublished descendant -> the refusal names the descendant, not the covered ancestor, and gives the final walk's count.
+    3. The ten-ID walk succeeds and only the recount fails, or returns fewer than ten -> still refused, the ten IDs are kept and the text says "at least 10".
+    Must-fails: skip the validation -> 1 red; keep the first sample -> 2 red; let the recount decide -> 3 red.
+    If r1 is not approved, I rule on the remaining findings under Joe's 2026-12-06 rules; there is no r2.
+    A brief that is this ruling plus the standard tail needs no signature from me.
+  created_at: 2026-12-15T05:34:51.631644726Z
+  modified_at: 2026-12-15T05:34:51.631644726Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
