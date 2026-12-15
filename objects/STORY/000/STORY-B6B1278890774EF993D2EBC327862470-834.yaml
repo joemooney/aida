@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T15:44:03.031358702Z
+modified_at: 2026-12-15T15:44:37.749481596Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -580,6 +580,29 @@ comments:
   created_at: 2026-12-15T15:44:03.031358702Z
   modified_at: 2026-12-15T15:44:03.031358702Z
   session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a60-8ce0-7e02-8ce7-571a6a881d53
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 08:47 MST on #6113 @1920a5cd87e (STORY-3148 s5, codex round 1, CHANGES REQUESTED): one TEXT round, at most 40 changed lines. Vendor Claude (it follows the head), main, drive, same branch; the completing title (STORY-3148) stays. Files: RESTART_NOTICE in aida-cli-lib/src/dev_provisional.rs, its content test in dev_build_tests.rs, step 3 in docs/operator-setup.md, and the generated showcase files if the generator changes them. AUTHORITY_PATHS, handle() and the refusal test stay byte for byte: the review passed them.
+
+    ACCEPTED: the notice is wrong about the script deputy. On main an idle script deputy re-execs onto the live build by itself (TASK-3919, deputy_shell/runner.rs), and review-watch and auto-train are replaced at their next safe point (BUG-2645, advisor_loop_service.rs). Only services without such a handoff need a manual restart.
+    NEW CONTENT (wording may be polished, the facts may not change):
+      Moves to the new binary by itself, do not stop it:
+      - script deputy (`aida deputy shell run`): when it is idle, never during a job;
+      - review-watch and auto-train workers: when their current work ends.
+        Check with `aida advisor loops status` and `aida advisor loops train-status`.
+      Keeps the old binary until you restart it:
+      - command deputy (`aida deputy`): stop it with Ctrl-C when no job runs, then start it again with the same options;
+      - relay controllers: stop and launch again.
+      If a status still shows a stale binary after its work has ended, follow "Review-watch service recovery" in docs/cli/06-roles-sessions.md; that needs a live advisor grant.
+    No `rebind` command in the notice: it is part of that recovery procedure. Before writing the command-deputy and relay lines, confirm in the source that neither has a handoff; if one has, move it to the first group and say so in the PR body.
+    TEST: the content test asserts the two groups and the commands above, and that the notice does not tell anyone to stop the script deputy. The print-site test gap (success against non-promoted) is NOT part of this round; it stays a note on the spec.
+    Step 3 of the playbook says the same in two or three sentences.
+    LANDING: authority paths are in the diff, so only a clean independent approval at the exact head lands it.
+  created_at: 2026-12-15T15:44:37.600292978Z
+  modified_at: 2026-12-15T15:44:37.600292978Z
+  session_id: 01a27a1c-1c99-7201-a106-566ea3e9cdb4
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
