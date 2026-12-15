@@ -75,6 +75,13 @@ pub(crate) struct AdversarialSummary {
     /// Finder findings the challenger never judged. They still gate.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unchallenged: Vec<RawReviewFinding>,
+    // trace:BUG-2960 | ai:codex
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub additional_failures: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped_after_stop: Vec<RawReviewFinding>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped_unverified: Vec<RawReviewFinding>,
 }
 
 /// Review vendors named by `[AI:<tool>]` tags (`+` joins several) in commit
