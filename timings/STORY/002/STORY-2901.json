@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2901",
+  "publishes": [
+    {
+      "at": "2026-12-15T13:32:05.679680171Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T22:04:29.255970973Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5265,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78"
+      }
+    },
+    {
+      "ts": "2026-12-06T22:05:57.649592357Z",
+      "spec": "STORY-2901",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — REQUEST CHANGES. STORY-2901 (origin STORY-b6b1278890774ef993d2ebc327862470-799) claims completion. Reviewed original head ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78 as landed in tree 28330b91c5c57f23310d68b2a622286e358d2aca on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR is four commits behind. None of the four intervening commits touches the reviewed paths or changes the code on which the findings depend. The merge-base diff attributes the changes to the PR. Exact-head GitHub FAST checks passed, including Build (ubuntu-latest) and merge-hold-gate. Review evidence is source inspection and existing CI. No local tests were run.\n\n- STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — unverified. Source and the cache fixture support fresh hits, the configurable TTL, and a labelled cold failure. A successful expired response can exceed the configured max age, and the background worker can refresh a different forge from the caller.\n- STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified. Both renderers have the required fields, but a live reservation with canonical rider/owner evidence and no local journal omits the train ID and owner.\n- STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified. The Held, BehindBase and InFlight fixture verifies that classification does not suppress a supplied positive flag. A rider with live canonical ownership but no journal enters that logic without a pin and is shown as unprotected if it has no current approval.\n- STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified. The diff covers a fresh hit, a bounded timeout through the subprocess helper, protected plus held, and a journal-backed owner. Its refresh case stubs the worker and manually invokes the synchronous helper in the next case. It never proves that an expired production entry is refreshed by the scheduled child. The supplied acceptance trace list names all four criteria and the new test bodies do not add links to them.\n\nHead-move refusal and shared coordination/raw-head invalidation are outside the worksheet scope. Deferred findings cover the steady-state decision regression, GitLab open-set completeness, and incorrect writer inventory metadata.",
+        "recovery_hint": "address the review findings, move STORY-2901 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T22:24:47.503706247Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:35:40.290171711Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6100,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1db52a6b037279d4379260ea0dc4e1ea567723b3"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:35:53.589870353Z",
+      "spec": "STORY-2901",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — REQUEST CHANGES for PR #6100 at 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the complete landed diff (tree 3449890e6e74a1d27e006e9e5144ad2757a58880) against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge base is the pinned main commit. STORY-2901 claims completion. I used the generated worksheet and the December 15 advisor rulings, which replace background refresh with bounded foreground refresh on expiry and keep GitLab pagination out of scope. Source review and author-reported targeted evidence (43 passing pr_state/pr_list tests) support ordinary cache expiry, stale age, owner output and protection rendering. The exact-head FAST gates and compile were pending at review time and the merge-hold gate was green. No local build or tests were run. The completion trailer blocks while claimed criteria remain unmet. The store reports Done, so changing the trailer to Refs alone can still complete the story under BUG-2696.\n\n- STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — verified by the existing configurable 10-second TTL and bounded foreground forge calls, the fresh-hit/expiry/unavailable cases in `cargo test -p aida-cli-lib --lib pr_state_display_cache_refreshes_and_labels_failed_reads`, and changed live rows plus stale age in both handlers in `cargo test -p aida-cli-lib --lib bug_2873_list_waits_longer_and_labels_the_last_known_list`. The December 15 advisor ruling supersedes the worksheet's background-refresh wording.\n- STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified — both renderers share the head, approval comparison, holds and train evidence, and the command fixture checks the owner and open-set source. A readable reserving journal's ID and owner disappear if an unrelated journal is unreadable.\n- STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified — `cargo test -p aida-cli-lib --lib story3499_protection_survives_classification` verifies the separate flag across Held, BehindBase and InFlight with known inputs. Mixed journal evidence can still hide a readable pin, and an inaccessible journal directory via a dangling link is reported as clean absence.\n- STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified — the new traced fixtures cover train owner, both commands after expiry with changed rows, ownership-only riders, corrupt and pending ownership, and three-valued rendering. The diff adds no directly traced assertion for a warm hit, the cold bound or held-plus-protected output. Existing cache and renderer fixtures supply partial evidence. The new journal paths lack realistic mixed-evidence coverage.",
+        "recovery_hint": "address the review findings, move STORY-2901 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:36:58.070748115Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:29:03.682128824Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6100,
+        "verdict": "APPROVED",
+        "reviewed_sha": "146af2dbcea026eeada96441594647e0732b209f"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:28:20.018045455Z",
+      "spec": "STORY-2901",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6100
+      }
+    },
+    {
+      "ts": "2026-12-15T13:32:04.870351475Z",
+      "spec": "STORY-2901",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "14259daba43466e3b3089e615c1a2697cc7db8e4",
+        "pr": 6100,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
