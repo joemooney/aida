@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T11:04:02.401579595Z
+modified_at: 2026-12-15T11:45:14.102405873Z
 req_type: Task
 tags:
 - from-implementer:BUG-2544
@@ -40,6 +40,15 @@ comments:
   modified_at: 2026-12-15T10:44:43.730454482Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27985-6176-79d3-9f22-4999c15f30b3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9ee163f2be52 (PR 6102). Acceptance evidence: tests task_3104_* cover T1 (a dangling seat store launches from the main roster, for a fresh launch and a Claude resume), T2 (a main-roster refusal wins over an allowing seat roster: no grant record, the fake vendor did not run, for a fresh launch and a resume) and T3 (host_main None keeps the seat root). The must-fail runs with the helper mutated to the seat root were red for the fresh launch and the resume. Probes: no fallback from host_main to the seat (map_or_else falls back only on None). The root reaches only issue_launch_child / issue_contained_child. No literal-None production callers: all pass launcher_main(), which is None only when the launcher runs in a seat clone. Residual: the contained issue_contained_child arm and the Codex resume have the same one-argument change but no behavioural test (the keyring is unavailable in the lane). Gates: the targeted run (79 ok), fmt, ratchets, ci-guards, and check-ci-fast (51 gates) all pass.
+  created_at: 2026-12-15T11:45:14.102405873Z
+  modified_at: 2026-12-15T11:45:14.102405873Z
+  session_id: 01a2795f5497
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
