@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3104",
+  "publishes": [
+    {
+      "at": "2026-12-15T16:24:22.773900410Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-16T20:58:00.734833488Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit",
+        "reason": "23 changes are open and the limit is 10 (`[land] wip_max`), so TASK-3104 is not started. `aida now` shows what is open; rework and review pickups are not limited. To start it anyway, re-run with `--over-wip` (the override is recorded).",
+        "actor": "joe"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:53:01.901109844Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6102,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:53:15.061785450Z",
+      "spec": "TASK-3104",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 6102, original head 9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f, as landed on protected main 628470aeb3ca3baf190a8da087398cb6de0b1004 (tree 41d9ad765914eea8e3cbfb8833d41c41333b7482). Reviewed the entire two-file diff and attributed it against merge base 221dc473b5218e7ba129630469df2bb0f0c329e0. Neither of the two intervening main commits changes the reviewed paths or drives a finding. TASK-3104 is in progress. The worksheet has no formal Acceptance or Verify section, so the rows below use the spec description and the advisor-signed brief (SHA-256 prefix ebdb4878b74c).\n\nTASK-3104 acceptance walk\n- Select host_main at both fresh issuers and both resume issuers, with the prior root for None: verified by all four call sites, the shared helper, and the None fixtures.\n- Limit the change to the authority-root argument, preserving child cwd, project/drive root, role, subject, delegation, sandbox decision and grant-before-vendor-spawn order: verified by the landed diff, issuer forwarding and the unchanged mint boundary.\n- Refuse issuance when the main roster denies the requested seat, even if the seat allows it: verified by the explicit root argument and propagation of the refusal, with author-reported T2 on fresh Claude and Claude resume. Root-sensitive evidence for the fresh subject-binding issuer and Codex resume is unverified.\n- Refuse issuance when the main roster cannot be read, even if the seat allows it: verified by source tracing through grant_check and roster resolution to the issuer's error return. Behavioral evidence for this distinct case is unverified.\n- Inventory every None caller and its fallback root in the PR body: unverified. The published inventory omits direct literal None callers and the indirect queue publication resume routes.\n- Use real temporary repositories and real rosters, a minted parent, the launch entry points and a recording fake vendor: unverified for the repository fixture requirement. The new tests use real roster files and grant/launch code, while their main and seat directories are not Git repositories.\n- T1, dangling seat store with main allowing, mints one grant and runs the child on fresh launch and one resume: verified by the added test assertions and the implementer's exact-head green run report for fresh Claude and Claude resume.\n- T2, main denies a seat the seat roster allows, with no grant and no vendor execution on fresh launch and one resume: verified by the added test assertions and the implementer's exact-head green run report for fresh Claude and Claude resume.\n- T3, host_main None preserves prior behavior: verified by a fresh success from the seat roster and a refused Claude resume with a dangling seat store, plus source tracing for each None argument.\n- Must-fail before the final green run, both T1 and T2 at fresh launch and one resume: verified by the four author-reported red excerpts for the prior root behavior and the reported final green exact-head run. No mutation run was reproduced locally.\n- Required targeted, formatting, ratchet, structural, CI guard and fast-gate checks: verified by the implementer's reported exits, including 79 passing tests for cargo test --profile agent -p aida-cli-lib --lib -- task_3104 story_2326 bug_home_045. Independent FAST CI gates and compilation were still running when checked; merge-hold-gate passed.\n- File scope, 120-line cap and trace coverage: verified by the landed diff (115 additions, 5 deletions, headless.rs and one test file, with TASK-3104 traces).\n- Conditional command/flag regeneration and gate-code escalation: not-applicable-because the diff changes neither a command/flag nor code under gate/.\n- Main target, branch and completing title/subject: verified by forge metadata and exact-head git log. Completion is premature while claimed acceptance remains unmet; finish the criteria before retaining completing trailers, or use Refs in both places for a partial slice.\n\nThe root selection is correct by inspection. ADR-76 blocks on missing regression evidence at the changed authority paths. Existing reported green and mutation evidence covers fresh Claude and Claude resume. The base retains the seat-root behavior, and its existing tests do not establish the new main-root contract at the uncovered sites. CI pending at review time. No local Cargo, test or build commands were run.",
+        "recovery_hint": "address the review findings, move TASK-3104 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:54:02.008331761Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:46:47.232743907Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6102,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f689af8448d52699aac71b92cd28ad99c6014bfc"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:47:00.398427393Z",
+      "spec": "TASK-3104",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 — REQUEST CHANGES for TASK-3104 (in progress). Read the complete landing diff for PR #6102 at original head f689af8448d52699aac71b92cd28ad99c6014bfc, protected main 22045b49dc277aebf6a7fd6d406672fed4d470c5, landed tree cf9bf7667b21572894e597f59a5f5d59b219cfc7 and merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The one intervening main commit changes intake code and does not affect any finding.\n\n- PASS — Grant authority. Pinned main uses the seat root for fresh launches and cwd for resumes. All four changed issuance calls now select host_main when present. Both issuers reach validate_child_delegation with that one root, and refusal propagates before minting. None preserves the previous per-route root. The second-round changes add 57 lines and remove 13 in the test fixture and make no production edits.\n- PASS (source) — Refusal cases. The ordinary fresh Codex branch reaches issue_contained_child because vendor == Codex, even when the wrapper is disabled. Codex resume reaches its own issue_launch_child. The readable-main denial, unavailable-main denial and tightened Claude assertions exercise real AIDA directory fixtures with a minted parent grant, a recording fake vendor, a named grant or roster refusal, and zero new grant records. The positive Claude cases cover a dangling seat store and preservation of the existing None route.\n- FAIL — Required per-site mutation evidence and final restored targeted run are missing from the live PR description. Its evidence still refers to 9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f. Exact-head FAST gates and compile were running at review time, and the test shards were skipped. No local tests were run.\n- PARTIAL — The current PR description still omits the required None callers and retains superseded test claims. The directories themselves meet the amended fixture requirement.\n- FAIL — The live title and both TASK-3104 implementation/test commit subjects claim completion while the required evidence and description are incomplete. Finish those criteria to retain the completing title, or use Refs if republishing partial work. The spec is currently in progress.",
+        "recovery_hint": "address the review findings, move TASK-3104 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:32:58.338498621Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6102,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f689af8448d52699aac71b92cd28ad99c6014bfc"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:51:47.021234842Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6102,
+        "verdict": "WAITING",
+        "reviewed_sha": "6edea8fb9ce7a13c42521b8cb39cd069a4837793"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:57:41.006185890Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6102,
+        "verdict": "APPROVED",
+        "reviewed_sha": "6edea8fb9ce7a13c42521b8cb39cd069a4837793"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:19:27.064577506Z",
+      "spec": "TASK-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6102
+      }
+    },
+    {
+      "ts": "2026-12-15T16:24:12.644720767Z",
+      "spec": "TASK-3104",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "614e4e0428af3957217656ca2f346e46058a0edc",
+        "pr": 6102,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
