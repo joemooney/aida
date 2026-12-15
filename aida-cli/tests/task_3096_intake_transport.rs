@@ -926,6 +926,79 @@ fn busy_fixture(title: &str) -> (Fixture, String) {
     (f, checksum)
 }
 
+// trace:BUG-2881 | ai:codex
+#[test]
+fn bug_2881_leftover_intake_git_lock_names_safe_recovery() {
+    let (f, checksum) = busy_fixture("Recover a locked intake");
+    let lock = f.intake().canonicalize().unwrap().join(".git/index.lock");
+    let original = b"leftover index lock";
+    fs::write(&lock, original).unwrap();
+    let args = ["intent", "process", &checksum, "--action", "dismiss"];
+    let refused = f.run(&args);
+    bad(&refused, &format!("rm -- '{}'", lock.display()));
+    bad(&refused, "left over or still in use");
+    bad(
+        &refused,
+        "only when no Git process is still working in the intake",
+    );
+    bad(&refused, "run the same aida command again");
+    assert_eq!(fs::read(&lock).unwrap(), original);
+
+    fs::remove_file(&lock).unwrap();
+    good(&f.run(&args));
+    assert_one_receipt(&f, &checksum);
+}
+
+fn assert_one_receipt(f: &Fixture, checksum: &str) {
+    let branch = format!("refs/heads/aida-feedback-receipts-{PROCESSOR}");
+    assert_eq!(
+        git(
+            &f._temp.path().join("remote.git"),
+            &["ls-tree", "-r", "--name-only", &branch, "--", "receipts"]
+        ),
+        format!("receipts/{checksum}.json")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2881_git_lock_recovers_interrupted_ref_deletion_in_one_command() {
+    let (f, checksum) = busy_fixture("Recover interrupted ref deletion");
+    good(&f.run(&["intent", "pull"]));
+    let worktree = f.intake();
+    let producer = format!("refs/heads/aida-feedback-{PRODUCER}");
+    git(
+        &worktree,
+        &["update-ref", "refs/intake/incoming", &producer],
+    );
+    git(&worktree, &["pack-refs", "--all"]);
+    let git_dir = worktree.join(".git");
+    fs::create_dir_all(git_dir.join("refs/intake")).unwrap();
+    for name in [
+        "refs/intake/incoming.lock",
+        "packed-refs.lock",
+        "packed-refs.new",
+    ] {
+        fs::write(git_dir.join(name), b"leftover").unwrap();
+    }
+    let args = ["intent", "process", &checksum, "--action", "dismiss"];
+    let refused = f.run(&args);
+    bad(&refused, "rm --");
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    let commands: Vec<_> = stderr
+        .lines()
+        .filter(|line| line.starts_with("  rm -- "))
+        .collect();
+    assert_eq!(commands.len(), 1, "{stderr}");
+    assert!(Command::new("sh")
+        .args(["-c", commands[0]])
+        .status()
+        .unwrap()
+        .success());
+    good(&f.run(&args));
+    assert_one_receipt(&f, &checksum);
+}
+
 fn journal_operation(f: &Fixture, checksum: &str) -> String {
     let path = f
         .root
@@ -1891,6 +1964,23 @@ fn sync_failures_preserve_git_stderr_and_local_ahead_push_keeps_policy_error() {
         .unwrap();
     bad(&out, "Intake Git operation refused (ls-remote)");
     bad(&out, "Permission denied (publickey)");
+    // The first SSH connection advertises the branch. The fetch connection fails.
+    // trace:BUG-2881 | ai:codex
+    let lock = ssh_site.root.join(".git/aida-intake/aida-transport.lock");
+    let diagnostic = format!("fatal: Unable to create '{}': File exists.", lock.display());
+    fs::write(&ssh, format!(
+        "#!/bin/sh\nif test -e \"$0.called\"; then\n  printf '%s\\n' \"{diagnostic}\" >&2\n  exit 1\nfi\ntouch \"$0.called\"\nexec git upload-pack \"{}\"\n",
+        remote.display()
+    )).unwrap();
+    let out = ssh_site
+        .cmd(&["intent", "pull"])
+        .env("PATH", &path)
+        .output()
+        .unwrap();
+    bad(&out, "Intake Git operation refused (fetch)");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stderr.contains("rm --"), "{stderr}");
+    bad(&out, &diagnostic);
     let hook = remote.join("hooks/pre-receive");
     fs::write(&hook, "#!/bin/sh\necho 'ahead policy denied' >&2\nexit 1\n").unwrap();
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
