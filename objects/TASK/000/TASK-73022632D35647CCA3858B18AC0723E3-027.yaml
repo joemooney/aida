@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T20:14:58.831800742Z
+modified_at: 2026-12-15T20:36:10.085706265Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -991,6 +991,24 @@ comments:
     Both groups pass alone with a plain folder in /dev/shm. The three runs now use /dev/shm/p3133-1 to -3, the cargo-built binary in place and no AIDA_* variables. The cargo wrapper fix is live since 13:08 (aida-host PR 24).
   created_at: 2026-12-15T20:14:58.831800742Z
   modified_at: 2026-12-15T20:14:58.831800742Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b6b-77b9-7d50-82cb-2999055b5b71
+  author: joe
+  content: |
+    PRODUCT (2026-12-15 13:37): criterion 3, three consecutive full runs of `seat_clone::` at PR #6127 head dd2acb1da875d5574ec10213fdf1a9fc37308539, on the iMac. All three pass.
+
+    | Run | Time | Passed | Failed | Ignored | Duration |
+    |---|---|---|---|---|---|
+    | 1 | 13:13-13:21 | 531 | 0 | 3 | 468 s |
+    | 2 | 13:21-13:29 | 531 | 0 | 3 | 497 s |
+    | 3 | 13:29-13:35 | 531 | 0 | 3 | 379 s |
+
+    Setup: one binary built by cargo from that head (profile agent, sha256 0f3fd7946ec18cbb...), started in place without cargo, no AIDA_* variables, temporary folders /dev/shm/p3133-1, -2, -3. The test this PR changes, `task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view`, passed in each.
+
+    Plainly: the two earlier full runs through the cargo wrapper (12:18 and 12:38) FAILED, each with the same 2 of 531 tests. Cause: the wrapper deleted the live run's temporary folder from inside the seat sandbox; details in the 12:46 comment, corrected in aida-host PR 24, live since 13:08. Two later runs with a wrong setup (12:46 and 12:58) are void; their failures are listed in the 13:20 comment. The control on main was dropped by the advisor's order.
+  created_at: 2026-12-15T20:36:10.085706265Z
+  modified_at: 2026-12-15T20:36:10.085706265Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
