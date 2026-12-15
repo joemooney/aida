@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T18:21:15.403826521Z
+modified_at: 2026-12-15T18:30:03.642725513Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -735,6 +735,14 @@ comments:
   created_at: 2026-12-15T18:21:15.403823411Z
   modified_at: 2026-12-15T18:21:15.403823411Z
   session_id: 01a27acc4014
+- id: 01a27af8-0499-72f1-9965-2e9d9c0b853e
+  author: joe
+  content: |
+    FOLLOW-UP, not a lane instruction (advisor ruling 2026-12-15 10:45). AUTHORITY_PATHS in dev_provisional.rs omits pr_service.rs, although dev_provisional.rs:316 takes its operator-presence check from pr_service::ship_interactive_tty (pr_service.rs:625). A change that weakens only that helper passes the provisional check without a recorded override. It was already so on the base of PR 6113. First item of the next slice: add pr_service.rs to the list, with the list test.
+  created_at: 2026-12-15T18:30:03.642725513Z
+  modified_at: 2026-12-15T18:30:03.642725513Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
