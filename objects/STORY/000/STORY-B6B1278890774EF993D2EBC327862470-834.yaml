@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T14:42:44.276858915Z
+modified_at: 2026-12-15T15:19:22.733304645Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -458,6 +458,17 @@ comments:
   modified_at: 2026-12-15T14:28:42.015360296Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a49-6f6d-7571-b102-e6d72f371688
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: be84c1cc817 (branch story-3148-s5-authority-paths-restart-list).
+    Acceptance evidence: point 1 — AUTHORITY_PATHS gains pr_merge_gate.rs, codex_native_sandbox.rs, deputy/policy.rs; existing story_3148_s4_every_listed_path_exists_and_refuses covers them (mutation: misspelling deputy/policy.rs -> 'stale entry aida-cli-lib/src/deputy/polcy.rs', red). Point 2 — new story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing calls handle() as an operator at a terminal (hermetic AmbientGuard, existing cfg(test) terminal pin; process-isolated, HOME/AIDA_DEV_LIVE_DIR/AIDA_DEV_LINK_DIR in a temp dir), local bare origin, branch touching pr_merge_gate.rs: refused naming the path after the fetch; no target/, no live dir, no link dir. Mutation: removing the last diff_class_refusal call -> 'Resolved head ... promoting' and a build attempt, red. No production seam added. Point 3 — RESTART_NOTICE printed only on BuildOutcome::Promoted; docs/operator-setup.md step 3 updated.
+    Probes: no fail-open introduced; operator_refusal untouched; no test weakened. Residual risk: the restart list is fixed text, so a new long-running service needs a manual addition; the printed line in handle() after a successful promotion has no behavioural test (only the constant's content is tested).
+  created_at: 2026-12-15T15:19:22.733304645Z
+  modified_at: 2026-12-15T15:19:22.733304645Z
+  session_id: 01a27a278871
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
