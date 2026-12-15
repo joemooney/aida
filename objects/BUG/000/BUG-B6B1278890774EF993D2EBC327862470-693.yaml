@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T00:21:21.319849961Z
+modified_at: 2026-12-15T00:37:06.389666760Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:8a09a248
@@ -128,15 +128,17 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 5b105758a6c46009bf3c89444ccaca7b7548f846 plus the pending native patch (diff SHA-256 e79360be80ce760804ff071386107048386c727c98329724223e68deaac1fd7b).
+    Reviewed HEAD: 5b105758a6c46009bf3c89444ccaca7b7548f846 plus the pending native patch (diff SHA-256 daddd4a78e0f980682f60434e66a2359c237c454e8f792ba4e2fd76293e08301).
 
     AC2: [evidence: behavioral-test] The coverage-refusal renderer test at aida-cli-lib/src/tests/session_end_summary_tests.rs:71 uses the same error wrapper as both coverage guard call sites. It checks that the quoted filename is visible and that it supplies no help. The pre-fix run failed with the line `help: aida session end --force --discard-unpushed`. The live regression at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:1194 checks the dirty-work refusal, including the exact trusted help line, when Bubblewrap is available. Its preflight uses the required live-test prefix and honors the existing required-live assertion.
 
     I checked the merge-base diff and the pending patch for quoted paths and refs, empty and multiple evidence entries, and unseen command-like text in probe diagnostics. Both evidence-bearing refusals now supply explicit help to the renderer, while the coverage and dirty-work decisions are identical to the prior head. The round changes no permission or teardown logic. AC1 and the deferred AC2 commit-identity finding are outside this slice.
 
-    Formatting, the 424-test ratchet manifest, all 11 structural tests, the 51 fast-tier gates, the 56 Rust source guards, and the 81 gate-path and command-registry tests passed. The combined renderer and Bubblewrap retest is the final lane Cargo job.
+    Formatting, the 424-test ratchet manifest, all 11 structural tests, the 51 fast-tier gates, the 56 Rust source guards, and the 81 gate-path and command-registry tests passed. The full-filter run passed both BUG-2966 regressions, but it found an existing assertion against the unreadable-clone wording. I restored the expected wording and retained the new diagnostic. A separate existing fixture failed when creating a directory in the lane's read-only checkout. Only that fixture is excluded from the final lane test.
+
+    The final targeted job passed 40 tests, including both BUG-2966 regressions and the unreadable-clone regression. The repeated fast gate passed all 51 checks.
   created_at: 2026-12-15T00:21:21.319849961Z
-  modified_at: 2026-12-15T00:21:21.319849961Z
+  modified_at: 2026-12-15T00:37:06.389666641Z
   session_id: 01a276fa3731
   harness_version: codex-cli 0.167.0
 history:
@@ -190,6 +192,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27721-b78d-70c2-bc81-db9c557d6564
+  author: dirtlab
+  timestamp: 2026-12-15T00:37:08.109406041Z
+  session_id: 01a276fa3731
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 87d977612cc1ddef293a183e9f1f736389362310
