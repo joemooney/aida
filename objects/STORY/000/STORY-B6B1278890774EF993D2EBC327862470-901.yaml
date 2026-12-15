@@ -2,13 +2,23 @@ id: 01a2478d-a8b8-7122-a212-8ba48c5f2739
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-901
 agreed_id: STORY-3508
 title: 'aida brief rework SPEC: generate rework/conflict/narrow-round briefs from findings and the ruling'
-description: 'Observed 2026-12-05: most rework rounds lost time to hand-written briefs. Seats wrote each brief from memory rules (never name the host, existing branch vs fresh, cap, merge-main-doesn''t-count, gates with ''a timeout is a fail'', trace and trailer style, ''review happens after publish''), and a wording slip (''separate commits'') made a finished TASK-4027 round punt. AC1: `aida brief rework SPEC [--kind rework|conflict|narrow|fresh] [--cap N] [--out PATH]` renders a brief from the spec''s ACs, the latest REVIEW FINDINGS, the latest advisor ruling or queue-item --ruling, the PR branch and base, and project knobs (cap default, gate commands, trace format), with host-neutral wording. Deferred findings are listed as explicitly out of scope. AC2: queue rework / lane launch use the generated brief when no --brief is given, and a template lives in aida-core/templates so other projects get it. A test renders each kind from a fixture spec.'
+description: |
+  NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida rework-brief SPEC` in the aida-extensions repository, not a core change.
+
+  Why: most rework rounds lost time to hand-written briefs with wrong or missing facts (host, branch, cap, gates, trailer).
+
+  ## Acceptance (met by aida-extensions 1813134)
+  - AC1: renders a rework, conflict, narrow or fresh brief from the spec's newest advisor ruling (quoted whole, first, and stated to win), the newest verdict's findings, and the PR's branch, head and base. Deferred findings are listed as out of scope. The wording names no host.
+  - AC2: the findings are those of the newest verdict, closed PRs included. Old findings are never printed as blocking; when only older evidence exists, it refuses.
+  - AC3: a rework, narrow or conflict brief for a closed PR is refused; a fresh brief says "new PR" and labels the old head as the source commit.
+
+  Dropped: queue rework or lane launch using the brief by itself. A ruling is recognised by its text and is not authenticated; the advisor's signature on the brief's sha is the check.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T04:52:40.925914879Z
+modified_at: 2026-12-15T05:08:53.266695334Z
 req_type: Story
 tags:
 - extension-candidate
@@ -140,6 +150,25 @@ history:
   - field_name: tags
     old_value: memory-to-substrate
     new_value: extension-candidate, memory-to-substrate
+- id: 01a2781a-8392-7283-ad5f-f764245f9bc7
+  author: joe
+  timestamp: 2026-12-15T05:08:53.266694185Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: 'Observed 2026-12-05: most rework rounds lost time to hand-written briefs. Seats wrote each brief from memory rules (never name the host, existing branch vs fresh, cap, merge-main-doesn''t-count, gates with ''a timeout is a fail'', trace and trailer style, ''review happens after publish''), and a wording slip (''separate commits'') made a finished TASK-4027 round punt. AC1: `aida brief rework SPEC [--kind rework|conflict|narrow|fresh] [--cap N] [--out PATH]` renders a brief from the spec''s ACs, the latest REVIEW FINDINGS, the latest advisor ruling or queue-item --ruling, the PR branch and base, and project knobs (cap default, gate commands, trace format), with host-neutral wording. Deferred findings are listed as explicitly out of scope. AC2: queue rework / lane launch use the generated brief when no --brief is given, and a template lives in aida-core/templates so other projects get it. A test renders each kind from a fixture spec.'
+    new_value: |
+      NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida rework-brief SPEC` in the aida-extensions repository, not a core change.
+
+      Why: most rework rounds lost time to hand-written briefs with wrong or missing facts (host, branch, cap, gates, trailer).
+
+      ## Acceptance (met by aida-extensions 1813134)
+      - AC1: renders a rework, conflict, narrow or fresh brief from the spec's newest advisor ruling (quoted whole, first, and stated to win), the newest verdict's findings, and the PR's branch, head and base. Deferred findings are listed as out of scope. The wording names no host.
+      - AC2: the findings are those of the newest verdict, closed PRs included. Old findings are never printed as blocking; when only older evidence exists, it refuses.
+      - AC3: a rework, narrow or conflict brief for a closed PR is refused; a fresh brief says "new PR" and labels the old head as the source commit.
+
+      Dropped: queue rework or lane launch using the brief by itself. A ruling is recognised by its text and is not authenticated; the advisor's signature on the brief's sha is the check.
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
