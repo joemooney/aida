@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-15T01:33:08.928592806Z
+modified_at: 2026-12-15T02:10:26.867393446Z
 req_type: Bug
 tags:
 - lanes
@@ -201,6 +201,22 @@ comments:
   modified_at: 2026-12-15T01:29:38.326036052Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27777-260e-7723-85f6-d60558801a75
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD f1ab936cebbe08a2b71ec29c57cca568f600dc02 and the native seat's pending diff, SHA-256 1ced000c60055f0485b764be85ae9742c4474a53bea4f4c17df784f86505640e. No untracked additions.
+
+    - AC1 [evidence: behavioral-test] The final lane batch exited 0 with 378 passed, 0 failed, and 3 ignored. The clean main batch exited 101 with 366 passed and 12 failures, all reporting a missing matching CLI. The matching CLI build and both Rust guard jobs passed before the final batch. Formatting, the 424-test ratchet inventory, and all 51 fast gates passed.
+    - AC2 [evidence: behavioral-test] The final batch exercised the explicit fixture cwd in story_2254_codex_background_tests.rs:136, isolated vendor and standing-orders dispatch in bug_2385_vendor_routing_tests.rs:73 and bug_2467_delegator_launch_tests.rs:375, Antigravity launch setup in agent_launcher_tests.rs:5898, and rollback cwd handling in bug_2002_launch_lease_tests.rs:1067 and :1566. The shared recipe writer is test_env.rs:8.
+    - AC3 remains open for the batch CI job.
+
+    Reviewed the actual argument tokens, the shared TOML recipe, both missing-vendor fixture roots, and temporary-directory lifetime across rollback loops. Cwd changes are confined to the existing one-test subprocess. The patch changes 88 lines of test setup and preserves the launch assertions. No independent reviewer verdict was recorded.
+  created_at: 2026-12-15T02:10:26.867393446Z
+  modified_at: 2026-12-15T02:10:26.867393446Z
+  session_id: 01a27754c12b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
