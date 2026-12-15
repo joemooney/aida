@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T11:36:57.189157162Z
+modified_at: 2026-12-15T11:37:00.489212712Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -372,6 +372,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES for PR #6100 at 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the complete landed diff (tree 3449890e6e74a1d27e006e9e5144ad2757a58880) against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge base is the pinned main commit. STORY-2901 claims completion. I used the generated worksheet and the December 15 advisor rulings, which replace background refresh with bounded foreground refresh on expiry and keep GitLab pagination out of scope. Source review and author-reported targeted evidence (43 passing pr_state/pr_list tests) support ordinary cache expiry, stale age, owner output and protection rendering. The exact-head FAST gates and compile were pending at review time and the merge-hold gate was green. No local build or tests were run. The completion trailer blocks while claimed criteria remain unmet. The store reports Done, so changing the trailer to Refs alone can still complete the story under BUG-2696.. No triage reason was given.'
   created_at: 2026-12-15T11:36:57.189154691Z
   modified_at: 2026-12-15T11:36:57.189154691Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2797d-d86b-7001-b782-f32d979dca3b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2901):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1db52a6b0372
+    Recorded: 2026-12-15T11:35:29.182712245+00:00
+    Findings:
+    1. STORY-2901.ac8c7386 and .ac521f38 require the reserving train's 'id/owner' and that a 'train-pinned' PR is visibly protected. The advisor also requires known protection to win over unreadable evidence. Given a valid unfinished journal for PR #7 on train #8, a readable train #8 holder, no rider receipt or current-head approval, and a second unrelated malformed journal, pr_state.rs:410-412 discards the complete journal scan result on the first error (pr_train_journal.rs:989-1012). The new resolver at pr_state.rs:370-402 never consumes the valid pin and both views emit null/PROTECTION UNKNOWN with no ID or owner instead of true/PROTECTED and train #8 with its owner. Pinned main 221dc473b5218e7ba129630469df2bb0f0c329e0 already lost the readable pin and showed false; the new null improves the fallback but misses the claimed known-pin precedence. Preserve readable positive pins with a separate incomplete-read signal in the display, and add a mixed-journal fixture through display_rows.
+    2. STORY-2901.ac521f38 as amended permits false 'only when the train evidence was read and shows no train.' With a dangling .aida/train directory link and no rider receipt or current-head approval, pr_train_journal.rs:975-978 treats the unresolved target as an empty journal directory. The new logic at pr_state.rs:402 and :325-328 emits false and omits PROTECTION UNKNOWN in both views. Pinned main 221dc473b5218e7ba129630469df2bb0f0c329e0 also emitted false; the failure is in the new claim that false denotes a clean negative read. Distinguish an absent journal directory from a present directory link whose target is unreadable and assert null plus the human unknown marker for this input.
+    3. STORY-2901.Tests names cache hit, cold bound and protected-plus-held output. The changed fixture at pr_list.rs:688-779 covers expiry and ownership-only owner output but does not assert a warm-cache response with forge bypass, run a cold timeout through the pr state handler, or put a hold on its protected row. The inherited cache test supplies an immediate synthetic timeout, the inherited list fixture exercises a real cold subprocess timeout, and the inherited protection test separately constructs the hold and classification. Link the supplied acceptance IDs to the evidence and extend the command assertions to cover the missing paths. Use the same test surface to exercise journal-only owner lookup with a real receipt and the mixed/unavailable journal cases; pr_state_tests.rs:513-521 currently injects Some(true) and cannot catch a failure of normal journal discovery.
+    4. The PR title and the only new commit subject at 1db52a6b037279d4379260ea0dc4e1ea567723b3 both end in (STORY-2901) and claim completion with unmet display criteria. For a partial landing, use (Refs STORY-2901) in the PR title and commit subject. Keep a completing trailer only after the unmet criteria are fixed and verified.
+    5. aida show STORY-2901 reports Done. If the advisor elects to land a partial (Refs STORY-2901) head, set the story back to In Progress before landing. BUG-2696 reconciliation can complete a Done spec even when the landed trailer is Refs.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T11:37:00.267204172Z
+  modified_at: 2026-12-15T11:37:00.267204172Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
 history:
