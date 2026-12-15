@@ -122,8 +122,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T00:35:39.542243859Z
-modified_at: 2026-12-15T23:03:32.113044931Z
+modified_at: 2026-12-15T23:05:15.120303860Z
 req_type: Story
+tags:
+- operator-held
 comments:
 - id: 01a1b895-7815-78d0-ba38-bbf9fe9f1533
   author: joe
@@ -380,6 +382,16 @@ history:
   author: joe
   timestamp: 2026-11-29T12:08:35.991853113Z
   changes: []
+- id: 01a27bf3-f5da-7b53-85f3-d8322e5bd625
+  author: joe
+  timestamp: 2026-12-15T23:05:15.482156727Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-15T23:05:15.120303860Z
+deferred_until: manual:advisor
+deferred_reason: reports go through the private GitLab inbox; an identity design comes first
 execution_mode: drive
 filed_at:
   code_sha: 2782389cd8ad9240672ea95d0f2209c7f193700b
