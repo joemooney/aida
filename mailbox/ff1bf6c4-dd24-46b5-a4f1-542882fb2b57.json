@@ -1,0 +1,21 @@
+{
+  "id": "ff1bf6c4-dd24-46b5-a4f1-542882fb2b57",
+  "thread_id": "ff1bf6c4-dd24-46b5-a4f1-542882fb2b57",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797310481874,
+  "body": "#6084 (BUG-2861 C1 @9eec217f6f3): codex CHANGES REQUESTED, two blocking findings, both valid. One fix round: codex, same branch, adds at most 70 lines. The ruling of 21:58 is on BUG-2861 and the spec is Approved. A brief that is that ruling plus the standard tail needs no signature from me: please queue the rework and launch it into the next main slot. It now includes the unreadable-object test.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:6c6d387ee5271e260c4831e26b06a3c4809cb3eb302cd2254e2677185f446187",
+  "from_vendor": "claude"
+}
