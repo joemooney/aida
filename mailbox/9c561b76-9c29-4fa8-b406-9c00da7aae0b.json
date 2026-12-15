@@ -1,0 +1,17 @@
+{
+  "id": "9c561b76-9c29-4fa8-b406-9c00da7aae0b",
+  "thread_id": "9c561b76-9c29-4fa8-b406-9c00da7aae0b",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797310815995,
+  "body": "Subject: Pushed to main: rework-brief fix (1813134), throughput setup + extra disks (5716b66), lanes state.json fallback (e1ec069)\n\nAll three commits are pushed to `origin/main` and verified (`tests/test_rework_brief.py` 8/8, `tests/test_throughput.py` 9/9, `tests/test_lanes.py` 12/12, full `tests/test.sh` 189/189, `aida ext doctor` ok):\n\n1. **`aida rework-brief` correction — `1813134` (`Refs STORY-3508`):**\n   - Without `--pr`, scans all `.aida/gate-ledger/PR-*.jsonl` (closed PRs included) to find the newest `kind == \"verdict\"` matching this spec (`spec`, `spec_key`, or branch).\n   - If no matching gate ledger is found and findings could only come from a spec comment older than the newest ruling or naming a different head than the ruling, refuses with `pass --pr <N>` and never prints stale findings as blocking.\n   - Live check on `/home/joe/ai/aida`: `aida rework-brief BUG-2966 --kind fresh` (without `--pr`) now reads round 2 of `PR-6082.jsonl` (`7c63ed6b1c51`, closed PR) with F1/F2 data-loss findings and zero round-1 findings.\n   - Added offline test `test_two_rounds_closed_pr_without_pr_flag_picks_newest_ledger_and_refuses_stale_comment`.\n\n2. **`aida throughput setup [--apply]` + Follow-up #2 — `5716b66` (`Refs STORY-3502`):**\n   - `aida throughput setup` (default dry-run) shows a unified diff of missing `[throughput_guard]` + built-in schedule jobs (`throughput-guard`, `throughput-audit`, `landing-drought`, `landing-drought-route`), routing `throughput-audit` to `product` (or `advisor` when no product seat is configured) and `landing-drought-route` to both (`[\"advisor\", \"product\"]` when product seat exists, else `[\"advisor\"]`).\n   - `--apply` requires an interactive terminal (refuses non-TTY), confirms `[y/N]`, validates proposed TOML, backs up `.aida/config.toml` first (`.bak.<UTC>`), adds only missing built-in items, never modifies existing/edited jobs, and is a strict no-op on a second run. (Dry-run previewed on `/home/joe/ai/aida`; `--apply` tested ONLY in temp projects.)\n   - Follow-up #2: supports optional per-host `disk_paths = [...]` in `~/.aida/hosts.toml` (`[local]`, `[[host]]`, or `[disks]`), probed locally and via stdin JSON over SSH; unreadable disk paths report `unknown` and fail `--fail-on-findings`.\n\n3. **`aida lanes` Follow-up #1 — `e1ec069` (`Refs STORY-3505`):**\n   - `.aida/throughput-guard/state.json` is now used ONLY as a fresh (<=60m) speed-up when its shape matches; if missing, stale, or unrecognized, falls back to `aida land stalls --format json`. If that fails too, emits an `unknown` entry (exit `11` under `--exit-code`), never silently assuming \"no other hosts\".\n\nMoving to `seat-sync` review corrections + `show SEAT` on a feature branch (NOT `main`) next, then Brief 05 Step 2 on its own branch.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
