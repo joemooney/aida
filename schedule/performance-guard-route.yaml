@@ -1,27 +1,7 @@
 job: performance-guard-route
-last_run: 2026-12-08T22:04:23.229766989Z
+last_run: 2026-12-15T20:07:37.992861023Z
 last_by:
   seat: advisor
-  session: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
+  session: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   vendor: claude
 result: done
-note: 20 of 1110 aida show calls slow (1.8%, tolerance 10%); worst 5.3 s during disk saturation on the iMac
-due_since: 2026-12-15T20:07:26.713042810Z
-due_reason: on CronJobFailed:performance-guard
-due_failure:
-  trip_id: performance-guard@2026-12-15T19:55:46.311421010Z
-  performance:
-  - command: show
-    budget_ms: 2000
-    over_budget: 6
-    denominator: 1133
-    proportion_millipercent: 530
-    tolerated_millipercent: 10000
-    window_hours: 24
-    worst_ms: 5522
-    excluded_samples: 0
-    lineage_scoped: true
-    ceiling_ms: 5000
-    ceiling_breached: true
-  job: performance-guard
-  error: 'exit 1: '
