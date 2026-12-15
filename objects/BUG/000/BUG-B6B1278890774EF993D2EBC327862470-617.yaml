@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T04:16:20.817847740Z
+modified_at: 2026-12-15T04:32:25.440792719Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -349,6 +349,22 @@ comments:
   modified_at: 2026-12-15T04:12:10.825435109Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277f9-2270-7d43-8131-8a691c386473
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34, equal to origin/main. The native working diff has 149 changed lines and SHA-256 a8d954d7247245a39361f171b38eef59a74615d56a949f72c7110d0c57793b0b. The untracked-file inventory is empty.
+
+    AC1: [evidence: behavioral-test] The 200-object test at aida-core/src/db/git_backend.rs:4170 measures full-graph loads under the write lock for preset and minted IDs. The unchanged implementation measured one each and failed the test with exit 101. The regression at aida-core/src/db/git_backend.rs:4191 checks the tagged-add graph path and refusal to reuse a locked UUID whose object has no agreed ID. Removing UUID exclusion allowed the write and failed the regression with exit 101. The unchanged companion-row test at aida-core/src/db/tests/hypothesis_tests.rs:245 exercises a Completed VerifiedBy add and a bulk import.
+
+    The text pass accounts for UUIDs before checking agreed IDs and checks numeric spec identity from both the filename and the stored spec ID. Missing, duplicate or unparseable identity fields and unreadable files prevent the shortcut. Empty inventories can establish absence, every proposed new row must qualify, and bulk finish reads under its own lock to see intervening writes. Quoted or commented identity fields can conservatively use the graph. Unreadable-file and padded-twin fallback were inspected without separate fixtures within the line cap.
+
+    Criterion 1 remains open for the text scan, Git index updates, the oplog, non-authoritative `admit_allocations`, single-spec delete and the FTS delete in `cache.rs`.
+  created_at: 2026-12-15T04:32:25.440792719Z
+  modified_at: 2026-12-15T04:32:25.440792719Z
+  session_id: 01a277ea2baa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
