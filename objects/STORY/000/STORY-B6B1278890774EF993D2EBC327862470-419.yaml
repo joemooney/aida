@@ -8,7 +8,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T04:41:25.538710401Z
-modified_at: 2026-12-07T03:50:05.277705753Z
+modified_at: 2026-12-15T23:03:39.886525461Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -343,6 +343,13 @@ comments:
     Wanted: home can accept or dismiss a verdict exactly once, and the sender sees the outcome after its next pull. The receipt must rest on the identity design in STORY-2652, because a forged receipt can hide a real message today.
   created_at: 2026-12-07T03:50:05.277705753Z
   modified_at: 2026-12-07T03:50:05.277705753Z
+- id: 01a27bf2-813a-7e02-8bab-5280a8cc4d46
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:12 MST: DEFERRED together with STORY-2652: it uses the same channel and needs the same identity design. Slice 1 stays on main; the missing parts are listed in the comment of 2026-11-27.'
+  created_at: 2026-12-15T23:03:39.886525461Z
+  modified_at: 2026-12-15T23:03:39.886525461Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1aa0a-8ae7-7523-b84e-68f1c2e158c7
   author: joe
