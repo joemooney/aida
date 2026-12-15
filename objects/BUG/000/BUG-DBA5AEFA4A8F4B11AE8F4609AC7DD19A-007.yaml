@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:50:08.753766613Z
+modified_at: 2026-12-15T02:50:53.455247468Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -158,6 +158,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2869-s1b-resolved-merge-kept` at head `ee83d8d3127e69a6be1701ccb8b3bc0733035c5f`.'
   created_at: 2026-12-15T02:50:08.753763502Z
   modified_at: 2026-12-15T02:50:08.753763502Z
+  session_id: 01a277796bc0
+- id: 01a2779c-2c8f-7bb0-8707-d3cb5711d52d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2869-s1b-resolved-merge-kept` at head `unavailable`.'
+  created_at: 2026-12-15T02:50:53.455244040Z
+  modified_at: 2026-12-15T02:50:53.455244040Z
   session_id: 01a277796bc0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
