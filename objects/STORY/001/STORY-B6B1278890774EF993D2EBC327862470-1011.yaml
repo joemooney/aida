@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T05:03:41.038450404Z
+modified_at: 2026-12-15T05:13:17.077606401Z
 req_type: Story
 tags:
 - extension-candidate
@@ -81,6 +81,20 @@ comments:
   modified_at: 2026-12-15T04:54:57.706419098Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2781e-8a75-7cf2-a2c9-0620b136dd12
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed working tree on HEAD `6cd1d7f34fb5802f0b270d78908688e2a6fd0f34`, diff SHA-256 `4d83bedc7bc264ad9f4818933c6726fe65e0cc5e30457bdeb43106a3a63834f5`.
+
+    - Installer default and override behavior are covered by `tests/test_install_download_failure.py:61`. On main the default subtest failed against the old project URL. Both URL cases pass after the change and leave the temporary install directory empty.
+    - The ReviewBench example and note at lines 152–156 agree with `scripts/install.sh:33`. The percent-encoded slash is used directly in the URL. The numeric override uses the same interpolation path. The diff adds no parser, input loop, or authority change.
+    - 21 Python tests, Bash syntax, 51 fast gates, and 56 final Cargo guards passed. The regression uses a curl stub and temporary install paths. Live GitLab package availability remains outside this test.
+  created_at: 2026-12-15T05:13:17.077606401Z
+  modified_at: 2026-12-15T05:13:17.077606401Z
+  session_id: 01a278156779
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe
