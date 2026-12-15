@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T21:01:50.429567676Z
+modified_at: 2026-12-15T21:02:41.669164018Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -724,6 +724,26 @@ comments:
   created_at: 2026-12-15T21:01:50.828843113Z
   modified_at: 2026-12-15T21:01:50.828843113Z
   session_id: 01a27b7f1b76
+- id: 01a27b83-c12a-7a50-87df-ef4c697b2a6c
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 14:05 MST on #6136 (BUG-2861 C3) at 84171d9a05d, after the round 1 review. One fix round, codex, main, drive. It may change at most 30 more lines than the PR has now.
+
+    FIX:
+    1. The completing trailer was the advisor's error in signing the brief. Title and commit subject now end in "(Refs BUG-2861)". The old commit carries the completing form and a later commit cannot repair that. So: NEW branch `bug-2861-c3b-claim-check` from current main, the diff of 84171d9a05d plus points 2 and 3, ONE commit, a new PR that names PR 6136 as its predecessor. Product closes 6136 first; its branch is kept.
+    2. `RequirementsStore` is imported for the whole module but used only by the tests. Move the import into `mod tests`. Show that a build of the library without tests gives no warning for lane_recovery.rs.
+    3. Two rows with the same UUID (possible in a legacy YAML store): the keys come from EVERY row with the wanted UUID, not from the first one, in both places (shared claims and local leases). Collect them once per wanted spec, outside the loop. Test: two rows share a UUID, the claim names the second one, the answer is "held"; the same for a local lease. Must fail first on the code of 84171d9a05d.
+    4. The count test also has claims with the scope "pr-N", which match no spec: on the live store these are about 2,250 of 2,500. Give the before and after time for that mix in the PR body.
+
+    ACCEPTED, no change in this PR:
+    5. ac221fa9 (a single add scans the store under the lock) and the bounded part of ac6171d3: both are the same on main and stay open with the spec. As ruled at 07:02 today, the advisor closes this bug by hand on product's live measurement: 15 s or less under the lock in one `aida db sync --pull` while a Refs spec is In Progress. Above that it stays open.
+    6. ac725e40 is covered by the existing test sleeping_pull_marker_does_not_block_a_waiter_past_its_budget.
+
+    After the push a fresh independent review runs at the new head.
+  created_at: 2026-12-15T21:02:41.669164018Z
+  modified_at: 2026-12-15T21:02:41.669164018Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
