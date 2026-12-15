@@ -149,11 +149,11 @@ export AIDA_BIN="$HOME/aida-bench/bin/$VERSION/aida"
 "$AIDA_BIN" --version
 sha256sum "$AIDA_BIN"
 
-# Option 2: Using scripts/install.sh (note: set AIDA_GITLAB_PROJECT_ID=2 for ai/aida)
-AIDA_GITLAB_PROJECT_ID=2 ./scripts/install.sh --host gitlab --version v0.17.0 --prefix "$HOME/aida-bench/bin/v0.17.0"
+# Option 2: Using scripts/install.sh
+./scripts/install.sh --host gitlab --version v0.17.0 --prefix "$HOME/aida-bench/bin/v0.17.0"
 ```
 
-> **Note:** `scripts/install.sh` defaults `AIDA_GITLAB_PROJECT_ID` to `joemooney%2Faida`. For `gitlab.joemooney.com`, always pass `AIDA_GITLAB_PROJECT_ID=2` (or `ai%2Faida`).
+> **Note:** `scripts/install.sh` defaults `AIDA_GITLAB_PROJECT_ID` to `ai%2Faida`. Set the variable only when installing from another GitLab project.
 
 ### B. Publishing & Fetching a Candidate / Pre-Release Binary (`aida-bench` Package)
 
