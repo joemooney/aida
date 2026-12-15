@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-397",
+  "publishes": [
+    {
+      "at": "2026-12-15T14:20:08.029905463Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-16T16:49:39.883548390Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-397",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-16T16:49:39.944123712Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-397",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-16T17:56:12.434773705Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-397",
+      "seat": "advisor",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-11-16T19:10:00.786687272Z",
+      "spec": "BUG-B6B1278890774EF993D2EBC327862470-397",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "BUG-B6B1278890774EF993D2EBC327862470-397",
+        "branch": "origin/bug-b6b1278890774ef993d2ebc327862470-397",
+        "first_seen": "2026-11-16T19:10:00.786626350+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:20:07.367858087Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-397",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:20:07.492737692Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-397",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
