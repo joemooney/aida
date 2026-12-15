@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T05:46:18.433687226Z
+modified_at: 2026-12-15T06:20:48.274873859Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -501,6 +501,20 @@ comments:
   modified_at: 2026-12-15T05:40:35.655712142Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2785c-5b7c-7832-8241-e34a24ab7ff9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 01467b8c2b0922ab3c9da339d072d8c7455c2082 plus the pending native patch, diff SHA-256 22b4f1d079b7a74a8909e160fad200a53347e6f53e77ce684d318e860e5cd851.
+
+    AC2: [evidence: behavioral-test] The clone session-end fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3180 checks the coverage-evidence error, saved lease bytes and clone HEAD for a short initial ID with a hypothetical empty refresh, and a full refreshed ID missing its newline. The linked-reviewer fixture at aida-cli-lib/src/tests/bug_2457_review_repickup_tests.rs:612 checks the final count of one and the unpublished descendant's full ID, with the forge-covered ancestor absent. The recount fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3153 checks the exact ten-ID sample and the “at least 10” text when the diagnostic walk exits nonzero or returns zero.
+
+    I reviewed the merge-base diff and pending changes. The sample and recount argument matching uses separate options; the fixtures distinguish empty successful output, a short ID and an unterminated record. The count cases exercise one, ten, and eleven commits, plus an empty or failing recount. The existing dirty-clone and host-local branch tests still apply. No new authority or teardown path is present in the round. The four mutation assertions failed with exit 101. AC1 stays open for the removal design.
+  created_at: 2026-12-15T06:20:48.274873859Z
+  modified_at: 2026-12-15T06:20:48.274873859Z
+  session_id: 01a2783c8804
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
