@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:39:11.825034027Z
+modified_at: 2026-12-15T05:41:29.283248277Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -339,6 +339,13 @@ comments:
     Product: do NOT launch the tests-only round until the advisor confirms step 1.
   created_at: 2026-12-15T05:38:58.171954303Z
   modified_at: 2026-12-15T05:38:58.171954303Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27838-5d0d-7d91-a615-84910e291834
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-14 22:45 MST on PR 6087: the lane skipped TWO tests that also fail there on unmodified main. Full CI must show both green before landing: task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view and bug_2756_repair_runner_requires_completed_command.'
+  created_at: 2026-12-15T05:41:29.283248277Z
+  modified_at: 2026-12-15T05:41:29.283248277Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
