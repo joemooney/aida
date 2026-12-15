@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T18:16:59.289749151Z
+modified_at: 2026-12-15T18:46:33.328172334Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -267,6 +267,14 @@ comments:
     ADVISOR RULING 2026-12-15 11:18 MST: one-time exception, product may open a PR (Refs STORY-3183) that adds .aida/review-rules.toml with ONE rule citing ADR-72: no portability findings for Windows, macOS or non-x86_64. It must not quiet findings about differences between Linux hosts. No model, effort or challenger settings. Usual independent review and green CI.
   created_at: 2026-12-15T18:16:59.289749151Z
   modified_at: 2026-12-15T18:16:59.289749151Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b07-1d51-79b3-a877-48c19666f303
+  author: joe
+  content: |
+    ADVISOR CORRECTION 2026-12-15 11:52 MST to my 11:18 ruling on .aida/review-rules.toml (PR 6128): ADR-72 excludes Windows and macOS only. Building from source on ARM64 Linux is documented (README, docs/getting-started.md), so the rule must not mention x86_64, CPU architectures or 'Linux on x86_64'. The codex finding is accepted. The rest of the 11:18 ruling stands.
+  created_at: 2026-12-15T18:46:33.328172334Z
+  modified_at: 2026-12-15T18:46:33.328172334Z
   session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   harness_version: 2.1.347 (Claude Code)
 history:
