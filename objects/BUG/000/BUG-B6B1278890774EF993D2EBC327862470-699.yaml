@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T06:50:02.178659528Z
+modified_at: 2026-12-15T07:15:57.325570765Z
 req_type: Bug
 tags:
 - area:containment
@@ -45,6 +45,25 @@ comments:
   modified_at: 2026-12-15T06:13:00.361209375Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2788e-d967-7670-8fee-85e39ba2e7b1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a8db10ef78be5a1d03e66273fefcd6236d5be22d and the pending diff. The final tested tree is 285679179787867c9db003c8eba5ce9c4c1f752d.
+
+    AC1 [evidence: behavioral-test] `lane_host.rs:172` preserves the resolver's full chain and flattens CR/LF. `bug_2972_reports_headless_policy_refusals` checks the Antigravity reason and supported settings in text and JSON and distinguishes missing and invalid Codex policies. `policy_errors_and_uncontained_posture_refuse` checks a composed multiline error.
+    AC2 [evidence: behavioral-test] The regression checks the supported vendor names, interactive guidance, and absence of the doctor repair hint in the single-failure case. A second required failure retains the repair command.
+    AC3 [evidence: behavioral-test] The regression pins the Antigravity headless refusal. The existing posture and preflight tests retain the positive controls and check refusal before mutation.
+    AC4 [evidence: behavioral-test] Restoring the old generic `Err(_)` text produced exit 101. The regression reported `FAIL agent-containment: containment policy missing, invalid or unsupported for this vendor`.
+
+    The registry resolves vendor aliases and supplies sandbox capability and remedy names. The formatter flattens newline characters without changing detail serialization. Required failures are counted independently of advisory rows. The existing containment resolver and refusal predicate still control admission, including malformed and missing policy. There are no new authority paths. The diff adds 100 lines in one file.
+
+    The final lane-host run passed all 32 tests. Formatting, the ratchet inventory, structural checks, both guard suites and the FAST gate passed.
+  created_at: 2026-12-15T07:15:57.325570765Z
+  modified_at: 2026-12-15T07:15:57.325570765Z
+  session_id: 01a278765f99
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
