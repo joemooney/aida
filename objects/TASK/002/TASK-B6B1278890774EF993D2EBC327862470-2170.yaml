@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T20:05:14.494288296Z
-modified_at: 2026-12-10T20:05:14.494288296Z
+modified_at: 2026-12-15T03:58:44.927946139Z
 req_type: Task
 tags:
 - STORY-3502
@@ -17,6 +17,14 @@ relationships:
 - rel_type: Child
   target_id: 01a24783-a398-7760-ae6f-f91ef701ebdb
   created_at: 2026-12-10T20:06:12.303750687Z
+comments:
+- id: 01a277da-4d85-7170-bbb2-195d9fb866dc
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: probably already met by core: the guard''s escalate_after_mins creates throughput-guard-route-operator. The extension brief has the agent report any gap before building anything.'
+  created_at: 2026-12-15T03:58:44.927946139Z
+  modified_at: 2026-12-15T03:58:44.927946139Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a26190-5f86-7082-805c-2376d28eaf04
   author: joe
