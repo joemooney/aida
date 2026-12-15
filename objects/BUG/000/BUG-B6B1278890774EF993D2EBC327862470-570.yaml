@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-15T00:47:03.362894203Z
+modified_at: 2026-12-15T00:47:13.776596614Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -128,6 +128,13 @@ comments:
   created_at: 2026-12-15T00:38:45.772367908Z
   modified_at: 2026-12-15T00:38:45.772367908Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2772a-f4e0-7981-b499-22db1099b22e
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2810-s1-r1.md sha256 ef8917d05a8b (advisor ruling 17:50) is binding'
+  created_at: 2026-12-15T00:47:13.632946848Z
+  modified_at: 2026-12-15T00:47:13.632946848Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
