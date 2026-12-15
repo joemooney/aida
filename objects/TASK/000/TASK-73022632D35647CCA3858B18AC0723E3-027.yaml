@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T17:31:44.918814938Z
+modified_at: 2026-12-15T18:27:55.245787855Z
 req_type: Task
 tags:
 - from-advisor:BUG-2603
@@ -850,6 +850,36 @@ comments:
   modified_at: 2026-12-15T17:23:03.037884448Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27af6-0d44-7520-a215-88c71d9d39e2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `f8b239eb975458b1d65c78c0c7ce0e61e3e89896` and its pending worktree diff, tree `0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e`. The native launcher will create the publication commit.
+
+    - AC1: [evidence: behavioral-test] The supplied 00f27d8cf99 baseline classifies the single failing test as host-state dependent. The focused must-fail job reproduced the same EROFS failure on the lane's unmodified base.
+    - AC2: [evidence: behavioral-test] In `aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:988`, the test creates its fixture under the first writable candidate. The existing control at line 1040 requires the probe to read the marker without an allowlist, and line 1045 asserts denial with the allowlist. The existing probe and salvage assertions also execute.
+    - AC3: [evidence: behavioral-test] See the three consecutive lane jobs below. The product seat's three primary-host runs are still to come at the pushed head before landing.
+    - AC4: [evidence: behavioral-test] The supplied baseline identified zero class (b) failures and retains BUG-2623 for that class.
+
+    The candidate paths stay as native paths through tempdir creation and the probe read. Lookup or creation errors advance in order, first success stops the search, and exhaustion panics with every attempted candidate and its error. The temporary directory stays in scope through all assertions. The visibility control still panics if a writable candidate is hidden from the probe. The diff changes test fixture placement only. The initial direct executable lookup tripped the executable-resolution guard, so the final diff uses the existing wrapper around the same lookup.
+
+    Must-fail job `j20261215T173202762-2-0-29ad5bf93406` exited 101 with `kind: ReadOnlyFilesystem` (OS error 30).
+
+    Final tree `0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e`. Three consecutive DELL1 lane runs of `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- seat_clone::` follow. The third was the final test job.
+
+    ```text
+    j20261215T180812225-2-0-aa5d69de90b7 exit 0
+    test result: ok. 531 passed; 0 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 230.60s
+    j20261215T181455846-2-0-2a645b79629c exit 0
+    test result: ok. 531 passed; 0 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 228.06s
+    j20261215T182133996-7-0-ccb8cd49a5c3 exit 0
+    test result: ok. 531 passed; 0 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 210.88s
+    ```
+  created_at: 2026-12-15T18:27:55.245787855Z
+  modified_at: 2026-12-15T18:27:55.245787855Z
+  session_id: 01a27ac267cd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
