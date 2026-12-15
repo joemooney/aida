@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T17:49:30.602331875Z
+modified_at: 2026-12-15T17:52:49.084794226Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1656,6 +1656,17 @@ comments:
       3) Host-Driven Multi-Hop Investigator (bbb04653166) retained on roadmap specifically for out-of-diff caller & existing-test coverage on real repos.
   created_at: 2026-12-15T17:49:30.602331875Z
   modified_at: 2026-12-15T17:49:30.602331875Z
+- id: 01a27ad5-e9bc-7192-b673-266d9e4173d9
+  author: joe
+  content: |-
+    2026-12-15 10:55 MST — Worktree store-vs-CodeGraph bug confirmed (from Product Seat STORY-3183 Batch 3):
+    - Product Seat launched blind-judged Batch 3 on the 12 AIDA PR versions: C1 (main) vs C2 (bench/post-ensemble-3arm bb42a6122d9), both Balanced + CodeGraph + Linux-only project facts.
+    - Confirmed root cause of "no checkout gives both CodeGraph and linked requirement":
+      * Separate worktree: `resolve_linked_specs` (review_prepare.rs:7986-7994) checks `!storage.path().exists()` against the worktree path (which lacks `.aida/`), and when `args.specs.is_none()` (auto-discovered IDs), silently returns `Ok(Vec::new())` without resolving the main worktree store via `--git-common-dir` or warning that discovered `spec_ids` could not be loaded!
+      * Main checkout: `.aida/` exists, but CodeGraph trust policy rejects an index inside the untrusted reviewed tree.
+    - Clean fix to file/schedule: (1) resolve main-worktree AIDA store via git-common-dir in worktrees + warn when non-empty discovered spec_ids cannot load a store; (2) support out-of-tree/XDG CodeGraph index path so main checkouts also get trusted CodeGraph.
+  created_at: 2026-12-15T17:52:49.084794226Z
+  modified_at: 2026-12-15T17:52:49.084794226Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
