@@ -53,11 +53,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-15T23:05:26.190108612Z
+modified_at: 2026-12-15T23:05:27.831780367Z
 req_type: Story
 tags:
 - containment
 - init
+- operator-held
 - scaffold
 - track:integration
 - ux
@@ -1842,6 +1843,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27bf4-278c-74e3-90e0-c66d1ce220ed
+  author: joe
+  timestamp: 2026-12-15T23:05:28.204524398Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-15T23:05:27.831780367Z
+deferred_until: manual:advisor
+deferred_reason: first-run init for new users, nobody waits for it; see the 16:12 ruling
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
   branch: main
