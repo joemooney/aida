@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-15T03:28:17.898506759Z
+modified_at: 2026-12-15T09:26:17.411681906Z
 req_type: Bug
 tags:
 - lanes
@@ -248,6 +248,18 @@ comments:
     A reference merge (commit 9e909333297f, `(Refs BUG-2842)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T03:28:17.898501801Z
   modified_at: 2026-12-15T03:28:17.898501801Z
+- id: 01a27906-2d12-73e2-8913-9fbc8c60f7a5
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:29 MST: COMPLETED. This replaces the lines of 12-11 09:23 and 12-14 18:47 that call AC3 open.
+    - AC1: met. The agent_launch + cli_help batch gave 378 passed, 0 failed in the lane sandbox on the tree of #6078 (evidence in the PR body). The lane must build the matching CLI first; without it 12 tests fail and say so.
+    - AC2: met by #6078 (own temp cwd and profile).
+    - AC3: REPLACED, not built. There is no CI job that runs the set in one process. The signed replacement of 12-11 03:51 is the source check no_unisolated_set_current_dir_in_test_code, which is on main and also reports the inverted guard that caused 47 of the failures. CI itself runs each test in its own process, so a batch job would repeat work to guard a path only lanes use.
+    Known limit: a new kind of interference that the source check does not know shows up first in a lane's batch, not in CI. If that happens, file it with the failing test names.
+  created_at: 2026-12-15T09:26:17.411681906Z
+  modified_at: 2026-12-15T09:26:17.411681906Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
