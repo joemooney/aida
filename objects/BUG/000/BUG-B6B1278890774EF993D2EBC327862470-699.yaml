@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T07:37:29.710712963Z
+modified_at: 2026-12-15T08:03:15.108986351Z
 req_type: Bug
 tags:
 - area:containment
@@ -146,6 +146,30 @@ comments:
   modified_at: 2026-12-15T07:33:02.508756995Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a278ba-2680-7611-b78c-ea4b4040128f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a880b1a9f4ef7a7d11568d775ced343c235ff221 against origin/main, plus the pending native worktree diff. The pending diff SHA-256 is 2a9c78f207cb10c1f2136a56a97bf0421e31b4e5d38244e21c5b5b10f72ae4c6.
+
+    AC1: [evidence: behavioral-test] `bug_2972_reports_headless_policy_refusals` in lane_host.rs:757 checks the interactive-only Antigravity reason and supported settings in text and JSON.
+
+    AC2: [evidence: behavioral-test] The same test checks distinct reasons for missing and invalid Codex policies.
+
+    AC3: [evidence: behavioral-test] The same test requires the resolver's specific messages. The original round's fixed-text mutation recorded an exit 101 in the spec history.
+
+    Other standing ruling conditions: [evidence: behavioral-test] The same test checks Antigravity's headless refusal, vendor-based remedy and final refusal with and without another required failure. `containment_refusals_stop_before_following_mutation` at lane_host.rs:1108 exercises the preflight refusal boundary.
+
+    R1 diagnostic safety: [evidence: behavioral-test] `bug_2972_redacts_malformed_agents_toml` at lane_host.rs:802 checks the path and location in text and JSON and checks the credential sentinel, literal ESC, and JSON ESC escape are absent. Against the original raw chain it failed with exit 101 and `config credential leaked`. `policy_errors_and_uncontained_posture_refuse` at lane_host.rs:741 checks outer context and C1 control replacement for an opaque nested error.
+
+    The casing and aliases come from the existing registry. A typed TOML leaf selects the parser branch, and the formatted header contributes only parsed numeric coordinates. Malformed or absent coordinates fall back to context. The parser message can contain file keys or values, so the formatter omits it. The adjacent env-passthrough row still displays outer context. Trusted policy errors pick up the committed config path before formatting. Doctor and preflight share the sanitized detail, and the diff introduces no authority grant, bypass, or admission path.
+
+    The FAST suite passed 51 gates. Formatting, the 424-test ratchet set, 11 structural tests, 56 CI guard tests, and 81 gate-path/registry tests passed. The final Cargo job passed all 33 lane-host tests. The launcher recorded the tested tree as b9e1afd117919a9f7292e33ac9de52a03b054c28.
+  created_at: 2026-12-15T08:03:15.108986351Z
+  modified_at: 2026-12-15T08:03:15.108986351Z
+  session_id: 01a278a24bcf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
