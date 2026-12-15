@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T08:59:06.186318554Z
+modified_at: 2026-12-15T09:00:10.112367962Z
 req_type: Bug
 tags:
 - area:containment
@@ -285,6 +285,12 @@ comments:
   content: Implementer push 12f70983a9d4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T08:59:06.186317995Z
   modified_at: 2026-12-15T08:59:06.186317995Z
+  session_id: 01a278cb3da7
+- id: 01a278ee-4200-7753-afdd-20127f03e4b6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2972-containment-refusal-reason` at head `12f70983a9d47a7784191f30d4301661de2965d7`.'
+  created_at: 2026-12-15T09:00:10.112364983Z
+  modified_at: 2026-12-15T09:00:10.112364983Z
   session_id: 01a278cb3da7
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
