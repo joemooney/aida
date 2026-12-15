@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T19:13:01.851332098Z
+modified_at: 2026-12-15T19:13:21.918347795Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -129,6 +129,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4013-s2-record-launches` at head `03f35547c31d6b945de90967cbde134d8c8b67ae`.'
   created_at: 2026-12-15T19:13:01.851328951Z
   modified_at: 2026-12-15T19:13:01.851328951Z
+  session_id: 01a27afaad59
+- id: 01a27b1f-a7fe-7581-ab4b-705d74419ef0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4013-s2-record-launches` at head `unavailable`.'
+  created_at: 2026-12-15T19:13:21.918344556Z
+  modified_at: 2026-12-15T19:13:21.918344556Z
   session_id: 01a27afaad59
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
