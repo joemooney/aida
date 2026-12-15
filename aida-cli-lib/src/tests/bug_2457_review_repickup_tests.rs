@@ -395,7 +395,7 @@ fn bug_2684_unrecorded_reviewer_draft_survives_exit_teardown_and_next_pickup() {
 // trace:BUG-b6b1278890774ef993d2ebc327862470-235.ac77bc7f | ai:codex
 // trace:TASK-b6b1278890774ef993d2ebc327862470-900 | ai:codex
 #[test]
-fn bug_2469_dead_review_reclaimed_only_when_new_head_covers_recorded_and_actual_heads() {
+fn bug_2469_bug_2966_dead_review_reclaimed_only_when_new_head_covers_recorded_and_actual_heads() {
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
     let mut ambient = crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "reviewer", &[]);
@@ -609,7 +609,14 @@ fn bug_2469_dead_review_reclaimed_only_when_new_head_covers_recorded_and_actual_
     git_ok(&tree, &["add", "local"]);
     git_ok(&tree, &["commit", "-qm", "review local commit"]);
     assert_retained_refusal("review checkout has unpublished commits");
-    assert!(crate::session_end::guard_remote_commits(&fx.main, &lease, false).is_err());
+    // trace:BUG-2966 | ai:codex
+    let unpublished = git_ok(&tree, &["rev-parse", "HEAD"]);
+    let error = crate::session_end::guard_remote_commits(&fx.main, &lease, false)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("holds 1 commit(s)"), "{error}");
+    assert!(error.contains(&unpublished), "{error}");
+    assert!(!error.contains(&first_head), "{error}");
     git_ok(
         &tree,
         &["reset", "--hard", lease.pr_head_sha.as_deref().unwrap()],

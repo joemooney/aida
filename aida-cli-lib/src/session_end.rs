@@ -2860,17 +2860,13 @@ fn with_clone_changes(
     error: anyhow::Error,
     facts: Option<&crate::seat_clone::ProbeFacts>,
 ) -> anyhow::Error {
-    let Some(facts) = facts else {
-        return error;
-    };
-    let mut entries = crate::seat_clone::unshipped_items(facts);
-    if facts.unpushed == 0 {
-        entries
-            .push("could not list the unpushed commits: the clone probe returned no refs".into());
+    let entries = facts.map(crate::seat_clone::unshipped_items);
+    let mut message = format!("{error:#}").replace('\n', "\\n");
+    if let Some(entries) = entries.filter(|entries| !entries.is_empty()) {
+        message.push_str(&format!(". Clone probe: {}", entries.join("; ")));
     }
-    let error = format!("{error:#}").replace('\n', "\\n");
     ErrorWithExplicitHelp {
-        message: format!("{error}. Clone probe: {}", entries.join("; ")),
+        message,
         help: None,
     }
     .into()
@@ -2888,14 +2884,25 @@ pub(crate) fn guard_remote_commits(
     }
     // Keep the chain visible even to CLI callers that render only Display.
     // trace:BUG-2473 | ai:codex
-    let count = remote_missing_commits_for_lease(main, lease).map_err(|error| {
+    // trace:BUG-2966 | ai:codex
+    let mut ids = String::new();
+    let count = remote_coverage_for_lease(main, lease, Some(&mut ids)).map_err(|error| {
         let message =
             format!("cannot establish remote commit coverage; session was NOT ended: {error:#}");
         anyhow::anyhow!(message)
     })?;
+    let (total, limit) = if count == 10 {
+        let total = match remote_missing_commits_for_lease(main, lease) {
+            Ok(n @ 10..) => n.to_string(),
+            _ => "at least 10".into(),
+        };
+        (total, " (only the first ten are listed)")
+    } else {
+        (count.to_string(), "")
+    };
     anyhow::ensure!(count == 0,
-        "lease {} at {} holds {} commit(s) reachable from HEAD or local branches that no remote has. The session was NOT ended; push the commits, or explicitly pass --discard-unpushed to discard them (--force does not override this guard)",
-        lease.id, lease.worktree_path.display(), count);
+        "lease {} at {} holds {total} commit(s) reachable from HEAD or local branches that no remote has: {ids}{limit}. The session was NOT ended; push the commits, or explicitly pass --discard-unpushed to discard them (--force does not override this guard)",
+        lease.id, lease.worktree_path.display());
     Ok(())
 }
 
@@ -2906,15 +2913,25 @@ pub(crate) fn remote_missing_commits_for_lease(
     main: &std::path::Path,
     lease: &SessionLease,
 ) -> Result<u64> {
+    remote_coverage_for_lease(main, lease, None)
+}
+
+fn remote_coverage_for_lease(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    mut sample: Option<&mut String>,
+) -> Result<u64> {
     // Old MCP claims omit tree_kind; physical clone detection still selects
     // sandboxed all-branch coverage, without granting cleanup authority.
     // trace:BUG-2473 | ai:codex
-    let ordinary = crate::seat_clone::remote_missing_commits(
+    let ordinary = crate::seat_clone::remote_missing_commits_evidence(
         main,
         &lease.worktree_path,
         lease.tree_kind == crate::seat_clone::TreeKind::Clone
             || crate::seat_clone::seat_clone_root(&lease.worktree_path).is_some(),
         &lease.branch,
+        None,
+        sample.as_deref_mut(),
     );
     if matches!(ordinary, Ok(0)) {
         return ordinary;
@@ -2923,11 +2940,12 @@ pub(crate) fn remote_missing_commits_for_lease(
         return ordinary;
     };
     let head = crate::pr_lease_takeover::fetch_review_head(main, forge, n)?;
-    crate::seat_clone::remote_missing_commits_with_review_head(
+    crate::seat_clone::remote_missing_commits_evidence(
         main,
         &lease.worktree_path,
         false,
         &lease.branch,
         Some(&head),
+        sample,
     )
 }
