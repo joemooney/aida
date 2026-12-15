@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T10:25:48.185592378Z
+modified_at: 2026-12-15T11:19:40.453644135Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -243,6 +243,26 @@ comments:
   modified_at: 2026-12-15T09:46:15.616973802Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2796d-fb03-7892-afce-6e1de5a1545b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge-base diff is empty in the native seat. Reviewed the 200-line uncommitted patch (SHA-256 028850fd4a1fec72ebe47c5c86e65708752ffb57900bf8eec69ac183663c23a0), with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The fixture in aida-cli-lib/src/pr_list.rs:690 drives both command handlers past the existing foreground cache expiry, verifies changed rows, and checks the age and failure message on stale reads. aida-cli-lib/src/pr_state_tests.rs:405 covers hit, expiry, and unavailable evidence.
+    - AC2: [evidence: behavioral-test] The same command fixture checks the train PR number and owner in both human and JSON output. aida-cli-lib/src/pr_state_tests.rs:477 checks ownership-only reservation and pending-batch handling, including no lock or journal on the read. aida-cli-lib/src/pr_state.rs:405 projects the protection alongside the existing head, approval, and hold evidence.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:63 keeps protection visible across Held, BehindBase and InFlight. The test at line 496 checks null with the human unknown mark, approval precedence, clean absence, and the already-listed member with unreadable pins.
+    - AC4: [evidence: behavioral-test] The malformed-record fixture uses the canonical origin key. Both regression fixtures failed on main's display as expected. The final targeted output and Rust guard results are recorded below.
+
+    The deep pass checked ownership key identity, the validated journal branch/PR string format, empty and multiple reservations and deduplication, malformed JSON, symlinks, bounded no-follow record reads, and pending batches across atomic replacements. The ownership reader has no mutation path and the display has no action authority. Per-record observations may span generations across concurrent train updates. The display retains a listed journal pin when its second observation cannot recover the pins or owner, and uses unknown for unavailable train evidence without another positive protection observation.
+
+    Final targeted job j20261215T110854770-2-0-05f301bce631 exited 0. test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 16556 filtered out; finished in 5.03s
+    Both Rust guards passed (56 and 81 tests), the structural inventory tests passed (11), and all 51 fast gates passed on this patch. Formatting and whitespace checks passed, and the ratchet manifest matched 424 tests.
+  created_at: 2026-12-15T11:19:40.453644135Z
+  modified_at: 2026-12-15T11:19:40.453644135Z
+  session_id: 01a2793c6bb9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
