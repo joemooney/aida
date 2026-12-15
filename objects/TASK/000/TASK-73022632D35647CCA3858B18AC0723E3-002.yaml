@@ -87,6 +87,12 @@ comments:
   created_at: 2026-12-15T11:52:58.658481484Z
   modified_at: 2026-12-15T11:52:58.658481484Z
   session_id: 01a279887140
+- id: 01a2798c-b47c-7472-8e47-701bb3ef2633
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-15T11:53:14.108385646Z
+  modified_at: 2026-12-15T11:53:14.108385646Z
+  session_id: 01a279887140
 - id: 01a2798c-eaa3-7fc2-9fbe-640f9fc9fff6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f`.'
@@ -136,6 +142,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2798c-b47c-7472-8e47-700da779a211
+  author: aida-orchestrator
+  timestamp: 2026-12-15T11:53:14.108383935Z
+  session_id: 01a279887140
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 - id: 01a2798d-5c8f-7040-a035-4aef9d20a66f
   author: dirtlab
   timestamp: 2026-12-15T11:53:57.135282014Z
