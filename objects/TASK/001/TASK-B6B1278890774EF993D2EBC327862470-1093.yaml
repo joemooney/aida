@@ -8,9 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T17:29:07.971096168Z
+modified_at: 2026-12-15T17:35:29.304199733Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0186b4b0
+- deferred-comment:finding-hash:4dcbc59e
+- deferred-comment:finding-hash:7632f978
+- deferred-comment:finding-hash:a9c726c1
 - mailbox
 - multinode
 relationships:
@@ -87,6 +91,54 @@ comments:
   created_at: 2026-12-15T17:29:07.971078564Z
   modified_at: 2026-12-15T17:29:07.971078564Z
   session_id: 01a27a9b9196
+- id: 01a27ac6-0994-7022-958d-f489495d13c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9c726c1
+
+    from-review:TASK-3810
+    Reviewed sha: 632ff234f5a8d4ab6ec7a81c35705d50df06781b
+
+    TASK-3810 requires the command to be “in a form that can be run as printed.” The two refusals at aida-cli-lib/src/mailbox_resolver.rs:641 and :886 print, for example, `aida team set-role --role <ROLE> node-b`. A POSIX shell parses <ROLE> as input from ROLE followed by output redirection to node-b, leaving --role without an argument. The docs at docs/advanced/mailbox.md:78 similarly present a shell template as the command to use. Make the runtime instruction usable at a shell with an explicitly selected valid role, make any documentation template explicit about substitutions, and update the assertions that currently require the redirection text. The pinned main f8b239eb hint already named a nonexistent command, so this is a miss in the claimed fix.
+  created_at: 2026-12-15T17:35:28.660106091Z
+  modified_at: 2026-12-15T17:35:28.660106091Z
+  session_id: 01a27ac32d31
+- id: 01a27ac6-0a77-7732-9d16-9e93562f33df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4dcbc59e
+
+    from-review:TASK-3810
+    Reviewed sha: 632ff234f5a8d4ab6ec7a81c35705d50df06781b
+
+    The explicit-person roster hint at aida-cli-lib/src/mailbox_resolver.rs:625–641 reuses the lowercased lookup key as the set-role user argument. For an unenrolled peer whose exact AIDA_USER is Node-B, a refusal for person:Node-B suggests setting the role for node-b. With a valid role, this would create or replace the node-b roster entry while exact-key lookup for Node-B still has no grant (aida-core/src/team.rs:101–131). Retain case-insensitive mailbox lookup and use the supplied spelling after stripping the person: prefix for the roster command. Pinned main f8b239eb had no user argument in this hint, so this is specific to the newly claimed repair command.
+  created_at: 2026-12-15T17:35:28.887452052Z
+  modified_at: 2026-12-15T17:35:28.887452052Z
+  session_id: 01a27ac32d31
+- id: 01a27ac6-0b49-73f1-a164-7d513a51e587
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0186b4b0
+
+    from-review:TASK-3810
+    Reviewed sha: 632ff234f5a8d4ab6ec7a81c35705d50df06781b
+
+    If this becomes a Refs-only publication, the advisor should return TASK-3810 from Done to In Progress before landing. The current Done status was verified with aida show TASK-3810, and BUG-2696 can complete a Done spec on a Refs landing.
+  created_at: 2026-12-15T17:35:29.097025255Z
+  modified_at: 2026-12-15T17:35:29.097025255Z
+  session_id: 01a27ac32d31
+- id: 01a27ac6-0c18-71c1-b741-ab061280b751
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7632f978
+
+    from-review:TASK-3810
+    Reviewed sha: 632ff234f5a8d4ab6ec7a81c35705d50df06781b
+
+    The two changed assertions at aida-cli/tests/bug_2615_multinode_mail.rs:305–339 both pass unprefixed recipients, leaving the newly changed explicit person refusal without a regression check. Exercise the explicit person: route with an unknown mixed-case recipient and check the exact roster argument, including shell-safe rendering.
+  created_at: 2026-12-15T17:35:29.304195728Z
+  modified_at: 2026-12-15T17:35:29.304195728Z
+  session_id: 01a27ac32d31
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
   author: joe
