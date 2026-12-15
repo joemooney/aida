@@ -14,10 +14,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:07:35.372377318Z
+modified_at: 2026-12-15T10:15:11.432467578Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:03b0fefb
+- deferred-comment:finding-hash:3e3fde11
+- deferred-comment:finding-hash:73289b72
+- deferred-comment:finding-hash:7fe70232
+- deferred-comment:finding-hash:a7f265ed
+- deferred-comment:finding-hash:b4176a1f
 - integration-feeder
 - track:integration
 relationships:
@@ -69,6 +75,78 @@ comments:
   created_at: 2026-12-15T10:07:35.372369767Z
   modified_at: 2026-12-15T10:07:35.372369767Z
   session_id: 01a279142bf3
+- id: 01a27932-ee85-7f10-a72c-83327d467c97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73289b72
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    docs/two-seats.md:23–31 claims AC1’s “aida queue work <SPEC> --vendor <vendor>, which runs the implementer in its own worktree” but tells the operator to use an unseated terminal. For an approved spec routed to implementer, running the shown command from that shell should create the implementer worktree. The interactive preflight calls validate_child_delegation (aida-cli-lib/src/queue_cmd/work.rs:5739–5777), which refuses when there is no parent grant (aida-cli-lib/src/gate/seat_authority.rs:2836–2845). Show the operator how to establish an implementer-delegating grant in the separate shell and explicitly select implementer if the parent seat would route elsewhere.
+  created_at: 2026-12-15T10:15:10.725426736Z
+  modified_at: 2026-12-15T10:15:10.725426736Z
+  session_id: 01a2792fdba3
+- id: 01a27932-ef13-7d23-b0ba-65a4bc0bc948
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4176a1f
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    docs/two-seats.md:33–36 claims AC1’s “how review and merge then happen” but gives the reviewer pickup with no reviewer delegation setup. A new operator following the guide from their own shell after a PR opens has no parent grant there, or at most an advisor grant from step 3 with no named reviewer delegation. The documented PR or MR pickup should launch a reviewer, but the same child preflight refuses before launch. Show a terminal grant with --delegate-seat reviewer before the existing reviewer pickup.
+  created_at: 2026-12-15T10:15:10.867381041Z
+  modified_at: 2026-12-15T10:15:10.867381041Z
+  session_id: 01a2792fdba3
+- id: 01a27932-efa0-78a1-8a44-4ca7231dfacb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e3fde11
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    docs/two-seats.md:36–39 gives only direct ship for AC1’s “how review and merge then happen.” In a GitHub project with tiered CI, an independently approved PR can have green FAST checks and still fail aida pr ship because require_full_ship_ci refuses FAST (aida-cli-lib/src/ci_gate.rs:246–278). State the FAST route via aida pr train or ci:full followed by direct ship, as documented in docs/cli/04-git-lifecycle.md:439–444.
+  created_at: 2026-12-15T10:15:11.008581072Z
+  modified_at: 2026-12-15T10:15:11.008581072Z
+  session_id: 01a2792fdba3
+- id: 01a27932-f02d-7273-969c-b3f321725d7a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a7f265ed
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    docs/two-seats.md:30–34 jumps from a running implementer to an already-open PR. A first-time adopter with finished work in the implementer checkout has no publication instruction in the page. Add a short instruction to have the implementer open the change, with a link to the publication command for the project's launch mode.
+  created_at: 2026-12-15T10:15:11.149712609Z
+  modified_at: 2026-12-15T10:15:11.149712609Z
+  session_id: 01a2792fdba3
+- id: 01a27932-f0bb-7cf3-83fa-c9274330163c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7fe70232
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    TASK-b6b1278890774ef993d2ebc327862470-2189.AC1 appears in the supplied untraced-criteria list. The diff adds no acceptance test, and the reported link and path checks cannot catch the grant prerequisite or verify that the rendered guide fits on one screen. Add traceable evidence for the documented adopter sequence and explicitly identify the display size used to check fit.
+  created_at: 2026-12-15T10:15:11.291320741Z
+  modified_at: 2026-12-15T10:15:11.291320741Z
+  session_id: 01a2792fdba3
+- id: 01a27932-f148-7390-b68c-d08276bc81f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03b0fefb
+
+    from-review:TASK-4398
+    Reviewed sha: 48816c2330b27676646f03072a20ab426b41ef87
+
+    aida show TASK-4398 reports Done. If the PR is revised to a Refs-only slice and still leaves AC1 unmet, have the advisor move TASK-4398 to In Progress before landing. BUG-2696 permits a Refs landing to complete a Done spec.
+  created_at: 2026-12-15T10:15:11.432464305Z
+  modified_at: 2026-12-15T10:15:11.432464305Z
+  session_id: 01a2792fdba3
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
