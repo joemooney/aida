@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T18:37:25.415971117Z
+modified_at: 2026-12-15T18:38:22.333871390Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0d37f967
@@ -415,6 +415,14 @@ comments:
   created_at: 2026-12-15T18:37:25.415971117Z
   modified_at: 2026-12-15T18:37:25.415971117Z
   session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27aff-9f68-7d50-b1c7-436628333577
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 11:42 MST: the measurement is accepted, with its stated limits (two unlike weeks, scratch clone because the command fails on the primary). KEEP the self-review setting: the mean fell from 1.28 to 0.98 rounds, the medians did not, and no cause is claimed. Nothing here calls for a code change to the setting. All three acceptance points are met; the spec closes.
+  created_at: 2026-12-15T18:38:22.333871390Z
+  modified_at: 2026-12-15T18:38:22.333871390Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
