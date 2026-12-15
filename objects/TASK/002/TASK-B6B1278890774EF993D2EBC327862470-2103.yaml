@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T17:45:32.160768257Z
+modified_at: 2026-12-15T17:45:36.603176155Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -313,6 +313,14 @@ comments:
     FOLLOW-UP, not a lane instruction (review comparison, advisor agreed 2026-12-15). Found at #6103 head 9c6b38338f9. review_propose_fixes.rs:133 limits a model-supplied line span only to the length of the file, so a span from 1 to usize::MAX renders the whole file, while chunk_finding_indices charges at most 32 KiB per file. One finding can exceed the 48 KiB chunk budget. Bound the rendered context by its actual bytes.
   created_at: 2026-12-15T17:45:32.160768257Z
   modified_at: 2026-12-15T17:45:32.160768257Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27acf-512b-73a2-8d97-52b25066aaab
+  author: joe
+  content: |
+    FOLLOW-UP, not a lane instruction (review comparison, advisor agreed 2026-12-15). Found at #6103 head dc784cf808d. review_prepare.rs:1093-1096 maps the error from choosing a challenger to None, and the summary says only "could not choose a challenger"; the advisory proposal arm drops its error too. A lasting misconfiguration is never named to the author. Keep the reason in the summary.
+  created_at: 2026-12-15T17:45:36.603176155Z
+  modified_at: 2026-12-15T17:45:36.603176155Z
   session_id: 01a27aca-9e00-7262-ad53-c66db338292a
   harness_version: 2.1.347 (Claude Code)
 history:
