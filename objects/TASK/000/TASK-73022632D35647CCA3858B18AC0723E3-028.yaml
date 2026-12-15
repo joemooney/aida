@@ -12,12 +12,12 @@ description: |
   2. `aida doctor check codegraph` passes on both hosts, run inside a lane job (not only from the operator shell).
   3. When the client is absent, the lane prompt either omits the codegraph instruction or says "codegraph unavailable on this host; use rg", instead of naming a path that does not exist.
   4. Operator/host action is recorded here (who installed it, version or sha, date).
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T02:01:21.178019916Z
-modified_at: 2026-12-15T23:12:32.711949057Z
+modified_at: 2026-12-15T23:12:35.679848670Z
 req_type: Task
 tags:
 - from-advisor:STORY-2844
@@ -168,6 +168,15 @@ history:
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
   changes: []
+- id: 01a27bfa-ad5f-72a1-8e0b-91b87345b333
+  author: joe
+  timestamp: 2026-12-15T23:12:35.679841936Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -175,3 +184,6 @@ filed_at:
   vendor: codex
   session: 01a1e20b8615
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T23:12:35.529375182Z
