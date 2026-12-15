@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T17:14:30.503082040Z
+modified_at: 2026-12-15T17:22:59.923649969Z
 req_type: Task
 tags:
 - from-advisor:BUG-2603
@@ -834,6 +834,15 @@ comments:
   created_at: 2026-12-15T17:14:30.503077568Z
   modified_at: 2026-12-15T17:14:30.503077568Z
   session_id: 01a27a8f20de
+- id: 01a27aba-9da8-7711-aed4-fb4b92bd4784
+  author: joe
+  content: |
+    ADVISOR SIGNATURE 2026-12-15 10:25 MST: brief-TASK-3133-fix.md, sha256 7fb721f539ec, SIGNED. Codex, main, drive, test only, at most 25 changed lines, completing.
+    Acceptance: criterion 1 is met by the baseline on main 00f27d8cf99 (three runs, one failure, class (a)). Criterion 2 is met by this change together with the fixtures that already landed. Criterion 3 needs the three lane runs in the PR and the three runs on the primary host, which product posts here at the pushed head BEFORE the PR lands. Criterion 4: no class (b) failure was seen.
+  created_at: 2026-12-15T17:22:59.923649969Z
+  modified_at: 2026-12-15T17:22:59.923649969Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
