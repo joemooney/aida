@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T21:18:48.273204791Z
+modified_at: 2026-12-15T22:11:04.228836920Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1739,6 +1739,20 @@ comments:
     - work2 3-Arm + Dedup Showcase-26 smoke passed (#1570: 118.6s, 0 unchallenged, dedup input=10 -> dropped=4 -> output=6, Overall AugP 100.0%, H+M 66.67% vs 40.0% pre-dedup). Full 26 running; work4 test25 Cases 3-25 running.
   created_at: 2026-12-15T21:18:48.273204791Z
   modified_at: 2026-12-15T21:18:48.273204791Z
+- id: 01a27bc2-59a4-72b1-acfa-ea405ec55a89
+  author: joe
+  content: |-
+    2026-12-15 15:12 MST — Interim c7f67b8860e (3-Arm + Post-Merge Dedup) + STORY-3183 21-Miss General Taxonomy:
+    1) work2 c7f67b8860e Showcase-26 10/26 (#1596, 0 incomplete, 0 unchallenged): High F1 100.00% (5/5 R, 5/5 P!), High AugP 81.48% -> 91.67% (+10.19 pp!), H+M F1 80.59% -> 82.30% (+1.71 pp, 26/36 R, 22/23=95.7% P!), Overall AugP 88.71% -> 92.31% (+3.60 pp!), wall 2,514s -> 2,172s (-13.6% faster!), dedup input=172 -> dropped=68 (-39.5%!) -> downgraded=1 -> output=104!
+    2) work3 c7f67b8860e Large-8 Balanced Part 1 (#1597): 2/3 exit 0, dedup input=50 -> dropped=17 (-34%!) -> output=33, final case running.
+    3) STORY-3183 21-Miss General Root-Cause Taxonomy (review-prepare-missed-21.md from claude-product-22):
+       - 7/21 (50% of behavior bugs): 1-hop unmodified callee bodies needed (motivates CodeGraph-guided callee-body expansion / Multi-Hop).
+       - 7/21 (33%): behavioral test-coverage / mutation-survival gaps (ADR-76) — prepare currently never audits whether new error/refusal branches have tests.
+       - 5/21 (24%): scattered hunks in windowed mega-files (agent_launch.rs, review_prepare.rs) — Synthesis skips total_mod<2 and clamps per_file_cap to 4 KiB even with 68 KiB budget unused!
+       - 2/21 (10%): deep external Git semantics.
+       - Plus linked-spec ruling comments (newest advisor/human rulings only) alongside BUG-2973.
+  created_at: 2026-12-15T22:11:04.228836920Z
+  modified_at: 2026-12-15T22:11:04.228836920Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
