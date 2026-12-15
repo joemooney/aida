@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T15:12:04.122592856Z
-modified_at: 2026-11-20T19:57:55.852794733Z
+modified_at: 2026-12-15T09:37:38.010092685Z
 req_type: Story
 tags:
 - docs:impacted
@@ -37,6 +37,11 @@ tags:
 - product-intake
 - scheduler
 - throughput
+relationships:
+- rel_type: Supersedes
+  target_id: 01a20e71-b96a-79b3-8452-d24f9bbeca75
+  created_at: 2026-12-15T09:37:37.863779536Z
+  created_by: joe
 comments:
 - id: 01a1f9b3-83e0-7ec1-bdc6-581acca8a29a
   author: joe
@@ -512,6 +517,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a27910-983d-7293-82c7-d522b3fc4af4
+  author: joe
+  timestamp: 2026-12-15T09:37:40.413047525Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a1fa89-790c-78a1-8f32-14c098942aae
   timestamp: 2026-11-20T19:57:55.852791715Z
