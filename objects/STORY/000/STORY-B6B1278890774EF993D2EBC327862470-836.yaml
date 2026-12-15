@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T20:10:51.677985488Z
+modified_at: 2026-12-15T22:35:02.095824072Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -318,6 +318,39 @@ comments:
     A reference merge (commit a3f6805ebac3, `(Refs STORY-3183)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T20:10:51.677982010Z
   modified_at: 2026-12-15T20:10:51.677982010Z
+- id: 01a27bd8-4b1c-7723-9d47-808ed263e667
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 4, SCORED 2026-12-15 (product seat). Engine F1 = c7f67b8860e (three finders plus duplicate removal), with the Linux facts file. Local runs only; nothing was posted on a PR.
+
+    A. The 12 old heads (29 known real problems; one judge, without labels)
+    - F1 found 6 of 29. The three-finder engine without duplicate removal (C2) found 8, main's engine (C1) 4 under the same settings, main's engine in batch 1 found 8.
+    - Of the 23 problems the existing reviewer had found, F1 found 2; every variant so far finds 2 or 3.
+    - Duplicate removal works: 31 findings, 29 distinct (C2: 35 findings, 21 distinct). 8 distinct findings are wrong (C2: 6). No new real problem caused by the change.
+    - Median 117 s (C2: 134.5 s).
+
+    B. 12 new heads nobody had tuned for (F1, main's engine and the existing reviewer in one list without labels; two judges, independent of each other; they agree on "valid" for 54 of 64). Counts are distinct findings on which BOTH judges agree; process remarks are left out.
+    | | F1 | main's engine | existing reviewer |
+    | findings | 17 | 18 | 29 (7 are process remarks) |
+    | valid and caused by the change | 4 | 3 | 10 |
+    | valid, also counting problems that were there before | 9 | 9 | 12 |
+    | wrong | 8 | 9 | 2 |
+    | rated "high" and wrong | 8 of 15 | 9 of 17 | not rated this way |
+    | median seconds | 104 | 77.5 | not measured |
+    - All three found the one problem that both judges call real and new (SSH-alias host, #6134). Nobody found a blocking one.
+    - The existing reviewer's lead is mostly missing tests: 5 of the 7 problems that it alone found.
+    - F1 alone found one valid new problem (a missing test on #6130).
+
+    C. Reading
+    - On new heads F1 is about as good as main's engine, slower by a third. With 12 heads, a difference of one or two findings proves nothing.
+    - The main weakness is precision: about half of the findings are wrong, and nearly all of these are rated high. Typical causes: a partial slice is blamed for what it declares as left out; a deliberate removal is reported as a loss; a notice that already names the remedy is reported as missing.
+    - The existing reviewer stays the gate.
+
+    Limits: wording can hint at the source, so the judging is not perfectly blind. F1 had the facts file on every head; main's engine only where the base already contained #6128. The judges did not see requirement texts, so some "wrong" and "unsure" ratings about criteria could change. Data: ~/.aida/product-queue/review-compare (keyF.json, judged-F, scoreF1.py, scoreF2.py) on the iMac.
+  created_at: 2026-12-15T22:35:02.095824072Z
+  modified_at: 2026-12-15T22:35:02.095824072Z
+  session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
