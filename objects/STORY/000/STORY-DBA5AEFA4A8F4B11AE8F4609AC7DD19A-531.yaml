@@ -1,5 +1,6 @@
 id: 01a27bae-1503-7901-b670-dbdb2daab75a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-531
+agreed_id: STORY-4271
 title: 'Review PR-6137: [AI:codex] fix(tui): the terminal UI''s GitHub calls are counted for the call budget (Refs TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27b82`) for branch `task-4013-s3-tui-launches`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a27bcc-5a41-7b63-9b2a-3f2128aae7e0
+  author: joe
+  timestamp: 2026-12-15T22:21:59.745381471Z
+  session_id: 01a27aec-8376-73e1-9e6a-f146523ac622
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ba4290dd9e6845070ddfa3c07b4a3cba8fdacebf
   branch: main

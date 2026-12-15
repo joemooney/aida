@@ -1,5 +1,6 @@
 id: 01a27bca-379d-7660-8b76-13572e15b031
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1082
+agreed_id: STORY-4269
 title: 'Review PR-6139: [AI:claude] chore(promote): integration 186, the terminal UI''s own GitHub calls are counted for the call budget (Refs TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-186`.
@@ -35,6 +36,12 @@ history:
 - id: 01a27bca-e94c-74f2-9283-9254060bef29
   author: joe
   timestamp: 2026-12-15T22:20:25.292152291Z
+  session_id: 01a27aec-8376-73e1-9e6a-f146523ac622
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27bcc-573d-7aa0-93ec-bd810114a7b2
+  author: joe
+  timestamp: 2026-12-15T22:21:58.973587720Z
   session_id: 01a27aec-8376-73e1-9e6a-f146523ac622
   harness_version: 2.1.347 (Claude Code)
   changes: []
