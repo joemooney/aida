@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T06:45:54.414434944Z
+modified_at: 2026-12-15T06:46:19.221456153Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -547,6 +547,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2861-c2-add-fast-path` at head `a3c5f8773c52b0c1510884e31855f4d483f73337`.'
   created_at: 2026-12-15T06:45:54.414431711Z
   modified_at: 2026-12-15T06:45:54.414431711Z
+  session_id: 01a27845dd1c
+- id: 01a27873-b755-71a1-b425-c55aaa024e3d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2861-c2-add-fast-path` at head `unavailable`.'
+  created_at: 2026-12-15T06:46:19.221453526Z
+  modified_at: 2026-12-15T06:46:19.221453526Z
   session_id: 01a27845dd1c
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
