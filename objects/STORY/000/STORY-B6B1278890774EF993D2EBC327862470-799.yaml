@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T09:44:16.179903409Z
+modified_at: 2026-12-15T09:46:15.616973802Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -228,6 +228,19 @@ comments:
     Display only: no change to gate/ or to train admission. If it needs one, punt with the exact reason. Product writes the brief; I sign its sha.
   created_at: 2026-12-15T09:44:16.179903409Z
   modified_at: 2026-12-15T09:44:16.179903409Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27918-758b-7c61-841b-ff3d240e71b9
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:58 MST, adds to the 02:50 ruling.
+    1. Execution mode is now DRIVE: seats rely on this view before they move a head.
+    2. The existing ownership reader does not fit: `ownership::reader::load` and `list` create or take the lock and replay a pending batch (ownership/store.rs `read_lock`, `recover`). This slice may therefore ALSO change aida-cli-lib/src/ownership/store.rs and reader.rs, only to ADD one read-only function: it reads one record with a size limit through the existing path and regular-file checks, takes and creates no lock, and returns an error (= unreadable) when `.pending.json` exists. A missing store or record is a clean "no record". Writers replace records atomically, so a read without the lock sees a whole record. `load`, `list`, `recover`, the locks and the writers stay unchanged.
+    3. Whether the train has ended: read its own record the same way and use `ended_record` on it. No such record means "not ended", owner "unknown", protected true. A proven-dead owner in the ownership record alone does not protect; a local journal that still lists the PR does.
+    4. The view does not ask the forge whether the train PR is closed. It shows what is recorded, and the docs say so.
+    5. Accepted: a listed member whose pins or owner cannot be read stays true, owner "unknown" (test T5).
+  created_at: 2026-12-15T09:46:15.616973802Z
+  modified_at: 2026-12-15T09:46:15.616973802Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
