@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2168
 agreed_id: TASK-4374
 title: aida init and doctor --fix seed default throughput-audit and landing-drought schedule jobs
 description: 'STORY-3502 AC2, part 1. Today the jobs exist only in this repository''s .aida/config.toml (lines ~254-275), and the scheduler only allowlists them (maintenance_schedule.rs ~3880, ~3940). Seed the defaults in any project: throughput-audit every 30 min and landing-drought. Running it again must be idempotent, and it must never overwrite a project''s own edited job. Track: main.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:59:52.269830056Z
-modified_at: 2026-12-15T05:28:26.704551727Z
+modified_at: 2026-12-15T05:28:28.928893010Z
 req_type: Task
 tags:
 - STORY-3502
@@ -74,6 +74,15 @@ history:
   - field_name: tags
     old_value: STORY-3502, extension-candidate, throughput
     new_value: STORY-3502, doctor:no-code, extension-candidate, throughput
+- id: 01a2782c-7400-77f2-ab6f-a01c1c46685b
+  author: joe
+  timestamp: 2026-12-15T05:28:28.928864346Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
