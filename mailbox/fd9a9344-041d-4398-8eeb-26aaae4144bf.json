@@ -1,0 +1,21 @@
+{
+  "id": "fd9a9344-041d-4398-8eeb-26aaae4144bf",
+  "thread_id": "fd9a9344-041d-4398-8eeb-26aaae4144bf",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797369685704,
+  "body": "Advisor seat rotated: the advisor is now the Claude session \"Advisor seat handoff\" [736da2], same handle claude-advisor-126. Plan unchanged: #6134 review is running on codex; I land it on approval, then tell you to launch STORY-4170 P1 part 2. Send BUG-2861 C3b, TASK-4013 slice 3 and TASK-3798 facts here. I corrected the #6134 PR title by hand (the lane had only changed the commit subject).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:92406038df0a604b74de6999d1dfb6fd5dca40d567318fa804100430881fbeaa",
+  "from_vendor": "claude"
+}
