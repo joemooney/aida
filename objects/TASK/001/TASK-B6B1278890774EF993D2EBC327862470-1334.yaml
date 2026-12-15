@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T15:19:50.851595875Z
+modified_at: 2026-12-15T15:21:00.986994960Z
 req_type: Task
 tags:
 - ci
@@ -44,6 +44,21 @@ comments:
   modified_at: 2026-12-15T15:13:50.660856720Z
   session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a4a-ef95-74d3-b74a-dc6a735cc7f5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 043fb895a94f7640364a19d82f739d786fc96dd2 plus the pending worktree diff. The requested merge-base diff is empty at HEAD. No untracked additions.
+
+    AC1: [evidence: configuration-validation] .gitlab-ci.yml:124–132 scopes the quoted "4" to the test job. PyYAML read the exact string. Removing that single entry from the parsed result restores the original configuration. .config/nextest.toml:62–72 reserves the active pool for both heavy overrides, which means four slots under the job default. The serial group at lines 48–49 caps its members at one, and the profile has no fixed requirement above four.
+    AC1: [evidence: documentation-inspection] docs/advanced/gitlab-ci-runner.md:61 uses the same case-sensitive key and tells operators how to raise the default.
+    AC2: Dropped by the pickup brief.
+
+    Probes checked the key's spelling and case, YAML string versus integer, single job-level placement, and project variable precedence. A project override must use a valid nextest thread count and be scoped to the pipeline where it is intended to apply. No actionable findings or fixes. A live pipeline remains the runner-level check.
+  created_at: 2026-12-15T15:21:00.986994960Z
+  modified_at: 2026-12-15T15:21:00.986994960Z
+  session_id: 01a27a49784d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
   author: joe
