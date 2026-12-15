@@ -311,6 +311,11 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3936 | ai:antigravity
     #[serde(default)]
     pub repo_path_check: Option<bool>,
+    /// Give each batch the bodies of modified cross-batch callers/callees and a touched-symbol
+    /// digest of sibling files (default `true`), read strictly from the trusted base.
+    // trace:STORY-4198 | ai:claude
+    #[serde(default)]
+    pub cross_batch_context: Option<bool>,
     // Interpret this table only at the author handoff.
     // trace:TASK-HOME-2100 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2435,11 +2440,19 @@ fn cg_fenced_block(indent: &str, text: &str) -> String {
     out
 }
 
+/// Per batch, at most this many modified cross-batch caller bodies and as many callee bodies.
+// trace:STORY-4198 | ai:claude
+pub const CROSS_BATCH_MAX_BODIES_PER_SIDE: usize = 3;
+/// Per batch, the rendered (fenced) cross-batch bodies add at most this many bytes.
+pub const CROSS_BATCH_MAX_ADDED_BYTES: usize = 12_288;
+
 /// Format the CodeGraph cross-file caller/callee impact section for a specific batch of files
 /// (or all files when `filter_files` is `None`). Every symbol name, path, signature, and
 /// body snippet is code-spanned or fenced inert so untrusted identifier strings cannot inject
-/// Markdown or HTML.
+/// Markdown or HTML. A modified (in-diff) edge's body renders only when its file is reviewed
+/// in another batch, within the `CROSS_BATCH_*` per-batch bounds.
 // trace:STORY-3120 | ai:antigravity
+// trace:STORY-4198 | ai:claude
 pub fn format_codegraph_batch_context_markdown(
     cg: &CodegraphReviewContext,
     filter_files: Option<&[String]>,
@@ -2447,6 +2460,29 @@ pub fn format_codegraph_batch_context_markdown(
     let matches_file = |path: &str| match filter_files {
         Some(list) => list.iter().any(|f| f == path),
         None => true,
+    };
+    // ([callee, caller] bodies, bytes) already added for this batch.
+    let mut cross_batch = ([0usize; 2], 0usize);
+    let mut body_block = |edge: &CodegraphCrossFileEdge, is_caller: bool| -> Option<String> {
+        let body = edge
+            .body_snippet
+            .as_deref()
+            .filter(|b| !b.trim().is_empty())?;
+        let block = cg_fenced_block("      ", body);
+        if edge.is_untouched_in_diff {
+            return Some(block);
+        }
+        let (counts, bytes) = &mut cross_batch;
+        let count = &mut counts[usize::from(is_caller)];
+        if matches_file(&edge.file_path)
+            || *count >= CROSS_BATCH_MAX_BODIES_PER_SIDE
+            || *bytes + block.len() > CROSS_BATCH_MAX_ADDED_BYTES
+        {
+            return None;
+        }
+        *count += 1;
+        *bytes += block.len();
+        Some(block)
     };
 
     let matching_hubs: Vec<&CodegraphFileFanIn> = cg
@@ -2525,12 +2561,8 @@ pub fn format_codegraph_batch_context_markdown(
                         cg_code_span(&caller.symbol_kind),
                         status
                     ));
-                    if let Some(body) = caller
-                        .body_snippet
-                        .as_deref()
-                        .filter(|b| !b.trim().is_empty())
-                    {
-                        out.push_str(&cg_fenced_block("      ", body));
+                    if let Some(block) = body_block(caller, true) {
+                        out.push_str(&block);
                     }
                 }
             } else {
@@ -2555,12 +2587,8 @@ pub fn format_codegraph_batch_context_markdown(
                         callee.line,
                         callee_sig
                     ));
-                    if let Some(body) = callee
-                        .body_snippet
-                        .as_deref()
-                        .filter(|b| !b.trim().is_empty())
-                    {
-                        out.push_str(&cg_fenced_block("      ", body));
+                    if let Some(block) = body_block(callee, false) {
+                        out.push_str(&block);
                     }
                 }
             }
@@ -6851,6 +6879,78 @@ fn beta() {
             first_markdown_heading(&["    # x", "    code", "", "   # Title"]),
             Some(3)
         );
+    }
+
+    // trace:STORY-4198 | ai:claude
+    #[test]
+    fn story_4198_cross_batch_bodies_render_from_other_batches_within_bounds() {
+        let edge = |file: &str, body: &str| CodegraphCrossFileEdge {
+            file_path: file.into(),
+            symbol_name: "s".into(),
+            symbol_kind: "function".into(),
+            line: 1,
+            signature: None,
+            is_untouched_in_diff: false,
+            body_snippet: Some(body.into()),
+        };
+        let sym = |callers: Vec<CodegraphCrossFileEdge>, callees| CodegraphTouchedSymbol {
+            file_path: "a.rs".into(),
+            name: "alpha".into(),
+            kind: "function".into(),
+            start_line: 1,
+            end_line: 2,
+            signature: None,
+            total_external_callers: callers.len(),
+            untouched_external_callers: 0,
+            sample_callers: callers,
+            sample_callees: callees,
+        };
+        let ctx = |touched_symbols| CodegraphReviewContext {
+            touched_symbols,
+            ..Default::default()
+        };
+        let render = |cg: &CodegraphReviewContext, files: &[&str]| {
+            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+            format_codegraph_batch_context_markdown(cg, Some(&files))
+        };
+        // AC2: B's body renders for batch(A) and is omitted when A and B share a batch.
+        let cg = ctx(vec![sym(
+            vec![edge("b.rs", "B_CALLER")],
+            vec![edge("b.rs", "B_CALLEE")],
+        )]);
+        let apart = render(&cg, &["a.rs"]);
+        assert!(
+            apart.contains("B_CALLER") && apart.contains("B_CALLEE"),
+            "{apart}"
+        );
+        let shared = render(&cg, &["a.rs", "b.rs"]);
+        assert!(shared.contains("` b.rs ` line 1"), "{shared}");
+        assert!(!shared.contains("B_CALLER") && !shared.contains("B_CALLEE"));
+        // AC5: at most 3 caller + 3 callee bodies per batch, across symbols.
+        let many =
+            |p: &str| -> Vec<_> { (0..2).map(|i| edge("b.rs", &format!("{p}{i}"))).collect() };
+        let cg = ctx(vec![
+            sym(many("CR_A"), many("CE_A")),
+            sym(many("CR_B"), many("CE_B")),
+        ]);
+        let md = render(&cg, &["a.rs"]);
+        assert_eq!(md.matches("```text").count(), 6, "{md}");
+        assert!(!md.contains("CR_B1") && !md.contains("CE_B1"), "{md}");
+        // AC5: the added fenced bytes stop exactly at CROSS_BATCH_MAX_ADDED_BYTES.
+        let overhead = cg_fenced_block("      ", "x").len() - 1;
+        for (len, big_rendered) in [
+            (CROSS_BATCH_MAX_ADDED_BYTES - overhead, true),
+            (CROSS_BATCH_MAX_ADDED_BYTES - overhead + 1, false),
+        ] {
+            let big = "y".repeat(len);
+            let cg = ctx(vec![sym(
+                vec![edge("b.rs", &big), edge("c.rs", "TINY")],
+                vec![],
+            )]);
+            let md = render(&cg, &["a.rs"]);
+            assert_eq!(md.contains(&big), big_rendered, "len {len}");
+            assert_eq!(md.contains("TINY"), !big_rendered, "len {len}");
+        }
     }
 
     // trace:STORY-3120 | ai:antigravity
