@@ -1173,7 +1173,8 @@ fn review_prepare(
         )?;
         let effective_follow_up = resolved_profile.follow_up_pass && resume.is_none();
         // True only when a follow-up runner call was made. trace:STORY-3765 | ai:claude
-        if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
+        // trace:BUG-2960 | ai:codex
+        if effective_follow_up && !found.is_empty() && !unchallenged.dispatch_stopped {
             effective_follow_up_used = run_sibling_followup_pass(
                 &call,
                 challenge_pass,
@@ -1344,6 +1345,10 @@ fn review_prepare(
                 refuted,
                 challenger_unavailable: unchallenged.cause,
                 unchallenged: anchor_review_findings(&unchallenged.rows),
+                // trace:BUG-2960 | ai:codex
+                additional_failures: unchallenged.additional_failures,
+                skipped_after_stop: unchallenged.skipped_after_stop,
+                skipped_unverified: unchallenged.skipped_unverified,
                 ..summary
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -6012,7 +6017,7 @@ fn review_batches_from(
             }
             match challenge {
                 Some(_) if challenger_blocked => {
-                    unchallenged.rows.extend(rows);
+                    unchallenged.skip(&rows, true);
                 }
                 Some(_) if !rows.is_empty() => {
                     const MAX_CHALLENGER_FINDINGS_PER_CALL: usize = 8;
@@ -6074,6 +6079,8 @@ fn review_batches_from(
                     let mut results = Vec::new();
                     let mut pending = vec![(chunk, false)];
                     let mut first = true;
+                    // trace:BUG-2960 | ai:codex
+                    let mut received_reply = false;
                     while let Some((rows, repair)) = pending.pop() {
                         let res =
                             challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
@@ -6106,6 +6113,7 @@ fn review_batches_from(
                                     }
                                     .run_with_program_until(&prompt, cutoff)
                                 })?;
+                                received_reply = true;
                                 response_bytes.fetch_add(out.len(), Relaxed);
                                 // trace:BUG-2951 | ai:antigravity
                                 let spoke_envelope = challenger_output_has_verdict_envelope(&out);
@@ -6138,7 +6146,8 @@ fn review_batches_from(
                             Err(err) => {
                                 let terminal =
                                     err.is::<AuthRequired>() || err.is::<QuotaExceeded>();
-                                (Err(err), false, Some(terminal))
+                                let stop = (terminal || !received_reply).then_some(terminal);
+                                (Err(err), false, stop)
                             }
                         };
                         let res = res.map_err(fail);
@@ -6201,8 +6210,7 @@ fn review_batches_from(
                             }
                             Err(err) => {
                                 let cause = format!("{err:#}").chars().take(2000).collect();
-                                unchallenged.cause.get_or_insert(cause);
-                                unchallenged.rows.extend(orig_rows);
+                                unchallenged.record_failure(cause, orig_rows);
                             }
                         }
                     }
@@ -6211,7 +6219,7 @@ fn review_batches_from(
                         let skip = remaining
                             .partition_point(|(i, _, _)| challenger_blocked || *i == batch_index);
                         for (_, rows, _) in &remaining[..skip] {
-                            unchallenged.rows.extend_from_slice(rows);
+                            unchallenged.skip(rows, challenger_blocked);
                         }
                         remaining = &remaining[skip..];
                     }
@@ -6219,6 +6227,7 @@ fn review_batches_from(
             }
         }
     }
+    unchallenged.dispatch_stopped = challenger_blocked;
     metrics.challenger_prompt_bytes = prompt_bytes.into_inner();
     metrics.challenger_response_bytes = response_bytes.into_inner();
     if resume.is_some() {
@@ -6577,7 +6586,8 @@ fn run_sibling_followup_pass(
             continue;
         }
         match challenge {
-            Some((pass, None)) if unchallenged.cause.is_none() => {
+            // trace:BUG-2960 | ai:codex
+            Some((pass, None)) => {
                 let chall_context = match lookup {
                     Some(lookup_env) => {
                         let evidence = collect_challenger_evidence_for_findings(
@@ -6604,19 +6614,14 @@ fn run_sibling_followup_pass(
                     match challenger::challenge_prompt(&sub_vec, &chall_context) {
                         Ok(chall_prompt) => pending_challenges.push((idx, sub_vec, chall_prompt)),
                         Err(err) => {
-                            let cause =
-                                format!("sibling follow-up challenge prompt failed: {err:#}")
-                                    .chars()
-                                    .take(2000)
-                                    .collect();
-                            unchallenged.cause.get_or_insert(cause);
-                            unchallenged.rows.extend(sub_vec);
+                            unchallenged
+                                .record_failure(format!("follow-up task {idx}: {err:#}"), sub_vec);
                         }
                     }
                 }
             }
             Some(_) => {
-                unchallenged.rows.extend(novel);
+                unchallenged.skip(&novel, true);
             }
             None => {
                 found.extend(novel);
@@ -6635,7 +6640,7 @@ fn run_sibling_followup_pass(
         )> = std::thread::scope(|s| {
             let handles: Vec<_> = pending_challenges
                 .into_iter()
-                .map(|(_, rows, chall_prompt)| {
+                .map(|(idx, rows, chall_prompt)| {
                     s.spawn(move || {
                         let res = run_with_transient_retry(pass, &chall_prompt).and_then(
                             |(out, prog)| {
@@ -6645,7 +6650,11 @@ fn run_sibling_followup_pass(
                                 Ok((applied, prog, resp_bytes))
                             },
                         );
-                        (rows, res)
+                        let batch = idx + 1;
+                        (
+                            rows,
+                            res.with_context(|| format!("follow-up batch {batch}")),
+                        )
                     })
                 })
                 .collect();
@@ -6674,12 +6683,8 @@ fn run_sibling_followup_pass(
                 }
                 Err(err) => {
                     // Fail closed: never drop candidate sibling findings on a challenger error.
-                    let cause = format!("sibling follow-up challenge failed: {err:#}")
-                        .chars()
-                        .take(2000)
-                        .collect();
-                    unchallenged.cause.get_or_insert(cause);
-                    unchallenged.rows.extend(orig_rows);
+                    unchallenged
+                        .record_failure(format!("{err:#}").chars().take(2000).collect(), orig_rows);
                 }
             }
         }
@@ -6701,6 +6706,32 @@ type BatchesOutcome = (
 struct Unchallenged {
     rows: Vec<RawReviewFinding>,
     cause: Option<String>,
+    // trace:BUG-2960 | ai:codex
+    additional_failures: BTreeSet<String>,
+    skipped_after_stop: Vec<RawReviewFinding>,
+    skipped_unverified: Vec<RawReviewFinding>,
+    dispatch_stopped: bool,
+}
+
+// trace:BUG-2960 | ai:codex
+impl Unchallenged {
+    fn record_failure(&mut self, cause: String, rows: Vec<RawReviewFinding>) {
+        let first = self.cause.get_or_insert_with(|| cause.clone());
+        if first != &cause {
+            self.additional_failures.insert(cause);
+        }
+        self.rows.extend(rows);
+    }
+
+    fn skip(&mut self, rows: &[RawReviewFinding], stopped: bool) {
+        let skipped = if stopped {
+            &mut self.skipped_after_stop
+        } else {
+            &mut self.skipped_unverified
+        };
+        skipped.extend_from_slice(rows);
+        self.rows.extend_from_slice(rows);
+    }
 }
 
 /// `aida review prepare` exits 4 when the challenger was unavailable: the
@@ -8083,6 +8114,36 @@ fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {
     report_pieces(bundle).into_iter().map(|p| p.text).collect()
 }
 
+// trace:BUG-2960 | ai:codex
+fn skip_details(rows: &[RawReviewFinding]) -> impl Iterator<Item = String> + '_ {
+    use sha2::{Digest, Sha256};
+    let mut repeats = BTreeMap::new();
+    for f in rows {
+        let location = (&f.path, f.start_line, f.end_line);
+        let finding = (&f.message, &f.severity, &f.category);
+        let fix = (&f.existing_code, &f.suggestion_code);
+        *repeats.entry((location, finding, fix)).or_insert(0) += 1;
+    }
+    repeats.into_iter().map(|(key, count)| {
+        let ((path, start, end), (message, severity, category), fix) = key;
+        let line = |n: Option<usize>| n.map_or_else(|| "?".into(), |n| n.to_string());
+        let span = format!("{}–{}", line(start), line(end));
+        let fix = if fix.0.is_some() || fix.1.is_some() {
+            let digest = Sha256::digest(serde_json::to_vec(&fix).expect("serializable fix"));
+            format!(" [fix {}]", &format!("{digest:x}")[..8])
+        } else {
+            String::new()
+        };
+        let repeat = if count > 1 {
+            format!(" (×{count})")
+        } else {
+            String::new()
+        };
+        let label = code_span(&format!("{path}:{span} [{severity}/{category}] {message}"));
+        format!("- skip {label}{fix}{repeat}\n")
+    })
+}
+
 /// A slice of the rendered report with balanced fences, and how many
 /// findings it carries.
 // trace:STORY-3120 | ai:claude
@@ -8240,6 +8301,24 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     }
 
     let mut push = |text, tier| pieces.push(ReportPiece::new(text, 0, tier));
+    // trace:BUG-2960 | ai:codex
+    if let Some(adv) = &bundle.adversarial {
+        for failure in &adv.additional_failures {
+            let failure = code_span(failure);
+            push(format!("- **Challenger failure**: {failure}\n"), Skip);
+        }
+        for (rows, reason) in [
+            (&adv.skipped_after_stop, "after Challenger dispatch stopped"),
+            (&adv.skipped_unverified, "after an unverified batch probe"),
+        ] {
+            if !rows.is_empty() {
+                push(format!("\n**Skipped ({}) {reason}**\n\n", rows.len()), Skip);
+                for detail in skip_details(rows) {
+                    push(detail, Skip);
+                }
+            }
+        }
+    }
     if let Some(pf) = &bundle.propose_fixes {
         let mut text = String::from("## Proposed Fixes\n\n");
         text.push_str(&format!(
@@ -8538,11 +8617,21 @@ pub(crate) fn allocate(
     if pieces.iter().map(|p| p.text.len()).sum::<usize>() <= cap {
         return pieces.iter().map(|p| p.text.as_str()).collect();
     }
-    let Some(room) = cap.checked_sub(note(0).len()) else {
+    // trace:BUG-2960 | ai:codex
+    let original = || pieces.iter().filter(|p| p.tier != Skip);
+    let room = cap.checked_sub(note(0).len());
+    let (floor, mut count) = if original().map(|p| p.text.len()).sum::<usize>() <= cap {
+        let floor: String = original().map(|p| p.text.as_str()).collect();
+        if room.is_none_or(|room| floor.len() > room) {
+            return floor;
+        }
+        (floor, original().map(|p| p.findings).sum())
+    } else {
+        legacy_cut(original(), cap, &note)
+    };
+    let Some(room) = room else {
         return String::new();
     };
-    // Skip text is new and cannot claim bytes from the original report.
-    let (floor, mut count) = legacy_cut(pieces.iter().filter(|p| p.tier != Skip), cap, &note);
     let mut prefix = floor.as_str();
     let mut kept: Vec<_> = pieces
         .iter()
@@ -11255,6 +11344,8 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
         let (out, calls) =
             bug2904_fixture(24, r#"[ "$first" -ge 8 ] || { echo malformed; exit 0; }"#);
         // Make both halves of the probe malformed; later chunks would return verdicts.
+        // trace:BUG-2960 | ai:codex
+        assert_eq!(out.3.skipped_unverified, out.3.rows[8..]);
         bug2904_assert_rows(out, 24, 0..24);
         assert_eq!(
             calls,
@@ -17994,10 +18085,11 @@ fn bug_2960_no_verdict_only_leaves_its_batch_unchallenged() {
         "max_files_per_batch = 1\n",
     )
     .unwrap();
+    std::fs::create_dir(root.join("src")).unwrap();
     for value in [0, 1] {
         for file in ["a", "b", "c", "d"] {
             std::fs::write(
-                root.join(format!("{file}.rs")),
+                root.join(format!("src/{file}.rs")),
                 format!("fn {file}() -> u8 {{ {value} }}\n"),
             )
             .unwrap();
@@ -18010,8 +18102,12 @@ fn bug_2960_no_verdict_only_leaves_its_batch_unchallenged() {
         &runner,
         &format!(
             r#"#!/bin/sh
-prompt=$(cat)
-case "$prompt" in
+prompt=$(sed 's/File: `src\//File: `/g')
+case "$AIDA_REVIEW_PASS:$prompt" in
+  finder:*'Target Sibling File(s) to Check'*)
+    echo '{{"findings":[{{"path":"src/d.rs","severity":"low","category":"bug","message":"sibling finding"}}],"files":[]}}'
+    exit;;
+  *'Target Sibling File(s) to Check'*) f=followup;;
   *'File: `a.rs`'*) f=a.rs;;
   *'File: `b.rs`'*) f=b.rs;;
   *'File: `c.rs`'*) f=c.rs;;
@@ -18026,7 +18122,7 @@ if [ "$AIDA_REVIEW_PASS" = challenger ]; then
         printf '%s\n' '{{"verdicts":[{{"index":0,"verdict":"reproduced"}}]}}'
     fi
 else
-    printf '{{"findings":[{{"path":"%s","severity":"low","category":"bug","message":"finding %s"}}],"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$f" "$f" "$f"
+    printf '{{"findings":[{{"path":"src/%s","severity":"high","category":"bug","message":"finding %s"}}],"files":[{{"path":"src/%s","status":"reviewed"}}]}}\n' "$f" "$f" "$f"
 fi
 "#,
             calls.display(),
@@ -18041,6 +18137,7 @@ fi
         ),
         run_review: true,
         adversarial: true,
+        follow_up: true,
         // Dual Finder dispatches in pairs, so batches 3 and 4 are in the next wave.
         second_finder: Some("claude".into()),
         json: true,
@@ -18052,14 +18149,14 @@ fi
     let calls = std::fs::read_to_string(&calls).unwrap();
     let mut calls: Vec<_> = calls.lines().collect();
     calls.sort_unstable();
-    assert_eq!(calls, ["a.rs", "b.rs", "b.rs", "c.rs", "d.rs"]);
+    assert_eq!(calls, ["a.rs", "b.rs", "b.rs", "c.rs", "d.rs", "followup"]);
 
     let report = std::fs::read_to_string(root.join("out.json")).unwrap();
     let report: serde_json::Value = serde_json::from_str(&report).unwrap();
     let adv = &report["adversarial"];
     let unchallenged = adv["unchallenged"].as_array().unwrap();
     assert_eq!(unchallenged.len(), 1);
-    assert_eq!(unchallenged[0]["path"], "b.rs");
+    assert_eq!(unchallenged[0]["path"], "src/b.rs");
     assert!(adv["challenger_unavailable"]
         .as_str()
         .unwrap()
