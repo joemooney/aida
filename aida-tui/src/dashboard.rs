@@ -769,11 +769,11 @@ fn rollup_state(rollup: &[serde_json::Value]) -> String {
 fn run_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<std::process::Output> {
     use std::io::Read;
     use std::process::Stdio;
-    let mut child = cmd
+    let cmd = cmd
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .stdin(Stdio::null())
-        .spawn()?;
+        .stdin(Stdio::null());
+    let mut child = crate::forge_calls::launch(cmd)?;
     let start = std::time::Instant::now();
     loop {
         if let Some(status) = child.try_wait()? {

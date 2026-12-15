@@ -690,6 +690,7 @@
         "task3682_forge_call_tracks_launch_and_live_thread_scopes",
         "task4013_checks_merge_and_timeline_launches_are_recorded_once",
         "task4013_slice2_docs_sweep_and_ci_launches_are_recorded_once",
+        "task4013_tui_callback_records_tui_once",
         "task4013_a_merge_attempt_the_guard_refuses_is_not_recorded"
       ]
     },
@@ -912,6 +913,7 @@
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
       "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes",
+      "task4013_output_at_launch_passes_the_recorder",
       "task3682_forge_command_allowlist"
     ],
     "aida-cli-lib/src/tests/story_2539_vendor_literal_ratchet_tests.rs": [
