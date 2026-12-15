@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T21:48:31.881332551Z
+modified_at: 2026-12-15T21:57:58.331009751Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2105,6 +2105,18 @@ comments:
     A reference merge (commit cac1b2778fa0, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T21:48:31.881313679Z
   modified_at: 2026-12-10T21:48:31.881313679Z
+- id: 01a27bb6-5ca1-75b0-a5a0-2d26baf1ad2c
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 15:02 MST on TASK-4367 (four points that no earlier ruling settled)
+    1. S3 does not wait for S1b-3. "S1" in the 05:34 answer Q6 is met by S1a, S1b-1 and S1b-2. The two must not run at the same time, because both edit landing_preflight.rs.
+    2. Pinning the verified store through the train's refresh (2c840e86) belongs to S1b-3: its sketch says how, or shows that the 18:32 rule (verify the effective store, keep the pull's own discovery) already covers it.
+    3. Wave controls: the S1b-3 sketch checks whether #5654's positive control reaches residual integration. If it does not, S1b-3 adds that one control. No separate slice.
+    4. #5674 findings: d64c09b3 (a selector that does not resolve at the store drops the store silently) goes into S1b-3 with a must-fail test: refuse, do not drop. a198e7bd is ACCEPTED as out of scope of criterion 1: the trace file is one the caller asked for with GIT_TRACE, and main did the same before. 7d621454, 0e9f1806 and f81e06fd stay notes, no work ordered.
+  created_at: 2026-12-15T21:57:58.331009751Z
+  modified_at: 2026-12-15T21:57:58.331009751Z
+  session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
