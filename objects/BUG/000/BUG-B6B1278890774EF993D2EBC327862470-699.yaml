@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T08:17:23.941681617Z
+modified_at: 2026-12-15T08:18:30.450907370Z
 req_type: Bug
 tags:
 - area:containment
@@ -214,6 +214,28 @@ comments:
   created_at: 2026-12-15T08:17:24.208279832Z
   modified_at: 2026-12-15T08:17:24.208279832Z
   session_id: 01a278c46421
+- id: 01a278c8-1d16-75d2-b5d0-17f4f1f36c12
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 01:24 MST on PR 6091 (BUG-2972) @c965817b6d6, codex CHANGES REQUESTED. The blocking finding stands: a key copied from agents.toml can reach the containment row. The fix is to SHRINK, not to filter more. This replaces "No r2" and all of condition 3 in my 00:35 ruling. It is the last round: another blocking finding closes the PR.
+
+    Why a shrink: the row has two sources. (1) load_agents_contained reads agents.toml and config.toml; its errors can quote file text, and both findings so far come from there. (2) containment_posture_in, the resolver, names only the vendor and fixed policy words; Joe's report and all three acceptance points are about this one.
+
+    ONE round r2, codex, same branch, one commit, only lane_host.rs, LIGHT gate. The PR's total diff must get SMALLER; add at most 25 lines.
+    A. An error from load_agents_contained prints one fixed text with no part of the error, for example: "the containment setting in .aida/agents.toml or .aida/config.toml is unreadable or invalid". No downcast, no line or column, no path taken from the error. Decide it by which call failed, not by the error's type or wording.
+    B. An error from containment_posture_in prints its outermost message only (error.to_string()), every control character replaced by a space, in text and JSON. The trusted-config TOML parse error then shows its context line and no excerpt.
+    C. Remove what this makes unnecessary: the toml::de::Error handling, the position parsing, the io::Error branch, the CONFIG_RELPATH wrapper.
+    D. The vendor-specific fix text and the final error line stay as they are.
+    Tests: keep the antigravity "none", missing policy and invalid value tests. Keep the sentinel test for a malformed agents.toml, now expecting the fixed text. Add the reviewer's case: [vendors.<sentinel>] with env_passthrough of the wrong type; the sentinel is absent from text and JSON.
+    Must-fail: print the load_agents_contained error -> red; put `Err(_)` with the old fixed text back for the resolver -> red.
+
+    On the other findings: the missing parser message is WITHDRAWN as a requirement (it was my condition, not an acceptance point). With A to D all three acceptance points are met, so "(BUG-2972)" stays right in the title and the subjects; say so in the PR body. If one is not met, use Refs.
+    Conditions 1, 2 and 4 of the 23:15 ruling stay: admission does not change and session/containment.rs is not edited.
+    After r2: one codex review, then auto-train.
+  created_at: 2026-12-15T08:18:30.294925004Z
+  modified_at: 2026-12-15T08:18:30.294925004Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
