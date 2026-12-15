@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-14T19:29:23.816408272Z
+modified_at: 2026-12-15T09:44:19.226121716Z
 req_type: Bug
 tags:
 - agreed-id
@@ -261,6 +261,14 @@ comments:
   modified_at: 2026-12-14T19:29:23.816408272Z
   session_id: 01a27600-b64b-75a3-b4e7-9e7d622bda53
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27916-af1b-7670-9f87-34e622d0ca9d
+  author: joe
+  content: |
+    ADVISOR 2026-12-15 02:50 MST: stays OPEN. Product's read-only check found two gaps on main: a label that exists only on origin is fetched but not read (resolve_exclusion_specs uses the local store), and the refusal names one unresolved ID, not every one, and no store head (AC2). Next step is a sketch and a supervised gate/ slice, as ruled 12-14; no lane tonight.
+  created_at: 2026-12-15T09:44:19.226121716Z
+  modified_at: 2026-12-15T09:44:19.226121716Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
