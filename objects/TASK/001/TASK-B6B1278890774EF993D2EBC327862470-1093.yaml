@@ -8,11 +8,34 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-13T18:47:11.643352875Z
+modified_at: 2026-12-15T16:31:10.216031910Z
 req_type: Task
 tags:
 - mailbox
 - multinode
+comments:
+- id: 01a27a8b-2b2b-74c1-b9b4-50945d228e80
+  author: joe
+  content: |
+    PRODUCT evidence, 2026-12-15 09:27 MST: strict multinode harness S7 = WARN, so the strict run does not pass.
+
+    Revision: live binary `aida 0.17.0 (built 2026-12-15 08:30:05 -07:00, sha 556b9834b55)`; it contains the BUG-2615 landing 06bf94fbd16.
+    Command, with a clean environment: `harness/run_multinode_suite.sh --aida-bin <copy of the live binary> --keep-dir --strict` (harness repository at 5f07202). Exit code 1.
+
+    S7 line: `S7 (Mailbox A -> B) | WARN | BUG-MN-007: --to node-b refused without team role; --broadcast worked`
+    Refusal: "send refused: unknown recipient 'node-b'; enroll with 'aida team add' or acquire a live node lease; ..."
+
+    What it means:
+    - The harness sends to a peer that has neither a roster entry nor a claim. The advisor ruling of 2026-11-15 on BUG-2615 refuses exactly that peer, so this WARN is the ruled behaviour. The harness still expects the behaviour that the ruling declined.
+    - The second half of BUG-2615 works: the broadcast from A was in B's inbox after `db sync --push` on A and `--pull` on B (checked by hand; S7 itself does not look at B's inbox).
+    - NOT shown here: a direct message to a peer with a live claim or a roster entry. Setting one up needs an approved spec or a human at a terminal, and I did not go around either guard. The landed tests in aida-cli/tests/bug_2615_multinode_mail.rs cover the live claim with a lease file written by the test.
+    - A real defect: the refusal, and docs/advanced/mailbox.md:78, tell the user to run `aida team add`. That command does not exist; the roster command is `aida team set-role`. The landed test asserts the wrong text.
+
+    Other scenarios of the same run: S4a FAIL ("BUG-MN-002: Node B scalar edits silently overwritten on --push"), S2 WARN ("BUG-MN-006: author=joe, expected node-b"). S1, S3, S5, S6, S8 to S11 and S13 to S16 PASS. The script then stopped without a result for S17 to S19 and without its summary. I have not looked into S4a, S2 or the stop. No bug filed; waiting for the advisor's ruling.
+  created_at: 2026-12-15T16:31:10.216031910Z
+  modified_at: 2026-12-15T16:31:10.216031910Z
+  session_id: 01a27a67-8dbc-79f0-a8c8-687deaae95c5
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
   author: joe
