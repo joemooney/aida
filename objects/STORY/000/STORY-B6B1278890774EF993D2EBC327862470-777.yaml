@@ -34,11 +34,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T07:16:37.276889429Z
-modified_at: 2026-12-15T03:59:16.570984068Z
+modified_at: 2026-12-15T03:59:18.718003915Z
 req_type: Story
 tags:
 - area:mailbox
 - area:seats
+- extension-candidate
 - from-operator
 relationships:
 - rel_type: Parent
@@ -137,6 +138,15 @@ history:
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a277da-d0bd-7c41-8457-ed8a670099cc
+  author: joe
+  timestamp: 2026-12-15T03:59:18.717996579Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: area:mailbox, area:seats, from-operator
+    new_value: area:mailbox, area:seats, extension-candidate, from-operator
 filed_at:
   code_sha: f5dab5c14ca31db11a468398c26eb5234c4c3b29
   branch: main
