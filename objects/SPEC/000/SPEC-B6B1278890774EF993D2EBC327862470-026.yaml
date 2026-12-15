@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-09T13:07:10.653373963Z
+modified_at: 2026-12-15T23:05:31.343934458Z
 req_type: Task
 tags:
 - from-implementer:BUG-2531
@@ -86,6 +86,13 @@ comments:
   modified_at: 2026-12-09T13:07:10.653373963Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
   harness_version: 2.1.340 (Claude Code)
+- id: 01a27bf4-3494-7b92-ac7b-fa7b4307a2b2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:12 MST: sketch lane, docs only, at most 150 lines, after the TASK-4367 sketch. It settles the archive read, write and revival contract for closed changes, and says what the 64 MB budget costs today (product measured 182 MB on TASK-3817). Mark what was measured.'
+  created_at: 2026-12-15T23:05:31.343934458Z
+  modified_at: 2026-12-15T23:05:31.343934458Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
