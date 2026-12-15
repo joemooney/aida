@@ -14,7 +14,13 @@ pub(crate) struct SealRecord {
     pub bundle_digest: String,
     pub verdict: String,
     pub head_sha: String,
+    /// Written only by this issuer; a pre-gate three-field seal reads as 0 and refuses.
+    #[serde(default)] // trace:STORY-4170 | ai:claude
+    pub format: u32,
 }
+
+/// The seal format the publish gate accepts. trace:STORY-4170 | ai:claude
+const SEAL_FORMAT: u32 = 1;
 
 /// The digest a seal names: SHA-256 of the pretty JSON report bytes.
 pub(crate) fn bundle_digest(bytes: &[u8]) -> String {
@@ -120,6 +126,7 @@ pub(crate) fn issue_for_prepare(
         bundle_digest,
         verdict,
         head_sha,
+        format: SEAL_FORMAT,
     };
     issue_in(&passwd_home()?, root, &record)
 }
@@ -142,7 +149,9 @@ fn issue_in(home: &Path, root: &Path, record: &SealRecord) -> Result<()> {
     // this head (F2); a publishable record never replaces anything. trace:STORY-4170 | ai:claude
     let open = |r: &SealRecord| r.verdict == "publishable";
     if let (true, Some(Ok(Some(had)))) = (synced, &had) {
-        renamed = open(had) && !open(record) && rename(rfs::RenameFlags::empty());
+        // A pre-gate seal is always replaced. trace:STORY-4170 | ai:claude
+        let legacy = had.format != SEAL_FORMAT;
+        renamed = (legacy || open(had) && !open(record)) && rename(rfs::RenameFlags::empty());
     }
     let _ = (!renamed).then(|| rfs::unlinkat(&dir, &tmp, rfs::AtFlags::empty()));
     match (renamed, had.transpose()?.flatten()) {
@@ -215,6 +224,10 @@ fn gate_in(home: &Path, root: &Path, report: &[u8], head: &str) -> Result<(), Se
     let seal = seal.ok_or_else(|| {
         SealRefusal("no seal from review prepare for this exact report at this head".into())
     })?;
+    if seal.format != SEAL_FORMAT {
+        let why = "seal predates the publish gate; re-run review prepare"; // trace:STORY-4170 | ai:claude
+        return Err(SealRefusal(why.into()));
+    }
     match seal.verdict.as_str() {
         "publishable" => Ok(()),
         why => Err(SealRefusal(format!("prepare sealed this report {why}"))),
@@ -246,6 +259,7 @@ mod story_4170_seal_tests {
             bundle_digest: digest,
             verdict: "publishable".into(),
             head_sha: head,
+            format: SEAL_FORMAT,
         };
         (tmp, home, root, record, path)
     }
@@ -399,5 +413,47 @@ mod story_4170_seal_tests {
         std::fs::write(&path, [&body[..], b"garbage"].concat()).unwrap();
         let e = gate_in(&home, &root, b"{}", &record.head_sha).unwrap_err();
         assert!(e.to_string().contains("over 16384 bytes"), "{e}");
+    }
+
+    /// F1: a pre-gate three-field seal for the exact report and head is refused;
+    /// a re-run of prepare replaces it. trace:STORY-4170 | ai:claude
+    #[test]
+    fn story_4170_legacy_seal_without_format_is_refused() {
+        let (_tmp, home, root, record, path) = fixture();
+        let head = record.head_sha.clone();
+        let legacy = serde_json::json!({"bundle_digest": record.bundle_digest,
+            "verdict": "publishable", "head_sha": head});
+        std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
+        let e = gate_in(&home, &root, b"{}", &head).unwrap_err().0;
+        assert!(
+            e.contains("seal predates the publish gate; re-run review prepare"),
+            "{e}"
+        );
+        issue_in(&home, &root, &record).unwrap();
+        assert!(gate_in(&home, &root, b"{}", &head).is_ok());
+    }
+
+    /// F2: each refusal reason alone, through real issuance, refuses at the gate.
+    #[test] // trace:STORY-4170 | ai:claude
+    fn story_4170_external_context_or_resume_alone_refuses_at_the_gate() {
+        let (_tmp, home, root, record, _) = fixture();
+        TEST_PASSWD_HOME.set(Some(home.clone()));
+        let gate = |external: bool, resumed: bool| {
+            let mut bundle = crate::review_report::tests::sample_bundle();
+            bundle.head_ref = Some(record.head_sha.clone());
+            let jira = Some("jira".to_string());
+            bundle.linked_specs[0].external_provider = external.then_some(jira).flatten();
+            issue_for_prepare(&root, &bundle, &[], resumed, &[]).unwrap();
+            let report = serde_json::to_string_pretty(&bundle).unwrap();
+            gate_in(&home, &root, report.as_bytes(), &record.head_sha)
+        };
+        assert!(
+            gate(false, false).is_ok(),
+            "the clean bundle is publishable"
+        );
+        let e = gate(true, false).unwrap_err().0;
+        assert!(e.contains("external/private work-item context"), "{e}");
+        let e = gate(false, true).unwrap_err().0;
+        assert!(e.contains("resumed results are not posted"), "{e}");
     }
 }
