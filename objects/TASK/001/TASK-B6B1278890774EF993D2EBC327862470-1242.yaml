@@ -18,9 +18,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T10:39:04.094915615Z
+modified_at: 2026-12-15T10:44:19.547539187Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:b6f7496c
 - repair-journal
 - review-follow-up
 relationships:
@@ -74,6 +75,18 @@ comments:
   created_at: 2026-12-15T10:39:04.094911776Z
   modified_at: 2026-12-15T10:39:04.094911776Z
   session_id: 01a27917d169
+- id: 01a2794d-9ddb-79e1-9a75-1bced911fc7a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6f7496c
+
+    from-review:TASK-3843
+    Reviewed sha: 4f29147c4a0f8b3843c0f6df7f49b73be475d520
+
+    Deferred follow-up for TASK-3843.AC1. Update the canonical acceptance text to reflect the 2026-12-15 advisor ruling. The generated worksheet still requires attestation itself to refuse mid-flight publication and a direct test of that refusal. The diff has no such test. Record the accepted publisher-side recheck, the scope of the takeover test, and the accepted interval before the push so future reviews use the current criterion.
+  created_at: 2026-12-15T10:44:19.547535455Z
+  modified_at: 2026-12-15T10:44:19.547535455Z
+  session_id: 01a2794b1508
 history:
 - id: 01a2790f-48b4-7cb1-a5bc-d95b4337045e
   author: joe
