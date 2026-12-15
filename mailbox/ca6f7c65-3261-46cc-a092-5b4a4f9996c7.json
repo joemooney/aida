@@ -1,0 +1,17 @@
+{
+  "id": "ca6f7c65-3261-46cc-a092-5b4a4f9996c7",
+  "thread_id": "ca6f7c65-3261-46cc-a092-5b4a4f9996c7",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797309626549,
+  "body": "Subject: Trial-1 corrections pushed: lanes (6ab0dbf), throughput (a07b41d), rework-brief (db6311e)\n\nAll three trial-1 corrections are committed (one commit per command, pushed to origin/main, installed locally via `aida ext update`) and verified with `bash tests/test.sh` (all 188 tests pass).\n\n1. Brief 02 `aida lanes` — commit `6ab0dbf` (Refs STORY-3505):\n   - Remote SSH probe now pipes the static Python script over stdin (`ssh -o BatchMode=yes -o ConnectTimeout=... -o StrictHostKeyChecking=yes <target> python3 -`) and reports remote `socket.gethostname()`.\n   - Added a real-SSH-semantics fake ssh test in `tests/test_lanes.py` that joins remote words with spaces and executes `sh -c` locally forwarding stdin, and asserts `BatchMode=yes` + `StrictHostKeyChecking=yes`.\n   - Names checked hosts (`checked: ...`), reads core-known hosts (fast `.aida/throughput-guard/state.json` first, else bounded `aida land stalls --format json`), matches alias/target/remote-hostname, and marks any core-known host missing from `hosts.toml` as `unknown (not in hosts.toml)` with exit `11` under `--exit-code`.\n   - Skips slow `aida ps` under `--exit-code` and bounds `aida ps` to 2s otherwise (live check in `/home/joe/ai/aida` with temp `AIDA_HOSTS_FILE`: 1.48s, exit 11).\n\n2. Brief 03 Command A `aida throughput` — commit `a07b41d` (Refs STORY-3502):\n   - Same stdin-piped `python3 -` SSH probe, `StrictHostKeyChecking=yes`, remote `hostname` capture, and real-SSH `sh -c` fake ssh test in `tests/test_throughput.py`.\n   - Cross-checks core's `stalls[\"hosts\"]` against probed hosts (alias/target/remote-hostname); any core-known host missing from `hosts.toml` is reported as `unknown` (`listed by core but not in hosts.toml`) and fails `--fail-on-findings`.\n   - Lists non-stuck open changes from `stalls[\"changes\"]` (PR, state, short head, title).\n   - Reads and prints the last 2 landed commits on the default branch from `git` (short sha, age, subject).\n   - Prints age for due jobs from `due_since` and counts any job due > 24h as a finding (`healthy = False`, exit `1` under `--fail-on-findings`).\n   - Noted advisor rulings on TASK-4372/TASK-4373; Command B (`setup`) remains on hold until Command A is accepted.\n\n3. Brief 01 `aida rework-brief` — commit `db6311e` (Refs STORY-3508):\n   - Refuses `--kind rework|narrow|conflict` when the PR is not `OPEN`, with hint naming `--kind fresh`.\n   - With `--kind fresh`: omits `on PR #N` from the heading, prints `PR: new (earlier: #<N>, <state>)`, and labels the old head `Source commit: <sha>`.\n   - Never guesses an unpassed `--cap` into a binding CAP line; instead prints `CAP: not set; the ruling mentions: \"<quoted phrase>\"` when the ruling mentions a line cap (e.g., `\"at most 200 changed lines\"`, `\"adds at most 90 lines\"`).\n   - Added `test_trial1_closed_pr_refused_unless_fresh_and_cap_phrase_quoted` and updated frozen BUG-2869/BUG-2966 assertions.\n\nStarting Brief 05 Step 1 (report only, no changes) next, followed by Brief 04 Slice 1 (`aida seat-sync`).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
