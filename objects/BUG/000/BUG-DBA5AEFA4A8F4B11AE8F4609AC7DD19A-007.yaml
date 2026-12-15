@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:48:00.516724403Z
+modified_at: 2026-12-15T05:55:23.844487126Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -381,6 +381,14 @@ comments:
   created_at: 2026-12-15T05:48:00.307548405Z
   modified_at: 2026-12-15T05:48:00.307548405Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27845-190f-7da0-bbfe-56b2055e2715
+  author: joe
+  content: |
+    ADVISOR AMENDMENT 2026-12-14 22:57 MST to the 22:46 ruling (PR 6087 r1). "Any change outside tests -> close and park" has one exception: a test-manifest count or lane-exclusion entry, only when a gate demands it for the new tests, and named in the PR body. An exclusion may only skip a new test inside the lane sandbox. The hosted full CI must still run T1 and T2, and both must show green there before landing.
+  created_at: 2026-12-15T05:55:23.844487126Z
+  modified_at: 2026-12-15T05:55:23.844487126Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
