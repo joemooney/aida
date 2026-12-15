@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-15T02:23:55.358007866Z
+modified_at: 2026-12-15T03:54:50.090799315Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -521,6 +521,13 @@ comments:
   created_at: 2026-12-15T02:23:55.358007866Z
   modified_at: 2026-12-15T02:23:55.358007866Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277d6-b840-7981-8953-2008da93ae0a
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-14 20:54 MST, in the product seat): closed without a code fix. Recorded cost: one PR waited about 15 minutes. Three PRs and seven rounds (#5612, #5637, #5645) each had blocking findings. Remedy: check that the old session holds nothing unpublished, then ''aida session end <id>''. The follow-up idea (the reviewer reads a private copy or ref) is a note on STORY-3963. Branches kept.'
+  created_at: 2026-12-15T03:54:50.090799315Z
+  modified_at: 2026-12-15T03:54:50.090799315Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
