@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-15T23:07:43.595910083Z
+modified_at: 2026-12-15T23:14:59.398353259Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2163,6 +2163,21 @@ comments:
   modified_at: 2026-12-15T23:00:37.773291867Z
   session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27bfc-df2e-7dc0-9d32-247696b77753
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD/base: 680d169c4aa0d1c6f481067d49253a0a17a16bd7, plus the pending one-file native lane diff. Sketch SHA-256: d487c1fa2c6ce33a5ec56d63b60cd1bf4974655a56cbb83056960ad634010341.
+
+    - Sketch scope [evidence: documentation-inspection] PASS. The only change is the 141-line S1b-3 sketch. Checked 120 source references against the base. The root inventory distinguishes the train refresh, merge-time scan, plain-pull code/store pair and the scanner's configured lookup.
+    - Proposal and regressions [evidence: documentation-inspection] PASS. Shared selection preserves the child's relative AIDA_STORE precedence and config-spelling code parent. The comparison cannot select a destination. The release plan distinguishes a missing store key from a configured store Git cannot identify. The PR 5654 fixture suppresses its residual PR before integration, and the proposed positive control reaches the post-landing reconciliation.
+    - Review probes. Checked empty lookup versus configured failure, relative override anchoring and symlink parents, multiple store consumers, configuration drift across admission and merge, and preservation of the no-trigger path. The lease-backed stack cascade is a separate worktree consumer and the sketch explicitly defers it for an armed pull. Arbitrary Git metadata changes after verification are outside the claimed configuration-drift coverage.
+    - S1b-3 behavior and real-Git test criteria remain open. This round supplies the design only and uses a Refs publication.
+  created_at: 2026-12-15T23:14:59.398353259Z
+  modified_at: 2026-12-15T23:14:59.398353259Z
+  session_id: 01a27bf5ff66
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
