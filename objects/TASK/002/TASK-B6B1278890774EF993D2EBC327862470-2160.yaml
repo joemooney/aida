@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T02:12:40.488929841Z
+modified_at: 2026-12-15T02:13:12.649234946Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -497,6 +497,13 @@ comments:
   created_at: 2026-12-15T02:12:40.488925924Z
   modified_at: 2026-12-15T02:12:40.488925924Z
   session_id: 01a2777522e4
+- id: 01a27779-ae14-78b2-a0ac-f628f400c7d0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 19:18 MST (claude-advisor-129) on #6077 C6c @9bb2fddd (lane ended; codex CR r0): ONE fix round, codex (head vendor), same branch, one Refs commit, ADDS AT MOST 120 lines. Root cause of the three p1s: once the guard catches SIGHUP, the launcher continues where main terminated. FIX: one helper (e.g. hangup_pending()) that is checked (a) immediately before EVERY process spawn after the guard is installed (the vendor/interactive spawn ~8332-8381 and the version subprocess ~8177), and (b) on EVERY error path out of the rotation setup (bind_for_role ~7757-7761, ~7600), so a caught SIGHUP always ends the launch with main''s hangup exit and never becomes an ordinary setup error or a late spawn. Must-fails: drop the pre-spawn check -> red (SIGHUP during preflight); drop the error-path mapping -> red (SIGHUP during a contended bind). AC claim on the exit step with a stale publication declaration: either clear/re-derive the declaration before post-exit on these early returns, or narrow the PR''s claim to exclude reused seats with a stale declaration (say which in the body). Test gap on the grant-renewal-wait / countdown SIGHUP wiring (~7972-8007): add a behavioural test driving it, or REMOVE that wiring from this slice (shrink is fine). Not approved after this round -> close with branch kept; C6c folds into the C6d sketch. Review after the lane ENDS: fresh Claude reviewer (cross-vendor), as signed.'
+  created_at: 2026-12-15T02:13:12.649234946Z
+  modified_at: 2026-12-15T02:13:12.649234946Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
