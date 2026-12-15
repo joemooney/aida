@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3810",
+  "publishes": [
+    {
+      "at": "2026-12-15T19:29:48.490793566Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T17:35:33.376275944Z",
+      "spec": "TASK-3810",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6122,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "632ff234f5a8d4ab6ec7a81c35705d50df06781b"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:35:49.782582592Z",
+      "spec": "TASK-3810",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — TASK-3810 acceptance review\n\n- Run strict multinode harness S7 against the landed BUG-2615 revision — verified by the Dec 15 Product run with binary 556b9834b55, which contains BUG-2615 landing 06bf94fbd16. S7 returned WARN and the strict run exited 1. The advisor accepted the unenrolled-peer refusal and the live-evidence limit at 09:42 MST.\n- Record the binary revision, command, and result on BUG-2615 — verified by the Dec 15 Product comment on BUG-2615, including harness revision 5f07202, the strict command, exit status, and S7 output.\n- File a bug for any failure — not-applicable-because the advisor accepted the S7 WARN as expected, assigned its diagnostic defect to TASK-3810 without a new filing, and routed S4a to existing BUG-2613. The ruling requested no action for S2 or the early stop.\n- Replace the nonexistent roster command in both refusals and mailbox documentation, retaining the live-lease alternative — verified by both changed resolver branches, docs/advanced/mailbox.md:75–78, and the registered team set-role command.\n- Name the roster command “in a form that can be run as printed” — unverified. The emitted <ROLE> is shell redirection and the explicit person hint uses a lowercased roster key even when the failed request supplies an exact mixed-case user ID.\n- Update the two assertions to require set-role and exclude team add, and run the mailbox test file last — verified by the two changed assertions and implementer-reported final cargo test --profile agent -p aida-cli --test bug_2615_multinode_mail (6 passed). The assertions cover bare recipients and currently require the broken placeholder text.\n- Limit the change to the three named files and 20 changed lines — verified by the pinned landing diff (9 insertions and 5 deletions in those three files).\n- Use a completing trailer only for complete scope — unverified. The PR title and sole commit subject both use (TASK-3810) while the runnable-command criterion is unmet. TASK-3810 is Done, so a switch to Refs also needs the advisor to restore In Progress before landing under BUG-2696.\n\nReviewed the full landed diff for original head 632ff234f5a8d4ab6ec7a81c35705d50df06781b against protected main f8b239eb975458b1d65c78c0c7ce0e61e3e89896 and attributed changes using merge base 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. The intervening base commit changed only the queue-work integration test. No finding depends on that commit. CI pending at review time (fast gates and fast compile).",
+        "recovery_hint": "address the review findings, move TASK-3810 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:43:05.057827439Z",
+      "spec": "TASK-3810",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6122,
+        "verdict": "APPROVED",
+        "reviewed_sha": "632ff234f5a8d4ab6ec7a81c35705d50df06781b"
+      }
+    },
+    {
+      "ts": "2026-12-15T19:25:20.003750122Z",
+      "spec": "TASK-3810",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6122
+      }
+    },
+    {
+      "ts": "2026-12-15T19:29:47.996074621Z",
+      "spec": "TASK-3810",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8c5e70fdccf3b12b5c08a35a2b0d0404ddfdd3bc",
+        "pr": 6122,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
