@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-601",
+  "publishes": [
+    {
+      "at": "2026-12-15T16:22:16.611127076Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T03:41:05.170570433Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:58:49.170401062Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:58:49.288496124Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:29:08.779697774Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T22:47:52.087146262Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:22:16.051325623Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:22:16.142509078Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-601",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
