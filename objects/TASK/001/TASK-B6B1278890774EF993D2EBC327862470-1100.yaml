@@ -15,9 +15,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T15:17:42.475756567Z
+modified_at: 2026-12-15T15:22:28.713324295Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:186b29e0
+- deferred-comment:finding-hash:1b720973
+- deferred-comment:finding-hash:2a37fb23
+- deferred-comment:finding-hash:834fb141
 - landing-emergency
 relationships:
 - rel_type: BlockedBy
@@ -269,6 +273,54 @@ comments:
   created_at: 2026-12-15T15:17:42.475753265Z
   modified_at: 2026-12-15T15:17:42.475753265Z
   session_id: 01a27a209c9f
+- id: 01a27a4c-441a-78a3-aaf7-d057eebf0751
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:186b29e0
+
+    from-review:PR-6112
+    Reviewed sha: 580dffd41ef108ff72c73c2293cbf6e0c2598a78
+
+    Repair 1 says one verdict without a usable date is left out and counted. In land_metrics.rs:389–415 and :575–580, put one undated request-changes act in its per-head legacy archive and the identical act in the current approval's rounds array, with no ledger fallback. verdict_history supplies both copies, so the report publishes 2 where one omitted act should publish 1. The increment occurs before the existing per-PR identity check that deduplicates dated acts. Deduplicate repeated undated copies, and test archive plus current history. Default 556b9834b55d0ba35ed1c54c203ef3b335707721 aborted on that missing date, so this is an inaccurate new counter rather than a regression of a successful report.
+  created_at: 2026-12-15T15:22:28.250163183Z
+  modified_at: 2026-12-15T15:22:28.250163183Z
+  session_id: 01a27a499935
+- id: 01a27a4c-44b4-7231-9cf4-da82d151c5da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b720973
+
+    from-review:PR-6112
+    Reviewed sha: 580dffd41ef108ff72c73c2293cbf6e0c2598a78
+
+    Repair 1 limits omission to a verdict without a usable date. Give land_metrics.rs:407–413 a legacy request-changes record with reviewed_at (or date) equal to 2026-11-17T12:00:00Z, no recorded_at and no ledger fallback. The canonical verdict parser recognizes that timestamp field in gate/review_verdict.rs:706 and :1043. The metrics report omits the round and increments undated_verdicts even though its timestamp can place it in the window. Try supported verdict date keys before the ledger fallback. Default 556b9834b55d0ba35ed1c54c203ef3b335707721 aborted on this input.
+  created_at: 2026-12-15T15:22:28.404652164Z
+  modified_at: 2026-12-15T15:22:28.404652164Z
+  session_id: 01a27a499935
+- id: 01a27a4c-454e-7cc1-bd57-89be1352f8f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a37fb23
+
+    from-review:PR-6112
+    Reviewed sha: 580dffd41ef108ff72c73c2293cbf6e0c2598a78
+
+    In land_metrics.rs:389–413, the fallback supplied by verdict_history is the containing ledger event's append time (gate/review_verdict.rs:1770–1772). A historical request-changes child with invalid recorded_at and no independent dated copy now receives the later parent's timestamp. For example an embedded refusal from before approval with a later, post-merge append time is treated as dated after approval and contributes neither a review round nor an omission. Distinguish a fallback for the event's own verdict from timestamps for its embedded history. Default 556b9834b55d0ba35ed1c54c203ef3b335707721 failed on malformed child dates and already reused the parent fallback for missing child dates.
+  created_at: 2026-12-15T15:22:28.558833398Z
+  modified_at: 2026-12-15T15:22:28.558833398Z
+  session_id: 01a27a499935
+- id: 01a27a4c-45e9-7170-88d8-7079e6bdc482
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:834fb141
+
+    from-review:PR-6112
+    Reviewed sha: 580dffd41ef108ff72c73c2293cbf6e0c2598a78
+
+    The fixture in land_metrics.rs:878–910 stops at add_rounds and calculate. The production sum, the unconditional JSON field (including zero), and the text warning sit in run and would go untested if disconnected. Add report-level evidence for a mixed-date history with one dated request-changes round and one undated one, and assert the dated result and omission count together. Also cover the zero-count JSON output.
+  created_at: 2026-12-15T15:22:28.713320103Z
+  modified_at: 2026-12-15T15:22:28.713320103Z
+  session_id: 01a27a499935
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
