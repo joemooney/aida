@@ -16,12 +16,12 @@ description: |
   3. A protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. The protection flag is never hidden by the classification.
   4. Tests: cache hit within the TTL, refresh after it, the cold-cache bound, a protected+held PR shows both, and a train-pinned PR shows the train owner.
   Out of scope: refusing head moves (S1) and the shared coordination boundary / raw-head invalidation (S3).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T12:15:08.320616321Z
+modified_at: 2026-12-15T12:23:40.712615177Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -409,6 +409,12 @@ comments:
   modified_at: 2026-12-15T12:15:08.320616321Z
   session_id: 01a279821e89
   harness_version: codex-cli 0.167.0
+- id: 01a279a8-93a8-75d1-b825-9cc32c9d307c
+  author: aida-publication-done
+  content: Implementer push 146af2dbcea0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T12:23:40.712614629Z
+  modified_at: 2026-12-15T12:23:40.712614629Z
+  session_id: 01a279821e89
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
@@ -535,6 +541,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a279a8-93a8-75d1-b825-9cb0307a03f0
+  author: aida-publication-done
+  timestamp: 2026-12-15T12:23:40.712612760Z
+  session_id: 01a279821e89
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
