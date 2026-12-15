@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T12:04:36.012178586Z
+modified_at: 2026-12-15T13:10:53.199949791Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1601,6 +1601,14 @@ comments:
       * Overall AugP >91% across ~1,800+ true findings, 0 unchallenged.
   created_at: 2026-12-15T12:04:36.012178586Z
   modified_at: 2026-12-15T12:04:36.012178586Z
+- id: 01a279d3-cc10-7052-b1ab-7e0cda2035fa
+  author: joe
+  content: |-
+    2026-12-15 06:11 MST — Model provenance note (work4 #1522):
+    - All four work4 8c983036b87 runs (test25 Run 1 85.25%, test25 Run 2 77.19%, Single-Arm 62.75%, Showcase-26 86.79%) configured Finder/Challenger/Judge to `gpt-6.1-terra-aws` (high effort, config hash 52f93f39...).
+    - Live bb42a6122d9 (bench/post-ensemble-3arm) status: all 3 workers passed positive + fail-closed negative probes & real smokes and are running live (work4 test25 Balanced gpt-6.2-sol, work2 Showcase-26 Balanced gpt-6.2-sol, work3 Large 8 Thorough xhigh/xhigh with 52/52 reviewed on both Arm 2 and Arm 3!).
+  created_at: 2026-12-15T13:10:53.199949791Z
+  modified_at: 2026-12-15T13:10:53.199949791Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
