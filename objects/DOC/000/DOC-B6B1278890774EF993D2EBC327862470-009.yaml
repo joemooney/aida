@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T13:10:53.199949791Z
+modified_at: 2026-12-15T14:01:53.298991449Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1609,6 +1609,19 @@ comments:
     - Live bb42a6122d9 (bench/post-ensemble-3arm) status: all 3 workers passed positive + fail-closed negative probes & real smokes and are running live (work4 test25 Balanced gpt-6.2-sol, work2 Showcase-26 Balanced gpt-6.2-sol, work3 Large 8 Thorough xhigh/xhigh with 52/52 reviewed on both Arm 2 and Arm 3!).
   created_at: 2026-12-15T13:10:53.199949791Z
   modified_at: 2026-12-15T13:10:53.199949791Z
+- id: 01a27a02-7d93-7512-8103-6024de7a6e53
+  author: joe
+  content: |-
+    2026-12-15 07:02 MST — work3 3-Arm (bb42a6122d9) Large-8 Part 2 FINAL (#1527/#1528, Thorough xhigh/xhigh, confined judge):
+    - Part 2 (5 large PRs, exits 0/4/0/4/0 — 2 secondary arm Challenger missing-verdict failures propagated exit 4 / 5 unchallenged cleanly via fail-closed fix):
+      * High Grounded F1: 93.33% (7/8, 0 lost, 100% P — ties 2-Arm 8c983036b87).
+      * NEW ALL-TIME PART-2 HIGH AUGP: 95.89% (70/73 validated Highs vs 2-Arm 94.92% 56/59 — +14 more true Highs!).
+      * Overall AugP: 89.16% -> 94.84% (+5.68 pp! Judged true/false 181/22 -> 202/11 — cut FPs in half while adding +21 true findings!).
+      * H+M F1: 71.40% -> 68.29%, traps 4->4, wall 3,041s -> 2,886s (-5.1% FASTER than 2-Arm!).
+      * Coverage: arm2_cov_ok=true & arm3_cov_ok=true (0 skipped) across all 5 PRs; arm2_added=61, arm3_added=28.
+    - Interim: work2 3-Arm Showcase-26 at 10/26 (#1525: 100.0% High F1 5/5 R & 5/5 P, 80.59% H+M F1, 88.71% Overall AugP, 0 unchallenged, 4.2 min/PR); work4 3-Arm test25 (gpt-6.2-sol) running.
+  created_at: 2026-12-15T14:01:53.298991449Z
+  modified_at: 2026-12-15T14:01:53.298991449Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
