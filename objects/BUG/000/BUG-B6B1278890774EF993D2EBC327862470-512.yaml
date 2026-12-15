@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Decide and record: either TRANSPORT merge holds through the store (signed, with clearance records), OR document holds as LOCAL-ONLY state by design.
   - AC2: If local-only: every train admission path also checks the primary checkout's gate-ledger hold, with a test that a hold present only in the primary checkout blocks the train. If transported: a test that a hold placed in one checkout blocks admission in another.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-12-15T10:35:32.848994721Z
+modified_at: 2026-12-15T11:50:29.060358941Z
 req_type: Bug
 tags:
 - holds
@@ -95,6 +95,20 @@ history:
   timestamp: 2026-12-15T10:34:06.427949738Z
   session_id: 01a2791fe0c1
   changes: []
+- id: 01a2798a-2f9e-7d73-a565-032c98fe5fc1
+  author: aida-auto-bump
+  timestamp: 2026-12-15T11:50:29.022927592Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2798a-2fc4-7843-a838-62d009c69c74
+  timestamp: 2026-12-15T11:50:29.060354289Z
+  agent: aida
+  commit_sha: ec449626b26290639597463dd69c44eb6145630c
+  summary: 'Round 1 full sweep of PR #6097. Reviewed original head d140b053878b33742ca8f2803e794242d197c60f as landed tree 70bda2208a96e8bc4f63d4e55609fd585e90d942 on protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The landed diff matches the supplied evidence and adds one regression test. Main advanced by one commit since the PR branch point. That commit changes lane-host diagnostics, outside the train, hold resolver and test code reviewed here. BUG-b6b1278890774ef993d2ebc327862470-512.AC1 — verified by the advisor''s December 15 02:50 MST ruling in the canonical BUG-2751 comments, which records the local-only decision and identifies the primary checkout''s ledger as the source of truth. The worksheet''s untraced row calls for a recorded decision and is covered by that documentation evidence. BUG-b6b1278890774ef993d2ebc327862470-512.AC2 — verified by the new BUG-2751-traced regression in aida-cli-lib/src/tests/bug2406_train_tests.rs:2986, the implementer''s reported passing `cargo test --profile agent -p aida-cli-lib --lib -- bug_2751` and failing resolver mutation, and the pinned-base call-path inspection. The test uses a real linked checkout and verifies placement in the primary ledger, absence of legacy markers and forge hold labels, the exact hold reason through train --check and the live member gate, and admission before placement and after release. The direct linked-root gate probe checks the ledger''s own resolution. CLI checking, normal and automatic admission, recovery and final member rechecks converge on typed_gate_member_with and LiveChecks::hold_marker, which read the resolved primary hold ledger. The test covers the previously untraced behavioral row. BUG-2751 bug protocol, the PR touches at least one test file — met. The landed diff changes aida-cli-lib/src/tests/bug2406_train_tests.rs. PASS for the completing scope. The PR title and sole commit both carry (BUG-2751), and the spec is Done. No actionable defects found. FAST gates and compilation were pending at the exact reviewed head. The merge-hold check had passed. Test execution and mutation results are implementer-reported. No local tests or builds were run during review.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -103,3 +117,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 9cc76437f4f
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T11:50:29.022916178Z
+  completion_sha: ec449626b26290639597463dd69c44eb6145630c
