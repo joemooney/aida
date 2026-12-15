@@ -1,5 +1,6 @@
 id: 01a27be6-997b-71b3-a0e5-5fa6d5f600a8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-534
+agreed_id: STORY-4273
 title: 'Review PR-6143: [AI:codex] fix(ci): hosted lib test shards build without debug info to save memory (Refs BUG-2768)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27bcf`) for branch `bug-2768-lib-shard-no-debuginfo`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T22:50:50.548095247Z
   session_id: 01a27bcf784a
+  changes: []
+- id: 01a27bf2-fde2-7572-bd8c-ad80ff1450f2
+  author: joe
+  timestamp: 2026-12-15T23:04:12.002079132Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: 680d169c4aa0d1c6f481067d49253a0a17a16bd7
