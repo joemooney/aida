@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:57:22.622438126Z
+modified_at: 2026-12-15T06:39:41.550857963Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -390,6 +390,22 @@ comments:
   modified_at: 2026-12-15T05:55:23.844487126Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2786d-a64e-76e2-8d9b-010924b3d1d6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 7eceb95ba9d83a7a01ae3984ad3af6bf713ad09d and the two uncommitted test files. I inspected the merge-base diff from origin/main, the native working diff, and the untracked file list.
+
+    - T1: [evidence: behavioral-test] PASS. The seat fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6373 checks the typed compile refusal, original HEAD and MERGE_HEAD, unchanged comment count, and both journal diagnostics. Dropping the appended CLI-help warning made the new assertion fail.
+    - T2: [evidence: behavioral-test] PASS. The publish fixture at tests/test_repair_generated.py:177 checks refusal with validator exit 22 and exact restoration of both the edited source and the generated ledger. Widening the timeout handler made it fail with exit 75.
+    - The cross-reference probe confirmed the leading exec-context prefix is the one Rust uses to keep compilation mandatory. The format probe used binary source bytes with a CRLF and a non-UTF-8 byte. The multiplicity probe checked the existing timeout-only fixture alongside the combined fixture and the refusal assertion covers both regenerated and validator-written files. The authority probe found no added route to publish, no changed grant checks, and no new skips or exemptions. The round adds only tests.
+
+    The final LIGHT Cargo job j20261215T062910528-2-0-6246def05263 passed with 533 passed, 0 failed, and 3 ignored. The targeted Rust regression, 27 Python repair tests, 11 structural tests, Rust guard suites (56 and 81 tests), formatting, ratchet check, and the 51 FAST gates all passed. The two documented lane skips still require hosted FULL CI. Both mutations were restored and the production diff from the starting commit was empty. Independent reviews and hosted FULL CI are pending for the new head.
+  created_at: 2026-12-15T06:39:41.550857963Z
+  modified_at: 2026-12-15T06:39:41.550857963Z
+  session_id: 01a27846a774
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
