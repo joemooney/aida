@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T11:35:52.141411076Z
+modified_at: 2026-12-15T11:36:46.758148514Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -344,6 +344,29 @@ comments:
   created_at: 2026-12-15T11:35:52.439907048Z
   modified_at: 2026-12-15T11:35:52.439907048Z
   session_id: 01a2797936be
+- id: 01a2797d-a308-7c92-99b1-0e0994f11f3e
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 04:40 MST on #6100 @1db52a6b037 (codex round 1, CHANGES REQUESTED): ONE fix round, then it lands or is cut down. It keeps the completing title (STORY-2901). Adds at most 100 changed lines to the current head.
+
+    FIX 1 (blocking, finding 75ed16c8): known protection wins over unreadable evidence, also between journals. Add ONE display-only read of the local train journals that returns the readable unfinished entries together with a flag that says whether the read was complete. One malformed, oversized, unsafe or unreadable journal clears that flag and does not discard the others. The display takes both the members and their pins from this one read. A PR that a readable journal pins shows true/PROTECTED with the train's number and owner. Only a PR with no known protection shows null/PROTECTION UNKNOWN when the read was incomplete.
+    The existing strict readers keep their behaviour exactly: `peek`, `peek_snapshot`, `pr_state_members`, `pr_head_pins`, `pr_head_pin_journals`. The head guard, the drought check and the sweep depend on an error there. A shared private helper for parsing one file is allowed. Keep the existing file-count and size limits; exceeding the count limit is an incomplete read. No lock, no write, no removal.
+
+    FIX 2 (finding 96b0ff02, same function): an absent journal directory is a clean "no trains". A path that exists but whose target cannot be read (a dangling link, no permission) is an incomplete read, so the result is null, not false.
+
+    TESTS through `display_rows`, with real journal files:
+    (a) a valid journal that pins the PR plus a second malformed journal: true, the train number and its owner. This test must fail at 1db52a6b037.
+    (b) the same two files and a PR that neither names: null and the human words.
+    (c) a dangling .aida/train link: null. This test must fail at 1db52a6b037.
+    (d) the strict reader still returns an error for the two files of (a).
+
+    ACCEPTED, no change: finding d5230dc6 (more command assertions for the warm hit, the cold timeout and held-plus-protected). Existing cache, list and renderer tests cover each part, as the reviewer lists. (a) closes its journal-only and mixed-journal points. Finding afbb7532 does not apply, because the head stays completing.
+
+    No change to gate/, train admission, pr_head_guard.rs or the ownership writers. If the fix needs one, punt with the exact reason.
+  created_at: 2026-12-15T11:36:46.600118454Z
+  modified_at: 2026-12-15T11:36:46.600118454Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
