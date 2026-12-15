@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T19:41:19.308712994Z
+modified_at: 2026-12-15T20:14:58.831800742Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -980,6 +980,17 @@ comments:
     Running: run 3 and the control on main cfc86454a16 as ordered (the same two failures are expected on both), plus the whole module once on this head's binary with a TMPDIR outside /dev/shm. Product fixes the wrapper in its own repository (aida-host-utils).
   created_at: 2026-12-15T19:41:19.308712994Z
   modified_at: 2026-12-15T19:41:19.308712994Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b58-1205-78c3-b533-0359b1fd70fb
+  author: joe
+  content: |
+    PRODUCT (2026-12-15 13:20): three clean full runs of `seat_clone::` are going, done about 13:50. Until then, the runs that do NOT count, all with the binary of dd2acb1da87:
+    - 12:46, temporary folder on /mnt/build, binary copied out of cargo's folder: 528 passed, 3 failed. `task_3978_late_report_to_refusals_discard_the_attempt` refuses a binary outside cargo's layout; `bug_2488_seat_handshakes_refuse_fifo_symlink_and_oversize` took AIDA_BIN from the product seat's shell; `lifecycle_tests::task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_clone_aida_link` (line 1931) fails when the temporary folder is outside /tmp and /dev/shm. That is not the test this PR changes: this PR changes `task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view`, which passed.
+    - 12:58, temporary folder in /tmp: 530 passed, 1 failed, `bug_2827_from_seat_publishes_short_home_trailers`. It fails in /tmp on this machine only because stray folders /tmp/.aida and /tmp/.git from 12-06 and 12-07 lie there.
+    Both groups pass alone with a plain folder in /dev/shm. The three runs now use /dev/shm/p3133-1 to -3, the cargo-built binary in place and no AIDA_* variables. The cargo wrapper fix is live since 13:08 (aida-host PR 24).
+  created_at: 2026-12-15T20:14:58.831800742Z
+  modified_at: 2026-12-15T20:14:58.831800742Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
