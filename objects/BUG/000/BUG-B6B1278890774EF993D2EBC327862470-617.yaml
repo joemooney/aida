@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T13:59:10.199380575Z
+modified_at: 2026-12-15T14:00:13.303605399Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -590,6 +590,13 @@ comments:
   created_at: 2026-12-15T13:59:10.199380575Z
   modified_at: 2026-12-15T13:59:10.199380575Z
   session_id: 01a279dd-d87a-78e3-838c-b8a26e9c2c18
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a00-f7e6-70e2-bcbf-a89986a1e785
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:02 MST: no slice now. Product measured 12.9 and 11.3 s under the store lock, with no single large item; most of the 257 and 205 s wall time is the waiting-verdict sweep after the locked part, which #6108 (TASK-3798) narrows. Product measures again once #6108 is live. If the locked part is still 15 s or less, that is accepted and I close this bug; above that, product names the largest item for one slice.'
+  created_at: 2026-12-15T14:00:13.303605399Z
+  modified_at: 2026-12-15T14:00:13.303605399Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
