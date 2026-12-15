@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-15T01:19:54.444900231Z
+modified_at: 2026-12-15T01:48:05.910848781Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1530,6 +1530,19 @@ comments:
   modified_at: 2026-12-15T01:19:54.444900231Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27762-af96-73d0-90dc-303fe4a59e0c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9fc0159774ec (S3a' r1 on PR 6072, one Refs commit, +136 lines).
+    Acceptance (brief F1-F4): [evidence: behavioral-test] F1 story_3181_proof_binds_the_gates_drain_across_an_explicit_to_default_change; F2 story_3181_proof_binds_the_protected_path_withdrawal (with a consenting-tty control); F3 story_3181_proof_keeps_the_original_base_paths_after_origin_moves; F4 story_3181_proof_refuses_a_draft_only_toggle_and_store_drift. Every must-fail was run and went red (3 mutation batches; attribution listed in the PR body).
+    Probes: ProofPolicy::record no longer diffs. It repeats the gate's own withdrawal over the gate's captured paths, so a moved or failing tracking ref cannot rewrite the accepted mode or show up as drift. Under capture, LiveChecks reads its paths once, eagerly, and the same value feeds both the gate and the proof.
+    Residual risks: (1) The member gate itself still diffs against origin/<base> at admission, not the train's pinned base SHA. That is the deferred member-gate F4, unchanged here. (2) Under a proof the gate now takes its diff even when no default applies (one git diff per car, proof pass only). (3) The F4 cases share one fixture: the draft toggle runs first, then the store move, and each is refused by its own record() call.
+    No file under gate/ changed.
+  created_at: 2026-12-15T01:48:05.910848781Z
+  modified_at: 2026-12-15T01:48:05.910848781Z
+  session_id: 01a277265970
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
