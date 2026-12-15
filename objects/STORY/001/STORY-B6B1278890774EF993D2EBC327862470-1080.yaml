@@ -1,5 +1,6 @@
 id: 01a27aca-a6ad-7ba0-ae63-a11b28354185
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1080
+agreed_id: STORY-4261
 title: 'Review PR-6124: [AI:claude] chore(promote): integration 184, the live Codex control runs the sandbox mode that production launches (TASK-3842)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-184`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-15T17:40:49.090552651Z
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27b00-593d-7101-a6b0-5e11a0b1b6f2
+  author: joe
+  timestamp: 2026-12-15T18:39:10.141594533Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
