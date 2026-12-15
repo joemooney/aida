@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T20:44:34.288074907Z
+modified_at: 2026-12-15T20:44:44.298411979Z
 req_type: Story
 tags:
 - core-boundary
@@ -1660,6 +1660,28 @@ comments:
   created_at: 2026-12-15T20:43:32.719851578Z
   modified_at: 2026-12-15T20:43:32.719851578Z
   session_id: 01a27b2f4d18
+- id: 01a27b73-4ee8-78c0-806b-c18442669cb4
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 13:46 MST on #6134 (STORY-4170 P1 part 1) at b463272f881, after the round 1 review. ONE fix round on the same branch, vendor claude (claude-opus-5-5). It adds at most 60 changed lines to the PR, tests included; the total may pass 300 for this. Nothing else is added: listing, the fake and tests c and d stay in the next part.
+
+    FIX, blocking:
+    1. No host, no call. When the pin carries no host (SSH-alias origin), `api_repo` refuses before any gh call, with a message that names the remedy (set origin to the real host). This REPLACES the sketch's rule that both calls then omit --hostname. Both calls always pass --hostname. Test: an alias origin with a fake gh whose default host answers as another account; login and post both refuse and the fake records zero calls.
+    2. The pin must be exactly `host/owner/repo`. owner and repo contain only ASCII letters, digits, `.`, `_` and `-`, and are not `.` or `..`. Anything else, `{repo}` included, is refused before gh. Test: an origin whose path has a literal `{repo}`, with GH_REPO set, records zero calls.
+
+    FIX, small, in the same round:
+    3. A failure is `Rejected` only if stderr names at least one HTTP status and EVERY status named in it is 4xx. Otherwise it is `OutcomeUnknown`. Test: `gh: upstream reported HTTP 422 (HTTP 502)` is unknown.
+    4. The post removes GH_DEBUG and DEBUG from gh's environment, so that the comment body cannot reach stderr. No test is required beyond a check that the fake does not see GH_DEBUG.
+    5. Title and every commit subject no longer say that the client lists comments. Proposed: "[AI:claude] feat(forge): the GitHub client posts an inline comment and names the posting account on the pinned host (Refs STORY-4170)". An old commit subject on the branch may stay as it is if changing it would need a force push; say so in the PR body.
+
+    ACCEPTED, no change:
+    6. An I/O error of kind PermissionDenied or NotFound after the spawn is read as "gh not started". The only such path is the start of a reader thread, which fails with a different kind (resource limit) and is then already `unknown`. Changing the shared runner is not worth it here. The caller in P2 must not resend on its own in either case.
+
+    Must fail first: for 1, 2 and 3 show the red run with the old code. TEST LAST as in the brief. After the push a fresh independent review runs at the new head.
+  created_at: 2026-12-15T20:44:44.136144463Z
+  modified_at: 2026-12-15T20:44:44.136144463Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
