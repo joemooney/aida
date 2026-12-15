@@ -20,12 +20,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T22:29:49.412793400Z
+modified_at: 2026-12-15T22:34:34.720731714Z
 req_type: Story
 tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0268bf8a
+- deferred-comment:finding-hash:028bfdf4
 - deferred-comment:finding-hash:0a0b343d
 - deferred-comment:finding-hash:1123956b
 - deferred-comment:finding-hash:19916258
@@ -49,12 +50,14 @@ tags:
 - deferred-comment:finding-hash:5bded4ca
 - deferred-comment:finding-hash:5c572f47
 - deferred-comment:finding-hash:64c6c31b
+- deferred-comment:finding-hash:6679b1f8
 - deferred-comment:finding-hash:66c28ddf
 - deferred-comment:finding-hash:6775f2b3
 - deferred-comment:finding-hash:67cf547d
 - deferred-comment:finding-hash:6e9d3554
 - deferred-comment:finding-hash:73ce6a58
 - deferred-comment:finding-hash:76c315a2
+- deferred-comment:finding-hash:7d92aa2a
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
@@ -79,6 +82,7 @@ tags:
 - deferred-comment:finding-hash:f137a496
 - deferred-comment:finding-hash:f1966efe
 - deferred-comment:finding-hash:f7e4175c
+- deferred-comment:finding-hash:f9b9fc74
 - deferred-comment:finding-hash:fa53c695
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
@@ -1881,6 +1885,54 @@ comments:
   modified_at: 2026-12-15T22:29:49.412793400Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27bd7-df60-7380-8ae9-153a1bfa107f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:028bfdf4
+
+    from-review:PR-6134
+    Reviewed sha: 90e48cc3b78164a8c072ffa87b03905c94e24c27
+
+    Disable forced color for the machine-readable inline POST response (aida-cli-lib/src/forge.rs:4075–4076, 4094–4104). With CLICOLOR_FORCE=1, gh v2.105.0 sends ANSI-colored JSON through its pipe. A valid HTTP 201 with a comment ID then becomes OutcomeUnknown and callers lose the posted receipt. Add an environment regression to P1 part 2. [gh environment](https://cli.github.com/manual/gh_help_environment) and [gh JSON output](https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L473-L489).
+  created_at: 2026-12-15T22:34:34.720641129Z
+  modified_at: 2026-12-15T22:34:34.720641129Z
+  session_id: 01a27bd4b155
+- id: 01a27bd7-df60-7380-8ae9-154cf5720729
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d92aa2a
+
+    from-review:PR-6134
+    Reviewed sha: 90e48cc3b78164a8c072ffa87b03905c94e24c27
+
+    Classify subprocess failures by whether gh started (aida-cli-lib/src/forge.rs:4078–4085 and aida-cli-lib/src/bounded_process.rs:363–417, 469–479). The runner can return an error from creating a stdout or stderr reader after spawning gh. If reader creation returns PermissionDenied, the new caller reports an ordinary startup error even though gh could have sent the request. Return typed launch versus collection failures, preserve OutcomeUnknown after launch, and cover both paths. The same branch exists at 9c708bd88de. Main has no typed inline POST path.
+  created_at: 2026-12-15T22:34:34.720678891Z
+  modified_at: 2026-12-15T22:34:34.720678891Z
+  session_id: 01a27bd4b155
+- id: 01a27bd7-df60-7380-8ae9-155c0d1aea7f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9b9fc74
+
+    from-review:PR-6134
+    Reviewed sha: 90e48cc3b78164a8c072ffa87b03905c94e24c27
+
+    Require a nonempty JSON string for the authenticated login (aida-cli-lib/src/forge.rs:4108–4118). A successful malformed /user response with a boolean login produces the nonempty text true under gh --jq .login, so this method accepts it as an account. Parse the original JSON login as a string or constrain the jq expression before taking the text. Cover malformed replies before the deduplication caller consumes this value. [gh jq scalar formatting](https://github.com/cli/go-gh/blob/trunk/pkg/jq/jq.go#L93-L109).
+  created_at: 2026-12-15T22:34:34.720705653Z
+  modified_at: 2026-12-15T22:34:34.720705653Z
+  session_id: 01a27bd4b155
+- id: 01a27bd7-df60-7380-8ae9-1568497b6138
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6679b1f8
+
+    from-review:PR-6134
+    Reviewed sha: 90e48cc3b78164a8c072ffa87b03905c94e24c27
+
+    Assert the exact PR endpoint and diff coordinates in the Forge fixture (aida-cli-lib/src/tests/story_4170_forge_comments_tests.rs:82–88, 106–113). The route check accepts any suffix after repos/acme/proj/ and the stdin checks only verify body and commit_id. A mutation dropping path, line or side, or replacing the PR number or endpoint suffix, can pass these focused tests. Assert the literal endpoint and all three coordinates.
+  created_at: 2026-12-15T22:34:34.720730846Z
+  modified_at: 2026-12-15T22:34:34.720730846Z
+  session_id: 01a27bd4b155
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
