@@ -23,6 +23,7 @@ Use the ID returned by `aida add` with `aida show <ID>`. Follow
 [Your first project](first-project.md) to capture a small backlog and deliver
 a change. These steps need no contributor documentation.
 
+- [Two seats in a new project](two-seats.md)
 - [Everyday CLI commands](cli/01-getting-started.md) and [shaping specs](cli/02-specs.md)
 - [Capture and delivery workflow](product-workflow.md), [lifecycle](lifecycle.md)
   and [requirement types](requirement-types.md)
