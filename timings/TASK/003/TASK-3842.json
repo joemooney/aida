@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3842",
+  "publishes": [
+    {
+      "at": "2026-12-15T18:50:49.931216630Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T16:27:51.957828399Z",
+      "spec": "TASK-3842",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6118,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ef1afa70913352b73733cbd3fbc86ce09c1d261b"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:27:56.366501882Z",
+      "spec": "TASK-3842",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes on PR #6118 at ef1afa70913352b73733cbd3fbc86ce09c1d261b. Reviewed both files in the complete merge-base diff from d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57, against pinned main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. Integration was four commits ahead at 2494927473cd2862d31725e616240cc91aa50273. Those commits change neither reviewed file nor the trace scanner used in the finding. The PR title and sole commit subject both claim completion for TASK-3842, and the spec is Done.\n\nTASK-b6b1278890774ef993d2ebc327862470-1230.AC1 — unverified\n\nThe replacement workspace-write control retains the workspace and granted-root positive checks, the ungranted sibling check, the required-live failure behavior, and the seat cache, store and protected Git checks. The test comment explains the named-profile limitation and the host checklist explains TMPDIR. The product seat reported required-live passes on iMac and dell1 (Codex 0.177.4 and 0.167.0) with the closure patch on main 556b9834b55d0ba35ed1c54c203ef3b335707721. The signed brief also asks for final-head host evidence. The PR reports an ordinary lane run and an aggregate publication-tree run, with no final-head required-live iMac result in the available evidence. The host operator or product seat can supply the result for TMPDIR=/var/tmp AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1 AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_TEST_AIDA_BIN=<built-aida> cargo test --profile agent -p aida-cli-lib --lib task_2712_codex_sandbox_live_seat_commit_and_denials -- --nocapture at the resulting head. The brief allows iMac alone when the executable closure matches the two-host patch byte for byte. The source finding is separate from the outstanding host result.\n\nFast gates and merge-hold-gate passed at the reviewed head. Fast compile was pending. Source review and existing evidence only.",
+        "recovery_hint": "address the review findings, move TASK-3842 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:15:44.228804282Z",
+      "spec": "TASK-3842",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6118,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ef1afa70913352b73733cbd3fbc86ce09c1d261b"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:46:42.283038834Z",
+      "spec": "TASK-3842",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6124,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1860903f26279cf4403c92a397fdbc55a878cd7e"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:47:53.158129153Z",
+      "spec": "TASK-3842",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6124
+      }
+    },
+    {
+      "ts": "2026-12-15T18:50:49.556394619Z",
+      "spec": "TASK-3842",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "0a468e219f3ae5de039509d76c786accf2ee55c9",
+        "pr": 6124,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
