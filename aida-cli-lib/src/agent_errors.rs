@@ -1,9 +1,25 @@
 // trace:TASK-3428 | ai:codex
 use crate::{did_you_mean_for_not_found, toon};
 
+/// An error with explicit guidance and a message that may include external evidence.
+// trace:BUG-2966 | ai:codex
+#[derive(Debug)]
+pub(crate) struct ErrorWithExplicitHelp {
+    pub(crate) message: String,
+    pub(crate) help: Option<&'static str>,
+}
+
+impl std::fmt::Display for ErrorWithExplicitHelp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ErrorWithExplicitHelp {}
+
 /// Render the agent-mode (TOON) error block for `err`, whose Debug-formatted
 /// text is `msg`. A typed error that carries its own help list renders every
-/// item, so multi-line guidance survives; anything else keeps the TASK-972
+/// item. Explicit-help errors use typed guidance. Other errors keep the TASK-972
 /// shape of a one-line summary plus the first embedded `aida …` command.
 // trace:TASK-972 trace:TASK-1486 | ai:claude
 pub(crate) fn agent_error_block(err: &anyhow::Error, msg: &str) -> String {
@@ -12,6 +28,11 @@ pub(crate) fn agent_error_block(err: &anyhow::Error, msg: &str) -> String {
         .find_map(|e| e.downcast_ref::<aida_core::NoProjectFound>())
     {
         return toon::error_block_with_help_list(no_project.summary(), &no_project.help_lines());
+    }
+    // trace:BUG-2966 | ai:codex
+    if let Some(guided) = err.downcast_ref::<ErrorWithExplicitHelp>() {
+        let summary = with_cause_chain(agent_error_summary(msg), err);
+        return toon::error_block(&summary, guided.help);
     }
     let (summary, help) = agent_error_summary_help(msg);
     let summary = with_cause_chain(summary, err);
@@ -47,12 +68,16 @@ fn with_cause_chain(summary: &str, err: &anyhow::Error) -> String {
 }
 
 pub(crate) fn agent_error_summary_help(msg: &str) -> (&str, Option<String>) {
+    (agent_error_summary(msg), extract_aida_suggestion(msg))
+}
+
+// trace:BUG-2966 | ai:codex
+fn agent_error_summary(msg: &str) -> &str {
     let first = msg.lines().next().unwrap_or("").trim();
-    let summary = first
+    first
         .strip_prefix("Error: ")
         .or_else(|| first.strip_prefix("error: "))
-        .unwrap_or(first);
-    (summary, extract_aida_suggestion(msg))
+        .unwrap_or(first)
 }
 
 /// TASK-972: pull the first backtick-quoted `aida …` command out of an error

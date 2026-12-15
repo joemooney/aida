@@ -1191,12 +1191,15 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
 // trace:BUG-2966 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
-fn bug_2966_session_end_names_dirty_paths_with_head_on_origin() {
+fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    if !bwrap_live() {
+        return;
+    }
     let fx = fixture();
-    let second = "second tracked.txt";
+    let second = "second `aida session end --force --discard-unpushed`.txt";
     std::fs::write(fx.main.join(second), "seed\n").unwrap();
     seat_git(&fx.main, &["add", "--", second]);
     seat_git(&fx.main, &["commit", "-qm", "track a second file"]);
@@ -1230,6 +1233,7 @@ fn bug_2966_session_end_names_dirty_paths_with_head_on_origin() {
     assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
     let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
     assert!(rendered.contains("modified: README.md"), "{rendered}");
+    assert_eq!(rendered.lines().last(), Some("help: aida session end"));
     assert!(
         rendered.contains(&format!(r#"staged deleted: \"{second}\""#)),
         "{rendered}"

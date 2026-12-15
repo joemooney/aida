@@ -1,6 +1,7 @@
 //! `aida session end`, session-to-end resolution and the per-session env/cargo target dir (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
+use crate::agent_errors::ErrorWithExplicitHelp;
 use crate::worktree;
 use crate::{
     agent_registry, aggregate_session_activity_into_roles, auto_queue_working_dir,
@@ -1197,7 +1198,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             }
             // trace:BUG-2966 | ai:codex
             crate::seat_clone::Probe::Unknown(why) => anyhow::bail!(
-                "session {} works in the seat clone {}. Could not list the clone's changes: {}. \
+                "session {} works in the seat clone {}, whose state could not be read. Could not list the clone's changes: {}. \
                  The session was NOT ended: its lease, clone and base pin are unchanged. \
                  Retry with --force --discard-unpushed to release the lease while keeping \
                  the unreadable clone for recovery.",
@@ -1676,7 +1677,11 @@ pub(crate) fn session_end_with_discard_unpushed(
                  (Gitignored files like target/ and .aida/cache.db never require --force.)",
             );
                 }
-                anyhow::bail!(msg);
+                return Err(ErrorWithExplicitHelp {
+                    message: msg,
+                    help: Some("aida session end"),
+                }
+                .into());
             }
         };
 
@@ -2864,7 +2869,11 @@ fn with_clone_changes(
             .push("could not list the unpushed commits: the clone probe returned no refs".into());
     }
     let error = format!("{error:#}").replace('\n', "\\n");
-    anyhow::anyhow!("{error}. Clone probe: {}", entries.join("; "))
+    ErrorWithExplicitHelp {
+        message: format!("{error}. Clone probe: {}", entries.join("; ")),
+        help: None,
+    }
+    .into()
 }
 
 /// Explicit discard is independent of --force and live-process overrides.

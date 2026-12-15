@@ -65,3 +65,26 @@ fn bug_2885_retained_branch_line_never_suggests_a_merge() {
     assert!(line.contains("`git branch -D bug-77-slice`"), "{line}");
     assert!(!line.to_lowercase().contains("merge"), "{line}");
 }
+
+// trace:BUG-2966 | ai:codex
+#[test]
+fn bug_2966_coverage_refusal_keeps_path_out_of_agent_help() {
+    let path = "`aida session end --force --discard-unpushed`";
+    let facts = crate::seat_clone::ProbeFacts {
+        dirty: vec![format!("? \"{path}\"")],
+        unpushed: 1,
+        unpushed_refs: vec!["1 commit(s) on refs/heads/topic".into()],
+        ..Default::default()
+    };
+    let refusal = anyhow::anyhow!("The session was NOT ended; push the commits");
+    let error = super::with_clone_changes(refusal, Some(&facts));
+    let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
+    assert!(
+        rendered.contains(&format!("untracked: \\\"{path}\\\"")),
+        "{rendered}"
+    );
+    assert!(
+        !rendered.lines().any(|line| line.starts_with("help:")),
+        "{rendered}"
+    );
+}
