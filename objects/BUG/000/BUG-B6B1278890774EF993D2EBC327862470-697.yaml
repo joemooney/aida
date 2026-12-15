@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-14T22:52:25.269836173Z
+modified_at: 2026-12-15T00:30:03.272866706Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -562,6 +562,18 @@ comments:
   modified_at: 2026-12-14T22:52:25.269836173Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2771b-3c08-7d00-8bbd-c6de65438363
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: af0c5ccc6f1 (PR 6075, C4a, Refs slice).
+    Acceptance evidence: T1+T3, T4 (i)-(iii) and T6 run through the production session_end. The final run (bug_2970 coordination session_end, skipping the sandbox-only bug_home_149 trap tests) exited rc=0 with 254 passed. Must-fails 1-4 each went red on the expected test (T1; T1; T4 other-lease and other-clone; T4 newer-generation).
+    Probe findings and fixes: push_exact refuses to run under the store write lock, so the push now happens after the lock (D2 build under the lock, then publish). A fast-forward removes an emptied leases directory, so the bug2868 legacy test recreates it. Session end's own BUG-2140 step commits pending store writes locally, so T1 checks 'local only, never on origin' rather than 'uncommitted'.
+    Residual risks: an unparseable claim at origin is still released (main parity). When the local claim is missing, the generation is unknown and only lease plus clone are compared. reconcile fast-forwards a local branch that origin contains on every outcome. A local commit that modified the claim file would conflict on its next rebase; T7 (C4b) should cover the push path. Diff is 295 changed lines.
+  created_at: 2026-12-15T00:30:03.272866706Z
+  modified_at: 2026-12-15T00:30:03.272866706Z
+  session_id: 01a276bad155
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
