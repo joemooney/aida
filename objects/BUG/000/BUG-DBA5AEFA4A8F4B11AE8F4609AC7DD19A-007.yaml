@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:40:24.999694654Z
+modified_at: 2026-12-15T02:50:08.753766613Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -153,6 +153,12 @@ comments:
   modified_at: 2026-12-15T02:40:24.999694654Z
   session_id: 01a277796bc0
   harness_version: codex-cli 0.167.0
+- id: 01a2779b-7df1-79d1-b13c-c44f22058e7f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2869-s1b-resolved-merge-kept` at head `ee83d8d3127e69a6be1701ccb8b3bc0733035c5f`.'
+  created_at: 2026-12-15T02:50:08.753763502Z
+  modified_at: 2026-12-15T02:50:08.753763502Z
+  session_id: 01a277796bc0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
