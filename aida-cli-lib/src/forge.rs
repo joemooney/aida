@@ -437,6 +437,43 @@ pub struct ChangeRef {
     pub title: Option<String>,
 }
 
+/// A line comment for a change's diff; `side` is `LEFT` or `RIGHT`.
+// trace:STORY-4170 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InlineComment {
+    pub path: String,
+    pub line: u32,
+    pub side: String,
+    pub body: String,
+}
+
+/// A posted comment. Ids are strings: forges differ in width.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PostedComment {
+    pub id: String,
+    pub url: String,
+}
+
+/// How an inline post failed once the forge CLI ran. `Rejected`: the forge
+/// refused it (HTTP 4xx). `OutcomeUnknown`: it may be posted; do not resend.
+// trace:STORY-4170 | ai:claude
+#[derive(Debug)]
+pub enum InlinePostFailure {
+    Rejected(String),
+    OutcomeUnknown(String),
+}
+
+impl std::fmt::Display for InlinePostFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rejected(e) => write!(f, "the forge rejected the comment: {e}"),
+            Self::OutcomeUnknown(e) => write!(f, "the comment may have been posted: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for InlinePostFailure {}
+
 /// STORY-516: the outcome of looking up the open change for a branch — the
 /// forge-neutral equivalent of the orchestrator's `PrLookup`. Preserves the
 /// BUG-257 distinction the orchestrator's phase-1 verdict depends on:
@@ -1250,6 +1287,23 @@ pub trait Forge {
 
     /// `gh pr comment` / `glab mr note` / pure-git log-only.
     fn comment(&self, c: &ChangeRef, body: &str) -> Result<()>;
+
+    /// Post one line comment anchored to `head_sha`; once the CLI ran, a
+    /// failure carries an [`InlinePostFailure`].
+    // trace:STORY-4170 | ai:claude
+    fn post_inline_comment(
+        &self,
+        _c: &ChangeRef,
+        _head_sha: &str,
+        _comment: &InlineComment,
+    ) -> Result<PostedComment> {
+        anyhow::bail!("inline comments are unsupported by this forge")
+    }
+
+    /// The account `post_inline_comment` posts as, on the host it posts on.
+    fn comment_author_login(&self) -> Result<String> {
+        anyhow::bail!("comment authorship is unsupported by this forge")
+    }
 
     /// `gh pr close` / `glab mr close` / pure-git no-op.
     ///
@@ -2326,6 +2380,7 @@ const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub struct GitHubForge {
     metadata_repo: Option<String>,
+    review_origin: Option<String>,
     landing_cache: Option<LandingReadCache>,
     project_root: PathBuf,
 }
@@ -2453,9 +2508,9 @@ impl GitHubForge {
 
     // trace:TASK-3862 | ai:codex
     pub(crate) fn for_review(root: &Path) -> Result<Self> {
-        let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitHub)
-            .map_err(anyhow::Error::msg)?
-            .context("missing origin")?;
+        let origin = origin_url(root).context("refusing to call `gh` unpinned: this project has no `origin` remote to name the forge repo")?;
+        let pin = crate::merge_hold::PinnedRepo::from_origin(ForgeKind::GitHub, &origin)
+            .with_context(|| format!("refusing to call `gh` unpinned: could not resolve an owner/repo from origin `{origin}`"))?;
         // Pin the public host too, so gh cannot select a different server.
         // trace:BUG-2829 | ai:codex
         let repo = if pin.host_is_alias() {
@@ -2465,6 +2520,7 @@ impl GitHubForge {
         };
         Ok(Self {
             metadata_repo: Some(repo),
+            review_origin: Some(origin),
             ..Self::new(root)
         })
     }
@@ -2473,7 +2529,46 @@ impl GitHubForge {
         Self {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
+            review_origin: None,
             landing_cache: None,
+        }
+    }
+
+    /// The pinned host and literal `owner/repo`. It refuses, before any gh
+    /// call, a missing pin, a hostless (SSH-alias) one and any other shape,
+    /// as gh would fill in a host or `{repo}` itself.
+    // trace:STORY-4170 | ai:claude
+    fn api_repo(&self) -> Result<(&str, &str)> {
+        let pin = (self.metadata_repo.as_deref())
+            .context("no pinned pull request repository; refusing to guess one")?;
+        // trace:STORY-4170 | ai:codex
+        const REMEDY: &str = "set origin to the https URL of the repository";
+        static ORIGIN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(concat!(
+                r"\A(?:https://(?:(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?",
+                r"([A-Za-z0-9.-]+)/|git@github\.com:|ssh://git@github\.com/)(.+)\z"
+            ))
+            .unwrap()
+        });
+        let origin = self.review_origin.as_deref().context(REMEDY)?;
+        let raw = ORIGIN.captures(origin).context(REMEDY)?;
+        let raw_host = raw.get(1).map_or("github.com", |host| host.as_str());
+        let raw_path = raw[2].strip_suffix(".git").unwrap_or(&raw[2]);
+        let ok = |s: &str| {
+            !matches!(s, "" | "." | "..")
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        };
+        match pin.split('/').collect::<Vec<_>>()[..] {
+            [host, owner, repo] if host.contains('.') && ok(owner) && ok(repo) => {
+                let path = &pin[host.len() + 1..];
+                anyhow::ensure!(
+                    host.eq_ignore_ascii_case(raw_host) && path == raw_path,
+                    "{REMEDY}"
+                );
+                Ok((host, path))
+            }
+            _ => anyhow::bail!("`{pin}` is not host/owner/repo; {REMEDY}"),
         }
     }
 
@@ -2583,6 +2678,25 @@ impl GitHubForge {
     // trace:STORY-3120 | ai:claude
     fn gh_stdin(&self, args: &[&str], input: &str) -> Result<std::process::Output> {
         use crate::bounded_process::BoundedCommandOutput as Bounded;
+        let (cmd, timeout) = self.gh_stdin_cmd(args, input)?;
+        let gh = PathBuf::from(cmd.get_program());
+        // The spawn errno (ENOENT, EACCES) stays in the error chain.
+        let run = crate::bounded_process::command_output_with_timeout_io(cmd, timeout)
+            .with_context(|| format!("could not invoke `gh` at {}", gh.display()))?;
+        match run {
+            Bounded::Completed(out) => Ok(out),
+            Bounded::TimedOut => {
+                anyhow::bail!("`gh` timed out after {:.1}s", timeout.as_secs_f32())
+            }
+            Bounded::SpawnFailed => {
+                anyhow::bail!("could not invoke `gh` — is the GitHub CLI installed?")
+            }
+        }
+    }
+
+    /// The `gh` command [`Self::gh_stdin`] runs; an error means it never started.
+    // trace:STORY-4170 | ai:claude
+    fn gh_stdin_cmd(&self, args: &[&str], input: &str) -> Result<(Command, std::time::Duration)> {
         use std::io::{Seek, Write};
         crate::pr_train::before_train_forge_call("GitHub command")?;
         let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
@@ -2596,18 +2710,7 @@ impl GitHubForge {
             .context("forge deadline expired before `gh` ran")?;
         let mut cmd = Command::new(&gh);
         cmd.current_dir(&self.project_root).args(args).stdin(body);
-        // The spawn errno (ENOENT, EACCES) stays in the error chain.
-        let run = crate::bounded_process::command_output_with_timeout_io(cmd, timeout)
-            .with_context(|| format!("could not invoke `gh` at {}", gh.display()))?;
-        match run {
-            Bounded::Completed(out) => Ok(out),
-            Bounded::TimedOut => {
-                anyhow::bail!("`gh` timed out after {:.1}s", timeout.as_secs_f32())
-            }
-            Bounded::SpawnFailed => {
-                anyhow::bail!("could not invoke `gh` — is the GitHub CLI installed?")
-            }
-        }
+        Ok((cmd, timeout))
     }
 
     // trace:BUG-2492 | ai:codex — retain hold labels for coarse pending classification.
@@ -2968,6 +3071,14 @@ impl GitHubForge {
         // `gh api` fills `{owner}/{repo}` from this checkout's repository.
         github_checks_with_attempts("{owner}/{repo}", sha, &mut api, verify_jobs)
     }
+}
+
+// trace:STORY-4170 | ai:codex
+fn gh_response_rejected(stdout: &[u8]) -> bool {
+    static STATUS: std::sync::LazyLock<regex::bytes::Regex> = std::sync::LazyLock::new(|| {
+        regex::bytes::Regex::new(r"\AHTTP/[0-9]+(?:\.[0-9]+)? 4[0-9]{2}(?: |\r?\n|\z)").unwrap()
+    });
+    STATUS.is_match(stdout)
 }
 
 impl Forge for GitHubForge {
@@ -3942,6 +4053,69 @@ impl Forge for GitHubForge {
             String::from_utf8_lossy(&out.stderr).trim()
         );
         Ok(())
+    }
+
+    /// Never retried: a post whose outcome is unknown may be on the change.
+    // trace:STORY-4170 | ai:claude
+    fn post_inline_comment(
+        &self,
+        c: &ChangeRef,
+        head_sha: &str,
+        comment: &InlineComment,
+    ) -> Result<PostedComment> {
+        use crate::bounded_process::BoundedCommandOutput as Bounded;
+        use std::io::ErrorKind::{NotFound, PermissionDenied};
+        use InlinePostFailure::{OutcomeUnknown, Rejected};
+        let (host, repo) = self.api_repo()?;
+        let path = format!("repos/{repo}/pulls/{}/comments", c.id);
+        let mut args = vec!["api", "-X", "POST", path.as_str(), "--input", "-"];
+        args.extend(["--include", "--hostname", host]);
+        let payload = serde_json::json!({"body": comment.body, "commit_id": head_sha,
+            "path": comment.path, "line": comment.line, "side": comment.side});
+        let (mut cmd, timeout) = self.gh_stdin_cmd(&args, &payload.to_string())?;
+        cmd.env_remove("GH_DEBUG").env_remove("DEBUG"); // keeps the body out of stderr
+        let unknown = |why: String| anyhow::Error::new(OutcomeUnknown(why));
+        let out = match crate::bounded_process::command_output_with_timeout_io(cmd, timeout) {
+            Ok(Bounded::Completed(out)) => out,
+            Ok(Bounded::TimedOut) => return Err(unknown("`gh` timed out".into())),
+            Ok(Bounded::SpawnFailed) => anyhow::bail!("could not invoke `gh`"),
+            Err(e) if matches!(e.kind(), NotFound | PermissionDenied) => {
+                Err(e).context("could not invoke `gh`")?
+            }
+            Err(e) => return Err(unknown(e.to_string())),
+        };
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        if !out.status.success() {
+            return Err(match gh_response_rejected(&out.stdout) {
+                true => Rejected(stderr).into(),
+                false => unknown(stderr),
+            });
+        }
+        static HEADER_END: std::sync::LazyLock<regex::bytes::Regex> =
+            std::sync::LazyLock::new(|| regex::bytes::Regex::new(r"\r?\n\r?\n").unwrap());
+        let separator = HEADER_END
+            .find(&out.stdout)
+            .ok_or_else(|| unknown("unreadable reply: missing header separator".into()))?;
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout[separator.end()..])
+            .map_err(|e| unknown(format!("unreadable reply: {e}")))?;
+        let id = v["id"].as_u64().map(|n| n.to_string());
+        let id = id.ok_or_else(|| unknown("no comment id".into()))?;
+        let url = v["html_url"].as_str().unwrap_or_default().into();
+        Ok(PostedComment { id, url })
+    }
+
+    // trace:STORY-4170 | ai:claude
+    fn comment_author_login(&self) -> Result<String> {
+        let mut args = vec!["api", "user", "--jq", ".login", "--hostname"];
+        args.push(self.api_repo()?.0);
+        let out = self.gh(&args)?;
+        let login = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        anyhow::ensure!(
+            out.status.success() && !login.is_empty(),
+            "no signed-in account on the pull request's host: {stderr}"
+        );
+        Ok(login)
     }
 
     // trace:TASK-1289 | ai:claude
@@ -7359,6 +7533,10 @@ mod story_1689_commit_ci_status_tests;
 #[cfg(test)]
 #[path = "tests/forge_tests_inline_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/story_4170_forge_comments_tests.rs"]
+mod story_4170_forge_comments_tests;
 
 #[cfg(test)]
 #[path = "tests/task_3874_risk_resolver_deadline_tests.rs"]
