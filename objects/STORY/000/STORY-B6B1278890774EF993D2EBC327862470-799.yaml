@@ -16,12 +16,12 @@ description: |
   3. A protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. The protection flag is never hidden by the classification.
   4. Tests: cache hit within the TTL, refresh after it, the cold-cache bound, a protected+held PR shows both, and a train-pinned PR shows the train owner.
   Out of scope: refusing head moves (S1) and the shared coordination boundary / raw-head invalidation (S3).
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T12:25:10.568112602Z
+modified_at: 2026-12-15T13:31:32.049370175Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -555,6 +555,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a279e6-b304-79c2-80dc-18902e25b86c
+  author: aida-auto-bump
+  timestamp: 2026-12-15T13:31:31.972659908Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a279e6-b350-73c3-8625-29ccec0d50f4
+  timestamp: 2026-12-15T13:31:32.049360429Z
+  agent: aida
+  commit_sha: 14259daba43466e3b3089e615c1a2697cc7db8e4
+  summary: 'Round 2 — APPROVED for PR #6100 at 146af2dbcea026eeada96441594647e0732b209f. Reviewed the full landed diff against protected main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a (landed tree b6e6d11ea040d75f642dfca76449bd58acdd8f38). The PR is three commits behind. Those base changes do not touch the reviewed files, and the verdict does not depend on them. The PR title and both PR commit subjects carry the completing STORY-2901 trailer. No unresolved findings. STORY-2901 acceptance, applying the December 15 advisor amendments: - AC1 PASS. The bounded foreground refresh on expiry and the stale source and age on a failed read are preserved. pr_state_tests.rs:405 covers cache behavior and pr_list.rs:688 exercises expiry with changed rows through both commands. - AC2 PASS. Both commands consume display_rows in pr_state.rs:402. The same display carries the current head, independent approval and match, train number and owner, and holds, with cache provenance in the command output. The ownership-only rider fixture and mixed-journal fixture verify both sources of a train pin. The bounded ownership read takes no locks and does not replay a pending batch. - AC3 PASS. Readable positive pins survive an unrelated malformed journal. An unmatched PR with an incomplete read, including a dangling train-directory link, shows unknown protection. A current-head approval retains protection on unreadable ownership evidence. The existing renderer fixture covers Held, BehindBase and InFlight. The strict journal reader still refuses the malformed pair and retains its former parsing and error behavior. - AC4 PASS. The mixed-journal and dangling-directory regression fixtures are reported failing on 1db52a6b037 and passing with the patch. The PR reports 44 targeted pr_state/pr_list tests passing, including the strict-reader refusal assertion. Existing cache and renderer fixtures cover the remaining cases accepted by the advisor. Exact-head FAST gates and compile were running at review time, and the merge-hold status was pending. No local tests or builds were run.'
+  punted:
+  - 'punted: Round 1 — REQUEST CHANGES. STORY-2901 (origin STORY-b6b1278890774ef993d2ebc327862470-799) claims completion. Reviewed original head ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78 as landed in tree 28330b91c5c57f23310d68b2a622286e358d2aca on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR is four commits behind. None of the four intervening commits touches the reviewed paths or changes the code on which the findings depend. The merge-base diff attributes the changes to the PR. Exact-head GitHub FAST checks passed, including Build (ubuntu-latest) and merge-hold-gate. Review evidence is source inspection and existing CI. No local tests were run. - STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — unverified. Source and the cache fixture support fresh hits, the configurable TTL, and a labelled cold failure. A successful expired response can exceed the configured max age, and the background worker can refresh a different forge from the caller. - STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified. Both renderers have the required fields, but a live reservation with canonical rider/owner evidence and no local journal omits the train ID and owner. - STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified. The Held, BehindBase and InFlight fixture verifies that classification does not suppress a supplied positive flag. A rider with live canonical ownership but no journal enters that logic without a pin and is shown as unprotected if it has no current approval. - STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified. The diff covers a fresh hit, a bounded timeout through the subprocess helper, protected plus held, and a journal-backed owner. Its refresh case stubs the worker and manually invokes the synchronous helper in the next case. It never proves that an expired production entry is refreshed by the scheduled child. The supplied acceptance trace list names all four criteria and the new test bodies do not add links to them. Head-move refusal and shared coordination/raw-head invalidation are outside the worksheet scope. Deferred findings cover the steady-state decision regression, GitLab open-set completeness, and incorrect writer inventory metadata.'
+  - 'punted: Round 1 — REQUEST CHANGES for PR #6100 at 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the complete landed diff (tree 3449890e6e74a1d27e006e9e5144ad2757a58880) against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The merge base is the pinned main commit. STORY-2901 claims completion. I used the generated worksheet and the December 15 advisor rulings, which replace background refresh with bounded foreground refresh on expiry and keep GitLab pagination out of scope. Source review and author-reported targeted evidence (43 passing pr_state/pr_list tests) support ordinary cache expiry, stale age, owner output and protection rendering. The exact-head FAST gates and compile were pending at review time and the merge-hold gate was green. No local build or tests were run. The completion trailer blocks while claimed criteria remain unmet. The store reports Done, so changing the trailer to Refs alone can still complete the story under BUG-2696. - STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — verified by the existing configurable 10-second TTL and bounded foreground forge calls, the fresh-hit/expiry/unavailable cases in `cargo test -p aida-cli-lib --lib pr_state_display_cache_refreshes_and_labels_failed_reads`, and changed live rows plus stale age in both handlers in `cargo test -p aida-cli-lib --lib bug_2873_list_waits_longer_and_labels_the_last_known_list`. The December 15 advisor ruling supersedes the worksheet''s background-refresh wording. - STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified — both renderers share the head, approval comparison, holds and train evidence, and the command fixture checks the owner and open-set source. A readable reserving journal''s ID and owner disappear if an unrelated journal is unreadable. - STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified — `cargo test -p aida-cli-lib --lib story3499_protection_survives_classification` verifies the separate flag across Held, BehindBase and InFlight with known inputs. Mixed journal evidence can still hide a readable pin, and an inaccessible journal directory via a dangling link is reported as clean absence. - STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified — the new traced fixtures cover train owner, both commands after expiry with changed rows, ownership-only riders, corrupt and pending ownership, and three-valued rendering. The diff adds no directly traced assertion for a warm hit, the cold bound or held-plus-protected output. Existing cache and renderer fixtures supply partial evidence. The new journal paths lack realistic mixed-evidence coverage.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
@@ -565,3 +582,7 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T13:31:31.972651713Z
+  completion_sha: 14259daba43466e3b3089e615c1a2697cc7db8e4
