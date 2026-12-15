@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:29:36.611737601Z
+modified_at: 2026-12-15T10:31:37.165510891Z
 req_type: Task
 tags:
 - adopter
@@ -233,6 +233,13 @@ comments:
   created_at: 2026-12-15T10:29:36.463205651Z
   modified_at: 2026-12-15T10:29:36.463205651Z
   session_id: 01a27939-778e-7c02-a831-dbf978b96cfb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27941-fb1a-7310-8462-7c8dc97d321b
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4398-r1b.md sha b44d0fffae95 is binding; it carries the advisor rulings of 2026-12-15 03:22 and 03:27 MST (item 4 as corrected at 03:27).'
+  created_at: 2026-12-15T10:31:36.986651582Z
+  modified_at: 2026-12-15T10:31:36.986651582Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
