@@ -23,11 +23,28 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T06:12:01.000126492Z
+modified_at: 2026-12-15T06:13:00.361209375Z
 req_type: Bug
 tags:
 - area:containment
 - vendor:agy
+comments:
+- id: 01a27855-3821-7001-b554-0261fa5267f2
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:15 MST: APPROVED, mode drain, main track. The no-new-core order is about new features; this repairs a wrong message that Joe hit himself. I read posture_check (lane_host.rs:173): `Err(_)` drops the cause, as the spec says.
+    Scope: lane_host.rs plus tests, and only if needed the line that prints the final "Fix:" text. At most 100 added lines, one commit, LIGHT gate, "(BUG-2972)" if all acceptance points are met, otherwise Refs.
+    Conditions:
+    1. Pass/fail does not change for any input: the same policies are admitted and refused as on main. session/containment.rs is not edited. A test pins antigravity "none" headless = refused.
+    2. The fix text is chosen from a typed cause or the vendor, not by matching words in the error message. If that needs a change in containment.rs, stop and punt: I rule again.
+    3. Show the resolver's whole error chain on one line, in text and JSON.
+    4. Must-fail: put `Err(_)` with the fixed text back -> red.
+    Vendor codex; if its filter refuses containment work, Claude (claude-opus-5-5). One codex review (Claude if codex wrote nothing), then auto-train.
+    Order: may run tonight in the next free slot, after any fix round for an open PR.
+  created_at: 2026-12-15T06:13:00.361209375Z
+  modified_at: 2026-12-15T06:13:00.361209375Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
   branch: main
