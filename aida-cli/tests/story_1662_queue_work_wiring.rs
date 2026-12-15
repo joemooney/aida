@@ -355,6 +355,73 @@ fn punting_child_exits_32_through_queue_work_with_authority_recorded() {
     assert_eq!(held, 0, "the concurrency slot outlived the launch");
 }
 
+// trace:TASK-4399 | ai:codex
+const RECORD_PICKUP_PROMPT: &str = r#"
+set -e
+# The headless pickup prompt is the trailing argument.
+for prompt do :; done
+printf '%s' "$prompt" > "${0%/*}/pickup-prompt"
+printf '%s' '{"spec":"X","category":"design-fork","detail":"recorded pickup prompt"}' \
+    > "$AIDA_PUNT_SIGNAL_FILE"
+"#;
+
+fn advisor_command(fx: &Fixture, grant: &str, args: &[&str]) {
+    let out = aida(&fx.repo, &fx.home, &fx.bin)
+        .env("AIDA_SESSION_ROLE", "advisor")
+        .env("AIDA_SESSION_PURPOSE", "advise")
+        .env("AIDA_SESSION_GRANT", grant)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args:?}: {out:?}");
+}
+
+fn received_pickup_prompt(fx: &Fixture, grant: &str) -> String {
+    let (code, stdout, stderr) = launch(fx, grant);
+    assert_eq!(code, Some(32), "{stdout}{stderr}");
+    std::fs::read_to_string(fx.bin.join("pickup-prompt"))
+        .unwrap_or_else(|err| panic!("read fake vendor prompt: {err}\n{stdout}{stderr}"))
+}
+
+// trace:TASK-4399.AC1 | ai:codex
+#[test]
+fn pickup_delivers_newest_rework_ruling_first() {
+    let fx = fixture(RECORD_PICKUP_PROMPT, "");
+    let grant = support::grant_seat(&fx.home, &fx.repo, "advisor", &["reviewer"]);
+    let older = "older-rework-ruling-marker";
+    let newest = "newest-rework-ruling-marker";
+    for ruling in [older, newest] {
+        advisor_command(
+            &fx,
+            &grant,
+            &["queue", "rework", &fx.spec, "--ruling", ruling],
+        );
+    }
+
+    let prompt = received_pickup_prompt(&fx, &grant);
+    let newest_at = prompt
+        .find(newest)
+        .unwrap_or_else(|| panic!("missing newest ruling in received prompt:\n{prompt}"));
+    if let Some(older_at) = prompt.find(older) {
+        assert!(newest_at < older_at, "older ruling came first:\n{prompt}");
+    }
+}
+
+// trace:TASK-4399.AC1 | ai:codex
+#[test]
+fn pickup_delivers_comment_only_ruling() {
+    let fx = fixture(RECORD_PICKUP_PROMPT, "");
+    let grant = support::grant_seat(&fx.home, &fx.repo, "advisor", &["reviewer"]);
+    let ruling = "ADVISOR RULING: comment-only-ruling-marker";
+    advisor_command(&fx, &grant, &["comment", "add", &fx.spec, ruling]);
+
+    let prompt = received_pickup_prompt(&fx, &grant);
+    assert!(
+        prompt.contains(ruling),
+        "missing spec comment in received prompt:\n{prompt}"
+    );
+}
+
 // trace:STORY-2660 | ai:codex
 #[test]
 fn host_capacity_doctor_reads_real_host_and_project_config() {
