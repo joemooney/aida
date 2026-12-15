@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T18:00:35.783045874Z
+modified_at: 2026-12-15T18:37:25.415971117Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0d37f967
@@ -392,6 +392,30 @@ comments:
     A reference merge (commit 817048e3dad6, `(Refs TASK-3817)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T18:00:35.783040765Z
   modified_at: 2026-12-15T18:00:35.783040765Z
+- id: 01a27afe-c117-7573-841f-319e5d63f73c
+  author: joe
+  content: |
+    MEASUREMENT (product, 2026-12-15 11:45, aida 817048e3dad). Review rounds per landed PR, 7 days before and 7 days after 2026-11-17T12:20:18Z.
+
+    | approving vendor | before: PRs, mean, median | after: PRs, mean, median |
+    |---|---|---|
+    | claude | 41, 0.78, 0 | 34, 1.18, 0.5 |
+    | codex | 94, 1.43, 0 | 10, 0.80, 0.5 |
+    | human | 4, 3.00, 2.5 | 2, 0.50, 0.5 |
+    | unknown | 0 | 82, 0.94, 1 |
+    | all (weighted mean) | 139, 1.28 | 128, 0.98 |
+
+    Merges 173 before, 129 after. PRs without an approval record: 34 before, 1 after. Undated verdicts left out: 499 in each report (counted over all records read, so an upper bound).
+
+    HOW IT RAN. On the primary the command still fails, for every window: "the aggregate gate-ledger read budget is exhausted at PR-4384.jsonl". It reads every change ledger (182 MB, 5105 files) against one 64 MB budget. So it ran in a scratch clone of main with unchanged copies of the ledgers of the PRs landed in the two windows (267 files; the other 35 landed PRs have none), all legacy verdict files and the readiness log, after a rebuild of the ledger bindings inside that clone. The primary was only read.
+
+    UNDATED SOURCE. They are legacy files under .aida/review-verdicts that were written without any date field. My own count finds 527 such records on 468 PRs, numbers 51 to 2249. None belongs to a PR landed in either window, so the rounds above are not undercounted by them.
+
+    CONCLUSION. The mean fell from 1.28 to 0.98 rounds, but the medians by vendor did not fall (claude 0 to 0.5, codex 0 to 0.5). The lower mean comes from fewer PRs with very many rounds: before, 21 codex stories averaged 3.86. The two weeks are not like for like: 82 of 128 approvals afterwards name no vendor, 34 PRs before have no approval record, and the mix of work changed. No cause is claimed. Recommendation: keep the setting; nothing here speaks for switching it off, and nothing proves that it helps.
+  created_at: 2026-12-15T18:37:25.415971117Z
+  modified_at: 2026-12-15T18:37:25.415971117Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
