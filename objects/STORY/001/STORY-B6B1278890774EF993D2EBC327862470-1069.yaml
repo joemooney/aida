@@ -20,16 +20,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-14T23:51:52.427671946Z
+modified_at: 2026-12-15T00:33:31.949170292Z
 req_type: Story
 tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
 - deferred-comment:finding-hash:0a0b343d
+- deferred-comment:finding-hash:1123956b
 - deferred-comment:finding-hash:19916258
+- deferred-comment:finding-hash:1d18ab04
 - deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
 - deferred-comment:finding-hash:273b7683
+- deferred-comment:finding-hash:28772c5e
 - deferred-comment:finding-hash:2a6807d9
 - deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
@@ -43,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:5c572f47
 - deferred-comment:finding-hash:64c6c31b
 - deferred-comment:finding-hash:66c28ddf
+- deferred-comment:finding-hash:6775f2b3
 - deferred-comment:finding-hash:67cf547d
 - deferred-comment:finding-hash:73ce6a58
 - deferred-comment:finding-hash:76c315a2
@@ -61,9 +65,11 @@ tags:
 - deferred-comment:finding-hash:d57b6119
 - deferred-comment:finding-hash:da0f5618
 - deferred-comment:finding-hash:ddd69eb9
+- deferred-comment:finding-hash:e10cb028
 - deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
 - deferred-comment:finding-hash:ececb793
+- deferred-comment:finding-hash:f0823d6d
 - deferred-comment:finding-hash:f137a496
 - deferred-comment:finding-hash:f1966efe
 - deferred-comment:finding-hash:fad99f31
@@ -1414,6 +1420,78 @@ comments:
   modified_at: 2026-12-14T23:48:02.864146583Z
   session_id: 01a2765f-0f94-7150-85c3-143323a84e8e
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2771e-6855-73a2-8c4d-a611af8dc7f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6775f2b3
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up already tracked on STORY-4170 (f137a496). The report is written before seal issuance in aida-cli-lib/src/review_prepare.rs:1584–1608. If a Jira 503 produces identical bytes and storage cannot persist the refusal, the previous publishable seal survives. The signed brief defers the storage-failure case to later publish work, which is expected to recheck context before any forge write.
+  created_at: 2026-12-15T00:33:31.221877085Z
+  modified_at: 2026-12-15T00:33:31.221877085Z
+  session_id: 01a2771745fd
+- id: 01a2771e-68e4-7892-af8f-8f9fd5cba733
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1d18ab04
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up already tracked on STORY-4170 (ececb793). After Jira v3 returns 404, a terminal v2 400 or 405 still becomes Ok(None) in aida-cli-lib/src/review_work_items.rs:1507–1526, as on pinned main. Preserve v3 compatibility fallback and distinguish v2 failure from a genuine v2 404.
+  created_at: 2026-12-15T00:33:31.364718385Z
+  modified_at: 2026-12-15T00:33:31.364718385Z
+  session_id: 01a2771745fd
+- id: 01a2771e-6973-7752-a413-58c2b1867975
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e10cb028
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up already tracked on STORY-4170 (d57b6119). The Jira resolver fixture in aida-cli-lib/src/review_work_items.rs:2398–2456 waits for a fixed seven requests. If the GONE-1 lookup returns None without the v2 call, the assertions can pass while server.join blocks. Bound shutdown and assert the endpoints observed.
+  created_at: 2026-12-15T00:33:31.507534014Z
+  modified_at: 2026-12-15T00:33:31.507534014Z
+  session_id: 01a2771745fd
+- id: 01a2771e-6a04-7653-b9ba-4560dfca04e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28772c5e
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up already tracked on STORY-4170 (76c315a2). The production gate uses a parallel passwd-home wrapper, while lookup in aida-cli-lib/src/review_seal.rs:165–174 is called only by tests. Share the entry point or mark the separate wrapper test-only.
+  created_at: 2026-12-15T00:33:31.652093631Z
+  modified_at: 2026-12-15T00:33:31.652093631Z
+  session_id: 01a2771745fd
+- id: 01a2771e-6a9a-7741-ae1f-6c880fc396e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0823d6d
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up already tracked on STORY-4170 (bae18a4c). Seal issuance in aida-cli-lib/src/review_seal.rs:144–161 reduces write, sync and rename failures to booleans. Preserve the underlying I/O diagnostic through cleanup as pinned main did.
+  created_at: 2026-12-15T00:33:31.802200173Z
+  modified_at: 2026-12-15T00:33:31.802200173Z
+  session_id: 01a2771745fd
+- id: 01a2771e-6b2d-7a63-af61-f47911a71ec5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1123956b
+
+    from-review:PR-6071
+    Reviewed sha: c719fb36a6984545f4b7e822b93e811397e9ea37
+
+    Deferred follow-up. The PR body still describes a test-only change and cites pushed-tree test results and the FAST marker for abe4e7a3968. Update the description to cover the format migration and per-reason tests, and label earlier mutation evidence by its head.
+  created_at: 2026-12-15T00:33:31.949166116Z
+  modified_at: 2026-12-15T00:33:31.949166116Z
+  session_id: 01a2771745fd
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
