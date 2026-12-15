@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T00:33:31.949170292Z
+modified_at: 2026-12-15T00:49:50.250712409Z
 req_type: Story
 tags:
 - core-boundary
@@ -1492,6 +1492,18 @@ comments:
   created_at: 2026-12-15T00:33:31.949166116Z
   modified_at: 2026-12-15T00:33:31.949166116Z
   session_id: 01a2771745fd
+- id: 01a2772d-58aa-7672-892f-965c35abcd04
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c719fb36a69 (PR 6071, round S1a-A2b r1).
+    Acceptance evidence: F1 — SealRecord.format (SEAL_FORMAT=1) is written only by issue_for_prepare. gate_in refuses format!=1 with 'seal predates the publish gate; re-run review prepare'. Test story_4170_legacy_seal_without_format_is_refused (a hand-written three-field publishable seal for the exact bytes and head). F2 — story_4170_external_context_or_resume_alone_refuses_at_the_gate runs real issue_for_prepare and then gate_in for the clean, external-only and resumed-only cases. Must-fail runs: gate accepts legacy -> RED at review_seal.rs:427. Drop external -> RED at :454. Drop resume -> RED at :456. All restored before the final green run (10 passed) on the pushed tree.
+    Probe findings: a legacy seal of either verdict is always replaced on re-issue, so the remedy the message names works. A current-format seal keeps the refusal-wins replacement rule. deny_unknown_fields is kept, and the field is serde(default) so legacy files parse and then refuse with a clear reason instead of a parse error.
+    Residual risks: the format field is not cryptographic. It distinguishes issuer generations, and it does not authenticate the writer (the threat model is unchanged: only the euid writes the passwd-home seal dir). Deferred findings 3-7 are unchanged and stay tracked on the spec.
+  created_at: 2026-12-15T00:49:50.250712409Z
+  modified_at: 2026-12-15T00:49:50.250712409Z
+  session_id: 01a276f7f83d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
