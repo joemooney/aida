@@ -154,6 +154,41 @@ impl OwnershipStore {
         read_record(&self.path_for(key))
     }
 
+    /// Advisory read of one atomically replaced record. A pending batch is unreadable.
+    // trace:STORY-2901 | ai:codex
+    pub(crate) fn peek_record(&self, key: &WorkKey) -> Result<Option<Ownership>> {
+        use std::io::ErrorKind::NotFound;
+        let path = self.path_for(key);
+        for dir in [self.dir.parent(), Some(&self.dir), path.parent()]
+            .into_iter()
+            .flatten()
+        {
+            match std::fs::symlink_metadata(dir) {
+                Ok(meta) if meta.is_dir() => {}
+                Ok(_) => bail!("ownership directory {} is unsafe", dir.display()),
+                Err(error) if error.kind() == NotFound => break,
+                Err(error) => return Err(error.into()),
+            }
+        }
+        let check_pending = || match std::fs::symlink_metadata(self.dir.join(".pending.json")) {
+            Err(error) if error.kind() == NotFound => Ok(()),
+            Err(error) => Err(error.into()),
+            Ok(_) => bail!("ownership batch is pending"),
+        };
+        check_pending()?;
+        let body = aida_core::seat_clone_detect::read_regular_file_result(&path);
+        check_pending()?;
+        match body {
+            Ok(body) => {
+                let record: Ownership = serde_json::from_str(&body)?;
+                anyhow::ensure!(&record.key == key, "ownership record key mismatch");
+                Ok(Some(record))
+            }
+            Err(error) if error.kind() == NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     /// Read exactly the operator's kind/file-stem, without scanning unrelated records.
     // trace:STORY-2325 | ai:codex
     pub(crate) fn load_named(&self, name: &str) -> Result<Option<Ownership>> {

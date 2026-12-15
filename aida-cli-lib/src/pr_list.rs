@@ -673,6 +673,8 @@ mod tests {
             "title": title,
             "body": body,
             "mergeable": "CONFLICTING",
+            "mergeStateStatus": "DIRTY", "state": "OPEN",
+            "headRefOid": "a".repeat(40), "baseRefOid": "b".repeat(40), "labels": [],
             "reviewDecision": "",
             "updatedAt": "2026-10-10T00:00:00Z",
             "statusCheckRollup": [
@@ -689,6 +691,12 @@ mod tests {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stdout = String::from_utf8_lossy(&out.stdout);
             assert!(stdout.contains(r#""pr_number": 7"#), "{stdout}");
+            assert!(stdout.contains(r#""number": 8"#), "{stdout}");
+            assert!(stdout.contains(r#""pr_number": 9"#), "{stdout}");
+            let seen = |needle| stdout.matches(needle).count();
+            assert_eq!(seen(r#""protected": true"#), 2);
+            assert_eq!(seen("PR #42 (owner: train ("), 4);
+            assert_eq!(seen("s old (live read failed:"), 2);
             return;
         }
         assert_eq!(LIST_TIMEOUT, Duration::from_secs(10));
@@ -751,6 +759,28 @@ mod tests {
         assert_eq!((rows, &source["current"]), (1, &false.into()), "{source}");
         assert!(source["age_secs"].as_u64().unwrap() >= 3600);
         assert!(source["description"].to_string().contains("not current"));
+        // trace:STORY-2901 | ai:codex
+        std::env::set_current_dir(&root).unwrap();
+        crate::ownership::dual::enable_for_test();
+        crate::ownership::dual::train_opened(&root, 42, &[8, 9]);
+        for (list, number) in [(false, 8), (true, 9)] {
+            let show = |json| {
+                if list {
+                    pr_list_handler(json, false)
+                } else {
+                    crate::pr_train::set_test_check_rows(None, Vec::new());
+                    crate::pr_state::run(&crate::pr_state::StateArgs { json })
+                }
+                .unwrap()
+            };
+            let script = format!("echo '[{}]'", gh_pr_json(number, "t", "b", ""));
+            std::fs::write(bin.join("gh.sh"), script).unwrap();
+            show(true);
+            show(false);
+            std::fs::write(&cache, saved.to_string()).unwrap();
+            std::fs::write(bin.join("gh.sh"), "exit 1").unwrap();
+            show(false);
+        }
         saved["repository"][1] = "o/r".into();
         std::fs::write(&cache, saved.to_string()).unwrap();
         let before = std::fs::read(&cache).unwrap();
@@ -969,7 +999,7 @@ echo '[{"iid":9,"web_url":"https://gitlab.com/o/other/-/merge_requests/9","sourc
         let mut long = entry("TASK-2", 2);
         long.ci = "Passing (12 informational red)".to_string();
         long.rebase_needed = true;
-        long.protection.protected = true;
+        long.protection.protected = Some(true); // trace:STORY-2901 | ai:codex
         let mut wide = entry("TASK-3", 3);
         // Double-width glyphs: byte length and display width differ.
         wide.ci = "検査中".to_string();
