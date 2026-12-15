@@ -9,12 +9,12 @@ description: |
   AC1: An adopter guide page "Two seats in a new project" (under the adopter docs, linked from the adopter landing page) fits on one screen. It covers: `aida init`; starting the advisor seat; queueing a spec for the implementer; `aida queue work <SPEC> --vendor <vendor>`, which runs the implementer in its own worktree; how review and merge then happen; and what to do when a seat waits. The docs checks pass.
 
   Scope: one docs page and one link. Land it after AC1 and AC2, so the page describes behaviour that exists.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:17:05.613245838Z
+modified_at: 2026-12-15T10:20:58.397588236Z
 req_type: Task
 tags:
 - adopter
@@ -271,6 +271,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a27938-3c9d-7791-9963-5b1e51d97239
+  author: aida-session-start
+  timestamp: 2026-12-15T10:20:58.397586412Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
