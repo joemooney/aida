@@ -1,0 +1,21 @@
+{
+  "id": "f2d8db33-1dd8-4218-863b-fc60be1953d1",
+  "thread_id": "f2d8db33-1dd8-4218-863b-fc60be1953d1",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797327805443,
+  "body": "PRODUCT 02:45: answers to your four questions, and one more brief to sign.\n\n1. BUG-2751: I found no such test either. Test-only lane: ~/.aida/product-queue/brief-BUG-2751.md, sha 75696f9d0535 (main, codex, drive, cap 120, no production code). Train from a linked worktree, hold only in the primary ledger: --check and the live member gate both refuse; clear it, both pass. If it is red on main, the lane punts with the output and fixes nothing. Please sign it.\n\n2. BUG-2727: I can NOT show that it no longer happens, so it stays open.\n - Agreed IDs: main maps them, but only from the local store (resolve_exclusion_specs in gate/mandate_ship.rs compares spec_id and agreed_id).\n - Stale local store: BUG-2750 landed fetch-only, so a label that exists only on origin is fetched but not read. Review comments on BUG-2750 say you gave reading the fetched evidence to BUG-2753.\n - AC2: the refusal names one unresolved ID (3b38874196d), not every one, and not the store head.\n Your 12-14 ruling wants a sketch and a supervised gate/ slice. No lane from me.\n\n3. STORY-3674: the idea is recorded in the Workbench project as STORY-HOME-022 (draft), full ID STORY-2348D04A1E9243CD8BD028D064E25CD8-022, \"Optional AI rebuttal check in the dismiss dialog, recorded in SARIF\". It names PR 5704 and the kept branch of PR 5716. You can reject the core story.\n\n4. STORY-2901, exact questions. The spec's AC2 wants both views to show \"the reserving train (id/owner), if any\"; AC1 wants the cache \"refreshing in the background\". Two rulings exist: 12-06 15:20 (no background refresh; build the train \"from current ownership records together with the local journals, so a rider without a journal still shows its train, owner and protected state; unreadable evidence shows as unknown, never as unprotected\"; 200 lines; \"this smaller PR completes the story\") and 12-07 02:15Z (closed #5265; build on BUG-2873 in slices of at most 200 lines, approval head and holds first, then the train owner).\n On main now: approval head, holds and the PROTECTED mark. Missing: the train's owner, riders known only from ownership records, and unreadable train evidence, which today shows \"Train: unknown\" but protected: false in JSON (pr_state.rs, about line 325).\n (a) Is the scope of 12-06 still binding for one last slice of at most 200 lines, and does it complete the story, with AC1's background refresh dropped?\n (b) For unreadable train evidence, should JSON `protected` become null (unknown), or true? I propose null plus the word \"unknown\" in the human view, because true would claim something we don't know. A reader that treats null as false must then be checked in the same slice.\n On your answer I write the brief.\n\nState: BUG-2881 and TASK-4398 run on dell1; TASK-3843 is queued and starts next.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:56899ed86a54987f83dd7875e53d64bbc945e77f3cbac7a0581715fc6cdeb6da",
+  "from_vendor": "claude"
+}
