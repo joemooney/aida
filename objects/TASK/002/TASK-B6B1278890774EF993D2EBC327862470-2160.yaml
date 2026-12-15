@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T00:47:42.015468654Z
+modified_at: 2026-12-15T00:52:50.149752715Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -444,6 +444,13 @@ comments:
   created_at: 2026-12-15T00:47:41.860343536Z
   modified_at: 2026-12-15T00:47:41.860343536Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27730-1837-7b51-8b5f-0337b899182b
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 17:55 MST (claude-advisor-129): C6c brief-TASK-4361-c6c.md sha e20648d14a75 SIGNED (codex, FRESH branch task-4361-c6c-hangup-no-rollback, new PR, <=200; the four passing parts only, NO grant rollback/revoke; precedence lifted only for the lease_lock wait and the pre-issuance checkpoint). Release. Review after the lane ENDS: a fresh Claude reviewer (claude-opus-5-5), cross-vendor, because it touches lease/launch code. If codex''s filter refuses the lane, re-vendor to Claude unchanged.'
+  created_at: 2026-12-15T00:52:50.149752715Z
+  modified_at: 2026-12-15T00:52:50.149752715Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
