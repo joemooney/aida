@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The self-hosted runner on imac runs nextest with a capped thread count (e.g. NEXTEST_TEST_THREADS / --test-threads sized for the HDD), OR full-workspace CI is not scheduled on imac while seats are active (documented runner label/schedule). The config change is in the runner setup checked into the repo.
   - AC2: /ci-cache (the runner's cargo target) lives on the NVMe (sdb), not the HDD root FS, with the runner setup docs updated; an operator step for Joe is acceptable.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T15:21:00.986994960Z
+modified_at: 2026-12-15T15:47:23.621852578Z
 req_type: Task
 tags:
 - ci
@@ -59,6 +59,12 @@ comments:
   modified_at: 2026-12-15T15:21:00.986994960Z
   session_id: 01a27a49784d
   harness_version: codex-cli 0.167.0
+- id: 01a27a63-1565-78e0-b40b-7c1a8732912e
+  author: aida-publication-done
+  content: Implementer push bc161f39ab52 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T15:47:23.621850022Z
+  modified_at: 2026-12-15T15:47:23.621850022Z
+  session_id: 01a27a49784d
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
   author: joe
@@ -79,6 +85,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a63-1565-78e0-b40b-7c0296286f94
+  author: aida-publication-done
+  timestamp: 2026-12-15T15:47:23.621847789Z
+  session_id: 01a27a49784d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 91c070eb012a63da0770c0f5d76cd883dda414af
