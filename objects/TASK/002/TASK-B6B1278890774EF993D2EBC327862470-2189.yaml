@@ -9,12 +9,12 @@ description: |
   AC1: An adopter guide page "Two seats in a new project" (under the adopter docs, linked from the adopter landing page) fits on one screen. It covers: `aida init`; starting the advisor seat; queueing a spec for the implementer; `aida queue work <SPEC> --vendor <vendor>`, which runs the implementer in its own worktree; how review and merge then happen; and what to do when a seat waits. The docs checks pass.
 
   Scope: one docs page and one link. Land it after AC1 and AC2, so the page describes behaviour that exists.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:42:24.640007400Z
+modified_at: 2026-12-15T10:58:07.455323392Z
 req_type: Task
 tags:
 - adopter
@@ -262,6 +262,12 @@ comments:
   modified_at: 2026-12-15T10:42:24.640007400Z
   session_id: 01a27949c565
   harness_version: codex-cli 0.167.0
+- id: 01a2795a-3fdf-72c2-9b24-201bd1b9f6cd
+  author: aida-publication-done
+  content: Implementer push 47ab3fc8a2c7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T10:58:07.455322827Z
+  modified_at: 2026-12-15T10:58:07.455322827Z
+  session_id: 01a27949c565
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
@@ -362,6 +368,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2795a-3fdf-72c2-9b24-200a4289daa6
+  author: aida-publication-done
+  timestamp: 2026-12-15T10:58:07.455320959Z
+  session_id: 01a27949c565
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
