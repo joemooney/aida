@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T05:22:01.741398484Z
+modified_at: 2026-12-15T05:30:57.513993316Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -477,6 +477,12 @@ comments:
   modified_at: 2026-12-15T05:22:01.741398397Z
   session_id: 01a278109f4a
   harness_version: codex-cli 0.167.0
+- id: 01a2782e-b869-7550-81de-6d6e40466ea9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2861-c1-add-no-graph-load` at head `18b91c203d6e64bd8f6db9b23f793c73330d02c8`.'
+  created_at: 2026-12-15T05:30:57.513989643Z
+  modified_at: 2026-12-15T05:30:57.513989643Z
+  session_id: 01a278109f4a
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
