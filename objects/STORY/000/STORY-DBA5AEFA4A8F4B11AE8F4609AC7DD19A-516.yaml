@@ -1,0 +1,32 @@
+id: 01a27988-01f7-75b0-8a3a-ec6fa196c25f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-516
+title: 'Review PR-6103: [AI:codex] feat(review): the pre-PR review proposes fixes, and a rework sweep warns only about findings a challenger did not refute (TASK-4281)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2794e`) for branch `task-4281-pre-pr-fixes-and-challenger`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6103>
+  - Branch: `task-4281-pre-pr-fixes-and-challenger` → `main`
+
+  ## Covers
+
+  - TASK-4281
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6103` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T11:48:06.263930200Z
+modified_at: 2026-12-15T11:48:06.263930200Z
+req_type: Story
+filed_at:
+  code_sha: 221dc473b5218e7ba129630469df2bb0f0c329e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221dc473b52
+  session: 01a2794e331f
