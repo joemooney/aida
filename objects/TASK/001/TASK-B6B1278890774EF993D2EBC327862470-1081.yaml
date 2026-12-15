@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T19:35:28.617659418Z
+modified_at: 2026-12-15T20:16:39.551295892Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -384,6 +384,27 @@ comments:
     A reference merge (commit b75ffbc70d22, `(Refs TASK-3798)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T19:35:28.617650082Z
   modified_at: 2026-12-15T19:35:28.617650082Z
+- id: 01a27b59-9b76-7cb3-97d6-7fd3ade9c63c
+  author: joe
+  content: |
+    MEASUREMENT (product, 2026-12-15 13:08-13:15 MST): `aida pull` on the iMac primary, live cfc86454a16 (contains #6108), AIDA_PULL_TIMING=1, load 6-10. Baseline at 221dc473b52: 162 and 159 s, of which 118 and 115 s the waiting-verdict sweep.
+
+    | Pull | What it met | Total | Waiting-verdict sweep | Reference recovery | Peak RSS |
+    |---|---|---|---|---|---|
+    | 1, 13:08 | no new code, pending store changes | 63.4 s | 6.4 s | 25.4 s | 609 MB |
+    | 2, 13:09 | new main f586316bcd8 (#6128), post-train | 31.5 s | 6.1 s | none | 606 MB |
+    | 3, 13:10 | no new code, recorded a merge from pull 2 | 56.6 s | 6.3 s | 25.2 s | 608 MB |
+    | 4, 13:13 | idle | 21.4 s | not run | none | not measured |
+    | 5, 13:14 | idle | 15.0 s | not run | none | not measured |
+
+    - The sweep went from about 116 s to 6 s.
+    - Idle (4 and 5): 21 and 15 s, under 60 s.
+    - Post-train: one of three so far, 31.5 s. Pull 1 is over 60 s; its extra part is the reference recovery, measured on BUG-2861 (a claim check that searches the whole store per claim; a brief is written).
+    - Two more post-train pulls follow with the next trains.
+  created_at: 2026-12-15T20:16:39.551295892Z
+  modified_at: 2026-12-15T20:16:39.551295892Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
