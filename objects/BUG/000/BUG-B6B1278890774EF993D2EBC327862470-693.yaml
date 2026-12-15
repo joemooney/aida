@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T04:32:51.015948986Z
+modified_at: 2026-12-15T04:34:02.775547140Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -420,6 +420,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, changes requested. Reviewed original PR head 7c63ed6b1c51feb7c19fdfef0e7bc3b95c8f5b21 as landed on protected main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34, tree 447a0bf03e2959f90909e0e3efeb91acdbf79e93. Merge base 9e909333297fe589e6a62a06cd8ed69ad8982a9a. The head is one commit behind main. The intervening commit changes Challenger review batching, and neither finding depends on it. AC1: The ordinary tracked-only case salvages and removes the seat in the reported live fixture. The fixture also demonstrates retention when a tracked file changes at the post-salvage seam. Two separate data-loss regressions block the new removal path: late mailbox bytes can bypass the quiet check, and an unpublished side ref can arrive during the final patch generation. AC2: The reported live fixtures cover naming staged-then-edited paths, naming an oversized-patch path without turning it into agent help, and displaying the full ID of a host-local unpublished commit. The staged-then-edited file is explicitly outside amended AC1. The PR title and both implementation commits use completing BUG-2966 trailers. The flag help and guide update is a deferred follow-up. FAST gates and compile were running at review time. The author reported the focused live fixtures and two mutation failures, with seven unrelated lane exclusions. Review used source and existing evidence.. No triage reason was given.'
   created_at: 2026-12-15T04:32:51.015938770Z
   modified_at: 2026-12-15T04:32:51.015938770Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277fa-9e6f-7050-ab32-2dab7522f507
+  author: joe
+  content: |
+    ADVISOR SIGNATURE 2026-12-14 21:42 MST: S3 brief-BUG-2966-s3.md sha 4b377d4ecee0 SIGNED (codex, drive, main, fresh branch bug-2966-s3-coverage-commit-ids, new PR, Refs, at most 120 lines, one codex review, one fix round).
+    Product's three points are accepted:
+    1. Exact total from a second --count run, only after the refusal is decided. That run can change only the number printed. It never turns the refusal into a pass, and it stays inside a bounded deadline.
+    2. The with_clone_changes text change is in scope (finding 8a09a248). With nothing to list, the error is still wrapped with explicit help None; never return the raw error there, or the help extractor sees the text again.
+    3. The failed-walk must-fail is required.
+  created_at: 2026-12-15T04:34:02.775547140Z
+  modified_at: 2026-12-15T04:34:02.775547140Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
