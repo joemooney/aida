@@ -5,3 +5,10 @@ last_by:
   session: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6114 is approved at 7bf6c341 and has not landed for 34 min (approved at 7bf6c34142fd) -> land #6114 (the reconciler shows STALE-CI-BASE: wait)'
+due_since: 2026-12-15T16:22:57.934725677Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-15T16:22:57Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6114 is approved at 7bf6c341 and has not landed for 34 min (approved at 7bf6c34142fd) -> land #6114 (the reconciler shows STALE-CI-BASE: wait)'
