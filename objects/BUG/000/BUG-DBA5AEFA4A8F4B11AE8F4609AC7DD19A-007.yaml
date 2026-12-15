@@ -21,12 +21,12 @@ description: |-
   - A generator that always times out: the staged merge is intact and the error names its location. A second launch resumes that merge.
 
   Size: ≤300 lines, split if larger. Vendor: codex.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T07:05:40.134341976Z
+modified_at: 2026-12-15T08:03:52.489944400Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -425,6 +425,11 @@ comments:
   created_at: 2026-12-15T07:05:40.134337653Z
   modified_at: 2026-12-15T07:05:40.134337653Z
   session_id: 01a27882b21b
+- id: 01a278ba-b829-7903-b3d1-27af64716e8a
+  author: lane-recovery
+  content: Reference merge `f7658e31eb37d2c412b9df7cfd30c050ad6beeae` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-15T08:03:52.489928981Z
+  modified_at: 2026-12-15T08:03:52.489928981Z
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
@@ -568,6 +573,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a278ba-b829-7903-b3d1-27b6f2b6ae42
+  author: lane-recovery
+  timestamp: 2026-12-15T08:03:52.489944335Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
