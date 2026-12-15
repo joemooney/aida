@@ -13,12 +13,12 @@ description: |-
   - Fixture tests in land_metrics.rs's test module (or aida-cli/tests/task_3228_land_metrics.rs style): a 48h window with one READY hour lacking a merge -> FAIL naming that hour; a PR READY 2h05m unmerged -> FAIL naming it; a clean window -> PASS; a 24h window -> INSUFFICIENT-DATA.
 
   Size estimate: ~170 lines. Depends on: none. Floor: no. Vendor: codex.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:29:57.499495657Z
-modified_at: 2026-12-15T04:02:40.278834398Z
+modified_at: 2026-12-15T04:03:06.329799258Z
 req_type: Task
 tags:
 - decomposed
@@ -61,6 +61,15 @@ history:
   - field_name: tags
     old_value: decomposed
     new_value: decomposed, extension-candidate
+- id: 01a277de-49d9-7cc0-805c-77887b8af1fe
+  author: joe
+  timestamp: 2026-12-15T04:03:06.329788643Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
