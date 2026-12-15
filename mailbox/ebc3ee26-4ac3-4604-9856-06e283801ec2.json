@@ -1,0 +1,21 @@
+{
+  "id": "ebc3ee26-4ac3-4604-9856-06e283801ec2",
+  "thread_id": "ebc3ee26-4ac3-4604-9856-06e283801ec2",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797334275516,
+  "body": "pushed: #6100 @1db52a6b037 (STORY-2901 last slice), ready for review. Diff read against the 02:50 and 02:58 rulings: no deviation. Fast gate pass, 43 targeted tests rc=0, 200 changed lines. Details in the direct message.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:5003f4cf0b3b401da17c16b6bcf59ed527661a582775bbb144c8392c7442bdb8",
+  "from_vendor": "claude"
+}
