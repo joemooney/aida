@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T06:50:21.846904273Z
+modified_at: 2026-12-15T06:53:26.651786492Z
 req_type: Story
 tags:
 - extension-candidate
@@ -110,6 +110,17 @@ comments:
   created_at: 2026-12-15T06:50:21.846898055Z
   modified_at: 2026-12-15T06:50:21.846898055Z
   session_id: 01a2783a1c41
+- id: 01a2787a-3e27-7331-a93d-da46dbc48071
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:57 MST on PR 6090 (s5) @4e3da146e70, two deviations from the signed brief:
+    1. ACCEPTED: unreadable files in the retired folder make `complete` false for every selection, not only --ended. The table already reads that folder for every selection (load_entries), so a damaged file there really can hide a row, and the error is on the safe side: "cannot tell" instead of a wrong "absent". On this machine 0 of 6552 registry files are damaged.
+    2. ACCEPTED without a fix round: no checked-in test that the four selections match the table. By reading: JSON and table now come from one function and one filter, and merge_agent_views_with_lease_fallback sorts again, so the table order is unchanged.
+    Neither blocks. A real defect in selection, liveness or stdout validity still does.
+  created_at: 2026-12-15T06:53:26.651786492Z
+  modified_at: 2026-12-15T06:53:26.651786492Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
