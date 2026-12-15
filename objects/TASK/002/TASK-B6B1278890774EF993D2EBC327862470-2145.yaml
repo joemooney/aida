@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T13:34:22.383855167Z
+modified_at: 2026-12-15T13:34:37.216565188Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -953,6 +953,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, TASK-4348, PR #6106. Request changes for a linked-worktree mail preservation regression and an interrupted seat cleanup regression. Reviewed landed tree d5d718e9ced9f13ad15d75393915397aa93a7a99 on pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5 and attested original head 8041c4bc93b366c36ddc7eeab3444925825c314b. The head is one commit behind main, whose intake change does not affect either finding. AC1 PASS for the previously accepted path protections. AC2 is withdrawn by the advisor. AC3 PARTIAL. Explicit refusal, category continuation and archive-failure handling have behavioral evidence, including the new unborn HEAD, holder, initial mail refusal, direct destroy error and missing registration fixtures. The signed lease-only recovery case still fails when another lease is malformed, and the linked removal path can lose mail created during archiving after the final quiet check. AC4 PASS for the retained criterion. Kept or failed teardown returns before lease release, with exact lease-byte preservation covered. The previously deferred git branch -D status and git worktree list diagnostics remain recorded on TASK-4348 and were explicitly excluded from this round. The PR title and both non-merge commit subjects use completing trailers. TASK-4348 is Done, so a partial Refs landing also needs the advisor to return it to In Progress first under BUG-2696. Exact-head FAST CI was pending at review time. The PR reports six round-one fixtures and 65 targeted tests passed on the matching PR tree, with one bwrap fixture skipped for a read-only checkout. The new regressions were established by source comparison.. No triage reason was given.'
   created_at: 2026-12-15T13:34:22.383846439Z
   modified_at: 2026-12-15T13:34:22.383846439Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a279e9-8594-79f3-9755-dc720cade169
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 06:37 MST on #6106 @8041c4bc93b (codex round 2, CHANGES REQUESTED): a SHRINKING micro round, at most 50 added lines, tests included; production code must get smaller. Only aida-cli-lib/src/worktree_dismiss.rs and its existing test file. Codex, drive, same branch, the completing title (TASK-4348) stays. Deletion code: it lands only on a clean independent approval at the exact head. If this round does not come back clean, the PR closes and the branch is kept.
+
+    1. DATA LOSS, caused by my own 05:45 ruling, test (b) "nothing was archived". I WITHDRAW that demand for a refused mail retirement on a linked worktree. Go back to main's order there: archive the tip, then `recheck()`, then `crate::mail_retention::remove_worktree(&project_root, &target, true, "worktree dismiss")`, which retires the mail and verifies it directly before the removal. Remove the `remove` closure and the direct `guard::` use and import. Keep what is new: a failed `git update-ref` refuses BEFORE the mail step and removes nothing, and each refusal goes through `report_protected_target`. An archive ref that is left after a mail refusal is harmless and accepted; the test for (b) now expects the folder, the mail and the branch to survive, and does not assert on the archive ref.
+       Test: a reference-transaction hook that writes a message into the worktree's mailbox during the archive update; after the command the message still exists, in the retained mail or in the worktree. Red at 8041c4bc93b.
+    2. LEASE-ONLY RECOVERY: the check for a known seat uses `crate::list_leases(&project_root)` with `lease_names_clone`, the same reader that the release step uses, and not `list_clone_reclaim_leases`, which fails as a whole on one malformed record. Extend the existing lease-only fixture with an unrelated malformed session TOML: dismiss succeeds, the valid lease is released, and the malformed file stays as it was. Red at 8041c4bc93b.
+
+    Nothing else changes. Run the last targeted test after every mutation is reverted.
+  created_at: 2026-12-15T13:34:36.948334986Z
+  modified_at: 2026-12-15T13:34:36.948334986Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
