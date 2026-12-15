@@ -13,12 +13,12 @@ description: |
   - AC3: with --exit-code: 0 = no live lane, 10 = live lane, 11 = at least one host unknown. An unreadable or unlisted host is "unknown", never "no lane".
 
   It is a check, not a lock; the claim stays the protection. Not planned in core: launcher, PR and round recorded at launch; a host HALT state; queue-work admission that consults this.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-15T04:53:09.213064503Z
+modified_at: 2026-12-15T04:53:10.966014096Z
 req_type: Story
 tags:
 - extension-candidate
@@ -192,6 +192,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2780c-22b5-73a1-aa47-9bcf86c527d6
+  author: joe
+  timestamp: 2026-12-15T04:53:10.966006649Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
@@ -202,3 +211,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T04:53:10.824138185Z
