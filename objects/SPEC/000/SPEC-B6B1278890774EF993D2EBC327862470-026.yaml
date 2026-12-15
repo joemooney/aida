@@ -8,13 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-15T23:28:14.212532784Z
+modified_at: 2026-12-15T23:45:21.373772706Z
 req_type: Task
 tags:
 - from-implementer:BUG-2531
 - kind:design-choice
 - severity:major
-- track:integration
+- track:main
 relationships:
 - rel_type: BlockedBy
   target_id: 01a1cee5-ebd6-7ff3-944c-0748e54f0d84
@@ -165,6 +165,15 @@ history:
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
   changes: []
+- id: 01a27c18-abdd-7203-addc-5ffffe950a32
+  author: joe
+  timestamp: 2026-12-15T23:45:21.373755284Z
+  session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: from-implementer:BUG-2531, kind:design-choice, severity:major, track:integration
+    new_value: from-implementer:BUG-2531, kind:design-choice, severity:major, track:main
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
