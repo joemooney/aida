@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a21609-e1b7-7091-8146-ab61403671d1
+  position: -2405000
+  added_by: role:implementer
+  note: 'Reopened by advisor ruling 2026-12-15 15:20 MST: hosted lib-0 fell to 243 MiB free on PR 6138; slice s2 (brief 1ccc3f49559f) builds lib shards without debug info.'
+  added_at: 2026-12-15T22:20:22.846081538Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a272d8-63ec-7ff1-b010-371612d14561
   position: -2404000
   added_by: role:implementer
