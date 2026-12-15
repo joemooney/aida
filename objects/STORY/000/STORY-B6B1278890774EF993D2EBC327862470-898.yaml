@@ -2,13 +2,23 @@ id: 01a2477c-6bcb-7581-9e99-4382617354d0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-898
 agreed_id: STORY-3505
 title: One cross-host 'is a lane live for SPEC' query used by every launcher
-description: 'Observed 2026-12-05: four launchers (product seat, integration seat, the advisor loops worker and Joe''s ~/bin/aida-autoland.sh timer) each decide ''is someone already working SPEC'' differently: ps/pgrep on one or both hosts, by hand. Seats mis-attributed lanes (a ''duplicate'' TASK-3923 lane was autoland correctly fixing a red head), raced each other with --force-claim, and twice fooled themselves with pgrep -f matching its own ssh command line. AC1: `aida lane active SPEC [--format json]` reports every live lane for SPEC across configured lane hosts (host, PID, launcher identity such as seat/worker/autoland, start time, PR, round) from substrate evidence, not process-name grep. AC2: queue work admission and the autoland/worker launchers use it, and a refusal names the live lane''s launcher. Related: STORY-HOME-896 (worker lane-host knob).'
+description: |
+  NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida lanes [SPEC]` in the aida-extensions repository, not a core change.
+
+  Why: four launchers each decided "is someone already working on SPEC?" in their own way, raced each other, and matched their own ssh command line.
+
+  ## Acceptance (met by aida-extensions 6ab0dbf)
+  - AC1: `aida lanes SPEC` reports every live lane for SPEC on this machine and the hosts in the user's own hosts.toml: host, PID, start time, role, vendor, branch and launcher where known. It reads process argument lists, so a command line that only mentions the spec is not a lane.
+  - AC2: both names of a spec (friendly and origin ID) find the same lane, and a spec ID that is a prefix of another does not match it.
+  - AC3: with --exit-code: 0 = no live lane, 10 = live lane, 11 = at least one host unknown. An unreadable or unlisted host is "unknown", never "no lane".
+
+  It is a check, not a lock; the claim stays the protection. Not planned in core: launcher, PR and round recorded at launch; a host HALT state; queue-work admission that consults this.
 status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-15T04:02:10.107876254Z
+modified_at: 2026-12-15T04:52:37.189178850Z
 req_type: Story
 tags:
 - extension-candidate
@@ -139,6 +149,25 @@ history:
   - field_name: tags
     old_value: memory-to-substrate
     new_value: extension-candidate, memory-to-substrate
+- id: 01a2780b-9ec5-7a62-9b68-0c4dced4a581
+  author: joe
+  timestamp: 2026-12-15T04:52:37.189162004Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: 'Observed 2026-12-05: four launchers (product seat, integration seat, the advisor loops worker and Joe''s ~/bin/aida-autoland.sh timer) each decide ''is someone already working SPEC'' differently: ps/pgrep on one or both hosts, by hand. Seats mis-attributed lanes (a ''duplicate'' TASK-3923 lane was autoland correctly fixing a red head), raced each other with --force-claim, and twice fooled themselves with pgrep -f matching its own ssh command line. AC1: `aida lane active SPEC [--format json]` reports every live lane for SPEC across configured lane hosts (host, PID, launcher identity such as seat/worker/autoland, start time, PR, round) from substrate evidence, not process-name grep. AC2: queue work admission and the autoland/worker launchers use it, and a refusal names the live lane''s launcher. Related: STORY-HOME-896 (worker lane-host knob).'
+    new_value: |
+      NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida lanes [SPEC]` in the aida-extensions repository, not a core change.
+
+      Why: four launchers each decided "is someone already working on SPEC?" in their own way, raced each other, and matched their own ssh command line.
+
+      ## Acceptance (met by aida-extensions 6ab0dbf)
+      - AC1: `aida lanes SPEC` reports every live lane for SPEC on this machine and the hosts in the user's own hosts.toml: host, PID, start time, role, vendor, branch and launcher where known. It reads process argument lists, so a command line that only mentions the spec is not a lane.
+      - AC2: both names of a spec (friendly and origin ID) find the same lane, and a spec ID that is a prefix of another does not match it.
+      - AC3: with --exit-code: 0 = no live lane, 10 = live lane, 11 = at least one host unknown. An unreadable or unlisted host is "unknown", never "no lane".
+
+      It is a check, not a lock; the claim stays the protection. Not planned in core: launcher, PR and round recorded at launch; a host HALT state; queue-work admission that consults this.
 execution_mode: drive
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
