@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T05:56:29.508355993Z
+modified_at: 2026-12-15T06:17:55.831107596Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -526,6 +526,22 @@ comments:
   modified_at: 2026-12-15T05:41:03.644475656Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27859-ba21-7b21-9806-3b4c4dda1690
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34. The native seat's merge-base diff is empty until the host commits. Reviewed the pending diff against HEAD and checked the untracked-file list. The patch changes 230 lines across three files.
+
+    AC1 [evidence: behavioral-test] C2 covers graph avoidance for ordinary single and batch adds, including a stored description containing “hypothesis” and a backslash. The regression asserts zero graph loads for those adds and one load for duplicate UUID, duplicate embedded ID and unreadable object cases. Each preflight reads each listed file once, and batch finish performs zero agreed-ID scans. See aida-core/src/db/git_backend.rs:4189. Mixed-case tags still materialize a missing lock and an add cannot reuse the stamped UUID. See aida-core/src/db/tests/hypothesis_tests.rs:246.
+
+    Checked UUID parsing and numeric ID normalization against the existing consumers. Checked empty and non-empty tags blocks, block boundaries, escaped tags, aliases, and the stamped-lock exception. Checked empty and populated snapshots, multiple objects, identity collisions and the existing loader retry path. The three requested mutations failed at their intended assertions. The synthetic 10,000-object add median fell from 329.128 ms to 296.399 ms across three runs per version.
+
+    The existing single-add numeric admission scan remains. The fast path remains proportional to the store's raw object text. The broader AC1 lock-work requirement is still open.
+  created_at: 2026-12-15T06:17:55.831107596Z
+  modified_at: 2026-12-15T06:17:55.831107596Z
+  session_id: 01a27845dd1c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
