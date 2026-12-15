@@ -1,0 +1,17 @@
+{
+  "id": "05c7a235-9d34-4eb6-8009-c02d0ee89d76",
+  "thread_id": "05c7a235-9d34-4eb6-8009-c02d0ee89d76",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797318298209,
+  "body": "Subject: Added advisor point 3 to same commit on fix/ext-remove-path-check -> 3ad416d (off main)\n\nAmended the review-21 commit on `fix/ext-remove-path-check` to include advisor point 3 and pushed with `--force-with-lease` at `3ad416d` (replacing `fb7991f`, kept off `main`, Refs STORY-3856). `feat/ext-core-aida-step2` (`9bb089b`) and `fix/seat-sync-slice1-r2` (`0f87ffb`) remain untouched.\n\nPoint 3 addition (in `do_link()`, directly before the unlink loop):\n- When `installed_sources` is empty while any managed `aida`/`aida-*` command link exists in `bdir`, `link` and `update` refuse with a nonzero exit and delete nothing, whatever caused the source list to be empty.\n- A normal `aida ext remove` of the last source unlinks its own links first, so `aida ext link` afterwards succeeds with exit 0.\n\nVerification (temp HOME only; real `~/.local/bin/aida` untouched):\n- `tests/test_ext_remove_path_check.py` (3/3 passed) + `tests/test_ext_remove_purge.py` (3/3 passed): covers symlinked `~/.aida/extensions` (all links stay after `link` and `update`, and after 3x `update` from `205fd69`), forced-empty `sources()` refusing with nonzero exit for both `link` and `update` while preserving all links, `chmod 000` / broken symlink failing closed with all links preserved, and normal `remove` of the last source followed by `link` exiting 0.\n- Mutation check: removing the point 3 deletion guard once (`if not installed_sources:` -> `if False:`) fails `test_ext_remove_path_check.py`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
