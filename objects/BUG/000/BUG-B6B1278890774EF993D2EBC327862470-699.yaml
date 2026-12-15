@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T07:25:35.308990012Z
+modified_at: 2026-12-15T07:25:53.925728301Z
 req_type: Bug
 tags:
 - area:containment
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2972-containment-refusal-reason` at head `a880b1a9f4ef7a7d11568d775ced343c235ff221`.'
   created_at: 2026-12-15T07:25:35.308986386Z
   modified_at: 2026-12-15T07:25:35.308986386Z
+  session_id: 01a278765f99
+- id: 01a27897-f385-7541-9afa-002b0fda044a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2972-containment-refusal-reason` at head `unavailable`.'
+  created_at: 2026-12-15T07:25:53.925722590Z
+  modified_at: 2026-12-15T07:25:53.925722590Z
   session_id: 01a278765f99
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
