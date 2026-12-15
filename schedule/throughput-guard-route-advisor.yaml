@@ -5,3 +5,10 @@ last_by:
   session: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6108 is approved at a9cad0b7 and has not landed for 62 min (approved at a9cad0b7c240) -> land #6108 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6122 is approved at 632ff234 and has not landed for 50 min (approved at 632ff234f5a8) -> land #6122 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6124 is approved at 1860903f and has not landed for 47 min (approved at 1860903f2627) -> land #6124 (the reconciler shows STALE-CI-BASE: wait); [STUCK-MERGE] #6125 is approved at 62fecfa0 and has not landed for 39 min (approved at 62fecfa07b0b) -> land #6125 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-15T18:34:42.375162415Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-15T18:34:42Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6108 is approved at a9cad0b7 and has not landed for 62 min (approved at a9cad0b7c240) -> land #6108 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6122 is approved at 632ff234 and has not landed for 50 min (approved at 632ff234f5a8) -> land #6122 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6124 is approved at 1860903f and has not landed for 47 min (approved at 1860903f2627) -> land #6124 (the reconciler shows STALE-CI-BASE: wait); [STUCK-MERGE] #6125 is approved at 62fecfa0 and has not landed for 39 min (approved at 62fecfa07b0b) -> land #6125 (the reconciler shows STALE-CI-BASE: update branch from base)'
