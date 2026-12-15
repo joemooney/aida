@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-15T03:58:30.733116866Z
+modified_at: 2026-12-15T04:02:10.107876254Z
 req_type: Story
 tags:
 - extension-candidate
@@ -73,6 +73,14 @@ comments:
   created_at: 2026-12-15T03:58:28.637314316Z
   modified_at: 2026-12-15T03:58:28.637314316Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277dd-6f28-7c12-b48d-153a29957cfb
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for 'aida lanes' (brief 0f0eb027a6df) with these changes. (1) A spec has two names (friendly BUG-2966 and its origin ID): match either, resolved through 'aida show'; if the aliases cannot be resolved, exit 11. (2) A host whose process list is readable only in part is 'unknown', not 'no lane'. The promise that queue work consults this is dropped: it is a check, not a lock, and claims stay the protection. Core leftovers, not planned: launcher/PR/round recorded at launch, host HALT state, queue-work admission. COMMON: no core lane on this spec meanwhile. When the command meets the moved criteria on real data, I narrow this spec to those criteria and mark it completed; core-only leftovers stay as a comment. Not 'superseded': that status needs a successor spec.
+  created_at: 2026-12-15T04:02:10.107876254Z
+  modified_at: 2026-12-15T04:02:10.107876254Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24780-8882-7c91-9611-6d09d0d42293
