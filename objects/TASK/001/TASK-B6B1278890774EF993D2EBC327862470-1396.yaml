@@ -13,11 +13,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-12-14T14:50:33.758019101Z
+modified_at: 2026-12-15T23:15:33.020001920Z
 req_type: Task
 tags:
 - containment
 - launch
+- operator-held
 - strict
 comments:
 - id: 01a2291a-a7d1-75d1-9dd7-7f2074c4b1cf
@@ -153,6 +154,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27bfd-63c0-76a0-9f10-08322376a29a
+  author: joe
+  timestamp: 2026-12-15T23:15:33.440630745Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-15T23:15:33.020001920Z
+deferred_until: spec:STORY-3080=in-progress
+deferred_reason: 'Hardening for STORY-3080, which has no lane yet; the mutation Session half landed in #4899'
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
