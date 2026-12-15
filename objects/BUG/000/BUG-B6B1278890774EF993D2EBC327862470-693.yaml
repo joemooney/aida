@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: --discard-unpushed covers uncommitted tracked changes as well as unpushed commits. It salvages them to .aida/salvage as the help text promises, then ends the session. A test ends a seat whose HEAD is on origin and whose tree is dirty, and asserts that the session ended and the salvage file holds the diff. Scope (advisor ruling 2026-12-14): a file whose staged content differs from both HEAD and the working tree is outside AC1, because one patch cannot hold both versions; such a seat is refused before teardown, and the refusal names the path (AC2).
   - AC2: when session end does refuse for unpushed or dirty work, the message names the commits or the changed paths it found. A test asserts that at least one path appears in the refusal.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T06:48:45.100404334Z
+modified_at: 2026-12-15T08:03:45.965560185Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -521,6 +521,11 @@ comments:
   created_at: 2026-12-15T06:48:45.100401019Z
   modified_at: 2026-12-15T06:48:45.100401019Z
   session_id: 01a2783c8804
+- id: 01a278ba-9ead-7d82-94b0-23f615f5f8b9
+  author: lane-recovery
+  content: Reference merge `4b94da4bac00400d1feca21ba61e2808f22e9b43` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-15T08:03:45.965555352Z
+  modified_at: 2026-12-15T08:03:45.965555352Z
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
@@ -710,6 +715,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a278ba-9ead-7d82-94b0-24020bf48313
+  author: lane-recovery
+  timestamp: 2026-12-15T08:03:45.965560137Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 processing_record:
 - id: 01a277fa-44ca-7c12-9bbf-f040de283508
   timestamp: 2026-12-15T04:33:40.042126263Z
