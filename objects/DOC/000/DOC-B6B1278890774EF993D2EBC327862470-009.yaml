@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T14:01:53.298991449Z
+modified_at: 2026-12-15T16:50:08.624922586Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1622,6 +1622,29 @@ comments:
     - Interim: work2 3-Arm Showcase-26 at 10/26 (#1525: 100.0% High F1 5/5 R & 5/5 P, 80.59% H+M F1, 88.71% Overall AugP, 0 unchallenged, 4.2 min/PR); work4 3-Arm test25 (gpt-6.2-sol) running.
   created_at: 2026-12-15T14:01:53.298991449Z
   modified_at: 2026-12-15T14:01:53.298991449Z
+- id: 01a27a9c-8870-7110-9210-8ad143c14faf
+  author: joe
+  content: |-
+    2026-12-15 09:50 MST — HISTORIC 3-ARM (bb42a6122d9) DOUBLE BREAKTHROUGH on work3 & work2 (confined judges):
+    1) work3 3-Arm Large-8 Thorough FINAL (bb42a6122d9, #1539–#1541):
+       - Pooled 8 (6 exit 0, 2 exit 4 from propagated Part-2 secondary Challenger failures; arm2 & arm3 reviewed 840/840, 0 skipped, cov_ok=true):
+         * NEW ALL-TIME LARGE-8 HIGH F1 RECORD: 86.67% (+8.10 pp vs 2-Arm 78.57%! Recall 11/17 -> 13/17, 11 kept / +2 GAINED / 0 LOST, 100.0% High P!)
+         * High AugP: 85.48% -> 87.23% (123/141 validated Highs!)
+         * Overall AugP: 88.01% -> 91.57% (+3.56 pp! Judged true/false 345/47 -> 402/37: +57 more true, -10 fewer false!)
+         * H+M F1: 68.64%, traps 5->5, wall 7,142s -> 8,618s (+20.7%).
+       - Part 1 (3 gigantic ~200-file PRs, 3/3 exit 0, 9/9 synthesis ok, 0 unchallenged):
+         * High F1: 61.54% -> 80.00% (+18.46 pp JUMP! Recall 4/9 -> 6/9, +2 gained / 0 lost, 100% P!)
+         * H+M F1: 63.16% -> 70.00% (+6.84 pp!), High AugP 76.92% -> 77.94%, Overall AugP 86.77% -> 88.50%, true/false 164/25 -> 200/26.
+    2) work2 3-Arm Showcase-26 Balanced FINAL (bb42a6122d9, gpt-6.2-sol high/high, #1542):
+       - Full Showcase-26 (26/26 strict, 0 incomplete, 0 unchallenged, review sum 8,976s = ~5.7 min/PR):
+         * High Grounded F1: 87.05% (+0.26 pp vs 2-Arm 86.79%; R 24/30 = 80.0%!, P 21/22 = 95.45%)
+         * NEW ALL-TIME SHOWCASE H+M F1 RECORD: 79.15% (+6.18 pp vs 2-Arm 72.97%! R 88/129, P 82/87 = 94.3%!)
+         * Overall AugP: 90.83% (763 true / 77 false — 2.3x more validated findings than 2-Arm 329/25!)
+       - Panel 1 subset (16/16): NEW ALL-TIME RECORD High F1 88.89% (24/30 R, 21/21 = 100.0% P, +2.10 pp vs 2-Arm 86.79%, beats Thorough v3 88.0% in Balanced mode!), NEW ALL-TIME H+M RECORD 81.46% (+5.08 pp vs 2-Arm, +12.66 pp vs v3!), Overall AugP 91.36%.
+       - Panel 2 subset (8/8): High F1 89.66% (13/16 R, 11/11 = 100.0% P), NEW ALL-TIME H+M RECORD 79.21% (+2.29 pp vs 2-Arm/v3 76.92%), Overall AugP 88.96%.
+    - Combined 3-Arm so far (Showcase-26 + Large 8 = 34 PRs, 47 golden Highs): 37/47 = 78.72% High recall, ~97.2% High P -> ~87.0% pooled High F1! Awaiting work4 test25 FINAL (25/25 judge retry finishing).
+  created_at: 2026-12-15T16:50:08.624922586Z
+  modified_at: 2026-12-15T16:50:08.624922586Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
