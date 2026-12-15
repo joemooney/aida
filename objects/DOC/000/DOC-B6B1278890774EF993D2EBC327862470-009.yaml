@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T22:36:19.742670624Z
+modified_at: 2026-12-15T23:02:18.170923305Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1769,6 +1769,20 @@ comments:
       3) Missing tests (5/7 existing-only misses): mutation-survival test-gap question ("which edit of new code leaves all tests green?").
   created_at: 2026-12-15T22:36:19.742670624Z
   modified_at: 2026-12-15T22:36:19.742670624Z
+- id: 01a27bf1-413a-78e1-acf3-7bba950581e5
+  author: joe
+  content: |-
+    2026-12-15 16:03 MST — c7f67b8860e (3-Arm + Unconstrained Post-Merge Dedup) Results & Over-Drop Diagnosis:
+    1) work3 Large-8 Balanced FINAL (c7f67b8860e, #1600/#1601, 8/8 exit 0, 0 unchallenged, 24/24 synthesis ok, arm2/arm3 cov_ok 8/8):
+       - Pooled 8: High F1 82.76% (12/17 R, 100% P — vs bb42 86.67% 13/17: 11 kept / +1 gained / 2 lost), High AugP 85.71% (90/105), H+M F1 61.49% (vs 69.11%), Overall AugP 87.71% (264/37), traps cut 7 -> 4, wall 5,246s (-3.5% faster!).
+       - Dedup receipts (8/8 ok): input=392 -> dropped=91 (-23.2%) -> downgraded=0 -> output=301.
+    2) work4 test25 Interim 24/25 (c7f67b8860e, #1599, awaiting Case-2 judge retry):
+       - Matched 24/25: High recall 20/32 vs bb42 24/32 (0 candidate-only / 4 baseline-only), H+M 101/160 vs 108/160; dedup input=1,237 -> dropped=215 -> downgraded=7 -> output=1,022.
+    3) CROSS-SUITE ROOT CAUSE OF OVER-DROPPING (seen consistently on work3 -1 High / -7.6 pp H+M, work4 -4 High, and STORY-3183 old-12 8->6):
+       - c7f67b8860e did NOT enforce same-file (`drop.path == kept.path`) or line-proximity (`<=25` lines) in Rust, allowing the LLM dedup pass to merge distinct cross-file or multi-entry-point findings as "same root cause", AND allowed post-merge High->Medium downgrades (`7` on test25), PLUS single-shot 32 KiB prompt truncated mega-PRs.
+       - Clean fix for next branch (`bench/post-ensemble-3arm-v2`): enforce strict same-file + <=25-line proximity guard + per-file chunking with strict per-chunk `shown_ids` validation + dedup-only default (move precision/scope calibration into Challenger via PR/commit scope + linked-spec newest advisor/human rulings + BUG-2973 worktree fallback).
+  created_at: 2026-12-15T23:02:18.170923305Z
+  modified_at: 2026-12-15T23:02:18.170923305Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
