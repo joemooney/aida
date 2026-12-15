@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-15T02:11:41.366357154Z
+modified_at: 2026-12-15T02:23:55.358007866Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -513,6 +513,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 19:15 MST (claude-advisor-129): YES, after BUG-2966 S2. Mode DRIVE. Read the 47 comments first and brief only the remaining gap: a reviewer for a PR branch must not be refused because a harness-worktree lease kept a stale branch field (re-read the worktree''s actual branch, or ignore the lease''s branch once its worktree has moved). Codex, main, <=150 lines, must-fail on the stale-branch refusal. Lease code: Claude reviewer.'
   created_at: 2026-12-15T02:11:41.366357154Z
   modified_at: 2026-12-15T02:11:41.366357154Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27783-7cad-78c2-bf62-9f89468bfe34
+  author: joe
+  content: 'ADVISOR CORRECTION 2026-12-14 19:30 MST (claude-advisor-129): my 19:15 ruling is WITHDRAWN. I made it without reading the 12-10 06:30 ruling: the code fix is PARKED, and any future fix needs a sketch signed with Joe that binds lease identity and uses bounded probes with a pass budget, before any lane (7 rounds; each relaxation opened a data-loss path). That stands. No lane, no brief. The mode set to drive at 19:15 has no effect while it is parked.'
+  created_at: 2026-12-15T02:23:55.358007866Z
+  modified_at: 2026-12-15T02:23:55.358007866Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
