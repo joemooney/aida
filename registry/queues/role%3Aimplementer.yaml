@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a270e1-ffcc-7513-b0e2-df7a4987cc7d
+  position: -2390000
+  added_by: role:implementer
+  note: Advisor round 1 on PR 6095; the ruling of 03:22 MST is recorded
+  added_at: 2026-12-15T10:17:07.448831322Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a27854-4f68-7f33-a276-91c786f847b5
   position: -2389000
   added_by: role:implementer
