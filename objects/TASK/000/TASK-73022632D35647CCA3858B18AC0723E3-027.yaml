@@ -12,12 +12,12 @@ description: |
   2. Every class (a) test is made hermetic: it builds its own temp AIDA home, grant store, mailbox and git roots, and never reads the operator's live ones. The test asserts nothing about the invoking host's seats or grants.
   3. After the fix, the same filtered command passes 3 consecutive runs in a dell1 lane job and 3 on the primary host, with no class (a) failures. Post the job ids here.
   4. Class (b) failures are linked to BUG-2623, not fixed here.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T20:40:33.819931550Z
+modified_at: 2026-12-15T21:14:39.498037805Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:147de5b5
@@ -1342,6 +1342,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27b8e-b3df-7500-8ecb-b6b275ff0175
+  author: aida-auto-bump
+  timestamp: 2026-12-15T21:14:39.455805791Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27b8e-b40a-7ee2-8341-0e30de25e7f7
+  timestamp: 2026-12-15T21:14:39.498034276Z
+  agent: aida
+  commit_sha: 0bf66a62a2e19caf9f17fac6c16501d97856eed3
+  summary: Round 2 — PASS for completing TASK-3133 (origin ID TASK-73022632d35647cca3858b18ac0723e3-027). Reviewed the entire pinned diff from protected main f586316bcd87baa1bcf5fd5e09b0315c6b7a9126 to landed tree 7414d1eead55ebfa02f29c1718ceb0b39f72a8d5 and attributed its sole test hunk using the merge-base diff. The original head is eight commits behind. The intervening commits leave the changed fixture, executable-path lookup, probe mounts and targeted lane-job fallback unchanged. No finding depends on intervening base changes. GitHub FULL CI run 49621439127 passed at the original head. The separate merge-hold status was pending at review time. acaf74d4 — verified by TASK-3133's classified November baseline on unmodified main b82066836029b7ef323861eb91d1dbd4967a3096 in verified dell1 job j20261119T175135035-2-0 (334 passed, 22 failed, 3 ignored), and the December baseline at 00f27d8cf9 (three runs, each 530 passed, one class (a) EROFS failure and three ignored). The December report notes the requested host could not be verified from the recorded hostname. The focused unchanged lane job j20261215T173202762-2-0-29ad5bf93406 reproduced EROFS at the old fixture line. ac977928 — verified by the earlier landed fixture changes documented in TASK-3133, the changed probe's synthetic temporary marker and preserved positive-read, deny-read, probe and salvage assertions, and repeated suite evidence in the advisor-confirmed dell1, primary-host and CI layouts. The two alternate mount layouts below still fail loudly, as they do on pinned main. The advisor's 13:37 ruling accepts these fixture limitations and their missing forced-layout coverage. ac4aca34 — verified by dell1 jobs j20261215T180812225-2-0-aa5d69de90b7, j20261215T181455846-2-0-2a645b79629c and j20261215T182133996-7-0-ccb8cd49a5c3, whose tested tree 0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e matches the original head's tree, and by the product seat's three consecutive iMac runs at the original head (13:13–13:21, 13:21–13:29 and 13:29–13:35 MST). Every counted run reported 531 passed, zero failed and three ignored. The iMac ran the same filter directly on the Cargo-built test binary after a host-wrapper fault invalidated earlier runs. The advisor accepted that execution in the 13:37 ruling. ac87c6ab — verified by the recorded baselines and the TASK-3133 reference to BUG-2623. No class (b) failure was observed in the December baseline, and the diff changes only fixture placement. The supplied untraced list covers all four worksheet criteria. The changed test carries the TASK-3133 trace. The baseline, repeat-run and flake-link rows use the recorded evidence above. The PR title and sole commit subject both end in (TASK-3133), consistent with the advisor-confirmed completion scope. Product also reported two failures in untouched tests under alternate temporary-directory setups. The advisor accepted those as pre-existing and both tests passed in the counted layout. No local tests were run.
+  punted:
+  - 'punted: Advisor correction 2026-11-22 13:00 MST: my 12:35 approval misapplied ADR-76. bug_2169_contained_clone_bwrap_tests.rs is containment (sandbox/confinement), which is ADR-76 strict tier, so untested-path and mutation-kill there BLOCK. Fix findings 1 and 3 only. Finding 2 (noexec /tmp, p2) stays deferred in TASK-3832. The head is the clean update-branch merge of aa380d29 onto 452f366.'
+  - 'punted: Advisor verdict from required-live host evidence, 2026-11-22 18:40 MST (resolves the reviewer''s WAITING). At f41a18b0, with aida built at that head, FORCE_BUILD, REQUIRE_CODEX_SANDBOX_LIVE and REQUIRE_BWRAP_LIVE, exactly 1 test ran on the dell1 HOST and genuinely failed: task_2712_codex_sandbox_live_seat_commit_and_denials panicked at bug_2169_contained_clone_bwrap_tests.rs:2276, because Codex :workspace denied a configured extra writable root at /var/tmp/.tmpXXXX/codex-control-extra/probe (read-only file system). r2''s move of the live fixture to /var/tmp places the extra writable root where Codex''s workspace sandbox mounts read-only, so live denial coverage now fails on dell1. This is a real defect of the r2 change, not a harness or host gap.'
+  - 'punted: Round 1 — FAIL for completing TASK-3133. Reviewed the entire landed diff from protected main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b to tree d626abb94d1af97d7227ccf6c08d6f1a2b6b1c8e and attributed the single test hunk using the merge-base diff. The PR is two commits behind. Neither intervening commit changes the fixture, probe mounts, or targeted lane-job target fallback. GitHub FAST gates and compile were pending at review time. Acceptance worksheet (TASK-73022632d35647cca3858b18ac0723e3-027) - acaf74d4 — verified by the spec''s recorded unmodified dell1 baseline j20261119T175135035-2-0 (334 pass, 22 class (a) failures individually listed, 3 ignored, and the per-test inventory identified). The Dec 15 baseline at 00f27d8cf99 identified the current read-only checkout failure as class (a). The later focused unmodified dell1 run j20261215T173202762-2-0-29ad5bf93406 reproduced EROFS. The Dec 15 broad baseline comment could not verify its runner hostname. - ac977928 — unverified. The test uses synthetic state and temporary Git roots, and the focused before/after evidence and three broad lane passes cover the tested layout. Source inspection shows that two newly selected marker layouts still fail the existing controls for environmental reasons. See findings. - ac4aca34 — unverified. The reported dell1 jobs j20261215T180812225-2-0-aa5d69de90b7, j20261215T181455846-2-0-2a645b79629c, and j20261215T182133996-7-0-ccb8cd49a5c3 each report 531 passed, 0 failed, 3 ignored. Their recorded tree 0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e matches the original PR head tree. The product seat still needs to post three primary-host runs of cargo test --profile agent -p aida-cli-lib --lib -- seat_clone:: for the final head. The primary-host comments on #4387 concern a different revision. - ac87c6ab — verified by the baseline classification and BUG-2623 linkage in the spec history. The current baseline reported zero class (b) failures and this diff leaves the BUG-2623 fixtures alone. The PR title and sole commit subject both claim completion via (TASK-3133). A partial publication requires (Refs TASK-3133) in both. AIDA reports Done from the publication of dd2acb1da875. If the revised head is Refs-only, restore In Progress before landing so BUG-2696 reconciliation does not complete the open spec.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -1349,3 +1367,7 @@ filed_at:
   vendor: codex
   session: 01a1e1976efb
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T21:14:39.455797918Z
+  completion_sha: 0bf66a62a2e19caf9f17fac6c16501d97856eed3
