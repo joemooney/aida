@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T15:21:28.921778209Z
+modified_at: 2026-12-15T16:01:28.100330586Z
 req_type: Task
 tags:
 - landing-emergency
@@ -273,6 +273,24 @@ comments:
   modified_at: 2026-12-15T15:18:03.148907468Z
   session_id: 01a27a1c-1c99-7201-a106-566ea3e9cdb4
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a6f-f88a-7ee1-8e30-5debac6a0368
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 23badc55a7231006065adff45a682d9a701b5d86 plus pending round diff 450ac575c169e93799e3baaa1d80aa93923e6703. Reviewed the merge-base range and the pending working tree. The native host creates the round commit after exit.
+
+    AC1: [evidence: behavioral-test] PASS. The observer reaches both change keys with misplaced approvals in bug_2543_shared_discovery_tests.rs:335–356. Removing the scope produced five discoveries and failed the exact-one assertion. The ordinary-wait and closure bounds remain covered.
+
+    AC2: [evidence: behavioral-test] PASS. The metadata pass in review_waiting.rs:79–90 returns the full list before the candidate scan reads ledger contents. The mixed fixture at review_waiting.rs:312–321 checks bound and unbound sparse files. Omitting the guard produced seven candidates instead of ten.
+
+    Probe findings. The preflight uses the same key parser and canonical paths as the readers. Ledger parsing and ownership selection continue through their existing entry points. The fallback preserves the full list even when a large ledger appears after smaller entries in the recorded key order. Metadata reflects the file at inspection time, so subsequent growth remains possible. The selection step grants no approval. The observer with unknown forge evidence performs no closure writes.
+
+    Both mutations were restored. Formatting, ratchets, structural checks, all 51 FAST checks, and the two Rust guard suites passed. The final targeted run passed 76 tests with the existing benchmark ignored. TASK-3798 stays open for the post-landing measurements.
+  created_at: 2026-12-15T16:01:28.100330586Z
+  modified_at: 2026-12-15T16:01:28.100330586Z
+  session_id: 01a27a4b182a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
