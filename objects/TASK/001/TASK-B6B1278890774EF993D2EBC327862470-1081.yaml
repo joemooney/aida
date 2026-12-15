@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T21:15:55.126132919Z
+modified_at: 2026-12-15T21:19:28.630531778Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -429,6 +429,17 @@ comments:
     Product writes the brief for signature. If the scan turns out to check something that can change without a new store commit, name it in the brief and keep it in the skip condition.
   created_at: 2026-12-15T21:15:55.126132919Z
   modified_at: 2026-12-15T21:15:55.126132919Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b93-1e50-7be0-ac2b-c4c14e5d8326
+  author: joe
+  content: |
+    ADVISOR SIGNATURE 2026-12-15 14:24 MST: brief .aida/tmp/brief-TASK-3798-gate.md, sha a3db99156d27, is APPROVED for one slice (codex, main, drive, Refs). It REPLACES the "NEXT" paragraph of the 14:19 ruling, which named the wrong part: on an idle pull the collision scan already does not run; the cost is the automatic merge gate and the needless merge.
+    - Size: at most 260 changed lines instead of 220, so that point 1 stays in: without it the idle pull stays near 11 s and misses the target. Point 1 is left out only if 260 is not enough.
+    - The tree ID of objects/ plus the build sha is accepted as the key in place of the store commit. No condition of points 2 and 3 may be left out.
+    - The spec closes by the advisor's hand when an idle `aida pull` on the live build is under 10 s.
+  created_at: 2026-12-15T21:19:28.630531778Z
+  modified_at: 2026-12-15T21:19:28.630531778Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
 history:
