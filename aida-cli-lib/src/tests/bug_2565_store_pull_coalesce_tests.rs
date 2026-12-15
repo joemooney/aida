@@ -1303,11 +1303,6 @@ fn pull_leg(store: &Path) -> Result<(), String> {
     crate::store_push_pull::pull_store_leg_locked(store, true, false, 0)
 }
 
-fn pull_runs() -> [usize; 3] {
-    crate::store_push_pull::STORE_PULL_RUNS
-        .with(|runs| runs.each_ref().map(|count| count.replace(0)))
-}
-
 fn gated_project() -> (tempfile::TempDir, PathBuf) {
     use aida_core::allocation_authority::{write_mode, AllocationRole};
     let (tmp, _, store) = project();
@@ -1316,25 +1311,22 @@ fn gated_project() -> (tempfile::TempDir, PathBuf) {
 }
 
 #[test]
-fn idle_store_checks_skip_rebase_and_repeat_gate() {
+fn idle_store_checks_refresh_tracking_ref_and_reuse_gate() {
     let (tmp, store) = gated_project();
     add_origin(tmp.path(), &store);
     pull_leg(&store).unwrap();
-    let first = pull_runs();
+    git(&store, &["rev-parse", "--verify", "origin/aida-store"]);
+    let gate = mark_record(&store, AUTO_GATE_STATE);
     pull_leg(&store).unwrap();
-    assert_eq!([first, pull_runs()], [[0, 0, 1], [0, 0, 0]]);
-}
-
-#[test]
-fn idle_store_checks_reuse_across_registry_commits() {
-    let (tmp, store) = gated_project();
-    add_origin(tmp.path(), &store);
+    assert_eq!(std::fs::read_to_string(&gate.0).unwrap(), gate.1);
     commit(&store, "registry/one");
     pull_leg(&store).unwrap();
-    assert_eq!(pull_runs(), [1, 1, 1]);
+    let scan = mark_record(&store, COLLISION_SCAN_STATE);
     commit(&store, "registry/two");
     pull_leg(&store).unwrap();
-    assert_eq!(pull_runs(), [1, 0, 0]);
+    for (path, body) in [gate, scan] {
+        assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+    }
 }
 
 fn seed_spec(store: &Path, id: &str) -> std::path::PathBuf {
@@ -1350,6 +1342,14 @@ fn gate_record(store: &Path) -> std::path::PathBuf {
     crate::store_push_pull::reconcile_state_path(store, AUTO_GATE_STATE).unwrap()
 }
 
+// A redundant blank line still matches the key, but a fresh check rewrites it.
+fn mark_record(store: &Path, check: &str) -> (PathBuf, String) {
+    let path = crate::store_push_pull::reconcile_state_path(store, check).unwrap();
+    let body = std::fs::read_to_string(&path).unwrap() + "\n";
+    std::fs::write(&path, &body).unwrap();
+    (path, body)
+}
+
 #[test]
 fn idle_store_checks_reject_ineligible_gate_keys() {
     for change in ["ignored", "spec", "new", "assume", "build", "bad"] {
@@ -1357,10 +1357,7 @@ fn idle_store_checks_reject_ineligible_gate_keys() {
         let spec = seed_spec(&store, "BUG-123");
         add_origin(tmp.path(), &store);
         pull_leg(&store).unwrap();
-        assert_eq!(pull_runs(), [0, 0, 1]);
-        let record = gate_record(&store);
-        let key = std::fs::read_to_string(&record).unwrap();
-        let spec = spec.to_str().unwrap();
+        let (record, key) = mark_record(&store, AUTO_GATE_STATE);
         match change {
             "spec" => drop(seed_spec(&store, "BUG-123")),
             "new" => std::fs::write(store.join("objects/new"), "new").unwrap(),
@@ -1369,16 +1366,18 @@ fn idle_store_checks_reject_ineligible_gate_keys() {
                 std::fs::write(store.join("objects/new"), "ignored").unwrap();
             }
             "assume" => {
-                git(&store, &["update-index", "--assume-unchanged", spec]);
+                git(
+                    &store,
+                    &["update-index", "--assume-unchanged", spec.to_str().unwrap()],
+                );
             }
-            "build" => {
-                std::fs::write(record, key.replace(crate::BUILD_GIT_SHA, "old-build")).unwrap()
-            }
-            "bad" => std::fs::write(record, [0xff]).unwrap(),
+            "build" => std::fs::write(&record, key.replace(CHECK_BUILD, "old-build")).unwrap(),
+            "bad" => std::fs::write(&record, [0xff]).unwrap(),
             _ => unreachable!(),
         }
+        let before = std::fs::read(&record).unwrap();
         pull_leg(&store).unwrap();
-        assert_eq!(pull_runs()[2], 1, "{change}");
+        assert_ne!(std::fs::read(&record).ok(), Some(before), "{change}");
     }
 }
 
@@ -1392,9 +1391,8 @@ fn idle_store_checks_gate_record_cannot_hide_collisions() {
     assert!(gate_record(&store).is_file());
     git(&origin, &["update-ref", "refs/heads/aida-store", "HEAD~2"]);
     for _ in 0..2 {
-        assert!(pull_leg(&store)
-            .unwrap_err()
-            .starts_with("store collision scan failed:"));
+        let error = pull_leg(&store).unwrap_err();
+        assert!(error.starts_with("store collision scan failed:"));
     }
 }
 
@@ -1409,9 +1407,9 @@ fn idle_store_checks_records_only_complete_allocation_free_runs() {
     assert!(!gate_record(&store).exists());
     pull_leg(&store).unwrap();
     assert!(gate_record(&store).is_file());
-    commit(&store, "objects/bug/00/BUG-123.yaml");
-    git(&store, &["push", "origin", "aida-store"]);
-    pull_leg(&store).unwrap();
+    std::fs::write(&spec, "invalid: [").unwrap();
+    git(&store, &["commit", "-qam", "malformed object"]);
+    run_auto_gate(&store).unwrap();
     assert!(!gate_record(&store).exists());
 }
 
@@ -1422,4 +1420,20 @@ fn idle_store_checks_unreachable_origin_preserves_pull_error() {
     let failure = pull_leg(&store).unwrap_err();
     assert!(failure.starts_with("store leg pull_rebase failed: store fetch failed:"));
     assert!(failure.contains("does not appear to be a git repository"));
+}
+
+#[test]
+fn idle_store_checks_fifo_record_is_a_miss() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (tmp, store) = gated_project();
+    add_origin(tmp.path(), &store);
+    let record = gate_record(&store);
+    let fifo = std::ffi::CString::new(record.as_os_str().as_encoded_bytes()).unwrap();
+    // SAFETY: fifo is a NUL-terminated path in this private fixture.
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    std::thread::spawn(move || tx.send(pull_leg(&store)).unwrap());
+    rx.recv_timeout(Duration::from_secs(15))
+        .expect("pull did not finish with a FIFO record")
+        .unwrap();
+    assert!(record.is_file());
 }

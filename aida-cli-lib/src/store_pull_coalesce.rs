@@ -31,8 +31,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // trace:TASK-3798 | ai:codex
 pub(crate) const COLLISION_SCAN_STATE: &str = "aida-pull-collision-scan-v1";
 pub(crate) const AUTO_GATE_STATE: &str = "aida-pull-auto-gate-v1";
+#[cfg(test)]
+const CHECK_BUILD: &str = "fixture-build";
+#[cfg(not(test))]
+const CHECK_BUILD: &str = crate::BUILD_GIT_SHA;
 
 fn object_check_key(store: &Path, check: &str) -> Option<String> {
+    if matches!(CHECK_BUILD, "" | "unknown") {
+        return None;
+    }
     let git = |args: &[&str]| {
         let mut cmd = aida_core::git_ops::host_git_command(store);
         cmd.args(args).args(["--", "objects"]);
@@ -53,7 +60,7 @@ fn object_check_key(store: &Path, check: &str) -> Option<String> {
         || !git(&["ls-files", "-v", "--stage", "-z"])?
             .split_inclusive(|b| *b == 0)
             .all(|entry| entry.starts_with(b"H 100644 ") || entry.starts_with(b"H 100755 "));
-    (!dirty).then(|| format!("{check} {} {tree}", crate::BUILD_GIT_SHA))
+    (!dirty).then(|| format!("{check} {CHECK_BUILD} {tree}"))
 }
 
 pub(crate) fn run_object_check<T>(
@@ -61,19 +68,36 @@ pub(crate) fn run_object_check<T>(
     check: &str,
     run: impl FnOnce() -> (bool, T),
 ) -> Option<T> {
-    use crate::store_push_pull as state;
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit as read_record;
+
     let key = object_check_key(store, check);
-    if key.is_some() && state::read_reconcile_state_lines(store, check) == key.as_slice() {
+    if key.as_deref().is_some_and(|key| {
+        const MAX_RECORD_BYTES: u64 = 4096;
+        crate::store_push_pull::reconcile_state_path(store, check).is_some_and(|path| {
+            path.symlink_metadata()
+                .is_ok_and(|meta| meta.is_file() && meta.len() <= MAX_RECORD_BYTES)
+                && read_record(&path, MAX_RECORD_BYTES).is_ok_and(|body| body.trim() == key)
+        })
+    }) {
         return None;
     }
     let (clean, result) = run();
     match key {
         Some(key) if clean && object_check_key(store, check).as_ref() == Some(&key) => {
-            state::write_reconcile_state(store, check, &key);
+            crate::store_push_pull::write_reconcile_state(store, check, &key);
         }
-        _ => state::clear_reconcile_state(store, check),
+        _ => crate::store_push_pull::clear_reconcile_state(store, check),
     }
     Some(result)
+}
+
+pub(crate) fn run_auto_gate(store: &Path) -> anyhow::Result<Vec<(String, String)>> {
+    self::run_object_check(store, AUTO_GATE_STATE, || {
+        let result = aida_core::git_ops::merge_gate_with_read_status(store);
+        let clean = matches!(&result, Ok((assignments, true)) if assignments.is_empty());
+        (clean, result.map(|(assignments, _)| assignments))
+    })
+    .unwrap_or_else(|| Ok(Vec::new()))
 }
 
 /// Maximum wait for an in-flight pull before running independently.

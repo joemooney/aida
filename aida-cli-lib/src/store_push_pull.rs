@@ -2583,11 +2583,6 @@ mod bug_1500_store_pull_hint_tests {
     }
 }
 
-#[cfg(test)]
-thread_local! {
-    pub(crate) static STORE_PULL_RUNS: [std::cell::Cell<usize>; 3] = Default::default();
-}
-
 /// `aida pull`'s store leg between the mailbox publish and the code-derived
 /// reconcile. The caller holds the store write lock. `Err` carries the
 /// store-leg failure text for the exit summary (already warned).
@@ -2598,7 +2593,7 @@ pub(crate) fn pull_store_leg_locked(
     no_gate: bool,
     mailbox_published: usize,
 ) -> std::result::Result<(), String> {
-    use crate::store_pull_coalesce::{run_object_check, AUTO_GATE_STATE, COLLISION_SCAN_STATE};
+    use crate::store_pull_coalesce::COLLISION_SCAN_STATE;
     use aida_core::git_ops;
     // TASK-73: snapshot the orphan-store HEAD SHA before committing pending writes or pulling so we
     // can summarize what landed once it completes. None when the
@@ -2646,17 +2641,7 @@ pub(crate) fn pull_store_leg_locked(
     // counters) still fall back to the manual path.
     // trace:STORY-641 | ai:claude
     let fetch_phase = PullPhase::start("store fetch/merge");
-    let already_current = !pending
-        && pre_sha.is_some()
-        && git_ops::remote_branch_head_sha(store_path, "origin", &branch) == pre_sha
-        && git_ops::store_pull_remote(store_path, "origin", &branch) == "origin";
-    let outcome = match if already_current {
-        Ok(git_ops::StorePullOutcome::Clean)
-    } else {
-        #[cfg(test)]
-        STORE_PULL_RUNS.with(|runs| runs[0].set(runs[0].get() + 1));
-        git_ops::pull_rebase_auto_merge(store_path, "origin", &branch)
-    } {
+    let outcome = match git_ops::pull_rebase_auto_merge(store_path, "origin", &branch) {
         Ok(outcome) => outcome,
         Err(e) => {
             eprintln!(
@@ -2681,15 +2666,15 @@ pub(crate) fn pull_store_leg_locked(
     let moved = pre_sha.is_none() || git_ops::head_sha(store_path).ok() != pre_sha;
     if pending
         || moved
-        || (!already_current
-            && git_ops::remote_branch_head_sha(store_path, "origin", &branch) != pre_sha)
+        || git_ops::remote_branch_head_sha(store_path, "origin", &branch)
+            != git_ops::head_sha(store_path).ok()
     {
-        if let Some(Err(e)) = run_object_check(store_path, COLLISION_SCAN_STATE, || {
-            #[cfg(test)]
-            STORE_PULL_RUNS.with(|runs| runs[1].set(runs[1].get() + 1));
-            let result = ensure_no_spec_id_collisions_canonical(store_path);
-            (result.is_ok(), result)
-        }) {
+        let scan =
+            crate::store_pull_coalesce::run_object_check(store_path, COLLISION_SCAN_STATE, || {
+                let result = ensure_no_spec_id_collisions_canonical(store_path);
+                (result.is_ok(), result)
+            });
+        if let Some(Err(e)) = scan {
             eprintln!("  {} {}", "Warning:".yellow().bold(), e);
             return Err(format!("store collision scan failed: {}", e));
         }
@@ -2714,22 +2699,13 @@ pub(crate) fn pull_store_leg_locked(
             .map_err(|e| e.to_string())?
             .authoritative
     {
-        let gate = run_object_check(store_path, AUTO_GATE_STATE, || {
-            #[cfg(test)]
-            STORE_PULL_RUNS.with(|runs| runs[2].set(runs[2].get() + 1));
-            let result = aida_core::git_ops::merge_gate_with_read_status(store_path);
-            let clean = result
-                .as_ref()
-                .is_ok_and(|(assignments, all_read)| *all_read && assignments.is_empty());
-            (clean, result.map(|(assignments, _)| assignments))
-        });
-        match gate {
-            Some(Ok(assignments)) if assignments.is_empty() => {
+        match crate::store_pull_coalesce::run_auto_gate(store_path) {
+            Ok(assignments) if assignments.is_empty() => {
                 // Stay silent when nothing was promoted — pull
                 // already printed its summary; an empty footer
                 // would just be noise.
             }
-            Some(Ok(assignments)) => {
+            Ok(assignments) => {
                 println!(
                     "  {} ({} promotion{})",
                     "auto-gate ran".cyan(),
@@ -2740,7 +2716,7 @@ pub(crate) fn pull_store_leg_locked(
                     println!("    {} → {}", node_id, agreed_id.green().bold());
                 }
             }
-            Some(Err(e)) => {
+            Err(e) => {
                 eprintln!(
                     "  {} merge-gate failed: {} \
                      (run `aida db merge-gate` manually to retry)",
@@ -2748,7 +2724,6 @@ pub(crate) fn pull_store_leg_locked(
                     e
                 );
             }
-            _ => {}
         }
     }
     Ok(())
@@ -2791,7 +2766,8 @@ pub(crate) fn handle_pull_command_coalesced(
             )
         },
         || {
-            let done = handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
+            let done =
+                self::handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
             pulled = matches!(done, Ok(true)) || matches!(&done, Err(e) if e.is::<CodeLegOnly>());
             done.map(|_| ())
         },
@@ -3204,7 +3180,9 @@ pub(crate) fn handle_pull_command(
                 .as_ref()
                 .map(|publication| publish_mailbox_snapshot(store_path, publication, "pull"))
                 .unwrap_or(0);
-            Ok(pull_store_leg_locked(store_path, quiet, no_gate, published))
+            Ok(self::pull_store_leg_locked(
+                store_path, quiet, no_gate, published,
+            ))
         });
         drop(store_phase);
         match window {
@@ -4448,7 +4426,7 @@ fn run_pull(
                         ));
                     }
                     // trace:BUG-2565 | ai:claude
-                    return crate::cmdkit::returned(handle_pull_command_coalesced(
+                    return crate::cmdkit::returned(self::handle_pull_command_coalesced(
                         store_path,
                         *code_only,
                         *store_only,

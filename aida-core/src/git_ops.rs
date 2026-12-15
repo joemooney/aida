@@ -8487,7 +8487,7 @@ fn validate_store_index_paths(repo: &Path, paths: Option<&[&str]>) -> Result<()>
 /// it nests on the same lock.
 // trace:TASK-1717 | ai:claude
 pub fn merge_gate(store_path: &Path) -> Result<Vec<(String, String)>> {
-    Ok(merge_gate_with_read_status(store_path)?.0)
+    Ok(crate::git_ops::merge_gate_with_read_status(store_path)?.0)
 }
 
 /// Assignments and whether every listed object parsed in both passes.
@@ -8546,12 +8546,10 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     let (mut taken_short_ids, mut all_read) = collect_taken_short_ids_with_read_status(&files);
 
     for (_spec_id, path) in &files {
-        let mut req = match object_store::read_object_from_path(path) {
-            Ok(r) => r,
-            Err(_) => {
-                all_read = false;
-                continue;
-            }
+        let Ok(mut req) =
+            object_store::read_object_from_path(path).inspect_err(|_| all_read = false)
+        else {
+            continue;
         };
 
         if req.agreed_id.is_some() {
