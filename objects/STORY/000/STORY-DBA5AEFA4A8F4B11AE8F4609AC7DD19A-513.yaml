@@ -1,0 +1,32 @@
+id: 01a27943-f075-7f83-856a-fbc77c0ff262
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-513
+title: 'Review PR-6097: [AI:codex] test(train): a train in a linked worktree is stopped by a hold of the primary checkout (BUG-2751)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2791f`) for branch `bug-2751-linked-worktree-hold-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6097>
+  - Branch: `bug-2751-linked-worktree-hold-test` → `main`
+
+  ## Covers
+
+  - BUG-2751
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6097` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T10:33:45.333575921Z
+modified_at: 2026-12-15T10:33:45.333575921Z
+req_type: Story
+filed_at:
+  code_sha: 221dc473b5218e7ba129630469df2bb0f0c329e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221dc473b52
+  session: 01a2791fe0c1
