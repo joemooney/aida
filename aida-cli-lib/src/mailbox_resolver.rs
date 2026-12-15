@@ -628,6 +628,7 @@ impl RecipientDirectory {
             let address = aida_core::mailbox::person_address(&key)
                 .ok_or_else(|| anyhow::anyhow!("send refused: '{target}' names no person"))?;
             let name = &address["person:".len()..];
+            // trace:TASK-3810 | ai:codex
             return self
                 .people
                 .get(name)
@@ -637,7 +638,7 @@ impl RecipientDirectory {
                     reader_notice: None,
                     cohort: None,
                 })
-                .ok_or_else(|| anyhow::anyhow!("send refused: unknown person '{name}'; enroll with 'aida team add' or acquire a live node lease; {escape}"));
+                .ok_or_else(|| anyhow::anyhow!("send refused: unknown person '{name}'; enroll with `aida team set-role --role <ROLE> {}` or acquire a live node lease; {escape}", crate::shell_quote(name)));
         }
         if key.starts_with("seat:") {
             return self.resolve_seat(&key, queue_for_role, cli_hint, &escape);
@@ -881,7 +882,8 @@ impl RecipientDirectory {
             [] if !named.is_empty() => {
                 bail!("send refused: '{target}' has no live agent; {escape}")
             }
-            [] => bail!("send refused: unknown recipient '{target}'; enroll with 'aida team add' or acquire a live node lease; {escape}"),
+            // trace:TASK-3810 | ai:codex
+            [] => bail!("send refused: unknown recipient '{target}'; enroll with `aida team set-role --role <ROLE> {}` or acquire a live node lease; {escape}", crate::shell_quote(target)),
             _ => bail!("send refused: ambiguous live recipient '{target}'; {escape}"),
         }
     }

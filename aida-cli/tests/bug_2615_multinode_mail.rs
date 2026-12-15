@@ -309,7 +309,8 @@ fn bug_2615_live_node_lease_delivers_without_roster_and_expiry_refuses() {
     let refused = fx.send("node-b", "expired peer");
     assert!(!refused.status.success(), "{}", text(&refused));
     assert!(
-        text(&refused).contains("aida team add"),
+        text(&refused).contains("aida team set-role --role <ROLE> node-b")
+            && !text(&refused).contains("aida team add"),
         "{}",
         text(&refused)
     );
@@ -328,7 +329,8 @@ fn bug_2615_author_only_identity_refuses() {
     let refused = fx.send("author-only", "not enrolled");
     assert!(!refused.status.success(), "{}", text(&refused));
     assert!(
-        text(&refused).contains("aida team add"),
+        text(&refused).contains("aida team set-role --role <ROLE> author-only")
+            && !text(&refused).contains("aida team add"),
         "{}",
         text(&refused)
     );
