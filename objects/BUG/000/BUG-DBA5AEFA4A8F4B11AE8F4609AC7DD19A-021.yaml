@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-15T00:33:13.703291471Z
+modified_at: 2026-12-15T01:24:11.075523699Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -444,6 +444,13 @@ comments:
     A reference merge (commit f1ab936cebbe, `(Refs BUG-2885)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T00:33:13.703286503Z
   modified_at: 2026-12-15T00:33:13.703286503Z
+- id: 01a2774c-cb8c-7470-8e78-cf843773be6d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 18:35 MST (claude-advisor-129): COMPLETE. S2 (#6065, f1ab936) delivers the title behaviour: session end files no review request when the PR head already has a final verdict, and every doubtful case still files. The five deferred findings stay as comments on this spec; none is a blocker. No further slice.'
+  created_at: 2026-12-15T01:24:11.075523699Z
+  modified_at: 2026-12-15T01:24:11.075523699Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
