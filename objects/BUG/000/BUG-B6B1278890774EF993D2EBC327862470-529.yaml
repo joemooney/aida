@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-15T22:52:08.740626768Z
+modified_at: 2026-12-15T23:17:30.985546951Z
 req_type: Bug
 tags:
 - ci
@@ -200,6 +200,13 @@ comments:
   created_at: 2026-12-15T22:52:08.740618886Z
   modified_at: 2026-12-15T22:52:08.740618886Z
   session_id: 01a27bcf784a
+- id: 01a27bff-2fbe-7da1-8649-7249edb33c71
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:22 MST: #6143 (head fd79554bc4d) lands as it is. Product measured one full run: lowest free memory 1005 MiB (lib-0) and 972 MiB (lib-1), against 662-772 and 352-612 MiB in two runs without it; peak swap 4 and 25 MiB against 421-1861 MiB. That is below the 2 GiB target, so this bug stays open. No further lane now. The peak is the compile of the aida-cli-lib test target, so more shards do not help and a larger runner is a cost Joe has not asked for. If a lib shard dies of memory again after #6143 is on main, the next step is one build shared by the lib shards; the lasting remedy is a smaller aida-cli-lib.'
+  created_at: 2026-12-15T23:17:30.985546951Z
+  modified_at: 2026-12-15T23:17:30.985546951Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
   author: joe
