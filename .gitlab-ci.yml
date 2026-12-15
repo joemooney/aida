@@ -125,6 +125,11 @@ test:
   stage: test
   needs: []
   extends: .merge-gate
+  variables:
+    # Nextest reads this in place of the ci profile's test-threads setting.
+    # A GitLab project variable of the same name takes precedence.
+    # trace:TASK-3868 | ai:codex
+    NEXTEST_TEST_THREADS: "4"
   script:
     # Unset AIDA_SESSION_ROLE so role-gated queue/mcp tests don't false-fail.
     # STORY-1216: nextest (one process per test) for speed + isolation; it does
