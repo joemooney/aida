@@ -13,11 +13,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:24:47.470550968Z
+modified_at: 2026-12-15T03:27:26.819985544Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0e73c68b
+- deferred-comment:finding-hash:56ef5e4c
 - deferred-comment:finding-hash:85ea3742
 - deferred-comment:finding-hash:8a09a248
+- deferred-comment:finding-hash:ab42d990
 relationships:
 - rel_type:
     custom: implemented-by
@@ -241,6 +244,42 @@ comments:
   modified_at: 2026-12-15T03:24:47.470550968Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277bd-a348-74e2-a7fe-62e18853693d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab42d990
+
+    from-review:BUG-2966
+    Reviewed sha: 3dcc1c14e5ac20870eb271d3231e823e25986937
+
+    AC1 says '--discard-unpushed covers uncommitted tracked changes' and 'salvages them to .aida/salvage ... then ends the session.' On an origin-covered seat with only a tracked edit that was staged and edited again, has_only_tracked_diff admits the status at session_end.rs:1643-1655, but the new salvage_complete call at seat_clone.rs:6988 reaches the one-patch guard at :3373-3381 and refuses before saving either version or ending the lease. Pinned main 9e909333297fe589e6a62a06cd8ed69ad8982a9a also refuses this invocation, so this is an incomplete claim. Preserve both index and working-tree content before removal and add coverage for that single-file case, or leave AC1 open with a Refs publication.
+  created_at: 2026-12-15T03:27:26.536070099Z
+  modified_at: 2026-12-15T03:27:26.536070099Z
+  session_id: 01a277bae5ae
+- id: 01a277bd-a3d5-7dc0-9d4b-bc4e0da2932b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e73c68b
+
+    from-review:BUG-2966
+    Reviewed sha: 3dcc1c14e5ac20870eb271d3231e823e25986937
+
+    Deferred follow-up for the advisor if this lands as a partial slice. BUG-2966 is Done according to aida show. Set it back to In Progress before a Refs landing with unmet acceptance, because the BUG-2696 rule in db_reconcile.rs may complete a Done spec even from a Refs commit.
+  created_at: 2026-12-15T03:27:26.677862072Z
+  modified_at: 2026-12-15T03:27:26.677862072Z
+  session_id: 01a277bae5ae
+- id: 01a277bd-a463-7c43-8048-41c53ef739d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56ef5e4c
+
+    from-review:BUG-2966
+    Reviewed sha: 3dcc1c14e5ac20870eb271d3231e823e25986937
+
+    Deferred follow-up. The session-end guide at docs/cli/06-roles-sessions.md:187-188 still instructs users to add --force for uncommitted files, and the CLI help at agent_launch_args.rs:453 describes the flag solely in terms of commits. Document the final tracked-diff-only behavior and conditions once the salvage path is settled.
+  created_at: 2026-12-15T03:27:26.819981964Z
+  modified_at: 2026-12-15T03:27:26.819981964Z
+  session_id: 01a277bae5ae
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
