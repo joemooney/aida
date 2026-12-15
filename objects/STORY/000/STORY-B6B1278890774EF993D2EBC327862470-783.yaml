@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-11-17T00:10:43.012927469Z
+modified_at: 2026-12-15T03:58:58.948878015Z
 req_type: Story
 comments:
 - id: 01a1e6d5-3e2c-71c0-b763-f10c07e49685
@@ -42,6 +42,13 @@ comments:
   modified_at: 2026-11-17T00:10:43.012927469Z
   session_id: 01a1e30d-99f2-77d1-b9f3-5fe9c78e5d3f
   harness_version: 2.1.325 (Claude Code)
+- id: 01a277da-8454-7ae3-9c2c-b87669ee49ff
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: only the dead-seat alert becomes the extension ''aida seat-alert''. It never relaunches or holds authority. Watchdog relaunch, standby and degraded mode stay in core.'
+  created_at: 2026-12-15T03:58:58.948878015Z
+  modified_at: 2026-12-15T03:58:58.948878015Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
