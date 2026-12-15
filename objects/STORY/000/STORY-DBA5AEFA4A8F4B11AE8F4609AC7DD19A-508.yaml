@@ -1,5 +1,6 @@
 id: 01a27872-2f07-7143-88f5-d86b8b6fc627
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-508
+agreed_id: STORY-4238
 title: 'Review PR-6089: [AI:codex] perf(store): ordinary adds skip the full graph load (Refs BUG-2861)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27845`) for branch `bug-2861-c2-add-fast-path`.
@@ -53,6 +54,12 @@ history:
 - id: 01a27875-e5d9-7d50-8044-4b351f260ad9
   author: joe
   timestamp: 2026-12-15T06:48:42.201224294Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27876-ef64-7d72-b1ea-acce03907f23
+  author: joe
+  timestamp: 2026-12-15T06:49:50.180019255Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
   changes: []

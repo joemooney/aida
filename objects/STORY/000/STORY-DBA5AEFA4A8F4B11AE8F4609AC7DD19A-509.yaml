@@ -1,5 +1,6 @@
 id: 01a27875-4cf5-7821-83a1-f4fd8fd7043c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-509
+agreed_id: STORY-4239
 title: 'Review PR-6090: [AI:codex] feat(agent): aida agent list has a JSON output that says when it is incomplete (Refs STORY-2860)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2783a`) for branch `story-2860-s5-agent-list-json`.
@@ -40,6 +41,12 @@ history:
 - id: 01a27875-e821-7352-a75b-bd09dd2eab23
   author: joe
   timestamp: 2026-12-15T06:48:42.785870145Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27876-f1e2-7dc0-ae5d-25160c46b078
+  author: joe
+  timestamp: 2026-12-15T06:49:50.818679251Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
   changes: []
