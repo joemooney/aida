@@ -21,11 +21,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T11:30:02.082198832Z
+modified_at: 2026-12-15T11:35:36.865446344Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
+- deferred-comment:finding-hash:75ed16c8
+- deferred-comment:finding-hash:96b0ff02
 - deferred-comment:finding-hash:a3610b18
+- deferred-comment:finding-hash:afbb7532
+- deferred-comment:finding-hash:d5230dc6
 - deferred-comment:finding-hash:deaf168d
 - linked:BUG-2618
 - product-intake
@@ -286,6 +290,54 @@ comments:
   created_at: 2026-12-15T11:30:02.082193563Z
   modified_at: 2026-12-15T11:30:02.082193563Z
   session_id: 01a2793c6bb9
+- id: 01a2797c-90d3-7a00-aa49-ce10354ab349
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75ed16c8
+
+    from-review:STORY-2901
+    Reviewed sha: 1db52a6b037279d4379260ea0dc4e1ea567723b3
+
+    STORY-2901.ac8c7386 and .ac521f38 require the reserving train's 'id/owner' and that a 'train-pinned' PR is visibly protected. The advisor also requires known protection to win over unreadable evidence. Given a valid unfinished journal for PR #7 on train #8, a readable train #8 holder, no rider receipt or current-head approval, and a second unrelated malformed journal, pr_state.rs:410-412 discards the complete journal scan result on the first error (pr_train_journal.rs:989-1012). The new resolver at pr_state.rs:370-402 never consumes the valid pin and both views emit null/PROTECTION UNKNOWN with no ID or owner instead of true/PROTECTED and train #8 with its owner. Pinned main 221dc473b5218e7ba129630469df2bb0f0c329e0 already lost the readable pin and showed false; the new null improves the fallback but misses the claimed known-pin precedence. Preserve readable positive pins with a separate incomplete-read signal in the display, and add a mixed-journal fixture through display_rows.
+  created_at: 2026-12-15T11:35:36.403495928Z
+  modified_at: 2026-12-15T11:35:36.403495928Z
+  session_id: 01a2797936be
+- id: 01a2797c-9170-7db3-84f1-c10dd8035d50
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96b0ff02
+
+    from-review:STORY-2901
+    Reviewed sha: 1db52a6b037279d4379260ea0dc4e1ea567723b3
+
+    STORY-2901.ac521f38 as amended permits false 'only when the train evidence was read and shows no train.' With a dangling .aida/train directory link and no rider receipt or current-head approval, pr_train_journal.rs:975-978 treats the unresolved target as an empty journal directory. The new logic at pr_state.rs:402 and :325-328 emits false and omits PROTECTION UNKNOWN in both views. Pinned main 221dc473b5218e7ba129630469df2bb0f0c329e0 also emitted false; the failure is in the new claim that false denotes a clean negative read. Distinguish an absent journal directory from a present directory link whose target is unreadable and assert null plus the human unknown marker for this input.
+  created_at: 2026-12-15T11:35:36.560572161Z
+  modified_at: 2026-12-15T11:35:36.560572161Z
+  session_id: 01a2797936be
+- id: 01a2797c-920c-71c1-9cbc-6ba1f7e1af48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5230dc6
+
+    from-review:STORY-2901
+    Reviewed sha: 1db52a6b037279d4379260ea0dc4e1ea567723b3
+
+    STORY-2901.Tests names cache hit, cold bound and protected-plus-held output. The changed fixture at pr_list.rs:688-779 covers expiry and ownership-only owner output but does not assert a warm-cache response with forge bypass, run a cold timeout through the pr state handler, or put a hold on its protected row. The inherited cache test supplies an immediate synthetic timeout, the inherited list fixture exercises a real cold subprocess timeout, and the inherited protection test separately constructs the hold and classification. Link the supplied acceptance IDs to the evidence and extend the command assertions to cover the missing paths. Use the same test surface to exercise journal-only owner lookup with a real receipt and the mixed/unavailable journal cases; pr_state_tests.rs:513-521 currently injects Some(true) and cannot catch a failure of normal journal discovery.
+  created_at: 2026-12-15T11:35:36.716290609Z
+  modified_at: 2026-12-15T11:35:36.716290609Z
+  session_id: 01a2797936be
+- id: 01a2797c-92a1-74e2-a963-fa619a394b61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afbb7532
+
+    from-review:STORY-2901
+    Reviewed sha: 1db52a6b037279d4379260ea0dc4e1ea567723b3
+
+    aida show STORY-2901 reports Done. If the advisor elects to land a partial (Refs STORY-2901) head, set the story back to In Progress before landing. BUG-2696 reconciliation can complete a Done spec even when the landed trailer is Refs.
+  created_at: 2026-12-15T11:35:36.865442195Z
+  modified_at: 2026-12-15T11:35:36.865442195Z
+  session_id: 01a2797936be
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
