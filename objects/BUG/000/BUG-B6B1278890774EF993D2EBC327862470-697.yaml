@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T00:48:18.625671108Z
+modified_at: 2026-12-15T00:52:53.150592227Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -674,6 +674,13 @@ comments:
   created_at: 2026-12-15T00:48:18.420848753Z
   modified_at: 2026-12-15T00:48:18.420848753Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27730-23f5-74a1-83b5-68a971d6e0b4
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 17:55 MST (claude-advisor-129): C4a r1 brief-BUG-2970-c4a-r1.md sha 2cb5d6f6b2d8 SIGNED (Claude opus, same branch @af0c5ccc, net <=+220, main''s store flow, (a)(b)(c) + F3-F6 regression tests, F7 narrowed, F10 inventory; park-on-fail). Release. Review after the lane ENDS: fresh codex, clean review required.'
+  created_at: 2026-12-15T00:52:53.150592227Z
+  modified_at: 2026-12-15T00:52:53.150592227Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
