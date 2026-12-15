@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T23:56:40.317374189Z
-modified_at: 2026-12-15T02:17:46.463930799Z
+modified_at: 2026-12-15T02:18:13.116133350Z
 req_type: Story
 relationships:
 - rel_type:
@@ -33,11 +33,13 @@ relationships:
   created_at: 2026-12-14T23:56:48.822933192Z
   created_by: dirtlab
 comments:
-- id: 01a2777d-e913-7b82-af60-57a609d4ab42
+- id: 01a2777e-495d-7212-b122-91951b0815cc
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6073 closed on the forge without merging.'
-  created_at: 2026-12-15T02:17:50.099628965Z
-  modified_at: 2026-12-15T02:17:50.099628965Z
+  created_at: 2026-12-15T02:18:14.749419099Z
+  modified_at: 2026-12-15T02:18:14.749419099Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a276fc-d8f7-7da3-80f0-a684de43b777
   author: dirtlab
@@ -52,9 +54,11 @@ history:
   author: joe
   timestamp: 2026-12-15T00:30:47.363981581Z
   changes: []
-- id: 01a2777d-e913-7b82-af60-57b895721ea0
+- id: 01a2777e-495d-7212-b122-91af2066dbed
   author: aida-auto-bump
-  timestamp: 2026-12-15T02:17:50.099633419Z
+  timestamp: 2026-12-15T02:18:14.749424620Z
+  session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
   changes:
   - field_name: status
     old_value: Draft
