@@ -8,12 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-15T23:12:04.450945467Z
+modified_at: 2026-12-15T23:12:21.400981342Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
 - deferred-comment:finding-hash:afc1eb20
 - memory-to-substrate
+- operator-held
 relationships:
 - rel_type:
     custom: implemented-by
@@ -325,6 +326,16 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a27bfa-933c-72e3-a20b-dfa9a7cb33e7
+  author: joe
+  timestamp: 2026-12-15T23:12:28.988243422Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-15T23:12:21.400981342Z
+deferred_until: spec:BUG-2970=completed
+deferred_reason: Symptom almost gone (1 of 1191 lane logs); revisit when BUG-2970 C4 lands and dell1 --force-claim is removed
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
