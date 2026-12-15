@@ -1762,6 +1762,30 @@ comments:
   created_at: 2026-12-15T21:30:23.175537622Z
   modified_at: 2026-12-15T21:30:23.175537622Z
   session_id: 01a27b76c4f7
+- id: 01a27b9e-3483-7661-9c1b-9a4d09ea9f91
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 14:30 MST on #6134 (STORY-4170 P1 part 1) at 9c708bd88de, after the round 2 review. ONE more fix round on the same branch, vendor CODEX. Reason for an exception to "one fix round": the code sends review text with the user's credentials to a host, so it may not land without a clean review; the gap is small and the fix makes the accepted input narrower. This is the last round: if a blocking finding remains after it, the PR is closed and the branch kept. The round adds at most 70 changed lines, tests included; the total may pass 300. Listing, the recording fake and tests c and d stay in the next part.
+
+    FIX, blocking:
+    1. THE HOST IS EXACT OR THERE IS NO CALL. Login and post accept the origin only in one of these forms:
+       - `https://HOST/OWNER/REPO` with or without `.git` and with or without userinfo. HOST has a dot, contains only ASCII letters, digits, `.` and `-`, and there is NO port, not even 443.
+       - an SSH origin (`git@HOST:OWNER/REPO` or `ssh://git@HOST/OWNER/REPO`, with or without `.git`) whose HOST is exactly `github.com`, with no port.
+       Everything else is refused before any gh call: an explicit port, `http://`, `git://`, any other SSH host (dotted or not; an SSH name does not prove which API host it is). The message says: set origin to the https URL of the repository.
+       The decision is made on the raw origin URL, the same one the pin is made from, not on the pin's text: the pin has already lost the port and the scheme. The host and path taken from it must equal the pin (`metadata_repo`), otherwise refuse. The rule for owner and repo of the last round stays.
+       Do NOT change `forge_host_of`, `PinnedRepo`, `for_review`'s pin for other callers, or any other method's behaviour: this rule holds only for the two new calls.
+       Tests, each for BOTH methods and each with zero recorded gh calls: `https://ghe.example.com:8443/acme/proj.git`, `ssh://git@ghe.example.com:2222/acme/proj.git`, `git@ghe.example.com:acme/proj.git`, `git@gha:a/b.git`, `https://h.io/a/{repo}.git`. Positive: `git@github.com:acme/proj.git` calls with `--hostname github.com`.
+
+    FIX in the same round:
+    2. THE STATUS COMES FROM THE RESPONSE, NOT FROM A TEXT. gh can print an error text of the server that names a 4xx although the response was a 502. Add `--include` to the post, and read the status from the first line of stdout (`HTTP/<version> <code> ...`). `Rejected` only if that code is 4xx. No such line, or any other code on a failure: `OutcomeUnknown`. On success the JSON begins after the first empty line (CRLF or LF); if that cannot be read: `OutcomeUnknown`. `gh_http_4xx` (the scan of stderr) is removed. The fake prints the status line and headers as gh does. Tests: response 502 with stderr `gh: upstream reported HTTP 422` is unknown; no status line with stderr `gh: Failed (HTTP 422)` is unknown; response 422 is rejected and keeps gh's text.
+    3. The test of the alias origin asserts the remedy text directly for EVERY refused origin of point 1 except the `{repo}` one. The present guard `origin.contains("alias")` is never true.
+    4. The PR body describes the new head: which origins are accepted, that a hostless pin is refused (it still says --hostname is omitted), that the status is read from the response, that two old commit subjects name a listing that is not in this PR, and at which head each test run was made. The PR title was corrected by the advisor at 14:21; keep it.
+
+    Must fail first, on the code of 9c708bd88de: the port origin, the dotted SSH origin and the 502 case of point 2. Paste the red runs. TEST LAST as in the brief. Never force-push. After the push a fresh independent review runs at the new head.
+  created_at: 2026-12-15T21:31:35.217727309Z
+  modified_at: 2026-12-15T21:31:35.217727309Z
+  session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
