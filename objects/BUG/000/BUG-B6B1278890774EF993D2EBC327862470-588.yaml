@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-06T19:05:17.109194560Z
+modified_at: 2026-12-15T23:05:34.120723342Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
@@ -208,6 +208,13 @@ comments:
   modified_at: 2026-12-06T19:05:16.670029289Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27bf4-3f6f-7723-92ca-51f8c42bb63d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:12 MST: one slice, fresh from main, codex, pickup path only, at most 250 changed lines, no merging of #5193. The three accepted ignored paths of the 2026-12-06 ruling, each by type; anything else unknown means KEEP. Bundle to salvage first. It deletes files, so it needs a clean independent review; one fix round, then land, shrink or close.'
+  created_at: 2026-12-15T23:05:34.120723342Z
+  modified_at: 2026-12-15T23:05:34.120723342Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
