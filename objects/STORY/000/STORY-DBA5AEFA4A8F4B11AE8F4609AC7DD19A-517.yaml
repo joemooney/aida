@@ -1,5 +1,6 @@
 id: 01a2798d-1972-7db2-a112-7721a91fcf07
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-517
+agreed_id: STORY-4249
 title: 'Review PR-6102: [AI:claude] fix(launch): a headless child''s grant is checked against the main checkout''s roster, not the seat''s (TASK-3104)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2795f`) for branch `task-3104-child-grant-root`.
@@ -38,6 +39,12 @@ history:
 - id: 01a2798d-dc0a-7ef2-ba2f-4eb086f30d3a
   author: joe
   timestamp: 2026-12-15T11:54:29.770108463Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a2798e-664f-7272-9b0d-b5fcc57a1432
+  author: joe
+  timestamp: 2026-12-15T11:55:05.167155378Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
   changes: []
