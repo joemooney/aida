@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T20:05:14.494288296Z
-modified_at: 2026-12-15T03:58:47.501394518Z
+modified_at: 2026-12-15T04:02:47.006399537Z
 req_type: Task
 tags:
 - STORY-3502
@@ -25,6 +25,14 @@ comments:
   created_at: 2026-12-15T03:58:44.927946139Z
   modified_at: 2026-12-15T03:58:44.927946139Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277dd-ff3d-7ba2-b060-14583865b627
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): moves to the 'aida throughput' extension with STORY-3502; see the ruling there. No core lane.
+  created_at: 2026-12-15T04:02:47.006399537Z
+  modified_at: 2026-12-15T04:02:47.006399537Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a26190-5f86-7082-805c-2376d28eaf04
