@@ -12,6 +12,7 @@
 
 use super::tests::{clone_invocations, fixture, git_ok, ref_exists, Fixture};
 use super::*;
+use crate::worktree_dismiss::handle_dismiss as dismiss;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -1482,7 +1483,7 @@ fn task_2053_bwrap_submodule_ignore_dirty_keeps_the_clone() {
         assert!(refused.contains("submodules"), "{refused}");
         assert!(still_held());
     }
-    crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap();
+    assert!(dismiss(clone.to_str(), None).is_err()); // trace:TASK-4348 | ai:codex
     assert!(still_held());
     // The reap re-observes exact-tip PR history first and keeps the seat when
     // it is unknown; give it a forge with no closed PR so the submodule
@@ -4085,6 +4086,238 @@ fn dismiss_batch_worktrees(fx: &Fixture) -> [PathBuf; 3] {
     )
     .unwrap();
     trees.map(|name| fx.root.join(name))
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_failed_archive_keeps_worktree_and_tip() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    git_ok(&fx.main, &["worktree", "add", "-b", "topic/one", "../wt"]);
+    git_ok(&fx.main, &["update-ref", "refs/archive/topic", "HEAD"]);
+    let linked = fx.root.join("wt");
+    let branch = "refs/heads/topic/one";
+    let tip = git_ok(&fx.main, &["rev-parse", branch]);
+    let error = dismiss(linked.to_str(), None).unwrap_err().to_string();
+    assert!(error.contains("refs/archive/topic/one"), "{error}");
+    assert!(linked.is_dir());
+    assert_eq!(git_ok(&fx.main, &["rev-parse", branch]), tip);
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_category_skips_failed_archive() {
+    let fx = fixture();
+    let [first, _, last] = dismiss_batch_worktrees(&fx);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let conflict = "refs/archive/worktree-agent-a-9002/x";
+    git_ok(&fx.main, &["update-ref", conflict, "HEAD"]);
+    dismiss(None, Some("batched-undecidable")).unwrap();
+    assert!(first.is_dir() && ref_exists(&fx.main, "refs/heads/worktree-agent-a-9002"));
+    assert!(!last.exists() && !ref_exists(&fx.main, "refs/heads/worktree-agent-c-9002"));
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_refuses_detached_and_missing_paths() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    git_ok(&fx.main, &["worktree", "add", "--detach", "../det"]);
+    for (name, reason) in [("det", "local branch"), ("aida-seat-x", "does not exist")] {
+        let target = fx.root.join(name);
+        let path = target.to_str().unwrap();
+        let error = dismiss(Some(path), None).unwrap_err().to_string();
+        assert!(error.contains(path) && error.contains(reason), "{error}");
+    }
+    assert!(fx.root.join("det").is_dir());
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_kept_clone_preserves_lease() {
+    let (fx, id) = (fixture(), "c0ffee004348");
+    let clone = seat(&fx, "dismiss-kept", id);
+    let lease = crate::lease_path(&fx.main, id);
+    let bytes = std::fs::read(&lease).unwrap();
+    std::fs::rename(clone.join(".git"), clone.join("saved-git")).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let error = dismiss(clone.to_str(), None).unwrap_err().to_string();
+    assert!(error.contains("its state could not be read"), "{error}");
+    assert!(clone.is_dir());
+    assert_eq!(std::fs::read(lease).unwrap(), bytes);
+}
+
+// trace:TASK-4348 | ai:codex
+fn assert_refusal(result: anyhow::Result<()>, path: &Path, reason: &str) {
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains(path.to_str().unwrap()), "{error}");
+    assert!(error.contains(reason), "{error}");
+}
+
+#[test]
+fn task_4348_round1_unborn_head_preserves_the_folder_and_archive() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let linked = fx.root.join("wt");
+    git_ok(&fx.main, &["worktree", "add", "--detach", "../wt"]);
+    git_ok(&linked, &["symbolic-ref", "HEAD", "refs/heads/unborn"]);
+    let file = linked.join("uncommitted");
+    std::fs::write(&file, "keep me").unwrap();
+    let archive = "refs/archive/unborn";
+    git_ok(&fx.main, &["update-ref", archive, "HEAD"]);
+    let tip = git_ok(&fx.main, &["rev-parse", archive]);
+
+    let result = dismiss(linked.to_str(), None);
+    assert_eq!(
+        std::fs::read_to_string(file).as_deref().ok(),
+        Some("keep me"),
+        "{result:?}"
+    );
+    assert_eq!(git_ok(&fx.main, &["rev-parse", archive]), tip);
+    assert!(result.unwrap_err().to_string().contains("no HEAD"));
+}
+
+#[test]
+fn task_4348_round1_missing_clone_requires_an_exact_lease_without_a_pin() {
+    let (fx, id) = (fixture(), "c0ffee004351");
+    let clone = seat(&fx, "dismiss-lease-only", id);
+    std::fs::remove_dir_all(&clone).unwrap();
+    release_pin(&fx.main, &pin_ref(&clone).unwrap()).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+
+    let other = fx.root.join("elsewhere").join(clone.file_name().unwrap());
+    write_clone_lease(&fx.main, &other, id);
+    assert_refusal(dismiss(clone.to_str(), None), &clone, "does not exist");
+    write_clone_lease(&fx.main, &clone, "c0ffee004352");
+    let malformed = crate::lease_path(&fx.main, "c0ffee004356");
+    std::fs::write(&malformed, b"broken = [").unwrap();
+    let relative = Path::new("..").join(clone.file_name().unwrap());
+    dismiss(relative.to_str(), None).unwrap();
+    assert!(!crate::lease_path(&fx.main, "c0ffee004352").exists());
+    assert!(crate::lease_path(&fx.main, id).is_file());
+    assert_eq!(std::fs::read(malformed).unwrap(), b"broken = [");
+}
+
+#[test]
+fn task_4348_round1_live_holders_refuse_both_routes_and_category_continues() {
+    use aida_core::worktree_holders::TRUST_PID_NAMESPACE_ENV;
+
+    let fx = fixture();
+    let [linked, _, last] = dismiss_batch_worktrees(&fx);
+    let id = "c0ffee004353";
+    let clone = seat(&fx, "dismiss-holder", id);
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        &fx.main,
+        None,
+        &[(TRUST_PID_NAMESPACE_ENV, Some("1"))],
+    );
+
+    for tree in [&linked, &clone] {
+        // The piped stdin keeps cat alive and closes even if an assertion fails.
+        let mut child = std::process::Command::new("cat")
+            .current_dir(tree)
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let result = dismiss(tree.to_str(), None);
+        if tree == &linked {
+            dismiss(None, Some("batched-undecidable")).unwrap();
+        }
+        drop(child.stdin.take());
+        child.wait().unwrap();
+        let reason = format!("in use by live process(es): pid {}", child.id());
+        assert_refusal(result, tree, &reason);
+        assert!(tree.is_dir());
+    }
+    assert!(!last.exists() && !ref_exists(&fx.main, "refs/heads/worktree-agent-c-9002"));
+    assert!(ref_exists(&fx.main, "refs/heads/worktree-agent-a-9002"));
+    assert!(!ref_exists(&fx.main, "refs/archive/worktree-agent-a-9002"));
+    assert!(crate::lease_path(&fx.main, id).is_file());
+    assert!(!fx.main.join(".aida/salvage").exists());
+}
+
+#[test]
+fn task_4348_round1_mail_refusal_preserves_worktree_and_branch() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    git_ok(&fx.main, &["worktree", "add", "-qb", "mail", "../wt"]);
+    let linked = fx.root.join("wt");
+    let message = linked.join(".aida/mailbox/message.json");
+    std::fs::create_dir_all(message.parent().unwrap()).unwrap();
+    std::fs::write(&message, r#"{"id":"message","thread_id":"message","from":"alice","to":{"kind":"agent","agent":"bob"},"timestamp":1,"body":"mail"}"#).unwrap();
+    assert_refusal(
+        dismiss(linked.to_str(), None),
+        &linked,
+        "canonical preservation",
+    );
+    assert!(linked.is_dir() && message.is_file());
+    assert!(ref_exists(&fx.main, "refs/heads/mail"));
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_round2_preserves_mail_written_during_archive() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    git_ok(&fx.main, &["worktree", "add", "-qb", "mail", "../wt"]);
+    let linked = fx.root.join("wt");
+    let message = linked.join(".aida/mailbox/late.json");
+    std::fs::create_dir_all(message.parent().unwrap()).unwrap();
+    crate::test_exec::write_executable(
+        &fx.main.join(".git/hooks/reference-transaction"),
+        r#"#!/bin/sh
+if [ "$1" = committed ] && grep -q ' refs/archive/mail$'; then
+    cat > ../wt/.aida/mailbox/late.json <<'EOF'
+{"id":"late","thread_id":"late","from":"alice","to":{"kind":"agent","agent":"bob"},"timestamp":1,"body":"late mail"}
+EOF
+fi
+"#,
+    );
+    let result = dismiss(linked.to_str(), None);
+    assert!(
+        message.is_file(),
+        "dismiss lost mail written during archive: {result:?}"
+    );
+}
+
+#[test]
+fn task_4348_round1_destroy_rejects_a_relocated_clone() {
+    let (fx, id) = (fixture(), "c0ffee004354");
+    let clone = seat(&fx, "dismiss-relocated", id);
+    let parent = fx.root.join("elsewhere");
+    std::fs::create_dir(&parent).unwrap();
+    let moved = parent.join(clone.file_name().unwrap());
+    std::fs::rename(&clone, &moved).unwrap();
+    write_clone_lease(&fx.main, &moved, id);
+    let lease = crate::lease_path(&fx.main, id);
+    let refs = git_ok(&fx.main, &["show-ref"]);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    assert_refusal(dismiss(moved.to_str(), None), &moved, "not a seat clone of");
+    assert!(moved.is_dir() && lease.is_file());
+    assert_eq!(git_ok(&fx.main, &["show-ref"]), refs);
+    assert!(!fx.main.join(".aida/salvage").exists());
+}
+
+#[test]
+fn task_4348_round1_missing_registered_worktree_is_archived_and_removed() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    git_ok(&fx.main, &["worktree", "add", "-qb", "gone", "../gone"]);
+    git_ok(&fx.main, &["worktree", "add", "-qb", "other", "../other"]);
+    let gone = fx.root.join("gone");
+    let tip = git_ok(&fx.main, &["rev-parse", "refs/heads/gone"]);
+    std::fs::remove_dir_all(&gone).unwrap();
+    let listing = || git_ok(&fx.main, &["worktree", "list", "--porcelain"]);
+    assert!(listing().contains("branch refs/heads/gone"));
+
+    dismiss(gone.to_str(), None).unwrap();
+    assert!(!listing().contains("branch refs/heads/gone"));
+    assert!(!ref_exists(&fx.main, "refs/heads/gone"));
+    assert_eq!(git_ok(&fx.main, &["rev-parse", "refs/archive/gone"]), tip);
+    assert!(listing().contains("branch refs/heads/other") && fx.root.join("other").is_dir());
+    assert!(ref_exists(&fx.main, "refs/heads/other"));
 }
 
 #[test]
