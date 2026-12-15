@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:17.605377335Z
-modified_at: 2026-12-12T11:29:20.307516543Z
+modified_at: 2026-12-15T09:37:47.281974074Z
 req_type: Story
 tags:
 - area:review-engine
@@ -56,6 +56,14 @@ comments:
   modified_at: 2026-12-12T11:29:20.307516543Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27910-b3e1-70f2-ae53-683a80cf835b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: REJECTED on its measurement of 2026-12-11: false findings rose from 6 to 14, with 1 high finding gained and 2 lost. The branch is kept. A new prompt text with a new measurement would be a new proposal for the review repository.
+  created_at: 2026-12-15T09:37:47.281974074Z
+  modified_at: 2026-12-15T09:37:47.281974074Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a262af-29ec-7be1-a95a-1cce378dc5d9
   author: joe
