@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-15T03:58:57.599660387Z
+modified_at: 2026-12-15T04:02:19.379872718Z
 req_type: Story
 tags:
 - extension-candidate
@@ -375,6 +375,14 @@ comments:
   created_at: 2026-12-15T03:58:55.329594394Z
   modified_at: 2026-12-15T03:58:55.329594394Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277dd-9348-70a3-8e1e-c0932d53f4ac
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for 'aida expiring' (brief 049d8c3d0442), after rework-brief, lanes and throughput. 'aida mandate status --format json' already carries grant_inventory, so no core change is needed. Extending (aida mandate renew), the caps and the expiry notices stay in core. When the view works, product lists which of the four acceptance points are already met on main, and I settle the rest. No core lane meanwhile.
+  created_at: 2026-12-15T04:02:19.379872718Z
+  modified_at: 2026-12-15T04:02:19.379872718Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1dbc9-8d7f-7011-a059-a04197eb5620
