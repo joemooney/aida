@@ -1,5 +1,6 @@
 id: 01a27a70-6124-7850-ab69-d24d2afdc77d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1078
+agreed_id: STORY-4257
 title: 'Review PR-6117: [AI:claude] chore(promote): integration 182, landing metrics leave out and count an undated verdict (Refs TASK-3817)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-182`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-15T16:02:38.546680328Z
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27a83-b163-7431-acda-705abd3e3700
+  author: joe
+  timestamp: 2026-12-15T16:23:00.707496871Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:

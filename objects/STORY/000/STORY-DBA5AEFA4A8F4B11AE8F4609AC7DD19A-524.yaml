@@ -1,5 +1,6 @@
 id: 01a27a7e-45a0-7d70-b2e5-d10eb509bf85
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-524
+agreed_id: STORY-4258
 title: 'Review PR-6118: [AI:codex] test(sandbox): the live Codex control runs the sandbox mode that production launches (TASK-3842)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27a61`) for branch `task-3842-codex-live-control`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T16:17:23.296366574Z
   session_id: 01a27a611f04
+  changes: []
+- id: 01a27a83-b5f5-77e3-9a29-1e3dd681bc83
+  author: joe
+  timestamp: 2026-12-15T16:23:01.877068235Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: 556b9834b55d0ba35ed1c54c203ef3b335707721
