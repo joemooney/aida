@@ -1,0 +1,36 @@
+id: 01a27a70-6124-7850-ab69-d24d2afdc77d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1078
+title: 'Review PR-6117: [AI:claude] chore(promote): integration 182, landing metrics leave out and count an undated verdict (Refs TASK-3817)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-182`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6117>
+  - Branch: `promote/integration-182` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3817
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6117` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T16:01:54.980720342Z
+modified_at: 2026-12-15T16:01:54.980720342Z
+req_type: Story
+filed_at:
+  code_sha: 4d7cb389944e437ec9c7b0dcb1fb393b30b1c21c
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 556b9834b55
+  vendor: claude
+  session: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
