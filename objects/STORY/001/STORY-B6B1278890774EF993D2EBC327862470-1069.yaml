@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T17:18:18.764061544Z
+modified_at: 2026-12-15T17:45:56.097055997Z
 req_type: Story
 tags:
 - core-boundary
@@ -1552,6 +1552,15 @@ comments:
   modified_at: 2026-12-15T16:48:35.324718406Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27acf-9c81-7161-8a15-091115c0eafd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 62fecfa07b0. P0 only: deleted aida-cli-lib/src/review_seal.rs (with its tests), the mod line in lib.rs, the seal call and its warning in review_prepare.rs, and the one store-writers.toml entry. git grep for review_seal/review-seals/review seal outside docs/plans/ finds nothing. ensure_no_external_work_items_for_post still has its caller in review_prepare.rs, so there is no dead code. unconfined and resume still have other users. Seal files already on disk are left alone. Probes: nothing parsed or compared is added, and no authority path changes. Residual: story_home910_operator_files_inside_the_project_are_refused fails only in the lane sandbox (/usr/bin/dash shows as owned by uid 65534 there). Neither that test nor its code is in this diff.
+  created_at: 2026-12-15T17:45:56.097055997Z
+  modified_at: 2026-12-15T17:45:56.097055997Z
+  session_id: 01a27ab60f89
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
