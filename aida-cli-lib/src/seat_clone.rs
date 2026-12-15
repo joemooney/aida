@@ -1155,6 +1155,17 @@ impl ProbeFacts {
     pub(crate) fn unshipped(&self) -> bool {
         !self.dirty.is_empty() || self.unpushed > 0
     }
+
+    // trace:BUG-2966 | ai:codex
+    pub(crate) fn has_only_tracked_diff(&self) -> bool {
+        self.head.is_some()
+            && self.unpushed == 0
+            && !self.dirty.is_empty()
+            && self
+                .dirty
+                .iter()
+                .all(|line| line.starts_with("1 ") || line.starts_with("2 "))
+    }
 }
 
 /// The most a probe run may print. `git status` of a clone with very many
@@ -1955,6 +1966,7 @@ pub(crate) fn branch_has_commits_beyond_base(
 /// accounting, a local host ref or base pin never excuses a commit.
 /// Clone Git stays inside the existing read-only probe sandbox.
 // trace:BUG-2450 | ai:codex
+#[cfg(test)]
 pub(crate) fn remote_missing_commits(
     main: &Path,
     seat: &Path,
@@ -1974,31 +1986,52 @@ pub(crate) fn remote_missing_commits_with_review_head(
     lease_branch: &str,
     review_head: Option<&str>,
 ) -> Result<u64> {
+    remote_missing_commits_evidence(main, seat, is_clone, lease_branch, review_head, None)
+}
+
+// trace:BUG-2966 | ai:codex
+pub(crate) fn remote_missing_commits_evidence(
+    main: &Path,
+    seat: &Path,
+    is_clone: bool,
+    lease_branch: &str,
+    review_head: Option<&str>,
+    sample: Option<&mut String>,
+) -> Result<u64> {
     anyhow::ensure!(
         !is_clone || review_head.is_none(),
         "review coverage requires a linked worktree"
     );
-    remote_missing_commits_via(main, seat, is_clone, lease_branch, review_head, "--remotes")
+    let roots = (lease_branch, review_head, "--remotes");
+    remote_missing_commits_via(main, seat, is_clone, roots, sample)
 }
 
 /// GC requires origin coverage, rather than a secondary backup remote.
 // trace:TASK-1222 | ai:codex
 pub(crate) fn origin_missing_commits(main: &Path, seat: &Path, branch: &str) -> Result<u64> {
-    remote_missing_commits_via(main, seat, true, branch, None, "--remotes=origin")
+    remote_missing_commits_via(main, seat, true, (branch, None, "--remotes=origin"), None)
 }
 
 fn remote_missing_commits_via(
     main: &Path,
     seat: &Path,
     is_clone: bool,
-    lease_branch: &str,
-    review_head: Option<&str>,
-    remotes: &str,
+    (lease_branch, review_head, remotes): (&str, Option<&str>, &str),
+    sample: Option<&mut String>,
 ) -> Result<u64> {
+    // The refusal's allow/refuse decision and IDs come from this same walk.
+    // trace:BUG-2966 | ai:codex
+    let output_arg = if sample.is_some() {
+        "--max-count=10"
+    } else {
+        "--count"
+    };
     let deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
     // A remote tip absent from the clone cannot excuse anything there. Git
     // failures (including a broken HEAD) refuse rather than guessing zero.
     let script = r#"set -eu
+output_arg=$1
+shift
 head=''
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   head=HEAD
@@ -2014,7 +2047,7 @@ if [ "$#" -gt 0 ]; then
   objects=$(printf '%s\n' "$@" | git cat-file --batch-check='%(objectname) %(objecttype)')
   negative=$(printf '%s\n' "$objects" | awk '$2 == "commit" {print "^" $1}')
 fi
-printf '%s\n' "$negative" | git rev-list --stdin --count $head --branches --not --remotes
+printf '%s\n' "$negative" | git rev-list --stdin "$output_arg" $head --branches --not --remotes
 "#;
     let script = if remotes == "--remotes=origin" {
         // Inherited host tags are not seat work. Exclude only an exact
@@ -2080,6 +2113,7 @@ EOF
                 "-c".as_ref(),
                 script.as_ref(),
                 "aida-remote-missing".as_ref(),
+                output_arg.as_ref(),
             ];
             args.extend(tips.iter().map(|s| std::ffi::OsStr::new(s)));
             let out = run_sandboxed_until(seat, main, "sh", &args, PROBE_OUTPUT_CAP, deadline)
@@ -2087,7 +2121,7 @@ EOF
             Ok(String::from_utf8(out)?)
         };
         let first = count_with(&remote_tips)?;
-        if first.trim() == "0" {
+        if matches!(first.trim(), "" | "0") {
             first
         } else {
             // Explicit-refspec pushes need not leave tracking refs in either
@@ -2145,7 +2179,7 @@ EOF
         if !has_head && !has_branch {
             return Ok(0);
         }
-        cmd.args(["rev-list", "--count"]);
+        cmd.args(["rev-list", output_arg]);
         if has_branch {
             cmd.arg(&lease_ref);
         }
@@ -2158,6 +2192,15 @@ EOF
         }
         run_bounded(cmd, "", deadline).context("cannot count commits absent from remotes")?
     };
+    if let Some(sample) = sample {
+        let ids: Vec<_> = output.lines().collect();
+        anyhow::ensure!(
+            ids.len() <= 10 && ids.iter().all(|id| is_full_oid(id)),
+            "invalid remote-missing commit identities"
+        );
+        *sample = ids.join(", ");
+        return Ok(ids.len() as u64);
+    }
     output
         .trim()
         .parse::<u64>()
@@ -6741,6 +6784,8 @@ pub(crate) enum DestroyMode {
     /// Explicit discard and dismiss, after their own confirmation: salvage a
     /// patch, then remove the clone.
     SalvageUnshipped,
+    // trace:BUG-2966 | ai:codex
+    SalvageTrackedDiff,
 }
 
 /// What [`destroy`] did.
@@ -6932,7 +6977,19 @@ fn destroy_inner(
                 })
             }
         };
-        if retain_expected || facts.unshipped() || checkpoints {
+        // trace:BUG-2966 | ai:codex
+        if mode == DestroyMode::SalvageTrackedDiff {
+            anyhow::ensure!(
+                facts.has_only_tracked_diff()
+                    && !checkpoints
+                    && origin_missing_commits(main, clone, "")? == 0,
+                "the clone no longer holds only a tracked diff on origin-covered history"
+            );
+            salvaged = Some(salvage_complete(main, clone)?);
+            for item in unshipped_items(&facts) {
+                eprintln!("  discarding {}", item.replace('\n', "\\n"));
+            }
+        } else if retain_expected || facts.unshipped() || checkpoints {
             // A salvage that failed or was cut off keeps the clone: removing
             // it would lose what the patch does not hold.
             // trace:TASK-2053 | ai:claude

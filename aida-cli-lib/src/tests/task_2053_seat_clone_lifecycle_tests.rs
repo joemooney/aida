@@ -1192,14 +1192,28 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2966 | ai:codex
+    let second = "second `aida session end --force --discard-unpushed`.txt";
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if !stderr.contains("SKIP (bwrap unavailable)") {
+            let discarded: Vec<_> = stderr
+                .lines()
+                .filter(|line| line.starts_with("  discarding "))
+                .collect();
+            assert_eq!(discarded.len(), 2, "{stderr}");
+            assert!(
+                discarded.join("\n").contains("README.md") && discarded.join("\n").contains(second),
+                "{stderr}"
+            );
+        }
         return;
     }
     if !bwrap_live() {
         return;
     }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
-    let second = "second `aida session end --force --discard-unpushed`.txt";
     std::fs::write(fx.main.join(second), "seed\n").unwrap();
     seat_git(&fx.main, &["add", "--", second]);
     seat_git(&fx.main, &["commit", "-qm", "track a second file"]);
@@ -1213,7 +1227,18 @@ fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() 
     std::fs::write(clone.join("README.md"), "edited\n").unwrap();
     seat_git(&clone, &["rm", "-q", "--", second]);
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
-    let error = crate::session_end::session_end_with_discard_unpushed(
+    let error = end_session(id, false).unwrap_err();
+    assert!(crate::lease_path(&fx.main, id).exists());
+    assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
+    let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
+    assert!(rendered.contains("modified: README.md"), "{rendered}");
+    assert_eq!(rendered.lines().last(), Some("help: aida session end"));
+    assert!(
+        rendered.contains(&format!(r#"staged deleted: \"{second}\""#)),
+        "{rendered}"
+    );
+    // trace:BUG-2966 | ai:codex
+    crate::session_end::session_end_with_discard_unpushed(
         Some(id),
         None,
         None,
@@ -1228,15 +1253,18 @@ fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() 
         false,
         true,
     )
-    .unwrap_err();
-    assert!(crate::lease_path(&fx.main, id).exists());
-    assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
-    let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
-    assert!(rendered.contains("modified: README.md"), "{rendered}");
-    assert_eq!(rendered.lines().last(), Some("help: aida session end"));
+    .expect("discard-unpushed must accept a tracked diff on origin");
+    assert!(!crate::lease_path(&fx.main, id).exists());
+    assert!(!clone.exists());
+    let dir = fx
+        .main
+        .join(".aida/salvage")
+        .join(clone.file_name().unwrap());
+    let patch = dir.read_dir().unwrap().next().unwrap().unwrap().path();
+    let diff = std::fs::read_to_string(patch).unwrap();
     assert!(
-        rendered.contains(&format!(r#"staged deleted: \"{second}\""#)),
-        "{rendered}"
+        diff.contains("+edited\n") && diff.contains(second) && diff.contains("-seed\n"),
+        "{diff}"
     );
 }
 
@@ -3085,7 +3113,7 @@ fn bug_2384_probe_cap_is_scoped_to_ship_cleanup() {
 // trace:BUG-2450 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
-fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
+fn task_2053_bwrap_bug_2966_remote_coverage_protects_host_only_side_branches() {
     if !bwrap_live() {
         return;
     }
@@ -3120,6 +3148,14 @@ fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
     assert_eq!(
         remote_missing_commits(&fx.main, &clone, true, "").unwrap(),
         1
+    );
+    // trace:BUG-2966 | ai:codex
+    let oid = git_ok(&clone, &["rev-parse", "only-local"]);
+    let lease = crate::list_leases(&fx.main).pop().unwrap();
+    let error = crate::session_end::guard_remote_commits(&fx.main, &lease, false).unwrap_err();
+    assert!(
+        error.to_string().contains(oid.trim()),
+        "coverage refusal omitted {oid}: {error}"
     );
     git_ok(
         &fx.main,

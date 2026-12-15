@@ -1639,10 +1639,20 @@ pub(crate) fn session_end_with_discard_unpushed(
         && has_worktree
         && !is_clone
         && aida_core::worktree_pool::is_pool_worktree(&project_root, &target.worktree_path);
+    // trace:BUG-2966 | ai:codex
+    let discard_tracked_diff = discard_unpushed
+        && tears_down_worktree
+        && !force
+        && clone_dirty.is_some_and(crate::seat_clone::ProbeFacts::has_only_tracked_diff)
+        && matches!(
+            crate::seat_clone::origin_missing_commits(&project_root, &target.worktree_path, ""),
+            Ok(0)
+        );
     let salvage_before_return =
         match dirty_gate_outcome(!dirty_entries.is_empty(), force, returning_pool_tree) {
             DirtyGateOutcome::Proceed => false,
             DirtyGateOutcome::Salvage => true,
+            DirtyGateOutcome::Refuse if discard_tracked_diff => false,
             DirtyGateOutcome::Refuse => {
                 // The agent error renderer keeps only the summary line.
                 // trace:BUG-2966 | ai:codex
@@ -1974,12 +1984,18 @@ pub(crate) fn session_end_with_discard_unpushed(
         let left_in_place = match crate::seat_clone::destroy_retained(
             &project_root,
             &target.worktree_path,
-            if discard_unpushed {
+            if discard_tracked_diff {
+                crate::seat_clone::DestroyMode::SalvageTrackedDiff
+            } else if discard_unpushed {
                 crate::seat_clone::DestroyMode::SalvageUnshipped
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            merge_only.as_ref().map(|proof| proof[0].as_str()),
+            if discard_tracked_diff {
+                recovery_head.as_deref()
+            } else {
+                merge_only.as_ref().map(|proof| proof[0].as_str())
+            },
             &[],
             retirement.take(),
         ) {
@@ -2020,6 +2036,9 @@ pub(crate) fn session_end_with_discard_unpushed(
         // with no mail is left in place and the session ends, as before C2.
         // trace:STORY-1843 | ai:claude
         if let Some((step, detail)) = left_in_place {
+            if discard_tracked_diff {
+                anyhow::bail!("{step}: {detail}. The session was NOT ended.");
+            }
             if had_retirement
                 && aida_core::mailbox_lifecycle::guard::checkout_holds_mail(&target.worktree_path)
             {
@@ -2863,14 +2882,13 @@ fn with_clone_changes(
     let Some(facts) = facts else {
         return error;
     };
-    let mut entries = crate::seat_clone::unshipped_items(facts);
-    if facts.unpushed == 0 {
-        entries
-            .push("could not list the unpushed commits: the clone probe returned no refs".into());
+    let entries = crate::seat_clone::unshipped_items(facts);
+    let mut message = format!("{error:#}").replace('\n', "\\n");
+    if !entries.is_empty() {
+        message.push_str(&format!(". Clone probe: {}", entries.join("; ")));
     }
-    let error = format!("{error:#}").replace('\n', "\\n");
     ErrorWithExplicitHelp {
-        message: format!("{error}. Clone probe: {}", entries.join("; ")),
+        message,
         help: None,
     }
     .into()
@@ -2888,14 +2906,17 @@ pub(crate) fn guard_remote_commits(
     }
     // Keep the chain visible even to CLI callers that render only Display.
     // trace:BUG-2473 | ai:codex
-    let count = remote_missing_commits_for_lease(main, lease).map_err(|error| {
+    // trace:BUG-2966 | ai:codex
+    let mut ids = String::new();
+    let count = remote_coverage_for_lease(main, lease, Some(&mut ids)).map_err(|error| {
         let message =
             format!("cannot establish remote commit coverage; session was NOT ended: {error:#}");
         anyhow::anyhow!(message)
     })?;
+    let minimum = if count == 10 { "at least " } else { "" };
     anyhow::ensure!(count == 0,
-        "lease {} at {} holds {} commit(s) reachable from HEAD or local branches that no remote has. The session was NOT ended; push the commits, or explicitly pass --discard-unpushed to discard them (--force does not override this guard)",
-        lease.id, lease.worktree_path.display(), count);
+        "lease {} at {} holds {minimum}{count} commit(s) reachable from HEAD or local branches that no remote has: {ids}. The session was NOT ended; push the commits, or explicitly pass --discard-unpushed to discard them (--force does not override this guard)",
+        lease.id, lease.worktree_path.display());
     Ok(())
 }
 
@@ -2906,15 +2927,26 @@ pub(crate) fn remote_missing_commits_for_lease(
     main: &std::path::Path,
     lease: &SessionLease,
 ) -> Result<u64> {
+    remote_coverage_for_lease(main, lease, None)
+}
+
+// trace:BUG-2966 | ai:codex
+fn remote_coverage_for_lease(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    mut sample: Option<&mut String>,
+) -> Result<u64> {
     // Old MCP claims omit tree_kind; physical clone detection still selects
     // sandboxed all-branch coverage, without granting cleanup authority.
     // trace:BUG-2473 | ai:codex
-    let ordinary = crate::seat_clone::remote_missing_commits(
+    let ordinary = crate::seat_clone::remote_missing_commits_evidence(
         main,
         &lease.worktree_path,
         lease.tree_kind == crate::seat_clone::TreeKind::Clone
             || crate::seat_clone::seat_clone_root(&lease.worktree_path).is_some(),
         &lease.branch,
+        None,
+        sample.as_deref_mut(),
     );
     if matches!(ordinary, Ok(0)) {
         return ordinary;
@@ -2923,11 +2955,12 @@ pub(crate) fn remote_missing_commits_for_lease(
         return ordinary;
     };
     let head = crate::pr_lease_takeover::fetch_review_head(main, forge, n)?;
-    crate::seat_clone::remote_missing_commits_with_review_head(
+    crate::seat_clone::remote_missing_commits_evidence(
         main,
         &lease.worktree_path,
         false,
         &lease.branch,
         Some(&head),
+        sample,
     )
 }
