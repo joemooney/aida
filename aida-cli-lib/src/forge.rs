@@ -2531,17 +2531,27 @@ impl GitHubForge {
         }
     }
 
-    /// The pinned host and `owner/repo`; without a pin it refuses, as gh's
-    /// `{owner}/{repo}` could name another repository. An SSH-alias origin pins
-    /// no host: then no comment call passes `--hostname`, so all use one host.
+    /// The pinned host and literal `owner/repo`. It refuses, before any gh
+    /// call, a missing pin, a hostless (SSH-alias) one and any other shape,
+    /// as gh would fill in a host or `{repo}` itself.
     // trace:STORY-4170 | ai:claude
-    fn api_repo(&self) -> Result<(Option<&str>, &str)> {
+    fn api_repo(&self) -> Result<(&str, &str)> {
         let pin = (self.metadata_repo.as_deref())
             .context("no pinned pull request repository; refusing to guess one")?;
-        Ok(match pin.split_once('/') {
-            Some((host, path)) if path.contains('/') => (Some(host), path),
-            _ => (None, pin),
-        })
+        let ok = |s: &str| {
+            !matches!(s, "" | "." | "..")
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        };
+        match pin.split('/').collect::<Vec<_>>()[..] {
+            [host, owner, repo] if host.contains('.') && ok(owner) && ok(repo) => {
+                Ok((host, &pin[host.len() + 1..]))
+            }
+            [_, _] => {
+                anyhow::bail!("an SSH-alias origin names no host; set origin to the real host")
+            }
+            _ => anyhow::bail!("`{pin}` is not host/owner/repo; refusing to guess"),
+        }
     }
 
     fn gh_binary(&self) -> Option<PathBuf> {
@@ -3045,15 +3055,15 @@ impl GitHubForge {
     }
 }
 
-/// `gh` reported an HTTP 4xx status (`(HTTP 422)` or `HTTP 422:`).
+/// `gh` named at least one HTTP status (`HTTP 422`) and every one is 4xx.
 // trace:STORY-4170 | ai:claude
 fn gh_http_4xx(stderr: &str) -> bool {
-    stderr.match_indices("HTTP 4").any(|(i, _)| {
-        let rest = stderr[i + 6..].as_bytes();
-        rest.len() >= 2
-            && rest[..2].iter().all(u8::is_ascii_digit)
-            && rest.get(2).is_none_or(|b| !b.is_ascii_digit())
-    })
+    let mut codes = (stderr.split("HTTP ").skip(1)).filter_map(|r| {
+        let n = r.bytes().take_while(u8::is_ascii_digit).count();
+        (n == 3).then(|| r.as_bytes()[0])
+    });
+    let first = codes.next();
+    first == Some(b'4') && codes.all(|c| c == b'4')
 }
 
 impl Forge for GitHubForge {
@@ -4044,10 +4054,11 @@ impl Forge for GitHubForge {
         let (host, repo) = self.api_repo()?;
         let path = format!("repos/{repo}/pulls/{}/comments", c.id);
         let mut args = vec!["api", "-X", "POST", path.as_str(), "--input", "-"];
-        args.extend(host.iter().flat_map(|h| ["--hostname", h]));
+        args.extend(["--hostname", host]);
         let payload = serde_json::json!({"body": comment.body, "commit_id": head_sha,
             "path": comment.path, "line": comment.line, "side": comment.side});
-        let (cmd, timeout) = self.gh_stdin_cmd(&args, &payload.to_string())?;
+        let (mut cmd, timeout) = self.gh_stdin_cmd(&args, &payload.to_string())?;
+        cmd.env_remove("GH_DEBUG").env_remove("DEBUG"); // keeps the body out of stderr
         let unknown = |why: String| anyhow::Error::new(OutcomeUnknown(why));
         let out = match crate::bounded_process::command_output_with_timeout_io(cmd, timeout) {
             Ok(Bounded::Completed(out)) => out,
@@ -4075,8 +4086,8 @@ impl Forge for GitHubForge {
 
     // trace:STORY-4170 | ai:claude
     fn comment_author_login(&self) -> Result<String> {
-        let mut args = vec!["api", "user", "--jq", ".login"];
-        args.extend(self.api_repo()?.0.iter().flat_map(|h| ["--hostname", h]));
+        let mut args = vec!["api", "user", "--jq", ".login", "--hostname"];
+        args.push(self.api_repo()?.0);
         let out = self.gh(&args)?;
         let login = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let stderr = String::from_utf8_lossy(&out.stderr);

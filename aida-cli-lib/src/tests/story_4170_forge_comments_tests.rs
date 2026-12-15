@@ -8,29 +8,35 @@ D="$(dirname "$0")"; echo "$*" >> "$D/argv"
 case "$*" in
 "api user --jq .login --hostname ghe.example.com") echo ghe-me ;;
 "api user"*) echo default-me ;;
-"api -X POST "*) cat > "$D/stdin"; case "$(cat "$D/post")" in
+"api -X POST "*) cat > "$D/stdin"; [ -n "${GH_DEBUG+x}" ] && touch "$D/debug"
+  case "$(cat "$D/post")" in
   ok) echo '{"id":1001,"html_url":"https://x/1001"}' ;;
   garbled) touch "$D/stored"; echo '<html>' ;;
-  *) echo "gh: Failed (HTTP $(cat "$D/post"))" >&2; exit 1 ;; esac ;;
+  *) echo "gh: $(cat "$D/post")" >&2; exit 1 ;; esac ;;
 *) exit 7 ;;
 esac
 "#;
 const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn fixture(test: impl FnOnce(&Path, GitHubForge)) {
+    fixture_at("https://ghe.example.com/acme/proj.git", test);
+}
+
+fn fixture_at(origin: &str, test: impl FnOnce(&Path, GitHubForge)) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let origin = "https://ghe.example.com/acme/proj.git";
     for args in [&["init", "-q"][..], &["remote", "add", "origin", origin]] {
         let mut git = crate::test_git::git_command();
         assert!(git.current_dir(root).args(args).status().unwrap().success());
     }
     crate::test_exec::write_executable(&root.join("gh"), FAKE_GH);
     let gh = root.join("gh");
-    let pins = [("AIDA_TEST_GH_BINARY", gh.to_str()), ("GH_HOST", None)];
+    let bin = ("AIDA_TEST_GH_BINARY", gh.to_str());
+    let repo = ("GH_REPO", Some("h.io/x/y"));
+    let pins = [bin, ("GH_HOST", None), repo, ("GH_DEBUG", Some("api"))];
     let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
     test(root, GitHubForge::for_review(root).unwrap());
 }
@@ -102,10 +108,13 @@ fn story_4170_post_sends_the_body_on_stdin_and_types_its_failures() {
                 InlinePostFailure::OutcomeUnknown(_) => ("unknown", text),
             }
         };
-        let (kind, text) = failure("422");
+        let (kind, text) = failure("Failed (HTTP 422)");
         assert_eq!(kind, "rejected");
         assert!(text.contains("Failed (HTTP 422)"), "{text}");
-        assert_eq!(failure("502").0, "unknown");
+        assert_eq!(failure("Failed (HTTP 502)").0, "unknown");
+        let mixed = "upstream reported HTTP 422 (HTTP 502)";
+        assert_eq!(failure(mixed).0, "unknown");
+        assert!(!root.join("debug").exists(), "gh saw GH_DEBUG");
         assert_eq!(failure("garbled").0, "unknown");
         assert!(root.join("stored").exists());
     });
@@ -120,4 +129,17 @@ fn story_4170_without_a_pin_every_comment_call_refuses_before_gh() {
         assert!(post(&forge, "x").is_err());
         assert!(argv(root).is_empty(), "{:?}", argv(root));
     });
+}
+
+#[test]
+fn story_4170_a_hostless_or_malformed_pin_refuses_before_gh() {
+    for origin in ["git@gha:a/b.git", "https://h.io/a/{repo}.git"] {
+        fixture_at(origin, |root, forge| {
+            set(root, "post", "ok");
+            let err = forge.comment_author_login().unwrap_err();
+            assert!(post(&forge, "x").is_err());
+            assert!(argv(root).is_empty(), "{origin}: {:?}", argv(root));
+            assert!(!origin.contains("alias") || format!("{err}").contains("set origin"));
+        });
+    }
 }
