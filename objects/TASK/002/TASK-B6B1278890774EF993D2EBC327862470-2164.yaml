@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-15T23:36:23.656636614Z
+modified_at: 2026-12-15T23:39:46.332151424Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2205,6 +2205,13 @@ comments:
     PR 6145 is closed unmerged, branch task-4367-s1b3-sketch kept as evidence, so that docs/plans does not carry a design that is not in force.
   created_at: 2026-12-15T23:36:23.656636614Z
   modified_at: 2026-12-15T23:36:23.656636614Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c13-9000-7b73-9b98-fae516c9b318
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-15 16:50 MST: brief .aida/tmp/brief-TASK-4367-s1b3.md, sha256 f65eaba12ed8, is APPROVED (codex, main, Refs). Cap: 160 changed lines, plus up to 60 more for the burndown control only, because a separate lane for one test costs more. If the control does not fit, the PR goes out without it and names what it would need; no follow-up slice is ordered by that. The URL read inside configure_remote_credentials stays as it is: credentials are scoped to their host, and a failed refresh continues with the cached store. Contract v2, sha256 7099d1018142, is APPROVED with this cap added to its 16:45 entry.'
+  created_at: 2026-12-15T23:39:46.332151424Z
+  modified_at: 2026-12-15T23:39:46.332151424Z
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
 history:
