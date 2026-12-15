@@ -28,10 +28,12 @@ tags:
 - deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
 - deferred-comment:finding-hash:924c6f76
+- deferred-comment:finding-hash:aaf63e56
 - deferred-comment:finding-hash:ab017945
 - deferred-comment:finding-hash:ba19ac13
 - deferred-comment:finding-hash:babfe074
 - deferred-comment:finding-hash:c04039a7
+- deferred-comment:finding-hash:caccd19d
 - deferred-comment:finding-hash:df865a3b
 relationships:
 - rel_type: References
@@ -331,6 +333,30 @@ comments:
   modified_at: 2026-12-15T23:00:34.783051562Z
   session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27bf2-311e-79d2-8608-bcbbb43111d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:caccd19d
+
+    from-review:PR-6139
+    Reviewed sha: 414c18b7324c7a7caf37d9b9fb5dd06771cc7eb7
+
+    The new recorder guard in aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:301–334 only checks method-call syntax. The PR claims the source check requires that every recorded launch in the workspace passes the real recorder. Replacing ci_watch.rs:42 with RetryEtxtbsy::output_at_launch(&mut cmd, || {}) should fail the guard but drops attribution and escapes both the new recorder guard and the raw-launch scanner. Cover associated-call syntax and require the recorder for it. Pinned main 680d169c4aa0 had no callback guard.
+  created_at: 2026-12-15T23:03:19.582641019Z
+  modified_at: 2026-12-15T23:03:19.582641019Z
+  session_id: 01a27bf06b04
+- id: 01a27bf2-31b2-7750-a866-1bfe53a602f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aaf63e56
+
+    from-review:PR-6139
+    Reviewed sha: 414c18b7324c7a7caf37d9b9fb5dd06771cc7eb7
+
+    For the covered portion of AC3, “The top-consumer report counts the formerly raw sites,” launch a board gh request successfully and send SIGTERM while its append is queued. The report should include the launch. The recorder called by aida-tui/src/forge_calls.rs:13–20 and aida-cli-lib/src/tui_entry.rs:8–13 queues the append, but aida-tui/src/term.rs:126–134 exits directly and skips the flush at aida-cli-lib/src/cli_entry.rs:334. The report can lack that launch. Main 680d169c4aa0 did not count the launch. Cover an in-flight record when adding a bounded flush for signal shutdown.
+  created_at: 2026-12-15T23:03:19.730113027Z
+  modified_at: 2026-12-15T23:03:19.730113027Z
+  session_id: 01a27bf06b04
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
