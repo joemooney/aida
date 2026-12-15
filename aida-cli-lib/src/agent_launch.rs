@@ -7035,14 +7035,15 @@ pub(crate) fn reported_harness_version(
     for key in crate::agent_handle::INHERITED_SESSION_ENV {
         probe.env_remove(key);
     }
-    let mut child = probe
+    probe
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .process_group(0)
-        .spawn_retrying_etxtbsy()
-        .ok()?;
+        .process_group(0);
+    // trace:TASK-4361 | ai:codex
+    let mut child =
+        crate::process_retry::retrying_etxtbsy(|| spawn_before_hangup(&mut probe)).ok()?;
     let mut reaped = None;
     let output = (|| {
         let mut stdout = child.stdout.take()?;
@@ -7553,6 +7554,16 @@ fn hung_up() -> bool {
     seen
 }
 
+// trace:TASK-4361 | ai:codex
+pub(crate) fn spawn_before_hangup(
+    command: &mut std::process::Command,
+) -> std::io::Result<std::process::Child> {
+    if hung_up() {
+        return Err(std::io::ErrorKind::Interrupted.into());
+    }
+    command.spawn()
+}
+
 // trace:BUG-2188 | ai:codex
 // why: preserves the existing launch flags while handing ownership over at spawn.
 #[allow(clippy::too_many_arguments)]
@@ -7578,14 +7589,15 @@ fn run_tracked_agent_after_spawn(
             .ok()
     });
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-    let status = if rotate {
+    use crate::agent_rotation::RotationOutcome;
+    let outcome = if rotate {
         let mut no_probe = |_: u64| {};
         let supervision = crate::agent_rotation::Supervision {
             policy: crate::agent_rotation::RotationPolicy::default(),
             on_gap: &mut no_probe,
             tick: &mut || std::thread::sleep(std::time::Duration::from_secs(1)),
         };
-        match run_rotating_agent(
+        run_rotating_agent(
             binary,
             config,
             plan,
@@ -7597,10 +7609,7 @@ fn run_tracked_agent_after_spawn(
             mail_wake,
             supervision,
             on_spawn,
-        )? {
-            crate::agent_rotation::RotationOutcome::Exited(status) => status,
-            crate::agent_rotation::RotationOutcome::Cancelled => std::process::exit(130),
-        }
+        )
     } else {
         run_agent_generation(
             binary,
@@ -7614,8 +7623,15 @@ fn run_tracked_agent_after_spawn(
             mail_wake,
             None,
             on_spawn,
-        )?
-        .status
+        )
+        .map(|exit| RotationOutcome::Exited(exit.status))
+    };
+    // trace:TASK-4361 | ai:codex
+    let status = match outcome {
+        Ok(RotationOutcome::Exited(status)) => status,
+        _ if hung_up() => std::process::ExitStatus::default(),
+        Ok(RotationOutcome::Cancelled) => std::process::exit(130),
+        Err(error) => return Err(error),
     };
     // TASK-2712 (advisor ruling F1): the launcher's own post-exit step
     // commits what a native Codex implementer left pending in its seat
@@ -7801,6 +7817,10 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
         }
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
+            // trace:TASK-4361 | ai:codex
+            if hung_up() {
+                return Err(e);
+            }
             // trace:BUG-2639 | ai:codex
             run.block(&e)?;
             if generation == 1 {
@@ -8174,6 +8194,9 @@ pub(crate) fn run_agent_generation_with_io(
         // trace:TASK-3219 | ai:codex
         command.env_remove("AIDA_HARNESS_VERSION");
     } else {
+        // trace:TASK-4361 | ai:codex
+        #[cfg(all(test, target_os = "linux"))]
+        task_4361_hangup_tests::checkpoint("before-version");
         apply_harness_version(
             &mut command,
             harness_version_probe_program_and_args(binary, config, plan, true)?,
@@ -8329,7 +8352,13 @@ pub(crate) fn run_agent_generation_with_io(
         if plan.role.is_none() {
             command.env(crate::gate::seat_authority::GRANT_ENV, "");
         }
-        crate::vendors::profile::finalize_codex(&mut command)?;
+        let finalized = crate::vendors::profile::finalize_codex(&mut command);
+        // A hangup leaves an issued grant to its normal expiry.
+        // trace:TASK-4361 | ai:codex
+        if finalized.is_err() && hung_up() {
+            grant_rollback.disarm();
+        }
+        finalized?;
     }
     command
         .stdin(std::process::Stdio::inherit())
@@ -8374,11 +8403,12 @@ pub(crate) fn run_agent_generation_with_io(
     let mut native = if wrapper {
         None
     } else {
-        Some(
-            command
-                .spawn_retrying_etxtbsy()
-                .with_context(|| format!("failed to spawn {}", binary.display()))?,
-        )
+        // trace:TASK-4361 | ai:codex
+        let child = crate::process_retry::retrying_etxtbsy(|| spawn_before_hangup(&mut command));
+        if child.is_err() && hung_up() {
+            grant_rollback.disarm();
+        }
+        Some(child.with_context(|| format!("failed to spawn {}", binary.display()))?)
     };
     let mut on_spawn = Some(on_spawn);
     let child_pid = contained

@@ -91,12 +91,13 @@ fn fixture(mode: &str) -> ! {
         &agent,
         format!(
             "#!/bin/sh\ncase \" $* \" in\n\
-             *\" --version \"*) {version_hook}; echo 'codex-cli 0.0.0'; exit 0;;\n\
-             *\" --probe-seat \"*) : > '{d}/seat-probe'; echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
+             *\" --version \"*) : > '{d}/version-probe'; {version_hook}; echo 'codex-cli 0.0.0'; exit 0;;\n\
+             *\" --probe-seat \"*) : > '{d}/seat-probe'; {preflight_hook}; echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
              esac\n{trap}\n\
-             echo work >> pending.txt\necho $$ > {d}/child-pid\n\
+             echo work >> pending.txt\necho $$ >> {d}/child-pid\n\
              while [ ! -e {d}/release ]; do sleep 0.05; done\n",
-            d = dir.display()
+            d = dir.display(),
+            preflight_hook = if mode == "preflight" { r#"kill -HUP "$PPID""# } else { ":" },
         ),
     );
     if mode == "ignore" {
@@ -109,7 +110,12 @@ fn fixture(mode: &str) -> ! {
     std::fs::create_dir_all(&tree).unwrap();
     crate::test_git::commit_fixture(&tree);
     // trace:TASK-4361 | ai:codex
-    let startup = matches!(mode, "first-probe" | "lease-wait" | "grant-issue");
+    let startup = matches!(
+        mode,
+        "first-probe" | "lease-wait" | "grant-issue" | "preflight" | "bind-busy" | "before-version"
+    );
+    let _namespace =
+        (mode == "bind-busy").then(|| crate::agent_handle::lock_namespace(&project).unwrap());
     let held = (mode == "lease-wait").then(|| {
         let sessions = project.join(".aida/sessions");
         std::fs::create_dir_all(&sessions).unwrap();
@@ -158,14 +164,37 @@ fn fixture(mode: &str) -> ! {
         });
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
-    let rotate = startup || matches!(mode, "rotate" | "ignore");
+    let rotate = startup || matches!(mode, "rotate" | "ignore" | "countdown" | "grant-hold");
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
-            if matches!(mode, "on_spawn" | "rotate") {
+            // trace:TASK-4361 | ai:codex
+            if matches!(mode, "countdown" | "grant-hold") {
+                crate::seat_rotation::write_handoff_by(
+                    &plan.project_root,
+                    "implementer",
+                    "next",
+                    chrono::Utc::now(),
+                    &crate::seat_rotation::HandoffWriter {
+                        handle: Some(plan.name.clone()),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+                if mode == "grant-hold" {
+                    crate::gate::seat_authority::test_support::rewrite_grant(&grant, |record| {
+                        record.issued_at = chrono::Utc::now() - chrono::Duration::hours(2);
+                        record.expires_at = chrono::Utc::now() - chrono::Duration::hours(1);
+                    });
+                }
+                std::fs::write(dir.join("release"), "").unwrap();
+            }
+            if matches!(mode, "on_spawn" | "rotate" | "preflight") {
                 until("the child", || {
                     std::fs::metadata(&pid_file).is_ok_and(|m| m.len() > 0)
                 });
-                unsafe { libc::raise(libc::SIGHUP) };
+                if mode != "preflight" {
+                    unsafe { libc::raise(libc::SIGHUP) };
+                }
             }
         };
         run_tracked_agent_after_spawn(
@@ -275,8 +304,8 @@ impl Drop for Run {
 }
 
 fn assert_hangup_commit(run: &mut Run) {
-    let child = run.child();
     let (status, subject) = run.end();
+    let child = run.child();
     assert!(
         subject.starts_with("work (Refs STORY-433)"),
         "nothing committed: {subject}"
@@ -319,6 +348,31 @@ fn task_4361_hangup() {
             git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
             "before launch"
         );
+    }
+    // trace:TASK-4361 | ai:codex
+    for mode in ["preflight", "bind-busy", "before-version"] {
+        let mut run = Run::start(mode, None);
+        let (status, log) = run.end();
+        assert!(!run.path("child-pid").exists(), "{mode}: vendor started");
+        assert_eq!(status.signal(), Some(libc::SIGHUP), "{mode}: {log}");
+        for probe in ["seat-probe", "version-probe"] {
+            let started = run.path(probe).exists();
+            assert_eq!(started, mode == "preflight", "{mode}: {probe}");
+        }
+        assert!(log.starts_with("work (Refs STORY-433)"), "{mode}: {log}");
+    }
+    for (mode, waiting) in [
+        ("countdown", "relaunching hangup-relay #2"),
+        ("grant-hold", "expired at"),
+    ] {
+        let mut run = Run::start(mode, None);
+        until(waiting, || {
+            std::fs::read_to_string(run.path("log"))
+                .unwrap()
+                .contains(waiting)
+        });
+        run.signal(libc::SIGHUP);
+        assert_hangup_commit(&mut run);
     }
 
     // 1. The terminal closes while the child runs.

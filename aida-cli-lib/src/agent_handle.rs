@@ -303,6 +303,9 @@ pub(crate) fn lock_namespace_within(
                 if e.kind() == std::io::ErrorKind::WouldBlock
                     && std::time::Instant::now() < deadline =>
             {
+                // trace:TASK-4361 | ai:codex
+                #[cfg(all(test, target_os = "linux"))]
+                crate::agent_launch::task_4361_hangup_tests::checkpoint("bind-busy");
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
             Err(e) => return Err(e).context("handle allocation lock busy; retry after agent gc"),

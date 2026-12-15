@@ -22,7 +22,10 @@ fn is_etxtbsy(_error: &std::io::Error) -> bool {
 }
 
 // trace:BUG-1202 | ai:codex
-fn retrying_etxtbsy<T>(mut operation: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+// trace:TASK-4361 | ai:codex
+pub fn retrying_etxtbsy<T>(
+    mut operation: impl FnMut() -> std::io::Result<T>,
+) -> std::io::Result<T> {
     for retry in 0..=ETXTBSY_MAX_RETRIES {
         match operation() {
             Ok(value) => return Ok(value),

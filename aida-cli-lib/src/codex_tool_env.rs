@@ -523,7 +523,8 @@ fn bounded_status(
 ) -> Result<std::process::ExitStatus> {
     use std::os::unix::process::CommandExt;
     cmd.process_group(0);
-    let mut child = cmd.spawn()?;
+    // trace:TASK-4361 | ai:codex
+    let mut child = crate::agent_launch::spawn_before_hangup(cmd)?;
     let start = std::time::Instant::now();
     loop {
         match crate::notify::poll_exit(&mut child) {
