@@ -20,21 +20,25 @@ aida edit <SPEC> --status approved
 aida queue add <SPEC> --for implementer
 ```
 
-**4. Start the implementer.** Type this in a separate terminal at the project
-root with no active seat, because the advisor's shell reads the advisor's queue.
+**4. Start the implementer.** In a separate terminal at the project root, run
+the commands below. The first command lets that terminal start both seats.
 
 ```sh
-aida queue work <SPEC> --vendor <vendor>
+eval "$(aida role enter advisor --delegate-seat implementer --delegate-seat reviewer)"
+aida queue work <SPEC> --role implementer --vendor <vendor>
 ```
 
 Use an installed, signed-in vendor CLI such as `claude` or `codex`. The
 implementer runs in its own worktree, a separate checkout of the project.
 
-**5. Review and merge.** Once a pull request is open, start a separate reviewer
-from your own terminal with `aida queue work PR-<N> --role reviewer` (use
+When its work is done, the implementer [opens the pull request](cli/04-git-lifecycle.md#aida-ship).
+
+**5. Review and merge.** After the implementer ends, start a separate reviewer
+from the same terminal with `aida queue work PR-<N> --role reviewer` (use
 `MR-<N>` on GitLab). The reviewer decides whether to approve the current changes
 or ask for another pass. You decide when to merge. After approval, run
 `aida pr ship <N>` to merge when the project's checks and policy allow it.
+If ship says it needs a full CI run, add the `ci:full` label, wait for that run to pass, then run `aida pr ship <N>` again.
 See the [review process](review-process.md) and
 [authority and seats](advanced/authority-and-seats.md).
 
