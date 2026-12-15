@@ -6,15 +6,17 @@ description: |
   Slice of STORY-HOME-1062 (AC4). The advisor wrote extra rules for a spec (for example "no release, ship-held" and an environment detail). AIDA's pickup prompt for the implementer did not include them, so the operator had to paste them into the implementer by hand.
 
   ## Acceptance criteria
-  AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
+  AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
 
   Scope: pickup prompt assembly only.
+
+  Amended 2026-12-15: the placement "after the spec text" was dropped and completion by tests alone was allowed (advisor ruling of 2026-12-15 07:20 MST). Landed in PR #6114.
 status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T15:48:25.375662037Z
+modified_at: 2026-12-15T16:57:10.475131165Z
 req_type: Task
 tags:
 - adopter
@@ -1000,6 +1002,29 @@ history:
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a27aa2-f84b-7032-9163-453b731d7b69
+  author: joe
+  timestamp: 2026-12-15T16:57:10.475110101Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Slice of STORY-HOME-1062 (AC4). The advisor wrote extra rules for a spec (for example "no release, ship-held" and an environment detail). AIDA's pickup prompt for the implementer did not include them, so the operator had to paste them into the implementer by hand.
+
+      ## Acceptance criteria
+      AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
+
+      Scope: pickup prompt assembly only.
+    new_value: |
+      Slice of STORY-HOME-1062 (AC4). The advisor wrote extra rules for a spec (for example "no release, ship-held" and an environment detail). AIDA's pickup prompt for the implementer did not include them, so the operator had to paste them into the implementer by hand.
+
+      ## Acceptance criteria
+      AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
+
+      Scope: pickup prompt assembly only.
+
+      Amended 2026-12-15: the placement "after the spec text" was dropped and completion by tests alone was allowed (advisor ruling of 2026-12-15 07:20 MST). Landed in PR #6114.
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
