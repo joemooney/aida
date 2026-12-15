@@ -1,0 +1,32 @@
+id: 01a27a5e-3621-76b2-9f61-7b7bb72dc979
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-522
+title: 'Review PR-6113: [AI:claude] feat(dev): the provisional check covers the merge gate, the native sandbox and the deputy policy, and a promotion lists the services to restart (STORY-3148)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27a27`) for branch `story-3148-s5-authority-paths-restart-list`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6113>
+  - Branch: `story-3148-s5-authority-paths-restart-list` → `main`
+
+  ## Covers
+
+  - STORY-3148
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6113` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T15:42:04.321131565Z
+modified_at: 2026-12-15T15:42:04.321131565Z
+req_type: Story
+filed_at:
+  code_sha: 556b9834b55d0ba35ed1c54c203ef3b335707721
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 556b9834b55
+  session: 01a27a278871
