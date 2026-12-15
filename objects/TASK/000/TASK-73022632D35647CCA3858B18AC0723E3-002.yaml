@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2544.
   Branch: bug-b6b1278890774ef993d2ebc327862470-309  ·  Commit: 90810a0e3f (local, not pushed)
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T13:22:53.204410022Z
+modified_at: 2026-12-15T13:23:27.956867074Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -198,6 +198,13 @@ comments:
   created_at: 2026-12-15T13:22:53.204403909Z
   modified_at: 2026-12-15T13:22:53.204403909Z
   session_id: 01a2799d5de0
+- id: 01a279df-5054-7431-b637-0ecb89dd059f
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 — REQUEST CHANGES for TASK-3104 (in progress). Read the complete landing diff for PR #6102 at original head f689af8448d52699aac71b92cd28ad99c6014bfc, protected main 22045b49dc277aebf6a7fd6d406672fed4d470c5, landed tree cf9bf7667b21572894e597f59a5f5d59b219cfc7 and merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The one intervening main commit changes intake code and does not affect any finding.. No triage reason was given.'
+  created_at: 2026-12-15T13:23:27.956860344Z
+  modified_at: 2026-12-15T13:23:27.956860344Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
@@ -281,6 +288,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a279df-5054-7431-b637-0eb5f049319d
+  author: joe
+  timestamp: 2026-12-15T13:23:27.956834743Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 90810a0e3f3e12ea40965dedaebcfebe3eb756a3
@@ -294,18 +310,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 628470aeb3ca3baf190a8da087398cb6de0b1004
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 — REQUEST CHANGES for TASK-3104 (in progress). Read the complete landing diff for PR #6102 at original head f689af8448d52699aac71b92cd28ad99c6014bfc, protected main 22045b49dc277aebf6a7fd6d406672fed4d470c5, landed tree cf9bf7667b21572894e597f59a5f5d59b219cfc7 and merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The one intervening main commit changes intake code and does not affect any finding.
-
-    - PASS — Grant authority. Pinned main uses the seat root for fresh launches and cwd for resumes. All four changed issuance calls now select host_main when present. Both issuers reach validate_child_delegation with that one root, and refusal propagates before minting. None preserves the previous per-route root. The second-round changes add 57 lines and remove 13 in the test fixture and make no production edits.
-    - PASS (source) — Refusal cases. The ordinary fresh Codex branch reaches issue_contained_child because vendor == Codex, even when the wrapper is disabled. Codex resume reaches its own issue_launch_child. The readable-main denial, unavailable-main denial and tightened Claude assertions exercise real AIDA directory fixtures with a minted parent grant, a recording fake vendor, a named grant or roster refusal, and zero new grant records. The positive Claude cases cover a dangling seat store and preservation of the existing None route.
-    - FAIL — Required per-site mutation evidence and final restored targeted run are missing from the live PR description. Its evidence still refers to 9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f. Exact-head FAST gates and compile were running at review time, and the test shards were skipped. No local tests were run.
-    - PARTIAL — The current PR description still omits the required None callers and retains superseded test claims. The directories themselves meet the amended fixture requirement.
-    - FAIL — The live title and both TASK-3104 implementation/test commit subjects claim completion while the required evidence and description are incomplete. Finish those criteria to retain the completing title, or use Refs if republishing partial work. The spec is currently in progress.
-  recovery_hint: address the review findings, move TASK-3104 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T12:46:59.113990522Z
