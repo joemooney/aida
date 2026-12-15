@@ -983,9 +983,29 @@ fn task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view() {
     let fx = fixture();
     let clone = seat(&fx, "filter", "c0ffee000011");
     // trace:STORY-2695 | ai:codex
+    // trace:TASK-3133 | ai:codex
     // The probe overlays /tmp even in its unrestricted read control.
-    // Resolve the writable checkout at runtime, including for restored binaries.
-    let outside_dir = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+    let candidates = [
+        ("current directory", std::env::current_dir()),
+        (
+            "current executable directory",
+            crate::aida_bin::current_executable_path()
+                .map(|exe| exe.with_file_name(""))
+                .ok_or_else(|| std::io::Error::other("could not resolve the test executable")),
+        ),
+        ("/var/tmp", Ok(PathBuf::from("/var/tmp"))),
+    ];
+    let mut errors = Vec::new();
+    let outside_dir = candidates
+        .into_iter()
+        .find_map(|(name, path)| match path.and_then(tempfile::tempdir_in) {
+            Ok(dir) => Some(dir),
+            Err(error) => {
+                errors.push(format!("{name}: {error}"));
+                None
+            }
+        })
+        .unwrap_or_else(|| panic!("host-secret directory failed: {}", errors.join("; ")));
     let outside = outside_dir.path().join("host-secret");
     let marker = "name = \"aida-cli-lib\"";
     std::fs::write(&outside, marker).unwrap();
