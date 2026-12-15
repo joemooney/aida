@@ -1,14 +1,7 @@
 job: session-hygiene-route
-last_run: 2026-12-15T08:54:45.418491264Z
+last_run: 2026-12-15T10:08:59.200577071Z
 last_by:
   seat: advisor
-  session: 01a278af-138c-7db1-99b7-8fa071592f6a
+  session: 01a27913-7b05-7051-a921-2c3feb026878
   vendor: claude
 result: done
-note: 'TASK-2708 seat -658: git clean, no stash, HEAD e1c8b80db0b is contained in origin/task-2708-ac1; nothing to salvage, worktree left in place'
-due_since: 2026-12-15T10:04:07.468603922Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-15T09:49:07.887440765Z
-  job: session-hygiene
-  error: 'exit 1: Error: session hygiene kept 1 item(s) that need the advisor: salvageable work in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 (session 01a1abbf) untouched for 541h — dead process, uncommitted work in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 (branch task-2708-ac1, last commit "[AI:claude] feat(containment): Claude headless on the shared contained wrapper, F-a amendments for M1 (Refs TASK-2708)") — salvage-commit then rebrief: git -C /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 add -A && git -C /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 commit -m "wip: salvage task-2708-ac1" — then: aida queue work TASK-2708'
