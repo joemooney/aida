@@ -20,12 +20,12 @@ description: |-
   - A simulated relay stop (kill the relay and block relaunch once) is followed by a live advisor within N+2 min with no human action (slices 1 and 2).
   - Degraded mode is off by default; when on, an attempted approve, review or merge of an unapproved PR by the product seat is refused, and the refusal names the knob.
   - aida doctor reports which fallbacks are configured.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T07:20:53.319888223Z
+modified_at: 2026-12-15T07:24:18.306460469Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -317,6 +317,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27896-7e02-77c1-ba6a-83988a49ee08
+  author: aida-session-start
+  timestamp: 2026-12-15T07:24:18.306459823Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: c2534b3c44349d530f0acb1dfff859eace946c74
