@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T16:17:50.371123709Z
+modified_at: 2026-12-15T16:26:37.059198537Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:bb23cf2b
 - landing-emergency
 - performance
 relationships:
@@ -312,6 +313,18 @@ comments:
   modified_at: 2026-12-15T16:17:50.371123709Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a86-fe83-7cf0-9e79-501a9737ea67
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bb23cf2b
+
+    from-review:PR-6108
+    Reviewed sha: f9b27b4f3f0a9e067821ed9f678097b880756848
+
+    aida-cli-lib/src/review_waiting.rs:88-100 checks the size of ledger .jsonl files only. The later changes_for_spec call (line 134) reads .aida/gate-ledger/by-spec/<SPEC>.json whole, so an oversized index is outside the 64 MiB fallback. If this scan is touched again, include the index files in the size check.
+  created_at: 2026-12-15T16:26:37.059194276Z
+  modified_at: 2026-12-15T16:26:37.059194276Z
+  session_id: 01a27a849509
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
