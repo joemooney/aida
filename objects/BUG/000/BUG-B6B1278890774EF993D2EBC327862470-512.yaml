@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-12-15T10:34:03.502818627Z
+modified_at: 2026-12-15T10:35:11.809607128Z
 req_type: Bug
 tags:
 - holds
@@ -57,6 +57,12 @@ comments:
   content: Implementer push d140b053878b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T10:33:14.246814326Z
   modified_at: 2026-12-15T10:33:14.246814326Z
+  session_id: 01a2791fe0c1
+- id: 01a27945-4241-7fa2-bc8b-0c050bc1a6b9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2751-linked-worktree-hold-test` at head `d140b053878b33742ca8f2803e794242d197c60f`.'
+  created_at: 2026-12-15T10:35:11.809602953Z
+  modified_at: 2026-12-15T10:35:11.809602953Z
   session_id: 01a2791fe0c1
 history:
 - id: 01a20e46-3577-72a1-9767-1b4e3f075ce3
