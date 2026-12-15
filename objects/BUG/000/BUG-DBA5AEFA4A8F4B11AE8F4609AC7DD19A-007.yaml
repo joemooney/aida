@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T01:24:30.415046880Z
+modified_at: 2026-12-15T01:24:33.102930040Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -121,6 +121,13 @@ comments:
   modified_at: 2026-12-14T14:49:41.657635788Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2774d-219b-79d0-9665-d92671d32ec5
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 18:35 MST (claude-advisor-129): YES, after BUG-2842. Mode DRIVE (lane machinery: clean review required, never lands on a ruling). Codex, main, <=200 lines: a generator timeout in the host post-exit commit must not strand a fully resolved merge; the host either commits the resolved tree with the generator step reported as deferred, or leaves the seat relaunchable with the merge kept, and refuses neither silently. Must-fail on the stranded state. Codex review; a Claude reviewer if codex authored it and it touches commit/publish authority.'
+  created_at: 2026-12-15T01:24:33.102930040Z
+  modified_at: 2026-12-15T01:24:33.102930040Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
