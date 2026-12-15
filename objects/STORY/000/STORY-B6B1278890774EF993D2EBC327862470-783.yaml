@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T07:05:47.627971401Z
+modified_at: 2026-12-15T07:05:55.749783005Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -213,6 +213,16 @@ comments:
     After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.
   created_at: 2026-12-15T07:03:00.329367061Z
   modified_at: 2026-12-15T07:03:00.329367061Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27885-3682-7e00-ac0f-92dabf42ac11
+  author: joe
+  content: |-
+    [despite-approval] PR-6090@4e3da146e70382fc74b35530eb56b01503b04156 advisor ruling 00:06: the approval deferred two major findings that let complete=true omit a live seat; fix them before landing
+
+    Rework requested although PR-6090 is approved at its current head (reviewer reviewer:87029981-5d68-446a-a1c4-b08c5a20337e, recorded 2026-12-15T06:59:17.078737+00:00).
+  created_at: 2026-12-15T07:05:25.890162612Z
+  modified_at: 2026-12-15T07:05:25.890162612Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
