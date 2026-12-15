@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T08:06:39.262391218Z
+modified_at: 2026-12-15T09:36:22.208622156Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -545,6 +545,14 @@ comments:
     A reference merge (commit a0a4b9ec9397, `(Refs BUG-2966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T08:06:39.262385900Z
   modified_at: 2026-12-15T08:06:39.262385900Z
+- id: 01a2790f-6786-75d3-848a-5e69962372fc
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: COMPLETED. AC2 is met by 4b94da4bac0 and a0a4b9ec939: refusals name the paths and commits. AC1 is DROPPED (#6082 closed): the shipped help gives --force for uncommitted work and --discard-unpushed for commits no remote has, and the refusal now says which of the two it found. Limit: --force discards the diff, it does not salvage it.
+  created_at: 2026-12-15T09:36:22.208622156Z
+  modified_at: 2026-12-15T09:36:22.208622156Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
