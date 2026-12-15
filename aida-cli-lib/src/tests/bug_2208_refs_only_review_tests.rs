@@ -321,6 +321,29 @@ fn bug_2885_refs_only_range_respects_session_end_publications() {
             assert!(calls.contains("queue add STORY-900"), "{calls}");
         }
     }
+    // An unattested ledger-only approval still needs a SessionEnd handoff.
+    // trace:BUG-2885 | ai:codex
+    std::fs::remove_file(&receipt).unwrap();
+    git(&["-C", ".aida-store", "add", "-A", "reviews"]);
+    git(&["-C", ".aida-store", "commit", "-qm", "remove publication"]);
+    let verdicts = repo.join(".aida/review-verdicts");
+    std::fs::create_dir_all(&verdicts).unwrap();
+    let path = verdicts.join("PR-42.json");
+    let local = serde_json::json!({"verdict": "approved", "reviewed_sha": "1".repeat(40)});
+    crate::gate::ledger::record_verdict_at(&path, local.as_object().unwrap(), None).unwrap();
+    std::fs::write(&log, "").unwrap();
+    let outcome = try_auto_queue_pr_review_unbumped(&repo, "feat", "fixture", origin);
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert!(
+        matches!(outcome.status, AutoQueueStatus::Filed),
+        "unattested ledger-only approval should file: {}\n{calls}",
+        outcome.summary
+    );
+    assert!(
+        calls.contains("queue add STORY-900 --for reviewer"),
+        "{calls}"
+    );
+
     // A verdict at the head: the drain still needs a real review request.
     std::fs::write(&receipt, refusal).unwrap();
     git(&["-C", ".aida-store", "add", "-A", "reviews"]);

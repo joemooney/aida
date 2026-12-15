@@ -1411,6 +1411,8 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
         };
         let key = format_review_label(review_forge, pr.number);
         let summary = live_head.and_then(|head| {
+            // Only a verified shared verdict can suppress this handoff.
+            // trace:BUG-2885 | ai:codex
             let current =
                 gate::review_publication::checked_current_at_head(project_root, &[&key], &head)
                     .ok()??;
