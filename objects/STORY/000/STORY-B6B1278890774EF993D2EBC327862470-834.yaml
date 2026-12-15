@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T14:19:43.277842699Z
+modified_at: 2026-12-15T14:28:42.015360296Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -449,6 +449,13 @@ comments:
     TITLE: completing (STORY-3148) if points 1 to 3 and all three displays of point 4 are met and AC4 to AC7 have evidence on main; otherwise (Refs STORY-3148), and the PR body lists what is left.
   created_at: 2026-12-15T14:19:43.277842699Z
   modified_at: 2026-12-15T14:19:43.277842699Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a1b-0a80-7f00-bcb6-0eec81bd64e2
+  author: joe
+  content: 'ADVISOR AMENDMENT 2026-12-15 07:32 MST: AC1 is REDUCED to the marker in aida dev status; the displays in train-status and aida doctor are DROPPED (neither reads the marker on main; a provisional build expires by its TTL and the landing of its PR replaces it). Point 4 of the 07:28 ruling falls away. TITLE: completing (STORY-3148) if points 1 to 3 are met and the PR body names the evidence on main for AC2 and AC4 to AC7; if evidence for one of them is missing, (Refs STORY-3148) and the gap is named. An already existing test that covers the new list entries satisfies the test of point 1. Brief 2e5000542904 is SIGNED with this amendment.'
+  created_at: 2026-12-15T14:28:42.015360296Z
+  modified_at: 2026-12-15T14:28:42.015360296Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
