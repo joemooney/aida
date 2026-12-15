@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-15T19:37:18.918114740Z
+modified_at: 2026-12-15T20:22:56.240615169Z
 req_type: Story
 tags:
 - architecture
@@ -276,6 +276,19 @@ comments:
   created_at: 2026-12-15T19:37:18.918114740Z
   modified_at: 2026-12-15T19:37:18.918114740Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b5f-5aca-7070-b3e9-207ec969abd7
+  author: joe
+  content: |
+    PRODUCT (2026-12-15 13:30): the second aida-web step (queue writes through `aida queue`, branch feat/queue-via-cli @0812769 in the aida-web repository) is NOT accepted for main. aida-web main stays at 17d5721: every queue write refuses and names the command.
+    Why: core allows queue add (unrouted), move and remove only with dispatch authority (queue_cmd/add.rs:223, remove_move.rs:21 and 195). So there are two cases:
+    1. aida-web started from an ordinary shell has none: every change is refused, as on main, only with about 1,000 more lines.
+    2. aida-web started from a seat's shell: the branch removes AIDA_SESSION_ROLE and similar variables but passes AIDA_SESSION_GRANT on. Anyone who reaches the web page could then change queues with that seat's authority.
+    Found by reading the code and from the implementer's report (a real `aida queue move` without a grant was refused). Case 2 was not run.
+    A dashboard that changes queues needs its own answer to "who is the person at the browser, and may they dispatch?". That is a design question, not a wrapper around a command. Product's proposal: no such design now; the branch is kept.
+  created_at: 2026-12-15T20:22:56.240615169Z
+  modified_at: 2026-12-15T20:22:56.240615169Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
