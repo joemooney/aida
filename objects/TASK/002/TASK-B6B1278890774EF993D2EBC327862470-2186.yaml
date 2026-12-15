@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-14T10:00:43.625282353Z
+modified_at: 2026-12-15T09:36:24.437035857Z
 req_type: Task
 tags:
 - adopter
@@ -900,6 +900,14 @@ comments:
     A reference merge (commit bea574248313, `(Refs TASK-4395)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T10:00:43.625273817Z
   modified_at: 2026-12-14T10:00:43.625273817Z
+- id: 01a2790f-703e-7852-bb5e-59307d9fda3d
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: COMPLETED by bea57424831 (#6013). ACCEPTED limit, finding 29aa9715: a session that holds an advisor grant but has no AIDA_SESSION_ROLE still queues to the personal identity. A seat started with 'aida agent new --role advisor' has the role set. The other deferred findings are about listing and stay as notes.
+  created_at: 2026-12-15T09:36:24.437035857Z
+  modified_at: 2026-12-15T09:36:24.437035857Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
