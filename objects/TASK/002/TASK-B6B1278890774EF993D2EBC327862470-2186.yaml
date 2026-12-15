@@ -9,12 +9,12 @@ description: |
   AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
 
   Scope: queue addressing only. No change to who may queue or claim.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-15T09:36:24.437035857Z
+modified_at: 2026-12-15T09:37:01.551267033Z
 req_type: Task
 tags:
 - adopter
@@ -45,7 +45,6 @@ tags:
 - deferred-comment:finding-hash:eb122fd0
 - deferred-comment:finding-hash:f7c23b7a
 - integration-feeder
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
@@ -1194,6 +1193,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2790f-ff6e-7c00-a142-a69e80e21f55
+  author: joe
+  timestamp: 2026-12-15T09:37:01.294126907Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+- id: 01a27910-006f-7961-9983-64a053fe8994
+  author: joe
+  timestamp: 2026-12-15T09:37:01.551257115Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: adopter, deferred-comment:finding-hash:061b7463, deferred-comment:finding-hash:0e7d9978, deferred-comment:finding-hash:29aa9715, deferred-comment:finding-hash:2a9f298a, deferred-comment:finding-hash:2cb87a43, deferred-comment:finding-hash:2f51e30b, deferred-comment:finding-hash:40f48d17, deferred-comment:finding-hash:4cba3333, deferred-comment:finding-hash:51cebb48, deferred-comment:finding-hash:7340fc1c, deferred-comment:finding-hash:76c650c4, deferred-comment:finding-hash:84484530, deferred-comment:finding-hash:89a1a1b3, deferred-comment:finding-hash:8dc7984a, deferred-comment:finding-hash:8eb4d57f, deferred-comment:finding-hash:91a01ef6, deferred-comment:finding-hash:97bf2e68, deferred-comment:finding-hash:985a6dee, deferred-comment:finding-hash:a52c5204, deferred-comment:finding-hash:ac13e95e, deferred-comment:finding-hash:afcb80b6, deferred-comment:finding-hash:d7f6205b, deferred-comment:finding-hash:d8b01464, deferred-comment:finding-hash:e9b97a57, deferred-comment:finding-hash:eb122fd0, deferred-comment:finding-hash:f7c23b7a, integration-feeder, track:integration
+    new_value: adopter, deferred-comment:finding-hash:061b7463, deferred-comment:finding-hash:0e7d9978, deferred-comment:finding-hash:29aa9715, deferred-comment:finding-hash:2a9f298a, deferred-comment:finding-hash:2cb87a43, deferred-comment:finding-hash:2f51e30b, deferred-comment:finding-hash:40f48d17, deferred-comment:finding-hash:4cba3333, deferred-comment:finding-hash:51cebb48, deferred-comment:finding-hash:7340fc1c, deferred-comment:finding-hash:76c650c4, deferred-comment:finding-hash:84484530, deferred-comment:finding-hash:89a1a1b3, deferred-comment:finding-hash:8dc7984a, deferred-comment:finding-hash:8eb4d57f, deferred-comment:finding-hash:91a01ef6, deferred-comment:finding-hash:97bf2e68, deferred-comment:finding-hash:985a6dee, deferred-comment:finding-hash:a52c5204, deferred-comment:finding-hash:ac13e95e, deferred-comment:finding-hash:afcb80b6, deferred-comment:finding-hash:d7f6205b, deferred-comment:finding-hash:d8b01464, deferred-comment:finding-hash:e9b97a57, deferred-comment:finding-hash:eb122fd0, deferred-comment:finding-hash:f7c23b7a, integration-feeder
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -1204,3 +1221,6 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T09:37:01.140336381Z
