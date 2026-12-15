@@ -1,5 +1,6 @@
 id: 01a27a46-8069-7393-a496-096d0af632eb
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-521
+agreed_id: STORY-4253
 title: 'Review PR-6112: [AI:codex] fix(land): landing metrics leave out an undated verdict and count it instead of failing (Refs TASK-3817)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27a20`) for branch `task-3817-land-metrics-undated`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T15:16:22.772700793Z
   session_id: 01a27a209c9f
+  changes: []
+- id: 01a27a4c-e650-7652-9842-f619b7b6728a
+  author: joe
+  timestamp: 2026-12-15T15:23:09.776708971Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: de1db7156831adf56991007ca850f85fc2d909b8
