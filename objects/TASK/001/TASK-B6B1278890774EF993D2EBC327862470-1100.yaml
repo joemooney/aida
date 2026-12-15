@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T14:35:10.532493982Z
+modified_at: 2026-12-15T14:50:45.303651623Z
 req_type: Task
 tags:
 - landing-emergency
@@ -240,6 +240,23 @@ comments:
   modified_at: 2026-12-15T14:19:36.546468200Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a2f-3b68-7092-8f4f-ffcf2f2cd51c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fee99b098814677c4f953ef48d1d18cd03be3c89 plus the pending native-seat edit (land_metrics.rs blob 195ad0e8160154be194474727e2cf48f35feb841). The committed merge-base diff against origin/main is empty. Reviewed the full pending diff against HEAD and checked for untracked additions.
+
+    - AC1 [evidence: behavioral-test] The regression failed with “verdict missing recorded_at” when run with the implementation from main. It covers a missing, non-string or invalid date among dated nested rounds and repeats each case with a usable fallback. The only recovered error is date parsing. Invalid rounds and ledger or discovery failures still propagate through their existing paths (land_metrics.rs:388, 406, 555).
+    - AC2 [evidence: manual-inspection] The report always assigns the numeric JSON field, including when the accumulator is zero. The nonzero text warning precedes the unavailable watch-journal early return (land_metrics.rs:586, 625). The regression asserts both one skipped verdict and zero when the same verdict has a valid fallback.
+    - AC3 [evidence: behavioral-test] The regression verifies two dated verdicts remain and the review-round mean is 1.0 (land_metrics.rs:878).
+    - Measurement remains pending after deployment. The product run owns primary record identification and the two seven-day windows.
+
+    Deep-pass probes: both date sources use the same RFC 3339 parser and UTC conversion. Own dates still take precedence. The fixture covers empty and malformed fallback strings and missing, numeric and malformed own dates. Independent nested omissions accumulate, and dated duplicate handling still uses the existing recording key. Pending delivery handling, shape validation and read-error propagation stay on their existing paths. No authority-changing paths were modified.
+  created_at: 2026-12-15T14:50:45.303651623Z
+  modified_at: 2026-12-15T14:50:45.303651623Z
+  session_id: 01a27a209c9f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
