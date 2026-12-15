@@ -47,7 +47,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:31:02.989351114Z
-modified_at: 2026-12-15T04:02:14.781668722Z
+modified_at: 2026-12-15T04:52:45.686329168Z
 req_type: Story
 tags:
 - design-first
@@ -76,6 +76,14 @@ comments:
   created_at: 2026-12-15T04:02:14.781668722Z
   modified_at: 2026-12-15T04:02:14.781668722Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2780b-c0c5-7bc1-8f98-0db6f4b88053
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:00 MST: `aida seat-sync show SEAT` is ACCEPTED in slice 1 instead of a core change. It amends criterion 1 (reading with `aida session handoff --show`). It only reads. It considers only regular files that match <UTC time>.md, never links; picks the newest by the time in the name; and prints the machine it came from, or "origin unknown" when the sync has no record of it. It says that the text is a copy and not authenticated, and that standing orders are not included. It never feeds a session by itself and never changes latest.md. The independent review of slice 1 must cover it.
+  created_at: 2026-12-15T04:52:45.686329168Z
+  modified_at: 2026-12-15T04:52:45.686329168Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f0a-6a6a-7470-80af-6442443e20f1
