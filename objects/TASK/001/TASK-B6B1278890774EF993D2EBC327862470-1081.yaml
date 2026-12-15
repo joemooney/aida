@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T16:26:37.059198537Z
+modified_at: 2026-12-15T16:32:06.863643558Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -325,6 +325,23 @@ comments:
   created_at: 2026-12-15T16:26:37.059194276Z
   modified_at: 2026-12-15T16:26:37.059194276Z
   session_id: 01a27a849509
+- id: 01a27a8c-082a-79b3-8f98-d9973aba26b9
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 09:36 MST on #6108. This REPLACES the 09:25 ruling's "no further round". The fresh review APPROVED f9b27b4f3f0, but that head cannot pass full CI: the full run on 2a65d33913d (49572561861, CI (lib-0)) failed gate::ledger::tests::legacy_verdict_files_are_read_only_through_the_ledger_projection, because review_waiting.rs calls read_verdict_body once and the allow-list has no entry for it. The new head still has that call. The rounds' targeted tests and the fast gate do not include this test.
+
+    One small round: at most 30 changed lines, tests included. Codex, main, drive, same branch; title and commits stay (Refs TASK-3798). Files: aida-cli-lib/src/gate/ledger/tests.rs (the ALLOWED list only) and aida-cli-lib/src/review_waiting.rs. No production change under gate/.
+
+    1. ALLOWED: add one entry for review_waiting.rs / read_verdict_body / 1, with the reason: the text only selects which keys the sweep looks at; every verdict is still read through current_verdict, and a missed key leaves a wait open. The exemption is accepted for exactly that use. Do not change the test's logic or any other entry.
+    2. INDEX FILES, because the scan is touched again (codex round 3 and the Claude review's deferred note): the size check that runs before the scan also covers the files in the ledger's by-spec/ folder, by metadata only, with the same 64 MiB constant and the same fallback to the full key list. No new reader.
+       Test: in the mixed fixture a sparse by-spec/<SPEC>.json just above the bound gives exactly `rv::verdict_keys(root)`. Must-fail: without the new check the candidate list is shorter.
+
+    Last run, after the mutation is reverted: the review_waiting tests, the bug_2543_shared_discovery_tests module AND gate::ledger::tests. Put that the last one passes in the PR body.
+    LANDING: a clean independent approval at the new exact head plus green FULL CI at that head. A fast-tier pass is not enough.
+  created_at: 2026-12-15T16:32:06.863643558Z
+  modified_at: 2026-12-15T16:32:06.863643558Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
