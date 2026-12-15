@@ -5899,7 +5899,8 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     use crate::agent_launch::{handle_agent_command, AgentArgs};
     use crate::gate::seat_authority::{GRANT_ENV, TASK_4292_TERMINAL};
     use std::{fs, os::fd::AsRawFd};
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let bug = failure.filter(|case| {
@@ -5913,6 +5914,7 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     let config = root.join(".aida/agents.toml");
     let knob = "[agents]\ncontained = true\n";
     crate::test_env::write_project_config_fixture(&root, "store_path = \".aida-store\"\n");
+    crate::test_env_base::write_launch_profile_fixture(&root);
     fs::write(&config, knob).unwrap();
     crate::test_git::commit_fixture(&root);
     if bug

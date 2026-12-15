@@ -1065,12 +1065,14 @@ fn bug2188_changed_branch_identity_survives_cleanup() {
 // trace:BUG-2188.ac41d009 | ai:claude
 #[test]
 fn bug2188_production_failed_launches_rollback_setup_and_child_grant() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     // Explicit writer admission keeps rollback independent of host processes.
     // trace:BUG-2533 | ai:codex
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let scratch = tempfile::tempdir().unwrap();
     for background in [false, true] {
         let (_tmp, root, _tree) = receipt_project();
         let _env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
@@ -1110,7 +1112,6 @@ fn bug2188_production_failed_launches_rollback_setup_and_child_grant() {
         } else {
             agent_new_with_config
         };
-        let previous_cwd = std::env::current_dir().unwrap();
         std::env::set_current_dir(&root).unwrap();
         let result = launch(
             config,
@@ -1130,7 +1131,7 @@ fn bug2188_production_failed_launches_rollback_setup_and_child_grant() {
             None,
             false,
         );
-        std::env::set_current_dir(previous_cwd).unwrap();
+        std::env::set_current_dir(scratch.path()).unwrap();
         let error = result.unwrap_err().to_string();
         assert!(
             error.contains(if background {
@@ -1563,7 +1564,8 @@ fn bug2188_failed_pool_checkout_rolls_back_the_pool_tree_then_falls_back() {
 // trace:BUG-2188.ac41d009 | ai:claude
 #[test]
 fn bug2188_refused_launch_restores_approved_status_and_retry_succeeds() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     // Rollback retires the pool tree's mail before restoring the claim. Keep
@@ -1572,6 +1574,7 @@ fn bug2188_refused_launch_restores_approved_status_and_retry_succeeds() {
     // Install this in the isolated child so it covers both launch and retry Drop.
     // trace:BUG-2533 | ai:codex
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let scratch = tempfile::tempdir().unwrap();
     for background in [false, true] {
         let (_tmp, root, _tree) = receipt_project();
         let mut store = aida_core::RequirementsStore::default();
@@ -1626,7 +1629,6 @@ fn bug2188_refused_launch_restores_approved_status_and_retry_succeeds() {
         } else {
             agent_new_with_config
         };
-        let previous_cwd = std::env::current_dir().unwrap();
         std::env::set_current_dir(&root).unwrap();
         let result = launch(
             config,
@@ -1646,7 +1648,7 @@ fn bug2188_refused_launch_restores_approved_status_and_retry_succeeds() {
             None,
             false,
         );
-        std::env::set_current_dir(previous_cwd).unwrap();
+        std::env::set_current_dir(scratch.path()).unwrap();
         let error = format!("{:#}", result.expect_err("the fixture child must refuse"));
         assert!(
             error.contains(if background {
