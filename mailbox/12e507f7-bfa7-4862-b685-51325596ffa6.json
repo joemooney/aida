@@ -1,0 +1,21 @@
+{
+  "id": "12e507f7-bfa7-4862-b685-51325596ffa6",
+  "thread_id": "12e507f7-bfa7-4862-b685-51325596ffa6",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797314838209,
+  "body": "ADVISOR RULING 2026-12-14 23:12 MST on core install @670d015 (second review: CHANGES REQUESTED) and on `aida ext uninstall --purge`:\n0. URGENT, separate from this branch. I read the code: aida-extensions main AND the copy installed on this machine (72c508c, bin/aida-ext, purge block after \"unregistered install target\") delete <prefix>/bin, <prefix>/extensions and <prefix>/state whole. With a target such as ~/.local that is every program in ~/.local/bin and other apps' state. Nobody is to run `uninstall --purge` or answer yes to the menu's \"Also delete files inside\" question until it is fixed. Fix FIRST, one small commit for main: REMOVE the deletion. --purge is refused with a nonzero exit BEFORE the target is unregistered, and says which paths the user can delete by hand; the menu question goes; help and docs agree. Test in a temporary HOME: a prefix with foreign files in bin, extensions and state keeps every file, through both the command and the menu. Independent review before it goes to main. A purge that removes only recorded files is not planned.\n1. N1 is closed by point 0; rebase the branch on it. No recorded-files purge on this branch.\n2. N2, N3 and N4 stay as written, with their tests.\n3. N5: take the simple form. Refuse that rollback while core is installed by this tool.\n4. This is the last fix round for this scope. If the next fresh review finds another loss of files or of the installed aida, the branch is closed and kept, and step 2 parks.\nADVISOR RULING 2026-12-14 23:12 MST on seat-sync @29ef597 (second review: CHANGES REQUESTED): one more fix commit, smaller scope.\n- TAKE OUT `show` from this slice. B4 and B5 go with it, and so does the `show` part of B2 and B3. Reading another machine's handoff belongs to slice 2, with the \"received\" record.\n- KEEP and fix: B1, B2 (a linked seat folder on the receiver is refused), B3 for push and status, B6, B7, B8, each with a test. Also the listed missing tests that concern push and status, with O_NOFOLLOW on the source first.\n- No added secret patterns in this round.\n- Last fix round for this scope: if the next fresh review finds another way to leak a file or to call a bad copy good, the branch is closed and kept and STORY-3610 parks. Nothing is configured or installed meanwhile.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:7bf5c4436e405acc3e4997d1296ad8c130f35650db774ca6e49b4f7a891d526c",
+  "from_vendor": "claude"
+}

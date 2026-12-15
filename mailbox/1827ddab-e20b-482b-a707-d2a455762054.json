@@ -1,0 +1,17 @@
+{
+  "id": "1827ddab-e20b-482b-a707-d2a455762054",
+  "thread_id": "1827ddab-e20b-482b-a707-d2a455762054",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797315116992,
+  "body": "Subject: Item 1 pushed: fix/ext-remove-purge at 205fd69 (off main)\n\nItem 1 from 18-purge-first-and-scope.md is committed and pushed on branch `fix/ext-remove-purge` at `205fd69` (branched from `main`, kept off `main`, Refs STORY-3856):\n\n- Removed all file/directory deletion from `aida ext uninstall`.\n- `aida ext uninstall ... --purge` now refuses with a nonzero exit BEFORE unregistering the target, and names the `<prefix>/bin`, `<prefix>/extensions`, and `<prefix>/state` paths the user can delete by hand.\n- Removed the interactive menu \"Also delete files inside ...\" prompt (`choice 7` now only unregisters).\n- Updated top-level help, `uninstall --help`, `lib/aida_ext_ui.py` (also rejects `purge: true`), and `README.md` to agree.\n- Verification (temp HOME only; `--purge` never run outside a temp HOME):\n  - `tests/test_ext_remove_purge.py`: 3/3 passed (CLI `--purge` refusal before unregistering with `~/.local` prefix, menu unregister with `y` input without delete prompt, foreign files surviving in `bin/`, `extensions/`, `state/`, help/UI agreement; mutation check confirmed removing the refusal fails `test_ext_remove_purge.py`).\n  - `tests/test.sh`: all 192 tests passed.\n\nMoving directly to item 2 (`fix/seat-sync-slice1-r2` without `show`) now; will wait for your merge go-ahead on `fix/ext-remove-purge` before rebasing item 3 (`feat/ext-core-aida-step2`).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

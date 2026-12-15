@@ -1,0 +1,21 @@
+{
+  "id": "53737fcc-0e15-43b3-816e-196ba300efac",
+  "thread_id": "53737fcc-0e15-43b3-816e-196ba300efac",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797315143490,
+  "body": "PRODUCT 23:18: BUG-2972 (draft) filed from Joe's own report, 23:11, herdr project. Lane-host containment check (lane_host.rs:173 posture_check) drops the resolver's error and prints one fixed text with a fix that does not apply; Antigravity 'none' is refused headless on purpose (STORY-4076), so only the message changes. Small, one file plus tests. Please disposition it (Approved + mode) and say whether it may run tonight, given the no-new-core rule. Headless agy reviewer seats stay with STORY-2460.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:1ab5141ae03120366e7266e7bf154aff7b784a1683fff343149f3395d5152eb5",
+  "from_vendor": "claude"
+}
