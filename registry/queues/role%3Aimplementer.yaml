@@ -23,12 +23,6 @@
   added_at: 2026-12-15T10:27:03.986173272Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a27854-4f68-7f33-a276-91c786f847b5
-  position: -2389000
-  added_by: role:implementer
-  added_at: 2026-12-15T08:18:42.660080169Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1e6d2-9f92-7222-8fce-e7212ca4b537
   position: -2387000
   added_by: role:implementer
@@ -45,12 +39,6 @@
   position: -2385000
   added_by: role:implementer
   added_at: 2026-12-15T05:41:04.607044919Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a271b6-7bf1-7f11-8f79-ec0514be50cf
-  position: -2384000
-  added_by: role:implementer
-  added_at: 2026-12-15T05:40:36.633666746Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a25563-8e12-70f0-9352-d30b2dd71f17
@@ -132,22 +120,10 @@
   added_at: 2026-12-14T11:32:13.892758827Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a27038-cc05-7000-9fb9-8c10716f1f30
-  position: -2344000
-  added_by: role:implementer
-  added_at: 2026-12-14T08:39:01.976028368Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
   position: -2343000
   added_by: role:implementer
   added_at: 2026-12-14T08:36:53.206953166Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270dd-1424-7643-92c4-3a999dba981a
-  position: -2336000
-  added_by: role:implementer
-  added_at: 2026-12-14T06:27:46.667586639Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
@@ -226,12 +202,6 @@
   position: -2263000
   added_by: role:implementer
   added_at: 2026-12-11T17:10:09.457127063Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a248fa-68df-75e0-8987-f91e8a795a21
-  position: -2261000
-  added_by: role:implementer
-  added_at: 2026-12-11T16:24:46.059404377Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a248a6-0240-7552-a282-c400beb6ade2
@@ -320,12 +290,6 @@
   added_at: 2026-12-07T17:55:05.499240382Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1dbc1-7f4f-7341-8da2-6bbd12e9ee4f
-  position: -2035000
-  added_by: role:implementer
-  added_at: 2026-12-07T11:30:10.846141862Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a24c74-2e2d-7561-acc1-628955180369
   position: -2034000
   added_by: role:implementer
@@ -336,13 +300,6 @@
   position: -1993000
   added_by: role:implementer
   added_at: 2026-12-07T00:28:11.076173148Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
-  position: -1986000
-  added_by: role:implementer
-  note: PR-5146 at f1298979342ab6ed7de3b934800ac30f16ddcf05 conflicts with the protected base; resolve the conflict before review
-  added_at: 2026-12-06T23:12:32.026355977Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20e45-d7f7-7aa0-81bb-272cc4c9cec6
@@ -363,12 +320,6 @@
   added_at: 2026-12-06T22:29:02.569262737Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
-  position: -1967000
-  added_by: role:implementer
-  added_at: 2026-12-06T21:21:24.668958103Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a24c62-6087-7203-9ad3-e1808aca8d90
   position: -1960000
   added_by: role:implementer
@@ -385,12 +336,6 @@
   position: -1955000
   added_by: role:implementer
   added_at: 2026-12-06T19:59:40.234752520Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a247c3-1f3a-7341-846f-bec62bed9c86
-  position: -1953000
-  added_by: role:implementer
-  added_at: 2026-12-06T19:23:10.513810802Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2477c-3abe-7693-b040-9abb745fde77
@@ -440,13 +385,6 @@
   added_at: 2026-12-05T10:29:23.595367934Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
-  position: -1833000
-  added_by: role:implementer
-  note: '#5145 r4 fast tier red: launch ratchet, unclassified AIDA_GIT_CREDENTIAL_TOKEN'
-  added_at: 2026-12-05T05:48:44.613833627Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a20526-09b7-77d1-a6cc-b125462b05f7
   position: -1759000
   added_by: role:implementer
@@ -490,12 +428,6 @@
   position: -1324000
   added_by: role:implementer
   added_at: 2026-11-26T08:45:11.703320054Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20e71-b96a-79b3-8452-d24f9bbeca75
-  position: -1259000
-  added_by: role:implementer
-  added_at: 2026-11-25T10:57:34.303495629Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1ec45-5343-7720-a3ac-34f995c661c4
