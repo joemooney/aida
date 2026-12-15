@@ -504,7 +504,9 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                     raise
                 if roll_back(after, snapshot(), ChainMap(generated, contents)):
                     raise RuntimeError("could not restore files after exec-context timeout") from error
-                warning = f"exec-context validation deferred: {error}; CI will verify"
+                # trace:BUG-2869 | ai:codex
+                warning = (f"exec-context validation deferred: {error}; CI will verify"
+                           + (f"; {warning}" if warning else ""))
     except BaseException as error:
         # A refused or failed run never leaves partial products for a later
         # attempt to stage. trace:STORY-2710 | ai:claude

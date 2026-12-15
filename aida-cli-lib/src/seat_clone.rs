@@ -4129,7 +4129,7 @@ fn regenerate_repair_outputs(
                         "{warning}; seat {}, branch {branch}, merge parent {base}",
                         tree.display()
                     );
-                    report_repair_comment(main, lane, &warning);
+                    let _ = report_repair_comment(main, lane, &warning);
                     Ok(Some(warning))
                 } else {
                     record_snapshot_warning(main, lane, &out.stderr).map(Some)
@@ -4287,20 +4287,29 @@ fn record_snapshot_warning(main: &Path, lane: &str, stderr: &[u8]) -> Result<Str
             && warning.ends_with("; CI will verify"),
         "invalid snapshot diagnostic"
     );
-    report_repair_comment(main, lane, warning);
+    let _ = report_repair_comment(main, lane, warning);
     Ok(warning.into())
 }
 
 // trace:BUG-2869 | ai:codex
-fn report_repair_comment(main: &Path, lane: &str, message: &str) {
+const REPAIR_COMMENT_SKIPPED: &str = "repair comment skipped: git-canonical store unavailable";
+
+fn report_repair_comment(main: &Path, lane: &str, message: &str) -> Option<&'static str> {
+    use aida_core::db::{DatabaseBackend, GitBackend};
     eprintln!("{message}");
+    let Some(path) =
+        crate::detect_distributed_store_from(main).filter(|path| path.join("objects").is_dir())
+    else {
+        eprintln!("{REPAIR_COMMENT_SKIPPED}");
+        return Some(REPAIR_COMMENT_SKIPPED);
+    };
     let deliver = || -> Result<()> {
         let lease = crate::list_leases(main)
             .into_iter()
             .find(|lease| lease.id == lane)
             .context("missing publication lease for snapshot comment")?;
         let mut appended = false;
-        crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
+        GitBackend::new(&path)?.update_atomically(|store| {
             if let Some(req) = store.get_requirement_by_spec_id_mut(&lease.scope) {
                 req.comments.push(aida_core::Comment::new(
                     "host repair".into(),
@@ -4315,6 +4324,7 @@ fn report_repair_comment(main: &Path, lane: &str, message: &str) {
     if let Err(error) = deliver() {
         eprintln!("could not append repair comment for lane {lane}: {error:#}");
     }
+    None
 }
 
 /// The host kill bound for publication-time regeneration. Unlike a Git probe,
@@ -6119,8 +6129,9 @@ fn commit_pending_with(
         return Ok(None);
     }
     // trace:BUG-2869 | ai:codex
+    use crate::repair_journal::RepairKey;
     let report_merge_refusal =
-        |key: &crate::repair_journal::RepairKey, lane: &str, base: &str, error: anyhow::Error| {
+        |key: Option<&RepairKey>, lane: Option<&str>, base: &str, error: anyhow::Error| {
             let state = if ensure_dir_identity(clone, pinned).is_ok()
                 && inspect_merge().is_ok_and(|parent| parent.as_deref() == Some(base))
             {
@@ -6128,25 +6139,37 @@ fn commit_pending_with(
             } else {
                 "pending merge could not be confirmed; the commit may have succeeded"
             };
-            let message = format!(
+            let mut message = format!(
                 "{error}; {state} at seat {}, branch {branch}, merge parent {base}",
                 clone.display()
             );
+            if let Some(skip) = lane.and_then(|lane| report_repair_comment(main, lane, &message)) {
+                message = format!("{message}; {skip}");
+            }
             let error = error.context(message);
-            report_repair_comment(main, lane, &error.to_string());
-            report_repair_refusal(main, key, &error);
+            if let Some(key) = key {
+                report_repair_refusal(main, key, &error);
+            }
             error
         };
     let repair = if let Some(base) = merge_base.as_deref() {
-        let original_head = probe_text(&[os("rev-parse"), os("HEAD")])?;
-        let journal = crate::repair_journal::RepairGuard::lock(main)?;
-        let entry = journal.for_tree(clone, branch, &original_head, base)?;
-        if let Err(error) = entry.require_prepared() {
-            let key = entry.key.clone();
-            let lane = entry.lane_id.clone();
-            drop(journal);
-            return Err(report_merge_refusal(&key, &lane, base, error));
-        }
+        let entry = (|| {
+            let original_head = probe_text(&[os("rev-parse"), os("HEAD")])?;
+            crate::repair_journal::RepairGuard::lock(main)?
+                .for_tree(clone, branch, &original_head, base)
+                .cloned()
+        })()
+        .map_err(|error| {
+            let plan = crate::ship_from_seat::pending_commit_preflight(main, clone, None, message)
+                .ok()
+                .filter(|plan| plan.branch == branch && plan.pinned == pinned);
+            let lane = plan.as_ref().map(|plan| plan.lease_id.as_str());
+            report_merge_refusal(None, lane, base, error)
+        })?;
+        let lane = Some(entry.lane_id.as_str());
+        entry
+            .require_prepared()
+            .map_err(|error| report_merge_refusal(Some(&entry.key), lane, base, error))?;
         Some((
             entry.key.clone(),
             entry.lane_id.clone(),
@@ -6172,7 +6195,9 @@ fn commit_pending_with(
         )
     };
     let report_refusal = |error: anyhow::Error| match (&repair, merge_base.as_deref()) {
-        (Some((key, lane, _)), Some(base)) => report_merge_refusal(key, lane, base, error),
+        (Some((key, lane, _)), Some(base)) => {
+            report_merge_refusal(Some(key), Some(lane), base, error)
+        }
         _ => error,
     };
     check_repair_markers().map_err(report_refusal)?;

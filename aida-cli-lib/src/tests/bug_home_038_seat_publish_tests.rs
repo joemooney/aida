@@ -849,6 +849,15 @@ pub(crate) fn seat_with_publication_pending(
     clone
 }
 
+// trace:BUG-2869 | ai:codex
+fn seed_repair_comment_store(fx: &Fixture) {
+    let path = fx.root.join("store");
+    aida_testkit::test_env::home_fixture_backend(&path).unwrap();
+    let req = title_spec("Repair seat");
+    aida_core::object_store::write_object(&path.join("objects"), &req).unwrap();
+    crate::test_env::write_project_config_fixture(&fx.main, "store_path = '../store'\n");
+}
+
 // trace:BUG-2756 | ai:codex
 #[test]
 fn bug_2756_snapshot_warning_is_recorded_on_leased_spec() {
@@ -856,6 +865,7 @@ fn bug_2756_snapshot_warning_is_recorded_on_leased_spec() {
     let lane = "c0ffee002756";
     // trace:TASK-3887 | ai:codex
     let clone = seat_with_publication_pending(&fx, "snapshot-warning", lane, "feat");
+    seed_repair_comment_store(&fx);
     let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
     std::fs::create_dir_all(clone.join(golden).parent().unwrap()).unwrap();
     std::fs::write(clone.join(golden), "resolved help\n").unwrap();
@@ -6277,7 +6287,7 @@ fn bug_2596_red_native_gate_never_pushes_or_opens_pr() {
 // trace:BUG-2869 | ai:codex
 #[test]
 fn bug_2869_exec_context_timeout_keeps_resolved_merge_committable() {
-    if !bwrap_live_or_skip() {
+    if !bwrap_live_or_skip() || aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let fx = fixture();
@@ -6292,45 +6302,69 @@ fn bug_2869_exec_context_timeout_keeps_resolved_merge_committable() {
     publish_rework_merge(&fx.main, &clone, branch, &head).unwrap();
     std::fs::write(fx.main.join("README.md"), "main change\n").unwrap();
     std::fs::create_dir_all(fx.main.join("scripts")).unwrap();
-    std::fs::write(fx.main.join("scripts/exec-context-legacy.json"), "{}\n").unwrap();
+    let ledger = "scripts/exec-context-legacy.json";
+    std::fs::write(fx.main.join(ledger), "{}\n").unwrap();
     std::fs::write(
         fx.main.join("scripts/check-exec-context.py"),
-        "import sys, time\nfrom pathlib import Path\nif '--base' in sys.argv:\n    Path('README.md').write_text('partial')\n    time.sleep(60)\n",
+        "import sys, time\nfrom pathlib import Path\nledger = Path('scripts/exec-context-legacy.json')\nif '--write-ledger' in sys.argv:\n    ledger.write_text('{\"regenerated\":true}\\n')\nif '--base' in sys.argv:\n    ledger.write_text('partial')\n    Path('README.md').write_text('partial')\n    time.sleep(60)\n",
     ).unwrap();
     git_ok(&fx.main, &["add", "scripts"]);
     git_ok(&fx.main, &["commit", "-qam", "main change"]);
     git_ok(&fx.main, &["push", "-q", "origin", "main"]);
     prepare_rework_merge_fixture(&fx.main, &clone, branch, false, 2869, lane).unwrap();
     let base = git_ok(&clone, &["rev-parse", "MERGE_HEAD"]);
+    let db = aida_core::Storage::new(fx.main.join("requirements.db"));
+    let mut live = aida_core::RequirementsStore::new();
+    live.requirements.push(title_spec("Repair seat"));
+    db.save(&live).unwrap();
+    live.requirements.push(aida_core::Requirement::new(
+        "Unrelated addition".into(),
+        "".into(),
+    ));
     std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
-    git_ok(&clone, &["add", "README.md"]);
-    let staged = git_ok(&clone, &["write-tree"]);
     TEST_REPAIR_GENERATION_SECS.with(|secs| secs.set(Some(2)));
     let error = commit_pending_with(&fx.main, &clone, branch, message, &|_, _, _, _| {
+        db.save(&live).unwrap();
         (vec![], Err(crate::lane_job::RepairCompileFailure.into()))
     })
     .unwrap_err()
     .to_string();
+    let count = db.load().unwrap().requirements.len();
+    assert_eq!(count, 2, "lost unrelated SQLite row");
+    assert!(error.contains("repair comment skipped"), "{error}");
+    let compile_failure = crate::lane_job::RepairCompileFailure.to_string();
+    assert!(error.contains(&compile_failure), "{error}");
+
+    seed_repair_comment_store(&fx);
+    let staged = git_ok(&clone, &["write-tree"]);
+    let journal = fx.main.join(".aida/repair-journal.json");
+    let saved = journal.with_extension("saved");
+    std::fs::rename(&journal, &saved).unwrap();
+    let early = commit_pending(&fx.main, &clone, branch, message)
+        .unwrap_err()
+        .to_string();
     let path = clone.display().to_string();
-    for field in [path.as_str(), branch, &base] {
-        assert!(error.contains(field), "{error}");
+    let reason = "no matching host repair journal evidence";
+    for field in [reason, path.as_str(), branch, &base] {
+        assert!(early.contains(field), "{early}");
     }
-    assert!(
-        error.contains(&crate::lane_job::RepairCompileFailure.to_string()),
-        "{error}"
-    );
-    assert_eq!(git_ok(&clone, &["write-tree"]), staged);
-    assert_eq!(git_ok(&clone, &["rev-parse", "MERGE_HEAD"]), base);
-    assert_eq!(
-        std::fs::read_to_string(clone.join("README.md")).unwrap(),
-        "resolved\n"
-    );
+    std::fs::rename(saved, &journal).unwrap();
+
+    // Start again with the old ledger so the timeout rollback needs the generated bytes.
+    std::fs::write(clone.join(ledger), "{}\n").unwrap();
     commit_pending_with(&fx.main, &clone, branch, message, &|_, _, _, _| {
         (vec![], Ok(()))
     })
     .unwrap()
     .unwrap();
     TEST_REPAIR_GENERATION_SECS.with(|secs| secs.set(None));
+    let committed = crate::test_git::git_command()
+        .current_dir(&clone)
+        .args(["show", &format!("HEAD:{ledger}")])
+        .output()
+        .unwrap();
+    assert_eq!(committed.stdout, b"{\"regenerated\":true}\n");
+    assert_eq!(git_ok(&clone, &["show", "HEAD:README.md"]), "resolved");
     assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^{tree}"]), staged);
     assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^2"]), base);
     let store = crate::lane_recovery::storage_for(&fx.main)
@@ -6338,7 +6372,7 @@ fn bug_2869_exec_context_timeout_keeps_resolved_merge_committable() {
         .load()
         .unwrap();
     let comments = &store.get_requirement_by_spec_id("BUG-1").unwrap().comments;
-    assert!(comments.iter().any(|comment| comment.content == error));
+    assert!(comments.iter().any(|comment| comment.content == early));
     assert!(comments
         .iter()
         .any(|comment| comment.content.starts_with(EXEC_CONTEXT_DEFERRED)
@@ -6363,6 +6397,7 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     publish_rework_merge(&fx.main, &clone, "feat", &before).unwrap();
     std::fs::write(fx.main.join("README.md"), "main change\n").unwrap();
     // trace:BUG-2756 | ai:codex — real snapshot command fails without a Cargo manifest.
+    seed_repair_comment_store(&fx);
     let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
     std::fs::create_dir_all(fx.main.join(golden).parent().unwrap()).unwrap();
     std::fs::write(fx.main.join(golden), "main help\n").unwrap();

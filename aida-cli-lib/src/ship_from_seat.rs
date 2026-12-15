@@ -213,7 +213,7 @@ fn seat_lease(seat: &HostRecordedClone) -> Result<crate::SessionLease> {
 pub(crate) struct PendingCommit {
     pub(crate) seat: HostRecordedClone,
     pub(crate) branch: String,
-    lease_id: String,
+    pub(crate) lease_id: String, // trace:BUG-2869 | ai:codex
     /// `(device, inode)` of the clone root when it was checked.
     pub(crate) pinned: (u64, u64),
 }
