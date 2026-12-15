@@ -9,12 +9,12 @@ description: |
   AC1: An adopter guide page "Two seats in a new project" (under the adopter docs, linked from the adopter landing page) fits on one screen. It covers: `aida init`; starting the advisor seat; queueing a spec for the implementer; `aida queue work <SPEC> --vendor <vendor>`, which runs the implementer in its own worktree; how review and merge then happen; and what to do when a seat waits. The docs checks pass.
 
   Scope: one docs page and one link. Land it after AC1 and AC2, so the page describes behaviour that exists.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T11:36:28.263633613Z
+modified_at: 2026-12-15T12:08:00.931741499Z
 req_type: Task
 tags:
 - adopter
@@ -28,7 +28,6 @@ tags:
 - deferred-comment:finding-hash:b176be95
 - deferred-comment:finding-hash:b4176a1f
 - integration-feeder
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
@@ -432,6 +431,22 @@ history:
   session_id: 01a27669-4323-7000-a315-f2c5d3a1fd04
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a2799a-3c7c-71f1-95a1-b0d237bcaf12
+  author: aida-auto-bump
+  timestamp: 2026-12-15T12:08:00.892647078Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2799a-3ca3-75b2-a7af-5fc380dfc1dd
+  timestamp: 2026-12-15T12:08:00.931738237Z
+  agent: aida
+  commit_sha: f64766af1c63cd93aaa8570399e56c44a1cb6ac9
+  summary: Round 1 — PASS with three deferred documentation follow-ups for completing TASK-4398. Reviewed original head fd121ec9cd495aa709c4098666a8f8abb62a5bfd against protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. The PR head tree matches the supplied landed tree. TASK-b6b1278890774ef993d2ebc327862470-2189.AC1 — verified by inspection of the full landed diff and the pinned CLI source for init, advisor start, approval and queue routing, delegated worktree pickup, publication, independent review and ship, and the decision inbox. The guide is linked from the adopter landing page and has 48 source lines under the advisor's 55-line cap. GitHub's Documentation audience coverage and Documentation landing smoke steps passed on PR 6095 at 47ab3fc8a2c7448b152720e94a3f0a97cb00479c (job 152482879037), whose four changed files are byte-identical to this promotion. Viewport fit and a live two-seat run were not measured. The advisor launch and implementer queue routing prerequisites are present on the pinned base (63204bdfbe1 and bea57424831). The PR title and sole commit subject both carry (TASK-4398). The guide includes both child-seat delegations, the review pickup from the same terminal, and the full CI retry. The three follow-ups cover the untraced evidence, the push step for locally committed setup files, and the native Codex publication handoff. CI on PR 6101 was pending at review time with no failures reported.
+  punted:
+  - 'punted: Round 1 — FAIL for completing TASK-4398. TASK-b6b1278890774ef993d2ebc327862470-2189.AC1 — unverified Source inspection verified the adopter landing and book links, audience registration, initialization, advisor launch, approval and queue command spellings, and terminal and decision-inbox guidance. The documented implementer and reviewer pickups omit the required parent delegation. The direct-ship instruction also omits the merge path for a tiered GitHub repo with FAST CI. The implementer reported passing documentation checks. Exact-head GitHub FAST gates and merge-hold-gate passed, and FAST compile was pending at review time. The supplied criterion-trace list has no AC1 test, the diff supplies none, and rendered one-screen fit has no direct evidence. No local test or build was run. Reviewed 48816c2330b27676646f03072a20ab426b41ef87 in full against integration merge base 8b6267ac25b2e6a07baeeb18eee98408ba598cf7. The current integration tip e586cd66aec38dd2526fc60f4e46eb3973b70d96 is two commits ahead and changes only lane_host.rs. No finding depends on that base change. The same delegation and CI gates are present at pinned default-branch tip 221dc473b5218e7ba129630469df2bb0f0c329e0. The default branch has no two-seat page, so the guide findings are omissions or incorrect instructions within this PR’s claimed scope. The PR title and sole PR commit both complete TASK-4398. The spec is Done. If the next revision switches to Refs and still leaves AC1 unmet, the advisor should return it to In Progress before landing, because BUG-2696 can complete a Done spec even from a Refs landing. The p1 completion finding applies while AC1 remains unmet.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -442,3 +457,7 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T12:08:00.892639952Z
+  completion_sha: f64766af1c63cd93aaa8570399e56c44a1cb6ac9
