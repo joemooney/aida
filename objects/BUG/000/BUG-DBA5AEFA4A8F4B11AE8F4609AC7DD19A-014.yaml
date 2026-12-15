@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T12:38:52.296094026Z
+modified_at: 2026-12-15T17:45:41.848078595Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -654,6 +654,14 @@ comments:
   created_at: 2026-12-15T11:24:56.505254456Z
   modified_at: 2026-12-15T11:24:56.505254456Z
   session_id: 01a279470e98
+- id: 01a27acf-65ab-72a2-b3fb-f46ee0bd4979
+  author: joe
+  content: |
+    FOLLOW-UP, not a lane instruction (review comparison, advisor agreed 2026-12-15). Found at #6096 head 313c80ee531. The fake SSH error in task_3096_intake_transport.rs names .git/aida-intake/aida-transport.lock. git_lock_recovery rejects that path because it is not under worktree/.git, so the "no rm --" assertion passes even if fetch used the recovery path. The fixture needs a path that the recovery code would accept.
+  created_at: 2026-12-15T17:45:41.848078595Z
+  modified_at: 2026-12-15T17:45:41.848078595Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
