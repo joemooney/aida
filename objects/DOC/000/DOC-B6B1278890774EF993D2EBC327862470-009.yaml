@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T22:11:04.228836920Z
+modified_at: 2026-12-15T22:36:19.742670624Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1753,6 +1753,22 @@ comments:
        - Plus linked-spec ruling comments (newest advisor/human rulings only) alongside BUG-2973.
   created_at: 2026-12-15T22:11:04.228836920Z
   modified_at: 2026-12-15T22:11:04.228836920Z
+- id: 01a27bd9-799e-7dd0-8207-8c7136675720
+  author: joe
+  content: |-
+    2026-12-15 15:36 MST — STORY-3183 Batch 4 (claude-product-22 blind-judged on 12 old + 12 brand-new unseen AIDA PR heads):
+    - c7f67b8860e (3-Arm + Post-Merge Dedup):
+      * Old 12 heads: 6/29 (vs main 4/29, bb42 without dedup 8/29); duplicates cut 86% (35/21 -> 31/29 distinct!).
+      * Brand-new unseen 12 heads (two blind judges, agreed distinct findings):
+        - Valid & caused by change: c7f67b8860e = 4, main = 3, existing reviewer = 10.
+        - Valid incl. older: 9, 9, 12.
+        - Wrong: 8, 9, 2 (of 15 rated high, 8 wrong).
+    - Top actionable root causes from the 12 new heads (feeding next branch bench/post-ensemble-3arm-v2):
+      1) Precision (4/8 wrong): partial slice (`Refs`) blamed for declared out-of-scope items -> pass bounded PR/commit title+body (untrusted-data fenced) into Challenger.
+      2) Linked-spec ruling comments (newest advisor/human rulings first) + BUG-2973 worktree store fallback.
+      3) Missing tests (5/7 existing-only misses): mutation-survival test-gap question ("which edit of new code leaves all tests green?").
+  created_at: 2026-12-15T22:36:19.742670624Z
+  modified_at: 2026-12-15T22:36:19.742670624Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
