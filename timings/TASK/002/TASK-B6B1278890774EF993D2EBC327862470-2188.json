@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2188",
+  "publishes": [
+    {
+      "at": "2026-12-15T16:59:37.804732571Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-13T19:33:16.925766374Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-13T19:33:17.012583855Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-13T20:19:53.799617055Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-13T21:10:14.720500638Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T02:01:12.233856261Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T03:41:23.608266573Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:16:57.429863103Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:59:37.410538655Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2188",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "882c5a208d401fbc0273f97110ab605dc2235268",
+        "pr": 6114,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
