@@ -30,7 +30,7 @@ VERSION="latest"
 PREFIX="$HOME/.local/bin"
 REPO="joemooney/aida"
 HOST="${AIDA_RELEASE_HOST:-github}"
-GITLAB_PROJECT_ID="${AIDA_GITLAB_PROJECT_ID:-joemooney%2Faida}"
+GITLAB_PROJECT_ID="${AIDA_GITLAB_PROJECT_ID:-ai%2Faida}" # trace:STORY-3856 | ai:codex
 GITLAB_BASE_URL="${AIDA_GITLAB_BASE_URL:-https://gitlab.joemooney.com}"
 ARCHIVE=""
 
