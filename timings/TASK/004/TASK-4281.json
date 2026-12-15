@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4281",
+  "publishes": [
+    {
+      "at": "2026-12-15T15:06:50.219836179Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T11:55:28.010851039Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6103,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dc784cf808dd9e1b764ed126a9549509ce00daae"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:55:40.730749048Z",
+      "spec": "TASK-4281",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for TASK-4281 at dc784cf808dd9e1b764ed126a9549509ce00daae. Reviewed every hunk of landed tree db5b1b95a86edd2d892b8e95f98f6ce2ef540956 against pinned main 628470aeb3ca3baf190a8da087398cb6de0b1004, with changes attributed against merge base 221dc473b5218e7ba129630469df2bb0f0c329e0. The two newer base commits leave the review paths unchanged, so no finding depends on a change from the stale base. CI fast gates and fast compile were pending. Local execution was limited to source, Git and review workflow commands. Test execution evidence is the implementer's exact-head PR report.\n\nAC1 (propose_fixes defaults on, calls review prepare and archives proposals in SARIF) — verified by pre_pr_proposals_default_on_and_can_be_disabled, the reported default-off mutation, and the call and archive path at review_pre_pr.rs:84–109 and review_prepare.rs:1317–1342, 1639–1702. The total proposal process failure case preserves the Finder results in pre_pr_failed_optional_passes_keep_findings.\nAC2 (default cross-vendor challenger on rework escalations, valid refutations suppress warnings and successful judgments drop low nits, unjudged rows still apply fail_on) — unverified. The fake-runner cases establish the default, opt-out, refutation, low-severity filtering and unjudged-row handling for the covered cases. On the real vendor path, an author-vendor fallback can still suppress warnings. Challenger runtime failure also bypasses an existing waiver and prevents configured sibling Finder coverage. The standalone review prepare CLI retains its existing error path.\nFake-challenger test evidence — verified by the four pre-PR test cases at review_pre_pr.rs:396–459 and the reported dispatch and severity mutations. The signed 200-line scope limit is verified by the full diff's 184 additions and 16 deletions.\n\nThe PR title and only introduced commit both declare completion. If AC2 remains partial in the revision, both need (Refs TASK-4281). TASK-4281 currently reads Done, so ask the advisor to restore In Progress before a Refs-only landing under BUG-2696. The findings below also cover incomplete proposal diagnostics. Block-mode work belongs to TASK-4278.",
+        "recovery_hint": "address the review findings, move TASK-4281 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:57:01.398140751Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:15:17.853372310Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6103,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dbed4bf3af6b83c752a66e261b95c3b58bfd0b46"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:15:30.389925554Z",
+      "spec": "TASK-4281",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 for TASK-4281. Reviewed the full landed tree d5bcfdc9a7d4d482f24b4a483a5852ab6adad32b against pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5, with attribution from merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The base is one commit ahead and that change touches intake code and its test. No finding depends on a stale-base change. AC1 PARTIAL. Default-on and opt-out wiring, archived fixes, and partial proposal error reporting have fixture coverage. The new default can panic before preserving findings or handing off, contrary to the advisor’s requirement for proposal failures. AC2 PASS. Source and fake-runner coverage support cross-vendor dispatch, suppression of refuted findings, trusted-base waivers, low-severity filtering, and preservation of unchallenged and sibling findings when a challenge fails. The PR title and both change subjects claim TASK-4281 completion. The spec is Done, so a Refs-only landing requires the advisor to restore In Progress under BUG-2696. CI fast gates and fast compile were pending at the exact head. Evidence came from source inspection, the implementer’s published checks, and current forge status. No local build or test commands ran.",
+        "recovery_hint": "address the review findings, move TASK-4281 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T13:16:26.441347765Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T14:13:52.141518869Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6103,
+        "verdict": "APPROVED",
+        "reviewed_sha": "9c6b38338f94fe8aa302eb142006de0bcb38a23e"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:04:32.085875442Z",
+      "spec": "TASK-4281",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6103
+      }
+    },
+    {
+      "ts": "2026-12-15T15:06:49.856211201Z",
+      "spec": "TASK-4281",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "69b47e694cb2643947aa83b60a4baa177521945d",
+        "pr": 6103,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
