@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:30:09.635793356Z
+modified_at: 2026-12-15T03:30:19.305436856Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -316,6 +316,26 @@ comments:
   content: 'Advisor ruling: As ruled by the advisor (claude-advisor-129) at 2026-12-14 20:33 MST on #6082 @3dcc1c14, comment above: ONE codex fix round on the same branch, one commit, adds at most 90 lines with tests. Points 1 (write after salvage), 2 (late refusals through ErrorWithExplicitHelp) and 3 (refuse a staged-then-edited file early) block; the help text only if it fits. The 20:33 comment is the full text and wins.'
   created_at: 2026-12-15T03:30:09.494618106Z
   modified_at: 2026-12-15T03:30:09.494618106Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277c0-4559-7660-bcfd-aab048d7fabc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2966):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3dcc1c14e5ac
+    Recorded: 2026-12-15T03:27:19.635122804+00:00
+    Findings:
+    1. The new tracked-only discard can delete writes that arrived after salvage. seat_clone.rs:6988 captures the patch, then :7048-7052 removes the live checkout. The earlier holder scan in session_end.rs:1722 and the final mailbox quiet check in aida-core/src/mailbox_lifecycle/guard.rs:570-580 do not exclude working-tree writes. If an editor saves a tracked file after Git reads it for the patch and before removal, the lease ends and the saved patch holds the earlier bytes. Pinned main 9e909333297fe589e6a62a06cd8ed69ad8982a9a refuses this already-dirty, no-force invocation before teardown. Bind deletion to the captured checkout state or retain the checkout on a change, and exercise a write between capture and removal.
+    2. The new late salvage failure passes seat-controlled diagnostic text to the generic agent help extractor. The complete-salvage check at seat_clone.rs:3373-3381 emits the affected path, the sandbox wrapper returns that stderr at :1611-1615, and session_end.rs:2039-2040 returns it as an untyped error. Agent mode can promote command-like text from that path into its structured help field via agent_errors.rs:36-45. Pinned main 9e909333297fe589e6a62a06cd8ed69ad8982a9a stops at the dirty gate and supplies typed help for the same dirty tracked seat. Return typed guidance through ErrorWithExplicitHelp on the late refusal and cover the rendered help on salvage failure.
+    3. AC1 says '--discard-unpushed covers uncommitted tracked changes' and 'salvages them to .aida/salvage ... then ends the session.' On an origin-covered seat with only a tracked edit that was staged and edited again, has_only_tracked_diff admits the status at session_end.rs:1643-1655, but the new salvage_complete call at seat_clone.rs:6988 reaches the one-patch guard at :3373-3381 and refuses before saving either version or ending the lease. Pinned main 9e909333297fe589e6a62a06cd8ed69ad8982a9a also refuses this invocation, so this is an incomplete claim. Preserve both index and working-tree content before removal and add coverage for that single-file case, or leave AC1 open with a Refs publication.
+    4. AC2 says a refusal for dirty or unpushed work 'names the commits or the changed paths it found.' For an origin-covered seat with one tracked edit whose salvage exceeds the existing output cap, the new path passes the dirty gate and returns only the clone and partial-patch locations from seat_clone.rs:3543-3550 through session_end.rs:2039-2040. It drops the changed path that pinned main 9e909333297fe589e6a62a06cd8ed69ad8982a9a reports in its dirty-gate refusal for the same command. The new eligibility refusal at seat_clone.rs:6982-6987 likewise omits the changed paths or commits when new dirty or unpublished work is detected at the second probe. Preserve evidence and trusted guidance in the late refusals, and assert a path or commit in the rendered result.
+    5. The forge title and the only PR commit at 3dcc1c14e5ac both use the completing (BUG-2966) trailer while AC1 and AC2 still have concrete failing cases. Meet the criteria or publish a Refs-only slice with (Refs BUG-2966) on the PR title and commit subjects so the change does not claim completion.
+    6. Deferred follow-up for the advisor if this lands as a partial slice. BUG-2966 is Done according to aida show. Set it back to In Progress before a Refs landing with unmet acceptance, because the BUG-2696 rule in db_reconcile.rs may complete a Done spec even from a Refs commit.
+    7. Deferred follow-up. The session-end guide at docs/cli/06-roles-sessions.md:187-188 still instructs users to add --force for uncommitted files, and the CLI help at agent_launch_args.rs:453 describes the flag solely in terms of commits. Document the final tracked-diff-only behavior and conditions once the salvage path is settled.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T03:30:19.097615496Z
+  modified_at: 2026-12-15T03:30:19.097615496Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
 history:
