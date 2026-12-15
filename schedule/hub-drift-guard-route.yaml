@@ -1,13 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-15T07:32:10.080901924Z
+last_run: 2026-12-15T07:49:29.441487942Z
 last_by:
   seat: advisor
   session: 01a27838-e523-7d32-9de5-a6af13cc068f
   vendor: claude
 result: done
-due_since: 2026-12-15T07:34:50.160193698Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-15T07:29:07.870593363Z
-  job: hub-drift-guard
-  error: 'exit 1: '
