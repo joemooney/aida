@@ -3169,6 +3169,72 @@ fn story_3148_s4_docs_only_diff_admits_and_a_gate_rename_refuses() {
     );
 }
 
+/// handle() itself, as an operator at a terminal: a branch on a local origin
+/// that touches the merge gate, without --override, is refused naming the
+/// path before any build lock, worktree, live dir or marker exists.
+// trace:STORY-3148 | ai:claude
+#[test]
+fn story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing() {
+    // Its own process: HOME points at a temp dir, never the real live pair.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _origin, clone) = git_fixture();
+    let gate = "aida-cli-lib/src/pr_merge_gate.rs";
+    git(&clone, &["checkout", "-q", "-b", "fix"]);
+    write(&clone.join(gate), "gate");
+    git(&clone, &["add", gate]);
+    git(&clone, &["commit", "-q", "-m", "gate"]);
+    git(&clone, &["push", "-q", "origin", "fix"]);
+    git(&clone, &["checkout", "-q", "main"]);
+    let home = tmp.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let (live, links) = (home.join("live"), home.join("bin"));
+    let mut guard = crate::gate::test_support::AmbientGuard::hermetic_and(
+        &clone,
+        Some("operator"),
+        &[
+            ("HOME", home.to_str()),
+            ("AIDA_DEV_LIVE_DIR", live.to_str()),
+            ("AIDA_DEV_LINK_DIR", links.to_str()),
+            ("AIDA_HEADLESS", None),
+            ("AIDA_CONTAINMENT_POSTURE", None),
+            (crate::gate::kernel_deps::DEPUTY_JOB_ENV, None),
+        ],
+    );
+    guard.set_terminal(true);
+    let err = crate::dev_provisional::handle("fix", "outage", None, None);
+    drop(guard);
+    let why = format!("{:#}", err.unwrap_err());
+    assert!(why.contains("refusing the provisional promote"), "{why}");
+    assert_authority_refusal(Some(why), gate);
+    // The head was fetched (the operator check passed), yet nothing was built.
+    let fetched = crate::test_git::git_command()
+        .arg("-C")
+        .arg(&clone)
+        .args(["rev-parse", "--verify", "refs/aida/provisional/head"])
+        .output()
+        .unwrap();
+    assert!(fetched.status.success());
+    assert!(!clone.join("target").exists());
+    assert!(!live.exists() && !links.exists());
+}
+
+#[test]
+fn story_3148_s5_restart_notice_names_each_service_and_restarts_nothing() {
+    let notice = crate::dev_provisional::RESTART_NOTICE;
+    for part in [
+        "nothing was restarted",
+        "`aida deputy`",
+        "`aida deputy shell`",
+        "review-watch and auto-train",
+        "aida advisor loops rebind --deputy",
+        "relay",
+    ] {
+        assert!(notice.contains(part), "missing {part:?} in {notice}");
+    }
+}
+
 const GREEN_POLICY: &str = "[landing]\npromote_live_binary_from = 'green-main' # required\n";
 
 fn assert_unreadable_policy(why: &str) {

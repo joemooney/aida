@@ -59,7 +59,21 @@ pub(crate) const AUTHORITY_PATHS: &[&str] = &[
     "aida-cli-lib/src/trusted_config.rs", // which project config may run code
     "aida-cli-lib/src/relay_grant.rs", // the seat grant a relay relaunches under
     "aida-cli-lib/src/grant_keyring.rs", // possession of a seat grant's secret
+    "aida-cli-lib/src/pr_merge_gate.rs", // what a merge must pass before it lands
+    "aida-cli-lib/src/codex_native_sandbox.rs", // the native lane sandbox
+    "aida-cli-lib/src/deputy/policy.rs", // which deputy jobs may run, and on a terminal
 ];
+
+/// The long-running services that keep the old binary after a promote.
+/// Fixed list: nothing is scanned, restarted or rebound.
+// trace:STORY-3148 | ai:claude
+pub(crate) const RESTART_NOTICE: &str = "\
+Still running the previous binary until you restart them (nothing was restarted):
+  - command deputy (`aida deputy`) and script deputy (`aida deputy shell`): \
+stop each with Ctrl-C in its terminal and start it again.
+  - review-watch and auto-train workers: they run under the deputy; after its restart, \
+run `aida advisor loops rebind --deputy <deputy>`, then check `aida advisor loops status`.
+  - relays: stop each relay controller and launch it again.";
 
 /// Wall-clock and output limits on the target's diff; over either refuses.
 const DIFF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
@@ -381,7 +395,11 @@ pub(crate) fn handle(
     let steps = &mut crate::dev_build::RealSteps;
     let result = promote_expected(&layout, &marker, expect, steps, &mut std::io::stdout());
     let _ = git(&primary, &["worktree", "remove", "--force", &tree_arg]);
-    result?;
+    let outcome = result?;
     println!("{}", status_line(&marker));
+    // trace:STORY-3148 | ai:claude
+    if outcome == crate::dev_build::BuildOutcome::Promoted {
+        println!("{RESTART_NOTICE}");
+    }
     Ok(())
 }

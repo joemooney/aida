@@ -90,7 +90,7 @@ Use a provisional live binary only when an outage in landing or tooling blocks w
 
 1. From an interactive terminal (or an operator deputy job), run `aida dev provisional <PR> --expect-head <SHA> --reason "<outage and why the fix is safe>"`. `--expect-head` is the full commit you reviewed; the command refuses if the pull request has moved since. It builds and smoke-tests that head in its own worktree, then swaps it in as live and keeps the previous build.
 2. Run `aida dev status`. The first line should say PROVISIONAL and name the pull request, its head, you and your reason.
-3. Restart the long-running services (review watch, train and advisor loops, deputy runners, relays) so they pick up the new binary. The command does not restart them for you yet.
+3. Restart the long-running services so they pick up the new binary. After a promotion the command prints which ones still run the old binary and how to restart each: the command and script deputies, the review-watch and auto-train workers that run under the deputy (`aida advisor loops rebind --deputy <deputy>` after the deputy restart), and relays. It restarts and rebinds nothing itself.
 
 The pull request goes on through review and the merge train as usual. When it lands on main as reviewed, whether squashed, merged or carried by the train, the next scheduled build of green main replaces the provisional binary and clears the marker. Until then the scheduled build leaves it alone and says so in its log. If the change has not landed after 24 hours, the scheduled build reverts to green main and says why.
 
