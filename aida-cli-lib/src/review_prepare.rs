@@ -920,6 +920,9 @@ fn review_prepare(
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
     let mut runner_threshold_count = None;
+    // trace:TASK-4281 | ai:codex
+    let is_advisory = advisory.is_some();
+    let mut proposals_failed = false;
     let anchored_findings = if let Some(findings_path) = &args.anchor_findings {
         // An imported file names no producer this run can verify, so its
         // findings may come from a runner that read local files.
@@ -1037,7 +1040,10 @@ fn review_prepare(
             Ok(p)
         };
         // trace:STORY-3120 | ai:claude
-        let mut challenge = if effective_adversarial {
+        let pick_challenge = || -> Result<_> {
+            if !effective_adversarial {
+                return Ok(None);
+            }
             let log_rev = head.unwrap_or("HEAD");
             let log_range;
             let log: &[&str] = if mode == "commit" {
@@ -1081,9 +1087,12 @@ fn review_prepare(
             if let Some(note) = &summary.note {
                 eprintln!("adversarial review: {note}");
             }
-            Some((pass, summary))
-        } else {
-            None
+            Ok(Some((pass, summary)))
+        };
+        // trace:TASK-4281 | ai:codex
+        let mut challenge = match pick_challenge() {
+            Err(_) if is_advisory => None,
+            result => result?,
         };
         let second_finder_spec = args
             .second_finder
@@ -1322,8 +1331,16 @@ fn review_prepare(
                             .flatten()
                     })
                 },
-            )?;
-            propose_fixes_summary = Some(summary);
+            );
+            // trace:TASK-4281 | ai:codex
+            match summary {
+                Ok(summary) => {
+                    proposals_failed = summary.unavailable.is_some() && summary.applied == 0;
+                    propose_fixes_summary = Some(summary);
+                }
+                Err(_) if is_advisory => proposals_failed = true,
+                Err(err) => return Err(err),
+            }
         }
         // Refuted and unchallenged findings are anchored too: they still
         // gate and reach SARIF. Folded cross-batch duplicates also stay in
@@ -1350,6 +1367,13 @@ fn review_prepare(
                 skipped_after_stop: unchallenged.skipped_after_stop,
                 skipped_unverified: unchallenged.skipped_unverified,
                 ..summary
+            }),
+            // trace:TASK-4281 | ai:codex
+            None if effective_adversarial => Some(AdversarialSummary {
+                refuted,
+                challenger_unavailable: Some("could not choose a challenger".into()),
+                unchallenged: std::mem::take(&mut consolidated_found),
+                ..Default::default()
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
                 refuted,
@@ -1702,12 +1726,20 @@ fn review_prepare(
         }
     }
     if let Some((rank, output, _)) = advisory {
-        for finding in &reported {
-            if effective_severity_rank(finding) >= rank {
+        // trace:TASK-4281 | ai:codex
+        let judged = findings.iter().map(|f| (f, ""));
+        let unjudged = unchallenged.iter().map(|f| (f, " (not challenged)"));
+        for (finding, suffix) in judged.chain(unjudged) {
+            let severity = effective_severity_rank(finding);
+            if severity >= rank && !(effective_adversarial && suffix.is_empty() && severity == 1) {
                 let (path, message) = (&finding.path, &finding.message);
                 let severity = finding.severity.escape_debug();
-                writeln!(output, "  pre-PR review [{severity}] {path:?}: {message:?}")?;
+                let warning = format!("  pre-PR review [{severity}] {path:?}: {message:?}{suffix}");
+                writeln!(output, "{warning}")?;
             }
+        }
+        if proposals_failed {
+            writeln!(output, "  pre-PR review: no fixes were proposed")?;
         }
         if let Some(path) = &args.sarif {
             writeln!(output, "  pre-PR review SARIF: {}", path.display())?;
@@ -1777,7 +1809,7 @@ fn review_prepare(
     // After every gate above, so `--fail-on` (exit 1) wins. trace:STORY-3120 | ai:claude
     if let Some(cause) = bundle
         .adversarial
-        .filter(|a| !a.unchallenged.is_empty())
+        .filter(|a| !is_advisory && !a.unchallenged.is_empty())
         .and_then(|a| a.challenger_unavailable)
     {
         return Err(PartialReviewExit(cause).into());

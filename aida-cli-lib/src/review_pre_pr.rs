@@ -14,6 +14,15 @@ struct Policy {
     // trace:TASK-4277 | ai:claude
     min_rework_round: Option<usize>,
     max_escalations_per_round: Option<usize>,
+    // trace:TASK-4281 | ai:codex
+    #[serde(default = "default_true")]
+    propose_fixes: bool,
+    #[serde(default = "default_true")]
+    rework_adversarial: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 pub(crate) fn pre_pr_review(root: &Path, target: &str, head: &str) {
@@ -72,11 +81,22 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
         return Ok(());
     }
 
+    // trace:TASK-4281 | ai:codex
+    let adversarial = policy.rework_adversarial && !refusals.is_empty();
     let args = ReviewPrepareArgs {
         from: Some(base),
         to: Some(head),
         run_review: true,
-        ab_arm: Some("single-pass".into()),
+        propose_fixes: policy.propose_fixes,
+        adversarial,
+        ab_arm: Some(
+            if adversarial {
+                "adversarial"
+            } else {
+                "single-pass"
+            }
+            .into(),
+        ),
         no_codegraph: true,
         sarif: Some(format!(".aida/reviews/pre-pr-{}.sarif", uuid::Uuid::new_v4()).into()),
         ..Default::default()
@@ -262,8 +282,20 @@ mod tests {
         (broken, runs): (bool, usize),
     ) -> Vec<(String, usize, String)> {
         let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().join("repo");
-        let runner = temp.path().join("runner");
+        exercise_runner(temp.path(), base_policy, tag, refs, refused, (broken, runs))
+    }
+
+    // trace:TASK-4281 | ai:codex
+    fn exercise_runner(
+        temp: &Path,
+        base_policy: &str,
+        tag: Option<&str>,
+        refs: &str,
+        refused: usize,
+        (broken, runs): (bool, usize),
+    ) -> Vec<(String, usize, String)> {
+        let root = temp.join("repo");
+        let runner = temp.join("runner");
         std::fs::create_dir_all(root.join(".aida")).unwrap();
         let _env = crate::test_env::AmbientGuard::hermetic_and(
             &root,
@@ -289,7 +321,7 @@ mod tests {
         git_text(&root, &["config", "user.name", "f"]).unwrap();
         git_text(&root, &["config", "user.email", "f@localhost"]).unwrap();
         let head = crate::test_git::submodule::commit(&root, &format!("feat: change {refs}"));
-        let store = temp.path().join("store"); // an unbound clone refuses new spec IDs
+        let store = temp.join("store"); // an unbound clone refuses new spec IDs
         let mut spec = aida_core::Requirement::new("t".into(), "d".into());
         spec.spec_id = Some("TASK-1".into());
         spec.tags.extend(tag.map(str::to_owned));
@@ -305,8 +337,17 @@ mod tests {
         std::fs::rename(store, root.join(".aida-store")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(&runner, r#"#!/bin/sh
-cat >"$0.prompt"
-echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"auth.rs","severity":"high","category":"bug","message":"high finding"},{"path":"auth.rs","severity":"low","category":"style","message":"low finding"}]}'
+echo "$AIDA_REVIEW_PASS" >>"$0.calls"
+case "$AIDA_REVIEW_PASS" in
+finder) cat >"$0.prompt" ;;
+*) cat >/dev/null ;;
+esac
+[ "$AIDA_REVIEW_PASS" != "$(cat "$0.fail" 2>/dev/null)" ] || exit 1
+case "$AIDA_REVIEW_PASS" in
+challenger) echo '{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"false alarm"},{"index":2,"verdict":"reproduced"}]}' ;;
+propose-fixes) echo '{"fixes":[{"index":1,"existing_code":"fn new() {}","replacement_code":"fn fixed() {}","explanation":"Correct the high finding"}]}' ;;
+*) echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"auth.rs","severity":"high","category":"bug","message":"high finding","existing_code":"fn new() {}","start_line":1,"end_line":1},{"path":"auth.rs","severity":"high","category":"bug","message":"false alarm"},{"path":"auth.rs","severity":"low","category":"style","message":"low finding"}]}' ;;
+esac
 "#).unwrap();
         std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o700)).unwrap();
         if broken {
@@ -326,6 +367,95 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
             results.push((String::from_utf8(output).unwrap(), archives, text));
         }
         results
+    }
+
+    // trace:TASK-4281 | ai:codex
+    fn review_output(
+        policy: &str,
+        refused: usize,
+        fail: &str,
+    ) -> (String, String, serde_json::Value) {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        std::fs::write(dir.join("runner.fail"), fail).unwrap();
+        let (output, count, _) =
+            exercise_runner(dir, policy, Some("x"), "(TASK-1)", refused, (false, 1)).remove(0);
+        assert_eq!(count, 1);
+        let passes = std::fs::read_to_string(dir.join("runner.calls")).unwrap();
+        let archive = output
+            .lines()
+            .find_map(|line| line.strip_prefix("  pre-PR review SARIF: "))
+            .unwrap();
+        let bytes = std::fs::read(dir.join("repo").join(archive)).unwrap();
+        let mut sarif: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        (output, passes, sarif["runs"][0]["results"].take())
+    }
+
+    // trace:TASK-4281 | ai:codex
+    #[test]
+    fn pre_pr_proposals_default_on_and_can_be_disabled() {
+        for (setting, enabled) in [("", true), ("propose_fixes=false", false)] {
+            let policy = format!("[pre_pr_review]\nmode='warn'\npaths=['**/auth.rs']\n{setting}");
+            let (_, passes, results) = review_output(&policy, 0, "");
+            assert_eq!(passes.lines().any(|pass| pass == "propose-fixes"), enabled);
+            let high = &results[0];
+            assert!(high["message"]["text"].to_string().contains("high finding"));
+            assert_eq!(high["fixes"].is_array(), enabled, "{high}");
+        }
+    }
+
+    // trace:TASK-4281 | ai:codex
+    #[test]
+    fn pre_pr_sweep_warns_only_about_surviving_high_finding() {
+        let (output, passes, results) = review_output(&format!("{ROUNDS}fail_on='low'"), 2, "");
+        assert!(passes.contains("challenger"), "{passes}");
+        assert!(output.contains("high finding"), "{output}");
+        assert!(!output.contains("false alarm"), "{output}");
+        assert!(!output.contains("low finding"), "{output}");
+        assert_eq!(results.as_array().unwrap().len(), 3);
+        assert_eq!(results[2]["message"]["text"], "false alarm");
+        assert_eq!(results[2]["suppressions"][0]["kind"], "external");
+    }
+
+    // trace:TASK-4281 | ai:codex
+    #[test]
+    fn pre_pr_path_and_opted_out_sweep_skip_challenger() {
+        let path = "[pre_pr_review]\nmode='warn'\npaths=['**/auth.rs']\nfail_on='low'";
+        let sweep = format!("{ROUNDS}fail_on='low'\nrework_adversarial=false");
+        for (policy, refused) in [(path, 0), (sweep.as_str(), 2)] {
+            let (output, passes, _) = review_output(policy, refused, "");
+            assert!(!passes.contains("challenger"), "{passes}");
+            assert!(output.contains("false alarm"), "{output}");
+            assert!(output.contains("low finding"), "{output}");
+        }
+    }
+
+    // trace:TASK-4281 | ai:codex
+    #[test]
+    fn pre_pr_failed_optional_passes_keep_findings() {
+        let failures = [
+            ("challenger", "not challenged"),
+            ("propose-fixes", "no fixes were proposed"),
+        ];
+        for (pass, notice) in failures {
+            let (output, passes, rows) = review_output(&format!("{ROUNDS}fail_on='low'"), 2, pass);
+            assert!(passes.contains(pass), "{passes}");
+            assert!(output.contains(notice), "{output}");
+            assert!(output.contains("high finding"), "{output}");
+            assert_eq!(rows.as_array().unwrap().len(), 3);
+            if pass == "challenger" {
+                assert!(output.contains("false alarm"), "{output}");
+                assert!(output.contains("low finding"), "{output}");
+                assert!(rows[0]["properties"]["unchallenged"].as_bool().unwrap());
+            }
+        }
+        let policy = format!("challenger_effort='invalid'\n{ROUNDS}fail_on='low'");
+        let (output, passes, _) = review_output(&policy, 2, "");
+        assert!(!passes.contains("challenger"), "{passes}");
+        assert!(
+            output.contains("\"low finding\" (not challenged)"),
+            "{output}"
+        );
     }
 
     #[test]

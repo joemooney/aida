@@ -1038,6 +1038,8 @@ spec_tags = ["security", "architecture"] # default none
 min_changed_lines = 20 # additions plus deletions across the diff; default 0
 min_rework_round = 3 # default none
 max_escalations_per_round = 1 # default 1
+propose_fixes = true # default true
+rework_adversarial = true # default true
 ```
 
 A tag in `spec_tags` on a spec named in the commit messages also triggers the
@@ -1055,6 +1057,10 @@ whatever the paths, tags and line count, at most `max_escalations_per_round`
 times per spec and round. Each run is counted in `.aida/pre-pr-escalations/`
 before the review starts. If the round or the count cannot be read, AIDA runs no
 extra review and says why.
+
+Fix proposals appear in the SARIF file and never change the working tree.
+Each key adds agent calls when enabled and applicable.
+A rework sweep prefers a challenger from a different vendor than the author's.
 
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
