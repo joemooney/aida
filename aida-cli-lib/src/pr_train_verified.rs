@@ -292,9 +292,8 @@ fn verified<'a>(
         .collect();
     let landing = crate::gate::landing_merge::Entry::capture(&live.project_root);
     let base_ref = live.base.clone();
-    let heads = Vec::from_iter(train.cars.iter().map(|c| (c.member.pr, &*c.member.head)));
-    let (project, worktree) = (&live.project_root, &live.main_worktree); // trace:STORY-3181 | ai:claude
-    let proof = super::snapshot::ProofPolicy::record(project, worktree, &train.base, &heads, seen)?;
+    let prs = Vec::from_iter(train.cars.iter().map(|c| c.member.pr)); // trace:STORY-3181 | ai:claude
+    let proof = super::snapshot::ProofPolicy::record(&live.project_root, &prs, seen)?;
     Ok(VerifiedTrainMerge {
         root,
         change: change.clone(),

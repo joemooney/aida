@@ -3177,9 +3177,13 @@ impl MemberChecks for LiveChecks<'_> {
         head: &str,
     ) {
         let (root, base) = (self.main_worktree, self.base);
-        snapshot::note(|seen| seen.withdrawn = true); // trace:STORY-3181 | ai:claude
-        crate::pr_cmd::withdraw_unset_defaults(records, || {
-            crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head)
+        let diff = || crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head);
+        // Under a proof, read paths once; the proof binds them. trace:STORY-3181 | ai:claude
+        let pinned = snapshot::capturing().then(diff);
+        crate::pr_cmd::withdraw_unset_defaults(records, || pinned.clone().unwrap_or_else(diff));
+        let records = records.to_vec(); // trace:STORY-3181 | ai:claude
+        snapshot::note(|seen| {
+            (seen.withdrawn, seen.paths, seen.records) = (true, pinned.flatten(), records)
         });
     }
     fn interactive_tty(&self) -> bool {

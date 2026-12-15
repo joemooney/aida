@@ -7,13 +7,14 @@ use serde_json::{json, Value};
 
 /// What one member gate read. `store`: the source's real path (`None` = no
 /// store, `Some(None)` = unresolvable); `withdrawn`: it applied the drain-default
-/// withdrawal (off a consenting tty). trace:STORY-3181 | ai:claude
+/// withdrawal (off a consenting tty) over its own `paths`, deciding `records`. trace:STORY-3181 | ai:claude
 #[derive(Debug, Clone, Default)]
 pub(crate) struct GateInputs {
     store: Option<Option<PathBuf>>,
     ids: Vec<String>,
-    records: Vec<ShipGateSpecRecord>,
+    pub(crate) records: Vec<ShipGateSpecRecord>,
     pub(crate) withdrawn: bool,
+    pub(crate) paths: Option<Vec<String>>,
 }
 
 thread_local! {
@@ -24,6 +25,11 @@ thread_local! {
 pub(crate) fn capture_gates<T>(gates: impl FnOnce() -> T) -> (T, Vec<GateInputs>) {
     let outer = SEEN.replace(Some(Vec::new()));
     (gates(), SEEN.replace(outer).unwrap_or_default())
+}
+
+/// Whether a proof is capturing member gate reads. trace:STORY-3181 | ai:claude
+pub(crate) fn capturing() -> bool {
+    SEEN.with_borrow(Option::is_some)
 }
 
 /// While capturing, edit the latest member gate's entry. trace:STORY-3181 | ai:claude
@@ -44,16 +50,9 @@ pub(crate) fn gate_spec_records(root: &Path, ids: &[String]) -> Vec<ShipGateSpec
     records
 }
 
-/// Per spec: the effective mode (after the gate's drain-default withdrawal, if it
-/// applied one) and the draft-only tag; no other tag. trace:STORY-3181 | ai:claude
-fn merge_policy(
-    mut records: Vec<ShipGateSpecRecord>,
-    paths: Option<&[String]>,
-    withdraw: bool,
-) -> Value {
-    if withdraw {
-        crate::pr_cmd::withdraw_unset_defaults(&mut records, || paths.map(<[String]>::to_vec));
-    }
+/// Per spec: the effective mode and the draft-only tag; no other tag.
+/// trace:STORY-3181 | ai:claude
+fn merge_policy(records: &[ShipGateSpecRecord]) -> Value {
     let policy = |(id, tags, mode): &ShipGateSpecRecord| {
         let draft_only = crate::gate::ship::is_draft_only_tagged(tags);
         json!({"id": id, "mode": mode, "draft_only": draft_only})
@@ -71,34 +70,28 @@ pub(crate) struct ProofPolicy {
 }
 
 impl ProofPolicy {
-    /// Record what each car's member gate checked (`seen`, in car order), with
-    /// paths at the immutable `base` and the car head. A re-read through the
-    /// same reader refuses when the normalized policy or the store source
-    /// changed; raw records (so other tags) are never compared. trace:STORY-3181 | ai:claude
-    pub(crate) fn record(
-        root: &Path,
-        worktree: &Path,
-        base: &str,
-        cars: &[(u64, &str)],
-        seen: Vec<GateInputs>,
-    ) -> Result<Self> {
+    /// Record what each car's member gate decided (`seen`, in car order). A re-read
+    /// through the same reader, withdrawn as the gate did over its own paths (no
+    /// new diff), refuses on a policy or store change. trace:STORY-3181 | ai:claude
+    pub(crate) fn record(root: &Path, cars: &[u64], seen: Vec<GateInputs>) -> Result<Self> {
         anyhow::ensure!(
             seen.len() == cars.len(),
             "a train car's gate read is missing"
         );
         let store = seen.first().and_then(|s| s.store.clone());
         let mut out = Vec::new();
-        for (&(pr, head), seen) in cars.iter().zip(seen) {
-            let changed = crate::gate::unset_mode::changed_paths(worktree, base, head);
-            let policy = merge_policy(seen.records, changed.as_deref(), seen.withdrawn);
+        for (&pr, seen) in cars.iter().zip(seen) {
+            let policy = merge_policy(&seen.records);
             let ((), now) = capture_gates(|| drop(gate_spec_records(root, &seen.ids)));
-            let now = now.into_iter().next().unwrap_or_default();
+            let mut now = now.into_iter().next().unwrap_or_default();
+            if seen.withdrawn {
+                crate::pr_cmd::withdraw_unset_defaults(&mut now.records, || seen.paths.clone());
+            }
             anyhow::ensure!(
-                now.store == seen.store
-                    && merge_policy(now.records, changed.as_deref(), seen.withdrawn) == policy,
+                now.store == seen.store && merge_policy(&now.records) == policy,
                 "train car #{pr} spec policy or store changed after its gate; rebuild the train"
             );
-            out.push((pr, changed, policy));
+            out.push((pr, seen.paths, policy));
         }
         Ok(Self { store, cars: out })
     }

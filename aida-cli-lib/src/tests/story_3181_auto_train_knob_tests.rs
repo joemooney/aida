@@ -455,19 +455,43 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
 }
 
 /// Car 11's member gate read, captured as the train proof captures it (off a
-/// consenting tty), then `between`, then `ProofPolicy::record`. trace:STORY-3181 | ai:claude
-fn gate_then_record(root: &Path, between: impl FnOnce()) -> Result<snapshot::ProofPolicy> {
+/// consenting tty unless `tty`), then `mid`, then `ProofPolicy::record`.
+/// trace:STORY-3181 | ai:claude
+fn gate_then_record(root: &Path, tty: bool, mid: impl FnOnce()) -> Result<snapshot::ProofPolicy> {
     let forge = GitHubForge::new(root);
     let head = g(root, &["rev-parse", "source/BUG-2400"]);
     let mut checks =
         crate::pr_train::check::read_only_checks(root, root, &forge, "main", false, false);
     let ((), seen) = snapshot::capture_gates(|| {
         let mut records = checks.spec_records(&["BUG-2400".into()]);
-        checks.withdraw_unset_defaults(&mut records, &head);
+        if !tty {
+            checks.withdraw_unset_defaults(&mut records, &head);
+        }
     });
-    between();
-    let base = g(root, &["rev-parse", "origin/main"]);
-    snapshot::ProofPolicy::record(root, root, &base, &[(11, &head)], seen)
+    mid();
+    snapshot::ProofPolicy::record(root, &[11], seen)
+}
+
+/// A manual train whose BUG-2400 takes the project Drain default.
+/// trace:STORY-3181 | ai:claude
+fn drain_defaults(root: &Path) {
+    ADVISOR_LOOP.with(|v| v.set(false));
+    let drain = "[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]\n";
+    fs::write(
+        root.join(".aida/config.toml"),
+        FIXTURE_CONFIG.to_owned() + drain,
+    )
+    .unwrap();
+    commit(root, "Drain unset bugs");
+    g(root, &["push", "-q", "origin", "main"]);
+    edit_bug(root, |req| req.execution_mode = None);
+}
+
+/// Move origin/main to a parentless copy of its tree (same config), so a fresh
+/// diff from it fails. trace:STORY-3181 | ai:claude
+fn orphan_origin(root: &Path) {
+    let orphan = g(root, &["commit-tree", "origin/main^{tree}", "-m", "orphan"]);
+    g(root, &["update-ref", "refs/remotes/origin/main", &orphan]);
 }
 
 /// (a) a stable proof binds; (b) an effective-mode change after the gate
@@ -476,12 +500,12 @@ fn gate_then_record(root: &Path, between: impl FnOnce()) -> Result<snapshot::Pro
 fn story_3181_proof_record_binds_gate_reads_and_refuses_a_mode_drift() {
     drive_case(false, false, |f, _| {
         let root = f.root();
-        let proof = gate_then_record(root, || ()).unwrap();
+        let proof = gate_then_record(root, false, || ()).unwrap();
         let store = root.join(".aida-store").canonicalize().ok();
         assert_eq!(proof.store.flatten(), store);
         assert_eq!(proof.cars[0].1, Some(vec!["car11".to_string()]));
         assert_eq!(proof.cars[0].2[0]["mode"], json!("drive"));
-        let refused = gate_then_record(root, || set_mode(root, ExecutionMode::Guided));
+        let refused = gate_then_record(root, false, || set_mode(root, ExecutionMode::Guided));
         assert!(format!("{:#}", refused.unwrap_err()).contains("changed after its gate"));
     });
 }
@@ -492,15 +516,79 @@ fn story_3181_proof_record_binds_gate_reads_and_refuses_a_mode_drift() {
 fn story_3181_proof_record_ignores_a_neutral_tag_edit() {
     drive_case(false, false, |f, _| {
         let root = f.root();
-        ADVISOR_LOOP.with(|v| v.set(false));
-        let drain = "[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]\n";
-        let config = FIXTURE_CONFIG.to_owned() + drain;
-        fs::write(root.join(".aida/config.toml"), config).unwrap();
-        commit(root, "Drain unset bugs");
-        g(root, &["push", "-q", "origin", "main"]);
-        edit_bug(root, |req| req.execution_mode = None);
+        drain_defaults(root);
         let tag = || edit_bug(root, |req| req.tags = ["area:train".to_string()].into());
-        let proof = gate_then_record(root, tag).unwrap();
+        let proof = gate_then_record(root, false, tag).unwrap();
         assert_eq!(proof.cars[0].2[0]["mode"], json!("drain"));
+    });
+}
+
+/// F1: the gate checked an explicit Drain, which is then cleared so the same
+/// project Drain default applies (manual, off-tty, safe path). The proof
+/// re-evaluates over the gate's own paths, so a fresh diff that would now
+/// fail cannot refuse it. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_binds_the_gates_drain_across_an_explicit_to_default_change() {
+    drive_case(false, false, |f, _| {
+        let root = f.root();
+        drain_defaults(root);
+        set_mode(root, ExecutionMode::Drain);
+        let proof = gate_then_record(root, false, || {
+            edit_bug(root, |req| req.execution_mode = None);
+            orphan_origin(root);
+        });
+        assert_eq!(proof.unwrap().cars[0].2[0]["mode"], json!("drain"));
+    });
+}
+
+/// F2: a protected path withdraws the default in the gate, and the proof
+/// binds that; a consenting tty keeps Drain. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_binds_the_protected_path_withdrawal() {
+    drive_case_at(false, false, "aida-cli-lib/src/gate/fixture.rs", |f, _| {
+        let root = f.root();
+        drain_defaults(root);
+        let mode = |tty| gate_then_record(root, tty, || ()).unwrap().cars[0].2[0]["mode"].clone();
+        assert_eq!(mode(false), serde_json::Value::Null);
+        assert_eq!(mode(true), json!("drain"));
+    });
+}
+
+/// F3: the proof keeps the paths the gate read at the original base after
+/// origin/main moves. trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_keeps_the_original_base_paths_after_origin_moves() {
+    drive_case(false, false, |f, _| {
+        let root = f.root();
+        let proof = gate_then_record(root, false, || orphan_origin(root)).unwrap();
+        assert_eq!(proof.cars[0].1, Some(vec!["car11".to_string()]));
+        let head = g(root, &["rev-parse", "source/BUG-2400"]);
+        assert_eq!(
+            crate::gate::unset_mode::changed_paths(root, "origin/main", &head),
+            None
+        );
+    });
+}
+
+/// F4: single-car refusals for a draft-only toggle (same store, same mode)
+/// and for a different store real path with identical policy.
+/// trace:STORY-3181 | ai:claude
+#[test]
+fn story_3181_proof_refuses_a_draft_only_toggle_and_store_drift() {
+    drive_case(false, false, |f, _| {
+        let root = f.root();
+        let draft = crate::gate::ship::DRAFT_ONLY_TAG.to_string();
+        let toggle = || edit_bug(root, |req| req.tags = [draft].into());
+        let store = root.join(".aida-store");
+        let moved = || {
+            fs::rename(&store, root.join(".aida-store-moved")).unwrap();
+            std::os::unix::fs::symlink(root.join(".aida-store-moved"), &store).unwrap();
+        };
+        for refused in [
+            gate_then_record(root, false, toggle),
+            gate_then_record(root, false, moved),
+        ] {
+            assert!(format!("{:#}", refused.unwrap_err()).contains("changed after its gate"));
+        }
     });
 }
