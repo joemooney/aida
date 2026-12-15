@@ -19,7 +19,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T07:38:02.644295738Z
-modified_at: 2026-11-25T07:39:21.069849194Z
+modified_at: 2026-12-15T13:40:42.825634500Z
 req_type: Task
 tags:
 - review-debt
@@ -44,6 +44,27 @@ relationships:
   target_id: 01a20a87-8f64-7662-997e-4ab5f491386e
   created_at: 2026-11-25T07:39:21.069776925Z
   created_by: joe
+comments:
+- id: 01a279ef-1c29-7081-8060-445dd184d44b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 06:45 MST: TASK-3906 shrinks to finding 1 (TASK-3220); one lane completes it. Codex, main, drive, at most 80 changed lines, aida-cli-lib/src/pr_train.rs and its existing train tests only, nothing in gate/.
+
+    AC1 is replaced by: a completed, failed shard job that PROVABLY never reached its tests is a runner fault (InfraRed, the existing retry path), not a test red.
+    SAFE RULE in `train_infrastructure_failure`:
+    1. All identity checks (id, run_id, name, workflow, head_sha, completed, failure or timed_out) stay as they are and come first.
+    2. An empty `steps` array: runner fault. A missing or malformed `steps` value: NOT a runner fault, as now.
+    3. Steps present, and one of the already listed setup steps is unfinished or has no conclusion: runner fault, but only if no step named "Run tests" is there with any state other than skipped, or not started (queued/pending, no conclusion, no started_at).
+    4. "Run tests" started, finished or of unclear state: stays a test red. A PR can kill its own runner through memory, so a runner lost during the tests is never excused.
+    5. Any other failed or unknown step stays a red.
+    FIXTURES come from real Actions job payloads: product looks for at least one (a refused or never started job, or one that lost its runner during setup) BEFORE the lane starts. A rule without a real payload is not built. If neither shape exists, no lane: tell me and I close the spec.
+    Must-fail: one test per rule that is built, plus one where "Run tests" was in progress and the result stays red.
+
+    Findings 2 to 5 (TASK-3284, 3285, 3297, 3298) are DROPPED, not proven fixed: they concern labels and time limits of the `pr train --check` report. An unreadable label still ends in a refusal, never in a landing, and a fix needs supervised gate/ changes that the report is not worth.
+  created_at: 2026-12-15T13:40:42.825634500Z
+  modified_at: 2026-12-15T13:40:42.825634500Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a211a4-66a0-7ae3-b3d2-4fb54c91b3f6
   author: joe
