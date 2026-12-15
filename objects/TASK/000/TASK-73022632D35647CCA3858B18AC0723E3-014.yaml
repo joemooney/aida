@@ -12,7 +12,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T19:36:29.752311976Z
-modified_at: 2026-11-15T21:03:36.053355213Z
+modified_at: 2026-12-15T15:13:48.670005198Z
 req_type: Task
 tags:
 - from-implementer:BUG-2585
@@ -26,6 +26,20 @@ comments:
   modified_at: 2026-11-15T21:03:34.656362778Z
   session_id: 01a1e102-33bf-7993-a7a1-f4664089251e
   harness_version: 2.1.325 (Claude Code)
+- id: 01a27a44-574e-7f51-b007-4321a40165ef
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-15 08:20 MST: the design check is done, against aida-cli-lib/src/relay_grant.rs at main 556b9834b55. No separate sketch is needed. This comment is the record of the authority shape.
+    WHEN a relay looks for another grant: only when the grant it exports is refused because that grant or an ancestor EXPIRED (`hold`: `reason.expired_at()?`). A revoked grant, or one refused for another reason, never starts the search.
+    WHO may adopt: only a relay that holds a DIRECT grant. A relay under a delegated grant never adopts (`renewed` returns None when `parent_grant_id` is set), because its grant may have been narrowed.
+    WHAT may be adopted (`successors_in`): a direct, unrevoked, unexpired grant of the same principal and the same seat, issued no earlier than the old one, which delegates the requested seat, and which came either from `aida role enter` or from the mandate-backed replacement whose receipt names the old grant (`issued_to_renew`, BUG-2661).
+    WHAT decides: the scan finds a selector only. `grant_check_id` gives the full verdict (lifetime, subject, roster, process binding) for this process before the selector changes.
+    Limits (a) relaunch needed under a delegated grant and (b) --bind-pid accepts only a shell or an agent harness are accepted as shipped.
+    PR-4057, BUG-2653 (#4325) and BUG-2661 (#5264) are on main. Nothing is left to build: completed.
+  created_at: 2026-12-15T15:13:48.670005198Z
+  modified_at: 2026-12-15T15:13:48.670005198Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1db97-a043-7b82-ba6d-2a59e5df90ca
   author: joe
