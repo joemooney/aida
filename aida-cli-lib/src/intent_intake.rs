@@ -369,12 +369,13 @@ fn git_lock_recovery(worktree: &Path, stderr: &[u8]) -> Option<String> {
         lock.strip_suffix("': File exists.")
             .or_else(|| lock.strip_suffix("': File exists"))
     })?;
-    let intake = worktree.parent()?;
+    let git_dir = worktree.join(".git");
     let path = worktree.join(reported);
+    let parent = path.parent()?;
     if !reported.ends_with(".lock")
         || reported.split('/').any(|part| part == "..")
-        || !path.starts_with(intake)
-        || !path.parent()?.canonicalize().ok()?.starts_with(intake)
+        || !parent.starts_with(&git_dir)
+        || parent.canonicalize().ok()? != parent
     {
         return None;
     }
@@ -382,9 +383,15 @@ fn git_lock_recovery(worktree: &Path, stderr: &[u8]) -> Option<String> {
     if path.chars().any(char::is_control) {
         return None;
     }
-    let quoted = path.replace('\'', "'\\''");
+    let mut command = format!("rm -- '{}'", path.replace('\'', "'\\''"));
+    for name in ["packed-refs.lock", "packed-refs.new"] {
+        let extra = git_dir.join(name);
+        if extra != Path::new(path) && extra.symlink_metadata().is_ok_and(|meta| meta.is_file()) {
+            command.push_str(&format!(" '{}'", extra.to_str()?.replace('\'', "'\\''")));
+        }
+    }
     Some(format!(
-        "The Git lock at {path} is left over or still in use. Remove it only when no Git process is still working in the intake:\n  rm -- '{quoted}'\nThen run the same aida command again."
+        "The Git lock at {path} is left over or still in use. Remove it only when no Git process is still working in the intake:\n  {command}\nThen run the same aida command again."
     ))
 }
 
@@ -1188,7 +1195,8 @@ impl Intake {
         }
         let refspec = format!("{branch}:{INCOMING}");
         // remote-creds-ok(TASK-2001): independently pinned intake URL, never product remote credential routing.
-        self.git(
+        git(
+            &self.worktree,
             &[
                 "fetch",
                 "--no-tags",
@@ -2012,8 +2020,10 @@ mod bug_2881_git_lock_tests {
         let root = temp.path().canonicalize().unwrap();
         let intake = root.join("aida-intake");
         let worktree = intake.join("worktree");
-        fs::create_dir_all(&worktree).unwrap();
-        std::os::unix::fs::symlink(&root, worktree.join("escape")).unwrap();
+        let git_dir = worktree.join(".git");
+        fs::create_dir_all(&git_dir).unwrap();
+        std::os::unix::fs::symlink(&root, git_dir.join("escape")).unwrap();
+        std::os::unix::fs::symlink(&git_dir, git_dir.join("alias")).unwrap();
         let message = |path: &Path| {
             let path = path.display();
             let stderr = format!("fatal: Unable to create '{path}': File exists.\n");
@@ -2022,18 +2032,28 @@ mod bug_2881_git_lock_tests {
         for bad in [
             root.join("aida-intake-other/outside.lock"),
             worktree.join("../inside.lock"),
-            worktree.join("index"),
-            worktree.join("escape/outside.lock"),
+            intake.join("beside.lock"),
+            intake.join("aida-transport.lock"),
+            intake.join("operation-message.lock"),
+            git_dir.join("index"),
+            git_dir.join("escape/outside.lock"),
+            git_dir.join("alias/index.lock"),
         ] {
             assert!(message(&bad).is_none(), "unexpected hint for {bad:?}");
         }
-        let path = worktree.join("it's locked.lock");
-        let expected = format!("rm -- '{}/it'\\''s locked.lock'", worktree.display());
-        assert!(message(&path).unwrap().contains(&expected));
+        let path = git_dir.join("it's locked.lock");
+        let expected = format!("rm -- '{}/it'\\''s locked.lock'", git_dir.display());
+        fs::create_dir(git_dir.join("packed-refs.lock")).unwrap();
+        std::os::unix::fs::symlink(&path, git_dir.join("packed-refs.new")).unwrap();
+        fs::write(&path, b"lock").unwrap();
+        assert!(message(&path)
+            .unwrap()
+            .lines()
+            .any(|line| line.trim() == expected));
 
-        let stderr = "fatal: update_ref failed for ref 'refs/heads/main': cannot lock ref 'refs/heads/main': Unable to create 'rel.lock': File exists.";
+        let stderr = "fatal: update_ref failed for ref 'refs/heads/main': cannot lock ref 'refs/heads/main': Unable to create '.git/rel.lock': File exists.";
         assert!(git_lock_recovery(&worktree, stderr.as_bytes())
             .unwrap()
-            .contains(&format!("rm -- '{}/rel.lock'", worktree.display())));
+            .contains(&format!("rm -- '{}/rel.lock'", git_dir.display())));
     }
 }
