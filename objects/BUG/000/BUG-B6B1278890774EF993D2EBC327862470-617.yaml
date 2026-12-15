@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T05:30:57.513993316Z
+modified_at: 2026-12-15T05:35:06.928136300Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -483,6 +483,23 @@ comments:
   created_at: 2026-12-15T05:30:57.513989643Z
   modified_at: 2026-12-15T05:30:57.513989643Z
   session_id: 01a278109f4a
+- id: 01a27832-877d-7dd2-8071-afe465746f6b
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:42 MST on PR 6084 C1 r1 @18b91c203d6, codex CHANGES REQUESTED; the fix round is spent, so the PR is CLOSED and the branch bug-2861-c1-add-no-graph-load is kept. Finding 1 stands: the word "hypothesis" anywhere in any spec forces the slow path. In our store 123 of 10829 specs contain it and none has the tag, so the change would speed up nothing. My r1 ruling misjudged this: it said that a false match only costs speed.
+
+    NEXT SLICE C2: codex, drive, main, FRESH branch, NEW PR, Refs, at most 230 changed lines, seeded with the diff of 18b91c203d6. What an add must keep from the full load is now fixed:
+    a. Hypothesis: look only in the top-level tags block (from "tags:" at column 0 to the next line that starts at column 0 with neither a space nor "-"). The word in any letter case, a backslash, an inline non-empty list, or a block that cannot be delimited -> undecided -> full path. No YAML parse of other rows.
+    b. Duplicate UUID or embedded spec_id, or an unreadable file or identity line -> full path, as in r1.
+    c. Finding 2 (the warning about an unrelated damaged spec) is NOT required: an ordinary edit on main already skips it, and doctor reports damaged specs. State this in the PR body.
+    d. Batch: when any row needs the full path, the store is read once, with no extra agreed-ID pass first. Measure it for a single add and for BulkWriter::finish.
+    Tests: those of r1, plus a spec whose description contains the word and a backslash keeps the fast path (load count 0) for a single add and for a batch. Must-fail: scan the whole text -> red.
+    Evidence for the PR body: time one add on a copy of a store with about 10000 specs, before and after. No clear gain -> say so and do not publish.
+    One codex review, one fix round, then close for good. Product writes the brief; a brief that is this ruling plus the standard tail needs no signature.
+  created_at: 2026-12-15T05:35:06.928136300Z
+  modified_at: 2026-12-15T05:35:06.928136300Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
