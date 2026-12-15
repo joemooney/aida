@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:13:10.556630606Z
+modified_at: 2026-12-15T02:40:24.999694654Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -135,6 +135,24 @@ comments:
   modified_at: 2026-12-15T01:29:48.303556568Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27792-9604-7e53-b46d-381e27ca39d5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 4b94da4bac00400d1feca21ba61e2808f22e9b43 plus the native seat's working diff (binary patch fingerprint a3c73fc4dd1eae1d17f3b08bd14207acf97ce2a1). The merge-base diff was empty and there were no non-ignored untracked additions. The patch is 194 changed lines.
+
+    - AC1: [evidence: behavioral-test] The final pinned validator times out in the BUG-2869 regression. Its partial file write is rolled back, its check is reported as deferred, and the exact staged tree commits after compile success. Reinstating the old refusal makes the regression fail. A separate ordinary nonzero-exit probe still refused and restored the original files.
+    - AC2: [evidence: behavioral-test] This Refs slice takes the host commit path. When compile initially refuses, the same staged tree and merge parent survive and the fixture can retry the host commit. The unchanged STORY-2710 orphan-adoption regression passed.
+    - AC3: [evidence: behavioral-test] The refusal retains its original top-level reason and names the seat path, branch and merge parent. The fixture observes the same coordinates in the refusal and timeout comments.
+
+    The warning reader matches the embedded driver's line and exit status. Deferral is scoped to a timeout in the final publication validator. The driver keeps the same deadline and restores checker writes after reaping its descendants. Exec-context deferral still requires successful compile validation. The refusal path checks the pinned seat and rereads MERGE_HEAD before claiming retention.
+
+    Validation: formatting, 424-test ratchet manifest, 11 structural fixtures, all 51 FAST gates, 56 CI guard tests and 81 gate-path and registry tests passed. Final targeted lane job j20261215T023134587-2-0-b524b45a9b3b finished with 532 passed, one failed and three ignored (rc=101). The sole failure was the TASK-2053 probe fixture attempting to create a temporary directory in the read-only checkout at task_2053_seat_clone_lifecycle_tests.rs:987. The exact patch and the exception travel with the native publication declaration.
+  created_at: 2026-12-15T02:40:24.999694654Z
+  modified_at: 2026-12-15T02:40:24.999694654Z
+  session_id: 01a277796bc0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
