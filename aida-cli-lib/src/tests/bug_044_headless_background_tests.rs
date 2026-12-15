@@ -578,7 +578,7 @@ impl Fixture {
         // pure-git: the PR lookup stays local.
         std::fs::write(
             project.join(".aida/config.toml"),
-            "[forge]\nprovider = \"pure-git\"\n",
+            "store_path = \".aida-store\"\n[forge]\nprovider = \"pure-git\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(&worktree).unwrap();
@@ -693,6 +693,13 @@ impl Fixture {
             let subject = "story-2475-fixture";
             env.set_key("AIDA_USER", subject);
             env.set_key("AIDA_SESSION_ROLE", "advisor");
+            // Resume validates the parent against the main checkout's roster.
+            // trace:TASK-3104 | ai:codex
+            let main_store = self.project.join(".aida-store");
+            std::fs::create_dir_all(main_store.join("objects"))?;
+            aida_core::team::write_member_seats(&main_store, subject, None, |_| {
+                Some(vec!["advisor".into(), "implementer".into()])
+            })?;
             let parent = crate::gate::seat_authority::test_support::mint_grant_for(
                 &self.worktree,
                 subject,
@@ -1314,7 +1321,7 @@ fn story_2475_all_codex_lane_exits_publish_after_child_exit() {
             fx.git(&fx.project, &["init", "-q", "-b", "main"]);
             std::fs::write(
                 fx.project.join(".aida/config.toml"),
-                "[forge]\nprovider = \"pure-git\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n[contained.vendors]\ncodex = \"native\"\n",
+                "store_path = \".aida-store\"\n[forge]\nprovider = \"pure-git\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n[contained.vendors]\ncodex = \"native\"\n",
             )
             .unwrap();
             fx.git(&fx.project, &["add", ".aida/config.toml"]);
@@ -1526,7 +1533,7 @@ fn task_3608_real_resume_receipts_precedence_and_forge_errors() {
         fx.git(&fx.project, &["init", "-q", "-b", "main"]);
         std::fs::write(
             fx.project.join(".aida/config.toml"),
-            "[forge]\nprovider = \"pure-git\"\n[contained.vendors]\ncodex = \"native\"\n",
+            "store_path = \".aida-store\"\n[forge]\nprovider = \"pure-git\"\n[contained.vendors]\ncodex = \"native\"\n",
         )
         .unwrap();
         fx.git(&fx.project, &["add", ".aida/config.toml"]);
