@@ -1810,6 +1810,23 @@ comments:
   modified_at: 2026-12-15T21:31:44.944776250Z
   session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27b9e-835d-7832-9e62-7a495a9cd16d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6134):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9c708bd88de0
+    Recorded: 2026-12-15T21:22:54.834379662+00:00
+    Findings:
+    1. Resolve or refuse ambiguous GitHub origins before account lookup and POST. The signed P1 says both operations are “all pinned to the pull request's host and repository.” For an Enterprise HTTPS origin such as https://ghe.example.com:8443/acme/proj.git, forge_host_of strips the explicit port (forge.rs:1668–1676), api_repo accepts the resulting hostname (forge.rs:2538–2548), and both calls select the default HTTPS port (forge.rs:4054–4059, 4088–4091). If a separate forge listens there, the lookup uses that instance and the POST sends it the comment body before it can reject the commit. A dotted SSH alias has the same missing endpoint proof because for_review treats any dotted SSH target as a real API hostname (forge.rs:2509–2522 and merge_hold.rs:719–721). Pinned main 680d169c4aa0d1c6f481067d49253a0a17a16bd7 exposes neither new operation and cannot send an inline payload through this path. Preserve explicit HTTPS origin authority and reject endpoints GitHub CLI cannot represent. For SSH, require a confirmed API hostname or refuse the ambiguous target before either call. Cover both methods with zero-call fixtures for the refused inputs. GitHub CLI hostname behavior: https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L383-L400 and https://github.com/cli/cli/blob/v2.105.0/internal/ghinstance/host.go#L33-L65.
+    2. Keep ambiguous POST failures as OutcomeUnknown. The PR claims that “HTTP 5xx” yields OutcomeUnknown. The mixed 422/502 fixture passes the new all-4xx scan, but GitHub CLI v2.105.0 can emit a string-valued JSON errors field as the entire diagnostic without printing the actual HTTP status. With a 502 response carrying errors = "upstream reported HTTP 422", the CLI emits just that diagnostic and forge.rs:3060–3066, 4072–4077 classifies it as Rejected. Read the response status independently of response text and keep OutcomeUnknown when reliable rejection evidence is absent. Add a fixture for a missing status line and status-like message. The pinned base has no typed inline POST outcome. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L516-L527 and https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L628-L643.
+    3. Exercise the SSH-alias remedy assertion. The alias fixture uses git@gha:a/b.git, and the guard at story_4170_forge_comments_tests.rs:142 checks origin.contains("alias"). Neither input satisfies that guard, so deleting the required remedy text would leave the fixture green. Assert the expected remedy for the alias case directly. The zero-call assertions cover alias and placeholder refusal.
+    4. Update the PR body for the reviewed head. It still says SSH-alias origins omit --hostname and use the CLI's default, while forge.rs:2538–2554 now refuses hostless pins. It also presents old subjects mentioning listing without noting they are retained historical commits. The current PR title and head commit describe the reduced scope and carry (Refs STORY-4170). Describe the current alias behavior and associate the previous build and mutation results with their actual heads.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T21:31:55.613197988Z
+  modified_at: 2026-12-15T21:31:55.613197988Z
+  session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
