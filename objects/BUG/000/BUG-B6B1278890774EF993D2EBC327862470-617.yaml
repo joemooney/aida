@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T20:56:08.181769314Z
+modified_at: 2026-12-15T20:57:10.530031869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -653,6 +653,12 @@ comments:
   content: Implementer push 84171d9a05df declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T20:55:29.853721196Z
   modified_at: 2026-12-15T20:55:29.853721196Z
+  session_id: 01a27b5dbc3c
+- id: 01a27b7e-b282-7320-8a3f-658cc456ab4d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2861-c3-claim-check` at head `84171d9a05df6b119d52259984d4b60513d101a4`.'
+  created_at: 2026-12-15T20:57:10.530028212Z
+  modified_at: 2026-12-15T20:57:10.530028212Z
   session_id: 01a27b5dbc3c
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
