@@ -382,7 +382,7 @@ pub(crate) enum PostExitCommit {
     Clean,
     /// The host committed the pending work as this commit.
     Committed(String),
-    /// The commit was refused or failed; the work stays uncommitted.
+    /// The host could not confirm a commit. trace:BUG-2869 | ai:codex
     Failed(String),
 }
 
@@ -694,8 +694,7 @@ pub(crate) fn post_exit_commit_reported_as(
             tree.display()
         ),
         PostExitCommit::Failed(why) => eprintln!(
-            "  {} could not commit the work lane {lane} left pending in {}: {why}. The work \
-             is still there, uncommitted",
+            "  {} could not confirm the host commit for lane {lane} in {}: {why}",
             "warning:".yellow().bold(),
             tree.display()
         ),

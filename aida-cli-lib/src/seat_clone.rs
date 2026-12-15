@@ -4051,7 +4051,7 @@ fn regenerate_repair_outputs(
     identity: &[(&'static str, std::ffi::OsString)],
     parent: &aida_core::exec_context::Environment,
     restore_only: bool,
-    publication_lane: Option<&str>,
+    publication: Option<(&str, &str)>,
 ) -> Result<Option<String>> {
     use std::ffi::OsStr;
     // Repositories without registered outputs need no generator (including
@@ -4150,12 +4150,25 @@ fn regenerate_repair_outputs(
             .stdin(std::process::Stdio::null());
         match crate::command_output_with_timeout_capped(cmd, timeout, PROBE_OUTPUT_CAP) {
             crate::BoundedCommandOutput::Completed(out) if out.status.success() => Ok(None),
-            // Only the embedded publication driver returns 75 after restoring the
-            // golden and passing the remaining output checks. trace:BUG-2756 | ai:codex
+            // The embedded publication driver returns 75 only after a bounded
+            // deferral and restoration. trace:BUG-2756 BUG-2869 | ai:codex
             crate::BoundedCommandOutput::Completed(out)
-                if publication_lane.is_some() && out.status.code() == Some(75) =>
+                if publication.is_some() && out.status.code() == Some(75) =>
             {
-                record_snapshot_warning(main, publication_lane.unwrap(), &out.stderr).map(Some)
+                let (lane, branch) = publication.unwrap();
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                if let Some(warning) = stderr.lines().last().filter(|line| {
+                    line.starts_with(EXEC_CONTEXT_DEFERRED) && line.ends_with("; CI will verify")
+                }) {
+                    let warning = format!(
+                        "{warning}; seat {}, branch {branch}, merge parent {base}",
+                        tree.display()
+                    );
+                    eprintln!("{warning}");
+                    Ok(Some(warning))
+                } else {
+                    record_snapshot_warning(main, lane, &out.stderr).map(Some)
+                }
             }
             crate::BoundedCommandOutput::Completed(out) => anyhow::bail!(
                 "repair regeneration refused: {}",
@@ -4268,13 +4281,16 @@ fn regenerate_repair_outputs(
         .saturating_sub(std::time::Duration::from_secs(20))
         .as_secs()
         .to_string();
+    #[cfg(test)]
+    let budget =
+        TEST_REPAIR_GENERATION_SECS.with(|secs| secs.get().map_or(budget, |secs| secs.to_string()));
     execute_driver(
         &sandbox,
         &[
             OsStr::new("-c"),
             OsStr::new(driver),
             OsStr::new(base),
-            OsStr::new(if publication_lane.is_some() {
+            OsStr::new(if publication.is_some() {
                 "publish"
             } else {
                 "generate"
@@ -4284,6 +4300,14 @@ fn regenerate_repair_outputs(
         ],
         REPAIR_GENERATION_TIMEOUT,
     )
+}
+
+// trace:BUG-2869 | ai:codex
+const EXEC_CONTEXT_DEFERRED: &str = "exec-context validation deferred: ";
+
+#[cfg(test)]
+thread_local! {
+    static TEST_REPAIR_GENERATION_SECS: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
 }
 
 // trace:BUG-2756 | ai:codex
@@ -6124,16 +6148,36 @@ fn commit_pending_with(
     if status.is_empty() && merge_base.is_none() {
         return Ok(None);
     }
-    let repair = if let Some(base) = merge_base.as_deref() {
-        let original_head = probe_text(&[os("rev-parse"), os("HEAD")])?;
-        let journal = crate::repair_journal::RepairGuard::lock(main)?;
-        let entry = journal.for_tree(clone, branch, &original_head, base)?;
-        if let Err(error) = entry.require_prepared() {
-            let key = entry.key.clone();
-            drop(journal);
-            report_repair_refusal(main, &key, &error);
-            return Err(error);
+    // trace:BUG-2869 | ai:codex
+    use crate::repair_journal::RepairKey;
+    let report_merge_refusal = |key: Option<&RepairKey>, base: &str, error: anyhow::Error| {
+        let state = if ensure_dir_identity(clone, pinned).is_ok()
+            && inspect_merge().is_ok_and(|parent| parent.as_deref() == Some(base))
+        {
+            "pending repair merge retained"
+        } else {
+            "pending merge could not be confirmed; the commit may have succeeded"
+        };
+        let message = format!(
+            "{error}; {state} at seat {}, branch {branch}, merge parent {base}",
+            clone.display()
+        );
+        if let Some(key) = key {
+            report_repair_refusal(main, key, &error);
         }
+        error.context(message)
+    };
+    let repair = if let Some(base) = merge_base.as_deref() {
+        let entry = (|| {
+            let original_head = probe_text(&[os("rev-parse"), os("HEAD")])?;
+            crate::repair_journal::RepairGuard::lock(main)?
+                .for_tree(clone, branch, &original_head, base)
+                .cloned()
+        })()
+        .map_err(|error| report_merge_refusal(None, base, error))?;
+        entry
+            .require_prepared()
+            .map_err(|error| report_merge_refusal(Some(&entry.key), base, error))?;
         Some((
             entry.key.clone(),
             entry.lane_id.clone(),
@@ -6158,11 +6202,9 @@ fn commit_pending_with(
             repair.as_ref().map(|(_, _, paths)| paths.as_slice()),
         )
     };
-    let report_refusal = |error: anyhow::Error| {
-        if let Some((key, _, _)) = &repair {
-            report_repair_refusal(main, key, &error);
-        }
-        error
+    let report_refusal = |error: anyhow::Error| match (&repair, merge_base.as_deref()) {
+        (Some((key, _, _)), Some(base)) => report_merge_refusal(Some(key), base, error),
+        _ => error,
     };
     check_repair_markers().map_err(report_refusal)?;
     let identity: [(&'static str, std::ffi::OsString); 4] = [
@@ -6185,7 +6227,8 @@ fn commit_pending_with(
     // trace:TASK-2712 | ai:claude
     let head_before = probe_text(&[os("rev-parse"), os("--verify"), os("HEAD")]).ok();
     // The index as it is now, so a failure after staging can put it back.
-    ensure_dir_identity(clone, pinned)?;
+    // trace:BUG-2869 | ai:codex
+    ensure_dir_identity(clone, pinned).map_err(report_refusal)?;
     let index_tree = if merge_base.is_some() {
         None
     } else {
@@ -6262,7 +6305,7 @@ fn commit_pending_with(
                 &identity,
                 &aida_core::exec_context::Environment::capture(),
                 false,
-                repair.as_ref().map(|(_, lane, _)| lane.as_str()),
+                repair.as_ref().map(|(_, lane, _)| (lane.as_str(), branch)),
             )?;
             // Registered generators can reintroduce markers into a resolved
             // original conflict. Refuse before staging or recording success.
@@ -6313,7 +6356,12 @@ fn commit_pending_with(
                     merge_base.as_deref().unwrap(),
                 )?;
                 entry.require_regenerated_tree(&staged_tree)?;
-                entry.snapshot_deferred.is_some()
+                // Exec-context deferral still requires a successful compile.
+                // trace:BUG-2869 | ai:codex
+                entry
+                    .snapshot_deferred
+                    .as_deref()
+                    .is_some_and(|warning| !warning.starts_with(EXEC_CONTEXT_DEFERRED))
             };
             let snapshot = tempfile::tempdir()?;
             let mut command = Vec::new();
@@ -6383,7 +6431,7 @@ fn commit_pending_with(
         Ok(tip) => Ok(Some(tip)),
         Err(error) => {
             let Some(index_tree) = index_tree else {
-                return Err(report_refusal(error).context("pending repair merge retained with its staged index; retry uses the same host-recorded original conflict paths"));
+                return Err(report_refusal(error));
             };
             // Put the index back exactly, but only while HEAD has not moved:
             // after a commit that landed, the index matches the new HEAD and
