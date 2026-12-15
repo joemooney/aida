@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-15T22:51:48.991944173Z
+modified_at: 2026-12-15T22:52:08.740626768Z
 req_type: Bug
 tags:
 - ci
@@ -193,6 +193,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2768-lib-shard-no-debuginfo` at head `fd79554bc4d2106f62f69a2c055b3433a5442740`.'
   created_at: 2026-12-15T22:51:48.991940801Z
   modified_at: 2026-12-15T22:51:48.991940801Z
+  session_id: 01a27bcf784a
+- id: 01a27be7-f4a4-74e0-9778-b45b4993d4a9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2768-lib-shard-no-debuginfo` at head `unavailable`.'
+  created_at: 2026-12-15T22:52:08.740618886Z
+  modified_at: 2026-12-15T22:52:08.740618886Z
   session_id: 01a27bcf784a
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
