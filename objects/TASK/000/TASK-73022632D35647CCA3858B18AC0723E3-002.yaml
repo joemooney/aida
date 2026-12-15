@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2544.
   Branch: bug-b6b1278890774ef993d2ebc327862470-309  ·  Commit: 90810a0e3f (local, not pushed)
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T14:07:31.264025426Z
+modified_at: 2026-12-15T14:31:43.707742165Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -268,6 +268,28 @@ comments:
   modified_at: 2026-12-15T14:07:31.264025426Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a1c-a00a-7eb1-b3fd-0d5d9d583ce7
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed local base `4e18e138d97b942debcb92f6a8ba6993522f8024` and the pending fixture diff for PR #6102. The local base already includes the host's merge of protected main. The repair adds ten lines in `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs` and leaves the PR's production change intact.
+
+    For resume modes, the main checkout's scratch store now lists the same subject and roles that the parent grant fixture uses. The two native-policy config rewrites retain a top-level store path. The tests still pass the real main checkout and retain all assertions and cases, including the native-resume refusal for an unprovisioned seat. The PR-body corrections identify the standalone reviewer's fresh-launch fallback and restore the T1/T2 fresh and resume mutation excerpts.
+
+    Final Cargo run through the lane runner: `cargo test --profile agent -p aida-cli-lib --lib -- bug_044_headless_background_tests task_3104`. All 42 passed (36 module tests and six TASK-3104 tests), including BUG-2488, STORY-2475 and TASK-3608. Fixture rustfmt and git diff --check passed.
+
+    The host launched this session as Codex, while the binding ruling assigns the implementation round to Claude. The patch is uncommitted on the existing branch for an authorized Claude handoff. The new published head still requires its own independent Codex review and green FULL CI.
+  created_at: 2026-12-15T14:30:25.910314754Z
+  modified_at: 2026-12-15T14:30:25.910314754Z
+  session_id: 01a27a0079df
+- id: 01a27a1d-d250-7280-abd7-4c60c67dca26
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:33 MST: the 07:30 punt (vendor mismatch) is void. The 07:09 amendment allows codex for this fixtures-only round. Seat commit 6edea8fb9ce is accepted for publishing as it is: 10 added lines, fixtures only, no production change. No new round. Next: publish that head, then a fresh Claude review of the whole PR diff and a green full CI.'
+  created_at: 2026-12-15T14:31:43.707742165Z
+  modified_at: 2026-12-15T14:31:43.707742165Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
@@ -376,6 +398,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a1c-d205-7d02-abb2-be7855116e31
+  author: joe
+  timestamp: 2026-12-15T14:30:38.853837901Z
+  session_id: 01a27a0079df
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 90810a0e3f3e12ea40965dedaebcfebe3eb756a3
@@ -389,3 +419,8 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 628470aeb3ca3baf190a8da087398cb6de0b1004
+attention_reason:
+  category: blocked-dependency
+  detail: The host launched this native implementer seat as Codex, while the binding ruling assigns the fixtures-only round to Claude and the exact-head review to Codex. The permitted fixture patch is uncommitted on task-3104-child-grant-root, all 42 targeted tests passed, and both PR-body notes are corrected. Retain the tested patch for a Claude implementer handoff and keep the completing PR title.
+  raised_by: implementer
+  raised_at: 2026-12-15T14:30:38.703210571Z
