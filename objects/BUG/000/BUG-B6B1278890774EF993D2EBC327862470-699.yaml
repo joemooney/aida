@@ -18,12 +18,12 @@ description: |
   - A test fails if the error is dropped again.
 
   Not in scope: running Antigravity as a headless lane or reviewer seat (STORY-2460, blocked on confinement conformance).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T08:18:41.863710969Z
+modified_at: 2026-12-15T08:22:10.974197808Z
 req_type: Bug
 tags:
 - area:containment
@@ -339,6 +339,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a278cb-7b1e-7692-88c7-3ad1c0985e6e
+  author: aida-session-start
+  timestamp: 2026-12-15T08:22:10.974196735Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
