@@ -51,12 +51,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-15T23:00:37.773291867Z
+modified_at: 2026-12-15T23:07:43.595910083Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2622,6 +2622,13 @@ history:
       3. Tests run with the real Git.
 
       The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
+- id: 01a27bf6-386b-7790-9c72-5735e19c0111
+  author: aida-session-start
+  timestamp: 2026-12-15T23:07:43.595908429Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
