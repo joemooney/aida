@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T08:45:27.187712212Z
+modified_at: 2026-12-15T03:59:25.183599411Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -376,6 +376,13 @@ comments:
   modified_at: 2026-12-13T08:45:27.187712212Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a277da-eacb-7d32-80a0-a742f60ab559
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: NOT an extension after all: ''aida pr train-request'' is on main (#5881), and what is left (S3) is landing-lock code that needs a sketch. It stays in core.'
+  created_at: 2026-12-15T03:59:25.183599411Z
+  modified_at: 2026-12-15T03:59:25.183599411Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
