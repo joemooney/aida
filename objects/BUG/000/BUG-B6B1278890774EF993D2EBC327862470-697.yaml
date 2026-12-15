@@ -756,6 +756,13 @@ comments:
   created_at: 2026-12-15T02:01:16.311019066Z
   modified_at: 2026-12-15T02:01:16.311019066Z
   session_id: 01a27732b89a
+- id: 01a2776f-b4bf-7db2-b9f4-b39370d8301d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 19:04 MST (claude-advisor-129) on #6075 C4a @312d6bfc (FINAL head; lane ended): CLOSE with branch kept; C4 is PARKED for a design note, per the 17:50 park line. The r1 CR at the final head keeps an authority gap (F2: the expected generation is adopted from a committed replacement, and Some(None)==None passes a claim without claim_id) and a data-loss path (F3: an untracked exact claim is deleted when origin is unreachable), plus F1 (a stale-stat offline strand) and F4 (a failed remote lookup gives no durable warning). Claim-deletion code never lands on a ruling. Stays in force: dell1 lane-run.sh --force-claim, hold-BUG-2971. DESIGN NOTE needed before any C4 lane (advisor signoff): the proof of ''our claim'' must come from data the ending session itself recorded at claim time (lease ID, clone path, generation, claim_id all required, never adopted from the store); refuse on any untracked, staged or worktree difference at the path; one durable warning type for every non-release outcome; a stale-stat-proof clean check (refresh the index or compare bytes). No new C4 slice until that note is signed.'
+  created_at: 2026-12-15T02:02:18.988270482Z
+  modified_at: 2026-12-15T02:02:18.988270482Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
