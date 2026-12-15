@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T02:01:16.311022315Z
+modified_at: 2026-12-15T20:17:30.815387438Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -762,6 +762,14 @@ comments:
   created_at: 2026-12-15T02:02:18.988270482Z
   modified_at: 2026-12-15T02:02:18.988270482Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b5a-63ed-7910-9140-a2ebb6cb8a06
+  author: joe
+  content: |
+    ADVISOR NOTE 2026-12-15 13:21 MST, for a later slice, not a lane instruction: product counted 2507 shared claim files in coordination/leases, 2244 of them for PRs, at least one from October. Nothing seems to remove them. A removal deletes coordination state, so it needs its own brief and a clean independent review. No slice now: after BUG-2861 C3 they cost only the reading of the files.
+  created_at: 2026-12-15T20:17:30.815387438Z
+  modified_at: 2026-12-15T20:17:30.815387438Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
