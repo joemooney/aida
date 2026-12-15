@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-11-15T20:47:33.726107169Z
+modified_at: 2026-12-15T10:44:43.730454482Z
 req_type: Task
 tags:
 - from-implementer:BUG-2544
@@ -28,6 +28,18 @@ comments:
   modified_at: 2026-11-15T20:47:31.816187522Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
+- id: 01a2794d-fd41-7942-bc4c-48e26f380cc0
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 03:55 MST: brief-TASK-3104.md, sha ebdb4878b74c, is SIGNED (main, at most 120 changed lines, completes this spec). This ruling is the signoff of the design.
+    Design: the parent-grant and roster check before a headless child's grant is minted uses the main checkout (`host_main`) wherever the caller has one, with no fallback to the seat. I checked that this root reaches only `validate_child_delegation` (the grant check and the roster lookup); the mint itself takes no root. A seat's branch must not take part in deciding its own launch, so a seat roster that allows what the main roster refuses no longer counts.
+    VENDOR: Claude (claude-opus-5-5), because it is grant code. The review is by another vendor (codex).
+    MODE: drive, with a STRICT review: it lands only on a clean independent approval at the exact head, never on an advisor ruling over an open finding. Not supervised: the change only removes the seat's own files from the decision, and nothing under gate/ changes. If a change under gate/ turns out to be needed, the lane punts and the mode is decided again.
+    The PR body lists every `host_main: None` caller (point 4 of the brief); I read that list before landing.
+  created_at: 2026-12-15T10:44:43.730454482Z
+  modified_at: 2026-12-15T10:44:43.730454482Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
