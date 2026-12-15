@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T05:08:53.266695334Z
+modified_at: 2026-12-15T05:08:54.696542090Z
 req_type: Story
 tags:
 - extension-candidate
@@ -103,6 +103,14 @@ comments:
     ADVISOR RULING 2026-12-14 22:00 MST on `aida rework-brief` db6311e: ONE correction before I complete this story. `aida rework-brief BUG-2966 --kind fresh` without --pr printed the findings of the PREVIOUS round (reviewed 3dcc1c14, from the spec comment) as BLOCKING, under a ruling about 7c63ed6b1c5. With --pr 6082 it is right. Required: without --pr, find the newest verdict for the spec in the gate ledgers, closed PRs included; if findings can only come from a spec comment that is older than the newest ruling or names another head than the ruling, refuse and tell the user to pass --pr. Never print old findings as blocking. Test: two rounds, closed PR, ruling on the second head. The rest is accepted.
   created_at: 2026-12-15T04:52:40.925914879Z
   modified_at: 2026-12-15T04:52:40.925914879Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2781a-89f6-7d40-a9c8-66a38271fe6f
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:10 MST: COMPLETED as the extension command `aida rework-brief` (aida-extensions 1813134), narrowed to the moved criteria. My runs: BUG-2966 --kind fresh without --pr -> head 7c63ed6b and that round's findings; BUG-2861 -> open PR 6084, same branch, newest verdict; BUG-2966 as a rework -> refused, the PR is closed. Accepted limit: findings that a ruling parks are still headed BLOCKING, below the statement that the ruling wins.
+  created_at: 2026-12-15T05:08:54.696542090Z
+  modified_at: 2026-12-15T05:08:54.696542090Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
