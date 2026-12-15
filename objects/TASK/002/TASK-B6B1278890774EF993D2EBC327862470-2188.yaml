@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T15:41:26.221777546Z
+modified_at: 2026-12-15T15:48:25.375662037Z
 req_type: Task
 tags:
 - adopter
@@ -23,9 +23,12 @@ tags:
 - deferred-comment:finding-hash:0ca728f1
 - deferred-comment:finding-hash:19d5c0f5
 - deferred-comment:finding-hash:1e7b84ff
+- deferred-comment:finding-hash:37375b3e
 - deferred-comment:finding-hash:3d5273b9
 - deferred-comment:finding-hash:5545ac99
+- deferred-comment:finding-hash:79d09eae
 - deferred-comment:finding-hash:7b3bc9a9
+- deferred-comment:finding-hash:84bceee6
 - deferred-comment:finding-hash:8d3a8160
 - deferred-comment:finding-hash:8f2688bd
 - deferred-comment:finding-hash:a0709158
@@ -726,6 +729,42 @@ comments:
   created_at: 2026-12-15T15:14:03.756899780Z
   modified_at: 2026-12-15T15:14:03.756899780Z
   session_id: 01a27a41c385
+- id: 01a27a64-0581-73e2-98ba-87dfa33d377c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:84bceee6
+
+    from-review:TASK-4399
+    Reviewed sha: 7bf6c34142fd44938e894b877ba8a305215252ba
+
+    Both new tests at aida-cli/tests/story_1662_queue_work_wiring.rs:386 and :410 use TASK-4399.AC1, the agreed-ID spelling. The supplied untraced row TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 still has no machine-recognized trace. criteria.rs:98–104 selects the stored spec ID and :137–151 requires the full criterion ID to match. Add the TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 trace to both tests.
+  created_at: 2026-12-15T15:48:25.089881014Z
+  modified_at: 2026-12-15T15:48:25.089881014Z
+  session_id: 01a27a617c83
+- id: 01a27a64-0610-7ea3-b754-705b1b53469a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79d09eae
+
+    from-review:TASK-4399
+    Reviewed sha: 7bf6c34142fd44938e894b877ba8a305215252ba
+
+    The two new tests at aida-cli/tests/story_1662_queue_work_wiring.rs:388–422 can fail on healthy code when the parent exports AIDA_AGENT_GATE_NAME. The subprocess builder at :19–47 inherits the variable and rework_direction.rs:603–615 suppresses advisor direction in that mode. Clear AIDA_AGENT_GATE_NAME in the fixture subprocess environment so the tests consistently exercise ordinary implementer pickup.
+  created_at: 2026-12-15T15:48:25.232592147Z
+  modified_at: 2026-12-15T15:48:25.232592147Z
+  session_id: 01a27a617c83
+- id: 01a27a64-069f-7fd1-a377-0c8b5d788f20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37375b3e
+
+    from-review:TASK-4399
+    Reviewed sha: 7bf6c34142fd44938e894b877ba8a305215252ba
+
+    Update TASK-4399's canonical acceptance text to match the Dec 15 07:20 MST advisor ruling. The generated PR #6114 worksheet still requires placement after the spec text even though the ruling explicitly removed it and authorized test-only completion.
+  created_at: 2026-12-15T15:48:25.375658593Z
+  modified_at: 2026-12-15T15:48:25.375658593Z
+  session_id: 01a27a617c83
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
