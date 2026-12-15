@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T19:30:53.392884555Z
+modified_at: 2026-12-15T20:34:59.301493433Z
 req_type: Story
 tags:
 - core-boundary
@@ -1587,6 +1587,15 @@ comments:
     A reference merge (commit cfc86454a169, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T19:35:26.969832431Z
   modified_at: 2026-12-15T19:35:26.969832431Z
+- id: 01a27b6a-6265-7e20-a448-61292d61ab01
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b463272f881 (PR 6134). P1 part 1: post_inline_comment and comment_author_login on the pinned host. The pin is required, and post failures are typed (Rejected for HTTP 4xx, OutcomeUnknown for anything else after gh started). Tests a, b, b2 and e go through the real GitHubForge with a fake gh. Must-fail runs a, b2 and e were red, then restored. Final run: story_4170 forge:: gave 122 passed. Deferred for the 300-line cap: list_change_comments with ForgeComment, kind and bounded per-page listing; the RecordingForge fake; tests c and d. All are listed in the PR body. Residual risks: 4xx is recognised from gh's stderr wording (a miss errs to unknown); an io NotFound or PermissionDenied counts as gh not started.
+  created_at: 2026-12-15T20:34:59.301493433Z
+  modified_at: 2026-12-15T20:34:59.301493433Z
+  session_id: 01a27b2f4d18
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
