@@ -126,6 +126,25 @@ comments:
   modified_at: 2026-12-15T11:54:01.185534046Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2798d-77d2-7bd3-9e9b-73a832caad39
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3104):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9ee163f2be52
+    Recorded: 2026-12-15T11:52:51.511947366+00:00
+    Findings:
+    1. Fresh subject-binding grant issuance lacks root-sensitive coverage at aida-cli-lib/src/session/headless.rs:548. The change from the pinned base's seat root to the main root is independent of the adjacent issue_launch_child change. The new tests choose uncontained Claude, so reverting only the issue_contained_child root argument would leave them green. Existing fresh Codex fixture coverage in session/inline_tests.rs:4795 passes None and cannot distinguish the two roots. Add an allowing-seat/denying-main launch test through this issuer and assert a grant-specific refusal, no new grant and no vendor spawn. The native or ordinary Codex route can reach the subject-binding issuer without requiring wrapper keyring success.
+    2. Codex resume grant issuance lacks root-sensitive coverage at aida-cli-lib/src/session/headless.rs:3505. The changed call can independently revert to the pinned base's cwd argument while the new Claude-only resume assertions remain green. The existing native Codex resume test in bug_2386_resume_routing_tests.rs:545 passes either no main or a symlink of the same roster root. Add a native Codex resume fixture with distinct seat and main rosters, and assert the main authority result. A denying main with an allowing seat must produce a grant refusal, no new grant and no fake Codex execution.
+    3. The newly introduced main-roster-unavailable refusal has no launch regression test. At aida-cli-lib/src/session/headless.rs:548-560 and the corresponding resume issuance, T2 has a readable main roster that denies the requested seat, while T1 makes the seat store unavailable and T3 has no host_main. A future fallback only on an unavailable main roster could therefore pass those tests, preserving the old seat-authorized behavior for that failure. Add the opposite T1 configuration (Some main with the roster missing or unreadable, readable seat roster that allows) and assert an authority refusal before any child grant or vendor execution.
+    4. The signed brief requires tests with 'real temporary repositories with a roster,' and the PR body says each test uses real main and seat checkouts. The added task_3104_run fixture in aida-cli-lib/src/tests/task_3104_child_grant_root_tests.rs:14-46 only creates directories and roster/config files, then injects a main path and pins a cwd seam. No Git repositories or checkout identities are created. Use actual temporary Git repositories so the dangling-store and conflicting-roster cases exercise the stated fixture and Git-aware root/store discovery.
+    5. The signed brief requires 'List in the PR body every caller that passes host_main: None to these functions, and what root it uses now.' The PR body claims an exhaustive literal-None list but omits aida-cli-lib/src/session/inline_tests.rs:4795 and :4859, which fall back to headless_worktree_root(), and the forwarding resume fixture at aida-cli-lib/src/tests/bug_2932_private_launch_tmp_tests.rs:58, which falls back to cwd. It also omits the optional host_main forwarded by run_queue_resume_to_exit for queue pickup and leased phase resume (queue_cmd/work.rs:7726 and phase_driver_trait.rs:3675). Complete the inventory for the fallback implemented in headless.rs:642, including the roots used.
+    6. The live PR title and the only commit subject at 9ee163f2be52 both end in (TASK-3104), despite the incomplete claimed fixture and caller-inventory criteria. TASK-3104 is in progress. Finish the claimed criteria before retaining the completing trailers, or use (Refs TASK-3104) in the title and every commit subject if the next revision remains partial.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T11:54:04.114607482Z
+  modified_at: 2026-12-15T11:54:04.114607482Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 - id: 01a2798d-9e8f-7bc1-bbff-85c98baea382
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `unavailable`.'
