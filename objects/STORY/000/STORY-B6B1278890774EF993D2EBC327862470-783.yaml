@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T08:12:20.653808441Z
+modified_at: 2026-12-15T08:13:32.631043395Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:521348fc
@@ -376,6 +376,20 @@ comments:
   created_at: 2026-12-15T08:12:20.653804870Z
   modified_at: 2026-12-15T08:12:20.653804870Z
   session_id: 01a278be99e6
+- id: 01a278c3-9339-74a0-b1ce-bc5f7919268c
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 01:17 MST on PR 6090 @18d601829c7. Codex APPROVED at this head. This REPLACES the last line of my 00:06 ruling ("another way to a false complete closes the PR"): the review did find two more such ways, and I land the PR anyway.
+    The two ways:
+    1. `.aida/sessions` is a link whose target is missing, or a lease file in it is a dangling link: the leases are read as empty and `complete` stays true.
+    2. The shell has no readable /proc: the process view is taken as whole.
+    Why land: both need a broken or unusual host. I checked the operator's primary checkout: .aida/sessions and .aida/agents are real folders, with no dangling links and no named pipes, and /proc is there. The ways that could happen in normal use (F1, F2 and unparseable lease files) are fixed and tested. The worst result is a wrong seat alert; seat-alert relaunches nothing and holds no authority. Nothing on main breaks, no work is lost, no security line is touched, so under the operator's 2026-12-06 rules this does not block.
+    Known limits, open on this spec with the earlier deferred ones (dangling retired link, named pipe, presence write from a terminal, --all/--stale leaving out dead rows). No r2 and no new spec. `complete: true` is NOT a guarantee on a host with dangling .aida links or without /proc.
+    For the seat-alert extension: before it trusts complete=true, it checks that /proc/self/ns/pid is readable and that .aida/sessions, .aida/agents and their entries hold no dangling link; otherwise the answer is "cannot tell".
+  created_at: 2026-12-15T08:13:32.631043395Z
+  modified_at: 2026-12-15T08:13:32.631043395Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
