@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-14T23:58:39.491776559Z
+modified_at: 2026-12-15T00:38:45.772367908Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -122,6 +122,13 @@ comments:
   created_at: 2026-12-14T23:58:39.491771760Z
   modified_at: 2026-12-14T23:58:39.491771760Z
   session_id: 01a276da4850
+- id: 01a27723-35dd-7dc3-bbbb-899b60b1e852
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 17:50 MST (claude-advisor-129) on #6073 @2b7fb7b0 (CR r0): ONE fix round, codex (head author''s vendor), same branch, one Refs commit, ADDS AT MOST 80 lines. All three findings BLOCK: (F1) the shared replay budget shortens publication recovery: a count retry that succeeds on main times out under the PR -> regression vs main; give the retry its own budget, never less than main''s per-probe timeout, with a must-fail test that a slow-but-successful count retry still publishes. (F2) the repository-format probe''s timeout changed for shared callers -> regression; leave every caller other than the publish-retry path on main''s exact timeout, and pin it in a test (must-fail: shorten it -> red). (F3) the production timeout->retry->publish path is untested (seat code, ADR-76): drive the real probe with an injected timeout once then success, not only the dispatch fixture. AC2 stays out of scope; (Refs BUG-2810). Not approved after this round -> close with branch kept. Review after the lane ENDS: codex, delta + full sweep.'
+  created_at: 2026-12-15T00:38:45.772367908Z
+  modified_at: 2026-12-15T00:38:45.772367908Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
   author: joe
