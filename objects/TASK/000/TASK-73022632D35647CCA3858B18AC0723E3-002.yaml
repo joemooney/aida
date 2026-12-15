@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2544.
   Branch: bug-b6b1278890774ef993d2ebc327862470-309  ·  Commit: 90810a0e3f (local, not pushed)
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T11:54:14.031356021Z
+modified_at: 2026-12-15T11:55:43.909514505Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:45a52f35
@@ -210,6 +210,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2798e-fda5-7233-a5c1-5991afd0534c
+  author: joe
+  timestamp: 2026-12-15T11:55:43.909485181Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 90810a0e3f3e12ea40965dedaebcfebe3eb756a3
@@ -220,3 +229,6 @@ filed_at:
   vendor: claude
   session: 01a1da63974b
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 628470aeb3ca3baf190a8da087398cb6de0b1004
