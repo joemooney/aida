@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-13T18:49:15.830154626Z
+modified_at: 2026-12-15T18:57:56.872348628Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -600,6 +600,14 @@ comments:
   modified_at: 2026-12-13T18:49:15.830154626Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27b11-8ba9-7850-94a8-02346c2d8bb5
+  author: joe
+  content: |
+    FRICTION 2026-12-15 (train 6129): a deputy runner with umask 0002 makes scripts/repair-generated.py refuse its own output in 'aida pr train' (working file mode 0664 is not 0644), so the train keeps generated files unrefreshed. Git records 100644 either way. Today it was harmless (row order only). Compare the git mode, or set umask 022 in the generator. Workaround: 'umask 022' in the train script.
+  created_at: 2026-12-15T18:57:56.872348628Z
+  modified_at: 2026-12-15T18:57:56.872348628Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
