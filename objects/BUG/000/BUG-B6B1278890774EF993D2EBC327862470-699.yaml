@@ -1,0 +1,39 @@
+id: 01a27854-4f68-7f33-a276-91c786f847b5
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-699
+agreed_id: BUG-2972
+title: Lane-host check hides why a vendor's containment policy was refused and suggests a fix that does not apply
+description: |
+  Reported by Joe 2026-12-14 23:11 MST from the herdr project (aida 0.17.0, 3d4e42ae69b). `aida queue work MR-47 --role reviewer --vendor antigravity --no-human --strict` was refused with "containment policy missing, invalid or unsupported for this vendor; Fix: aida doctor --lane-host --fix; configure trusted [contained.vendors]", although the trusted config sets `antigravity = "none"`.
+
+  Cause (read in main 6cd1d7f34fb, not run): the refusal is intended, the message is wrong. `vendor_containment_posture` (session/containment.rs:387) refuses "none" for a headless launch on purpose (STORY-4076) and says so clearly, with the supported settings. `posture_check` (lane_host.rs:173) drops that error with `Err(_)` and prints one fixed text for every cause, plus a fix that does not apply here.
+
+  Wanted:
+  1. The agent-containment line shows the resolver's own error.
+  2. The fix fits the cause: for a vendor with no supported headless posture it names vendors that work and, for Antigravity, an interactive session; it does not suggest `--lane-host --fix`. The final error line must not send the user to that command either in this case.
+  3. No change to what is admitted: Antigravity with "none" stays refused headless.
+
+  Acceptance:
+  - A lane host check for antigravity = "none" prints that "none" applies only to an interactive operator start, and the supported settings; text and JSON.
+  - A missing codex policy and an invalid value each print their own distinct reason.
+  - A test fails if the error is dropped again.
+
+  Not in scope: running Antigravity as a headless lane or reviewer seat (STORY-2460, blocked on confinement conformance).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T06:12:01.000126492Z
+modified_at: 2026-12-15T06:12:01.000126492Z
+req_type: Bug
+tags:
+- area:containment
+- vendor:agy
+filed_at:
+  code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6cd1d7f34fb
+  vendor: claude
+  session: 01a27845-d9ba-73a3-80d7-b41ef79d5790
+  harness_version: 2.1.347 (Claude Code)
