@@ -1,0 +1,32 @@
+id: 01a27a7e-45a0-7d70-b2e5-d10eb509bf85
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-524
+title: 'Review PR-6118: [AI:codex] test(sandbox): the live Codex control runs the sandbox mode that production launches (TASK-3842)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27a61`) for branch `task-3842-codex-live-control`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6118>
+  - Branch: `task-3842-codex-live-control` → `integration`
+
+  ## Covers
+
+  - TASK-3842
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6118` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T16:17:05.440705849Z
+modified_at: 2026-12-15T16:17:05.440705849Z
+req_type: Story
+filed_at:
+  code_sha: 556b9834b55d0ba35ed1c54c203ef3b335707721
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 556b9834b55
+  session: 01a27a611f04
