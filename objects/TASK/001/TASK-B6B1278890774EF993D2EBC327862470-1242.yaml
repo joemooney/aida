@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T10:37:39.792518844Z
+modified_at: 2026-12-15T10:38:36.419667311Z
 req_type: Task
 tags:
 - repair-journal
@@ -61,6 +61,12 @@ comments:
   content: Implementer push 4f29147c4a0f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T10:36:45.258648554Z
   modified_at: 2026-12-15T10:36:45.258648554Z
+  session_id: 01a27917d169
+- id: 01a27948-6183-7c60-a885-b4f6a711bcdc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3843-attestation-refusal-fixtures` at head `4f29147c4a0f8b3843c0f6df7f49b73be475d520`.'
+  created_at: 2026-12-15T10:38:36.419663955Z
+  modified_at: 2026-12-15T10:38:36.419663955Z
   session_id: 01a27917d169
 history:
 - id: 01a2790f-48b4-7cb1-a5bc-d95b4337045e
