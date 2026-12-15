@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T08:22:10.974197808Z
+modified_at: 2026-12-15T08:48:30.035902277Z
 req_type: Bug
 tags:
 - area:containment
@@ -260,6 +260,26 @@ comments:
   modified_at: 2026-12-15T08:18:41.650719263Z
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
+- id: 01a278e3-93af-7b13-8d5d-435ab26b42c7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 91015caa584 and the pending native tree against the origin/main merge base. The pending diff is confined to aida-cli-lib/src/lane_host.rs.
+
+    - AC1: [evidence: behavioral-test] `bug_2972_reports_headless_policy_refusals` (lane_host.rs:725) checks the Antigravity interactive-only explanation and supported settings in text and JSON, the vendor-specific remedy, and the final refusal with and without another required failure.
+    - AC2: [evidence: behavioral-test] The same test requires distinct reasons for missing and invalid Codex policy.
+    - AC3: [evidence: behavioral-test] The same test requires the resolver messages and detects the old generic refusal mutation.
+    - Loader boundary: [evidence: behavioral-test] `bug_2972_redacts_malformed_agents_toml` (lane_host.rs:770) checks both malformed input and a syntactically valid vendor table with the wrong env_passthrough type. It verifies the fixed message without the key or syntax excerpt in either renderer. Exposing the original loader error reproduced the reviewer's finding with exit 101.
+    - Resolver boundary: [evidence: behavioral-test] `policy_errors_and_uncontained_posture_refuse` (lane_host.rs:709) checks outer context, C1 replacement, uncontained refusal, and admitted postures. Trusted TOML syntax errors are wrapped by the resolver's fixed parse context.
+
+    Cross-reference and format probes found that both renderers use the same detail. The wrong-type vendor key and malformed excerpt exercise independent loader paths, including a literal ESC. Multiplicity is unchanged because each failed call produces one posture and no vendor table entries are formatted by the lane host. The resolver and preflight predicates still decide admission. A loader failure stops before policy resolution, and no error becomes a successful posture. Remedy selection still uses the vendor profile. The adjacent passthrough diagnostic is outside this containment-row change.
+
+    Both deliberate mutations failed with exit 101. Formatting, the ratchet inventory, 11 structural tests, all 51 FAST gates, and 56 CI guard tests passed. The gate-path/command-registry and final lane-host results are tracked in the publication validation.
+  created_at: 2026-12-15T08:48:30.035902277Z
+  modified_at: 2026-12-15T08:48:30.035902277Z
+  session_id: 01a278cb3da7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27855-4473-76e1-930d-9ba1d04cecce
   author: joe
