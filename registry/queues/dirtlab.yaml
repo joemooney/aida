@@ -210,7 +210,7 @@
   requirement_id: 01a2779b-1141-7ef0-9662-b7d19faac95e
   position: 3536000
   added_by: dirtlab
-  note: auto-queued by `aida pr` (01a27776); covers 0 specs
-  added_at: 2026-12-15T02:50:21.939473457Z
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-15T02:51:40.595841019Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
