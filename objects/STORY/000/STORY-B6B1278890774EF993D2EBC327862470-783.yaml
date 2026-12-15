@@ -25,8 +25,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T03:58:58.948878015Z
+modified_at: 2026-12-15T03:59:01.029999597Z
 req_type: Story
+tags:
+- extension-candidate
 comments:
 - id: 01a1e6d5-3e2c-71c0-b763-f10c07e49685
   author: joe
@@ -59,6 +61,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a277da-8ba5-7c73-a5e6-f3db404d480c
+  author: joe
+  timestamp: 2026-12-15T03:59:01.029998625Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: extension-candidate
 filed_at:
   code_sha: c2534b3c44349d530f0acb1dfff859eace946c74
   branch: main
