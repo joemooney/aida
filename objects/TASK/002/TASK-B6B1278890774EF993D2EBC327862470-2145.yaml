@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-14T14:50:43.436505984Z
+modified_at: 2026-12-15T11:06:38.180912222Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -717,6 +717,21 @@ comments:
   modified_at: 2026-12-14T14:50:43.436505984Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27962-0bb5-7ed1-b850-ead1a1aba338
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 04:15 MST: the scope of the LAST slice of this task; it completes the spec. I read aida-cli-lib/src/worktree_dismiss.rs on main 221dc473b52.
+    AC1: met (#5425, #5439).
+    AC3 is the slice. With a path given, every refusal ends nonzero and says why: not on a local branch, no HEAD, a process in the folder (worktree and seat clone), a refused mail retirement, a kept seat clone (`Destroyed::Kept`), and an error of `seat_clone::destroy`. A path that does not exist is such a refusal too. `--category` still skips, goes on and exits 0.
+    ADDED, because I found it while reading: the worktree path runs `git update-ref refs/archive/<branch>` and never looks at its exit status, then removes the tree and runs `git branch -D`. If the archive fails (for example a ref named refs/archive/<part of the name> exists), the branch tip is lost although the text says "Archived". A failed archive is a refusal: nothing is removed, the branch stays. Test: a conflicting archive ref; the worktree, the branch and its tip are still there (red on main).
+    AC4: met as far as it matters: a failed salvage or a kept seat returns before any lease is released, and leases are released only after the removal. The lane adds one assertion for this to a test of AC3 (kept seat: nonzero, lease still there). "Only the ones that were judged" is DROPPED.
+    AC2: DROPPED. A seat with a running process is refused already, unshipped work is salvaged before a removal, and two rounds on the lease check were closed. What remains is a live lease without any process in the folder; the operator names the path himself there.
+    LIMITS: at most 120 changed lines, tests included, in worktree_dismiss.rs and one test file plus the inventories the checks name. Apart from the archive check, nothing about what is removed, or in which order, changes. Nothing in seat_clone::destroy, the salvage, mail retention or gate/.
+    Codex, base main, mode drive. It is deletion code: it lands only on a clean independent approval at the exact head. Product writes the brief; I sign its sha.
+  created_at: 2026-12-15T11:06:38.180912222Z
+  modified_at: 2026-12-15T11:06:38.180912222Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
