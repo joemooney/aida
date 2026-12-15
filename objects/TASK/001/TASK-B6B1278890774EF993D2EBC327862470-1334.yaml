@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-13T18:47:35.561982872Z
+modified_at: 2026-12-15T15:13:50.660856720Z
 req_type: Task
 tags:
 - ci
@@ -33,6 +33,17 @@ comments:
   modified_at: 2026-12-07T04:42:39.747466116Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27a44-5f1e-7ba1-b2cb-e2e1ed5309ff
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 08:20 MST: the 2026-11-24 hold (placed by the advisor seat) is lifted for AC1.
+    AC1: one lane, at most 15 changed lines. A job-level variable NEXTEST_TEST_THREADS in the `test` job of .gitlab-ci.yml, default "4", with a comment that a GitLab project variable of the same name overrides it. One line about it in docs/advanced/gitlab-ci-runner.md. No change to .config/nextest.toml and none to the GitHub workflow. Check that the profile's `threads-required = "num-test-threads"` groups still work with it. The job itself stays: it is the merge gate for a GitLab-hosted copy.
+    AC2 is DROPPED, but not for the reason "the disk trouble ended". /ci-cache is /var/cache/aida-ci/cache on the host, which is still on the spinning root disk; the 12-02 NVMe move covered ~/ai only. It is dropped because GitHub CI no longer runs on the iMac and the GitLab job runs only for merge requests, web runs and ci/N, so the load that started this spec is gone, and the cap removes the rest. The same docs line says that the host side of that mount can be moved to a faster disk. If the runner starves the seats again, that is new evidence and a new report.
+    Completing title (TASK-3868), integration track, execution mode drain.
+  created_at: 2026-12-15T15:13:50.660856720Z
+  modified_at: 2026-12-15T15:13:50.660856720Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
   author: joe
