@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:15:56.251541678Z
+modified_at: 2026-12-15T10:16:12.241749510Z
 req_type: Task
 tags:
 - adopter
@@ -167,6 +167,13 @@ comments:
     GATE: the docs checks and `make check-ci-fast`, rc=0; no cargo. Same branch, one commit on top. CODEX. An independent review of the new head follows the publish.
   created_at: 2026-12-15T10:15:56.251541678Z
   modified_at: 2026-12-15T10:15:56.251541678Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27933-de3f-7b11-b5f6-ad75e363cce8
+  author: joe
+  content: 'Advisor ruling 2026-12-15 03:22 MST on TASK-4398 is the whole task: steps 4 and 5 of docs/two-seats.md need a grant that delegates implementer and reviewer; docs/two-seats.md only, at most 15 changed lines; findings 5 to 7 are not to be addressed.'
+  created_at: 2026-12-15T10:16:12.095591741Z
+  modified_at: 2026-12-15T10:16:12.095591741Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
