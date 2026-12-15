@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T05:23:48.183636049Z
+modified_at: 2026-12-15T05:24:08.369329245Z
 req_type: Story
 tags:
 - extension-candidate
@@ -100,6 +100,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3856-c1-gitlab-default-project` at head `0dfc0e6322f2bb1b127589c8513a6b46693b7860`.'
   created_at: 2026-12-15T05:23:48.183633137Z
   modified_at: 2026-12-15T05:23:48.183633137Z
+  session_id: 01a278156779
+- id: 01a27828-7a31-7093-ab43-7143015969b4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3856-c1-gitlab-default-project` at head `unavailable`.'
+  created_at: 2026-12-15T05:24:08.369325980Z
+  modified_at: 2026-12-15T05:24:08.369325980Z
   session_id: 01a278156779
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
