@@ -13,12 +13,12 @@ description: |
   ## Acceptance
   - AC1: Attesting a release while a host publication for the same entry is mid-flight is refused, with the in-flight evidence named. A test covers it.
   - AC2: The PTY fixtures assert the integrity-floor, managed-agent and orchestrated refusals strongly enough that removing any one check fails a test.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T10:44:19.547539187Z
+modified_at: 2026-12-15T11:50:36.533995559Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b6f7496c
@@ -114,6 +114,20 @@ history:
   timestamp: 2026-12-15T10:37:42.649117784Z
   session_id: 01a27917d169
   changes: []
+- id: 01a2798a-4cda-7c82-aff1-64aed1c21901
+  author: aida-auto-bump
+  timestamp: 2026-12-15T11:50:36.506332812Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2798a-4cf5-7ba0-9f7d-2517a0c07a1c
+  timestamp: 2026-12-15T11:50:36.533991241Z
+  agent: aida
+  commit_sha: e5321a09f53f168f02cc73ca4f813d426e0d7d23
+  summary: Approved with one deferred follow-up to reconcile the canonical AC1 wording. TASK-3843.AC1 (original worksheet text) — not-applicable-because the 2026-12-15 02:45 MST advisor ruling replaced attestation-side refusal and its dedicated test with the already landed publisher-side recheck, accepting the remaining interval before the non-force push. TASK-3843.AC1 (replacement) — verified by pinned main 221dc473b5218e7ba129630469df2bb0f0c329e0, which contains 14dec315f20. The publisher re-reads the journal before pushing (ship_from_seat.rs:2513), and attest_reservation clears validation and marks the entry ProvenDead (repair_journal.rs:443), either of which makes require_validated_merges refuse. Existing evidence is cargo test -p aida-cli-lib --lib bug_2761_takeover_after_the_first_read_is_refused_before_the_push, which exercises the publisher's second read using a takeover. The new live-lease PTY case exercises a different race. TASK-3843.AC2 — verified by source inspection of the independent managed-agent, unconfirmed deputy, live orchestrator, and drive-flag PTY cases on both repair routes (repair_attestation.py:250–287), corroborated by the five guard-removal results reported with 4f29147c4a0f and the reported passing cargo test --profile agent -p aida-cli --test bug_2722_repair_attestation. The orchestrator-status precheck proves the fixture actually selects the live context. Each case checks the specific refusal, nonzero exit and unchanged journal. The same target exercises a matching live lease appearing after preview and verifies the original entry and absence of releases. Reviewed both changed files as they would land on main at 221dc473b5218e7ba129630469df2bb0f0c329e0, landed tree 805494124c1b223e16d7b1f75e82a0e698038333. The head is one commit behind. The base change only touches lane_host.rs and no finding depends on it. The PR title and sole PR commit both complete TASK-3843, which is Done. The configured blocking policy permits approval with the AC1 wording follow-up. CI was pending at review time. No local tests were run.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: a16f3592f015e06580a94c1f7879ea9c877c088e
@@ -122,3 +136,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: a16f3592f01
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T11:50:36.506326491Z
+  completion_sha: e5321a09f53f168f02cc73ca4f813d426e0d7d23
