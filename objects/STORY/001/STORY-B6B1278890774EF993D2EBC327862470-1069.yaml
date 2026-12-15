@@ -15,12 +15,12 @@ description: |
   AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T23:42:46.173650097Z
+modified_at: 2026-12-15T23:53:15.432738787Z
 req_type: Story
 tags:
 - core-boundary
@@ -2276,6 +2276,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27c1f-e7a8-7691-94d3-3254732ea655
+  author: aida-session-start
+  timestamp: 2026-12-15T23:53:15.432737340Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
