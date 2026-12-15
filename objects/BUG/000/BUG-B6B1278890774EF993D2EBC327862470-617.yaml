@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-13T18:47:05.003362575Z
+modified_at: 2026-12-15T04:12:10.825435109Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -336,6 +336,19 @@ comments:
   modified_at: 2026-12-07T12:49:28.120846840Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a277e6-9998-7513-bee8-40cbc961e237
+  author: joe
+  content: |
+    ADVISOR SIGNATURE 2026-12-14 21:16 MST (claude-advisor-129): C1 brief-BUG-2861-c1.md sha dc459ad0dbaf SIGNED (codex, drive, main, fresh branch bug-2861-c1-add-no-graph-load, <=150, Refs). These points are binding with it:
+    1. agreed_id_index (git_backend.rs ~678) skips a file it cannot read, and skips every row WITHOUT an agreed_id before it looks at `id:`. Collect the UUID evidence BEFORE those two skips. An unreadable file, or one without exactly one valid top-level `id:` line, makes the UUID evidence "undecided" and the add takes the full graph path. What the agreed-ID index itself returns must not change.
+    2. "No object exists under its spec_id" means under canonical_spec_id too, because the full path compares canonical IDs: a zero-padded twin takes the full path.
+    3. Extra test cases, in the existing UUID test if they fit: the UUID is held by an object that has NO agreed_id -> still refused; one unreadable object -> full path.
+    4. Must-fail: drop the UUID condition -> the reused-UUID test is red.
+    Review after the lane ENDS: codex, clean. One fix round; after that, close with the branch kept. Criterion 1 stays open for the remaining work the brief lists.
+  created_at: 2026-12-15T04:12:10.825435109Z
+  modified_at: 2026-12-15T04:12:10.825435109Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
