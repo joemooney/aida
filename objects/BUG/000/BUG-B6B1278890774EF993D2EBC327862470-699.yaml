@@ -18,12 +18,12 @@ description: |
   - A test fails if the error is dropped again.
 
   Not in scope: running Antigravity as a headless lane or reviewer seat (STORY-2460, blocked on confinement conformance).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T09:00:10.112367962Z
+modified_at: 2026-12-15T10:10:49.605434677Z
 req_type: Bug
 tags:
 - area:containment
@@ -386,6 +386,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2792e-f24e-7a81-a247-7b5f78cbe167
+  author: aida-auto-bump
+  timestamp: 2026-12-15T10:10:49.550446791Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2792e-f285-7611-bcb5-9a3a6ac8a069
+  timestamp: 2026-12-15T10:10:49.605430876Z
+  agent: aida
+  commit_sha: 5fb50c0f6635a1d9e5dc33815f0925f0eaa68eec
+  summary: BUG-2972 review round 3. PASS ac519b2d. The Antigravity none fixture verifies the interactive-only refusal and supported settings in text and JSON, along with the alternative vendor guidance and the preflight error with and without a second required failure. PASS ac5bf23f. The Codex fixture asserts distinct missing-policy and invalid-policy reasons. PASS acbf5d10. Published mutation evidence shows that restoring the old generic resolver diagnostic fails the regression test with exit 101. The last revision routes all load_agents_contained errors to fixed text. The malformed TOML and wrong-type env_passthrough fixtures assert that neither the source excerpt nor the vendor marker enters the containment row in text or JSON. This resolves the disclosure present at c965817b6d64426ff85798239227e56540988cf6. The resolver emits only its outer message with control characters replaced. The advisor withdrew the parser-message requirement. Admission checks match protected main a07abdebb0e61d7ea69bb6c37f45766eeee21031. The round changed only lane_host.rs, adding 25 lines and removing 50 relative to the prior reviewed head. The title and commit subjects carry the completing BUG-2972 trailer and all criteria pass. Reviewed landed tree 017825e4b0316ddd8dad09e4232dc6c3a9c429de for original head 12f70983a9d47a7784191f30d4301661de2965d7. The implementer reports all 33 focused lane-host tests passing on that tree. No local tests were run under reviewer policy. FAST CI was pending at review time.
+  punted:
+  - 'punted: Request changes for two regressions in lane-host error rendering. - BUG-b6b1278890774ef993d2ebc327862470-699.ac519b2d — verified by the Antigravity `none` fixture and its refusal, supported settings, and remedy assertions in text and JSON. - BUG-b6b1278890774ef993d2ebc327862470-699.ac5bf23f — verified by the missing and invalid Codex policy fixtures, which assert different reasons. - BUG-b6b1278890774ef993d2ebc327862470-699.acbf5d10 — verified by the exact error-chain assertion and the implementer''s reported failure after restoring the old Err(_) handling on the reviewed tree''s code. The single completing commit and PR title both name BUG-2972. The full diff matches pinned main a8db10ef78be5a1d03e66273fefcd6236d5be22d and landed tree 285679179787867c9db003c8eba5ce9c4c1f752d. The launcher already holds a review claim for the reviewed head. BUG-2972 bug protocol, “the PR touches at least one test file” — met. The protocol counts the changed inline #[test] hunks in aida-cli-lib/src/lane_host.rs. The worksheet''s three prelisted untraced criteria have behavioral coverage in the diff. Focused command reported by the implementer: `cargo test --profile agent -p aida-cli-lib --lib -- lane_host bug_2972_reports_headless_policy_refusals`. The implementer reported 32 passing tests on the exact landed tree and a failing rollback to the generic error. No local tests were run during review. FAST compile and FAST gates were pending at review time. The refusal predicate and containment resolver are unchanged. The test covers the Antigravity headless refusal, the vendor-specific remedy, and the final hint for single and mixed required failures. The blocking regressions are in how the new error detail handles terminal controls and private configuration source excerpts.'
+  - 'punted: BUG-2972 acceptance walk. PASS ac519b2d: the Antigravity none fixture checks the interactive-only refusal and supported settings in text and JSON. PASS ac5bf23f: the missing and invalid Codex policies produce distinct reasons. PASS acbf5d10: the implementer''s fixed-message mutation failed as expected. The resolver and gate predicates stay unchanged, and the remedy is selected by vendor capability. FAIL revised condition 3: the syntax-error regression covers source excerpts and control characters, but a separate config validation path now exposes a file-derived key in headless queue output, and the typed TOML branch drops safe parser reasons. The PR title and both commit subjects claim completion, and the source spec is Done. A partial landing needs Refs and an advisor status correction before landing. Reviewed the landed tree f37154aea24be7191dc9de589ec478e55aea1848 on protected main a07abdebb0e61d7ea69bb6c37f45766eeee21031 and attested the original PR head. The two base commits do not affect the findings. FAST CI was pending at review time. Test evidence comes from existing implementer results and source inspection.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
@@ -396,3 +413,7 @@ filed_at:
   vendor: claude
   session: 01a27845-d9ba-73a3-80d7-b41ef79d5790
   harness_version: 2.1.347 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T10:10:49.550440366Z
+  completion_sha: 5fb50c0f6635a1d9e5dc33815f0925f0eaa68eec
