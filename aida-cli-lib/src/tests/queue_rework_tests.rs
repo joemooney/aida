@@ -2626,3 +2626,150 @@ fn story_2690_rework_refuses_all_human_parking_before_mutation() {
     );
     assert!(storage.queue_list("codex", true).unwrap().is_empty());
 }
+
+// trace:BUG-2799 | ai:codex
+fn bug_2799_rework_case(
+    forge: bool,
+    change_state: Option<&str>,
+    verdict: Option<&str>,
+    ruling: Option<&str>,
+    refuse: bool,
+    import: bool,
+) {
+    const ID: &str = "BUG-2799";
+    let (tmp, storage) = story_1429_fixture(vec![req_for_test(ID, RequirementStatus::Done)]);
+    let root = tmp.path();
+    let gh = root.join("gh");
+    let rows = if change_state == Some("OPEN") {
+        r#"[{"number":42,"title":"Work (Refs BUG-2799)","body":"","headRefName":"bug-2799","state":"OPEN"}]"#
+    } else {
+        "[]"
+    };
+    crate::test_exec::write_executable(&gh, format!("#!/bin/sh\nprintf '%s\\n' '{rows}'\n"));
+    let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        root,
+        "advisor",
+        &[],
+        &[("AIDA_TEST_GH_BINARY", gh.to_str())],
+    );
+    if forge {
+        std::fs::write(
+            root.join(".aida/config.toml"),
+            "[forge]\nprovider = \"github\"\n",
+        )
+        .unwrap();
+    }
+    if let Some(verdict) = verdict {
+        let label = if change_state.is_some() { "PR-42" } else { ID };
+        let path = crate::gate::review_verdict::verdict_path(root, label);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let findings = if verdict == "Approved" {
+            Vec::new()
+        } else {
+            vec!["fix A"]
+        };
+        std::fs::write(
+            path,
+            serde_json::json!({"verdict": verdict, "summary": "fix A", "findings": findings})
+                .to_string(),
+        )
+        .unwrap();
+        if change_state == Some("CLOSED") {
+            crate::gate::ledger::project::index_spec(
+                &crate::gate::ledger::store_root(root).unwrap(),
+                ID,
+                crate::gate::ledger::ChangeKey::pr(42),
+            )
+            .unwrap();
+        }
+    }
+
+    let before = serde_json::to_value(storage.load().unwrap().requirements).unwrap();
+    let result = crate::queue_cmd::handle_rework_entry(
+        &storage,
+        Some(ID),
+        &crate::queue_cmd::ReworkFlags {
+            for_role: Some("implementer"),
+            ruling,
+            no_pull: true,
+            user: Some("codex"),
+            ..Default::default()
+        },
+    );
+    let store = storage.load().unwrap();
+    let queue = storage.queue_list("codex", true).unwrap();
+    if refuse {
+        let err = result.expect_err("earlier review must refuse rework");
+        assert!(err.to_string().contains("--ruling"), "{err:#}");
+        assert_eq!(before, serde_json::to_value(&store.requirements).unwrap());
+        assert!(queue.is_empty());
+    } else {
+        result.unwrap();
+        let req = store.get_requirement_by_spec_id(ID).unwrap();
+        assert_eq!(queue.len(), 1);
+        assert_eq!(queue[0].requirement_id, req.id);
+        let recorded = crate::queue_cmd::latest_ruling_comment(&req.comments);
+        assert_eq!(
+            recorded.map(|c| c.content.clone()),
+            ruling.map(|r| format!("Advisor ruling: {r}"))
+        );
+        assert_eq!(
+            req.comments
+                .iter()
+                .any(|c| c.content.contains("REVIEW FINDINGS TO ADDRESS")),
+            import
+        );
+    }
+}
+
+#[test]
+fn bug_2799_spec_review_without_open_change_refuses() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_2799_rework_case(true, None, Some("RequestChanges"), None, true, false);
+    }
+}
+
+#[test]
+fn bug_2799_ruling_skips_earlier_findings() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_2799_rework_case(
+            true,
+            None,
+            Some("RequestChanges"),
+            Some("start fresh"),
+            false,
+            false,
+        );
+    }
+}
+
+#[test]
+fn bug_2799_closed_change_review_refuses() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_2799_rework_case(
+            true,
+            Some("CLOSED"),
+            Some("RequestChanges"),
+            None,
+            true,
+            false,
+        );
+    }
+}
+
+#[test]
+fn bug_2799_preserves_review_import_and_plain_reset() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_2799_rework_case(false, None, Some("RequestChanges"), None, false, true);
+        bug_2799_rework_case(
+            true,
+            Some("OPEN"),
+            Some("RequestChanges"),
+            None,
+            false,
+            true,
+        );
+        bug_2799_rework_case(true, None, Some("Approved"), None, false, false);
+        bug_2799_rework_case(true, None, None, None, false, false);
+    }
+}

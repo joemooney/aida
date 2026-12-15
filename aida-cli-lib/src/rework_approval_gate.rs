@@ -254,6 +254,7 @@ pub(crate) fn check_rework(
     id: &str,
     for_role: Option<&str>,
     despite: Option<&str>,
+    has_ruling: bool,
 ) -> Result<()> {
     if for_role.is_some_and(|r| r.eq_ignore_ascii_case("reviewer")) {
         return Ok(());
@@ -279,6 +280,21 @@ pub(crate) fn check_rework(
             crate::queue_cmd::spec_open_change_key(&root, &ids)
         });
     let Some(change) = change else {
+        // trace:BUG-2799 | ai:codex
+        if !has_ruling
+            && crate::forge::resolve_forge_kind_readonly(&root) != crate::forge::ForgeKind::None
+            && matches!(
+                crate::queue_cmd::resolve_rework_review(&root, &display, &spec_id, None),
+                Ok(crate::rework_direction::ReviewResult::Available(_))
+            )
+        {
+            let id = req.friendly_id();
+            anyhow::bail!(
+                "No open pull request could be found for {id}. The recorded review belongs to an \
+                 earlier change. If the pull request is open and the lookup failed, retry. \
+                 Otherwise run `aida queue rework {id} --ruling \"<what the next round must do>\"`."
+            );
+        }
         return Ok(());
     };
     let gate = evaluate(&root, &change, &ids, &req.comments, || {

@@ -226,6 +226,7 @@ pub(crate) fn handle_rework_entry(
             id,
             flags.for_role,
             flags.despite_approval,
+            flags.ruling.is_some(),
         )?;
         // The ruling is recorded first so a chained `--work` launch reads it
         // into its pickup prompt. trace:BUG-B6B1278890774EF993D2EBC327862470-021 | ai:claude
@@ -788,6 +789,19 @@ pub(crate) fn handle_queue_rework(
             &spec_id,
             open_change.as_deref(),
         ) {
+            // trace:BUG-2799 | ai:codex
+            Ok(crate::rework_direction::ReviewResult::Available(_))
+                if open_change.is_none()
+                    && forge::resolve_forge_kind_readonly(&root) != forge::ForgeKind::None =>
+            {
+                let id = req.friendly_id();
+                eprintln!(
+                    "Skipped earlier review findings for {id} because no open pull request could \
+                     be found. To direct the next round, use `aida queue rework {id} --ruling \
+                     \"<what the next round must do>\"`."
+                );
+                None
+            }
             Ok(crate::rework_direction::ReviewResult::Available(block)) => Some(block),
             Ok(_) => None,
             Err(super::work::ReworkReviewError::Waiting(why))
