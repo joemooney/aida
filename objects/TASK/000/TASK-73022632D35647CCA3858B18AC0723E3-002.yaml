@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T12:46:59.113990522Z
+modified_at: 2026-12-15T13:14:53.365184044Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -183,6 +183,15 @@ comments:
   created_at: 2026-12-15T12:46:59.399133380Z
   modified_at: 2026-12-15T12:46:59.399133380Z
   session_id: 01a279bb4de8
+- id: 01a279d7-7635-7643-b66c-9876757486a6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f689af8448d (PR 6102, round 1: tests and PR text only). headless.rs unchanged since 9ee163f2be5 (empty diff). New launch cases: T4 fresh ordinary Codex through issue_contained_child, T5 Codex resume through spawn_vendor_headless_resume_granted, T6 main .aida-store dangling while the seat allows (fresh and resume, Claude and Codex). Each asserts a refusal naming the parent seat grant or the roster, no new grant record, and no fake run. T2 now checks the refusal text. Must-fail: M1 (issue_contained_child arg only) red T4; M2 (Codex resume arg only) red T5; M3 (helper falls back to the seat when main's store is missing) red T6. All reverted before the gates. Final targeted run rc=0 (82 passed). The host_main None inventory in the PR body is complete. Residual: the contained Codex wrapper route (keyring) is not exercised; it shares the issue_contained_child call T4 covers.
+  created_at: 2026-12-15T13:14:53.365184044Z
+  modified_at: 2026-12-15T13:14:53.365184044Z
+  session_id: 01a2799d5de0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
