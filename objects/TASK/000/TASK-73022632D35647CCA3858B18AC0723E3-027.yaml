@@ -17,12 +17,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T20:36:43.693839925Z
+modified_at: 2026-12-15T20:40:33.819931550Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:147de5b5
 - deferred-comment:finding-hash:26bc78ae
 - deferred-comment:finding-hash:8ba56171
+- deferred-comment:finding-hash:9cc13fc4
 - deferred-comment:finding-hash:cd2b779a
+- deferred-comment:finding-hash:fd780fd8
 - from-advisor:BUG-2603
 - kind:observation
 - linked:BUG-2603
@@ -1030,6 +1033,42 @@ comments:
   modified_at: 2026-12-15T20:36:41.096109367Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b6f-7d1b-7973-b09b-5d02897988e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:147de5b5
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:992 — With a read-only checkout and a writable executable directory under /tmp, including the frozen lane fallback target /tmp/aida-test-target, directory creation succeeds but the probe overlays /tmp and the unrestricted read control fails. Fixture selection should require the marker to survive the unrestricted probe mount.
+  created_at: 2026-12-15T20:40:33.819862038Z
+  modified_at: 2026-12-15T20:40:33.819862038Z
+  session_id: 01a27b6d6e53
+- id: 01a27b6f-7d1b-7973-b09b-5d1e605ed374
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9cc13fc4
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:996 — With a read-only checkout and an unavailable or unwritable executable directory, writable /var/tmp lets the fixture create a marker that the narrowed probe can also read because its essential mounts include /var. Fixture selection should place the marker where the unrestricted read succeeds and the narrowed read is denied.
+  created_at: 2026-12-15T20:40:33.819906639Z
+  modified_at: 2026-12-15T20:40:33.819906639Z
+  session_id: 01a27b6d6e53
+- id: 01a27b6f-7d1b-7973-b09b-5d28d767fc82
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd780fd8
+
+    from-review:TASK-3133
+    Reviewed sha: dd2acb1da875d5574ec10213fdf1a9fc37308539
+
+    aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:988 — The fixture has no targeted regression case forcing a writable executable directory under /tmp or a writable /var/tmp fallback after the earlier candidates fail. Add forced-layout coverage alongside any fixture hardening so the existing positive and negative controls are exercised in those setups.
+  created_at: 2026-12-15T20:40:33.819930717Z
+  modified_at: 2026-12-15T20:40:33.819930717Z
+  session_id: 01a27b6d6e53
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
