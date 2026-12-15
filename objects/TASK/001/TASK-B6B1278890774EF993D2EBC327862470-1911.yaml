@@ -390,6 +390,13 @@ comments:
   created_at: 2026-12-15T23:51:38.850666521Z
   modified_at: 2026-12-15T23:51:38.850666521Z
   session_id: 01a27bf2fae8
+- id: 01a27c21-264a-7892-9692-89439cf41d8e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 17:02 MST on #6147 at b5062a6b5c7: the only finding of round 1 (no behavior test for the review:draft-only reset in pr_cmd/mod.rs) is DEFERRED, no fix round. The finding names no defect. Command::status() is spawn plus wait with inherited stdio, and the new code does the same with the record between the two; as before, the result is ignored and the refusal follows in every case. Its tier mutation-kill is not among the project''s blocking tiers (data-loss, p1, security-authority-bypass), and the branch is no gate or sandbox check: the gate is the refusal below it, which is unchanged. A fresh independent review runs at the same head and judges these reasons itself. The test may come with a later slice that touches this function.'
+  created_at: 2026-12-15T23:54:36.794513641Z
+  modified_at: 2026-12-15T23:54:36.794513641Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
