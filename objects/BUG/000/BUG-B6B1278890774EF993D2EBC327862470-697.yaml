@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T00:40:30.590189759Z
+modified_at: 2026-12-15T00:41:05.166795930Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4da7c85e
@@ -579,6 +579,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2970-c4a-origin-tip-release` at head `af0c5ccc6f1114150481a43a210e1911c57451e9`.'
   created_at: 2026-12-15T00:40:30.590186172Z
   modified_at: 2026-12-15T00:40:30.590186172Z
+  session_id: 01a276bad155
+- id: 01a27725-558e-7fc2-8d69-b1ea1ce5a444
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-c4a-origin-tip-release` at head `unavailable`.'
+  created_at: 2026-12-15T00:41:05.166793005Z
+  modified_at: 2026-12-15T00:41:05.166793005Z
   session_id: 01a276bad155
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
