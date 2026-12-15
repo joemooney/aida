@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T06:46:19.221456153Z
+modified_at: 2026-12-15T06:49:31.252847010Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -562,6 +562,13 @@ comments:
     This spec came from an add that held the lock for 5-6 minutes; PRs 5274 and 5318 fixed that cause. The lock-hold warnings now in our logs name `aida db sync`, for 10 to 42 s. Any next work on this spec starts there, with a measurement of what sync does under the lock, not with add. Not tonight.
   created_at: 2026-12-15T06:48:06.797263003Z
   modified_at: 2026-12-15T06:48:06.797263003Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27876-a688-7b62-9ec3-42f3d63a1e9d
+  author: joe
+  content: 'ADVISOR CORRECTION 2026-12-14 23:54 MST: the 23:52 ruling says the lock-hold warnings name only aida db sync. Counted over the logs kept on this machine: db sync 61 warnings (average 19 s, longest 91 s), queue work 8 (longest 17 s), and one aida add that held the lock for 47.6 s on 2026-12-10, after PRs 5274 and 5318. So one slow add is still unexplained; a 33 ms graph-load saving would not have changed it. The ruling stands: any next work starts by measuring what is done under the lock, for sync first and for that add.'
+  created_at: 2026-12-15T06:49:31.252847010Z
+  modified_at: 2026-12-15T06:49:31.252847010Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
