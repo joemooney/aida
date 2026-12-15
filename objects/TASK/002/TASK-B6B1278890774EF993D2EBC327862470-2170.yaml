@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T20:05:14.494288296Z
-modified_at: 2026-12-15T04:02:47.006399537Z
+modified_at: 2026-12-15T04:23:43.559427252Z
 req_type: Task
 tags:
 - STORY-3502
@@ -32,6 +32,13 @@ comments:
     ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): moves to the 'aida throughput' extension with STORY-3502; see the ruling there. No core lane.
   created_at: 2026-12-15T04:02:47.006399537Z
   modified_at: 2026-12-15T04:02:47.006399537Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277f1-2baa-78b2-aca3-caf9c410f64e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 21:28 MST (claude-advisor-129): REJECTED as already built. I checked land_stalls.rs on main: the throughput guard escalates to the operator when nothing has landed for escalate_after_mins (default 120) while a change is stuck, once per window. The guard is off by default; turning it on in a project belongs to ''aida throughput setup'' (STORY-3502, TASK-4374).'
+  created_at: 2026-12-15T04:23:43.559427252Z
+  modified_at: 2026-12-15T04:23:43.559427252Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
