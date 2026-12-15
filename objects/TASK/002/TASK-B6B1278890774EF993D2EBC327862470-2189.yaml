@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:17:02.481628044Z
+modified_at: 2026-12-15T10:17:05.613245838Z
 req_type: Task
 tags:
 - adopter
@@ -181,6 +181,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — FAIL for completing TASK-4398.. Triage reason: Advisor round 1 on PR 6095; the ruling of 03:22 MST is recorded'
   created_at: 2026-12-15T10:17:02.481626409Z
   modified_at: 2026-12-15T10:17:02.481626409Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27934-ae75-7df3-8ed4-e5c410c383ff
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4398):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 48816c2330b2
+    Recorded: 2026-12-15T10:15:03.787147032+00:00
+    Findings:
+    1. docs/two-seats.md:23–31 claims AC1’s “aida queue work <SPEC> --vendor <vendor>, which runs the implementer in its own worktree” but tells the operator to use an unseated terminal. For an approved spec routed to implementer, running the shown command from that shell should create the implementer worktree. The interactive preflight calls validate_child_delegation (aida-cli-lib/src/queue_cmd/work.rs:5739–5777), which refuses when there is no parent grant (aida-cli-lib/src/gate/seat_authority.rs:2836–2845). Show the operator how to establish an implementer-delegating grant in the separate shell and explicitly select implementer if the parent seat would route elsewhere.
+    2. docs/two-seats.md:33–36 claims AC1’s “how review and merge then happen” but gives the reviewer pickup with no reviewer delegation setup. A new operator following the guide from their own shell after a PR opens has no parent grant there, or at most an advisor grant from step 3 with no named reviewer delegation. The documented PR or MR pickup should launch a reviewer, but the same child preflight refuses before launch. Show a terminal grant with --delegate-seat reviewer before the existing reviewer pickup.
+    3. docs/two-seats.md:36–39 gives only direct ship for AC1’s “how review and merge then happen.” In a GitHub project with tiered CI, an independently approved PR can have green FAST checks and still fail aida pr ship because require_full_ship_ci refuses FAST (aida-cli-lib/src/ci_gate.rs:246–278). State the FAST route via aida pr train or ci:full followed by direct ship, as documented in docs/cli/04-git-lifecycle.md:439–444.
+    4. docs/two-seats.md:30–34 jumps from a running implementer to an already-open PR. A first-time adopter with finished work in the implementer checkout has no publication instruction in the page. Add a short instruction to have the implementer open the change, with a link to the publication command for the project's launch mode.
+    5. TASK-b6b1278890774ef993d2ebc327862470-2189.AC1 appears in the supplied untraced-criteria list. The diff adds no acceptance test, and the reported link and path checks cannot catch the grant prerequisite or verify that the rendered guide fits on one screen. Add traceable evidence for the documented adopter sequence and explicitly identify the display size used to check fit.
+    6. The PR title and sole PR commit at 48816c2330b27676646f03072a20ab426b41ef87 both end in (TASK-4398), claiming completion with AC1 unmet. Correct AC1 before completing it, or use (Refs TASK-4398) in both the PR title and commit subject for a partial publication.
+    7. aida show TASK-4398 reports Done. If the PR is revised to a Refs-only slice and still leaves AC1 unmet, have the advisor move TASK-4398 to In Progress before landing. BUG-2696 permits a Refs landing to complete a Done spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T10:17:05.397653276Z
+  modified_at: 2026-12-15T10:17:05.397653276Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
