@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:53.612000100Z
-modified_at: 2026-12-13T19:07:44.307756953Z
+modified_at: 2026-12-15T09:37:45.827990648Z
 req_type: Story
 tags:
 - area:review-engine
@@ -42,6 +42,14 @@ comments:
   modified_at: 2026-12-13T19:07:44.307756953Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27910-ae32-7293-b469-07e3d2d0d187
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: REJECTED under its own AC5: the measurement lost a real high finding. The trial text stays on branch bench/candidate-v5.
+  created_at: 2026-12-15T09:37:45.827990648Z
+  modified_at: 2026-12-15T09:37:45.827990648Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a262af-28f4-7362-8618-530162bc5d91
   author: joe
