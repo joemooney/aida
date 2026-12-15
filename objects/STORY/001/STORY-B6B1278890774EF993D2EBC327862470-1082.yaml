@@ -1,0 +1,36 @@
+id: 01a27bca-379d-7660-8b76-13572e15b031
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1082
+title: 'Review PR-6139: [AI:claude] chore(promote): integration 186, the terminal UI''s own GitHub calls are counted for the call budget (Refs TASK-4013)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-186`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6139>
+  - Branch: `promote/integration-186` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4013
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6139` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T22:19:39.805633300Z
+modified_at: 2026-12-15T22:19:39.805633300Z
+req_type: Story
+filed_at:
+  code_sha: 641df6e2931a1c44f2a4af12e19e0d4499be1c52
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 680d169c4aa
+  vendor: claude
+  session: 01a27aec-8376-73e1-9e6a-f146523ac622
+  harness_version: 2.1.347 (Claude Code)
