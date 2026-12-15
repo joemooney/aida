@@ -6274,6 +6274,79 @@ fn bug_2596_red_native_gate_never_pushes_or_opens_pr() {
     }
 }
 
+// trace:BUG-2869 | ai:codex
+#[test]
+fn bug_2869_exec_context_timeout_keeps_resolved_merge_committable() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let lane = "c0ffee286901";
+    let branch = "timeout-repair";
+    let clone = seat_with_publication_pending(&fx, "timeout", lane, branch);
+    std::fs::write(clone.join("README.md"), "seat change\n").unwrap();
+    let message = "fix: repair (Refs BUG-1)";
+    let head = commit_pending(&fx.main, &clone, branch, message)
+        .unwrap()
+        .unwrap();
+    publish_rework_merge(&fx.main, &clone, branch, &head).unwrap();
+    std::fs::write(fx.main.join("README.md"), "main change\n").unwrap();
+    std::fs::create_dir_all(fx.main.join("scripts")).unwrap();
+    std::fs::write(fx.main.join("scripts/exec-context-legacy.json"), "{}\n").unwrap();
+    std::fs::write(
+        fx.main.join("scripts/check-exec-context.py"),
+        "import sys, time\nfrom pathlib import Path\nif '--base' in sys.argv:\n    Path('README.md').write_text('partial')\n    time.sleep(60)\n",
+    ).unwrap();
+    git_ok(&fx.main, &["add", "scripts"]);
+    git_ok(&fx.main, &["commit", "-qam", "main change"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "main"]);
+    prepare_rework_merge_fixture(&fx.main, &clone, branch, false, 2869, lane).unwrap();
+    let base = git_ok(&clone, &["rev-parse", "MERGE_HEAD"]);
+    std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
+    git_ok(&clone, &["add", "README.md"]);
+    let staged = git_ok(&clone, &["write-tree"]);
+    TEST_REPAIR_GENERATION_SECS.with(|secs| secs.set(Some(2)));
+    let error = commit_pending_with(&fx.main, &clone, branch, message, &|_, _, _, _| {
+        (vec![], Err(crate::lane_job::RepairCompileFailure.into()))
+    })
+    .unwrap_err()
+    .to_string();
+    let path = clone.display().to_string();
+    for field in [path.as_str(), branch, &base] {
+        assert!(error.contains(field), "{error}");
+    }
+    assert!(
+        error.contains(&crate::lane_job::RepairCompileFailure.to_string()),
+        "{error}"
+    );
+    assert_eq!(git_ok(&clone, &["write-tree"]), staged);
+    assert_eq!(git_ok(&clone, &["rev-parse", "MERGE_HEAD"]), base);
+    assert_eq!(
+        std::fs::read_to_string(clone.join("README.md")).unwrap(),
+        "resolved\n"
+    );
+    commit_pending_with(&fx.main, &clone, branch, message, &|_, _, _, _| {
+        (vec![], Ok(()))
+    })
+    .unwrap()
+    .unwrap();
+    TEST_REPAIR_GENERATION_SECS.with(|secs| secs.set(None));
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^{tree}"]), staged);
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^2"]), base);
+    let store = crate::lane_recovery::storage_for(&fx.main)
+        .unwrap()
+        .load()
+        .unwrap();
+    let comments = &store.get_requirement_by_spec_id("BUG-1").unwrap().comments;
+    assert!(comments.iter().any(|comment| comment.content == error));
+    assert!(comments
+        .iter()
+        .any(|comment| comment.content.starts_with(EXEC_CONTEXT_DEFERRED)
+            && [path.as_str(), branch, &base]
+                .into_iter()
+                .all(|field| comment.content.contains(field))));
+}
+
 // trace:BUG-2657 | ai:codex
 #[test]
 fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
