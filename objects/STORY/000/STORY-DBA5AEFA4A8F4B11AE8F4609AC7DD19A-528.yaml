@@ -1,5 +1,6 @@
 id: 01a27b1e-6ad9-7000-8f2d-7f0ecae8e0d5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-528
+agreed_id: STORY-4264
 title: 'Review PR-6130: [AI:codex] fix(forge): the docs sweep, harvest, CI status, repo creation and worktree checks are counted as GitHub calls (Refs TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27afa`) for branch `task-4013-s2-record-launches`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T19:12:11.524772453Z
   session_id: 01a27afaad59
+  changes: []
+- id: 01a27b2f-f682-7941-8472-398b974703d8
+  author: joe
+  timestamp: 2026-12-15T19:31:10.594432685Z
   changes: []
 filed_at:
   code_sha: 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b
