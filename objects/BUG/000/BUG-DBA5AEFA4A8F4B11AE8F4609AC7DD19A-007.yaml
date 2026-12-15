@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T05:43:30.546724369Z
+modified_at: 2026-12-15T05:47:50.833606692Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -359,6 +359,13 @@ comments:
   created_at: 2026-12-15T05:43:30.546724369Z
   modified_at: 2026-12-15T05:43:30.546724369Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2783e-2e24-79d3-b006-e0f1f370b202
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 22:46 MST (on PR 6087): one tests-only codex round on the same branch bug-2869-s1c-resolved-merge-kept, at most 120 added lines; two tests, T1 and T2. Full text: the advisor''s own 22:46 comment on this spec; brief brief-BUG-2869-s1c-r1.md sha 7deb8a9b798c'
+  created_at: 2026-12-15T05:47:50.692487464Z
+  modified_at: 2026-12-15T05:47:50.692487464Z
+  session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
