@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T11:52:36.448358854Z
+modified_at: 2026-12-15T11:53:27.971412680Z
 req_type: Task
 tags:
 - from-implementer:BUG-2544
@@ -54,6 +54,12 @@ comments:
   content: Implementer push 9ee163f2be52 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T11:52:36.448358302Z
   modified_at: 2026-12-15T11:52:36.448358302Z
+  session_id: 01a2795f5497
+- id: 01a2798c-eaa3-7fc2-9fbe-640f9fc9fff6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f`.'
+  created_at: 2026-12-15T11:53:27.971407378Z
+  modified_at: 2026-12-15T11:53:27.971407378Z
   session_id: 01a2795f5497
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
