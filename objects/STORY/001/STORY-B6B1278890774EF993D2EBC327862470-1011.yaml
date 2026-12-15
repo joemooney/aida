@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-10T22:22:54.685286315Z
+modified_at: 2026-12-15T03:58:51.975411959Z
 req_type: Story
 tags:
 - gitlab
@@ -42,6 +42,13 @@ comments:
   modified_at: 2026-12-10T22:22:54.685286315Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a277da-690e-7d81-ac78-4b78e7f59901
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: the extension tool already installs, checks, rolls back and publishes core aida. Brief: a gap report first, then only the gaps. Staying in core: the wrong default project path in scripts/install.sh.'
+  created_at: 2026-12-15T03:58:51.975411959Z
+  modified_at: 2026-12-15T03:58:51.975411959Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe
