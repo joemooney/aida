@@ -1145,6 +1145,9 @@ pub(crate) struct ProbeFacts {
     /// (seat-written names, escaped for display), for the refusal message.
     // trace:BUG-2224 | ai:claude
     pub(crate) unpushed_refs: Vec<String>,
+    // Keep the rest of the bounded probe output for session-end refusals.
+    // trace:BUG-2966 | ai:codex
+    pub(crate) additional_unpushed_refs: Vec<String>,
 }
 
 impl ProbeFacts {
@@ -2403,7 +2406,7 @@ pub(crate) fn probe_until(
         "sh",
     );
     match count {
-        Ok(out) => match parse_unpushed_count(&out) {
+        Ok(out) => match parse_unpushed_refs(&out, Some(&mut facts.additional_unpushed_refs)) {
             Some((n, refs)) => {
                 facts.unpushed = n;
                 facts.unpushed_refs = refs;
@@ -2460,14 +2463,20 @@ pub(crate) fn unshipped_items(facts: &ProbeFacts) -> Vec<String> {
         .map(|line| describe_status_entry(line))
         .collect();
     if facts.unpushed > 0 {
-        items.push(format!(
-            "{} commit(s) that origin does not have, on:",
-            facts.unpushed
-        ));
+        // trace:BUG-2966 | ai:codex
         if facts.unpushed_refs.is_empty() {
-            items.push("  (no listed ref holds them)".to_string());
+            items.push(format!(
+                "{} commit(s) that origin does not have",
+                facts.unpushed
+            ));
+            items.push("could not list the commits: the probe returned no refs".into());
         } else {
-            items.extend(facts.unpushed_refs.iter().map(|line| format!("  {line}")));
+            items.extend(facts.unpushed_refs.iter().cloned());
+            if !facts.additional_unpushed_refs.is_empty() {
+                // Replace "and N more" with the actual refs.
+                items.pop();
+                items.extend(facts.additional_unpushed_refs.iter().cloned());
+            }
         }
     }
     items
@@ -2485,7 +2494,7 @@ pub(crate) fn describe_status_entry(line: &str) -> String {
     let described = match line.as_bytes().first() {
         Some(b'?') => field(1).map(|p| format!("untracked: {p}")),
         Some(b'!') => field(1).map(|p| format!("ignored: {p}")),
-        Some(b'1') => field(8).map(|p| format!("changed ({xy}): {p}")),
+        Some(b'1') => field(8).map(|p| describe_tracked_status(xy, p)),
         Some(b'2') => field(9).map(|p| match p.split_once('\t') {
             Some((to, from)) => format!("renamed ({xy}): {from} -> {to}"),
             None => format!("renamed ({xy}): {p}"),
@@ -2494,6 +2503,19 @@ pub(crate) fn describe_status_entry(line: &str) -> String {
         _ => None,
     };
     described.unwrap_or_else(|| line.escape_debug().to_string())
+}
+
+// trace:BUG-2966 | ai:codex
+fn describe_tracked_status(xy: &str, path: &str) -> String {
+    match xy.as_bytes() {
+        [b'D', b'.' | b' '] => format!("staged deleted: {path}"),
+        [b'.' | b' ', b'D'] => format!("deleted: {path}"),
+        [b'.' | b' ', b'M'] => format!("modified: {path}"),
+        [_, b'.' | b' '] => format!("staged: {path}"),
+        [_, b'M'] => format!("staged and modified: {path}"),
+        [_, b'D'] => format!("staged and deleted: {path}"),
+        _ => format!("changed ({xy}): {path}"),
+    }
 }
 
 /// Whether an untracked probe entry is disposable runtime state: shared
@@ -2866,6 +2888,14 @@ fn parse_origin_oids(out: &std::process::Output, cap: usize) -> Vec<String> {
 /// are seat-written, so they are escaped and the list is capped.
 // trace:BUG-2224 | ai:claude
 pub(crate) fn parse_unpushed_count(out: &str) -> Option<(u64, Vec<String>)> {
+    parse_unpushed_refs(out, None)
+}
+
+// trace:BUG-2966 | ai:codex
+fn parse_unpushed_refs(
+    out: &str,
+    mut additional_refs: Option<&mut Vec<String>>,
+) -> Option<(u64, Vec<String>)> {
     const SHOWN: usize = 50;
     let mut lines = out.lines().map(str::trim).filter(|line| !line.is_empty());
     let total = lines.next()?.parse().ok()?;
@@ -2878,6 +2908,9 @@ pub(crate) fn parse_unpushed_count(out: &str) -> Option<(u64, Vec<String>)> {
             refs.push(format!("{count} commit(s) on {}", name.escape_debug()));
         } else {
             more += 1;
+            if let Some(extra) = additional_refs.as_deref_mut() {
+                extra.push(format!("{count} commit(s) on {}", name.escape_debug()));
+            }
         }
     }
     if more > 0 {
