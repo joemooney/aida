@@ -1,0 +1,7 @@
+# Project facts for `aida review prepare`, read only from the trusted base.
+# trace:STORY-3183 | ai:claude
+[[rules]]
+id = "project-facts"
+pattern = "**"
+merge_builtin = true
+checklist = "Project fact (ADR-72): AIDA supports Linux only. Do not report missing portability to Windows or macOS, also not in tests: a Unix-only or Linux-only API without a platform guard is correct here. Report regressions in existing Linux behaviour as usual, on any architecture, and also problems that depend on the Linux host (distribution, sandbox, user namespaces, filesystem, missing tools)."

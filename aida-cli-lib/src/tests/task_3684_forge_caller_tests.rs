@@ -270,6 +270,53 @@ fn task4013_checks_merge_and_timeline_launches_are_recorded_once() {
     assert_eq!(callers(), ["checks-site", "merge-site", "timeline-site"]);
 }
 
+// trace:TASK-4013 | ai:codex
+#[test]
+fn task4013_slice2_docs_sweep_and_ci_launches_are_recorded_once() {
+    use crate::docs_sweep::{LiveHost, SweepHost};
+    use crate::forge_calls::scope;
+    use crate::status_awaiting::fetch_cross_platform_ci_runs_with_args;
+
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    let call_each_site = |gh| {
+        crate::test_exec::write_executable(&root.join("gh"), gh);
+        let _open = scope("open_sweep_pr");
+        let open = LiveHost.open_sweep_pr(&root).map(drop);
+        let _create = scope("create_pr");
+        let create = LiveHost.create_pr(&root, "main", "docs", "body").map(drop);
+        let _ci = scope("fetch_cross_platform_ci_runs_with_args");
+        let ci = fetch_cross_platform_ci_runs_with_args(&root, &[]).map(drop);
+        [open, create, ci.map_err(anyhow::Error::msg)]
+    };
+    for result in call_each_site("#!/nonexistent/interpreter\n") {
+        assert!(result.is_err());
+    }
+    crate::forge_calls::flush_for_tests();
+    assert!(!log_path().exists());
+
+    for result in call_each_site("#!/bin/sh\necho '[]'\n") {
+        result.unwrap();
+    }
+    crate::forge_calls::flush_for_tests();
+    let actual = if log_path().exists() {
+        callers()
+    } else {
+        Vec::new()
+    };
+    assert_eq!(
+        actual,
+        [
+            "open_sweep_pr",
+            "create_pr",
+            "fetch_cross_platform_ci_runs_with_args"
+        ]
+    );
+}
+
 #[test]
 fn task4013_a_merge_attempt_the_guard_refuses_is_not_recorded() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {

@@ -3,6 +3,7 @@
 
 #[cfg(test)]
 use crate::pending_decision_request_count;
+use crate::process_retry::RetryEtxtbsy;
 use crate::{
     agent_output_mode, agent_registry, awaiting_you, branch_ahead_of, build_banner,
     canonical_role_name, check_template_symlinks, collect_agent_briefs_inner,
@@ -3763,7 +3764,8 @@ pub(crate) fn fetch_cross_platform_ci_runs_with_args(
     let output = std::process::Command::new("gh")
         .args(args)
         .current_dir(project_root)
-        .output()
+        // trace:TASK-4013 | ai:codex
+        .output_at_launch(crate::forge_calls::record)
         .map_err(|err| err.to_string())?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();

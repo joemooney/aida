@@ -2066,7 +2066,8 @@ pub(crate) fn prepare_graded_review(
     let diff = std::process::Command::new("gh")
         .current_dir(project_root)
         .args(["pr", "diff", &pr.to_string()])
-        .output()
+        // trace:TASK-4013 | ai:codex
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
