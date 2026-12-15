@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T16:32:10.710347279Z
+modified_at: 2026-12-15T17:10:45.219277920Z
 req_type: Task
 tags:
 - codex
@@ -89,6 +89,13 @@ comments:
   created_at: 2026-12-15T16:32:10.710347279Z
   modified_at: 2026-12-15T16:32:10.710347279Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27aaf-67c2-78b1-a768-508d3cfa286a
+  author: joe
+  content: 'REQUIRED-LIVE RESULT (product, 2026-12-15 10:10 MST), the advisor''s condition for PR 6118: at head ef1afa70913352b73733cbd3fbc86ce09c1d261b with AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1 and AIDA_REQUIRE_BWRAP_LIVE=1, codex-cli 0.177.4, iMac: seat_clone::bwrap_tests::linux::task_2712_codex_sandbox_live_seat_commit_and_denials ... ok. test result: ok. 1 passed; 0 failed; 0 ignored (5.40s), rc=0. Not a skip: the log shows the real Codex runs with the three denied writes (.git/probe, refs/heads/probe, .aida/sessions/probe: Read-only file system) and the queued store update of the seat.'
+  created_at: 2026-12-15T17:10:45.219277920Z
+  modified_at: 2026-12-15T17:10:45.219277920Z
+  session_id: 01a27a96-7232-70e3-aaa2-f038cb34db71
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27a5c-28b7-72c3-b180-95db5817f861
