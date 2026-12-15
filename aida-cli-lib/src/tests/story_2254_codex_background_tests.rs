@@ -134,17 +134,26 @@ fn story_2254_bg_positional_and_flag_spec() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_conflicting_spec_forms_refuse() {
-    // The command reads the launch profile of the checkout around its cwd.
     // trace:BUG-2941 | ai:claude
+    // trace:BUG-2842 | ai:codex
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let project = std::env::current_dir().unwrap().join("project");
-    crate::test_env::write_project_config_fixture(&project, "");
-    std::env::set_current_dir(&project).unwrap();
+    let project = tempfile::tempdir().unwrap();
+    crate::test_env::write_project_config_fixture(project.path(), "");
+    crate::test_env_base::write_launch_profile_fixture(project.path());
     let cli = crate::TEST_CLI
         .try_parse_from([
-            "aida", "agent", "new", "codex", "--bg", "--spec", "TASK-1", "TASK-2",
+            "aida",
+            "agent",
+            "new",
+            "codex",
+            "--bg",
+            "--spec",
+            "TASK-1",
+            "TASK-2",
+            "--cwd",
+            project.path().to_str().unwrap(),
         ])
         .unwrap();
     let AgentArgs { inner } = cli.command.registered::<AgentArgs>();

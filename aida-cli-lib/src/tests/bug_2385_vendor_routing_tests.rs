@@ -76,10 +76,11 @@ fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
     if (vendor, surface) == ("codex", "explicit") {
         crate::grant_keyring::skip_without_keyctl!();
     }
-    if crate::test_env::run_path_isolated_test() {
+    // The wrappers exercise cwd discovery with the fixture as the checkout.
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let original_cwd = std::env::current_dir().unwrap();
     {
         {
             let tmp = tempfile::tempdir().unwrap();
@@ -109,6 +110,7 @@ fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
             ]);
             std::env::set_current_dir(&root).unwrap();
             std::fs::create_dir_all(root.join(".aida")).unwrap();
+            crate::test_env_base::write_launch_profile_fixture(&root);
             std::fs::write(root.join(".aida/config.toml"), format!(
                 "store_path = \".aida-store\"\n[agents]\nvendor = \"{vendor}\"\n[contained.vendors]\ncodex = \"native\"\n[worktree_pool]\nenabled = false\nworktree_parent = {}\n",
                 aida_core::toml_quote::toml_string(&tmp.path().join("seats").display().to_string())
@@ -278,7 +280,6 @@ fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
                 assert!(crate::list_leases(&root).is_empty());
                 assert!(!argv.exists());
                 assert!(!tmp.path().join("seats").exists());
-                std::env::set_current_dir(&original_cwd).unwrap();
                 return;
             }
             if surface == "undelegated" {
@@ -289,7 +290,6 @@ fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
                 assert!(!root.join(".aida/sessions").exists());
                 assert!(!argv.exists());
                 assert!(!tmp.path().join("seats").exists());
-                std::env::set_current_dir(&original_cwd).unwrap();
                 return;
             }
             dispatch(&args).unwrap_or_else(|e| panic!("{vendor}/{surface}: {e:#}"));
@@ -346,22 +346,22 @@ fn wrapper_launches_configured_vendor(vendor: &str, surface: &str) {
                 assert_eq!(fields[2], "BUG-2385");
                 assert_eq!(crate::list_leases(&root).len(), 1);
             }
-            std::env::set_current_dir(&original_cwd).unwrap();
         }
     }
 }
 
 #[test]
 fn missing_vendor_refuses_all_wrappers_without_setup() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let original_cwd = std::env::current_dir().unwrap();
+    let tmp = tempfile::tempdir().unwrap();
     for vendor in ["codex", "claude"] {
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().join("project");
-        let home = tmp.path().join("home");
-        let bin = tmp.path().join("bin");
+        let fixture = tmp.path().join(vendor);
+        let root = fixture.join("project");
+        let home = fixture.join("home");
+        let bin = fixture.join("bin");
         for path in [&root, &home, &bin] {
             std::fs::create_dir_all(path).unwrap();
         }
@@ -375,6 +375,7 @@ fn missing_vendor_refuses_all_wrappers_without_setup() {
         ]);
         std::env::set_current_dir(&root).unwrap();
         std::fs::create_dir_all(root.join(".aida")).unwrap();
+        crate::test_env_base::write_launch_profile_fixture(&root);
         std::fs::write(
             root.join(".aida/config.toml"),
             format!("[agents]\nvendor = \"{vendor}\"\n"),
@@ -404,16 +405,15 @@ fn missing_vendor_refuses_all_wrappers_without_setup() {
             .unwrap_err()
             .to_string()
             .contains("unsupported"));
-        std::env::set_current_dir(&original_cwd).unwrap();
     }
 }
 
 #[test]
 fn absent_default_keeps_existing_noninteractive_help() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let original_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let _env = crate::test_env::EnvVarsGuard::apply(&[
         ("HOME", tmp.path().to_str()),
@@ -421,19 +421,19 @@ fn absent_default_keeps_existing_noninteractive_help() {
     ]);
     std::env::set_current_dir(tmp.path()).unwrap();
     std::fs::create_dir(tmp.path().join(".aida")).unwrap();
+    crate::test_env_base::write_launch_profile_fixture(tmp.path());
     std::fs::write(tmp.path().join(".aida/config.toml"), "").unwrap();
     assert_eq!(session::interactive_session_vendor().unwrap(), "claude");
     dispatch(&["aida", "agent", "new"]).unwrap();
     assert!(!tmp.path().join(".aida/agents").exists());
-    std::env::set_current_dir(&original_cwd).unwrap();
 }
 
 #[test]
 fn trusted_native_and_parent_refusals_precede_session_setup() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let original_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("project");
     let home = tmp.path().join("home");
@@ -451,6 +451,7 @@ fn trusted_native_and_parent_refusals_precede_session_setup() {
     ]);
     std::env::set_current_dir(&root).unwrap();
     std::fs::create_dir_all(root.join(".aida")).unwrap();
+    crate::test_env_base::write_launch_profile_fixture(&root);
     std::fs::write(
         root.join(".aida/config.toml"),
         "[agents]\nvendor = \"codex\"\n",
@@ -507,7 +508,6 @@ fn trusted_native_and_parent_refusals_precede_session_setup() {
         .to_string();
     assert!(error.contains("contained"), "{error}");
     assert!(!root.join(".aida/sessions").exists());
-    std::env::set_current_dir(&original_cwd).unwrap();
 }
 
 /// The codex start --launch role is always concrete, so the launcher's

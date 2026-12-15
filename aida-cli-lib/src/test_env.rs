@@ -4,6 +4,12 @@ pub(crate) use aida_testkit::test_env::*;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
+// trace:BUG-2842 | ai:codex
+pub(crate) fn write_launch_profile_fixture(project: &Path) {
+    use aida_core::scaffolding::launch_profile::{PROFILE_PATH, RECIPE};
+    std::fs::write(project.join(PROFILE_PATH), RECIPE).unwrap();
+}
+
 pub(crate) struct EnvVarsGuard(aida_testkit::test_env::EnvVarsGuard);
 impl EnvVarsGuard {
     pub(crate) fn apply(pairs: &[(&'static str, Option<&str>)]) -> Self {
