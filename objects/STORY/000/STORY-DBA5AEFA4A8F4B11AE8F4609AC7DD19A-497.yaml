@@ -1,5 +1,6 @@
 id: 01a276fc-abfd-7973-a1dd-f11d58bf07cd
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-497
+agreed_id: STORY-4224
 title: 'Review PR-6073: [AI:codex] fix(lane): a timed-out seat inspection probe at publish is retried once before the lane gives up (Refs BUG-2810)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a276da`) for branch `bug-2810-s1-probe-retry`.
@@ -40,6 +41,10 @@ history:
 - id: 01a276fd-c2c1-7bc3-bb75-e43bd202e4b4
   author: joe
   timestamp: 2026-12-14T23:57:51.681351481Z
+  changes: []
+- id: 01a2771b-e843-7262-879b-b574145053fb
+  author: joe
+  timestamp: 2026-12-15T00:30:47.363981581Z
   changes: []
 filed_at:
   code_sha: 8724a4242665a99cfb3e0314454ff733884e5b71
