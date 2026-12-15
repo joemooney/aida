@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T04:55:36.424194591Z
+modified_at: 2026-12-15T05:22:01.741398484Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -457,6 +457,26 @@ comments:
   modified_at: 2026-12-15T04:55:36.212671437Z
   session_id: 01a277dc-d606-7612-9e3b-51d2eb2dd34c
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27826-3ed9-71b1-b433-22e650cc70c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9eec217f6f38243487e893eedcd29cc4407f95b8. Reviewed the merge-base diff from origin/main and the native working diff (SHA-256 51d889c55f489385cfc092ca94e30ab2804b105e628f4697c0b1629403fd3a76). No untracked files.
+
+    - AC1, C1 round 1 [evidence: behavioral-test] — The legacy Spike test sees an unstamped mixed-case hypothesis with a VerifiedBy edge to a Completed result, files an unrelated Draft, and rereads the persisted stamp (aida-core/src/db/tests/hypothesis_tests.rs:246). Removing the tag check fails this assertion.
+    - AC1, C1 round 1 [evidence: behavioral-test] — The duplicate fixture corrupts the UUID and embedded spec ID independently. It requires refusal through the graph and checks graph fallback on invalid UTF-8. Ignoring the insertion results lets a Draft through the duplicate UUID case. The 200-object regression checks that preset and minted IDs still skip full graph validation (aida-core/src/db/git_backend.rs:4186, 4238).
+    - AC1, C1 round 1 [evidence: manual-inspection] — The batch predicate completes its local checks before asking for a fresh index (aida-core/src/db/git_backend.rs:1648). Either order of an ordinary Draft and a Completed row short-circuits before this scan. This ordering was inspected in code.
+
+    The scan matches tag spelling case-insensitively across inline and block syntax and falls back to YAML decoding for escaped values. Description text and legacy formatting can conservatively send a row through the graph path. Duplicate detection preserves the usual match between each row's stem and embedded ID. Cross-row stem collisions conservatively use the graph. Empty and unreadable inventories follow the existing empty and undecided paths, respectively. The agreed-ID holder map still collects its entries after the separate identity evidence becomes undecided. The graph still runs under the existing write lock.
+
+    This C1 slice leaves the rest of criterion 1 open, including the store-wide text pass, Git index and oplog work, non-authoritative allocation admission, single-spec delete, and FTS delete.
+
+    Validation: test result: ok. 212 passed; 0 failed; 1 ignored; 0 measured; 2325 filtered out; finished in 16.45s. The two must-fail runs exited 101 before restoration. The CI guards passed 56 tests, the CLI guards passed 81 tests, and all 51 fast gates passed. Formatting, 424 ratchet-set entries, and 11 structural tests also passed.
+  created_at: 2026-12-15T05:21:42.006114119Z
+  modified_at: 2026-12-15T05:22:01.741398397Z
+  session_id: 01a278109f4a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
@@ -604,6 +624,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27826-91f0-7032-9851-a4617b5dda99
+  author: dirtlab
+  timestamp: 2026-12-15T05:22:03.376247438Z
+  session_id: 01a278109f4a
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
