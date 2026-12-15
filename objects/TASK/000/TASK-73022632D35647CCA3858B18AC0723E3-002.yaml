@@ -14,9 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T12:11:43.786127525Z
+modified_at: 2026-12-15T12:46:44.070901273Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0c448bf1
+- deferred-comment:finding-hash:294b1bc4
 - deferred-comment:finding-hash:45a52f35
 - deferred-comment:finding-hash:cedb904c
 - from-implementer:BUG-2544
@@ -151,6 +153,30 @@ comments:
   created_at: 2026-12-15T11:54:14.031352264Z
   modified_at: 2026-12-15T11:54:14.031352264Z
   session_id: 01a2795f5497
+- id: 01a279bd-aed9-7ec2-9027-0ce0e7bd455d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c448bf1
+
+    from-review:TASK-3104
+    Reviewed sha: f689af8448d52699aac71b92cd28ad99c6014bfc
+
+    The round-two acceptance requires “MUST-FAIL evidence in the PR body” for each independent root regression and a final green targeted run after restoring all mutations. At f689af8448d52699aac71b92cd28ad99c6014bfc the new tests in aida-cli-lib/src/tests/task_3104_child_grant_root_tests.rs:100–126 are present, but the live body only shows the earlier blanket seat-root mutation and tags its fast evidence to 9ee163f2be52. For the fresh Codex and Codex resume fixtures with main denying and seat allowing, publish red results when reverting only the argument at session/headless.rs:549 and :3506, respectively. For the unavailable-main fixture, publish the red result when introducing a fallback in child_grant_root at :642. Then publish the green targeted run on the restored head.
+  created_at: 2026-12-15T12:46:43.929895931Z
+  modified_at: 2026-12-15T12:46:43.929895931Z
+  session_id: 01a279bb4de8
+- id: 01a279bd-af66-7ef2-9ca2-64692367b98a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:294b1bc4
+
+    from-review:TASK-3104
+    Reviewed sha: f689af8448d52699aac71b92cd28ad99c6014bfc
+
+    The signed brief requires “List in the PR body every caller that passes host_main: None to these functions, and what root it uses now.” For the fallback in aida-cli-lib/src/session/headless.rs:642, the live body at f689af8448d52 still omits session/inline_tests.rs:4795 and :4859, which use headless_worktree_root(), and tests/bug_2932_private_launch_tmp_tests.rs:58 plus the optional host_main forwarded through queue_cmd/work.rs:7726 and phase_driver_trait.rs:3675, which use cwd on resume. Update the inventory and apply the rest of the round-two PR text instruction. Describe the fixtures as temporary directories with real AIDA rosters, and remove the superseded coverage statements about fresh subject-binding issuance and Codex resume.
+  created_at: 2026-12-15T12:46:44.070897265Z
+  modified_at: 2026-12-15T12:46:44.070897265Z
+  session_id: 01a279bb4de8
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
