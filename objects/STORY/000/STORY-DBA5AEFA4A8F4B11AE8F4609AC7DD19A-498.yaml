@@ -1,5 +1,6 @@
 id: 01a27724-fec4-7fc3-af65-ec810869e847
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-498
+agreed_id: STORY-4225
 title: 'Review PR-6075: [AI:claude] fix(lanes): a clean session end deletes its exact claim on origin''s tip under every sync policy and keeps local edits local (Refs BUG-2970)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a276ba`) for branch `bug-2970-c4a-origin-tip-release`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-15T00:40:42.948312410Z
 modified_at: 2026-12-15T00:40:42.948312410Z
 req_type: Story
+history:
+- id: 01a27727-30f2-7933-95ed-30d8c1192696
+  author: joe
+  timestamp: 2026-12-15T00:43:06.866882722Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3e18264327d0384b4c6405c2745425cf197cc4f
   branch: main
