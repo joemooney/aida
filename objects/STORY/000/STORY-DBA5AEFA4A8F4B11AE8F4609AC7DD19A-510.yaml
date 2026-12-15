@@ -1,5 +1,6 @@
 id: 01a27896-9e3a-7af0-8e8e-a8ec3257f60c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-510
+agreed_id: STORY-4240
 title: 'Review PR-6091: [AI:codex] fix(lane-host): the containment check shows the real reason a vendor''s policy was refused and a fix that applies (BUG-2972)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27876`) for branch `bug-2972-containment-refusal-reason`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T07:24:37.601661998Z
   session_id: 01a278765f99
+  changes: []
+- id: 01a27898-85fd-7583-8864-87ffd592b3fb
+  author: joe
+  timestamp: 2026-12-15T07:26:31.421067821Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
