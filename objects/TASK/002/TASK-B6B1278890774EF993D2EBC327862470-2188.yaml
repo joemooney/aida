@@ -11,12 +11,12 @@ description: |
   Scope: pickup prompt assembly only.
 
   Amended 2026-12-15: the placement "after the spec text" was dropped and completion by tests alone was allowed (advisor ruling of 2026-12-15 07:20 MST). Landed in PR #6114.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T16:57:10.475131165Z
+modified_at: 2026-12-15T16:59:24.461302738Z
 req_type: Task
 tags:
 - adopter
@@ -41,7 +41,6 @@ tags:
 - deferred-comment:finding-hash:ec5a44f8
 - deferred-comment:finding-hash:f57d39e6
 - integration-feeder
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
@@ -1025,6 +1024,23 @@ history:
       Scope: pickup prompt assembly only.
 
       Amended 2026-12-15: the placement "after the spec text" was dropped and completion by tests alone was allowed (advisor ruling of 2026-12-15 07:20 MST). Landed in PR #6114.
+- id: 01a27aa5-0384-7e03-8e30-d9b6e3feb821
+  author: aida-auto-bump
+  timestamp: 2026-12-15T16:59:24.420833370Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27aa5-03ad-7261-935e-e778869aa6f9
+  timestamp: 2026-12-15T16:59:24.461298156Z
+  agent: aida
+  commit_sha: 882c5a208d401fbc0273f97110ab605dc2235268
+  summary: 'Round 1 full sweep of PR #6114 at 7bf6c34142fd44938e894b877ba8a305215252ba, as landed on protected main 139af83a982cac811f3a4ceea07cfb21dd2021d9 (tree 5ef664edd8b70bbf73a41ac67cf56ff6a79798d3). The complete landed and merge-base diffs add 67 lines of test code only. The PR is one commit behind main. The intervening seat-clone dismissal change does not affect these findings. Main already puts the selected ruling ahead of the pickup body, and this PR preserves that behavior. CI was pending at review time with nine jobs running and no failures reported. Review used source and existing evidence. TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 — verified by source inspection of `cargo test -p aida-cli --test story_1662_queue_work_wiring` and the existing PR #6110 validation report. The two end-to-end tests capture the launched fake vendor''s actual queue-work prompt, check the newest of two stored rework rulings and its order relative to any older ruling, and check a ruling stored by comment add alone. The implementer reported both tests failed when ruling selection was suppressed and the full file passed 7/7 after restoration. The reviewed test file and inspected launch and prompt sources match that previously reviewed head b79f42d49eba. The Dec 15 07:20 MST advisor ruling on TASK-4399 explicitly drops placement after the spec text and authorizes test-only completion. The generated worksheet still shows the older wording. The older placement clause is not-applicable-because the ruling superseded it. The PR title and sole commit subject both claim completion and match the revised scope. TASK-4399 is Done. Deferred follow-ups cover canonical criterion traces, isolation from inherited agent-gate context, and syncing the stored criterion with the advisor ruling.'
+  punted:
+  - 'punted: Round 1 full sweep of PR 5972 at 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f. Request changes for a launch regression and incomplete AC1 on a completing PR. TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 — unverified The committed assembler tests cover ordinary single-item ordering, timestamp selection, unchanged output without a ruling and Unicode truncation. The PR reports its targeted run passed. The tests supply description and comments manually and the reviewed source fails the rework/brief and advisor-selection scenarios in the findings. No local builds or tests were run. Reviewed all four changed files against merge base 0a3a48d60fab375e8c4bccd37e1945996be08d03. The head is three commits behind integration 6a93195b37d6dd9ce2b3dddc221c58d6de245add. Neither the pinned integration base nor trusted main 61d6dc50ca8feabb3f796c16164dbe05ea3239e3 changes the queue prompt and interactive Codex transport used in the findings. At the exact reviewed head, the merge-hold gate passed and both FAST jobs were pending. TASK-4399 is Done. If this becomes a Refs-only delivery with AC1 open, the advisor needs to return it to In Progress before landing under BUG-2696. The launcher already had a live claim for this head and the manual claim write was refused by the read-only filesystem.'
+  - 'punted: Round 1 full sweep of PR 5987 at 47615351d3286ce729f84bdb185220526785de09. Request changes for three regressions in pickup delivery. One criterion-trace gap is a deferred follow-up. TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 — verified by source inspection of the new production store-to-prompt fixture (cargo test -p aida-cli-lib task_home_2188_s2_rosterless_queue_delivers_stored_direction), the disposition ordering fixture (cargo test -p aida-cli-lib task_home_2188_s2_disposition_keeps_verdict_relative_standing), and the queue-work call at aida-cli-lib/src/queue_cmd/work.rs:6190. The fixtures persist and queue a ruling, check its position after the description in fresh, rework and pending-brief background prompts, and check that a newer recognized signoff replaces the older ruling. The existing selector and timestamp rules remain. The published commit reports 28 focused tests passing. The reviewer performed source inspection only. The criterion’s behavioral test exists; its trace marker does not resolve to the worksheet criterion. The PR title and sole PR commit both end in (TASK-4399). The canonical spec is Done. The findings concern regressions in adjacent launch behavior and the trace marker, while the worksheet criterion is scoped to prompt assembly. Reviewed the entire four-file diff from merge base f78a6a484feff734f1eb4b6ca00d20dfa1844c28. The head is two commits behind integration c32ceb1f60834405aac0e971a3e0d98f54638723. Both that base and trusted main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 have the same tree as the merge base, so no finding depends on code changed by those two commits. At the latest exact-head check, FAST compile and FAST gates were pending and no job had failed.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -1035,3 +1051,7 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T16:59:24.420825991Z
+  completion_sha: 882c5a208d401fbc0273f97110ab605dc2235268
