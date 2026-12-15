@@ -13,12 +13,12 @@ description: |
   - AC5: `aida dev rollback` restores the previous pair and clears the PROVISIONAL marker.
   - AC6: an operator doc section, "Outage playbook: provisional live" (when to use it, the fail-closed rule, how to roll back), in the operator docs.
   - AC7: tests for the refusal rules (non-operator; permissive diff without override), autobuild skip, auto-revert on landing, and rollback clearing the marker.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T17:18:13.037842832Z
+modified_at: 2026-12-15T17:25:34.850839307Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -673,6 +673,12 @@ comments:
   modified_at: 2026-12-15T17:18:13.037842832Z
   session_id: 01a27a9df310
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27abc-fa02-79a0-be75-8d917db2ad0f
+  author: aida-publication-done
+  content: Implementer push 301fab236db3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T17:25:34.850838818Z
+  modified_at: 2026-12-15T17:25:34.850838818Z
+  session_id: 01a27a9df310
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
@@ -855,6 +861,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27abc-fa02-79a0-be75-8d89e5bf8487
+  author: aida-publication-done
+  timestamp: 2026-12-15T17:25:34.850836780Z
+  session_id: 01a27a9df310
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 68ecbd824098731929e8aeec11fb3525bc342558
