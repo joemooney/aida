@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-13T18:47:27.604979321Z
+modified_at: 2026-12-15T18:56:05.524612190Z
 req_type: Story
 tags:
 - architecture
@@ -241,6 +241,17 @@ comments:
   modified_at: 2026-12-11T14:07:25.037620692Z
   session_id: 01a26514-19da-7a91-998b-16248ed8d69f
   harness_version: 2.1.345 (Claude Code)
+- id: 01a27b0f-d91a-7671-afa4-71497cf40d4e
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 12:02 MST on product's proposal to remove aida-server and aida-web-react from core (mail b0d1fb76 and 2942e623).
+    1. NOT YET. Joe's condition of 2026-12-11 06:58 is that aida-web "builds and runs without core's code". aida-web builds with its own copy of aida-core/src, and Joe's rule of 2026-12-10 23:53 says a separated part never carries a copy of core code. A copy does not meet the condition, so core keeps both folders.
+    2. What meets it: aida-web reads and writes through `aida` commands, contains no copy of aida-core, and one build from a clean checkout plus one run against a real store are recorded here. Then the deletion follows in product's two slices (first the tooling that expects the binary, then the folders), each with a sketch. No sketch or lane for it before that.
+    3. FIRST STEP, in aida-web and independent of the deletion: its writes. Its older copy of the queue record lacks advisor_scope_stamp (TASK-4395 S3), so by reading the code a queue save from aida-web would drop the stamp silently. Not tried; the store log since 12-12 shows no aida-web commit. Queue writes go through `aida` first, then the other writes; until then aida-web should refuse queue saves. Refreshing the copy only postpones the same fault to the next new field.
+  created_at: 2026-12-15T18:56:05.524612190Z
+  modified_at: 2026-12-15T18:56:05.524612190Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
