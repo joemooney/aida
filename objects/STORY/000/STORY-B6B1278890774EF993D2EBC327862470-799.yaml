@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T03:59:26.991994901Z
+modified_at: 2026-12-15T09:44:16.179903409Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -211,6 +211,24 @@ comments:
   created_at: 2026-12-15T03:59:26.991994901Z
   modified_at: 2026-12-15T03:59:26.991994901Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27916-a2f8-7a23-b4d2-5f3863bbb84e
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:50 MST, scope of the LAST slice.
+    (a) The 12-06 15:20 scope is binding and this slice COMPLETES the story: at most 200 changed lines in total, built on what is on main (BUG-2873 cache). AC1 is AMENDED: no background refresh; an expired cache is refreshed in the foreground by the bounded live query, and a failed refresh says the answer is old and shows its age. No new cache path, lock or hidden command. GitLab pagination stays out.
+    Build: the reserving train's id and owner in both views, human and JSON, from current ownership records together with the local journals, so a rider without a journal still shows its train, owner and protection. The ownership read is bounded, creates no lock and replays nothing.
+    (b) JSON `protected` is three-valued:
+    - true: approved at the current head, or pinned by a train. Known protection wins even when other evidence is unreadable.
+    - null: not known to be protected, and the train evidence (journal or ownership record) could not be read.
+    - false: only when the train evidence was read and shows no train, and the PR is not approved at its head.
+    The human view prints PROTECTED, "PROTECTION UNKNOWN", or nothing, in that order. A journal whose owner cannot be read keeps the PR protected (true), with owner "unknown".
+    The same slice checks every reader of `protected` (Rust, scripts, templates, docs): none may treat null as false. docs/cli/04-git-lifecycle.md documents the three values.
+    Tests: a rider with an ownership record and no journal; an unreadable record gives null and the human words; an unreadable record plus approval at head gives true; a clean read gives false; both commands through a cache expiry with changed forge rows.
+    Display only: no change to gate/ or to train admission. If it needs one, punt with the exact reason. Product writes the brief; I sign its sha.
+  created_at: 2026-12-15T09:44:16.179903409Z
+  modified_at: 2026-12-15T09:44:16.179903409Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
