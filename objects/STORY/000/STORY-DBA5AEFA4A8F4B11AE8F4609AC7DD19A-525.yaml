@@ -1,5 +1,6 @@
 id: 01a27abe-45a4-7193-9c98-988102288f8f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-525
+agreed_id: STORY-4260
 title: 'Review PR-6122: [AI:codex] fix(mailbox): a refused send names the roster command that exists (TASK-3810)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27a9b`) for branch `task-3810-roster-command-name`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T17:27:26.211016186Z
   session_id: 01a27a9b9196
+  changes: []
+- id: 01a27ac1-1c6a-7a10-b272-c1bdb753e0da
+  author: joe
+  timestamp: 2026-12-15T17:30:05.802360387Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec
