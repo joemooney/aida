@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T21:07:44.160058595Z
+modified_at: 2026-12-15T21:49:53.876205141Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -751,6 +751,24 @@ comments:
   modified_at: 2026-12-15T21:02:45.995834647Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27bae-f7b1-71d3-9150-6bb80e331349
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed pending tree on HEAD ba4290dd9e6. Reviewed lane_recovery.rs blob 576354549f61293d7bcbca7a3f1582e9cf652ee6.
+
+    Import cleanup [evidence: configuration-validation]. The library build without tests exited 0 and emitted no warning for lane_recovery.rs.
+
+    Shared claims and local leases [evidence: behavioral-test]. The first-row mutation returned false for both holders on a duplicate UUID. The final regression holds both, and the table checks literal ownership, aliases, case, padding, collisions, unrelated claims and malformed TOML against the existing lookup. The existing read-error fallback and store ownership rules still apply. The local predicate operates on the same scope strings read by reference recovery.
+
+    Lookup count [evidence: behavioral-test]. The old main loop made 200 and 2,500 store lookups for the two measured scans. The final test recorded zero in each and one for the matching claim. The 10,000-spec fixture with 250 task scopes and 2,250 PR scopes took 3.863 s before and 30.65 ms after.
+
+    The final targeted test passed 2 tests. Both Rust guard jobs, all 51 FAST gates, formatting, the ratchet manifest and the structural fixtures passed. The synthetic timing covers the claim check. BUG-2861 remains open for the advisor's live write-lock measurement.
+  created_at: 2026-12-15T21:49:53.876205141Z
+  modified_at: 2026-12-15T21:49:53.876205141Z
+  session_id: 01a27b88210d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
