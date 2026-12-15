@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2103
 agreed_id: TASK-4281
 title: 'STORY-HOME-897 S4: propose_fixes and the cross-vendor adversarial filter for rework escalations'
 description: 'Slice 4 of STORY-HOME-897. Depends on S3. ≤250 lines. AC1: propose_fixes (default true) passes --propose-fixes to review prepare and archives the proposals with the SARIF. AC2: rework_adversarial (default true when triggered by min_rework_round) runs the cross-vendor challenger filter so only findings the challenger confirms block or warn, and low-severity nits are dropped from the escalation. Tests with a fake challenger.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T13:58:06.174020782Z
+modified_at: 2026-12-15T14:06:15.658400859Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -295,6 +295,12 @@ comments:
   modified_at: 2026-12-15T13:58:06.174020782Z
   session_id: 01a279eb516f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27a06-7e6a-7462-b688-22d8290d8f84
+  author: aida-publication-done
+  content: Implementer push 9c6b38338f94 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T14:06:15.658400032Z
+  modified_at: 2026-12-15T14:06:15.658400032Z
+  session_id: 01a279eb516f
 history:
 - id: 01a247d5-21a2-7893-8851-83c088ab681c
   author: joe
@@ -419,6 +425,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a06-7e6a-7462-b688-22c75a95f86b
+  author: aida-publication-done
+  timestamp: 2026-12-15T14:06:15.658396839Z
+  session_id: 01a279eb516f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
