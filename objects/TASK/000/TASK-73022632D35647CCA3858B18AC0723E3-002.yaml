@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2544.
   Branch: bug-b6b1278890774ef993d2ebc327862470-309  ·  Commit: 90810a0e3f (local, not pushed)
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T14:43:31.172510603Z
+modified_at: 2026-12-15T14:45:11.013575840Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -296,6 +296,13 @@ comments:
   created_at: 2026-12-15T14:43:31.172506474Z
   modified_at: 2026-12-15T14:43:31.172506474Z
   session_id: 01a27a0079df
+- id: 01a27a2a-20e5-71c3-9282-3fa374e3f27b
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: blocked-dependency: The host launched this native implementer seat as Codex, while the binding ruling assigns the fixtures-only round to Claude and the exact-head review to Codex. The permitted fixture patch is uncommitted on task-3104-child-grant-root, all 42 targeted tests passed, and both PR-body notes are corrected. Retain the tested patch for a Claude implementer handoff and keep the completing PR title.. No triage reason was given.'
+  created_at: 2026-12-15T14:45:11.013569036Z
+  modified_at: 2026-12-15T14:45:11.013569036Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
@@ -412,6 +419,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a27a2a-20e5-71c3-9282-3f93f86a9b2e
+  author: joe
+  timestamp: 2026-12-15T14:45:11.013544131Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 90810a0e3f3e12ea40965dedaebcfebe3eb756a3
@@ -425,8 +441,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 628470aeb3ca3baf190a8da087398cb6de0b1004
-attention_reason:
-  category: blocked-dependency
-  detail: The host launched this native implementer seat as Codex, while the binding ruling assigns the fixtures-only round to Claude and the exact-head review to Codex. The permitted fixture patch is uncommitted on task-3104-child-grant-root, all 42 targeted tests passed, and both PR-body notes are corrected. Retain the tested patch for a Claude implementer handoff and keep the completing PR title.
-  raised_by: implementer
-  raised_at: 2026-12-15T14:30:38.703210571Z
