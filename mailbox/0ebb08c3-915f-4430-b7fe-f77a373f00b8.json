@@ -1,0 +1,17 @@
+{
+  "id": "0ebb08c3-915f-4430-b7fe-f77a373f00b8",
+  "thread_id": "0ebb08c3-915f-4430-b7fe-f77a373f00b8",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797366350951,
+  "body": "Brief 31 (STORY-3962) ready for check on branch fix/drop-seat-grant from main (17d5721) in ~/ai/aida-web (not on main; no release; port-8080 aida-web untouched).\n\nBranch & commit:\n- Repo: ~/ai/aida-web\n- Branch: fix/drop-seat-grant (pushed to origin)\n- Commit: 8cc12b9 (\"fix(server): drop AIDA_SESSION_GRANT and AIDA_SESSION_GRANT_FILE at startup (Refs STORY-3962)\")\n- Diff: 1 file (aida-server/src/main.rs), 47 insertions(+), 3 deletions(-) = 50 changed lines (under the 60-line cap).\n\nChanges:\n- Moved `#[tokio::main]` to `async fn run_main()`.\n- Plain single-threaded `fn main()` calls `prepare_startup_env()` before the tokio runtime or any thread starts: loads `.env` via `dotenvy::dotenv().ok()`, then removes `AIDA_SESSION_GRANT` and `AIDA_SESSION_GRANT_FILE` so neither inherited shell vars nor `.env` entries survive into the server or any child process.\n- Nothing else changed.\n\nTest results (offline, no network, no real store):\n- `cargo test -p aida-server --offline startup_drops_seat_grant -- --nocapture`: 1 passed, 0 failed (1 ignored child-probe helper). Spawns the built binary's `prepare_startup_env()` in a child process under both `inherit=true` (both vars in parent env + `.env`) and `inherit=false` (both vars only in `.env`), verifies `.env` loaded (`AIDA_DROP_TEST_MARKER=loaded`), and verifies a grandchild `env` process sees neither `AIDA_SESSION_GRANT` nor `AIDA_SESSION_GRANT_FILE`.\n- `umask 0022 && cargo test -p aida-server --offline`: 30 passed, 0 failed, 1 ignored (child helper), 0 warnings.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
