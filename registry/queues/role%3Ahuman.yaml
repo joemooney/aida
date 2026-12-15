@@ -432,3 +432,10 @@
   note: 'operator hold retained; date:2026-12-15: met (today is 2026-12-15)'
   added_at: 2026-12-15T00:23:04.450899262Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a1fab3-9311-7d80-a6a0-032d48c96af1
+  position: 80000
+  added_by: aida:defer-resurface
+  note: 'operator hold retained; date:2026-12-15: met (today is 2026-12-15)'
+  added_at: 2026-12-15T00:23:04.450899262Z
+  for_role: human
