@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-15T09:53:09.961239298Z
+modified_at: 2026-12-15T23:03:57.141327233Z
 req_type: Story
 tags:
 - advisor-loop
@@ -48,6 +48,10 @@ relationships:
 - rel_type: Child
   target_id: 01a1be07-877e-7093-8aab-d8b57ec2d8ba
   created_at: 2026-11-16T18:28:15.807687888Z
+- rel_type: Supersedes
+  target_id: 01a1be07-877e-7093-8aab-d8b57ec2d8ba
+  created_at: 2026-12-15T23:03:56.997609257Z
+  created_by: joe
 comments:
 - id: 01a27358-f5c7-78a2-ae81-a11bece695ee
   author: dirtlab
@@ -717,6 +721,12 @@ history:
 - id: 01a2791e-c80f-7dc2-bf42-161623cebbff
   author: joe
   timestamp: 2026-12-15T09:53:10.159220720Z
+  changes: []
+- id: 01a27bf2-cd22-7120-bb3e-f8a4f3aa30ff
+  author: joe
+  timestamp: 2026-12-15T23:03:59.522035649Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 execution_mode: drain
 filed_at:
