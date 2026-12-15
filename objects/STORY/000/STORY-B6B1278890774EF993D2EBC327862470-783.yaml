@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T09:11:09.300579713Z
+modified_at: 2026-12-15T10:45:48.550822074Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:521348fc
@@ -409,6 +409,13 @@ comments:
     A reference merge (commit ef8b0689b2e6, `(Refs STORY-2860)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T09:11:09.300576247Z
   modified_at: 2026-12-15T09:11:09.300576247Z
+- id: 01a2794e-fa5a-7620-ac00-570ad5358ea7
+  author: joe
+  content: 'PRODUCT 2026-12-15 03:47 MST: slice 5 (dead-seat alert) is delivered. `aida seat-alert` in aida-extensions reads `aida agent list --format json` (main b2d68fa), makes the two host checks of the 01:17 ruling before it says "absent", and answers "cannot tell" in every doubtful case. Independent review clean at 64611c6; a read-only run in this project is good. Installing the timer and choosing a push command are the operator''s steps. Slices 1 to 4 (watchdog, pre-authorized relaunch, standby, degraded mode) are still open here.'
+  created_at: 2026-12-15T10:45:48.550822074Z
+  modified_at: 2026-12-15T10:45:48.550822074Z
+  session_id: 01a27939-778e-7c02-a831-dbf978b96cfb
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
