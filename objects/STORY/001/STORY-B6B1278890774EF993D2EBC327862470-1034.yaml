@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-15T19:36:55.853513362Z
+modified_at: 2026-12-15T19:37:18.918114740Z
 req_type: Story
 tags:
 - architecture
@@ -263,6 +263,19 @@ comments:
   created_at: 2026-12-15T19:36:55.853513362Z
   modified_at: 2026-12-15T19:36:55.853513362Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b35-964a-7bb3-a8a2-77c6aa67bd17
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 12:38 MST on the dashboard's queue writes (aida-web).
+    Core gets no new queue command. Reason: Joe's 2026-12-14 order keeps core small, and the existing commands cover the need.
+    1. Order: the dashboard calls `aida queue move <ID> --to N`, one entry at a time.
+    2. N counts ALL live entries of that user's queue, not the rows of a role- or scope-filtered view. From a filtered view the dashboard must translate the position against the full list, or not offer reordering there.
+    3. A reorder of several entries is not atomic. If one move fails, stop, show the error and reload the order from core; never show the intended order as saved.
+    4. The entry note is read-only in the dashboard.
+  created_at: 2026-12-15T19:37:18.918114740Z
+  modified_at: 2026-12-15T19:37:18.918114740Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
