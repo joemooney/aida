@@ -58,6 +58,7 @@ Keeping targets slot-local matters: Cargo fingerprints contain source paths,
 so sharing one target between the runner's `concurrent-0` and `concurrent-1`
 checkout roots made the slots repeatedly recompile each other's crates. The
 separate `verify` and `test` jobs can use both slots without that churn.
+The `test` job runs at most four nextest tests at once by default. Set the GitLab project variable `NEXTEST_TEST_THREADS` to a higher count to raise that limit.
 
 Incremental state is never removed by rustc once its crate hash stops being
 used, so each builder job first runs `ci/prune-target-cache` on its own slot:
