@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-12-15T09:54:37.692109039Z
+modified_at: 2026-12-15T10:24:42.350419926Z
 req_type: Bug
 tags:
 - holds
@@ -30,6 +30,22 @@ comments:
   modified_at: 2026-12-15T09:44:14.536172826Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2793b-a7ca-7b61-b31a-dac448289c3c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `ef8b0689b2e6749c4b0514cd61ff8abc5fe32388` and the pending test-only diff (SHA-256 `3fdf464f06498188857d9d414d71421f5b55f316b8cb68ef30fdbb4aeb47a0d2`). The native host creates the publication commit after exit.
+
+    AC1: [evidence: documentation-inspection] The advisor's ruling on BUG-2751 records the primary checkout ledger as the source of truth for local merge holds.
+
+    AC2: [evidence: behavioral-test] `aida-cli-lib/src/tests/bug2406_train_tests.rs:2988` exercises the before, held, and released states through CLI dispatch and the live gate. The held case verifies raw checkout paths and pinned forge labels before checking the refusal reason. The linked-root live probe turned red with the requested resolver mutation, and the regression passed after restoring production source.
+
+    The same fixture PR and hold detail drive the assertions across both paths. Fixture Git creates a real linked checkout, and a single ledger hold and release exercise the state transitions. The isolated child gives each run fresh roots. The new test leaves existing tests intact and distinguishes the requested refusal from an unrelated admission failure. The forge transport is fixture-backed. Formatting, both CI guard runs, ratchets, structural guards and all 51 fast gates passed. Final targeted test: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16595 filtered out; finished in 2.60s
+  created_at: 2026-12-15T10:24:42.350419926Z
+  modified_at: 2026-12-15T10:24:42.350419926Z
+  session_id: 01a2791fe0c1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-3577-72a1-9767-1b4e3f075ce3
   author: joe
