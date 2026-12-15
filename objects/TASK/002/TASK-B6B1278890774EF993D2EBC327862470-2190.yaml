@@ -9,12 +9,12 @@ description: |
   - AC1: a fast-tier CI guard scans aida-core/src/review_engine* and aida-cli-lib/src/review_prepare* (files and submodules) for imports of store, launch and vendors modules, and fails on any import not in a committed baseline that records today's imports exactly.
   - AC2: a must-fail test adds a new store (or launch/vendors) import to a fixture copy of a review module and shows the guard exits non-zero and names the file and import; removing an import from the baseline set still passes (ratchet down only).
   - AC3: the guard runs inside `make check-ci-fast` and CI's fast tier.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-15T14:13:55.593538837Z
+modified_at: 2026-12-15T14:14:00.556759549Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -41,7 +41,6 @@ tags:
 - extraction
 - integration-feeder
 - review
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a27162-f221-7613-af13-13455f943cdc
@@ -674,6 +673,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a0d-94d9-72b1-8420-17b06ffa2a8e
+  author: joe
+  timestamp: 2026-12-15T14:14:00.153689225Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+- id: 01a27a0d-966c-7a52-8226-76f53d209322
+  author: joe
+  timestamp: 2026-12-15T14:14:00.556739440Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: batch:shift-20261214-0334, ci, deferred-comment:finding-hash:132f3d7b, deferred-comment:finding-hash:1a91c827, deferred-comment:finding-hash:46aa0f33, deferred-comment:finding-hash:509c15a1, deferred-comment:finding-hash:53071c41, deferred-comment:finding-hash:57388d81, deferred-comment:finding-hash:724d3b59, deferred-comment:finding-hash:76558483, deferred-comment:finding-hash:81866074, deferred-comment:finding-hash:92d2bbfd, deferred-comment:finding-hash:a6c05560, deferred-comment:finding-hash:b3241143, deferred-comment:finding-hash:bcc79585, deferred-comment:finding-hash:c2abadb8, deferred-comment:finding-hash:cbd4b710, deferred-comment:finding-hash:ccdbe2ce, deferred-comment:finding-hash:da9566eb, deferred-comment:finding-hash:ef9feba2, deferred-comment:finding-hash:f69f6869, extraction, integration-feeder, review, track:integration
+    new_value: batch:shift-20261214-0334, ci, deferred-comment:finding-hash:132f3d7b, deferred-comment:finding-hash:1a91c827, deferred-comment:finding-hash:46aa0f33, deferred-comment:finding-hash:509c15a1, deferred-comment:finding-hash:53071c41, deferred-comment:finding-hash:57388d81, deferred-comment:finding-hash:724d3b59, deferred-comment:finding-hash:76558483, deferred-comment:finding-hash:81866074, deferred-comment:finding-hash:92d2bbfd, deferred-comment:finding-hash:a6c05560, deferred-comment:finding-hash:b3241143, deferred-comment:finding-hash:bcc79585, deferred-comment:finding-hash:c2abadb8, deferred-comment:finding-hash:cbd4b710, deferred-comment:finding-hash:ccdbe2ce, deferred-comment:finding-hash:da9566eb, deferred-comment:finding-hash:ef9feba2, deferred-comment:finding-hash:f69f6869, extraction, integration-feeder, review
 execution_mode: drain
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
@@ -684,3 +701,6 @@ filed_at:
   vendor: claude
   session: 01a2710b-a394-7e82-9437-028f4be9bd82
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T14:13:59.896895770Z
