@@ -1,0 +1,32 @@
+id: 01a27975-bd49-7ad3-9aee-7e1f1f4d43a3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-515
+title: 'Review PR-6100: [AI:codex] feat(pr): pr state and pr list show the reserving train''s owner and when protection is unknown (STORY-2901)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2793c`) for branch `story-2901-train-owner-protection-unknown`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6100>
+  - Branch: `story-2901-train-owner-protection-unknown` → `main`
+
+  ## Covers
+
+  - STORY-2901
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6100` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T11:28:09.033950415Z
+modified_at: 2026-12-15T11:28:09.033950415Z
+req_type: Story
+filed_at:
+  code_sha: 221dc473b5218e7ba129630469df2bb0f0c329e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221dc473b52
+  session: 01a2793c6bb9
