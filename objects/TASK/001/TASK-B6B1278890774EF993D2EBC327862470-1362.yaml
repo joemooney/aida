@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:44:23.786790901Z
-modified_at: 2026-12-14T14:50:29.220039405Z
+modified_at: 2026-12-15T09:37:30.487594982Z
 req_type: Task
 tags:
 - review
@@ -346,6 +346,14 @@ comments:
   modified_at: 2026-12-14T14:50:29.220039405Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27910-7243-7e21-bfbb-bf67b2bd3251
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: SUPERSEDED by STORY-2906, whose throughput guard finds conflicting PRs without an owner and routes them to the seat that can move them. The automatic queueing of one repair per conflict is not built; today a seat does it.
+  created_at: 2026-12-15T09:37:30.487594982Z
+  modified_at: 2026-12-15T09:37:30.487594982Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a20e73-975e-78c0-a723-be2674242d46
   author: joe
