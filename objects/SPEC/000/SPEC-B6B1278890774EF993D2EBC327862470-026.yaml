@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-15T23:45:21.373772706Z
+modified_at: 2026-12-15T23:45:34.631906833Z
 req_type: Task
 tags:
 - from-implementer:BUG-2531
@@ -99,6 +99,13 @@ comments:
   created_at: 2026-12-15T23:15:30.864946889Z
   modified_at: 2026-12-15T23:15:30.864946889Z
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c18-df03-7543-a3b2-45170b36c11c
+  author: joe
+  content: 'Advisor ruling: Sketch lane: the whole task is .aida/tmp/brief-TASK-3098-sketch.md, sha256 c49c608fb628 (signed 2026-12-15 16:18 MST; advisor 16:43: launch on main, signature stays valid). Docs only, one new file.'
+  created_at: 2026-12-15T23:45:34.467636322Z
+  modified_at: 2026-12-15T23:45:34.467636322Z
+  session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
