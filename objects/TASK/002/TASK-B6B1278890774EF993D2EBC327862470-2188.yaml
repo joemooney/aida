@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-14T05:35:29.201535957Z
+modified_at: 2026-12-15T14:13:21.139679739Z
 req_type: Task
 tags:
 - adopter
@@ -633,6 +633,19 @@ comments:
   modified_at: 2026-12-14T05:35:29.201535957Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27a0c-fd58-7b20-9804-1cd8a9c50ee5
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 07:20 MST: AC1 of TASK-4399 is REDUCED; one TEST-ONLY lane completes it. Codex, integration track, drain, at most 120 added lines, test code only.
+    AC1 now reads: the newest advisor ruling on a spec is in the implementer's pickup prompt from `aida queue work`. "After the spec text" is dropped: the ruling leads the prompt on main, which is better for the implementer, and three PRs (#5972, #5987, #6004) failed on the spec text and its byte budget.
+    TEST: persist a spec with TWO ruling comments in a real temporary store, queue it through the rework path that records a ruling, and run the production pickup path up to the launch of a recording fake vendor. Assert on the prompt that the fake received: the newest ruling is there, and it stands before the older one if that one is shown at all. A test that calls only assemble_pickup_prompt does not meet this.
+    Second case: a ruling that is only a spec comment, with no `queue rework --ruling`. Assert what main does; if main leaves it out, do NOT fix it: stop and report it.
+    Must-fail: drop the ruling from the prompt assembly, show red, revert, run the test last.
+    No production change and no new seam. If the path cannot be driven to the fake vendor without one, stop and report.
+  created_at: 2026-12-15T14:13:21.139679739Z
+  modified_at: 2026-12-15T14:13:21.139679739Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
