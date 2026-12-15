@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T03:14:27.170658789Z
-modified_at: 2026-12-15T09:53:14.061316579Z
+modified_at: 2026-12-15T14:20:52.221014089Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -282,6 +282,13 @@ comments:
   modified_at: 2026-12-07T06:58:03.242271500Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27a13-e0ea-76f1-9ce8-a06f01f7cdb2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:28 MST: COMPLETED. Delivered: the heartbeat hooks and the age column in aida ps (#4310, #4311), sessions of other hosts in aida ps from synced claims (TASK-4323), and a hook that stays silent when aida fails, is missing or hangs (check of 2026-12-06). DROPPED: heartbeats of other hosts (it would add a store write to every push), aida ps --watch (watch aida ps does it; TASK-4321 was rejected), and subagents nested under their parent. Not tested: the hook inside a contained seat. This was Joe''s request of 2026-11-12, so the dropped parts are named to Joe in the advisor''s report; reopen on Joe''s word.'
+  created_at: 2026-12-15T14:20:52.221014089Z
+  modified_at: 2026-12-15T14:20:52.221014089Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e0f9-061c-7070-b6d4-eefd63f30ba6
   author: joe
