@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T18:46:31.581444745Z
+modified_at: 2026-12-15T19:41:19.308712994Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -961,6 +961,26 @@ comments:
   created_at: 2026-12-15T18:46:31.581444745Z
   modified_at: 2026-12-15T18:46:31.581444745Z
   session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b39-414a-7c92-82fc-caf234e72e97
+  author: joe
+  content: |
+    PRODUCT (2026-12-15 12:46): the cause of the two failures is found. It is this machine's cargo wrapper, not this PR and not AIDA.
+
+    Results so far, head dd2acb1da87, full `seat_clone::` through the wrapper:
+    - Run 1 (12:18): 529 passed, 2 failed. Run 2 (12:38): 529 passed, the same 2 failed (`bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes`, `bug_2869_combined_deferral_keeps_both_diagnostics_and_requires_compile`). This PR's own test passed both times.
+
+    Cause (traced with strace on the same test binary):
+    1. Without TMPDIR the wrapper gives a test run the folder /dev/shm/cargo-tmp-<uid>-<wrapper pid>. The tests build their seat checkout in it.
+    2. These two tests run a real `cargo` inside the seat sandbox. There it is the wrapper again. At its start it removes every /dev/shm/cargo-tmp-<uid>-<pid> whose pid is not alive.
+    3. The sandbox has its own process numbers, so the live outer run looks dead. The wrapper runs `rm -rf` on its folder: .git is read-only and survives, the other files of the checkout go, cli_help_snapshot.txt for one. The script then rightly reports "failed snapshot command changed other files".
+
+    Check with one binary, only the folder name differs: /dev/shm/probe3133 and /tmp/probe3133 pass (modes 755 and 700); /dev/shm/cargo-tmp-1000-x1 fails (both modes). dell1 does not have this wrapper, so lanes there are not affected.
+
+    Running: run 3 and the control on main cfc86454a16 as ordered (the same two failures are expected on both), plus the whole module once on this head's binary with a TMPDIR outside /dev/shm. Product fixes the wrapper in its own repository (aida-host-utils).
+  created_at: 2026-12-15T19:41:19.308712994Z
+  modified_at: 2026-12-15T19:41:19.308712994Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
