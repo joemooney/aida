@@ -1,0 +1,17 @@
+{
+  "id": "85b9407c-bdf1-4a15-b27e-0a8c9a89aa3a",
+  "thread_id": "85b9407c-bdf1-4a15-b27e-0a8c9a89aa3a",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797311494360,
+  "body": "Subject: Pushed to main: throughput setup trial-3 corrections + test.sh env cleanup (`a784b29`, Refs STORY-3502)\n\nCommitted and pushed `a784b29` to `origin/main` (10/10 in `tests/test_throughput.py`, `aida ext doctor` ok):\n1. Preserves `.aida/config.toml` permissions on `--apply` (`os.open` + `os.chmod` on the temp file before `os.replace`; tested that `0600` stays `0600`).\n2. Re-parses the proposed TOML and verifies `throughput_guard.enabled is True` and every built-in job is present; refuses before writing and prints the manual TOML lines for unhandled spellings (`[ throughput_guard ]`, `throughput_guard = { enabled = false }`, `throughput_guard.enabled = false`, and inline `jobs = [...]` replacing the old \"internal error\"). Tested all four spellings.\n3. Clears ambient `AIDA_*` session env vars at the top of `tests/test.sh` so tests run cleanly inside AIDA seats.\n\nStarting Brief 06 (`aida expiring`, STORY-2828) next, then Brief 07 (`aida seat-alert`, STORY-2860).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

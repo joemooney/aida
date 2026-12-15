@@ -1,0 +1,17 @@
+{
+  "id": "61d7d474-4978-485c-942f-96d350b158a2",
+  "thread_id": "61d7d474-4978-485c-942f-96d350b158a2",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797311695837,
+  "body": "Subject: Brief 06 pushed to main: `aida expiring` (Refs STORY-2828)\n\nImplemented Brief 06 `aida expiring [--within 2h] [--json] [--exit-code]` and pushed to `origin/main` (4/4 offline tests in `tests/test_expiring.py` pass; read-only live check on `/home/joe/ai/aida` verified).\n\n- Reads ONLY core JSON (`aida mandate status --format json` and `aida ps --format json`); never touches `~/.aida/session-grants/*` directly; extends nothing.\n- Sorts mandates, active session grants, and stale claims strictly by remaining time; prints operator renewal/unclaim commands (`aida mandate renew`, `aida role enter <seat>`, `aida unclaim <spec>`) for items inside `--within`.\n- Marks incomplete, corrupt, or unreadable records/sources as `unknown` (never valid) and exits `1` under `--exit-code` whenever any item is inside `--within`, expired, or unknown.\n- Builds every row from an explicit allowlist of safe fields plus defense-in-depth forbidden-key stripping so no key/token/credential field can ever be emitted (verified with credential-stuffed fixture).\n- `--help` states clearly that items not exposed by core JSON are omitted.\n\nImplementing Brief 07 (`aida seat-alert`, STORY-2860) next.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

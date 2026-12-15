@@ -1,0 +1,17 @@
+{
+  "id": "0a912f53-180a-4a26-9d9f-319753faed5e",
+  "thread_id": "0a912f53-180a-4a26-9d9f-319753faed5e",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797311440561,
+  "body": "Subject: Ready for independent review (branch): Brief 05 Step 2 (`aida ext` core `aida` guards) — branch `feat/ext-core-aida-step2` @ `6e90960` (Refs STORY-3856)\n\nPushed to branch `feat/ext-core-aida-step2` at commit `6e90960` (NOT `main`; no core binary published and nothing installed on any real machine; `~/.local/bin/aida` untouched). All 6 temp-HOME tests in `tests/test_ext_core_aida.py` and all 190 tests in `bash tests/test.sh` pass.\n\n### All 5 advisor conditions met (without `--archive` or token aliases)\n1. **glibc checked before download/replace:** Reads `min_glibc` from `binaries.json` (default `2.39` for core `aida` on Linux); detects host glibc via `os.confstr(\"CS_GNU_LIBC_VERSION\")` -> `ldd --version`; refuses if older OR if host glibc cannot be determined; **zero override flag or env var in `bin/aida-ext`** (tests mock `os.confstr`/fake `ldd` only in the test harness, plus a real-subprocess `min_glibc = \"99.0\"` test).\n2. **Ownership checked BEFORE download:** With `--include-core` (or remembered opt-in), `check_core_ownership` runs before `ensure_binary`. Any non-`aida-ext` symlink (e.g. developer build) or regular file is refused immediately with nonzero exit and hint, zero downloads, and no override flag.\n3. **Remembered opt-in:** Written per machine/prefix in `$XDG_STATE_HOME/aida/core-state.json` ONLY after a successful `aida` switch, credential-free; switchable off via `--no-include-core`; never weakens condition 2; no timer.\n4. **Core rollback:** `aida ext rollback aida` verifies ownership + cache containment + recorded SHA-256 and restores ONLY `aida` (refusing if no previous binary is recorded or if cached binary was tampered; `cmd_gc` preserves the recorded `previous` binary). Plain `aida ext rollback` leaves `aida` untouched (`do_link(skip_core=True)`) and says so.\n5. **Isolated temp-HOME tests (`tests/test_ext_core_aida.py`):** Covers install, update, rollback (and tampered-cache refusal), bad checksum, old and unknown glibc, developer link + plain-file foreign `aida` refused before download (even with remembered opt-in), and failure between download and switch leaving the old `aida` intact.\n\nMoving to the two trial-3 corrections on `aida throughput setup` + `tests/test.sh` `AIDA_*` cleanup on `main` next, then Briefs 06 (`aida expiring`) and 07 (`aida seat-alert`).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

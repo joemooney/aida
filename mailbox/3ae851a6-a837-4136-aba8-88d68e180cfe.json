@@ -1,0 +1,17 @@
+{
+  "id": "3ae851a6-a837-4136-aba8-88d68e180cfe",
+  "thread_id": "3ae851a6-a837-4136-aba8-88d68e180cfe",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797311886618,
+  "body": "Subject: Brief 07 pushed to main: `aida seat-alert` (Refs STORY-2860)\n\nImplemented Brief 07 `aida seat-alert check|pause|status|install-timer` and pushed to `origin/main` (5/5 offline tests in `tests/test_seat_alert.py`, full `AIDA_PROJECT_ROOT=/home/joe/ai/aida bash tests/test.sh` 191/191 passed, `aida ext doctor` ok).\n\n- `check [--seat advisor] [--after 10m]`: reads `aida ps --format json` (never relaunches, signs, approves, or holds a grant). Alerts operator ONCE per outage after `--after`, and ONCE more on recovery; rotation within `--after` causes zero alerts.\n- Core unreadable: reports `cannot tell` (never `seat is fine`), sending ONE `cannot tell` alert after 2 consecutive unreadable checks.\n- Minimal alert text (`seat-alert: <seat> down|back|cannot tell (<UTC>)`) sent via AIDA mail (`aida mailbox send --to seat:operator --stdin`) plus optional `push_command = [...]` argument list from `~/.aida/seat-alert.toml` (never executed through a shell; never read from repo config). A failing push command is reported and still sends AIDA mail.\n- `pause <SEAT> --until <TIME>`: requires `--until` (refuses without it or with past times); suppresses alerts while paused and automatically resumes outage detection after expiry.\n- `install-timer`: writes per-project/seat systemd user units (not installed or enabled on this host).\n\nAll briefs 01-07 are now implemented and pushed (with 04 Slice 1 r2 on `fix/seat-sync-slice1-r2` @ `29ef597` and 05 Step 2 on `feat/ext-core-aida-step2` @ `6e90960` awaiting independent review before merging to `main`).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
