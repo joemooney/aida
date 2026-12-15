@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T17:28:38.408149280Z
+modified_at: 2026-12-15T17:29:07.971096168Z
 req_type: Task
 tags:
 - mailbox
@@ -80,6 +80,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3810-roster-command-name` at head `632ff234f5a8d4ab6ec7a81c35705d50df06781b`.'
   created_at: 2026-12-15T17:28:38.408144063Z
   modified_at: 2026-12-15T17:28:38.408144063Z
+  session_id: 01a27a9b9196
+- id: 01a27ac0-3a83-75a0-a105-d9680a978b4b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3810-roster-command-name` at head `unavailable`.'
+  created_at: 2026-12-15T17:29:07.971078564Z
+  modified_at: 2026-12-15T17:29:07.971078564Z
   session_id: 01a27a9b9196
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
