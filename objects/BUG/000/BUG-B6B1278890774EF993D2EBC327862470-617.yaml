@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T05:35:12.300780976Z
+modified_at: 2026-12-15T05:40:50.541574849Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -499,6 +499,13 @@ comments:
   created_at: 2026-12-15T05:35:06.928136300Z
   modified_at: 2026-12-15T05:35:06.928136300Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27837-c44e-7b31-af84-d2eaf52334c0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 22:42 MST: slice C2 on a FRESH branch bug-2861-c2-add-fast-path with a NEW PR, at most 230 changed lines; PR 6084 is closed. Full text: the advisor''s own 22:42 comment on this spec; brief brief-BUG-2861-c2.md sha 9cc86b2ef0af'
+  created_at: 2026-12-15T05:40:50.382673315Z
+  modified_at: 2026-12-15T05:40:50.382673315Z
+  session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
