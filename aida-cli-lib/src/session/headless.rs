@@ -546,14 +546,14 @@ fn spawn_vendor_headless_forking(
     let contained_env = vendor == HeadlessVendor::Codex || wrapper;
     let child_grant = if contained_env {
         crate::launch::issue_contained_child(
-            &headless_worktree_root(),
+            &child_grant_root(host_main, &headless_worktree_root()),
             seat.as_str(),
             sandboxed,
             &mut cmd,
         )?
     } else {
         crate::launch::issue_launch_child(
-            &headless_worktree_root(),
+            &child_grant_root(host_main, &headless_worktree_root()),
             seat.as_str(),
             &crate::current_user_id(None),
             sandboxed,
@@ -634,6 +634,13 @@ fn spawn_vendor_headless_forking(
     // trace:BUG-B6B1278890774EF993D2EBC327862470-151 | ai:claude
     record_headless_session_end(&headless_worktree_root(), session_id);
     Ok((status, child_grant.id))
+}
+
+/// The root a headless child's parent grant and roster are checked against:
+/// the main checkout when known (no fallback to the seat), else the seat root.
+// trace:TASK-3104 | ai:claude
+fn child_grant_root(host_main: Option<&Path>, seat_root: &Path) -> PathBuf {
+    host_main.map_or_else(|| seat_root.to_path_buf(), Path::to_path_buf)
 }
 
 /// The context of a headless vendor child, which inherits this process's cwd
@@ -3296,8 +3303,12 @@ pub(crate) fn spawn_claude_headless_resume_granted(
     let private_tmp = crate::launch::private_tmp_env(program.as_ref(), session_id, false)?;
     // A contained resume is sandboxed like a fresh launch: refuse a grant
     // its tool calls could not present. trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
-    let child_grant =
-        crate::launch::issue_launch_child(cwd, seat, &crate::current_user_id(None), contained)?;
+    let child_grant = crate::launch::issue_launch_child(
+        &child_grant_root(host_main, cwd),
+        seat,
+        &crate::current_user_id(None),
+        contained,
+    )?;
     let mut cmd = Command::new(program);
     cmd.current_dir(cwd)
         .args(args)
@@ -3492,7 +3503,7 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     // trace:BUG-2932 | ai:claude
     let private_tmp = crate::launch::private_tmp_env(program.as_ref(), target.session_id, false)?;
     let child_grant = crate::launch::issue_launch_child(
-        cwd,
+        &child_grant_root(host_main, cwd),
         seat,
         &crate::current_user_id(None),
         sandboxed_grant,
@@ -3598,4 +3609,10 @@ pub(crate) fn resolve_headless_resume_id(
         }
         HeadlessVendor::Agy => anyhow::bail!("{AGY_RESUME_REFUSAL}"),
     }
+}
+
+// trace:TASK-3104 | ai:claude
+#[cfg(test)]
+mod task_3104_child_grant_root_tests {
+    include!("../tests/task_3104_child_grant_root_tests.rs");
 }
