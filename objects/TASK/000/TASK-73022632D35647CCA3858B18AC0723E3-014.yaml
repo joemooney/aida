@@ -12,9 +12,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T19:36:29.752311976Z
-modified_at: 2026-12-15T15:13:55.931168478Z
+modified_at: 2026-12-15T15:14:26.569479353Z
 req_type: Task
 tags:
+- doctor:no-code
 - from-implementer:BUG-2585
 - kind:design-choice
 - severity:major
@@ -65,6 +66,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a27a44-ea89-7b61-a303-0e98930aae95
+  author: joe
+  timestamp: 2026-12-15T15:14:26.569478443Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: from-implementer:BUG-2585, kind:design-choice, severity:major
+    new_value: doctor:no-code, from-implementer:BUG-2585, kind:design-choice, severity:major
 filed_at:
   code_sha: 6538b1a2222245dab5adf6889c59c8988ac1521b
   branch: bug-b6b1278890774ef993d2ebc327862470-350
