@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T11:53:54.112111107Z
+modified_at: 2026-12-15T11:54:14.031356021Z
 req_type: Task
 tags:
 - from-implementer:BUG-2544
@@ -66,6 +66,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `9ee163f2be5213b2aa05dd6547e1fa1c5dbd3b9f`.'
   created_at: 2026-12-15T11:53:27.971407378Z
   modified_at: 2026-12-15T11:53:27.971407378Z
+  session_id: 01a2795f5497
+- id: 01a2798d-9e8f-7bc1-bbff-85c98baea382
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `unavailable`.'
+  created_at: 2026-12-15T11:54:14.031352264Z
+  modified_at: 2026-12-15T11:54:14.031352264Z
   session_id: 01a2795f5497
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
