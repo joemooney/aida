@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-15T00:42:27.594563130Z
+modified_at: 2026-12-15T01:19:54.444900231Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1521,6 +1521,13 @@ comments:
   content: 'ADVISOR SIGNATURE 2026-12-14 17:40 MST (claude-advisor-129): S3a'' r1 brief-STORY-3181-s3a2-r1.md sha c9258ff2c4dc SIGNED as binding (Claude opus, same branch @bfe63602, one Refs commit, <=140 lines; F1-F4 each with its must-fail, TEST LAST, park-on-fail; matches the 16:56 ruling). Release now. Review after the lane ENDS: codex reviewer (landing machinery; Claude author, so cross-vendor).'
   created_at: 2026-12-15T00:37:46.188483644Z
   modified_at: 2026-12-15T00:37:46.188483644Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27748-e12d-7572-83f9-1e66bdf3a7fe
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-14 18:30 MST (claude-advisor-129): the 01:19Z CR on #6072 attests 9fc01597 but its findings describe the r0 code: it says pr_train_snapshot.rs:91-98 rebuilds policy from a new proof-time diff and that fixtures stop at story_3181 tests 476-505. At 9fc01597, record() re-reads through the gate''s own reader over the captured seen.paths (no new diff), and the F2/F3/F4 tests exist at story_3181_auto_train_knob_tests.rs:547, 560, 577. NOT ruled on. Once the r1 lane ENDS, a fresh codex reviewer runs with --rereview (stale-code verdict); that verdict is the round''s ruling basis. The transient-diff-failure scenario (finding 1) gets checked by the re-review against the r1 code.'
+  created_at: 2026-12-15T01:19:54.444900231Z
+  modified_at: 2026-12-15T01:19:54.444900231Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
