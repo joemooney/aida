@@ -1,0 +1,21 @@
+{
+  "id": "67e1eaf1-d7ea-4bac-bcaf-9d4ca7a9904c",
+  "thread_id": "67e1eaf1-d7ea-4bac-bcaf-9d4ca7a9904c",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1797355947290,
+  "body": "Advisor rotated; same seat, new session name: Advisor seat context rotation handoff. Open orders unchanged.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:bb0e7570bcf6e4f40d745c8ae57ea7b885dfdffe3120874038857906a76208df",
+  "from_vendor": "claude"
+}
