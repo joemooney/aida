@@ -25,9 +25,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T06:53:26.651786492Z
+modified_at: 2026-12-15T06:59:29.264453073Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:5dbade2f
+- deferred-comment:finding-hash:748c56fc
+- deferred-comment:finding-hash:7ab799e9
+- deferred-comment:finding-hash:8df93389
+- deferred-comment:finding-hash:a5fa2b46
+- deferred-comment:finding-hash:d6ea4a3c
 - extension-candidate
 comments:
 - id: 01a1e6d5-3e2c-71c0-b763-f10c07e49685
@@ -121,6 +127,78 @@ comments:
   modified_at: 2026-12-15T06:53:26.651786492Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2787f-c1a8-7cf3-9d92-0ecbb3d04a90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:748c56fc
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    Liveness certainty ignores unobservable registry rows outside an isolated shell. The signed rule says “No view of other processes -> complete is false.” In agent_registry_root.rs:205–219 and :390–395 a clean non-isolated observer gets complete=true solely because observer.isolated is false. A valid advisor row stamped with a different PID namespace gives Heartbeat in agent_registry.rs:2901–2920. It has live=null while fresh and is dropped by the default selector after its 24-hour display TTL. With only that row and no lease, the default JSON then looks like a complete empty inventory. Derive aggregate process completeness from pre-filter observer evidence, and cover fresh and expired foreign rows with a non-isolated observer.
+  created_at: 2026-12-15T06:59:28.296594616Z
+  modified_at: 2026-12-15T06:59:28.296594616Z
+  session_id: 01a2787be216
+- id: 01a2787f-c255-7782-902a-4a86b40f50d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ab799e9
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    Default JSON omits a live fallback row that the default table shows. The PR claims “The rebuilt CLI matched the table for default, --all, --stale, and --ended.” Use a dead, non-resumable registration and a live lease with the same scope or worktree. The default table still prunes the registration in maintain_allocation_records before merging. JSON skips that cleanup at agent_registry_root.rs:194, so the stale registration suppresses the lease in status_sections.rs:1894–1900 and is then removed at agent_registry_root.rs:212–220. The table shows the live lease while JSON can return complete=true with no agents. Keep JSON read-only and account for rows the default table would prune before merging fallbacks.
+  created_at: 2026-12-15T06:59:28.469990014Z
+  modified_at: 2026-12-15T06:59:28.469990014Z
+  session_id: 01a2787be216
+- id: 01a2787f-c312-78a1-bce2-2de6a62de9f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8df93389
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    An unreadable retired registry target is treated as an absent optional directory. The signed rule says “A registry that cannot be read completely gives an error exit, or complete: false.” With a readable active directory and an existing retired symlink whose target is missing, load_entries_in at agent_registry.rs:2145–2149 receives NotFound and suppresses it because retired is optional. The JSON can report complete=true even though the retired registry cannot be read. Distinguish a genuinely absent optional directory from a failed lookup through an existing entry, as the per-row loader already attempts.
+  created_at: 2026-12-15T06:59:28.658868237Z
+  modified_at: 2026-12-15T06:59:28.658868237Z
+  session_id: 01a2787be216
+- id: 01a2787f-c3cb-7372-829c-77ced9a0a7b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6ea4a3c
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    Interactive JSON listing rewrites operator presence. The signed rule says “The JSON route only reads and skips the maintenance step.” With stdin and stdout attached to a terminal and stored presence away, an agent list --format json invocation runs the unconditional presence hook at cli_entry.rs:634 after the JSON pin is installed at :515. presence.rs:858–872 flips the persisted intent to home. Preserve the away record for interactive JSON listings. The ordinary interactive table remains on the existing path.
+  created_at: 2026-12-15T06:59:28.843401230Z
+  modified_at: 2026-12-15T06:59:28.843401230Z
+  session_id: 01a2787be216
+- id: 01a2787f-c49b-7371-9b15-cf7391dfbd70
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5dbade2f
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    The JSON completeness flag excludes failed lease fallback reads. agent_registry_root.rs:204–210 consumes best-effort list_leases. In leases.rs:840–865 a malformed or unreadable lease silently drops out. A healthy empty agent registry plus an unreadable otherwise eligible lease then produces a complete empty JSON inventory, even though the same scope would have a fallback row with a readable lease file. Carry an incomplete result from the lease input into JSON when that selection uses lease fallbacks. The best-effort table behavior is inherited from main.
+  created_at: 2026-12-15T06:59:29.051004319Z
+  modified_at: 2026-12-15T06:59:29.051004319Z
+  session_id: 01a2787be216
+- id: 01a2787f-c570-7612-bca0-ad05a4eec69b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5fa2b46
+
+    from-review:PR-6090
+    Reviewed sha: 4e3da146e70382fc74b35530eb56b01503b04156
+
+    A non-regular registry entry can stall the JSON listing. The changed error-counting loader at agent_registry.rs:2155–2164 opens any entry with a .toml suffix through a blocking read_to_string. A named pipe at that path with no writer never reaches the error counter, so the seat-alert invocation never gets an incomplete reason or a return status. The same blocking read already exists in main’s table path. Reject unsupported entry types through a nonblocking, validated file read for the machine listing.
+  created_at: 2026-12-15T06:59:29.264449509Z
+  modified_at: 2026-12-15T06:59:29.264449509Z
+  session_id: 01a2787be216
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
