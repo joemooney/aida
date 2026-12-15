@@ -1658,11 +1658,6 @@ fn review_prepare(
         };
         println!("{rendered}");
     }
-    // A seal-write failure warns, as before. trace:STORY-4170 | ai:claude
-    let (resumed, seal) = (resume.is_some(), crate::review_seal::issue_for_prepare);
-    if let Err(e) = seal(&project_root, &bundle, &unconfined, resumed) {
-        eprintln!("warning: review seal not issued: {e:#}");
-    }
 
     if args.sarif.is_some() || auto_save_sarif_target.is_some() {
         let mut report = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
