@@ -8,11 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-14T15:18:50.575880559Z
+modified_at: 2026-12-15T09:53:09.961239298Z
 req_type: Story
 tags:
 - advisor-loop
-- batch:shift-20261214-1518
+- batch:shift-20261215-0952
 - deferred-comment:finding-hash:01020890
 - deferred-comment:finding-hash:12bd4edf
 - deferred-comment:finding-hash:15931305
@@ -713,6 +713,10 @@ history:
 - id: 01a27522-96aa-7073-8ed7-18c75987d855
   author: joe
   timestamp: 2026-12-14T15:18:50.794965257Z
+  changes: []
+- id: 01a2791e-c80f-7dc2-bf42-161623cebbff
+  author: joe
+  timestamp: 2026-12-15T09:53:10.159220720Z
   changes: []
 execution_mode: drain
 filed_at:
