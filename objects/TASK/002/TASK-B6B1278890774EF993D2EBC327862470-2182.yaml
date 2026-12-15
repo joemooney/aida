@@ -9,12 +9,12 @@ description: |
   AC1: Each real ref use in those three files resolves the project's default branch through crate::default_branch (origin_default_branch_ref or resolve_default_branch_ref), the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the check reads origin/trunk.
 
   Scope: read-only doctor checks only. Nothing that heals, deletes or changes permissions. At most 300 changed lines.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-15T14:13:08.954950885Z
+modified_at: 2026-12-15T14:13:11.677587976Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -22,7 +22,6 @@ tags:
 - deferred-comment:finding-hash:790cdc29
 - deferred-comment:finding-hash:f19decd9
 - integration-feeder
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a248a6-0240-7552-a282-c400beb6ade2
@@ -346,6 +345,24 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a27a0c-d648-7ae3-a874-2f77cf9aa18b
+  author: joe
+  timestamp: 2026-12-15T14:13:11.368301887Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+- id: 01a27a0c-d77d-71a2-b8ac-a1b8541a4c27
+  author: joe
+  timestamp: 2026-12-15T14:13:11.677572140Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:0415e15c, deferred-comment:finding-hash:20078fdb, deferred-comment:finding-hash:790cdc29, deferred-comment:finding-hash:f19decd9, integration-feeder, track:integration
+    new_value: deferred-comment:finding-hash:0415e15c, deferred-comment:finding-hash:20078fdb, deferred-comment:finding-hash:790cdc29, deferred-comment:finding-hash:f19decd9, integration-feeder
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -356,3 +373,6 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T14:13:11.221821010Z
