@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T20:48:46.984615011Z
+modified_at: 2026-12-15T21:21:42.962413840Z
 req_type: Story
 tags:
 - core-boundary
@@ -1701,6 +1701,22 @@ comments:
   modified_at: 2026-12-15T20:44:53.609321932Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b95-2a32-7010-8046-ed4e894310b1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9c708bd88de (PR 6134, fix round 1). Applied the 13:46 ruling:
+    1. api_repo refuses a hostless (SSH-alias) pin before any gh call; its message names the remedy (set origin to the real host). Login and post always pass --hostname.
+    2. The pin must be exactly host/owner/repo, with owner and repo limited to ASCII letters, digits, '.', '_' and '-', and neither '.' nor '..'. A literal {repo} is refused before gh, even with GH_REPO set.
+    3. A failure is Rejected only when every HTTP status in stderr is 4xx; 'HTTP 422 (HTTP 502)' is OutcomeUnknown.
+    4. The post removes GH_DEBUG and DEBUG from gh's environment.
+    5. New PR title. The two older commit subjects still mention listing and stay as they are (changing them would need a force push).
+    Must-fail runs were red on the old code for 1, 2 and 3. The final targeted run was 123 passed, 0 failed. make check-ci-fast rc=0. CI guards: 56 and 81 passed.
+    Probes: a dotted SSH alias with a two-segment path is still taken as a real host (the same rule as PinnedRepo::host_is_alias). HTTP-status text in a 4xx error message that names a 5xx makes the failure unknown, which errs safe. Residual: item 6 was accepted with no change.
+  created_at: 2026-12-15T21:21:42.962413840Z
+  modified_at: 2026-12-15T21:21:42.962413840Z
+  session_id: 01a27b76c4f7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
