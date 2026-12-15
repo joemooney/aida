@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T15:49:11.525814676Z
+modified_at: 2026-12-15T15:49:32.797404704Z
 req_type: Task
 tags:
 - ci
@@ -76,6 +76,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3868-gitlab-test-threads` at head `bc161f39ab5275c7ed584f2a5f5f0110de28cd61`.'
   created_at: 2026-12-15T15:49:11.525810864Z
   modified_at: 2026-12-15T15:49:11.525810864Z
+  session_id: 01a27a49784d
+- id: 01a27a65-0dfd-7620-96c7-5ca1ba0bea4f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3868-gitlab-test-threads` at head `unavailable`.'
+  created_at: 2026-12-15T15:49:32.797401604Z
+  modified_at: 2026-12-15T15:49:32.797401604Z
   session_id: 01a27a49784d
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
