@@ -59,7 +59,26 @@ pub(crate) const AUTHORITY_PATHS: &[&str] = &[
     "aida-cli-lib/src/trusted_config.rs", // which project config may run code
     "aida-cli-lib/src/relay_grant.rs", // the seat grant a relay relaunches under
     "aida-cli-lib/src/grant_keyring.rs", // possession of a seat grant's secret
+    "aida-cli-lib/src/pr_merge_gate.rs", // what a merge must pass before it lands
+    "aida-cli-lib/src/codex_native_sandbox.rs", // the native lane sandbox
+    "aida-cli-lib/src/deputy/policy.rs", // which deputy jobs may run, and on a terminal
 ];
+
+/// The long-running services after a promote: which move to the new binary
+/// by themselves and which keep the old one.
+// trace:STORY-3148 | ai:claude
+pub(crate) const RESTART_NOTICE: &str = "\
+Moves to the new binary by itself, do not stop it:
+  - script deputy (`aida deputy shell run`): when it is idle, never during a job.
+  - review-watch and auto-train workers: when their current work ends. \
+Check with `aida advisor loops status` and `aida advisor loops train-status`.
+Keeps the old binary until you restart it:
+  - command deputy (`aida deputy`): stop it with Ctrl-C when no job runs, \
+then start it again with the same options.
+  - relay controllers: stop and launch again.
+If a status still shows a stale binary after its work has ended, follow \
+\"Review-watch service recovery\" in docs/cli/06-roles-sessions.md; \
+that needs a live advisor grant.";
 
 /// Wall-clock and output limits on the target's diff; over either refuses.
 const DIFF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
@@ -381,7 +400,11 @@ pub(crate) fn handle(
     let steps = &mut crate::dev_build::RealSteps;
     let result = promote_expected(&layout, &marker, expect, steps, &mut std::io::stdout());
     let _ = git(&primary, &["worktree", "remove", "--force", &tree_arg]);
-    result?;
+    let outcome = result?;
     println!("{}", status_line(&marker));
+    // trace:STORY-3148 | ai:claude
+    if outcome == crate::dev_build::BuildOutcome::Promoted {
+        println!("{RESTART_NOTICE}");
+    }
     Ok(())
 }
