@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T13:23:11.156666871Z
+modified_at: 2026-12-15T13:23:48.107398783Z
 req_type: Task
 tags:
 - landing-emergency
@@ -104,6 +104,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3798-waiting-sweep-candidates` at head `aeaf761aa4583721da311cdb0094ec797c65ee86`.'
   created_at: 2026-12-15T13:23:11.156663824Z
   modified_at: 2026-12-15T13:23:11.156663824Z
+  session_id: 01a279af5ff0
+- id: 01a279df-9f0b-7622-8d43-1740b72335b9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3798-waiting-sweep-candidates` at head `unavailable`.'
+  created_at: 2026-12-15T13:23:48.107393853Z
+  modified_at: 2026-12-15T13:23:48.107393853Z
   session_id: 01a279af5ff0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
