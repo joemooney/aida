@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T12:15:08.592095203Z
+modified_at: 2026-12-15T12:59:48.196960302Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -146,6 +146,32 @@ comments:
   modified_at: 2026-12-15T11:57:03.550623516Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279c9-a6c3-79a0-a55d-3f33b2086390
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9a7cd4ec8b91efafe479c9f31e49e29842362766 (native-seat base). Reviewed the merge-base diff and the pending worktree diff with SHA-256 `426516ba44b51d53ec21abba5aaca34c73ebe6e261918a76a95d3e23f78dd314`. The round adds 93 lines and removes 17.
+
+    AC1: [evidence: behavioral-test] `aida-cli-lib/src/review_pre_pr.rs:421` covers default-on and disabled proposals and verifies a retained SARIF fix plus a warning after partial proposal failure.
+
+    AC2: [evidence: behavioral-test] `aida-cli-lib/src/review_pre_pr.rs:438` checks a successful challenge and the same-vendor selection refusal. Lines 457 and 477 check the sibling Finder pass and trusted-base waiver after a challenger exit. The unchanged review implementation from dc784cf808d produced the expected failures in these three cases. The fixture now puts both changed Rust files in the same directory so the initial report covers its batch.
+
+    The advisory selector compares the selected runner's canonical vendor with the existing normalized commit-author tags. The advisory caller skips challenge dispatch when it cannot identify both the change authors and the selected runner by vendor. The existing TOML parser still controls *follow_up_pass* and the warning threshold. I checked empty and multiple result populations, preserving earlier verdicts when later challenge dispatch fails, and the trusted-base waiver's anchored-span check. Direct *aida review prepare* continues through its original selection and exit branches. The diff touches no authority, gate, grant, lease, mandate or transport code.
+
+    Validation on the pending diff
+
+    - `cargo fmt --all -- --check` returned 0 with no output.
+    - `python3 scripts/check-ratchets.py --only-set` returned 0. The manifest matches the 424 tests cargo would run.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` returned 0. `Ran 11 tests`, `OK`.
+    - `cargo test --profile agent -p aida-ci-guards --lib` returned 0. `test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.41s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` returned 0. `test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16521 filtered out; finished in 5.68s`
+    - `make check-ci-fast` returned 0. `check-ci-gates: 51 gate(s) passed (fast tier).`
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pre_pr s4_adversarial s5d_ story3120_inline_propose` returned 0. `test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 16586 filtered out; finished in 2.22s`
+  created_at: 2026-12-15T12:59:48.196960302Z
+  modified_at: 2026-12-15T12:59:48.196960302Z
+  session_id: 01a279a0571f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247d5-21a2-7893-8851-83c088ab681c
   author: joe
