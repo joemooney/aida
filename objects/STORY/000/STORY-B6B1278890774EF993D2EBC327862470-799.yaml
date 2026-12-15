@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-07T02:15:42.888804940Z
+modified_at: 2026-12-15T03:59:26.991994901Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -205,6 +205,13 @@ comments:
   modified_at: 2026-12-07T02:15:42.888804940Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a277da-f1dd-7870-9e63-7b5eb5fc0543
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: NOT an extension after all: the view tells seats whether a PR is protected, so a wrong answer can move an approved head. It stays in core.'
+  created_at: 2026-12-15T03:59:26.991994901Z
+  modified_at: 2026-12-15T03:59:26.991994901Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
