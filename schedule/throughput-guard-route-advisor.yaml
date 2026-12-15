@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-15T13:29:53.887979214Z
+last_run: 2026-12-15T14:58:23.229456844Z
 last_by:
   seat: advisor
-  session: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  session: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6103 is approved at 9c6b3833 and has not landed for 39 min (approved at 9c6b38338f94) -> land #6103 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6106 is approved at e49cbc6c and has not landed for 22 min (approved at e49cbc6c2d0d) -> land #6106 (the reconciler shows READY: add to next train)'
-due_since: 2026-12-15T14:54:41.296912315Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-15T14:54:41Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6103 is approved at 9c6b3833 and has not landed for 39 min (approved at 9c6b38338f94) -> land #6103 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6106 is approved at e49cbc6c and has not landed for 22 min (approved at e49cbc6c2d0d) -> land #6106 (the reconciler shows READY: add to next train)'
