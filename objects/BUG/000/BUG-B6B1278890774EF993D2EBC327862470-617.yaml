@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T14:00:13.303605399Z
+modified_at: 2026-12-15T20:16:28.318134203Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -597,6 +597,21 @@ comments:
   created_at: 2026-12-15T14:00:13.303605399Z
   modified_at: 2026-12-15T14:00:13.303605399Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b59-6faa-7e00-a786-cd11f2c35670
+  author: joe
+  content: |
+    MEASUREMENT (product, 2026-12-15 13:09-13:16 MST), live cfc86454a16 with #6108, iMac primary, load 7-10.
+    - `aida db sync --pull`: 39.9 s (before: 257 and 205 s), peak RSS 512 MB (before 723 and 713), 470 git processes (before about 9,500). Store lock held 22.7 s (before 12.9 and 11.3). A second sync directly after it: 1.9 s, no lock warning.
+    - `aida pull` held the lock 12.4 and 23.5 s, then 10.3 and 23.2 s, then 16.0 s.
+    So the locked part is above the 15 s of the 07:02 ruling.
+    LARGEST ITEM: `shared_claim_holds` (lane_recovery.rs:231), called under the lock by `reconcile_references_in` while a spec that a `(Refs ...)` merge named is In Progress (today STORY-4170). For each of 2507 claim files it searches all specs up to three times. 74 stack samples of one sync taken with gdb (51 s in all): 24 in this function, 33 in the whole atomic update. The rest of the update is mainly loading the store.
+    The 22.7 s of the plain sync run are one stretch without any git command, which fits; the stacks come from a separate run.
+    One-slice brief: .aida/tmp/brief-BUG-2861-c3.md.
+    NOT EXPLAINED: the collision scan inside `aida pull` took 4.7 to 9.9 s under the lock.
+  created_at: 2026-12-15T20:16:28.318134203Z
+  modified_at: 2026-12-15T20:16:28.318134203Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
