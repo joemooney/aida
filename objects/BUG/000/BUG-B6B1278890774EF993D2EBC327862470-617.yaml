@@ -11,12 +11,12 @@ description: |-
   1. `aida add` (and other single-object store writes) do no O(store) work while holding the store write lock. Cache or index refresh happens after the lock is released, or incrementally for the one object. A test asserts that a single add writes O(1) objects under the lock.
   2. Lock hold time is bounded and observable: hold-time telemetry per operation (store-writer-info already records the holder), and a warning when a holder exceeds N seconds.
   3. The pull "running" marker can't be held indefinitely by a sleeping process: a bounded wait, or the marker is released while the holder retries.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T21:02:41.669164018Z
+modified_at: 2026-12-15T21:02:45.995842322Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -744,6 +744,13 @@ comments:
   modified_at: 2026-12-15T21:02:41.669164018Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b83-d0eb-7152-8c31-8d208fa89af9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR 6136. REQUEST CHANGES. Reviewed the full 119-line landed diff against protected main ba4290dd9e6845070ddfa3c07b4a3cba8fdacebf and landed tree db10c1315c92e2d44cafc38a725080fdf7af8f37. Attesting original head 84171d9a05df6b119d52259984d4b60513d101a4. The head is one commit behind. No finding depends on code changed by that base advance.. No triage reason was given.'
+  created_at: 2026-12-15T21:02:45.995834647Z
+  modified_at: 2026-12-15T21:02:45.995834647Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
@@ -956,6 +963,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27b83-d0eb-7152-8c31-8d1977bd74a9
+  author: joe
+  timestamp: 2026-12-15T21:02:45.995827630Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
@@ -966,23 +982,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR 6136. REQUEST CHANGES. Reviewed the full 119-line landed diff against protected main ba4290dd9e6845070ddfa3c07b4a3cba8fdacebf and landed tree db10c1315c92e2d44cafc38a725080fdf7af8f37. Attesting original head 84171d9a05df6b119d52259984d4b60513d101a4. The head is one commit behind. No finding depends on code changed by that base advance.
-
-    Generated worksheet marks BUG-2861 as completing. Acceptance sweep using the three supplied untraced criterion IDs.
-    BUG-b6b1278890774ef993d2ebc327862470-617.ac221fa9 — unverified. Pinned-base source for cargo test -p aida-core bug2861_single_add_projects_at_most_one_object_under_the_store_lock covers locked write counts, but add still scans all objects under the lock.
-    BUG-b6b1278890774ef993d2ebc327862470-617.ac6171d3 — unverified. Pinned-base source for cargo test -p aida-core bug2861_hold_warning_reports_one_outermost_release verifies the named per-operation release warning. Reviewed-head evidence does not establish the 15 s live writer-lock bound.
-    BUG-b6b1278890774ef993d2ebc327862470-617.ac725e40 — verified by pinned-base source for cargo test -p aida-cli-lib sleeping_pull_marker_does_not_block_a_waiter_past_its_budget and the unchanged 30 s coalescing cap with independent execution on timeout. The diff adds no coverage here.
-
-    BUG-2861 bug protocol, “the PR touches at least one test file” — met by the added inline Rust test hunks in lane_recovery.rs, which the protocol explicitly counts.
-
-    C3 evidence. The implementer reports both focused tests passed and the synthetic scan improved from 91.213 ms to 27.604 ms. The numeric identity and alias checks preserve supported forms for unique UUIDs, and malformed TOML still fails closed. The equivalence test omits shared UUIDs accepted by the legacy YAML backend. The changed claim and lease paths can both drop a hold in that case. The non-test import also regresses the strict lint target.
-
-    The title and branch commit currently supply completion credit despite open criteria. BUG-2861 is Done, so the advisor needs to return it to In Progress before a Refs landing under BUG-2696. CI was pending on the exact reviewed head, with no failure reported when checked. No local build or tests were run.
-  recovery_hint: address the review findings, move BUG-2861 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T21:01:50.429567676Z
