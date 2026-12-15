@@ -19,22 +19,40 @@ import time
 import unittest
 
 
+# trace:TASK-3843 | ai:codex
+def read_terminal(master, prompt=None):
+    output = b""
+    deadline = time.monotonic() + 10
+    while prompt is None or prompt not in output:
+        remaining = deadline - time.monotonic()
+        assert remaining > 0 and select.select([master], [], [], remaining)[0], output
+        try:
+            chunk = os.read(master, 65536)
+        except OSError as error:
+            if error.errno != errno.EIO:
+                raise
+            chunk = b""
+        if not chunk:
+            assert prompt is None, output
+            break
+        output += chunk
+    return output.decode(errors="replace")
+
+
 @contextmanager
 def confirming(args, cwd, env, prompt):
     master, slave = pty.openpty()
     proc = subprocess.Popen(args, stdin=slave, stderr=slave, stdout=slave, cwd=cwd, env=env)
+    os.close(slave)
     try:
-        preview = b""
-        deadline = time.monotonic() + 10
-        while prompt not in preview:
-            assert select.select([master], [], [], max(0, deadline - time.monotonic()))[0], preview
-            preview += os.read(master, 65536)
-        yield lambda reply: os.write(master, (reply + "\n").encode()), proc
+        read_terminal(master, prompt)
+        yield lambda reply: os.write(master, (reply + "\n").encode()), proc, master
     finally:
-        proc.kill()
-        proc.wait()
-        os.close(master)
-        os.close(slave)
+        try:
+            proc.kill()
+            proc.wait(timeout=10)
+        finally:
+            os.close(master)
 
 
 class RepairAttestation(unittest.TestCase):
@@ -44,7 +62,7 @@ class RepairAttestation(unittest.TestCase):
             root = Path(tmp) / "main"
             tree = Path(tmp) / "aida-seat-unbound"
             env = dict(PATH=os.environ["PATH"], HOME=tmp, AIDA_OUTPUT_FORMAT="human")
-            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env)
+            subprocess.run(["git", "init", "-q", str(root)], check=True, env=env, timeout=10)
             run = partial(subprocess.run, cwd=root, text=True, capture_output=True, timeout=30)
             binary = os.environ["AIDA_BIN"]
             run([binary, "init", "--no-skills", "--no-hooks"], env=env | dict(GIT_AUTHOR_NAME="test",
@@ -123,7 +141,7 @@ class RepairAttestation(unittest.TestCase):
                     tree.rmdir()
                 lease.write_text(body)
                 existing_events = set(lease.parent.glob("*.attestation.json"))
-                with confirming(args, root, env, b"to release its lease") as (reply, proc):
+                with confirming(args, root, env, b"to release its lease") as (reply, proc, _):
                     if change == "replace":
                         tree.rename(Path(tmp) / "original")
                     if change in ("replace", "create"):
@@ -148,10 +166,11 @@ class RepairAttestation(unittest.TestCase):
                     record = dict(lease_id=id_, reason="stopped writers", outcome=outcome)
                     self.assertCountEqual(new, [record, record | dict(outcome="pending", planned=outcome)])
 
+    # trace:TASK-3843 | ai:codex
     def test_real_terminal_gates_and_concurrent_change(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            subprocess.run(["git", "init", "-q", tmp], check=True)
+            subprocess.run(["git", "init", "-q", tmp], check=True, timeout=10)
             directory = root / ".aida"
             directory.mkdir()
             journal = directory / "repair-journal.json"
@@ -165,33 +184,36 @@ class RepairAttestation(unittest.TestCase):
             args = [os.environ["AIDA_BIN"], "doctor", "heal",
                     "repair-reservations", "--id", id_, "--attest", "checked moved tree"]
             env = dict(PATH=os.environ["PATH"], HOME=tmp, AIDA_OUTPUT_FORMAT="human")
-            for extra, flags, expected in [
-                ({"AIDA_AGENT_NAME": "worker"}, [], "AIDA-managed agent"),
-                ({"AIDA_AUTO_COMPLETE": "1"}, [], "requires a human operator"),
-                ({"AIDA_DEPUTY_JOB": "unconfirmed"}, [], "requires a human operator"),
-                ({}, ["--json"], "refuses --json"),
-            ]:
-                result = subprocess.run(["script", "-qec", shlex.join(args + flags), "/dev/null"],
-                                        input=id_ + "\n", capture_output=True, text=True,
-                                        env=env | extra, cwd=tmp, timeout=10)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(expected, result.stdout)
-                self.assertEqual(json.loads(journal.read_text())["entries"], [entry])
-
-            for change in (True, False):
-                with confirming(args, tmp, env, b"to release:") as (reply, proc):
+            lease = directory / "sessions" / (entry["lane_id"] + ".toml")
+            for change in ("lease", "entry", None):
+                with confirming(args, tmp, env, b"to release:") as (reply, proc, master):
                     with (directory / "repair-journal.lock").open("a") as lock:
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        if change:
+                        if change == "entry":
                             state = json.loads(journal.read_text())
                             state["entries"][0]["reserved_at"] = "new generation"
                             journal.write_text(json.dumps(state))
+                        if change == "lease":
+                            lease.parent.mkdir()
+                            ticks = Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19]
+                            namespace = Path("/proc/self/ns/pid").stat().st_ino
+                            lease.write_text(
+                                f'id="{entry["lane_id"]}"\nworktree_path="{entry["tree_path"]}"\n'
+                                f'branch="{entry["branch"]}"\nscope="TASK-3843"\nslug="test"\n'
+                                'owner="test"\nstarted_at="2026-10-01T00:00:00Z"\nhostname="test"\n'
+                                f'pid_namespace={namespace}\nactive_pid={os.getpid()}\n'
+                                f'active_pid_start_time="linux-starttime:{ticks}"\n'
+                            )
                     reply(id_)
-                    proc.communicate(timeout=10)
+                    proc.wait(timeout=10)
                     state = json.loads(journal.read_text())
                     if change:
                         self.assertNotEqual(proc.returncode, 0)
                         self.assertFalse(state.get("releases"))
+                        if change == "lease":
+                            self.assertIn("has a live or unverified owner", read_terminal(master))
+                            self.assertEqual(state, dict(version=1, entries=[entry]))
+                            lease.unlink()
                     else:
                         self.assertEqual(proc.returncode, 0)
                         self.assertEqual(state["releases"][0]["id"], id_)
@@ -201,10 +223,11 @@ class RepairAttestation(unittest.TestCase):
     # Without the gate this journal's PR (no forge here) is kept and the
     # command exits 0, so each case below fails if its refusal is removed.
     # trace:TASK-3891 | ai:claude
+    # trace:TASK-3843 | ai:codex
     def test_bare_sweep_refuses_without_operator_authority(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            subprocess.run(["git", "init", "-q", tmp], check=True)
+            subprocess.run(["git", "init", "-q", tmp], check=True, timeout=10)
             directory = root / ".aida"
             directory.mkdir()
             journal = directory / "repair-journal.json"
@@ -221,21 +244,47 @@ class RepairAttestation(unittest.TestCase):
             result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True,
                                     text=True, env=env, cwd=tmp, timeout=30)
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn("interactive TTY", result.stdout + result.stderr)
+            with self.subTest(terminal=False):
+                self.assertIn("interactive TTY", result.stdout + result.stderr)
             self.assertEqual(journal.read_text(), before)
-            for extra, flags, expected in [
+            # The test process stays alive as both the drain parent and member.
+            token = "30ef987d-6fef-4538-91d9-b185745de494"
+            started = "2026-10-01T00:00:00Z"
+            runs = directory / "orchestrator-runs"
+            runs.mkdir()
+            (runs / token).write_text(json.dumps(dict(pid=os.getpid(), spec="TASK-3843",
+                                                     started_at=started, zen=False)))
+            (directory / "drain-state.json").write_text(json.dumps(dict(
+                command="fixture", mode="single", members=[dict(spec="TASK-3843", state="in-phase-1")],
+                orchestrator_pid=os.getpid(), started_at=started, on_drain_complete="fixture",
+                run_uuid=token,
+            )))
+            orchestrated = dict(AIDA_AUTO_COMPLETE="1", AIDA_AUTO_COMPLETE_TOKEN=token)
+            status = subprocess.run([args[0], "orchestrator", "status"], env=env | orchestrated,
+                                    cwd=tmp, capture_output=True, text=True, timeout=10, check=True)
+            self.assertEqual(status.stdout.strip(), "orchestrated", status.stderr)
+            cases = [
                 ({"AIDA_AGENT_NAME": "worker"}, [], "AIDA-managed agent"),
-                ({"AIDA_AUTO_COMPLETE": "1"}, [], "requires a human operator"),
-                ({"AIDA_DEPUTY_JOB": "unconfirmed"}, [], "requires a human operator"),
+                ({"AIDA_DEPUTY_JOB": "unconfirmed"}, [], "integrity floor denied"),
+                ({"AIDA_HEADLESS": "1"}, [], "drive-seat flags are set"),
+                ({"AIDA_AUTO_COMPLETE": "1"}, [], "drive-seat flags are set"),
+                (orchestrated, [], "live orchestrator context"),
                 ({}, ["--json"], "refuses --json"),
-                ({}, ["--yes"], "refuses --yes"),
-            ]:
-                result = subprocess.run(["script", "-qec", shlex.join(args + flags), "/dev/null"],
-                                        stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                        env=env | extra, cwd=tmp, timeout=30)
-                self.assertNotEqual(result.returncode, 0, (extra, flags, result.stdout))
-                self.assertIn(expected, result.stdout)
-                self.assertEqual(journal.read_text(), before)
+            ]
+            sweep_only = [({}, ["--yes"], "refuses --yes")]
+            id_ = "pr-4376-660c0e87-01a2053df3e6"
+            for mode in ([], ["--id", id_, "--attest", "checked moved tree"]):
+                for extra, flags, expected in cases + (sweep_only if not mode else []):
+                    with self.subTest(attested=bool(mode), extra=extra, flags=flags):
+                        journal.write_text(before)
+                        result = subprocess.run(
+                            ["script", "-qec", shlex.join(args + mode + flags), "/dev/null"],
+                            input=id_ + "\n", capture_output=True, text=True,
+                            env=env | extra, cwd=tmp, timeout=10,
+                        )
+                        self.assertIn(expected, result.stdout)
+                        self.assertNotEqual(result.returncode, 0, result.stdout)
+                        self.assertEqual(journal.read_text(), before)
 
 
 if __name__ == "__main__":
