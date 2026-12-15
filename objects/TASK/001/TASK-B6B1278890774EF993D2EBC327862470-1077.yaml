@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T05:15:27.264999619Z
-modified_at: 2026-11-29T12:02:26.678123544Z
+modified_at: 2026-12-15T09:37:49.391283406Z
 req_type: Task
 tags:
 - ci
@@ -31,6 +31,14 @@ comments:
     All three sampled post-landing workflows exceed 12 minutes, with fast compile on the critical path. The worktrees differ, so the comparison establishes budget failure in comparable hosted warm runs and does not isolate which compilation or guard step caused the delta. The measured split required by item (2), historical replay evidence, and the one-week approval-red metric remain open.
   created_at: 2026-11-21T06:39:20.997278594Z
   modified_at: 2026-11-21T06:39:20.997278594Z
+- id: 01a27910-bc17-71a0-97fc-5798dcb793cb
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: REJECTED as no longer useful: evidence about a CI tier that landed on 2026-11-15 and has been in daily use since. Item 2 was measured on 2026-11-20 (comment above) and shows FAST runs over the 12-minute budget; items 1 and 3 were not done.
+  created_at: 2026-12-15T09:37:49.391283406Z
+  modified_at: 2026-12-15T09:37:49.391283406Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1ddf7-621f-7393-a42f-f13bbf1bd44c
   author: joe
