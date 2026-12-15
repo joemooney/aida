@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:37:35.857109266Z
-modified_at: 2026-12-10T22:25:41.549181793Z
+modified_at: 2026-12-15T03:59:29.267491481Z
 req_type: Task
 tags:
 - decomposed
@@ -38,6 +38,13 @@ comments:
   modified_at: 2026-12-10T22:25:41.549181793Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a277da-fac7-7c03-bc4d-407de1e50703
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: NOT an extension after all: it needs read-only selectors split out of core code that changes data, and it waits for TASK-4324. It stays in core.'
+  created_at: 2026-12-15T03:59:29.267491481Z
+  modified_at: 2026-12-15T03:59:29.267491481Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c09-2e3c-7693-9ea2-0bb321a69e65
   author: joe
