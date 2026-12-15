@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T22:29:10.454375248Z
+modified_at: 2026-12-15T22:29:49.412793400Z
 req_type: Story
 tags:
 - core-boundary
@@ -1862,6 +1862,25 @@ comments:
   created_at: 2026-12-15T22:29:10.454371957Z
   modified_at: 2026-12-15T22:29:10.454371957Z
   session_id: 01a27bd0183e
+- id: 01a27bd3-85c5-7aa0-b2ba-d7c371df5622
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 15:34 MST on #6134 (STORY-4170 P1 part 1) at 90e48cc3b78, after the round 3 review.
+
+    FINDING 1 (gh's own `api_host` setting, and github.localhost, can send both calls to another API host despite --hostname): judged NOT a defect of this PR, for these reasons. A fresh reviewer may contradict them.
+    - `api_host` is a setting the user makes for exactly that host in gh's own configuration, the file that also holds the login for it. It exists to say where the API of that host is. Using it is what the user asked for; ignoring it would break such an installation. Whoever can write that file already holds the user's token.
+    - The threat this PR answers is another one: aida itself choosing a wrong host, from a guessed default or from an origin whose port, alias or placeholder was lost. That is settled at this head.
+    - github.localhost is gh's name for a GitHub development server on the user's own machine. An origin with it is a deliberate choice, and the call stays on that machine.
+    - "Pinned to the pull request's host" in the signed P1 therefore means: aida names the host of the origin to gh, always and exactly. How gh reaches the API of that named host is the user's gh configuration. This sentence is now part of the contract.
+    - No command on main calls the two methods yet.
+
+    FINDING 2 (CLICOLOR_FORCE=1 colours the JSON, so a successful post is reported as OutcomeUnknown): accepted for now, because it fails on the safe side: nothing is sent twice. P1 part 2 removes CLICOLOR_FORCE from the environment of every gh call whose output it parses, the post included, with one test.
+
+    NEXT: no code change and no new lane round. One more independent review at the SAME head, with this ruling known. If it blocks on anything else, or shows that the reasons above are wrong, the PR is closed and the branch kept, as ruled at 14:30. Nobody records an approval in its place.
+  created_at: 2026-12-15T22:29:49.412793400Z
+  modified_at: 2026-12-15T22:29:49.412793400Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
