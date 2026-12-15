@@ -9,12 +9,12 @@ description: |
   - AC1: confirm or refute the memory cause from the evidence (e.g. a lib-1 run with `/usr/bin/time -v` or memory sampling around the build, or the hosted runner diagnostics), recorded on the spec.
   - AC2: if memory: bound lib-1's peak (e.g. CARGO_BUILD_JOBS for that shard, codegen-units/debuginfo trimming for the test profile, or split lib-1 further by module) so lib-1 completes under the hosted limits in 3 consecutive runs.
   - AC3: a clear, early failure in place of the silent shutdown: if the shard approaches its memory budget or the deadline, fail with a message naming the shard and the cause.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-15T22:20:21.871120526Z
+modified_at: 2026-12-15T22:25:37.272969647Z
 req_type: Bug
 tags:
 - ci
@@ -234,6 +234,13 @@ history:
   - field_name: status
     old_value: Completed
     new_value: Approved
+- id: 01a27bcf-abf8-7b80-a45a-0f4294a9a043
+  author: aida-session-start
+  timestamp: 2026-12-15T22:25:37.272968404Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 processing_record:
 - id: 01a216b3-f805-71d1-9712-acfd2266c302
   timestamp: 2026-11-26T07:13:42.917921006Z
