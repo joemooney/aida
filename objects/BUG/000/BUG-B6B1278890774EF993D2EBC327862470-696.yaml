@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T08:54:58.031000443Z
-modified_at: 2026-12-14T08:55:36.220574614Z
+modified_at: 2026-12-15T23:03:28.802802316Z
 req_type: Bug
 tags:
 - agy
@@ -36,6 +36,13 @@ comments:
   modified_at: 2026-12-14T08:55:36.220574614Z
   session_id: 01a27308-7aaa-73d1-a0c4-a05222f2603e
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27bf2-55e5-7053-acf1-360591695621
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:12 MST: DEFERRED until STORY-2460. No agy lanes run before that, so no occurrence can be captured. The evidence-first rule of 2026-12-14 stays for when they run again.'
+  created_at: 2026-12-15T23:03:28.802802316Z
+  modified_at: 2026-12-15T23:03:28.802802316Z
+  session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a273c3-a11d-7cf0-827e-1b1afccc5d30
   author: joe
