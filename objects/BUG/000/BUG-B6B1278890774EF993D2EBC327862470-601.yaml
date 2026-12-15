@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-13T01:16:41.094227698Z
+modified_at: 2026-12-15T16:22:05.963600085Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1167,6 +1167,18 @@ comments:
     A reference merge (commit a3433824049f, `(Refs BUG-2844)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T01:16:41.094221263Z
   modified_at: 2026-12-13T01:16:41.094221263Z
+- id: 01a27a82-dcea-7050-abe4-d2167d02916d
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 09:26 MST: COMPLETED on what main has (139af83a982 and later). Checked by reading main; no tests were run for this ruling.
+    - AC1: met. seat_clone.rs, session_start.rs, worktree_reclaim.rs, git_ops.rs and worktree_pool_destroy.rs all go through refuse_primary_checkout / remove_checkout (aida-core/src/primary_checkout.rs). The refusal says "this is the primary checkout; AIDA never deletes it".
+    - AC2: met in substance, with two accepted differences. The guarded command is `aida worktree dismiss <path>` instead of a new `aida seat cleanup`, and seat-recovery-playbooks.md points to that command, not to the helper. A second command for the same act would only grow the core.
+    - AC3: met. bug_2844_primary_checkout_tests.rs covers the primary, a checkout whose objects a seat borrows, an ordinary seat clone and a linked worktree.
+    The two p3 notes from #5899 stay as notes.
+  created_at: 2026-12-15T16:22:05.963600085Z
+  modified_at: 2026-12-15T16:22:05.963600085Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
