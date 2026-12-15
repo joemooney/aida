@@ -15,9 +15,10 @@ fixture-provided mail-writer inventory. It requires bubblewrap and working
 unprivileged user namespaces. Set `AIDA_REQUIRE_BWRAP_LIVE=1` to make a
 missing sandbox a test failure.
 
-The TASK-2712 test also needs `codex` on PATH. It first checks that
-`codex sandbox -P :workspace` can write to an extra root outside its working
-directory with a temporary Codex home. It also probes an ungranted sibling
+The TASK-2712 test also needs `codex` on PATH. It runs `codex sandbox` with
+`sandbox_mode="workspace-write"`, the sandbox mode that the model launch uses,
+and checks that it can write to an extra root outside its working directory
+with a temporary Codex home. It also probes an ungranted sibling
 directory. The test prints a named skip if Codex denies the extra-root write,
 still allows writes to the ungranted sibling in a `/tmp` fixture despite the
 temp exclusions, or reports an app-server socket directory ownership/mode
@@ -25,7 +26,10 @@ error. Run the live check from a host checkout outside `/tmp` with a Codex
 build that honors `sandbox_workspace_write.writable_roots` and a user-owned app-server
 socket directory with mode `0700`. An outer Codex sandbox can mask that
 directory. For a required-live run, set `AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1`
-and point `AIDA_TEST_AIDA_BIN` at the built AIDA executable. Required-live
+and point `AIDA_TEST_AIDA_BIN` at the built AIDA executable. Set `TMPDIR` to
+the fixture's scratch parent (printed as “bwrap fixture scratch parent: ...”,
+`/var/tmp` on both measured hosts) because the store fixture only accepts a
+folder below the temp directory. Required-live
 runs fail on those preflight errors. Once the preflight passes, the test
 requires the production launch arguments, cache and store writes, and
 protected-path denials to pass. Both fixtures support unseeded Cargo targets.

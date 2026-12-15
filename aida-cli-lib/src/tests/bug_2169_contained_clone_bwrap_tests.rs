@@ -2390,7 +2390,9 @@ true"#;
     /// clone as an implementer), and `codex` itself must accept that exact
     /// argv. `codex sandbox` (no model) has no `--add-dir`, so the probe
     /// passes those same `--add-dir` paths as its `writable_roots`, the
-    /// setting `--add-dir` feeds. Against a disposable clone: a workspace
+    /// setting `--add-dir` feeds. The probe omits `-P` because a named profile
+    /// ignores these mode settings, and uses Codex workspace-write, the
+    /// sandbox mode that the model launch uses. Against a disposable clone: a workspace
     /// edit, a cache write and a `.aida-store` write land; a direct `git
     /// commit` inside Codex is denied; the host's sandboxed commit
     /// ([`crate::seat_clone::commit_pending`]) then succeeds; writes to main's
@@ -2446,6 +2448,7 @@ true"#;
             cmd.env("CODEX_HOME", &codex_home).env("LC_ALL", "C");
             cmd
         };
+        // trace:TASK-3842.AC1 | ai:codex
         let sandbox = |cwd: &Path, dirs: &[PathBuf]| {
             let roots = toml::Value::Array(
                 dirs.iter()
@@ -2453,10 +2456,11 @@ true"#;
                     .collect(),
             );
             let mut cmd = codex_command();
-            cmd.args(["sandbox", "-P", ":workspace", "-C"])
-                .arg(cwd)
+            cmd.arg("sandbox")
                 // Use explicit roots and verify them with a write control.
                 .args([
+                    "-c",
+                    "sandbox_mode=\"workspace-write\"",
                     "-c",
                     "sandbox_workspace_write.exclude_slash_tmp=true",
                     "-c",
@@ -2494,12 +2498,12 @@ true"#;
             && !extra_probe.exists()
             && (stderr.contains("Read-only file system") || stderr.contains("Permission denied"))
         {
-            Some("Codex :workspace denied a configured extra writable root")
+            Some("Codex workspace-write denied a configured extra writable root")
         } else if control.status.code() == Some(43)
             && ungranted_probe.is_file()
             && fx.root.starts_with("/tmp")
         {
-            Some("Codex :workspace can write outside explicit roots in the /tmp fixture")
+            Some("Codex workspace-write can write outside explicit roots in the /tmp fixture")
         } else if !control.status.success()
             && stderr.contains(
                 "app-server socket directory must be a user-owned directory with mode 0700",
