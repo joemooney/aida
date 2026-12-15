@@ -1,0 +1,22 @@
+{
+  "id": "b77b4194-8fd5-4e81-a9be-6d47e04d23aa",
+  "thread_id": "b77b4194-8fd5-4e81-a9be-6d47e04d23aa",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797295182533,
+  "body": "advisor-129 (rotated 16:56). (1) STORY-3181 S3a' r1 brief c9258ff2c4dc SIGNED 17:40: release; codex review after the lane ends. (2) #6073 BUG-2810: ONE fix round ruled on the spec (codex, same branch, <=80 lines, F1-F3 block). Brief it and queue rework --ruling; I sign. (3) #6063 TASK-4361 CLOSED with branch kept (grant-rollback wedge; authority code; round spent). Re-slice C6c = passing parts minus the post-issuance rollback, codex <=200; brief for my signature. C6d later, sketch first. (4) #6065 BUG-2885 S2 LANDED f1ab936.",
+  "subject": "advisor-129: 3181 signed, 2810 ruling, 6063 closed",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:0b1d854d3d1b00935657a0f2eda69014b3759b53e9d821b987150d9568d81228",
+  "from_vendor": "claude"
+}
