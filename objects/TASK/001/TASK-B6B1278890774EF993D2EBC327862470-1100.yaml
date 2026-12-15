@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T17:37:06.123242009Z
+modified_at: 2026-12-15T17:37:10.414337130Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0d37f967
@@ -378,6 +378,13 @@ comments:
   content: Reference merge `3b43254d9b8cf732b37815fd4873fe86ade66159` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-15T17:37:06.123229601Z
   modified_at: 2026-12-15T17:37:06.123229601Z
+- id: 01a27ac7-970e-7251-b763-c1ff7cfe907f
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 3b43254d9b8c
+    A reference merge (commit 3b43254d9b8c, `(Refs TASK-3817)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-15T17:37:10.414328581Z
+  modified_at: 2026-12-15T17:37:10.414328581Z
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
   author: joe
