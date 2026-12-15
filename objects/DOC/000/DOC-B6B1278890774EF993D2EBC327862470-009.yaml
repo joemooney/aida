@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T03:37:53.221886401Z
+modified_at: 2026-12-15T04:24:13.818682654Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1497,6 +1497,20 @@ comments:
        - Permanently retired anti-patterns: Pass-1 prompt/context stuffing, pre-Challenger Finder union, greedy CodeGraph batch splitting, blind Thorough on medium/small PRs.
   created_at: 2026-12-15T03:37:53.221886401Z
   modified_at: 2026-12-15T03:37:53.221886401Z
+- id: 01a277f1-a0fa-7922-8f3c-2768462ef868
+  author: joe
+  content: |-
+    2026-12-14 21:25 MST — TWO FINAL BENCHMARK RESULTS on 8c983036b87 (confined judges):
+    1) work3 Unseen Large PRs Pooled 8 FINAL (8c983036b87, 2x GPT Thorough xhigh/xhigh, #1442/#1443):
+       - Pooled 8 (8/8 exit 0, 0 unchallenged): High F1 78.57% (11/17 recall, 100% P; +4.50 pp vs Structural 74.07% & Multihop v2 74.07%, 10 kept / +1 gained / 0 lost; ties v1 78.57% with 10 kept / 1 gained / 1 lost), NEW ALL-TIME POOLED-8 H+M F1 RECORD 69.87% (+6.98 pp vs v1 62.89%, +4.08 pp vs Multihop v2 65.79%), High AugP 85.48% (106/124, +4.83 pp vs v1 80.65%), Overall AugP 88.01%, true/false 345/47 (+111 true vs v1 234/26), traps 5->5, wall 7,142s (+11.0% vs v1 6,432s, FASTER than Multihop v2 7,306s).
+       - Part 1 (3 harder large PRs): High F1 61.54% (+11.54 pp vs Structural 50.00%, 3 kept/+1 gained/0 lost), High AugP 67.65%->76.92% (+9.27 pp), H+M 63.16%, Overall AugP 84.96%->86.77%, wall 4,101s (+4.5%).
+       - Part 2 (5 large PRs): High F1 93.33% (7/8, 0 lost), High AugP 94.92% (56/59), H+M 71.40% (+8.68 pp vs v1 62.72%), wall 3,041s (+21.2%).
+       - Telemetry: arm1_confirmed=270, arm2_confirmed=281, arm2_eligible=160 -> added=126 (79% preserved); 15/16 synthesis ok, 1 challenger_failed.
+    2) work2 Cross-Model GPT Structural + gemini-4-hydrogen Triage FINAL (8c983036b87, test25 Balanced, #1439/#1441):
+       - Strict matched 22 (1 shared inactive-CodeGraph incomplete, 2 binary-only exit-6 diagnostics): High F1 72.73% (20/35 recall, 20/20=100% P, +2.36 pp vs v1 70.37%, 15 kept/5 gained/4 lost), High AugP 91.43% (+2.02 pp), H+M F1 70.43% (+4.66 pp vs v1 65.77%), Overall AugP 90.03%, true/false 325/36, wall 4,927s. Diagnostic-inclusive 24 identical High F1 72.73% (20/35, 100% P), H+M 70.00%, Overall AugP 90.13%.
+       - Decisive causal comparison on exact same binary 8c983036b87 & test25 Balanced: single-vendor 2x GPT (work4: 85.25% High F1, 26/35, 100% P, 76.60% H+M, 94.20% High AugP, arm2_eligible=230 -> added=171) beats cross-model GPT+Hydrogen (work2: 72.73%, 20/35, 100% P, 70.43% H+M, 91.43% High AugP, arm2_eligible=66 -> added=60) by +12.52 pp High F1 and +6.17 pp H+M F1!
+  created_at: 2026-12-15T04:24:13.818682654Z
+  modified_at: 2026-12-15T04:24:13.818682654Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
