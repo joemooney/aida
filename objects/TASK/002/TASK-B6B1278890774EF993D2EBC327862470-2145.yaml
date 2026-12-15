@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T13:22:35.181840585Z
+modified_at: 2026-12-15T13:24:15.284690223Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -921,6 +921,12 @@ comments:
   content: Implementer push 8041c4bc93b3 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T13:22:35.181840087Z
   modified_at: 2026-12-15T13:22:35.181840087Z
+  session_id: 01a279b2a62f
+- id: 01a279e0-0934-7d22-a1c8-de7d50f1cdd0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4348-dismiss-refusals-exit-nonzero` at head `8041c4bc93b366c36ddc7eeab3444925825c314b`.'
+  created_at: 2026-12-15T13:24:15.284685890Z
+  modified_at: 2026-12-15T13:24:15.284685890Z
   session_id: 01a279b2a62f
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
