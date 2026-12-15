@@ -13,12 +13,12 @@ description: |
   - AC5: `aida dev rollback` restores the previous pair and clears the PROVISIONAL marker.
   - AC6: an operator doc section, "Outage playbook: provisional live" (when to use it, the fail-closed rule, how to roll back), in the operator docs.
   - AC7: tests for the refusal rules (non-operator; permissive diff without override), autobuild skip, auto-revert on landing, and rollback clearing the marker.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T16:42:52.111535634Z
+modified_at: 2026-12-15T16:51:56.282872609Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -839,6 +839,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a27a9e-2cfa-79f1-8feb-963c493888b8
+  author: aida-session-start
+  timestamp: 2026-12-15T16:51:56.282869476Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 68ecbd824098731929e8aeec11fb3525bc342558
