@@ -1096,7 +1096,11 @@ fn review_prepare(
         };
         // trace:TASK-4281 | ai:codex
         let mut challenge = match pick_challenge() {
-            Err(_) if is_advisory => None,
+            Err(err) if is_advisory => {
+                let cause = format!("{err:#}");
+                eprintln!("  pre-PR review: no challenger: {}", cause.escape_debug());
+                None
+            }
             result => result?,
         };
         let second_finder_spec = args
