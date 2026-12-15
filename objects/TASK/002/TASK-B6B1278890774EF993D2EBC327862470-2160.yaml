@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T00:27:15.664639747Z
+modified_at: 2026-12-15T00:39:12.618865577Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -431,6 +431,13 @@ comments:
   created_at: 2026-12-15T00:27:15.664636464Z
   modified_at: 2026-12-15T00:27:15.664636464Z
   session_id: 01a276dd3fbb
+- id: 01a27723-9ec3-7172-8dfd-6f271ab05ffd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 17:42 MST (claude-advisor-129) on #6063 @2328a974 (CR after the one fix round): CLOSE #6063 with its branch kept. Grant-rollback code is authority code and never lands on a ruling, and the post-issuance rollback can wedge the launcher, a new failure mode the PR introduces. RE-SLICE: C6c = the parts the r2 review passed (startup lease-wait cancel, post-version / pre-issuance checkpoints stop launch, SIG_IGN preserved + nohup fixture, exit step saves pending work with Refs) cherry-picked from branch at 2328a974 WITHOUT the post-issuance grant rollback; codex, <=200 lines, (Refs TASK-4361), codex review. C6d (later, sketch first, advisor signoff): the post-issuance rollback under a contended grant, plus no preflight spawn after a pre-fork SIGHUP. Follow-up d5224139 stays deferred.'
+  created_at: 2026-12-15T00:39:12.618865577Z
+  modified_at: 2026-12-15T00:39:12.618865577Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
