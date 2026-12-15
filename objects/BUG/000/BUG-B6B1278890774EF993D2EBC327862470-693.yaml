@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:34:42.027325835Z
+modified_at: 2026-12-15T04:17:41.885199461Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -345,6 +345,24 @@ comments:
   modified_at: 2026-12-15T03:31:00.359485354Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277eb-a658-7621-a0d9-63d0bdd2cdca
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `49b80447d270443bd7b74cde86f8d28205b69aa2`, including the pending native patch with diff SHA-256 `e489cd5c703d71f1252bd7667ac869671e5aa4135e3fd6ee2a407fd89be3aa79`. The launcher’s merge of main and the original S2 commit are in the merge-base review.
+
+    AC1: [evidence: behavioral-test] The live session-end fixture at `aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:1200` removes the origin-covered seat and lease after salvaging separate staged and worktree changes. Its write seam keeps the clone and lease with the new bytes when the patch changes after capture. The run with the final recheck removed deleted both, and the fixture failed at the intended assertion.
+
+    AC2: [evidence: behavioral-test] The same fixture checks an early refusal naming the staged-then-edited path. An oversized tracked patch with a backticked command in its filename is refused through `agent_error_block`. The restored path renders the name as evidence. With the typed wrapper removed the filename supplied a structured help command and the fixture failed. The S2 coverage fixture still checks the full commit ID of an unpublished host-local side branch.
+
+    I checked porcelain-v2 XY handling for zero, one and multiple changes and inspected the quoted filename from probe through renderer. The recheck in `aida-cli-lib/src/seat_clone.rs:7053` compares the new status and HEAD before comparing the full patch. Unreadable evidence and mismatches return before removal, and the session's refusal retains its lease. The advisor accepted the remaining interval between the final comparison and unlink. The guide and help wording are deferred under the line cap.
+
+    Both intended mutations failed. Formatting, ratchet and structural checks, the source guards, gate-path and command-registry checks, and the fast gate passed. The final targeted run passed with the seven previously documented lane exclusions. Full CI still needs to run all seven.
+  created_at: 2026-12-15T04:17:41.885199461Z
+  modified_at: 2026-12-15T04:17:41.885199461Z
+  session_id: 01a277c40b0e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
