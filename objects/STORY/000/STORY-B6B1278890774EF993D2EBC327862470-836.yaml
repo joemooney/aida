@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T17:18:37.162511083Z
+modified_at: 2026-12-15T17:44:03.030632817Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -196,6 +196,26 @@ comments:
   created_at: 2026-12-15T17:18:37.162511083Z
   modified_at: 2026-12-15T17:18:37.162511083Z
   session_id: 01a27a96-7232-70e3-aaa2-f038cb34db71
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27acd-e3c1-7491-a262-d62dfa491df2
+  author: joe
+  content: |
+    REVIEW COMPARISON, stronger settings (batch B, product, 2026-12-15). Same 12 PR heads as batch 1; `aida review prepare --profile thorough --effort high --second-finder claude` (finders codex + claude, challenger claude). 30 kept findings, judged by two independent agents who did not see the source or the severity.
+
+    - Known real problems found: 7 of 29 (default settings: 8 of 29). 6 of the 7 were already found by the default run; only one is an addition from the existing reviewer's list (the untested countdown path in #6077). Both prepare runs together: 9 of 29.
+    - New real problem introduced by the change: 1 (#6103, B6103-dc784-2: the error from choosing a challenger is dropped, so a lasting misconfiguration shows only a general message).
+    - Useful but older than the change: #6113, AUTHORITY_PATHS omits pr_service.rs although dev_provisional.rs takes its operator-presence check from it.
+    - Validity: 19 true, 8 wrong, 3 unsure. Two of the wrong ones are Windows-only complaints, two object to deliberate, tested behaviour.
+    - Severity is not usable: 21 of 30 were rated high, and all 8 wrong ones are among these 21. No finding was judged blocking.
+    - Time per head: median 169 s (78 to 315) against 100 s (62 to 137) with default settings.
+    Limits: 12 heads; the known list comes from the existing reviewer plus the default prepare run, so it favours those two; the judges differ from batch 1 in places (one matched finding was rated older than the change).
+
+    Conclusion: the stronger settings cost more time and give no better recall. Stay with the default profile for the running comparison.
+
+    Why the call-graph part was skipped in all runs (`skipped_same_checkout`): the replay runs in the primary checkout, and prepare deliberately does not trust an index inside the checkout it reviews. Run from another worktree it uses the primary's index. The next heads will be replayed that way.
+  created_at: 2026-12-15T17:44:03.030632817Z
+  modified_at: 2026-12-15T17:44:03.030632817Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
