@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-15T04:02:07.642529645Z
+modified_at: 2026-12-15T04:52:40.925914879Z
 req_type: Story
 tags:
 - extension-candidate
@@ -86,6 +86,14 @@ comments:
   created_at: 2026-12-15T04:02:07.642529645Z
   modified_at: 2026-12-15T04:02:07.642529645Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2780b-ae37-7390-b988-15412bdd0c04
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:00 MST on `aida rework-brief` db6311e: ONE correction before I complete this story. `aida rework-brief BUG-2966 --kind fresh` without --pr printed the findings of the PREVIOUS round (reviewed 3dcc1c14, from the spec comment) as BLOCKING, under a ruling about 7c63ed6b1c5. With --pr 6082 it is right. Required: without --pr, find the newest verdict for the spec in the gate ledgers, closed PRs included; if findings can only come from a spec comment that is older than the newest ruling or names another head than the ruling, refuse and tell the user to pass --pr. Never print old findings as blocking. Test: two rounds, closed PR, ruling on the second head. The rest is accepted.
+  created_at: 2026-12-15T04:52:40.925914879Z
+  modified_at: 2026-12-15T04:52:40.925914879Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24798-146d-7b60-8aef-58d490d11038
