@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-15T00:47:23.429818309Z
+modified_at: 2026-12-15T00:52:33.087527061Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-15T00:47:23.228211974Z
   modified_at: 2026-12-15T00:47:23.228211974Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2772f-d5a4-7bc2-b769-a1dc959c0ce0
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 17:55 MST (claude-advisor-129): S1 r1 brief-BUG-2810-s1-r1.md sha ef8917d05a8b SIGNED (codex, same branch @2b7fb7b0, <=80 lines, F1-F3 as ruled 17:50, TEST LAST, close-on-fail). Release. Review after the lane ENDS: codex, delta + full sweep.'
+  created_at: 2026-12-15T00:52:33.087527061Z
+  modified_at: 2026-12-15T00:52:33.087527061Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
