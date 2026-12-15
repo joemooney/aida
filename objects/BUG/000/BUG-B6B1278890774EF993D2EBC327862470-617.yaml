@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T05:40:50.541574849Z
+modified_at: 2026-12-15T05:41:03.843838058Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -505,6 +505,25 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 22:42 MST: slice C2 on a FRESH branch bug-2861-c2-add-fast-path with a NEW PR, at most 230 changed lines; PR 6084 is closed. Full text: the advisor''s own 22:42 comment on this spec; brief brief-BUG-2861-c2.md sha 9cc86b2ef0af'
   created_at: 2026-12-15T05:40:50.382673315Z
   modified_at: 2026-12-15T05:40:50.382673315Z
+  session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27837-f81c-77e3-aeae-4ebb80474534
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5274):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 731e99891b74
+    Recorded: 2026-12-06T23:11:19.394865234+00:00
+    Findings:
+    1. BUG-2861 AC1 says “Cache or index refresh happens after the lock is released, or incrementally for the one object.” The slice claims the deferred refill preserves rows added concurrently at an unborn HEAD. The fence at cache.rs:2369 treats missing projection_generation as 0 and accepts an unchanged value, but installed binaries from the protected base never advance that key. Pause a new-binary strict refill after its object load on an unborn shared store with an unstamped, healthy cache. Use the installed base binary to add a Draft with auto-commit disabled and explicitly rebuild the cache. That rebuild includes the Draft, stamps the empty HEAD, and leaves the generation unchanged. Resume the new refill. Its counter check passes, refresh_head_reached at cache.rs:625 rejects the empty stamp, and it overwrites the new projection using its older rows and publishes them as fresh. At protected main 1d63321ea811, the same freshness refill observes the completed empty stamp and skips. Mixed-version access to the same cache is supported by Cache::open. Fence the publication against older-binary writers and add a barrier regression for this interleaving.
+    2. BUG-2861 AC1 says “Cache or index refresh happens after the lock is released, or incrementally for the one object.” The claimed deferred repair can also lose a projected add with both processes on this head. At cached_git_backend.rs:1183–1195 the fence captures only a SQLite counter. Cache::conn at cache.rs:1995 can rebind between capture and publication, and a fresh database repeats the old counter values. Pause a strict refresh after loading an unborn store from a stale cache with generation 2. Add a canonical Draft while keeping HEAD unborn, replace the cache database, and rebuild it with the new Draft. A fresh cache's schema stamp and first refill put its generation at 2 again. Make the delayed handle's binding check due and resume it. The fence passes on the new database and the empty-HEAD refill overwrites the Draft's row, publishing an empty stamp that strict reads treat as current. At protected main 1d63321ea811 the delayed freshness refill observes the winner's empty stamp and skips. Check database identity or an incarnation token along with the generation and add a barrier regression that forces rebind.
+    3. The new author_id check at cache.rs:3319 runs in read_snapshot as well as rebuild. With a current stamped, read-only cache whose hierarchy_edges retains parent_id and child_id but lacks author_id, a cache summary or descendant read worked on pinned main because its SELECT does not use author_id. The landed code returns CacheSchemaChanged, and tolerant_read retries once before returning that error because freshen_for_read exits early for a usable read-only snapshot. Keep the write-time drift probe and preserve read compatibility for projections whose query columns still exist.
+    4. Persist the dirty signal when an unborn-store add succeeds canonically but an independent SQLite writer blocks both the cache upsert and source-stamp invalidation. A later strict refresh can still trust the previous empty stamp. Exercise both write failures in the same regression.
+    5. Defer schema-drift recovery for single-spec deletes too. delete_requirement_with_schema_retry can still rebuild the whole cache while the store writer flock is held.
+    6. Use indexed lookups for incremental cache deletion. delete_one_uncommitted searches requirements_fts by its unindexed id column and hierarchy_edges by author_id without a leading author index. Counting inserted rows misses work that grows with the projection.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T05:41:03.644475656Z
+  modified_at: 2026-12-15T05:41:03.644475656Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
 history:
