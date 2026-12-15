@@ -13,12 +13,12 @@ description: |
   ## Acceptance
   - AC1: Attesting a release while a host publication for the same entry is mid-flight is refused, with the in-flight evidence named. A test covers it.
   - AC2: The PTY fixtures assert the integrity-floor, managed-agent and orchestrated refusals strongly enough that removing any one check fails a test.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T09:36:14.214299203Z
+modified_at: 2026-12-15T09:45:49.172143667Z
 req_type: Task
 tags:
 - repair-journal
@@ -39,6 +39,13 @@ history:
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a27918-0d74-71a3-a77b-ea1bc4d979d3
+  author: aida-session-start
+  timestamp: 2026-12-15T09:45:49.172142952Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: a16f3592f015e06580a94c1f7879ea9c877c088e
