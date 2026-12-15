@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-11-26T15:59:08.989160654Z
-modified_at: 2026-12-07T08:21:50.638562825Z
+modified_at: 2026-12-15T09:36:19.285147807Z
 req_type: Task
 tags:
 - from-advisor:BUG-2738
@@ -29,6 +29,14 @@ comments:
   modified_at: 2026-12-07T08:21:50.638562825Z
   session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2790f-5c20-7860-af4a-b778f08b6626
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: COMPLETED by b9c670cfb74. The pull merge kept upstream's status when only the local side had changed it; it now keeps the changed one, and pull_merge_scalar_conflict_note_and_history asserts status and failure_reason. The acceptance test is REPLACED: it is a real merge conflict, not the contained-shelve race of the incident. The cause fits the incident but was never reproduced; if a shelve loses its status again, reopen this spec.
+  created_at: 2026-12-15T09:36:19.285147807Z
+  modified_at: 2026-12-15T09:36:19.285147807Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a218a3-14b0-7601-a39b-0ad83bc099c3
   author: joe
