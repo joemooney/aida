@@ -13,10 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T15:49:32.797404704Z
+modified_at: 2026-12-15T15:56:19.858225257Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:33c6adc3
+- deferred-comment:finding-hash:c123156c
 - host
 - runner
 - small
@@ -83,6 +85,30 @@ comments:
   created_at: 2026-12-15T15:49:32.797401604Z
   modified_at: 2026-12-15T15:49:32.797401604Z
   session_id: 01a27a49784d
+- id: 01a27a6b-4382-74e3-bddb-8038cd7b8b53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c123156c
+
+    from-review:TASK-3868
+    Reviewed sha: bc161f39ab5275c7ed584f2a5f5f0110de28cd61
+
+    Deferred follow-up for TASK-3868.AC1 at .gitlab-ci.yml:124–146. The supplied untraced-criteria list flags AC1. The reviewed diff adds no test that fails if the job-level NEXTEST_TEST_THREADS default is removed or renamed, or if the nextest invocation stops inheriting it. The implementer's YAML parse is point-in-time evidence. Extend the GitLab YAML assertions in tests/test_ci_test_shards.py with a traced regression check for the quoted four-thread default and the invocation that consumes it.
+  created_at: 2026-12-15T15:56:19.714489549Z
+  modified_at: 2026-12-15T15:56:19.714489549Z
+  session_id: 01a27a68d6fb
+- id: 01a27a6b-4412-7833-8a3c-ad4c0477c58a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33c6adc3
+
+    from-review:TASK-3868
+    Reviewed sha: bc161f39ab5275c7ed584f2a5f5f0110de28cd61
+
+    Deferred documentation follow-up for TASK-3868 at docs/advanced/gitlab-ci-runner.md:61. The advisor ruling calls for the same guide line to mention that the host side of /ci-cache can be moved to a faster disk. The added line describes the thread default and override but omits that option. Document that operators can place the host bind source /var/cache/aida-ci/cache on faster storage while keeping /ci-cache as the container path.
+  created_at: 2026-12-15T15:56:19.858215525Z
+  modified_at: 2026-12-15T15:56:19.858215525Z
+  session_id: 01a27a68d6fb
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
   author: joe
