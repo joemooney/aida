@@ -3054,7 +3054,7 @@ fn story_3148_s4_gate_path_refuses_and_names_it() {
 
 #[test]
 fn story_3148_s4_every_listed_path_exists_and_refuses() {
-    use crate::dev_provisional::{diff_class_refusal, AUTHORITY_PATHS};
+    use crate::dev_provisional::{authority_hits, diff_class_refusal, AUTHORITY_PATHS};
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     for entry in AUTHORITY_PATHS {
         assert!(root.join(entry).exists(), "stale entry {entry}");
@@ -3066,6 +3066,16 @@ fn story_3148_s4_every_listed_path_exists_and_refuses() {
     }
     let hold = "aida-cli-lib/src/merge_hold.rs";
     assert_authority_refusal(diff_class_refusal(&paths(&["README.md", hold]), None), hold);
+    // Named here, not taken from the list: dropping an entry turns this red.
+    // trace:STORY-3148 | ai:claude
+    for named in [
+        "aida-cli-lib/src/codex_native_sandbox.rs",
+        "aida-cli-lib/src/deputy/policy.rs",
+    ] {
+        let alone = [named.to_string()];
+        assert_eq!(authority_hits(&alone), alone, "not a hit: {named}");
+        assert_authority_refusal(diff_class_refusal(&paths(&[named]), None), named);
+    }
 }
 
 #[test]
