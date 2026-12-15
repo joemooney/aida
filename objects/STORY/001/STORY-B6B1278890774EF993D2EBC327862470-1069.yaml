@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T20:34:59.301493433Z
+modified_at: 2026-12-15T20:39:41.556652990Z
 req_type: Story
 tags:
 - core-boundary
@@ -34,11 +34,14 @@ tags:
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:28772c5e
 - deferred-comment:finding-hash:2a6807d9
+- deferred-comment:finding-hash:2e4e022d
 - deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
 - deferred-comment:finding-hash:37673909
 - deferred-comment:finding-hash:38fc6940
+- deferred-comment:finding-hash:3e82ffae
 - deferred-comment:finding-hash:42b67ac2
+- deferred-comment:finding-hash:43ad0197
 - deferred-comment:finding-hash:47b08071
 - deferred-comment:finding-hash:51ac9953
 - deferred-comment:finding-hash:5412b918
@@ -48,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:66c28ddf
 - deferred-comment:finding-hash:6775f2b3
 - deferred-comment:finding-hash:67cf547d
+- deferred-comment:finding-hash:6e9d3554
 - deferred-comment:finding-hash:73ce6a58
 - deferred-comment:finding-hash:76c315a2
 - deferred-comment:finding-hash:7ff2321e
@@ -1596,6 +1600,54 @@ comments:
   modified_at: 2026-12-15T20:34:59.301493433Z
   session_id: 01a27b2f4d18
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27b6e-af3d-73d1-be33-49e67a7fa48b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e9d3554
+
+    from-review:PR-6134
+    Reviewed sha: b463272f881f4006f7a32692910df5a20e6819ba
+
+    Classify rejection from actual HTTP status, not the presence of status-like text (forge.rs:3050–3056, 4061–4065). The PR promises that HTTP 5xx yields OutcomeUnknown. A 502 response whose JSON message contains HTTP 422 produces a gh diagnostic such as ‘gh: upstream reported HTTP 422 (HTTP 502)’. The current substring search returns Rejected even though the actual response is 502 and the comment may already exist. Capture the response status separately and preserve OutcomeUnknown when reliable rejection evidence is unavailable. Add a mixed-diagnostic fixture that expects OutcomeUnknown. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L613-L643
+  created_at: 2026-12-15T20:39:41.117257752Z
+  modified_at: 2026-12-15T20:39:41.117257752Z
+  session_id: 01a27b6bb0e5
+- id: 01a27b6e-afd0-7120-a938-59ab64ccd380
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e82ffae
+
+    from-review:PR-6134
+    Reviewed sha: b463272f881f4006f7a32692910df5a20e6819ba
+
+    Preserve whether gh started instead of inferring it from an I/O error kind (forge.rs:4052–4059). command_output_with_timeout_io propagates errors from launching the process and from starting the reader threads after launch (bounded_process.rs:370, 413–419, 466–480). A post-spawn PermissionDenied from reader creation is treated as ‘could not invoke gh’, although the child can already have sent the request. Have the runner distinguish command-spawn failure from post-spawn collection failure and retain OutcomeUnknown for the latter. Add a post-spawn I/O failure fixture.
+  created_at: 2026-12-15T20:39:41.264421092Z
+  modified_at: 2026-12-15T20:39:41.264421092Z
+  session_id: 01a27b6bb0e5
+- id: 01a27b6e-b062-72b2-908d-da739effddc9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43ad0197
+
+    from-review:PR-6134
+    Reviewed sha: b463272f881f4006f7a32692910df5a20e6819ba
+
+    Keep comment content out of surfaced transport diagnostics (forge.rs:4050, 4061–4065). The POST inherits GH_DEBUG=api, which makes GitHub CLI write HTTP traces including JSON bodies to stderr. A nonzero exit copies all of stderr into the public typed error, so a caller formatting the error can expose the body even though the payload stayed out of argv. Disable HTTP body tracing for this subprocess and surface a bounded diagnostic without the raw trace or echoed payload. https://github.com/cli/cli/blob/v2.105.0/api/http_client.go#L69-L75
+  created_at: 2026-12-15T20:39:41.410532446Z
+  modified_at: 2026-12-15T20:39:41.410532446Z
+  session_id: 01a27b6bb0e5
+- id: 01a27b6e-b0f4-7691-8166-16586a7a01cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e4e022d
+
+    from-review:PR-6134
+    Reviewed sha: b463272f881f4006f7a32692910df5a20e6819ba
+
+    Correct the PR title and eventual squash subject. They say the client ‘lists a change's comments’, but the PR body explicitly defers list_change_comments and the full diff contains no listing method. Retain the (Refs STORY-4170) trailer.
+  created_at: 2026-12-15T20:39:41.556649293Z
+  modified_at: 2026-12-15T20:39:41.556649293Z
+  session_id: 01a27b6bb0e5
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
