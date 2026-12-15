@@ -75,7 +75,7 @@ match case-insensitively and are delivered under the stored spelling.
 Work-node peers are addressable through `registry/team.toml` enrollment or a
 current node lease in this store's `coordination/leases/` directory. Object
 authorship alone does not enroll a recipient. For an unknown peer, use
-`aida team add` or establish a live node lease.
+`aida team set-role --role <ROLE> <USER>` or establish a live node lease.
 
 `aida db sync --push` publishes the local mailbox snapshot through the same
 publication path as `aida push`. Both honor the mailbox autosync opt-out and
