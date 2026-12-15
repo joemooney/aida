@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4399",
+  "publishes": [
+    {
+      "at": "2026-12-15T16:59:36.491990593Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-13T20:18:40.671459439Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5972,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f"
+      }
+    },
+    {
+      "ts": "2026-12-13T20:18:53.846850429Z",
+      "spec": "TASK-4399",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 5972 at 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f. Request changes for a launch regression and incomplete AC1 on a completing PR.\n\nTASK-b6b1278890774ef993d2ebc327862470-2188.AC1 — unverified\nThe committed assembler tests cover ordinary single-item ordering, timestamp selection, unchanged output without a ruling and Unicode truncation. The PR reports its targeted run passed. The tests supply description and comments manually and the reviewed source fails the rework/brief and advisor-selection scenarios in the findings. No local builds or tests were run.\n\nReviewed all four changed files against merge base 0a3a48d60fab375e8c4bccd37e1945996be08d03. The head is three commits behind integration 6a93195b37d6dd9ce2b3dddc221c58d6de245add. Neither the pinned integration base nor trusted main 61d6dc50ca8feabb3f796c16164dbe05ea3239e3 changes the queue prompt and interactive Codex transport used in the findings. At the exact reviewed head, the merge-hold gate passed and both FAST jobs were pending. TASK-4399 is Done. If this becomes a Refs-only delivery with AC1 open, the advisor needs to return it to In Progress before landing under BUG-2696. The launcher already had a live claim for this head and the manual claim write was refused by the read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-4399 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-13T20:19:45.514665417Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-13T22:46:13.564130554Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-14T00:39:33.523508611Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5987,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "47615351d3286ce729f84bdb185220526785de09"
+      }
+    },
+    {
+      "ts": "2026-12-14T00:39:46.072913458Z",
+      "spec": "TASK-4399",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 5987 at 47615351d3286ce729f84bdb185220526785de09. Request changes for three regressions in pickup delivery. One criterion-trace gap is a deferred follow-up.\n\nTASK-b6b1278890774ef993d2ebc327862470-2188.AC1 — verified by source inspection of the new production store-to-prompt fixture (cargo test -p aida-cli-lib task_home_2188_s2_rosterless_queue_delivers_stored_direction), the disposition ordering fixture (cargo test -p aida-cli-lib task_home_2188_s2_disposition_keeps_verdict_relative_standing), and the queue-work call at aida-cli-lib/src/queue_cmd/work.rs:6190. The fixtures persist and queue a ruling, check its position after the description in fresh, rework and pending-brief background prompts, and check that a newer recognized signoff replaces the older ruling. The existing selector and timestamp rules remain. The published commit reports 28 focused tests passing. The reviewer performed source inspection only. The criterion’s behavioral test exists; its trace marker does not resolve to the worksheet criterion.\n\nThe PR title and sole PR commit both end in (TASK-4399). The canonical spec is Done. The findings concern regressions in adjacent launch behavior and the trace marker, while the worksheet criterion is scoped to prompt assembly. Reviewed the entire four-file diff from merge base f78a6a484feff734f1eb4b6ca00d20dfa1844c28. The head is two commits behind integration c32ceb1f60834405aac0e971a3e0d98f54638723. Both that base and trusted main 63204bdfbe1b428332ffb1b12615fb1e46b8a149 have the same tree as the merge base, so no finding depends on code changed by those two commits. At the latest exact-head check, FAST compile and FAST gates were pending and no job had failed.",
+        "recovery_hint": "address the review findings, move TASK-4399 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-14T00:45:29.675928650Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:14:07.361815358Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6110,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b79f42d49eba7a4815a6b273a2bee58dbd20bbd9"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:48:28.756335216Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6114,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7bf6c34142fd44938e894b877ba8a305215252ba"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:56:29.482988404Z",
+      "spec": "TASK-4399",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6114
+      }
+    },
+    {
+      "ts": "2026-12-15T16:59:36.119647950Z",
+      "spec": "TASK-4399",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "882c5a208d401fbc0273f97110ab605dc2235268",
+        "pr": 6114,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
