@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2972",
+  "publishes": [
+    {
+      "at": "2026-12-15T10:11:01.998178562Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T07:31:11.435992221Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6091,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a880b1a9f4ef7a7d11568d775ced343c235ff221"
+      }
+    },
+    {
+      "ts": "2026-12-15T07:31:20.067793060Z",
+      "spec": "BUG-2972",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for two regressions in lane-host error rendering.\n\n- BUG-b6b1278890774ef993d2ebc327862470-699.ac519b2d — verified by the Antigravity `none` fixture and its refusal, supported settings, and remedy assertions in text and JSON.\n- BUG-b6b1278890774ef993d2ebc327862470-699.ac5bf23f — verified by the missing and invalid Codex policy fixtures, which assert different reasons.\n- BUG-b6b1278890774ef993d2ebc327862470-699.acbf5d10 — verified by the exact error-chain assertion and the implementer's reported failure after restoring the old Err(_) handling on the reviewed tree's code.\n\nThe single completing commit and PR title both name BUG-2972. The full diff matches pinned main a8db10ef78be5a1d03e66273fefcd6236d5be22d and landed tree 285679179787867c9db003c8eba5ce9c4c1f752d. The launcher already holds a review claim for the reviewed head.\n\nBUG-2972 bug protocol, “the PR touches at least one test file” — met. The protocol counts the changed inline #[test] hunks in aida-cli-lib/src/lane_host.rs.\n\nThe worksheet's three prelisted untraced criteria have behavioral coverage in the diff. Focused command reported by the implementer: `cargo test --profile agent -p aida-cli-lib --lib -- lane_host bug_2972_reports_headless_policy_refusals`. The implementer reported 32 passing tests on the exact landed tree and a failing rollback to the generic error. No local tests were run during review. FAST compile and FAST gates were pending at review time.\n\nThe refusal predicate and containment resolver are unchanged. The test covers the Antigravity headless refusal, the vendor-specific remedy, and the final hint for single and mixed required failures. The blocking regressions are in how the new error detail handles terminal controls and private configuration source excerpts.",
+        "recovery_hint": "address the review findings, move BUG-2972 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T07:32:58.951784752Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T08:17:10.885930530Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6091,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c965817b6d64426ff85798239227e56540988cf6"
+      }
+    },
+    {
+      "ts": "2026-12-15T08:17:25.173780316Z",
+      "spec": "BUG-2972",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2972 acceptance walk. PASS ac519b2d: the Antigravity none fixture checks the interactive-only refusal and supported settings in text and JSON. PASS ac5bf23f: the missing and invalid Codex policies produce distinct reasons. PASS acbf5d10: the implementer's fixed-message mutation failed as expected. The resolver and gate predicates stay unchanged, and the remedy is selected by vendor capability. FAIL revised condition 3: the syntax-error regression covers source excerpts and control characters, but a separate config validation path now exposes a file-derived key in headless queue output, and the typed TOML branch drops safe parser reasons. The PR title and both commit subjects claim completion, and the source spec is Done. A partial landing needs Refs and an advisor status correction before landing. Reviewed the landed tree f37154aea24be7191dc9de589ec478e55aea1848 on protected main a07abdebb0e61d7ea69bb6c37f45766eeee21031 and attested the original PR head. The two base commits do not affect the findings. FAST CI was pending at review time. Test evidence comes from existing implementer results and source inspection.",
+        "recovery_hint": "address the review findings, move BUG-2972 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T08:18:39.524990412Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T09:04:15.156433484Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6091,
+        "verdict": "APPROVED",
+        "reviewed_sha": "12f70983a9d47a7784191f30d4301661de2965d7"
+      }
+    },
+    {
+      "ts": "2026-12-15T10:08:19.238987293Z",
+      "spec": "BUG-2972",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6091
+      }
+    },
+    {
+      "ts": "2026-12-15T10:11:01.633091224Z",
+      "spec": "BUG-2972",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5fb50c0f6635a1d9e5dc33815f0925f0eaa68eec",
+        "pr": 6091,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
