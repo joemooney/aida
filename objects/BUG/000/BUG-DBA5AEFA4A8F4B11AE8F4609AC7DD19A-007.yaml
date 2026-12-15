@@ -26,11 +26,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T06:48:53.150561656Z
+modified_at: 2026-12-15T07:05:40.134341976Z
 req_type: Bug
 tags:
 - conflict-repair
 - deferred-comment:finding-hash:6c03df6d
+- deferred-comment:finding-hash:c60588e6
 - deferred-comment:finding-hash:d4c16350
 - deferred-comment:finding-hash:e8a1d412
 - deferred-comment:finding-hash:ed37417c
@@ -412,6 +413,18 @@ comments:
   created_at: 2026-12-15T06:48:53.150558471Z
   modified_at: 2026-12-15T06:48:53.150558471Z
   session_id: 01a27846a774
+- id: 01a27885-6e26-7982-b5a2-73fc0d41e66e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c60588e6
+
+    from-review:PR-6087
+    Reviewed sha: d83687354bf6b61ceb934500dc257125493f1433
+
+    BUG-2869, cosmetic. A refused repair merge prints its reason twice in the lane's final error. report_merge_refusal (aida-cli-lib/src/seat_clone.rs, the closure in commit_pending_with) puts '{error}' into the context message and then attaches that message to the same error; ship_from_seat.rs:560 and 599 format the chain with '{e:#}', so the output reads '<reason>; pending repair merge retained at seat ...: <reason>'. Main at a8db10ef78be printed the reason once. No information is lost and the typed error still downcasts. Drop '{error}; ' from the context message, or render only the top-level message, and adjust the fixture that reads to_string().
+  created_at: 2026-12-15T07:05:40.134337653Z
+  modified_at: 2026-12-15T07:05:40.134337653Z
+  session_id: 01a27882b21b
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
