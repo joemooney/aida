@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2103
 agreed_id: TASK-4281
 title: 'STORY-HOME-897 S4: propose_fixes and the cross-vendor adversarial filter for rework escalations'
 description: 'Slice 4 of STORY-HOME-897. Depends on S3. ≤250 lines. AC1: propose_fixes (default true) passes --propose-fixes to review prepare and archives the proposals with the SARIF. AC2: rework_adversarial (default true when triggered by min_rework_round) runs the cross-vendor challenger filter so only findings the challenger confirms block or warn, and low-severity nits are dropped from the escalation. Tests with a fake challenger.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T14:07:18.756636620Z
+modified_at: 2026-12-15T15:06:35.125752482Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -439,6 +439,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27a3d-b8d7-7e10-ba0e-c701aa7dac54
+  author: aida-auto-bump
+  timestamp: 2026-12-15T15:06:35.095630526Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27a3d-b8f5-7b72-bda3-64e926c54c27
+  timestamp: 2026-12-15T15:06:35.125748122Z
+  agent: aida
+  commit_sha: 69b47e694cb2643947aa83b60a4baa177521945d
+  summary: Round 3 for TASK-4281. Reviewed the complete landed diff against protected main de1db7156831adf56991007ca850f85fc2d909b8 and confirmed the head tree matches 1dce4673b476e047145f082ec651ef7a17c10fbf. AC1 PASS. The trusted policy enables fix proposals by default, honors opt-out, and archives valid fixes in SARIF even when a later proposal chunk fails. Saturating window arithmetic resolves the debug overflow from dbed4bf3af6b83c752a66e261b95c3b58bfd0b46. AC2 PASS. Due rework sweeps check challenger vendor against detected authors. Refuted findings remain suppressed in SARIF, judged low-severity findings stay out of warnings, and unjudged findings retain the configured threshold and trusted-base waivers. Advisory fallback preserves eligible sibling findings and now provides a single-line diagnostic when challenger selection errors. The exact diagnostic was verified by source inspection. The PR title and non-merge subjects claim TASK-4281 completion, consistent with both criteria passing and the spec being Done. FAST gates and compile passed, seven FULL shards were pending at review time, and the publisher reported 18 focused tests passing on the pushed tree. No local builds or tests were run.
+  punted:
+  - 'punted: Round 1 full sweep for TASK-4281 at dc784cf808dd9e1b764ed126a9549509ce00daae. Reviewed every hunk of landed tree db5b1b95a86edd2d892b8e95f98f6ce2ef540956 against pinned main 628470aeb3ca3baf190a8da087398cb6de0b1004, with changes attributed against merge base 221dc473b5218e7ba129630469df2bb0f0c329e0. The two newer base commits leave the review paths unchanged, so no finding depends on a change from the stale base. CI fast gates and fast compile were pending. Local execution was limited to source, Git and review workflow commands. Test execution evidence is the implementer''s exact-head PR report. AC1 (propose_fixes defaults on, calls review prepare and archives proposals in SARIF) — verified by pre_pr_proposals_default_on_and_can_be_disabled, the reported default-off mutation, and the call and archive path at review_pre_pr.rs:84–109 and review_prepare.rs:1317–1342, 1639–1702. The total proposal process failure case preserves the Finder results in pre_pr_failed_optional_passes_keep_findings. AC2 (default cross-vendor challenger on rework escalations, valid refutations suppress warnings and successful judgments drop low nits, unjudged rows still apply fail_on) — unverified. The fake-runner cases establish the default, opt-out, refutation, low-severity filtering and unjudged-row handling for the covered cases. On the real vendor path, an author-vendor fallback can still suppress warnings. Challenger runtime failure also bypasses an existing waiver and prevents configured sibling Finder coverage. The standalone review prepare CLI retains its existing error path. Fake-challenger test evidence — verified by the four pre-PR test cases at review_pre_pr.rs:396–459 and the reported dispatch and severity mutations. The signed 200-line scope limit is verified by the full diff''s 184 additions and 16 deletions. The PR title and only introduced commit both declare completion. If AC2 remains partial in the revision, both need (Refs TASK-4281). TASK-4281 currently reads Done, so ask the advisor to restore In Progress before a Refs-only landing under BUG-2696. The findings below also cover incomplete proposal diagnostics. Block-mode work belongs to TASK-4278.'
+  - 'punted: Round 2 for TASK-4281. Reviewed the full landed tree d5bcfdc9a7d4d482f24b4a483a5852ab6adad32b against pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5, with attribution from merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The base is one commit ahead and that change touches intake code and its test. No finding depends on a stale-base change. AC1 PARTIAL. Default-on and opt-out wiring, archived fixes, and partial proposal error reporting have fixture coverage. The new default can panic before preserving findings or handing off, contrary to the advisor’s requirement for proposal failures. AC2 PASS. Source and fake-runner coverage support cross-vendor dispatch, suppression of refuted findings, trusted-base waivers, low-severity filtering, and preservation of unchallenged and sibling findings when a challenge fails. The PR title and both change subjects claim TASK-4281 completion. The spec is Done, so a Refs-only landing requires the advisor to restore In Progress under BUG-2696. CI fast gates and fast compile were pending at the exact head. Evidence came from source inspection, the implementer’s published checks, and current forge status. No local build or test commands ran.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
@@ -449,3 +466,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T15:06:35.095623861Z
+  completion_sha: 69b47e694cb2643947aa83b60a4baa177521945d
