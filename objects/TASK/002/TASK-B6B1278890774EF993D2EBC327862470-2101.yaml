@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T19:23:08.807575596Z
+modified_at: 2026-12-15T11:06:42.889051775Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -258,6 +258,15 @@ comments:
   modified_at: 2026-12-06T19:23:08.475485276Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27962-1e1d-73e1-8886-5a522c215994
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 04:15 MST: REJECTED, no further lane. Nobody uses the pre-PR review yet, the AI reviewer moves out of core (STORY-3963), and Joe ordered on 2026-12-14 to shrink core. Block mode adds a second gate in front of every handoff, plus an audited way around it, and two rounds on PR 5220 did not get it right. The pre-PR review stays advisory: it warns, and the independent review before landing remains the gate.
+    This replaces the 2026-12-06 order for one more round on PR 5220. Its branch is kept. If a project later needs to block before handoff, that is a decision for the reviewer's new home, with the recorded findings of PR 5220 as its first tests (findings of completed batches survive a malformed one; the skip audit names the head that was really opened).
+  created_at: 2026-12-15T11:06:42.889051775Z
+  modified_at: 2026-12-15T11:06:42.889051775Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
