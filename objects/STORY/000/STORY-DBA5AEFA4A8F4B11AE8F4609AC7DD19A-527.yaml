@@ -1,0 +1,32 @@
+id: 01a27afd-f3d3-7012-8860-476d7b7339e1
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-527
+title: 'Review PR-6127: [AI:codex] test(seat-clone): the read-view probe test works in a lane job whose checkout is read-only (TASK-3133)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27ac2`) for branch `task-3133-probe-test-writable-dir`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6127>
+  - Branch: `task-3133-probe-test-writable-dir` → `main`
+
+  ## Covers
+
+  - TASK-3133
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6127` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T18:36:33.107290192Z
+modified_at: 2026-12-15T18:36:33.107290192Z
+req_type: Story
+filed_at:
+  code_sha: 817048e3dad61a0fb7d3cd9b5620b492465a5d16
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 817048e3dad
+  session: 01a27ac267cd
