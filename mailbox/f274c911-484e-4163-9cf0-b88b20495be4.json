@@ -1,0 +1,21 @@
+{
+  "id": "f274c911-484e-4163-9cf0-b88b20495be4",
+  "thread_id": "f274c911-484e-4163-9cf0-b88b20495be4",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797347108186,
+  "body": "Landed: #6103 (TASK-4281) = 556b9834b55 at 08:03. Next: #6106, then #6102 @6edea8fb9ce (clean Claude approval, full CI pending). Please do not move either head.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:1cd2929ade3310af1edcaeafa7f2067eb6e30339f901c2d7cb6932b41b0c3d4c",
+  "from_vendor": "claude"
+}
