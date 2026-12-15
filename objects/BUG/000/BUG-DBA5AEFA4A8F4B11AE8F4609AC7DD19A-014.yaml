@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T10:26:59.911280694Z
+modified_at: 2026-12-15T10:27:03.155250851Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -603,6 +603,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. The Git recovery instruction crosses the fetch diagnostic trust boundary and can direct deletion of a live AIDA exclusion lock. The first instruction after an interrupted local ref deletion also leaves other crash artifacts unrecovered. The completing trailers must match the resulting acceptance coverage. BUG-2881 is Done, so a partial Refs landing still needs an advisor status correction under BUG-2696.. No triage reason was given.'
   created_at: 2026-12-15T10:26:59.911278736Z
   modified_at: 2026-12-15T10:26:59.911278736Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2793d-cc96-7df3-aa21-5de22a1411d4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2881):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 41929cc3f8fd
+    Recorded: 2026-12-15T10:25:12.547432258+00:00
+    Findings:
+    1. At intent_intake.rs:357–388 and :1189–1201, fetch turns inherited transport stderr into an AIDA removal instruction. Git leaves SSH stderr inherited, and git_lock_recovery allows any .lock below the intake parent, including the permanent per-message and transport flock files beside worktree. It also accepts symlinked parents that stay inside intake and never ties the selected path to a lock used by the failed Git operation. If fetch supplies a lock diagnostic for a live message flock, AIDA tells the operator that stopping Git suffices even when an orphaned AIDA writer still holds that flock. Unlinking its name allows later process or reconcile to lock a different inode and lose the AC1 earlier-writer exclusion. AC2 requires recovery to preserve locks whose owners may still be alive. Pinned base 221dc473b5218e7ba129630469df2bb0f0c329e0 returned raw fetch failure diagnostics and added no AIDA removal instruction. Base source: aida-core/src/transport_private.rs:132–209. Bind any recovery hint to an operation-specific local Git metadata path, exclude permanent AIDA sidecars and aliases, and keep transport diagnostics outside the removal decision. Add a regression that confirms transport stderr cannot select an AIDA lock. [Git SSH connection source](https://github.com/git/git/blob/v2.51.0/connect.c#L1369-L1424)
+    2. At intent_intake.rs:357–388 and :1183–1185, AC2 says the next run after a killed publish or process recovers or names the one command that does. Both commands first delete refs/intake/incoming. Git holds the loose-ref lock and packed-refs.lock together during that deletion. After an uncatchable kill at that point, the new parser emits a removal command only for the first lock. The instructed retry can still refuse on the second lock. If the incoming ref was packed and Git had opened packed-refs.new, that exclusive-create staging file can survive too, and the parser has no recovery for its error. The pinned base 221dc473b5218e7ba129630469df2bb0f0c329e0 also failed this scenario and printed generic guidance. Provide one safe recovery operation for an interrupted local ref deletion and add a publish or process fixture that verifies a single recovery followed by a successful retry with all stale artifacts present. [Git files ref transaction](https://github.com/git/git/blob/v2.51.0/refs/files-backend.c#L2673-L2765) and [packed refs staging](https://github.com/git/git/blob/v2.51.0/refs/packed-backend.c#L1288-L1307)
+    3. The PR title and sole commit 41929cc3f8fd7f0491d85eb7abaa9f56da5eb0c3 both end in the completing trailer (BUG-2881). AC2 is unmet at this head. Fix the claimed recovery before using completion credit, or change both trailers to (Refs BUG-2881) for a partial delivery.
+    4. Deferred follow-up for the advisor if this lands as a partial delivery. aida show BUG-2881 reports Done. A Refs landing can complete a Done spec under BUG-2696, so return BUG-2881 to in-progress before any partial landing.
+    5. Deferred test-trace follow-up. The supplied aida criteria report marks all four BUG-2881 criterion IDs untraced. The new tests trace the bug and cover one AC2 index-lock path. No changed tests trace AC1, AC3, or AC4 by criterion ID. Link the existing orphan-writer, busy-store, and post-exit runner tests to .acefe0cd, .ac23e3b0, and .acfdc3b5, and link the completed crash-recovery coverage to .ac3ebf57.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T10:27:02.934964712Z
+  modified_at: 2026-12-15T10:27:02.934964712Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
