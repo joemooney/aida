@@ -14,7 +14,7 @@ description: |-
   ## Acceptance
   1. A generator timeout during the host commit is retried with a larger time budget before the commit is refused.
   2. The next lane launch for that spec resumes the retained, fully resolved merge instead of refusing.
-  3. A failed host commit never discards or strands the resolved merge without naming where it is: the seat path, branch and merge parent appear in the lane's final error and in a spec comment.
+  3. A failed host commit never discards or strands the resolved merge without naming where it is: the seat path, branch and merge parent appear in the lane's final error. (Advisor, 2026-12-14: the spec comment is dropped.)
 
   ## Tests
   - A generator that exceeds the first budget and passes on the retry: the merge is committed and published.
@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T04:19:35.522763304Z
+modified_at: 2026-12-15T04:19:41.097982700Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -349,6 +349,51 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a277ed-77a9-7142-89be-661764c1cfd6
+  author: joe
+  timestamp: 2026-12-15T04:19:41.097974366Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      Observed 2026-12-06 on the iMac: two conflict-repair lanes resolved their merges (no unmerged paths, everything staged), then the host's post-exit commit failed and left the work uncommitted in the seat.
+      - BUG-2846 / PR #5237, lane started 07:18: "repair regeneration refused", `scripts/check-exec-context.py --base 73d10d701c3` timed out after 28.2 s.
+      - TASK-3724 / PR #5032, lane started 07:16: same step, `--base b13e3ed0d47`, timed out after 28.6 s.
+
+      For BUG-2846, the autoland timer relaunched the spec at 11:37 and 11:44, and both launches were refused ("cannot force-claim branch ... its tree has 13 uncommitted change(s)"). Product published both by hand on the advisor's ruling.
+
+      BUG-2756 (Completed) fixed the same stranding when SNAPSHOT regeneration fails. This is a different generator step, the execution-context check.
+
+      ## Acceptance
+      1. A generator timeout during the host commit is retried with a larger time budget before the commit is refused.
+      2. The next lane launch for that spec resumes the retained, fully resolved merge instead of refusing.
+      3. A failed host commit never discards or strands the resolved merge without naming where it is: the seat path, branch and merge parent appear in the lane's final error and in a spec comment.
+
+      ## Tests
+      - A generator that exceeds the first budget and passes on the retry: the merge is committed and published.
+      - A generator that always times out: the staged merge is intact and the error names its location. A second launch resumes that merge.
+
+      Size: ≤300 lines, split if larger. Vendor: codex.
+    new_value: |-
+      Observed 2026-12-06 on the iMac: two conflict-repair lanes resolved their merges (no unmerged paths, everything staged), then the host's post-exit commit failed and left the work uncommitted in the seat.
+      - BUG-2846 / PR #5237, lane started 07:18: "repair regeneration refused", `scripts/check-exec-context.py --base 73d10d701c3` timed out after 28.2 s.
+      - TASK-3724 / PR #5032, lane started 07:16: same step, `--base b13e3ed0d47`, timed out after 28.6 s.
+
+      For BUG-2846, the autoland timer relaunched the spec at 11:37 and 11:44, and both launches were refused ("cannot force-claim branch ... its tree has 13 uncommitted change(s)"). Product published both by hand on the advisor's ruling.
+
+      BUG-2756 (Completed) fixed the same stranding when SNAPSHOT regeneration fails. This is a different generator step, the execution-context check.
+
+      ## Acceptance
+      1. A generator timeout during the host commit is retried with a larger time budget before the commit is refused.
+      2. The next lane launch for that spec resumes the retained, fully resolved merge instead of refusing.
+      3. A failed host commit never discards or strands the resolved merge without naming where it is: the seat path, branch and merge parent appear in the lane's final error. (Advisor, 2026-12-14: the spec comment is dropped.)
+
+      ## Tests
+      - A generator that exceeds the first budget and passes on the retry: the merge is committed and published.
+      - A generator that always times out: the staged merge is intact and the error names its location. A second launch resumes that merge.
+
+      Size: ≤300 lines, split if larger. Vendor: codex.
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
