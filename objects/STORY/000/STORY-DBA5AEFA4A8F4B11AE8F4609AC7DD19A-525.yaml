@@ -1,0 +1,32 @@
+id: 01a27abe-45a4-7193-9c98-988102288f8f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-525
+title: 'Review PR-6122: [AI:codex] fix(mailbox): a refused send names the roster command that exists (TASK-3810)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27a9b`) for branch `task-3810-roster-command-name`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6122>
+  - Branch: `task-3810-roster-command-name` → `main`
+
+  ## Covers
+
+  - TASK-3810
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6122` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T17:26:59.748942629Z
+modified_at: 2026-12-15T17:26:59.748942629Z
+req_type: Story
+filed_at:
+  code_sha: 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 00f27d8cf99
+  session: 01a27a9b9196
