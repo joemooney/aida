@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T16:35:43.596493752Z
+modified_at: 2026-12-15T17:13:22.450132826Z
 req_type: Task
 tags:
 - from-advisor:BUG-2603
@@ -771,6 +771,57 @@ comments:
   modified_at: 2026-12-14T14:50:24.845694135Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27ab1-cd84-7e12-8c19-49cfb7231cbc
+  author: dirtlab
+  content: |
+    BASELINE 2026-12-15
+
+    AC1 measurement on `task-3133-baseline`. Before the first run and after the last run, `git status --porcelain` returned "" (empty stdout) and `git rev-parse HEAD` returned "00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec", matching both `main` and `origin/main` in this lane. No checkout files changed.
+
+    Ran three consecutive foreground lane jobs with `AIDA_CARGO_TIMEOUT=2400` and `cargo test --profile agent -p aida-cli-lib --lib -- seat_clone:: --show-output`. The final flag makes captured skip reasons visible. The assigned lane's recorded hostname differs from the one requested, so the requested host could not be verified. All three jobs executed the suite and exited 101. None timed out. The runner reported a stale target overlay at the end of runs 2 and 3.
+
+    1. `j20261215T163624261-2-0-0c2e5eb7048d`, exit 101. Only failure: `seat_clone::lifecycle_tests::task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view`.
+       `test result: FAILED. 530 passed; 1 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 328.61s`
+
+       Panic:
+       ```text
+       called `Result::unwrap()` on an `Err` value: Custom { kind: ReadOnlyFilesystem, error: PathError { path: "[lane checkout]/aida-cli-lib/.tmp9nidJb", err: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" } } }
+       ```
+
+    2. `j20261215T165117526-2-0-950dca6f81ff`, exit 101. Only failure: `seat_clone::lifecycle_tests::task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view`.
+       `test result: FAILED. 530 passed; 1 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 434.94s`
+
+       Panic:
+       ```text
+       called `Result::unwrap()` on an `Err` value: Custom { kind: ReadOnlyFilesystem, error: PathError { path: "[lane checkout]/aida-cli-lib/.tmp20QG3V", err: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" } } }
+       ```
+
+    3. `j20261215T170219292-2-0-cf9751005898`, exit 101. Only failure: `seat_clone::lifecycle_tests::task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view`.
+       `test result: FAILED. 530 passed; 1 failed; 3 ignored; 0 measured; 16090 filtered out; finished in 416.62s`
+
+       Panic:
+       ```text
+       called `Result::unwrap()` on an `Err` value: Custom { kind: ReadOnlyFilesystem, error: PathError { path: "[lane checkout]/aida-cli-lib/.tmpZtaFrZ", err: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" } } }
+       ```
+
+    Class (a) in all three runs. The test reads the invoking test process's working directory with `std::env::current_dir()` and passes it to `tempfile::tempdir_in` at `aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:988`. The lane job mounts that source checkout read-only, so the fixture fails while creating its temp directory. The panic quotes redact the absolute checkout prefix.
+
+    Tests that printed a skip reason and returned early in every run:
+
+    - `seat_clone::bwrap_tests::linux::task_2712_codex_sandbox_live_seat_commit_and_denials` — `SKIP (TASK-2712 live Codex sandbox: Codex :workspace can write outside explicit roots in the /tmp fixture)`
+    - `seat_clone::lifecycle_tests::task_2053_bwrap_isolated_child_inherits_the_live_gate` — `SKIP (not under the live-bwrap gate)`
+    - `seat_clone::lifecycle_tests::task_2053_bwrap_probe_reads_a_reftable_clone` — `SKIP (git cannot migrate refs to reftable)`
+    - `seat_clone::seat_publish_tests::story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target` — `skipping: cargo unavailable`
+
+    Libtest also marked the same three entries ignored in each suite run:
+
+    - `seat_clone::rework_merge_tests::portable_renderer_child` — child generator entry point; invoked by the real portable renderer regression
+    - `seat_clone::seat_clone_handshake_tests::grouped_repeat_regression` — ten mixed-group runs; invoke explicitly through the lane job runner
+    - `seat_clone::seat_publish_tests::bug_2488_seat_handshake_refusals_child` — runs in the watchdog-controlled parent test
+  created_at: 2026-12-15T17:13:22.450132826Z
+  modified_at: 2026-12-15T17:13:22.450132826Z
+  session_id: 01a27a8f20de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
