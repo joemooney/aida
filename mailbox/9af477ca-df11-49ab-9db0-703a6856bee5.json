@@ -1,0 +1,17 @@
+{
+  "id": "9af477ca-df11-49ab-9db0-703a6856bee5",
+  "thread_id": "9af477ca-df11-49ab-9db0-703a6856bee5",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797312662914,
+  "body": "Subject: Pushed to branch: `aida seat-alert` trial-4 corrections — branch `fix/seat-alert-trial4` (Refs STORY-2860)\n\nCommitted and pushed both trial-4 corrections for `aida seat-alert` to branch `fix/seat-alert-trial4` (kept off `main`, not installed anywhere; 7/7 tests in `tests/test_seat_alert.py` pass):\n\n1. `_query_seat_live` now requires the core JSON to actually contain seat rows (non-empty `seats` list, or rows with an explicit `seat` field / `kind == \"seat\"`). A core answer with no seat rows of any kind (including today's `aida ps --format json` with 184 work-claim rows) returns `cannot-tell` (verified live on `/home/joe/ai/aida` with a temp state file: `status=\"cannot-tell\"`, `missing_since=null`), never `grace`/`down`.\n2. Delivery retry: `_delivery_succeeded` marks `outage_alerted`, clears `outage_alerted` on recovery, or marks `unreadable_alerted` ONLY when at least one channel (mail or push) actually succeeded; if all channels fail, the next check retries. Added unit tests covering retry for all three (`down`, `back`, `cannot-tell`).\n\nSwitching to branch `feat/ext-core-aida-step2` now to address B1-B5 + tests + follow-ups from `14-core-install-review.md`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
