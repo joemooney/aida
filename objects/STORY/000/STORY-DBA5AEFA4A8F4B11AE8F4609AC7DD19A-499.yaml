@@ -1,5 +1,6 @@
 id: 01a27772-3372-7673-94a0-0ac77bfc7873
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-499
+agreed_id: STORY-4226
 title: 'Review PR-6077: [AI:codex] fix(launch): a hangup cancels the startup lease wait and stops the launch before any grant is issued (Refs TASK-4361)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2773e`) for branch `task-4361-c6c-hangup-no-rollback`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T02:05:34.081982898Z
   session_id: 01a2773e6f2f
+  changes: []
+- id: 01a27773-e03c-7603-999b-b2f496fd6060
+  author: joe
+  timestamp: 2026-12-15T02:06:52.476212964Z
   changes: []
 filed_at:
   code_sha: f1ab936cebbe08a2b71ec29c57cca568f600dc02
