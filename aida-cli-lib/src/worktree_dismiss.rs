@@ -1,5 +1,5 @@
 // trace:BUG-1800 | ai:antigravity
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{anyhow, bail, ensure, Context, Result};
 use std::fs;
 use std::io::ErrorKind;
 use std::os::unix::ffi::OsStrExt;
@@ -30,7 +30,13 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
 
     if let Some(p) = path {
         let full = project_root.join(p);
-        let canon = full.canonicalize().unwrap_or(full);
+        let canon = full
+            .canonicalize()
+            .or_else(|error| {
+                let (parent, name) = full.parent().zip(full.file_name()).ok_or(error)?;
+                parent.canonicalize().map(|dir| dir.join(name))
+            })
+            .unwrap_or(full);
         targets.push(canon);
     } else if let Some(_) = category {
         // Run the scan
@@ -74,8 +80,16 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         // TASK-2053: a seat clone is not in `git worktree list` and host git
         // never runs in it; it has its own teardown.
         // trace:TASK-2053 | ai:claude
-        if crate::seat_clone::seat_clone_root(&target).as_deref() == Some(target.as_path())
+        // trace:TASK-4348 | ai:codex
+        let main = verified_main.as_deref().unwrap_or(&project_root);
+        if (judged.is_some()
+            && crate::seat_clone::seat_clone_root(&target).as_deref() == Some(target.as_path()))
             || crate::seat_clone::is_seat_clone_location(&project_root, &target)
+                && (judged.is_some()
+                    || crate::seat_clone::pinned_base(main, &target).is_some()
+                    || crate::list_leases(&project_root)
+                        .iter()
+                        .any(|lease| lease_names_clone(lease, &target)))
         {
             if let Err(error) = dismiss_seat_clone(&project_root, &target, &actor, &now, recheck) {
                 report_protected_target(&target, explicit, error)?;
@@ -110,11 +124,21 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         }
 
         let Some(branch_name) = branch else {
-            eprintln!("  Skipping: not on a local branch (detached or store)");
+            let reason = if judged.is_none() && head.is_none() {
+                "path does not exist and Git does not list it as a worktree"
+            } else {
+                "not on a local branch (detached or store)"
+            };
+            report_protected_target(&target, explicit, anyhow!(reason))?;
             continue;
         };
-        let Some(sha) = head else {
-            eprintln!("  Skipping: no HEAD found");
+        // trace:TASK-4348 | ai:codex
+        let Some(sha) = head.filter(|oid| {
+            matches!(oid.len(), 40 | 64)
+                && oid.bytes().all(|byte| byte.is_ascii_hexdigit())
+                && oid.bytes().any(|byte| byte != b'0')
+        }) else {
+            report_protected_target(&target, explicit, anyhow!("no HEAD found"))?;
             continue;
         };
 
@@ -122,35 +146,35 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         // keeps it: skip before archiving or deleting anything.
         // trace:BUG-1947 | ai:claude
         if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(&target) {
-            eprintln!(
-                "  Skipping: {}. Stop those processes, then re-run.",
-                in_use.summary()
-            );
+            let reason = anyhow!("{}. Stop those processes, then re-run.", in_use.summary());
+            report_protected_target(&target, explicit, reason)?;
             continue;
         }
 
-        // Archive the branch tip
+        // trace:TASK-4348 | ai:codex
         let archive_ref = format!("refs/archive/{}", branch_name);
-        Command::new("git")
+        let archive = Command::new("git")
             .arg("-C")
             .arg(&project_root)
             .args(["update-ref", &archive_ref, &sha])
             .output()
-            .context("Failed to archive branch tip")?;
-
-        eprintln!("  Archived tip {} to {}", sha, archive_ref);
-
-        // Remove worktree + branch. The tree's mail is retired first; a
-        // refused retirement keeps the tree and its branch.
-        // trace:STORY-1843 | ai:claude
-        if let Err(error) = recheck() {
-            report_protected_target(&target, explicit, error)?;
-            continue;
-        }
-        if let Err(e) =
+            .context("Failed to archive branch tip");
+        let archived = archive.and_then(|out| {
+            ensure!(
+                out.status.success(),
+                "Failed to archive branch tip: {}",
+                String::from_utf8_lossy(&out.stderr).trim_end()
+            );
+            eprintln!("  Archived tip {} to {}", sha, archive_ref);
+            Ok(())
+        });
+        // Retire mail after the archive hooks run. trace:STORY-1843 | ai:claude
+        let removed = archived.and_then(|()| {
+            recheck()?;
             crate::mail_retention::remove_worktree(&project_root, &target, true, "worktree dismiss")
-        {
-            eprintln!("  Skipping: {e:#}");
+        });
+        if let Err(error) = removed {
+            report_protected_target(&target, explicit, error)?;
             continue;
         }
         // BUG-049: the removed tree's Claude Code trust entry goes with it.
@@ -337,6 +361,11 @@ fn task_2145_dismiss_protects_resolved_directories() {
     assert!(linked.is_dir());
 }
 
+// trace:TASK-4348 | ai:codex
+fn lease_names_clone(lease: &crate::SessionLease, target: &Path) -> bool {
+    lease.tree_kind == crate::seat_clone::TreeKind::Clone && lease.worktree_path == target
+}
+
 /// Dismiss a contained seat's private clone: salvage whatever origin does not
 /// have, remove the clone, its cargo target directory and its base pin, then
 /// release any `clone` lease naming it. There is no archive ref: the clone's
@@ -350,12 +379,9 @@ fn dismiss_seat_clone(
     recheck: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     eprintln!("Dismissing seat clone: {}", target.display());
+    // trace:TASK-4348 | ai:codex
     if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(target) {
-        eprintln!(
-            "  Skipping: {}. Stop those processes, then re-run.",
-            in_use.summary()
-        );
-        return Ok(());
+        bail!("{}. Stop those processes, then re-run.", in_use.summary());
     }
     recheck()?;
     let salvage = match crate::seat_clone::destroy(
@@ -363,16 +389,9 @@ fn dismiss_seat_clone(
         target,
         crate::seat_clone::DestroyMode::SalvageUnshipped,
         None,
-    ) {
-        Ok(crate::seat_clone::Destroyed::Removed { salvage }) => salvage,
-        Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) => {
-            eprintln!("  Skipping: {reason}");
-            return Ok(());
-        }
-        Err(error) => {
-            eprintln!("  Skipping: {error:#}");
-            return Ok(());
-        }
+    )? {
+        crate::seat_clone::Destroyed::Removed { salvage } => salvage,
+        crate::seat_clone::Destroyed::Kept { reason, .. } => bail!("{reason}"),
     };
     if let Some(path) = &salvage {
         eprintln!("  Salvaged unshipped work to {}", path.display());
@@ -380,10 +399,7 @@ fn dismiss_seat_clone(
     eprintln!("  Removed the clone and released its base pin");
     let leases: Vec<_> = crate::list_leases(project_root)
         .into_iter()
-        .filter(|lease| {
-            lease.tree_kind == crate::seat_clone::TreeKind::Clone
-                && lease.worktree_path.file_name() == target.file_name()
-        })
+        .filter(|lease| lease_names_clone(lease, target))
         .collect();
     let branch = leases
         .first()

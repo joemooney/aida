@@ -129,7 +129,8 @@ fn render_file_context_for_findings(content: &str, spans: &[(usize, usize)]) -> 
         .iter()
         .map(|&(s, e)| {
             let lo = s.saturating_sub(WINDOW_CONTEXT_LINES).max(1);
-            let hi = (e + WINDOW_CONTEXT_LINES).min(lines.len());
+            // trace:TASK-4281 | ai:codex
+            let hi = e.saturating_add(WINDOW_CONTEXT_LINES).min(lines.len());
             (lo, hi.max(lo))
         })
         .collect();
@@ -140,7 +141,7 @@ fn render_file_context_for_findings(content: &str, spans: &[(usize, usize)]) -> 
     let mut merged: Vec<(usize, usize)> = Vec::new();
     for (lo, hi) in intervals {
         if let Some(last) = merged.last_mut() {
-            if lo <= last.1 + 3 {
+            if lo <= last.1.saturating_add(3) {
                 last.1 = last.1.max(hi);
                 continue;
             }
@@ -373,4 +374,23 @@ where
     }
     summary.elapsed_ms = start.elapsed().as_millis() as u64;
     Ok(summary)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn propose_fixes_prompt_handles_max_model_end_line() {
+        let finding = serde_json::from_value(serde_json::json!({
+            "path": "large.rs", "severity": "high", "category": "correctness",
+            "message": "Example finding", "start_line": 1, "end_line": usize::MAX,
+        }))
+        .unwrap();
+        let line = "example\n";
+        let line_count = FULL_FILE_LIMIT_BYTES / line.len() + 1;
+        let files = BTreeMap::from([("large.rs".to_string(), line.repeat(line_count))]);
+        let prompt = build_propose_fixes_prompt(&[finding], &[1], &files);
+        assert!(prompt.contains(&format!("{line_count:>5}: {line}")));
+    }
 }
