@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T04:24:13.818682654Z
+modified_at: 2026-12-15T05:15:45.006907987Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1511,6 +1511,24 @@ comments:
        - Decisive causal comparison on exact same binary 8c983036b87 & test25 Balanced: single-vendor 2x GPT (work4: 85.25% High F1, 26/35, 100% P, 76.60% H+M, 94.20% High AugP, arm2_eligible=230 -> added=171) beats cross-model GPT+Hydrogen (work2: 72.73%, 20/35, 100% P, 70.43% H+M, 91.43% High AugP, arm2_eligible=66 -> added=60) by +12.52 pp High F1 and +6.17 pp H+M F1!
   created_at: 2026-12-15T04:24:13.818682654Z
   modified_at: 2026-12-15T04:24:13.818682654Z
+- id: 01a27820-cbee-7121-bd8b-3dedeb5bdd12
+  author: joe
+  content: |-
+    2026-12-14 22:16 MST — CAUSAL ABLATION BREAKTHROUGH on 8c983036b87 (work4 #1460/#1461, confined judge):
+    1) work4 Single-Arm 8c983036b87 Causal Ablation (AIDA_NO_POST_ENSEMBLE=1, AIDA_NO_SEMANTIC_TRIAGE=1, AIDA_NO_SECOND_LENS=1; test25 Balanced):
+       - Initial strict 20/25: High F1 63.83% (15/32, P 13/13=100%), High AugP 96.83%, H+M F1 69.12%, true/false 203/15.
+       - Combined 25/25 (incl. 1 judge-only retry on same saved review + 3 diagnostics + 1 offline empty recovery): High F1 62.75% (16/35, P 14/14=100%), High AugP 94.81%, H+M F1 66.94%, Overall AugP 90.37%, true/false 291/31, traps 14, 0 unchallenged, wall 4,984s.
+       - DIRECT SAME-BINARY CAUSAL COMPARISON (8c983036b87 Single-Arm vs Full 2x GPT Post-Challenger Dual-Arm Ensemble on test25 Balanced):
+         * High F1: 62.75% -> 85.25% (+22.50 pp!)
+         * High Recall: 16/35 -> 26/35 (16 shared / +10 ENSEMBLE-ONLY / 0 LOST!)
+         * High Precision: 14/14 (100.0%) -> 26/26 (100.0%)
+         * H+M F1: 66.94% -> 73.64% combined (76.60% strict)
+         * True/False: 291/31 -> 455/48 (+164 true findings!)
+       - CRITICAL IMPLICATION: Single-arm 8c983036b87 (with the exact same synthesis prompt, TS/Kotlin playbook bullets, and lockfile MISMATCH guidance) scored ONLY 62.75% — proving the historic 85.25% breakthrough is causally driven by the Concurrent Post-Challenger Dual-Arm Ensemble + fixed merge_dual_finder_findings deduplication (+22.50 pp, 0 lost), NOT prompt shaping!
+    2) work3 Branch B 4/4 unrun local roster (8c983036b87 Balanced, #1457): 4/4 exit 0, 0 High goldens (High F1 n/a), H+M F1 70.00%, Overall AugP 87.93%, true/false 51/7, wall 488s. Disjoint 8 Large PRs now running in Balanced mode (#1458).
+    3) work2 unseen25_even (25 brand-new label-blind zero-overlap unseen PRs from 219-PR manifest, even indices, 35/58 passed preflight, Roster SHA-256 28b7a27d..., #1455/#1459): pure 2x GPT Balanced smoke passed cleanly; running 25/25.
+  created_at: 2026-12-15T05:15:45.006907987Z
+  modified_at: 2026-12-15T05:15:45.006907987Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
