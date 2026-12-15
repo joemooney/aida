@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T06:49:31.252847010Z
+modified_at: 2026-12-15T06:50:29.516236260Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -569,6 +569,13 @@ comments:
   content: 'ADVISOR CORRECTION 2026-12-14 23:54 MST: the 23:52 ruling says the lock-hold warnings name only aida db sync. Counted over the logs kept on this machine: db sync 61 warnings (average 19 s, longest 91 s), queue work 8 (longest 17 s), and one aida add that held the lock for 47.6 s on 2026-12-10, after PRs 5274 and 5318. So one slow add is still unexplained; a 33 ms graph-load saving would not have changed it. The ruling stands: any next work starts by measuring what is done under the lock, for sync first and for that add.'
   created_at: 2026-12-15T06:49:31.252847010Z
   modified_at: 2026-12-15T06:49:31.252847010Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27877-8a0f-7fa1-96ea-405f22299ed7
+  author: joe
+  content: 'ADVISOR 2026-12-14 23:55 MST: the 47.6 s add is explained. It ran in a reviewer''s read-only sandbox (PR 5672), went through a long run of IDs under the lock, then failed with ''Cannot write the ID allocator state here'' and wrote nothing. It should fail before taking the lock; a small point for whoever next works here.'
+  created_at: 2026-12-15T06:50:29.516236260Z
+  modified_at: 2026-12-15T06:50:29.516236260Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
