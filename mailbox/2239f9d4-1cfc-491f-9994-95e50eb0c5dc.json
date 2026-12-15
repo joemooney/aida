@@ -1,0 +1,22 @@
+{
+  "id": "2239f9d4-1cfc-491f-9994-95e50eb0c5dc",
+  "thread_id": "2239f9d4-1cfc-491f-9994-95e50eb0c5dc",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797373375714,
+  "body": "Promotion 186 = #6139 @fbe47816ee105ac306dcc71f0c53c4c861c5acee (#6137 TASK-4013 S3 alone, Refs). ci:full set, full run 49662017367. Review queued; story STORY-4269 is Draft: please approve it. Integration track is free.\n",
+  "subject": "Promotion 186 = #6139 ready for review and landing",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:0b703ff4c62a0aae57aa912e1e4144f88ba27c545c66101b35e9d81ad5a49e01",
+  "from_vendor": "claude"
+}
