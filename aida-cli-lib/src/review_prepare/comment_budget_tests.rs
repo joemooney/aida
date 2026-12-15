@@ -190,3 +190,35 @@ fn bug_2960_comment_budget_preserves_oracle_bytes() {
         }
     }
 }
+
+// trace:BUG-2960 | ai:codex
+#[test]
+fn bug_2960_skip_identity_matrix_row_7() {
+    let mut bundle = fixture(1, false, |_| "same message\n`literal`".into());
+    let adv = bundle.adversarial.as_mut().unwrap();
+    let original = adv.unchallenged[0].clone();
+    for pair in 0..100 {
+        let mut first = original.clone();
+        first.start_line = Some(pair + 1);
+        first.end_line = Some(pair + 1);
+        let mut second = first.clone();
+        match pair % 4 {
+            0 => second.category = "correctness".into(),
+            1 => second.severity = "low".into(),
+            2 => second.suggestion_code = Some("fix".into()),
+            _ => second.end_line = Some(pair + 2),
+        }
+        adv.skipped_after_stop.extend([first, second]);
+    }
+    adv.skipped_after_stop
+        .push(adv.skipped_after_stop[0].clone());
+    adv.unchallenged.extend_from_slice(&adv.skipped_after_stop);
+    let pieces = report_pieces(&bundle);
+    let (body, _) = checked(&pieces, COMMENT_CAP);
+    assert_eq!(body.matches("- skip ").count(), 200, "unique skip identity");
+    assert!(body.contains("**Skipped (201) after Challenger dispatch stopped**"));
+    assert_eq!(body.matches("(×2)").count(), 1);
+    assert!(body.contains(":1–1 [high/correctness]"));
+    assert!(body.contains("same message `literal`"));
+    assert!(body.contains("audit me"));
+}
