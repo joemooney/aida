@@ -2583,6 +2583,11 @@ mod bug_1500_store_pull_hint_tests {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static STORE_PULL_RUNS: [std::cell::Cell<usize>; 3] = Default::default();
+}
+
 /// `aida pull`'s store leg between the mailbox publish and the code-derived
 /// reconcile. The caller holds the store write lock. `Err` carries the
 /// store-leg failure text for the exit summary (already warned).
@@ -2593,6 +2598,7 @@ pub(crate) fn pull_store_leg_locked(
     no_gate: bool,
     mailbox_published: usize,
 ) -> std::result::Result<(), String> {
+    use crate::store_pull_coalesce::{run_object_check, AUTO_GATE_STATE, COLLISION_SCAN_STATE};
     use aida_core::git_ops;
     // TASK-73: snapshot the orphan-store HEAD SHA before committing pending writes or pulling so we
     // can summarize what landed once it completes. None when the
@@ -2640,7 +2646,17 @@ pub(crate) fn pull_store_leg_locked(
     // counters) still fall back to the manual path.
     // trace:STORY-641 | ai:claude
     let fetch_phase = PullPhase::start("store fetch/merge");
-    let outcome = match git_ops::pull_rebase_auto_merge(store_path, "origin", &branch) {
+    let already_current = !pending
+        && pre_sha.is_some()
+        && git_ops::remote_branch_head_sha(store_path, "origin", &branch) == pre_sha
+        && git_ops::store_pull_remote(store_path, "origin", &branch) == "origin";
+    let outcome = match if already_current {
+        Ok(git_ops::StorePullOutcome::Clean)
+    } else {
+        #[cfg(test)]
+        STORE_PULL_RUNS.with(|runs| runs[0].set(runs[0].get() + 1));
+        git_ops::pull_rebase_auto_merge(store_path, "origin", &branch)
+    } {
         Ok(outcome) => outcome,
         Err(e) => {
             eprintln!(
@@ -2665,10 +2681,15 @@ pub(crate) fn pull_store_leg_locked(
     let moved = pre_sha.is_none() || git_ops::head_sha(store_path).ok() != pre_sha;
     if pending
         || moved
-        || git_ops::remote_branch_head_sha(store_path, "origin", &branch)
-            != git_ops::head_sha(store_path).ok()
+        || (!already_current
+            && git_ops::remote_branch_head_sha(store_path, "origin", &branch) != pre_sha)
     {
-        if let Err(e) = ensure_no_spec_id_collisions_canonical(store_path) {
+        if let Some(Err(e)) = run_object_check(store_path, COLLISION_SCAN_STATE, || {
+            #[cfg(test)]
+            STORE_PULL_RUNS.with(|runs| runs[1].set(runs[1].get() + 1));
+            let result = ensure_no_spec_id_collisions_canonical(store_path);
+            (result.is_ok(), result)
+        }) {
             eprintln!("  {} {}", "Warning:".yellow().bold(), e);
             return Err(format!("store collision scan failed: {}", e));
         }
@@ -2693,13 +2714,22 @@ pub(crate) fn pull_store_leg_locked(
             .map_err(|e| e.to_string())?
             .authoritative
     {
-        match git_ops::merge_gate(store_path) {
-            Ok(assignments) if assignments.is_empty() => {
+        let gate = run_object_check(store_path, AUTO_GATE_STATE, || {
+            #[cfg(test)]
+            STORE_PULL_RUNS.with(|runs| runs[2].set(runs[2].get() + 1));
+            let result = aida_core::git_ops::merge_gate_with_read_status(store_path);
+            let clean = result
+                .as_ref()
+                .is_ok_and(|(assignments, all_read)| *all_read && assignments.is_empty());
+            (clean, result.map(|(assignments, _)| assignments))
+        });
+        match gate {
+            Some(Ok(assignments)) if assignments.is_empty() => {
                 // Stay silent when nothing was promoted — pull
                 // already printed its summary; an empty footer
                 // would just be noise.
             }
-            Ok(assignments) => {
+            Some(Ok(assignments)) => {
                 println!(
                     "  {} ({} promotion{})",
                     "auto-gate ran".cyan(),
@@ -2710,7 +2740,7 @@ pub(crate) fn pull_store_leg_locked(
                     println!("    {} → {}", node_id, agreed_id.green().bold());
                 }
             }
-            Err(e) => {
+            Some(Err(e)) => {
                 eprintln!(
                     "  {} merge-gate failed: {} \
                      (run `aida db merge-gate` manually to retry)",
@@ -2718,6 +2748,7 @@ pub(crate) fn pull_store_leg_locked(
                     e
                 );
             }
+            _ => {}
         }
     }
     Ok(())

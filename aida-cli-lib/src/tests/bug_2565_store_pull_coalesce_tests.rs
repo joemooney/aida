@@ -1298,3 +1298,128 @@ fn bug_2609_db_sync_refreshes_cache_after_pull() {
         incoming.title
     );
 }
+
+fn pull_leg(store: &Path) -> Result<(), String> {
+    crate::store_push_pull::pull_store_leg_locked(store, true, false, 0)
+}
+
+fn pull_runs() -> [usize; 3] {
+    crate::store_push_pull::STORE_PULL_RUNS
+        .with(|runs| runs.each_ref().map(|count| count.replace(0)))
+}
+
+fn gated_project() -> (tempfile::TempDir, PathBuf) {
+    use aida_core::allocation_authority::{write_mode, AllocationRole};
+    let (tmp, _, store) = project();
+    write_mode(&store, AllocationRole::Root, None).unwrap();
+    (tmp, store)
+}
+
+#[test]
+fn idle_store_checks_skip_rebase_and_repeat_gate() {
+    let (tmp, store) = gated_project();
+    add_origin(tmp.path(), &store);
+    pull_leg(&store).unwrap();
+    let first = pull_runs();
+    pull_leg(&store).unwrap();
+    assert_eq!([first, pull_runs()], [[0, 0, 1], [0, 0, 0]]);
+}
+
+#[test]
+fn idle_store_checks_reuse_across_registry_commits() {
+    let (tmp, store) = gated_project();
+    add_origin(tmp.path(), &store);
+    commit(&store, "registry/one");
+    pull_leg(&store).unwrap();
+    assert_eq!(pull_runs(), [1, 1, 1]);
+    commit(&store, "registry/two");
+    pull_leg(&store).unwrap();
+    assert_eq!(pull_runs(), [1, 0, 0]);
+}
+
+fn seed_spec(store: &Path, id: &str) -> std::path::PathBuf {
+    let mut req = aida_core::Requirement::new("fixture".into(), String::new());
+    req.spec_id = Some(id.into());
+    let path = aida_core::object_store::write_object(&store.join("objects"), &req).unwrap();
+    git(store, &["add", "objects"]);
+    git(store, &["commit", "-qm", "seed spec"]);
+    path
+}
+
+fn gate_record(store: &Path) -> std::path::PathBuf {
+    crate::store_push_pull::reconcile_state_path(store, AUTO_GATE_STATE).unwrap()
+}
+
+#[test]
+fn idle_store_checks_reject_ineligible_gate_keys() {
+    for change in ["ignored", "spec", "new", "assume", "build", "bad"] {
+        let (tmp, store) = gated_project();
+        let spec = seed_spec(&store, "BUG-123");
+        add_origin(tmp.path(), &store);
+        pull_leg(&store).unwrap();
+        assert_eq!(pull_runs(), [0, 0, 1]);
+        let record = gate_record(&store);
+        let key = std::fs::read_to_string(&record).unwrap();
+        let spec = spec.to_str().unwrap();
+        match change {
+            "spec" => drop(seed_spec(&store, "BUG-123")),
+            "new" => std::fs::write(store.join("objects/new"), "new").unwrap(),
+            "ignored" => {
+                std::fs::write(store.join(".git/info/exclude"), "/objects/new\n").unwrap();
+                std::fs::write(store.join("objects/new"), "ignored").unwrap();
+            }
+            "assume" => {
+                git(&store, &["update-index", "--assume-unchanged", spec]);
+            }
+            "build" => {
+                std::fs::write(record, key.replace(crate::BUILD_GIT_SHA, "old-build")).unwrap()
+            }
+            "bad" => std::fs::write(record, [0xff]).unwrap(),
+            _ => unreachable!(),
+        }
+        pull_leg(&store).unwrap();
+        assert_eq!(pull_runs()[2], 1, "{change}");
+    }
+}
+
+#[test]
+fn idle_store_checks_gate_record_cannot_hide_collisions() {
+    let (tmp, store) = gated_project();
+    seed_spec(&store, "BUG-123");
+    seed_spec(&store, "BUG-0123"); // Same numeric identity, distinct Git evidence names.
+    let origin = add_origin(tmp.path(), &store);
+    pull_leg(&store).unwrap(); // Equal heads skip the collision scan as before.
+    assert!(gate_record(&store).is_file());
+    git(&origin, &["update-ref", "refs/heads/aida-store", "HEAD~2"]);
+    for _ in 0..2 {
+        assert!(pull_leg(&store)
+            .unwrap_err()
+            .starts_with("store collision scan failed:"));
+    }
+}
+
+#[test]
+fn idle_store_checks_records_only_complete_allocation_free_runs() {
+    let (tmp, store) = gated_project();
+    let spec = seed_spec(&store, "TASK-1-123");
+    add_origin(tmp.path(), &store);
+    pull_leg(&store).unwrap();
+    let req = aida_core::object_store::read_object_from_path(&spec).unwrap();
+    assert!(req.agreed_id.is_some());
+    assert!(!gate_record(&store).exists());
+    pull_leg(&store).unwrap();
+    assert!(gate_record(&store).is_file());
+    commit(&store, "objects/bug/00/BUG-123.yaml");
+    git(&store, &["push", "origin", "aida-store"]);
+    pull_leg(&store).unwrap();
+    assert!(!gate_record(&store).exists());
+}
+
+#[test]
+fn idle_store_checks_unreachable_origin_preserves_pull_error() {
+    let (_tmp, _, store) = project();
+    git(&store, &["remote", "add", "origin", "./missing"]);
+    let failure = pull_leg(&store).unwrap_err();
+    assert!(failure.starts_with("store leg pull_rebase failed: store fetch failed:"));
+    assert!(failure.contains("does not appear to be a git repository"));
+}

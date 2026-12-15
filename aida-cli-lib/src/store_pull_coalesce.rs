@@ -28,6 +28,54 @@ use fs2::FileExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+// trace:TASK-3798 | ai:codex
+pub(crate) const COLLISION_SCAN_STATE: &str = "aida-pull-collision-scan-v1";
+pub(crate) const AUTO_GATE_STATE: &str = "aida-pull-auto-gate-v1";
+
+fn object_check_key(store: &Path, check: &str) -> Option<String> {
+    let git = |args: &[&str]| {
+        let mut cmd = aida_core::git_ops::host_git_command(store);
+        cmd.args(args).args(["--", "objects"]);
+        let out = cmd.output().ok()?;
+        out.status.success().then_some(out.stdout)
+    };
+    let tree = String::from_utf8(git(&["ls-tree", "-d", "HEAD"])?).ok()?;
+    let tree = tree.split_ascii_whitespace().nth(2)?;
+    let status = [
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+        "--ignore-submodules=none",
+        "--no-renames",
+    ];
+    let dirty = !git(&status)?.is_empty()
+        || !git(&["ls-files", "--others", "-z"])?.is_empty()
+        || !git(&["ls-files", "-v", "--stage", "-z"])?
+            .split_inclusive(|b| *b == 0)
+            .all(|entry| entry.starts_with(b"H 100644 ") || entry.starts_with(b"H 100755 "));
+    (!dirty).then(|| format!("{check} {} {tree}", crate::BUILD_GIT_SHA))
+}
+
+pub(crate) fn run_object_check<T>(
+    store: &Path,
+    check: &str,
+    run: impl FnOnce() -> (bool, T),
+) -> Option<T> {
+    use crate::store_push_pull as state;
+    let key = object_check_key(store, check);
+    if key.is_some() && state::read_reconcile_state_lines(store, check) == key.as_slice() {
+        return None;
+    }
+    let (clean, result) = run();
+    match key {
+        Some(key) if clean && object_check_key(store, check).as_ref() == Some(&key) => {
+            state::write_reconcile_state(store, check, &key);
+        }
+        _ => state::clear_reconcile_state(store, check),
+    }
+    Some(result)
+}
+
 /// Maximum wait for an in-flight pull before running independently.
 // trace:BUG-2861 | ai:codex
 const WAIT_BUDGET: Duration = Duration::from_secs(30);
