@@ -7767,8 +7767,19 @@ fn run_rotating_agent(
         state_root = main_worktree_root_from(&state_root);
     }
     if let Some(lease_id) = &plan.lease_id {
-        session::stamp_lease_active_pid_at(&plan.project_root, lease_id, std::process::id())
-            .context("cannot bind rotation supervisor ownership")?;
+        // trace:TASK-4361 | ai:codex
+        let pid = std::process::id();
+        let stamp = session::stamp_lease_holder_control(
+            &plan.project_root,
+            lease_id,
+            pid,
+            &aida_core::proc_identity::HolderRecord::capture(pid),
+            native_post_exit_spec(config, plan).map(|_| hung_up as fn() -> bool),
+        );
+        if hung_up() {
+            return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
+        }
+        stamp.context("cannot bind rotation supervisor ownership")?;
     }
     eprintln!(
         "  {}: on (exit after `aida session handoff --write` relaunches {})",
@@ -8259,6 +8270,12 @@ pub(crate) fn run_agent_generation_with_io(
     if let Some(role) = &plan.role {
         // A contained role launch is sandboxed the same way a contained
         // reviewer is. trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
+        // trace:TASK-4361 | ai:codex
+        #[cfg(all(test, target_os = "linux"))]
+        task_4361_hangup_tests::checkpoint("grant-issue");
+        if rotation.is_some() && native_post_exit_spec(config, plan).is_some() {
+            anyhow::ensure!(!hung_up(), "terminal hung up before grant issuance");
+        }
         let grant = crate::launch::issue_launch_child_with_delegation(
             &plan.project_root,
             &canonical_role_name(role),
@@ -8699,7 +8716,7 @@ mod bug_030_launch_registry_lock_tests;
 // trace:TASK-4361 | ai:claude
 #[cfg(all(test, target_os = "linux"))]
 #[path = "tests/task_4361_hangup_tests.rs"]
-mod task_4361_hangup_tests;
+pub(crate) mod task_4361_hangup_tests;
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 #[cfg(test)]

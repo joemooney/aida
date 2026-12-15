@@ -7,6 +7,14 @@ use std::time::{Duration, Instant};
 
 const NAME: &str = "agent_launch::task_4361_hangup_tests::task_4361_hangup";
 
+// trace:TASK-4361 | ai:codex
+pub(crate) fn checkpoint(site: &str) {
+    use aida_core::exec_context::Environment;
+    if !hung_up() && Environment::capture().var("HANGUP_FIXTURE") == Ok(site) {
+        assert_eq!(unsafe { libc::raise(libc::SIGHUP) }, 0);
+    }
+}
+
 fn until(what: &str, mut done: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(30);
     while !done() {
@@ -97,7 +105,22 @@ fn fixture(mode: &str) -> ! {
     std::fs::create_dir_all(&tree).unwrap();
     crate::test_git::commit_fixture(&tree);
     // trace:TASK-4361 | ai:codex
-    if mode == "first-probe" {
+    let checkpoint = ["lease-wait", "grant-issue", "seat-preflight"]
+        .into_iter()
+        .find(|site| *site == mode);
+    let held = (mode == "lease-wait").then(|| {
+        let sessions = project.join(".aida/sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let record = format!(
+            "id = '012345abcdef'\nscope = 'STORY-433'\nslug = 'story-433'\nowner = 'test'\nhostname = 'test'\nbranch = 'fixture'\nstarted_at = '{}'\nworktree_path = {tree:?}\n",
+            chrono::Utc::now().to_rfc3339(),
+        );
+        std::fs::write(sessions.join("012345abcdef.toml"), record).unwrap();
+        let lock = std::fs::File::create(sessions.join(session::LEASE_WRITE_LOCK)).unwrap();
+        fs2::FileExt::lock_exclusive(&lock).unwrap();
+        lock
+    });
+    if mode == "first-probe" || checkpoint.is_some() {
         std::fs::write(tree.join("pending.txt"), "before launch\n").unwrap();
     }
     let config = AgentLaunchConfig {
@@ -119,7 +142,7 @@ fn fixture(mode: &str) -> ! {
         seat: None,
         current_spec: Some("STORY-433".into()),
         name: "hangup-relay".into(),
-        lease_id: None,
+        lease_id: held.as_ref().map(|_| "012345abcdef".into()),
         native_session_id: None,
         resumed_from: None,
     };
@@ -133,7 +156,8 @@ fn fixture(mode: &str) -> ! {
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
     // trace:TASK-4361 | ai:codex
-    let rotate = matches!(mode, "rotate" | "countdown" | "grant-wait" | "first-probe");
+    let rotate = checkpoint.is_some()
+        || matches!(mode, "rotate" | "countdown" | "grant-wait" | "first-probe");
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
             if mode == "on_spawn" || rotate {
@@ -292,17 +316,31 @@ fn task_4361_hangup() {
         return;
     }
     // trace:TASK-4361 | ai:codex
-    let mut run = Run::start("first-probe", None);
-    let (status, subject) = run.end();
-    assert!(!run.path("child-pid").exists(), "vendor started: {subject}");
-    assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
-    assert_eq!(status.signal(), Some(libc::SIGHUP), "{subject}");
-    assert_eq!(
-        git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
-        "before launch"
-    );
-    // trace:TASK-4361 | ai:codex
-    assert!(!run.path("seat-probe").exists(), "seat preflight ran");
+    for mode in ["first-probe", "lease-wait", "grant-issue", "seat-preflight"] {
+        let mut run = Run::start(mode, None);
+        let (status, log) = run.end();
+        assert!(
+            !run.path("seat-probe").exists(),
+            "{mode}: seat preflight ran"
+        );
+        assert!(!run.path("child-pid").exists(), "{mode}: vendor started");
+        assert!(log.starts_with("work (Refs STORY-433)"), "{mode}: {log}");
+        assert_eq!(status.signal(), Some(libc::SIGHUP), "{mode}: {log}");
+        let pending = git(&run.path("tree"), &["show", "HEAD:pending.txt"]);
+        assert_eq!(pending, "before launch");
+        use crate::gate::seat_authority::SeatGrant;
+        let children = std::fs::read_dir(run.path("home/.aida/session-grants"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .map(|path| {
+                serde_json::from_reader::<_, SeatGrant>(std::fs::File::open(path).unwrap()).unwrap()
+            })
+            .filter(|record| record.parent_grant_id.is_some())
+            .inspect(|record| assert!(record.revoked_at.is_some()));
+        let expected = usize::from(mode == "seat-preflight");
+        assert_eq!(children.count(), expected, "{mode}: grant issuance");
+    }
 
     // 1. The terminal closes while the child runs.
     let (mut master, mut slave) = (-1, -1);

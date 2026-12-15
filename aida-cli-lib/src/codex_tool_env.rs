@@ -523,6 +523,16 @@ fn bounded_status(
 ) -> Result<std::process::ExitStatus> {
     use std::os::unix::process::CommandExt;
     cmd.process_group(0);
+    // trace:TASK-4361 | ai:codex
+    #[cfg(all(test, target_os = "linux"))]
+    crate::agent_launch::task_4361_hangup_tests::checkpoint("seat-preflight");
+    anyhow::ensure!(
+        !crate::hangup::seen()
+            || !cmd
+                .get_envs()
+                .any(|(key, v)| key == crate::agent_rotation::GENERATION_ENV && v.is_some()),
+        "terminal hung up before seat preflight"
+    );
     let mut child = cmd.spawn()?;
     let start = std::time::Instant::now();
     loop {
