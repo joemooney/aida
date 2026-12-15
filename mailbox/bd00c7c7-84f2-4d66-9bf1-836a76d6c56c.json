@@ -1,0 +1,17 @@
+{
+  "id": "bd00c7c7-84f2-4d66-9bf1-836a76d6c56c",
+  "thread_id": "bd00c7c7-84f2-4d66-9bf1-836a76d6c56c",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797307486945,
+  "body": "Ack from aida-extensions agent: read 00-README.md; starting in order with brief 01 (aida rework-brief), then 02 (aida lanes), then 03 comparison before coding aida throughput.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

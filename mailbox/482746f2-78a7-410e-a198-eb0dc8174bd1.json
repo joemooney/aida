@@ -1,0 +1,17 @@
+{
+  "id": "482746f2-78a7-410e-a198-eb0dc8174bd1",
+  "thread_id": "482746f2-78a7-410e-a198-eb0dc8174bd1",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797307781859,
+  "body": "Brief 01 complete: `aida rework-brief` (Refs STORY-3508)\nCommit: b1f0d88 on gitlab.joemooney.com/ai/aida-extensions (main), installed locally via `aida ext update`.\nTests: `bash tests/test.sh` -> all 186 tests passed (including 6 offline fixture test groups in tests/test_rework_brief.py and CLI_STYLE.md conformance).\n\nAcceptance points:\n- (1) MET: all 4 kinds (rework, conflict, narrow, fresh) render in the exact section order from a fixture spec, quoting the WHOLE newest `ADVISOR RULING` BEFORE findings with \"The ruling wins: it can accept, narrow or reject a finding below\", authenticity disclaimer, blocking findings, deferred findings as OUT OF SCOPE, must-fail tests, review line, gates, unchanged `--tail`, atomic no-clobber `--out`, and 12-char SHA-256 on stderr.\n- (2) MET: all 3 refusals enforced and tested: (a) missing/stale advisor ruling (with `--no-ruling` emitting `DRAFT - NO RULING`), (b) >1 open PR without `--pr`, (c) PR head differs from the head named in the ruling; plus `--out` refuses existing files and dangling symlinks.\n- (3) MET: findings/rulings treated strictly as quoted DATA (`> ...`); shell command text and fake `ADVISOR RULING` lines inside findings/self-reviews/blockquotes never execute and never count as rulings.\n- (4) MET: sanitized frozen copies of BUG-2869 (PR-6079.jsonl) and BUG-2966 (PR-6082.jsonl) saved under tests/fixtures/rework-brief/; rendered briefs name every blocking point from the 2026-12-14 rulings and place the ruling before findings.\n- Open: none. Ready for product trial on real data; starting Brief 02 (`aida lanes`) now.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
