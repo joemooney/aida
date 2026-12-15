@@ -12,12 +12,12 @@ description: |
   - AC2: `aida throughput setup` shows the default schedule jobs that a project lacks, routes the audit to product (or the advisor without a product seat), and offers to turn on core's guard, which escalates to the operator. It writes only with --apply at a terminal, never changes an edited job, and keeps the file's mode.
 
   Core already has: the stuck-PR guard, its routing and the operator escalation. Not planned in core: seeding by `aida init` itself; a product-role template text.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-15T05:28:16.805433837Z
+modified_at: 2026-12-15T05:28:18.754240832Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5b5cc7da
@@ -318,6 +318,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2782c-4c42-7a80-9108-ff8b3c56b6a0
+  author: joe
+  timestamp: 2026-12-15T05:28:18.754215199Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -327,3 +336,6 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T05:28:18.607993213Z
