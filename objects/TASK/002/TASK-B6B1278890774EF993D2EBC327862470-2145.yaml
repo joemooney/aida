@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T13:24:15.284690223Z
+modified_at: 2026-12-15T13:29:12.498262877Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -928,6 +928,12 @@ comments:
   created_at: 2026-12-15T13:24:15.284685890Z
   modified_at: 2026-12-15T13:24:15.284685890Z
   session_id: 01a279b2a62f
+- id: 01a279e4-9568-7bb3-8c05-0313dc3453b8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-15T13:29:13.320953042Z
+  modified_at: 2026-12-15T13:29:13.320953042Z
+  session_id: 01a279e19ae1
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -1137,6 +1143,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a279e4-9568-7bb3-8c05-030aa9b466d3
+  author: aida-orchestrator
+  timestamp: 2026-12-15T13:29:13.320951578Z
+  session_id: 01a279e19ae1
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
@@ -1147,3 +1161,11 @@ filed_at:
   vendor: claude
   session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Round 2, TASK-4348, PR #6106. Request changes for a linked-worktree mail preservation regression and an interrupted seat cleanup regression. Reviewed landed tree d5d718e9ced9f13ad15d75393915397aa93a7a99 on pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5 and attested original head 8041c4bc93b366c36ddc7eeab3444925825c314b. The head is one commit behind main, whose intake change does not affect either finding. AC1 PASS for the previously accepted path protections. AC2 is withdrawn by the advisor. AC3 PARTIAL. Explicit refusal, category continuation and archive-failure handling have behavioral evidence, including the new unborn HEAD, holder, initial mail refusal, direct destroy error and missing registration fixtures. The signed lease-only recovery case still fails when another lease is malformed, and the linked removal path can lose mail created during archiving after the final quiet check. AC4 PASS for the retained criterion. Kept or failed teardown returns before lease release, with exact lease-byte preservation covered. The previously deferred git branch -D status and git worktree list diagnostics remain recorded on TASK-4348 and were explicitly excluded from this round. The PR title and both non-merge commit subjects use completing trailers. TASK-4348 is Done, so a partial Refs landing also needs the advisor to return it to In Progress first under BUG-2696. Exact-head FAST CI was pending at review time. The PR reports six round-one fixtures and 65 targeted tests passed on the matching PR tree, with one bwrap fixture skipped for a read-only checkout. The new regressions were established by source comparison.'
+  recovery_hint: address the review findings, move TASK-4348 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-15T13:29:12.498262877Z
