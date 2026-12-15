@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T22:22:25.081626398Z
+modified_at: 2026-12-15T22:29:10.454375248Z
 req_type: Story
 tags:
 - core-boundary
@@ -58,6 +58,7 @@ tags:
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
+- deferred-comment:finding-hash:9b20509c
 - deferred-comment:finding-hash:a5fea4c1
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
@@ -1849,6 +1850,18 @@ comments:
   created_at: 2026-12-15T22:22:25.081623128Z
   modified_at: 2026-12-15T22:22:25.081623128Z
   session_id: 01a27ba1ff01
+- id: 01a27bd2-ecb6-7252-945b-6ebe0a23d4e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b20509c
+
+    from-review:PR-6134
+    Reviewed sha: 90e48cc3b78164a8c072ffa87b03905c94e24c27
+
+    Disable forced color on the machine-readable POST response. The PR claims “Ids are strings” and its success fixture expects the returned comment ID. With CLICOLOR_FORCE=1, gh v2.105.0 colorizes JSON even through a pipe. forge.rs:4075–4076 inherits that setting and forge.rs:4094–4104 feeds the ANSI-decorated response body to serde_json. A successful HTTP 201 with a valid comment ID then returns OutcomeUnknown and loses the posted ID. Disable color for the POST subprocess and cover a forced-color environment. Pinned main 680d169c4aa0d1c6f481067d49253a0a17a16bd7 has no inline-post receipt path. Sources: https://cli.github.com/manual/gh_help_environment https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L526-L533.
+  created_at: 2026-12-15T22:29:10.454371957Z
+  modified_at: 2026-12-15T22:29:10.454371957Z
+  session_id: 01a27bd0183e
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
