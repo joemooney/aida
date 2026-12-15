@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T18:45:29.112756659Z
+modified_at: 2026-12-15T18:46:31.581444745Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -948,6 +948,20 @@ comments:
   created_at: 2026-12-15T18:45:29.436880934Z
   modified_at: 2026-12-15T18:45:29.436880934Z
   session_id: 01a27b0315b0
+- id: 01a27b07-16a8-7040-ac66-b42ccd079e29
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 11:52 MST on #6127 (TASK-3133) at dd2acb1da87, after the round 1 codex review. No code round; the head stays, so the iMac runs in progress stay valid.
+    1. Executable folder under /tmp, and the /var/tmp fallback: ACCEPTED as minor. In both layouts the test already fails on main (EROFS); with this change it still fails there, loudly, at an existing assertion. Nothing passes wrongly and nothing that works on main breaks.
+    2. No regression test that forces those two layouts: ACCEPTED, for the same reason.
+    3. Criterion 2 (hermetic) is met for the layouts in which this test is run: the dell1 lane job, the primary host and CI.
+    4. Criterion 3 is OPEN: three passing runs of `cargo test --profile agent -p aida-cli-lib --lib -- seat_clone::` on the primary host at exactly this head must be on this spec before anything lands. If one fails, this ruling is void and the failure decides.
+    5. With 4 met the scope is complete, so the completing trailer is right.
+    Points 1, 2, 3 and 5 are settled, and nothing else is. After the runs are posted the PR still needs an independent approval at this exact head and green full CI.
+  created_at: 2026-12-15T18:46:31.581444745Z
+  modified_at: 2026-12-15T18:46:31.581444745Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
