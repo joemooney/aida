@@ -12,6 +12,7 @@
 
 use super::tests::{clone_invocations, fixture, git_ok, ref_exists, Fixture};
 use super::*;
+use crate::worktree_dismiss::handle_dismiss as dismiss;
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -1482,7 +1483,7 @@ fn task_2053_bwrap_submodule_ignore_dirty_keeps_the_clone() {
         assert!(refused.contains("submodules"), "{refused}");
         assert!(still_held());
     }
-    crate::worktree_dismiss::handle_dismiss(Some(clone.to_str().unwrap()), None).unwrap();
+    assert!(dismiss(clone.to_str(), None).is_err()); // trace:TASK-4348 | ai:codex
     assert!(still_held());
     // The reap re-observes exact-tip PR history first and keeps the seat when
     // it is unknown; give it a forge with no closed PR so the submodule
@@ -4085,6 +4086,65 @@ fn dismiss_batch_worktrees(fx: &Fixture) -> [PathBuf; 3] {
     )
     .unwrap();
     trees.map(|name| fx.root.join(name))
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_failed_archive_keeps_worktree_and_tip() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    git_ok(&fx.main, &["worktree", "add", "-b", "topic/one", "../wt"]);
+    git_ok(&fx.main, &["update-ref", "refs/archive/topic", "HEAD"]);
+    let linked = fx.root.join("wt");
+    let branch = "refs/heads/topic/one";
+    let tip = git_ok(&fx.main, &["rev-parse", branch]);
+    let error = dismiss(linked.to_str(), None).unwrap_err().to_string();
+    assert!(error.contains("refs/archive/topic/one"), "{error}");
+    assert!(linked.is_dir());
+    assert_eq!(git_ok(&fx.main, &["rev-parse", branch]), tip);
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_category_skips_failed_archive() {
+    let fx = fixture();
+    let [first, _, last] = dismiss_batch_worktrees(&fx);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let conflict = "refs/archive/worktree-agent-a-9002/x";
+    git_ok(&fx.main, &["update-ref", conflict, "HEAD"]);
+    dismiss(None, Some("batched-undecidable")).unwrap();
+    assert!(first.is_dir() && ref_exists(&fx.main, "refs/heads/worktree-agent-a-9002"));
+    assert!(!last.exists() && !ref_exists(&fx.main, "refs/heads/worktree-agent-c-9002"));
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_refuses_detached_and_missing_paths() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    git_ok(&fx.main, &["worktree", "add", "--detach", "../det"]);
+    for (name, reason) in [("det", "local branch"), ("aida-seat-x", "does not exist")] {
+        let target = fx.root.join(name);
+        let path = target.to_str().unwrap();
+        let error = dismiss(Some(path), None).unwrap_err().to_string();
+        assert!(error.contains(path) && error.contains(reason), "{error}");
+    }
+    assert!(fx.root.join("det").is_dir());
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_dismiss_kept_clone_preserves_lease() {
+    let (fx, id) = (fixture(), "c0ffee004348");
+    let clone = seat(&fx, "dismiss-kept", id);
+    let lease = crate::lease_path(&fx.main, id);
+    let bytes = std::fs::read(&lease).unwrap();
+    std::fs::rename(clone.join(".git"), clone.join("saved-git")).unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let error = dismiss(clone.to_str(), None).unwrap_err().to_string();
+    assert!(error.contains("its state could not be read"), "{error}");
+    assert!(clone.is_dir());
+    assert_eq!(std::fs::read(lease).unwrap(), bytes);
 }
 
 #[test]
