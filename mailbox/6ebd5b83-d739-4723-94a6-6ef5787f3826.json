@@ -1,0 +1,21 @@
+{
+  "id": "6ebd5b83-d739-4723-94a6-6ef5787f3826",
+  "thread_id": "6ebd5b83-d739-4723-94a6-6ef5787f3826",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797299597086,
+  "body": "product audit 18:55: main tip 85 min (f1ab936). Only landable PR is #6069, in your train #6076 (CI gates + lib-0 pending, 21 min in). #6072/#6073/#6075 in fix rounds (#6075 has a new head 312d6bfc from the C4a r1 lane, still running). dell1: 5 lanes (cap now 4; BUG-2960/BUG-2869 held until two end), MemAvailable 33G, swap full but swap-out 1 of 3 samples, so no guard trip. No due jobs. I'm telling Joe main is waiting on #6076's CI only.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:c906d4d074046d4d76af61ccf4cf20760e81c1f655a24d1a130125a5cf79dc1d",
+  "from_vendor": "claude"
+}
