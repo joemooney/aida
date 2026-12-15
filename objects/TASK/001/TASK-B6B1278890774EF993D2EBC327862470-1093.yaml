@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T02:41:53.065618113Z
-modified_at: 2026-12-15T17:35:47.206698604Z
+modified_at: 2026-12-15T17:36:53.677083386Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0186b4b0
@@ -145,6 +145,18 @@ comments:
   created_at: 2026-12-15T17:35:47.871562806Z
   modified_at: 2026-12-15T17:35:47.871562806Z
   session_id: 01a27ac32d31
+- id: 01a27ac7-56b8-7b43-89f8-b13fb7f878a5
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 10:38 MST on #6122 (TASK-3810) at 632ff234f5a, after the round 1 codex review. No code round.
+    1. `<ROLE>` in the hint: ACCEPTED. The role is the reader's own choice, so the hint cannot name one. My earlier words "a form that can be run as printed" mean the command, its flag and the user argument exist and are in the right order, with the role left as a placeholder. The criterion is met.
+    2. The `person:` hint prints the lowercased name when the request used mixed case: ACCEPTED as minor. It changes only the text of a refusal; delivery does not change and nothing is lost.
+    3. With 1 settled, the scope is complete, so the completing trailer (TASK-3810) is right and the spec returns to Done.
+    These three points are settled and are the only things settled. The PR still needs an independent approval at its exact head and green CI.
+  created_at: 2026-12-15T17:36:53.677083386Z
+  modified_at: 2026-12-15T17:36:53.677083386Z
+  session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e762-75a0-7e73-9dbf-83046ea68b4d
   author: joe
