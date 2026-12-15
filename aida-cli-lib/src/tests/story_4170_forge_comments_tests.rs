@@ -10,8 +10,11 @@ case "$*" in
 "api user"*) echo default-me ;;
 "api -X POST "*) cat > "$D/stdin"; [ -n "${GH_DEBUG+x}" ] && touch "$D/debug"
   case "$(cat "$D/post")" in
-  ok) echo '{"id":1001,"html_url":"https://x/1001"}' ;;
-  garbled) touch "$D/stored"; echo '<html>' ;;
+  ok) case "$*" in *" --include "*) printf 'HTTP/2.0 201 Created\nContent-Type: application/json\r\n\r\n' ;; esac
+    echo '{"id":1001,"html_url":"https://x/1001"}' ;;
+  502) printf 'HTTP/2.0 502 Bad Gateway\r\n\r\n'; echo 'gh: upstream reported HTTP 422' >&2; exit 1 ;;
+  422) printf 'HTTP/2.0 422 Unprocessable Entity\n\n'; echo 'gh: Failed (HTTP 422)' >&2; exit 1 ;;
+  garbled) touch "$D/stored"; printf 'HTTP/2.0 201 Created\n\n<html>\n' ;;
   *) echo "gh: $(cat "$D/post")" >&2; exit 1 ;; esac ;;
 *) exit 7 ;;
 esac
@@ -85,6 +88,14 @@ fn story_4170_login_and_post_use_the_pinned_host_and_repo() {
             assert!(l.starts_with("api user") || l.contains(" repos/acme/proj/"));
         }
     });
+    fixture_at("git@github.com:acme/proj.git", |root, forge| {
+        set(root, "post", "ok");
+        assert_eq!(forge.comment_author_login().unwrap(), "default-me");
+        post(&forge, "x").unwrap();
+        let calls = argv(root);
+        assert_eq!(calls.len(), 2);
+        assert!(calls.iter().all(|l| l.ends_with("--hostname github.com")));
+    });
 }
 
 #[test]
@@ -108,12 +119,11 @@ fn story_4170_post_sends_the_body_on_stdin_and_types_its_failures() {
                 InlinePostFailure::OutcomeUnknown(_) => ("unknown", text),
             }
         };
-        let (kind, text) = failure("Failed (HTTP 422)");
+        assert_eq!(failure("502").0, "unknown");
+        let (kind, text) = failure("422");
         assert_eq!(kind, "rejected");
         assert!(text.contains("Failed (HTTP 422)"), "{text}");
-        assert_eq!(failure("Failed (HTTP 502)").0, "unknown");
-        let mixed = "upstream reported HTTP 422 (HTTP 502)";
-        assert_eq!(failure(mixed).0, "unknown");
+        assert_eq!(failure("Failed (HTTP 422)").0, "unknown");
         assert!(!root.join("debug").exists(), "gh saw GH_DEBUG");
         assert_eq!(failure("garbled").0, "unknown");
         assert!(root.join("stored").exists());
@@ -133,13 +143,24 @@ fn story_4170_without_a_pin_every_comment_call_refuses_before_gh() {
 
 #[test]
 fn story_4170_a_hostless_or_malformed_pin_refuses_before_gh() {
-    for origin in ["git@gha:a/b.git", "https://h.io/a/{repo}.git"] {
+    for origin in [
+        "git@ghe.example.com:acme/proj.git",
+        "https://ghe.example.com:8443/acme/proj.git",
+        "ssh://git@ghe.example.com:2222/acme/proj.git",
+        "git@gha:a/b.git",
+        "https://h.io/a/{repo}.git",
+    ] {
         fixture_at(origin, |root, forge| {
             set(root, "post", "ok");
-            let err = forge.comment_author_login().unwrap_err();
-            assert!(post(&forge, "x").is_err());
+            let login = forge.comment_author_login().map(drop);
+            for result in [login, post(&forge, "x").map(drop)] {
+                let err = result.expect_err(origin);
+                if !origin.contains("{repo}") {
+                    let remedy = "set origin to the https URL of the repository";
+                    assert!(err.to_string().contains(remedy), "{origin}: {err}");
+                }
+            }
             assert!(argv(root).is_empty(), "{origin}: {:?}", argv(root));
-            assert!(!origin.contains("alias") || format!("{err}").contains("set origin"));
         });
     }
 }

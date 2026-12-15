@@ -2380,6 +2380,7 @@ const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub struct GitHubForge {
     metadata_repo: Option<String>,
+    review_origin: Option<String>,
     landing_cache: Option<LandingReadCache>,
     project_root: PathBuf,
 }
@@ -2507,9 +2508,9 @@ impl GitHubForge {
 
     // trace:TASK-3862 | ai:codex
     pub(crate) fn for_review(root: &Path) -> Result<Self> {
-        let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitHub)
-            .map_err(anyhow::Error::msg)?
-            .context("missing origin")?;
+        let origin = origin_url(root).context("refusing to call `gh` unpinned: this project has no `origin` remote to name the forge repo")?;
+        let pin = crate::merge_hold::PinnedRepo::from_origin(ForgeKind::GitHub, &origin)
+            .with_context(|| format!("refusing to call `gh` unpinned: could not resolve an owner/repo from origin `{origin}`"))?;
         // Pin the public host too, so gh cannot select a different server.
         // trace:BUG-2829 | ai:codex
         let repo = if pin.host_is_alias() {
@@ -2519,6 +2520,7 @@ impl GitHubForge {
         };
         Ok(Self {
             metadata_repo: Some(repo),
+            review_origin: Some(origin),
             ..Self::new(root)
         })
     }
@@ -2527,6 +2529,7 @@ impl GitHubForge {
         Self {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
+            review_origin: None,
             landing_cache: None,
         }
     }
@@ -2538,6 +2541,19 @@ impl GitHubForge {
     fn api_repo(&self) -> Result<(&str, &str)> {
         let pin = (self.metadata_repo.as_deref())
             .context("no pinned pull request repository; refusing to guess one")?;
+        // trace:STORY-4170 | ai:codex
+        const REMEDY: &str = "set origin to the https URL of the repository";
+        static ORIGIN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(concat!(
+                r"\A(?:https://(?:(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?",
+                r"([A-Za-z0-9.-]+)/|git@github\.com:|ssh://git@github\.com/)(.+)\z"
+            ))
+            .unwrap()
+        });
+        let origin = self.review_origin.as_deref().context(REMEDY)?;
+        let raw = ORIGIN.captures(origin).context(REMEDY)?;
+        let raw_host = raw.get(1).map_or("github.com", |host| host.as_str());
+        let raw_path = raw[2].strip_suffix(".git").unwrap_or(&raw[2]);
         let ok = |s: &str| {
             !matches!(s, "" | "." | "..")
                 && s.bytes()
@@ -2545,12 +2561,14 @@ impl GitHubForge {
         };
         match pin.split('/').collect::<Vec<_>>()[..] {
             [host, owner, repo] if host.contains('.') && ok(owner) && ok(repo) => {
-                Ok((host, &pin[host.len() + 1..]))
+                let path = &pin[host.len() + 1..];
+                anyhow::ensure!(
+                    host.eq_ignore_ascii_case(raw_host) && path == raw_path,
+                    "{REMEDY}"
+                );
+                Ok((host, path))
             }
-            [_, _] => {
-                anyhow::bail!("an SSH-alias origin names no host; set origin to the real host")
-            }
-            _ => anyhow::bail!("`{pin}` is not host/owner/repo; refusing to guess"),
+            _ => anyhow::bail!("`{pin}` is not host/owner/repo; {REMEDY}"),
         }
     }
 
@@ -3055,15 +3073,12 @@ impl GitHubForge {
     }
 }
 
-/// `gh` named at least one HTTP status (`HTTP 422`) and every one is 4xx.
-// trace:STORY-4170 | ai:claude
-fn gh_http_4xx(stderr: &str) -> bool {
-    let mut codes = (stderr.split("HTTP ").skip(1)).filter_map(|r| {
-        let n = r.bytes().take_while(u8::is_ascii_digit).count();
-        (n == 3).then(|| r.as_bytes()[0])
+// trace:STORY-4170 | ai:codex
+fn gh_response_rejected(stdout: &[u8]) -> bool {
+    static STATUS: std::sync::LazyLock<regex::bytes::Regex> = std::sync::LazyLock::new(|| {
+        regex::bytes::Regex::new(r"\AHTTP/[0-9]+(?:\.[0-9]+)? 4[0-9]{2}(?: |\r?\n|\z)").unwrap()
     });
-    let first = codes.next();
-    first == Some(b'4') && codes.all(|c| c == b'4')
+    STATUS.is_match(stdout)
 }
 
 impl Forge for GitHubForge {
@@ -4054,7 +4069,7 @@ impl Forge for GitHubForge {
         let (host, repo) = self.api_repo()?;
         let path = format!("repos/{repo}/pulls/{}/comments", c.id);
         let mut args = vec!["api", "-X", "POST", path.as_str(), "--input", "-"];
-        args.extend(["--hostname", host]);
+        args.extend(["--include", "--hostname", host]);
         let payload = serde_json::json!({"body": comment.body, "commit_id": head_sha,
             "path": comment.path, "line": comment.line, "side": comment.side});
         let (mut cmd, timeout) = self.gh_stdin_cmd(&args, &payload.to_string())?;
@@ -4071,12 +4086,17 @@ impl Forge for GitHubForge {
         };
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         if !out.status.success() {
-            return Err(match gh_http_4xx(&stderr) {
+            return Err(match gh_response_rejected(&out.stdout) {
                 true => Rejected(stderr).into(),
                 false => unknown(stderr),
             });
         }
-        let v: serde_json::Value = serde_json::from_slice(&out.stdout)
+        static HEADER_END: std::sync::LazyLock<regex::bytes::Regex> =
+            std::sync::LazyLock::new(|| regex::bytes::Regex::new(r"\r?\n\r?\n").unwrap());
+        let separator = HEADER_END
+            .find(&out.stdout)
+            .ok_or_else(|| unknown("unreadable reply: missing header separator".into()))?;
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout[separator.end()..])
             .map_err(|e| unknown(format!("unreadable reply: {e}")))?;
         let id = v["id"].as_u64().map(|n| n.to_string());
         let id = id.ok_or_else(|| unknown("no comment id".into()))?;
