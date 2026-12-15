@@ -19,7 +19,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T07:38:02.644295738Z
-modified_at: 2026-12-15T13:40:46.254316490Z
+modified_at: 2026-12-15T13:59:50.588535167Z
 req_type: Task
 tags:
 - review-debt
@@ -63,6 +63,13 @@ comments:
     Findings 2 to 5 (TASK-3284, 3285, 3297, 3298) are DROPPED, not proven fixed: they concern labels and time limits of the `pr train --check` report. An unreadable label still ends in a refusal, never in a landing, and a fix needs supervised gate/ changes that the report is not worth.
   created_at: 2026-12-15T13:40:42.825634500Z
   modified_at: 2026-12-15T13:40:42.825634500Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a00-9f17-7c53-aebf-7e813de193c9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:02 MST: REJECTED, no lane. Product searched about 2800 failed CI jobs since 2026-11-08 (its report, not re-run by me). The only two with an empty step list (141198583913, 128613007522) had a runner and ran 41 and 7 minutes, so an empty list does not prove that the tests never started; excusing it could hide a PR that kills its own runner. No payload of an unfinished setup step and none of a job refused before any step was found. That leaves finding 1 without a safe rule; a rerun by hand covers the rare case. Findings 2 to 5 stay dropped as ruled at 06:45. Reopen only with a real payload that proves the tests did not start.'
+  created_at: 2026-12-15T13:59:50.588535167Z
+  modified_at: 2026-12-15T13:59:50.588535167Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
