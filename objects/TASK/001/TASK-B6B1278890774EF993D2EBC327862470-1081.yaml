@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T15:17:59.937478687Z
+modified_at: 2026-12-15T15:18:03.365699827Z
 req_type: Task
 tags:
 - landing-emergency
@@ -256,6 +256,21 @@ comments:
     LANDING: unchanged: a clean independent approval at the exact head. For the reviewer: the per-file bound of item 2 settles the memory question for this slice; memory below that bound is measured after landing (peak RSS) and is not a finding here.
   created_at: 2026-12-15T15:17:52.063288197Z
   modified_at: 2026-12-15T15:17:52.063288197Z
+  session_id: 01a27a1c-1c99-7201-a106-566ea3e9cdb4
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a48-388c-79f2-ae5a-48c5c80679ee
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6108):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2a65d33913da
+    Recorded: 2026-12-15T15:16:06.631678821+00:00
+    Findings:
+    1. aida-cli-lib/src/review_waiting.rs:79–83 eagerly reads every enumerated ledger before reconciling any wait, even when the existing verdict reader would skip that ledger. Consider a store with no signed publications, a PR-20 legacy verdict containing only the incomplete JSON object {}, an unrelated PR-20 ledger with 300 MiB of retained history and no spec bindings, and an ordinary PR-7 wait whose merge the observer confirms. On pinned main 556b9834b55d0ba35ed1c54c203ef3b335707721, choose_local_current returns the incomplete PR-20 artifact before querying its ledger (aida-cli-lib/src/gate/review_verdict.rs:1930–1936), and the sweep can close PR-7. In the landed diff, read_file calls unbounded read_regular (aida-cli-lib/src/gate/ledger/store.rs:369–395) on PR-20 before entering the closure loop. The 300 MiB input buffer alone exceeds a 256 MiB process limit, so reconciliation can die before processing PR-7. Dropping each ledger after decoding fixes the prior corpus-wide allocation but leaves this new eager single-ledger allocation. Bound candidate reads and fall back to the original walk if the scan exceeds the bound.
+    2. aida-cli-lib/src/gate/ledger/bug_2543_shared_discovery_tests.rs:311 weakens the only reconciliation-specific check for ownership-discovery reuse. At pinned main 556b9834b55d0ba35ed1c54c203ef3b335707721 the all-key walk reaches the fixture's ownership-sensitive entries and requires exactly one discovery. The landed diff filters out those entries because their verdicts are conclusive. The remaining ordinary waits make zero discoveries, so removing DiscoveryScope::enter from reconcile_waiting_verdicts_with would still satisfy the changed assertion and the unchanged closure bound in this fixture. Keep the upper-bound assertion for ordinary waits if desired, and exercise multiple actual wait candidates whose current_verdict reads require ownership discovery, checking exactly one discovery before any closure writes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T15:18:03.148907468Z
+  modified_at: 2026-12-15T15:18:03.148907468Z
   session_id: 01a27a1c-1c99-7201-a106-566ea3e9cdb4
   harness_version: 2.1.347 (Claude Code)
 history:
