@@ -493,7 +493,7 @@ fn pr_state_story2901_rider_without_journal() {
 
 // trace:STORY-2901 | ai:codex
 #[test]
-fn pr_state_story2901_unreadable_record() {
+fn pr_state_story2901_mixed_journals() {
     use crate::ownership::dual::FORGE;
     let dir = tempfile::tempdir().unwrap();
     let change = dir.path().join(".aida/ownership/change");
@@ -509,14 +509,41 @@ fn pr_state_story2901_unreadable_record() {
     assert_eq!(protected(&unreadable.mark_protection()), true);
     assert_eq!(protected(&shown[&8]), false);
     assert!(!shown[&8].human().contains("PROTECT"));
+    std::fs::remove_file(change.join(format!("{FORGE}-7.json"))).unwrap();
     let journals = dir.path().join(".aida/train");
     std::fs::create_dir_all(&journals).unwrap();
+    let entry = serde_json::json!({
+        "version": 1, "branch": "train/example", "change_id": 8,
+        "step": "Ci", "completed_members": [], "rejected": [], "call": "",
+        "train": { "base": "base", "tip": "tip", "cars": [{
+            "member": { "pr": 7, "head": "old", "subject": "subject", "body": "" },
+            "commit": "commit", "patch_id": "patch"
+        }], "dropped": [] }
+    });
+    std::fs::write(journals.join("example.json"), entry.to_string()).unwrap();
     std::fs::write(journals.join("broken.json"), "broken").unwrap();
-    let display = PrDisplay {
-        train_pins: display_train_pins(dir.path(), 7, Some(true)),
-        ..PrDisplay::default()
-    }
-    .mark_protection();
-    assert_eq!(protected(&display), true);
-    assert!(display.human().contains("owner: unknown"));
+    let root = dir.path();
+    assert!(crate::pr_train::pr_head_pins(root, 7).is_err());
+    let unowned = display_rows(root, &[row(7)], true)[&7].human();
+    assert!(unowned.contains("owner: unknown") && unowned.ends_with(" | PROTECTED"));
+    crate::test_git::commit_fixture(root);
+    crate::ownership::dual::enable_for_test();
+    crate::ownership::dual::train_opened(root, 8, &[]);
+    let shown = display_rows(root, &[row(7), row(9)], true);
+    assert_eq!(shown[&7].protected, Some(true));
+    let human = shown[&7].human();
+    assert!(human.contains("train/example (PR #8) (owner: train ("));
+    assert!(human.ends_with(" | PROTECTED"));
+    assert_eq!(shown[&9].protected, None);
+    assert!(shown[&9].human().ends_with(" | PROTECTION UNKNOWN"));
+}
+
+#[test]
+fn pr_state_story2901_dangling_journal_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    std::os::unix::fs::symlink(root.join("missing"), root.join(".aida/train")).unwrap();
+    let shown = display_rows(root, &[row(7)], true);
+    assert_eq!(shown[&7].protected, None);
 }

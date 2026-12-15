@@ -353,7 +353,7 @@ impl PrDisplay {
 }
 
 // trace:STORY-2901 | ai:codex
-fn display_train_pins(root: &Path, pr: u64, listed: Option<bool>) -> Option<Vec<String>> {
+fn display_train_pins(root: &Path, pr: u64, journal: Option<Vec<String>>) -> Option<Vec<String>> {
     use crate::ownership::{
         dual::change, reader::ended_record, store::OwnershipStore, Ownership, Phase, WorkKey,
     };
@@ -368,8 +368,8 @@ fn display_train_pins(root: &Path, pr: u64, listed: Option<bool>) -> Option<Vec<
     };
     let mut pins = Vec::new();
     let mut journal_trains = Vec::new();
-    if listed == Some(true) {
-        for pin in crate::pr_train::pr_head_pins(root, pr).unwrap_or_default() {
+    if let Some(journal_pins) = &journal {
+        for pin in journal_pins {
             let number = pin
                 .rsplit_once(" (PR #")
                 .and_then(|(_, n)| n.strip_suffix(')'))
@@ -377,9 +377,6 @@ fn display_train_pins(root: &Path, pr: u64, listed: Option<bool>) -> Option<Vec<
             let record = number.and_then(|n| load_train(change(n)));
             journal_trains.extend(number);
             pins.push(format!("{pin} (owner: {})", owner(record.as_ref())));
-        }
-        if pins.is_empty() {
-            pins.push("unknown (owner: unknown)".into());
         }
     }
     let rider = store.peek_record(&WorkKey::Change { change: change(pr) });
@@ -399,7 +396,7 @@ fn display_train_pins(root: &Path, pr: u64, listed: Option<bool>) -> Option<Vec<
             }
         }
     }
-    (!pins.is_empty() || (listed.is_some() && rider.is_ok())).then_some(pins)
+    (!pins.is_empty() || (journal.is_some() && rider.is_ok())).then_some(pins)
 }
 
 pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMap<u64, PrDisplay> {
@@ -407,10 +404,10 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
         merge_hold_core as hold, review_approval, review_publication, review_verdict,
     };
     let missing_holds = std::cell::OnceCell::new();
-    let members = if github && !rows.is_empty() {
-        crate::pr_train::pr_state_members(root).ok()
+    let (journals, complete) = if github && !rows.is_empty() {
+        crate::pr_train::display_journals(root)
     } else {
-        Some(Vec::new())
+        (Vec::new(), true)
     };
     let (id, oid, branch_name, prefix) = if github {
         ("number", "headRefOid", "headRefName", "PR")
@@ -438,11 +435,11 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
             .filter(|v| review_approval::independent_approval_authorized(root, &specs, branch, v))
             .and_then(|v| v.reviewed_sha);
         let train_pins = if github {
-            display_train_pins(
-                root,
-                number,
-                members.as_ref().map(|prs| prs.contains(&number)),
-            )
+            let pins: Vec<_> = journals
+                .iter()
+                .filter_map(|entry| entry.display_pin(number))
+                .collect();
+            display_train_pins(root, number, (complete || !pins.is_empty()).then_some(pins))
         } else {
             Some(Vec::new())
         };
