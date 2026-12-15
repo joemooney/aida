@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T00:22:31.012028362Z
+modified_at: 2026-12-15T00:48:52.557144232Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1467,6 +1467,11 @@ comments:
   content: 'bench/post-challenger-ensemble (72323dbe5b5, Single-Vendor 2x GPT: Arm 1 Structural + Arm 2 Triage, concurrent, high_only_arm2) test25 Balanced FINAL on work4 (25/25 attempted: 20 initial strict + 3 diagnostics + 1 empty recovery + 1 full-review retry, confined judge, #1406/#1407): High Grounded F1 67.92% (R 18/35, P 17/17 = 100.0%, High AugP 92.13% strict / 91.30% combined), H+M F1 70.87% strict (NEW ALL-TIME STRICT H+M RECORD! +4.0 pp vs v1) / 69.08% combined, Overall AugP 90.53%, true/false 344/36 (+49 true vs Structural 295/31!), wall 6,617s (+23.4% vs Structural 5,363s). Telemetry: arm1_confirmed=340, arm2_confirmed=338, eligible=220, added=40! CRITICAL BUG DISCOVERED IN merge_dual_finder_findings (lines 6252-6276): merge_dual_finder_findings deleted 180/220 (82%!) of Arm 2 confirmed Highs because it treated ANY two findings within +/-12 lines with the same category (e.g. "bug"=="bug", ZERO word overlap required!) OR sharing any 2 backticked identifiers anywhere in the file (even 500 lines apart!) as duplicates — silently discarding Arm 2 / Synthesis / Multi-Hop novel Highs AND upgrading unrelated Arm 1 Mediums to High! Fixing merge_dual_finder_findings immediately in bench/ensemble-crossbatch-v2.'
   created_at: 2026-12-15T00:22:31.012028362Z
   modified_at: 2026-12-15T00:22:31.012028362Z
+- id: 01a2772c-774d-7993-bb1c-326cbeee085d
+  author: joe
+  content: 'bench/host-multihop-investigator v2 (bbb04653166) Unseen Large PRs Part 1 & Pooled 8 COMPLETE on work3 (8/8 all exit=0, Thorough xhigh/xhigh, confined judges, #1413/#1414): Part 1 (3/3): High F1 50.00% (3/9), High AugP 88.46% (23/26, +16.58 pp vs v1 71.88%!), overall AugP 87.02%, true/false 114/17, wall 4,104s. Pooled 8 (8/8): High F1 74.07% (10/17, tied Structural & multihop v1), NEW ALL-TIME UNSEEN-LARGE HIGH AUGP RECORD 94.92% (56/59, +10.17 pp vs v1 84.75%, +14.27 pp vs v1 baseline 80.65%!), H+M 65.79%, Overall AugP 91.58% (250/23 true/false, +17 true / 0 extra FPs vs v1 233/23), 0 unchallenged, wall 7,306s. Multihop receipts across 8 PRs: rounds=16 hyps=38 reqs=48 fetched=34 ev_bytes=170,288 parse_err=0 proposed=0 added=0 (Thorough Pass-1 already covered all cross-file hypotheses cleanly). All 3 workers now running or queued on bench/ensemble-crossbatch-v2 with merge_dual_finder_findings fix (8c983036b87): work4 passed smoke (#1417, arm2_covered=10) and is live on test25 Balanced; work3 picked up 8c983036b87 (#1415) for Unseen Large PRs; work2 continuing 72323dbe5b5 with 8c983036b87 queued behind it.'
+  created_at: 2026-12-15T00:48:52.557144232Z
+  modified_at: 2026-12-15T00:48:52.557144232Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
