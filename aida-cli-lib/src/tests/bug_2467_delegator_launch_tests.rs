@@ -373,7 +373,8 @@ printf '%s' "$AIDA_SESSION_GRANT" > "$AIDA_PROJECT_ROOT/child-grant"
 // trace:BUG-b6b1278890774ef993d2ebc327862470-233.ac63c1c5 | ai:codex
 #[test]
 fn bug_2467_standing_orders_dispatch_inherits_parent_delegation() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let tmp = tempfile::tempdir().unwrap();
@@ -402,6 +403,7 @@ fn bug_2467_standing_orders_dispatch_inherits_parent_delegation() {
         (authority::GRANT_ENV, None),
     ]);
     std::fs::create_dir_all(root.join(".aida")).unwrap();
+    crate::test_env_base::write_launch_profile_fixture(&root);
     std::fs::write(
         root.join(".aida/config.toml"),
         "store_path = \".aida-store\"\n",
@@ -430,7 +432,6 @@ printf '%s\n' "$@" > "$AIDA_PROJECT_ROOT/child-argv"
         &bin.join("aida"),
         "#!/bin/sh\necho 'aida 0.16.0 fixture'\n",
     );
-    let original_cwd = std::env::current_dir().unwrap();
     std::env::set_current_dir(&root).unwrap();
     // The exact documented line: no extra flags or direct launcher calls.
     let cli = crate::TEST_CLI
@@ -446,9 +447,7 @@ printf '%s\n' "$@" > "$AIDA_PROJECT_ROOT/child-argv"
         ])
         .unwrap();
     let AgentArgs { inner } = cli.command.registered::<AgentArgs>();
-    let result = handle_agent_command(&inner);
-    std::env::set_current_dir(original_cwd).unwrap();
-    result.unwrap();
+    handle_agent_command(&inner).unwrap();
     let id = std::fs::read_to_string(root.join("child-grant")).unwrap();
     let child = authority::read_grant(&id).unwrap();
     assert_ne!(id, parent);
