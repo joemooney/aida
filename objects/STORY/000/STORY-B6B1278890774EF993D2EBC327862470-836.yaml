@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T17:50:16.027847544Z
+modified_at: 2026-12-15T18:16:20.813441590Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -227,6 +227,38 @@ comments:
     Seen while preparing: run from a linked worktree, prepare uses the call graph but silently finds no linked requirement (no .aida-store there); run from the primary it is the other way round. No place gives both, so the batch 3 worktree has a link to the store.
   created_at: 2026-12-15T17:50:16.027847544Z
   modified_at: 2026-12-15T17:50:16.027847544Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27aeb-7529-76b3-8b01-365b6fa8380d
+  author: joe
+  content: |
+    REVIEW COMPARISON, batch 3 (product, 2026-12-15). Same 12 PR heads. C1 = main's engine (00f27d8cf99), C2 = bench/post-ensemble-3arm (bb42a6122d9). Both: balanced, codex finder, claude challenger, the primary's call graph, linked requirements, and a Linux-only project facts file in the trusted base. 55 findings in one unlabelled list, two independent judges.
+
+    | | batch 1: main | batch B: main + second finder, thorough | C1: main + call graph + facts | C2: 3-arm + call graph + facts |
+    |---|---|---|---|---|
+    | Known real problems found, of 29 | 8 | 7 | 4 | 8 |
+    | ... of the 23 the existing reviewer found | 2 | 3 | 2 | 2 |
+    | ... of the 6 only prepare found (batch 1) | 6 | 4 | 2 | 6 |
+    | Findings reported / distinct | 23 | 30 | 20 / 18 | 35 / 21 |
+    | Wrong (distinct) | 5 | 8 | 9 (7) | 11 (6) |
+    | Windows complaints among the wrong | 3 | 2 | 0 | 0 |
+    | Rated high / of these wrong | 17 / - | 21 / 8 | 16 / 9 | 31 / 11 |
+    | Median time per head | 100 s | 169 s | 101 s | 135 s |
+
+    What it shows
+    1. The 3-arm branch found again all 6 problems that only prepare had found; one pass of main's engine found 2 of them this time. That suggests a steadier result from run to run. It is one run per arm, so the difference 8 to 4 is not proven.
+    2. No prepare variant closes the gap to the existing reviewer: 2 or 3 of its 23 problems in every run. All four runs together find 10 of 29. More arms do not help here.
+    3. The facts file works: no Windows complaint in either arm. It should go to main.
+    4. The 3-arm branch repeats itself: 35 findings are 21 distinct ones (one problem is reported three times on #6091). The fixed merge now keeps true duplicates.
+    5. Severity is still not usable: in C2 31 of 35 are high, 11 of them wrong, and the judges rated none blocking.
+    6. The remaining wrong findings are mostly three claims, repeated: a caller's root is assumed to be the linked worktree, a signed reduction of a criterion is not known, and a documented fallback is taken for a defect. The first needs a look at the callers; the second needs the spec's rulings in the prompt, not only its acceptance text.
+    7. Run from a linked worktree, prepare finds the call graph but no linked requirement; from the primary the reverse. The comparison needed a link to the store.
+
+    Limits: 12 heads, one run per arm; the 6 prepare-only problems are known only because batch 1 found them, which favours batch 1; judges rated some matched problems as older than the change.
+
+    New real problem: 1, found by both arms, on an older head of #6108: a store with committed review publications keeps the full walk (review_waiting.rs). The code keeps it on purpose, and AIDA's own store has no such entries, so the speed-up applies here.
+  created_at: 2026-12-15T18:16:20.813441590Z
+  modified_at: 2026-12-15T18:16:20.813441590Z
   session_id: 01a27aca-9e00-7262-ad53-c66db338292a
   harness_version: 2.1.347 (Claude Code)
 history:
