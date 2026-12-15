@@ -7569,11 +7569,11 @@ fn run_tracked_agent_after_spawn(
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
-    // Caught from before the first spawn on; not under --rotate yet. trace:TASK-4361 | ai:claude
+    // Keep the hangup guard through rotation startup and the post-exit step.
+    // trace:TASK-4361 | ai:codex
     #[cfg(unix)]
     let hangup = native_post_exit_spec(config, plan).and_then(|_| {
-        (!rotate)
-            .then(crate::hangup::Guard::install)?
+        crate::hangup::Guard::install()
             .map_err(|e| eprintln!("{} cannot catch a hangup: {e}", "warning:".yellow().bold()))
             .ok()
     });
@@ -7767,8 +7767,19 @@ fn run_rotating_agent(
         state_root = main_worktree_root_from(&state_root);
     }
     if let Some(lease_id) = &plan.lease_id {
-        session::stamp_lease_active_pid_at(&plan.project_root, lease_id, std::process::id())
-            .context("cannot bind rotation supervisor ownership")?;
+        // trace:TASK-4361 | ai:codex
+        let pid = std::process::id();
+        let stamp = session::stamp_lease_holder_control(
+            &plan.project_root,
+            lease_id,
+            pid,
+            &aida_core::proc_identity::HolderRecord::capture(pid),
+            native_post_exit_spec(config, plan).map(|_| hung_up as fn() -> bool),
+        );
+        if hung_up() {
+            return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
+        }
+        stamp.context("cannot bind rotation supervisor ownership")?;
     }
     eprintln!(
         "  {}: on (exit after `aida session handoff --write` relaunches {})",
@@ -7784,6 +7795,11 @@ fn run_rotating_agent(
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
     loop {
+        // Let the existing exit step save pending work even if no generation started.
+        // trace:TASK-4361 | ai:codex
+        if hung_up() {
+            return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
+        }
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
             // trace:BUG-2639 | ai:codex
             run.block(&e)?;
@@ -7834,10 +7850,19 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => break (exit, spawned_at),
+                // trace:TASK-4361 | ai:codex
+                Err(_) if hung_up() => {
+                    return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
+                }
                 // trace:BUG-2653 | ai:codex
                 Err(error) if generation > 1 && ChildGrantRefused::is_parent_expired(&error) => {
                     eprintln!("rotation: the child grant was refused: {error:#}");
                     if !relaunch_gate(&plan, generation, policy.countdown_secs, tick)? {
+                        if hung_up() {
+                            return Ok(
+                                RotationOutcome::Exited(std::process::ExitStatus::default()),
+                            );
+                        }
                         return Ok(cancel_rotation(&mut run, &plan));
                     }
                 }
@@ -7845,6 +7870,9 @@ fn run_rotating_agent(
             }
         };
         let status = exit.status;
+        if hung_up() {
+            return Ok(RotationOutcome::Exited(status));
+        }
         let exited_at = chrono::Utc::now();
         // Codex's thread id is known only once its SessionStart hook has
         // recorded it on the generation's row; until then (or if it never
@@ -7901,6 +7929,9 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(status));
         };
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
+            if hung_up() {
+                return Ok(RotationOutcome::Exited(status));
+            }
             return Ok(cancel_rotation(&mut run, &plan));
         }
         if let Some(lease_id) = &plan.lease_id {
@@ -7944,7 +7975,17 @@ fn relaunch_gate(
     countdown_secs: u64,
     tick: &mut dyn FnMut(),
 ) -> Result<bool> {
+    // Feed SIGHUP into the existing relaunch wait without changing grant handling.
+    // trace:TASK-4361 | ai:codex
+    use std::sync::atomic::Ordering;
+    if hung_up() {
+        return Ok(false);
+    }
     let stop = crate::agent_rotation::StopFlag::install()?;
+    let tick = &mut || {
+        tick();
+        stop.flag.fetch_or(hung_up(), Ordering::SeqCst);
+    };
     let mut countdown = |flag: &std::sync::atomic::AtomicBool,
                          tick: &mut dyn FnMut(),
                          out: &mut dyn std::io::Write| {
@@ -7963,7 +8004,7 @@ fn relaunch_gate(
         None => countdown(&stop.flag, tick, &mut std::io::stderr()),
     };
     drop(stop);
-    Ok(proceed)
+    Ok(proceed && !hung_up())
 }
 
 /// Sketch §6: an operator stop ends the relay run and releases the lease,
@@ -8137,6 +8178,10 @@ pub(crate) fn run_agent_generation_with_io(
             &mut command,
             harness_version_probe_program_and_args(binary, config, plan, true)?,
         );
+        // trace:TASK-4361 | ai:codex
+        if rotation.is_some() && native_post_exit_spec(config, plan).is_some() {
+            anyhow::ensure!(!hung_up(), "terminal hung up before the generation started");
+        }
     }
     command.env("AIDA_ROLE_INSTANCE", plan.role_instance.as_str());
     if let Some(spec) = &plan.current_spec {
@@ -8227,6 +8272,12 @@ pub(crate) fn run_agent_generation_with_io(
     if let Some(role) = &plan.role {
         // A contained role launch is sandboxed the same way a contained
         // reviewer is. trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
+        // trace:TASK-4361 | ai:codex
+        #[cfg(all(test, target_os = "linux"))]
+        task_4361_hangup_tests::checkpoint("grant-issue");
+        if rotation.is_some() && native_post_exit_spec(config, plan).is_some() {
+            anyhow::ensure!(!hung_up(), "terminal hung up before grant issuance");
+        }
         let grant = crate::launch::issue_launch_child_with_delegation(
             &plan.project_root,
             &canonical_role_name(role),
@@ -8659,7 +8710,7 @@ mod bug_030_launch_registry_lock_tests;
 // trace:TASK-4361 | ai:claude
 #[cfg(all(test, target_os = "linux"))]
 #[path = "tests/task_4361_hangup_tests.rs"]
-mod task_4361_hangup_tests;
+pub(crate) mod task_4361_hangup_tests;
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 #[cfg(test)]

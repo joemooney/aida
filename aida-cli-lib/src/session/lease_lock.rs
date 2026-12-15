@@ -39,6 +39,16 @@ pub(crate) fn with_lease_write_lock_until<T>(
     deadline: Option<std::time::Instant>,
     write: impl FnOnce() -> Result<T>,
 ) -> Result<T> {
+    self::with_lease_write_lock_control(project_root, deadline, None, write)
+}
+
+// trace:TASK-4361 | ai:codex
+fn with_lease_write_lock_control<T>(
+    project_root: &Path,
+    deadline: Option<std::time::Instant>,
+    cancelled: Option<fn() -> bool>,
+    write: impl FnOnce() -> Result<T>,
+) -> Result<T> {
     use fs2::FileExt;
     let dir = project_root.join(".aida").join("sessions");
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -56,16 +66,24 @@ pub(crate) fn with_lease_write_lock_until<T>(
     }
     // Polled tightly only until the disk-saturation notice has had its one
     // look, so a long wait can say when the disk, not a stuck holder, is the
-    // cause; then a plain blocking wait, so contended stamps hand the lock
+    // cause. Without cancellation, a blocking wait lets stamps hand the lock
     // over at once. trace:BUG-HOME-041 | ai:claude
     let mut notice = aida_core::io_pressure::LockWaitNotice::new();
     let started = std::time::Instant::now();
     loop {
+        anyhow::ensure!(
+            !cancelled.is_some_and(|check| check()),
+            "lease wait cancelled"
+        );
         match lock.try_lock_exclusive() {
             Ok(()) => break,
             Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
                 notice.tick("session lease lock", || None);
-                if started.elapsed() > aida_core::io_pressure::LOCK_WAIT_NOTICE_AFTER {
+                #[cfg(all(test, target_os = "linux"))]
+                crate::agent_launch::task_4361_hangup_tests::checkpoint("lease-wait");
+                if cancelled.is_none()
+                    && started.elapsed() > aida_core::io_pressure::LOCK_WAIT_NOTICE_AFTER
+                {
                     lock.lock_exclusive()
                         .with_context(|| format!("locking {}", lock_path.display()))?;
                     break;
@@ -175,6 +193,17 @@ pub(crate) fn stamp_lease_holder_at(
     pid: u32,
     holder: &aida_core::proc_identity::HolderRecord,
 ) -> Result<()> {
+    self::stamp_lease_holder_control(project_root, lease_id, pid, holder, None)
+}
+
+// trace:TASK-4361 | ai:codex
+pub(crate) fn stamp_lease_holder_control(
+    project_root: &Path,
+    lease_id: &str,
+    pid: u32,
+    holder: &aida_core::proc_identity::HolderRecord,
+    cancelled: Option<fn() -> bool>,
+) -> Result<()> {
     use toml_edit::{value, DocumentMut};
 
     let path = project_root
@@ -185,7 +214,7 @@ pub(crate) fn stamp_lease_holder_at(
     // trace:TASK-3870 | ai:claude
     let may_end = fold::may_end(project_root);
     // trace:STORY-1662 | ai:claude
-    let ended = with_lease_write_lock(project_root, || {
+    let ended = self::with_lease_write_lock_control(project_root, None, cancelled, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc = body

@@ -7,6 +7,19 @@ use std::time::{Duration, Instant};
 
 const NAME: &str = "agent_launch::task_4361_hangup_tests::task_4361_hangup";
 
+// trace:TASK-4361 | ai:codex
+pub(crate) fn checkpoint(site: &str) {
+    use aida_core::exec_context::Environment;
+    let env = Environment::capture();
+    assert!(
+        site != "grant-issue" || env.var("HANGUP_FIXTURE") != Ok("first-probe"),
+        "the version checkpoint let the launcher reach issuance"
+    );
+    if !hung_up() && env.var("HANGUP_FIXTURE") == Ok(site) {
+        assert_eq!(unsafe { libc::raise(libc::SIGHUP) }, 0);
+    }
+}
+
 fn until(what: &str, mut done: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(30);
     while !done() {
@@ -67,12 +80,20 @@ fn fixture(mode: &str) -> ! {
     } else {
         ""
     };
+    // trace:TASK-4361 | ai:codex
+    let version_hook = if mode == "first-probe" {
+        r#"kill -HUP "$PPID""#
+    } else {
+        ":"
+    };
     let agent = dir.join("agent");
     crate::test_exec::write_executable(
         &agent,
         format!(
-            "#!/bin/sh\ncase \" $* \" in *\" --probe-seat \"*) \
-             echo \"seat_grant_valid=true expected_seat=true\"; exit 0;; esac\n{trap}\n\
+            "#!/bin/sh\ncase \" $* \" in\n\
+             *\" --version \"*) {version_hook}; echo 'codex-cli 0.0.0'; exit 0;;\n\
+             *\" --probe-seat \"*) : > '{d}/seat-probe'; echo \"seat_grant_valid=true expected_seat=true\"; exit 0;;\n\
+             esac\n{trap}\n\
              echo work >> pending.txt\necho $$ > {d}/child-pid\n\
              while [ ! -e {d}/release ]; do sleep 0.05; done\n",
             d = dir.display()
@@ -87,6 +108,24 @@ fn fixture(mode: &str) -> ! {
     let tree = dir.join("tree");
     std::fs::create_dir_all(&tree).unwrap();
     crate::test_git::commit_fixture(&tree);
+    // trace:TASK-4361 | ai:codex
+    let startup = matches!(mode, "first-probe" | "lease-wait" | "grant-issue");
+    let held = (mode == "lease-wait").then(|| {
+        let sessions = project.join(".aida/sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let record = format!(
+            "id = '012345abcdef'\nscope = 'STORY-433'\nslug = 'story-433'\nowner = 'test'\nhostname = 'test'\nbranch = 'fixture'\nstarted_at = '{}'\nworktree_path = {tree:?}\n",
+            chrono::Utc::now().to_rfc3339(),
+        );
+        std::fs::write(sessions.join("012345abcdef.toml"), record).unwrap();
+        let lock = std::fs::File::create(sessions.join(session::LEASE_WRITE_LOCK)).unwrap();
+        fs2::FileExt::lock_exclusive(&lock).unwrap();
+        lock
+    });
+    if startup {
+        std::fs::write(tree.join("pending.txt"), "before launch\n").unwrap();
+        std::fs::write(dir.join("release"), "").unwrap();
+    }
     let config = AgentLaunchConfig {
         delegate_seats: Vec::new(),
         agent_type: "codex",
@@ -106,7 +145,7 @@ fn fixture(mode: &str) -> ! {
         seat: None,
         current_spec: Some("STORY-433".into()),
         name: "hangup-relay".into(),
-        lease_id: None,
+        lease_id: held.as_ref().map(|_| "012345abcdef".into()),
         native_session_id: None,
         resumed_from: None,
     };
@@ -119,10 +158,10 @@ fn fixture(mode: &str) -> ! {
         });
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
-    let rotate = mode == "rotate";
+    let rotate = startup || matches!(mode, "rotate" | "ignore");
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
-            if mode == "on_spawn" || rotate {
+            if matches!(mode, "on_spawn" | "rotate") {
                 until("the child", || {
                     std::fs::metadata(&pid_file).is_ok_and(|m| m.len() > 0)
                 });
@@ -152,6 +191,7 @@ impl Run {
         let mut cmd = std::process::Command::new(crate::test_exec::current_test_runner());
         cmd.args(["--exact", NAME, "--nocapture"])
             .env("HANGUP_FIXTURE", mode)
+            .env("AIDA_HOME", dir.path().join("home"))
             .current_dir(dir.path())
             .stdin(std::process::Stdio::null());
         let tty = terminal.is_some();
@@ -254,6 +294,33 @@ fn task_4361_hangup() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // trace:TASK-4361 | ai:codex
+    for mode in ["lease-wait", "grant-issue", "first-probe"] {
+        let mut run = Run::start(mode, None);
+        let (status, log) = run.end();
+        use crate::gate::seat_authority::SeatGrant;
+        let children = std::fs::read_dir(run.path("home/.aida/session-grants"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .map(|path| {
+                serde_json::from_reader::<_, SeatGrant>(std::fs::File::open(path).unwrap()).unwrap()
+            })
+            .filter(|record| record.parent_grant_id.is_some());
+        assert_eq!(children.count(), 0, "{mode}: issued a child grant");
+        assert!(
+            !run.path("seat-probe").exists(),
+            "{mode}: seat preflight ran"
+        );
+        assert!(!run.path("child-pid").exists(), "{mode}: vendor started");
+        assert!(log.starts_with("work (Refs STORY-433)"), "{mode}: {log}");
+        assert_eq!(status.signal(), Some(libc::SIGHUP), "{mode}: {log}");
+        assert_eq!(
+            git(&run.path("tree"), &["show", "HEAD:pending.txt"]),
+            "before launch"
+        );
+    }
+
     // 1. The terminal closes while the child runs.
     let (mut master, mut slave) = (-1, -1);
     let opened = unsafe {
@@ -289,7 +356,8 @@ fn task_4361_hangup() {
     assert_hangup_commit(&mut Run::start("on_spawn", None));
     // 4. Between the child's end and the exit step's own handling.
     assert_hangup_commit(&mut Run::start("gap", None));
-    // 5. Ignored (nohup): launcher and child run on, then end normally.
+    // 5. Ignored (nohup) under rotation: launcher and child run on, then end normally.
+    // trace:TASK-4361 | ai:codex
     let mut run = Run::start("ignore", None);
     let child = run.child();
     run.signal(libc::SIGHUP);
@@ -320,11 +388,9 @@ fn task_4361_hangup() {
     assert_eq!(status.code(), Some(1), "{status:?} {subject}");
     assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
     until("the child's end", || gone(child));
-    // 9. --rotate installs no guard yet: a SIGHUP ends it at once, as before.
-    let mut run = Run::start("rotate", None);
-    let (status, subject) = run.end();
-    assert_eq!(status.signal(), Some(libc::SIGHUP), "{status:?} {subject}");
-    assert!(!subject.starts_with("work"), "a guard caught it: {subject}");
+    // 9. --rotate catches SIGHUP during the first generation.
+    // trace:TASK-4361 | ai:codex
+    assert_hangup_commit(&mut Run::start("rotate", None));
 }
 
 /// Kills and reaps the child on every way out of the test.
