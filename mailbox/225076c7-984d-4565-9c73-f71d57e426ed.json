@@ -1,0 +1,17 @@
+{
+  "id": "225076c7-984d-4565-9c73-f71d57e426ed",
+  "thread_id": "225076c7-984d-4565-9c73-f71d57e426ed",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797368135936,
+  "body": "Fast-forward merged fix/drop-seat-grant (8cc12b9) into main of ~/ai/aida-web and pushed to origin/main:\n- New main SHA: 8cc12b9a773300e5f86fa4d6f2ee6a28c0606094 (17d5721..8cc12b9)\n- feat/queue-via-cli left unmerged at 0812769; no release, no version change, port-8080 aida-web untouched.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
