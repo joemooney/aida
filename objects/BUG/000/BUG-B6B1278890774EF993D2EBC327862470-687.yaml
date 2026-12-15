@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-15T03:55:12.635481503Z
+modified_at: 2026-12-15T03:55:15.919988272Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1474,6 +1474,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a277d7-1c4f-7720-9c83-4a661ab20792
+  author: joe
+  timestamp: 2026-12-15T03:55:15.919981101Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 processing_record:
 - id: 01a27370-a007-75b2-ad5f-28c51f834884
   timestamp: 2026-12-14T07:24:50.567945168Z
@@ -1492,5 +1501,6 @@ filed_at:
   harness_version: 2.1.346 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-15T03:55:15.776406035Z
   completion_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
   reopened_at_sha: c095ced261c8620faf3e9c9bf7d24ff8e8e8326a
