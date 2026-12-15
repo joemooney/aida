@@ -38,6 +38,11 @@ comments:
   content: 'Auto-completed: PR #6087 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-15T08:04:11.102359104Z
   modified_at: 2026-12-15T08:04:11.102359104Z
+- id: 01a278bb-1815-79b2-b819-bc6d4545beeb
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6087 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-12-15T08:04:17.045020844Z
+  modified_at: 2026-12-15T08:04:17.045020844Z
 history:
 - id: 01a27830-3fbd-7272-a477-c404ca0b5223
   author: dirtlab
@@ -63,6 +68,20 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a278bb-1815-79b2-b819-bc519ad9e1b3
+  author: aida-auto-bump
+  timestamp: 2026-12-15T08:04:17.045006332Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a278bb-7119-72e3-a62f-ccb293a0c673
+  author: aida-pull-merge
+  timestamp: 2026-12-15T08:04:39.833589644Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-15T08:04:17.045001206Z","completion_sha":"f7658e31eb37d2c412b9df7cfd30c050ad6beeae"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-15T08:04:11.102357868Z"}'
 filed_at:
   code_sha: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34
   branch: main
