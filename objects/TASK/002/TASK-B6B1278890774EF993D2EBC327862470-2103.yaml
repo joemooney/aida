@@ -8,9 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T11:50:14.608408200Z
+modified_at: 2026-12-15T11:55:24.848116054Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:9e05e564
+- deferred-comment:finding-hash:b447bfa6
 - review-adoption
 relationships:
 - rel_type: Child
@@ -69,6 +71,30 @@ comments:
   created_at: 2026-12-15T11:50:14.608401050Z
   modified_at: 2026-12-15T11:50:14.608401050Z
   session_id: 01a2794e331f
+- id: 01a2798e-b2a0-7620-868b-c48067f6c263
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b447bfa6
+
+    from-review:TASK-4281
+    Reviewed sha: dc784cf808dd9e1b764ed126a9549509ce00daae
+
+    A partial fix-proposal failure disappears from the advisory outputs. With enough eligible findings for two proposal chunks, let one return a valid fix and the other exit nonzero. The shared runner records both a positive applied count and an unavailable error, but review_prepare.rs:1337–1339 and :1741–1743 emit no notice, and the SARIF path only emits the fixes. The archived report and console leave the missing chunk indistinguishable from intentional omissions. Surface the partial failure while preserving the valid fixes.
+  created_at: 2026-12-15T11:55:24.704532223Z
+  modified_at: 2026-12-15T11:55:24.704532223Z
+  session_id: 01a2798b59e7
+- id: 01a2798e-b330-7dc2-8b02-6d88a4985665
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e05e564
+
+    from-review:TASK-4281
+    Reviewed sha: dc784cf808dd9e1b764ed126a9549509ce00daae
+
+    Deferred follow-up for a partial landing: TASK-4281 is currently Done from publication of this head. If the revision keeps AC2 open and switches to Refs, the advisor should restore In Progress before landing because db_reconcile.rs:2765 implements BUG-2696's completion rule for Done specs even when the trailer is Refs.
+  created_at: 2026-12-15T11:55:24.848112209Z
+  modified_at: 2026-12-15T11:55:24.848112209Z
+  session_id: 01a2798b59e7
 history:
 - id: 01a247d5-21a2-7893-8851-83c088ab681c
   author: joe
