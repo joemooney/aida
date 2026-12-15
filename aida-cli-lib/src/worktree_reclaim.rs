@@ -55,6 +55,7 @@
 // trace:TASK-1562 | ai:claude
 // trace:STORY-1916 | ai:claude
 
+use crate::process_retry::RetryEtxtbsy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -826,7 +827,8 @@ fn open_prs(dir: &Path) -> Option<Vec<(u64, String)>> {
             "--jq",
             r#".[] | "\(.number) \(.headRefName)""#,
         ])
-        .output()
+        // trace:TASK-4013 | ai:codex
+        .output_at_launch(crate::forge_calls::record)
         .ok()?;
     if !out.status.success() {
         return None;
