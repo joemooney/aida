@@ -20,12 +20,12 @@ description: |
   - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
   Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T10:25:19.944726297Z
+modified_at: 2026-12-15T10:25:36.197265732Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -571,6 +571,12 @@ comments:
   created_at: 2026-12-15T10:25:19.944723108Z
   modified_at: 2026-12-15T10:25:19.944723108Z
   session_id: 01a279386d27
+- id: 01a2793c-7b33-77a2-8b12-185810e133cb
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-15T10:25:36.563465953Z
+  modified_at: 2026-12-15T10:25:36.563465953Z
+  session_id: 01a279386d27
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
@@ -783,6 +789,14 @@ history:
   timestamp: 2026-12-15T10:18:27.123351903Z
   session_id: 01a279113dbe
   changes: []
+- id: 01a2793c-7b33-77a2-8b12-184613d77cbb
+  author: aida-orchestrator
+  timestamp: 2026-12-15T10:25:36.563464161Z
+  session_id: 01a279386d27
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
@@ -790,3 +804,19 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. The Git recovery instruction crosses the fetch diagnostic trust boundary and can direct deletion of a live AIDA exclusion lock. The first instruction after an interrupted local ref deletion also leaves other crash artifacts unrecovered. The completing trailers must match the resulting acceptance coverage. BUG-2881 is Done, so a partial Refs landing still needs an advisor status correction under BUG-2696.
+    Round 1 full sweep. Reviewed PR head 41929cc3f8fd7f0491d85eb7abaa9f56da5eb0c3 as landed in tree 00003ab29b415e4e0a6e631341bbb25573d1fe0e on protected main 221dc473b5218e7ba129630469df2bb0f0c329e0. Its full patch matches the merge-base diff at ef8b0689b2e6749c4b0514cd61ff8abc5fe32388. The one newer base commit only changes lane_host.rs. No finding depends on it.
+    BUG-2881 (bug protocol): the PR touches at least one test file — met (aida-cli/tests/task_3096_intake_transport.rs).
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014.acefe0cd (AC1) — unverified at the proposed head. The pinned base has the inherited per-message flock and the orphaned create/comment writer regression (cargo test -p aida-cli --test task_3096_intake_transport intake_reconcile_refuses_orphaned_create_and_comment_writers). The new fetch recovery hint can direct removal of the named lock while its writer is alive, defeating that evidence in the new path.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014.ac3ebf57 (AC2) — unverified. The reported 39-test intake run and the new index.lock fixture (cargo test -p aida-cli --test task_3096_intake_transport bug_2881_leftover_intake_git_lock_names_safe_recovery) support single local index-lock recovery. Fetch can name a live AIDA lock, and a killed ref deletion can leave several artifacts that the first removal instruction cannot clear.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014.ac23e3b0 (AC3) — verified by the existing busy-store CLI regression on the pinned base (cargo test -p aida-cli --test task_3096_intake_transport bug_2881_rerun_after_busy_store_replays_the_same_operation_once) and the reported intake run. It asserts both messages, retries the original operation, and checks for one spec with a receipt. The advisor accepted the inherited behavior.
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014.acfdc3b5 (AC4, advisor amendment to 250 ms post-exit grace) — verified by the existing pinned-base runner and its paired tests (cargo test -p aida-core --lib bug_2881_output_arriving_within_the_exit_grace_window_is_read and cargo test -p aida-core --lib bug_2881_helper_holding_stdout_past_the_grace_window_is_refused_and_killed). The original store text still says the command deadline. The signed 2026-12-15 closing ruling accepts the 250 ms behavior and its scheduling limit.
+    CI pending at review time. The exact-head fast compile and fast gates were running. The merge-hold status passed. Used source, existing fixtures, the recorded lane run and the advisor ruling. No local tests or builds were run.
+  recovery_hint: address the review findings, move BUG-2881 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-15T10:25:36.197265732Z
