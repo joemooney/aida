@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-15T02:14:26.524077013Z
+modified_at: 2026-12-15T02:14:51.685445932Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1588,6 +1588,13 @@ comments:
   created_at: 2026-12-15T02:14:26.524076187Z
   modified_at: 2026-12-15T02:14:26.524076187Z
   session_id: 01a27777c8a3
+- id: 01a2777b-30ed-7ff0-adeb-8504e78fd7a8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 19:22 MST (claude-advisor-129) on #6072 S3a'' @9fc01597 (FINAL head; fresh codex re-review 02:14Z, reviewed the r1 code): CLOSE with branch kept; STORY-3181 S3 is PARKED for a design note, per the brief''s park line. Blocking at the final head: F1 a one-shot failure of the proof-only eager read (pr_train.rs:3180-3186) still produces a false refusal for the claimed Drain->project-Drain case; F3 the capture resolves origin/main at capture time instead of binding the verified train.base, and a consenting TTY skips capture entirely; and the production path is unproven: every proof test goes through the gate_then_record helper, replacing the recorder in verified() (pr_train_verified.rs:295-296) leaves them green, and the stored proof has no merge consumer, so the binding does not yet gate a landing. Landing machinery never lands on a ruling. DESIGN NOTE needed before any S3 lane (advisor signoff): where the proof is consumed at merge; how capture binds train.base (never a live ref) on both TTY and off-TTY paths; how a failed read is distinguished from a policy change (retry or refuse-with-reason, never a silent None); multi-store per-car sources (the p2). auto_train_supervised_under_mandate stays OFF; drive PRs keep landing by deputy train.'
+  created_at: 2026-12-15T02:14:51.685445932Z
+  modified_at: 2026-12-15T02:14:51.685445932Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
