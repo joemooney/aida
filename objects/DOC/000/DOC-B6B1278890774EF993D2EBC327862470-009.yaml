@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T07:23:38.219359055Z
+modified_at: 2026-12-15T08:24:22.930104362Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1555,6 +1555,18 @@ comments:
     - Active next runs: work4 started independent test25 replication on frozen 8c983036b87 (#1488); work2 finishing unseen25_even (15/25 -> 25/25, clarified 108 exclusions did NOT include unseen20_preflight) then rolling into unseen25_odd_clean.
   created_at: 2026-12-15T07:23:38.219359055Z
   modified_at: 2026-12-15T07:23:38.219359055Z
+- id: 01a278cd-7e92-75e1-aeb2-53f794b42ccd
+  author: joe
+  content: |-
+    2026-12-15 01:25 MST — work2 unseen25_even FINAL on frozen 8c983036b87 (#1491, 2x GPT Balanced, confined judge):
+    - 25/25 strict scored (0 incomplete, 0 unchallenged, wall 8,950s = ~6.0 min/PR):
+      * Overall AugP: 91.52% (583 true / 54 false across 25 brand-new unseen PRs!)
+      * High AugP: 88.78%, H+M Grounded F1: 64.93% (R 39/76, P 38/43 = 88.4%), traps 16.
+      * 0 golden Highs in the entire 25-PR forward-even prefix (High grounded recall/F1 0/0 n/a, P 0/1).
+      * Telemetry: 25/25 ensemble ok, arm1=445, arm2=434, arm2_eligible=242 -> added=194 (80.2% preserved).
+    - Active next runs: work2 preflighting unseen25_odd_clean (68 remaining descending-odd candidates after 107 reviewed-only exclusions, 15/68 tested -> 8 passed so far, #1492/#1493); work4 running independent test25 replication on frozen 8c983036b87 (~62m elapsed).
+  created_at: 2026-12-15T08:24:22.930104362Z
+  modified_at: 2026-12-15T08:24:22.930104362Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
