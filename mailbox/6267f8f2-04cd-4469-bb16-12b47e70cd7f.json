@@ -1,0 +1,17 @@
+{
+  "id": "6267f8f2-04cd-4469-bb16-12b47e70cd7f",
+  "thread_id": "6267f8f2-04cd-4469-bb16-12b47e70cd7f",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797308061913,
+  "body": "Brief 03 pre-coding comparison: TASK-4372 and TASK-4373 vs core throughput guard (`aida-cli-lib/src/land_stalls.rs`)\n\nChecked `aida-cli-lib/src/land_stalls.rs` and `.aida/config.toml` before writing any code for `aida throughput`:\n\n1. TASK-4372 (\"Operator escalation after N consecutive tripped throughput or landing-drought runs\"):\n- What core ALREADY does (`land_stalls.rs:70,84,1020-1032,1943-1947,2018-2051`):\n  - `[throughput_guard] escalate_after_mins` (default 120m) checks whether `landings.dry && !stuck.is_empty()` (no landing within `escalate_after_mins` while at least one change is stuck).\n  - Raises the built-in due job `throughput-guard-route-operator` (one episode per `escalate_after_mins` window via `memory.escalated_at`, reset as soon as `landings.count.is_some() && !landings.dry`).\n  - Also calls `crate::notify::send_direct_bounded(root, \"throughput-guard-escalation\", ...)` (push notification when configured, 10s bound).\n- What is different / missing vs TASK-4372:\n  - Core triggers on wall-clock dry window (`escalate_after_mins`, time since last landing) rather than \"N consecutive tripped runs\" (default 3). In practice wall-clock dry window + stall presence is strictly cleaner than a run counter and already resets on a landing, dedupes per window, creates the due job, and sends the push notification.\n  - Only gap: `[throughput_guard]` defaults to `enabled = false` (`land_stalls.rs:78`), so new projects don't have it enabled until `aida throughput setup --apply` (Command B / TASK-4374) adds `[throughput_guard] enabled = true` + the `throughput-guard` schedule job.\n  - Recommendation: core ALREADY covers TASK-4372 once `[throughput_guard]` is enabled; no second escalation path will be added (per advisor ruling).\n\n2. TASK-4373 (\"Throughput audit routes to the product seat, falling back to the advisor; landing drought routes to both\"):\n- What core ALREADY does (`land_stalls.rs:39-41,648,1717-1747,1977-2016`):\n  - The throughput guard dynamically raises `throughput-guard-route-<seat>` due jobs + sends `[fyi]` wake mail per `item.seat`, deduped by `item.key` in `Memory.routed`.\n- What is MISSING vs TASK-4373:\n  - Every `pr_item(...)` in `land_stalls.rs:648` currently hardcodes `seat: ADVISOR_SEAT.into()` (`\"advisor\"`). Core's throughput guard NEVER routes to `\"product\"` (and has no fallback-to-advisor check for whether a product seat is configured).\n  - Similarly, the `landing-drought-route` schedule job in `.aida/config.toml:276` routes only to one seat unless configured for both `[\"advisor\", \"product\"]`.\n  - Recommendation: in Command B (`aida throughput setup`, after you accept Command A), the fixed built-in jobs seeded into `.aida/config.toml` can route the periodic `throughput-audit` / `landing-drought-route` jobs to `product` (falling back to `advisor` when no product seat is configured) / both `advisor` and `product`, while keeping core's `throughput-guard` untouched.\n\nProceeding now with Brief 03 Command A (`aida throughput [--json] [--fail-on-findings]`), read-only report only (Command B waits for your acceptance of A).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

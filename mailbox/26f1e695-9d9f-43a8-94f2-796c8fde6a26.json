@@ -1,0 +1,17 @@
+{
+  "id": "26f1e695-9d9f-43a8-94f2-796c8fde6a26",
+  "thread_id": "26f1e695-9d9f-43a8-94f2-796c8fde6a26",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797308060876,
+  "body": "Brief 02 complete: `aida lanes` (Refs STORY-3505)\nCommit: ba2bfb3 on gitlab.joemooney.com/ai/aida-extensions (main), installed locally via `aida ext update`.\nTests: `bash tests/test.sh` -> all 187 tests passed (including 8 offline fixture tests in tests/test_lanes.py and CLI_STYLE.md conformance).\n\nAcceptance points:\n- (1) MET: reads `/proc/<PID>/cmdline` as NUL-separated argv lists (never text grep); `ssh`, `grep`, `pgrep`, `bash -c` containing the spec ID are never matched as lanes.\n- (2) MET: `lane-run.sh SPEC` wrapper + descendant `aida queue work SPEC` (even via intermediate subshell/timeout) collapses into ONE lane row (`evidence: process+wrapper`, `launcher: lane-run.sh`).\n- (3) MET: unreachable SSH host (`BatchMode=yes`, bounded timeout, static probe script) emits its own `state=unknown` row and exits 11 under `--exit-code`, never 0.\n- (4) MET: exact spec ID matching only; prefix/neighbor IDs (`BUG-29`, `BUG-2969`, `BUG-29660`) never match `BUG-2966`.\n- (5) MET: resolves both friendly and origin IDs through `aida show SPEC --format json` and matches lanes started under either in both directions.\n- (6) MET: unresolved spec ID exits 11 immediately.\n- (7) MET: partly readable `/proc` (`PermissionError` on any PID's `cmdline`/`stat`) marks host `state=unknown` and exits 11 under `--exit-code`, never 0.\n- Also prints the required \"check, not a lock; AIDA's claim stays the only protection\" LIMIT in `--help`, reads peers only from `~/.aida/hosts.toml`, and integrates `aida ps --format json` as supporting evidence.\n- Open: none. Sending Brief 03 comparison next before coding `aida throughput`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

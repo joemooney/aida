@@ -1,0 +1,17 @@
+{
+  "id": "4e4449a9-5773-4bc7-806a-a7f66f8bdf72",
+  "thread_id": "4e4449a9-5773-4bc7-806a-a7f66f8bdf72",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797308272203,
+  "body": "Brief 03 Command A complete: `aida throughput` (Refs STORY-3502)\nCommit: 5052001 on gitlab.joemooney.com/ai/aida-extensions (main), installed locally via `aida ext update` (`aida ext doctor` all checks passed).\nTests: `bash tests/test.sh` -> all 188 tests passed (including 5 offline fixture tests in tests/test_throughput.py and CLI_STYLE.md conformance).\n\nAcceptance points (Command A):\n- (1) MET: offline fixtures cover all 5 states: nothing stuck (healthy, exit 0), one stuck change (cause, next action, seat, approved+green unlanded, exit 1), core output unreadable (unknown + why, exit 1), core output partial (skipped PRs named from both `skipped` and `partial` text, exit 1), and one host down (unknown host row, exit 1).\n- (2) MET: partial data never reads as healthy, and `--fail-on-findings` exits 1 for partial, unknown, stuck, or down-host states.\n- Hard constraints met: enforces 120s total ceiling (`--timeout`, capped at 120s), reads core only via `--format json` (`aida land stalls --format json`, `aida schedule due --format json`), integrates `aida lanes --json`, collects load/free mem/free disk locally and over `BatchMode=yes` SSH from `~/.aida/hosts.toml`, and NEVER calls `aida pr train` (asserted in test stub).\n- (3) & (4) OPEN / WAITING: Command B (`aida throughput setup [--apply]`, second commit) held until product accepts Command A on real data and confirms coverage vs audit.sh. Briefs 04-07 held per 00-README.md until instructed.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
