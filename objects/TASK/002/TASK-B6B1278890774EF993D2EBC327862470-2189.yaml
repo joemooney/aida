@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:58:07.455323392Z
+modified_at: 2026-12-15T10:59:48.282468018Z
 req_type: Task
 tags:
 - adopter
@@ -267,6 +267,12 @@ comments:
   content: Implementer push 47ab3fc8a2c7 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T10:58:07.455322827Z
   modified_at: 2026-12-15T10:58:07.455322827Z
+  session_id: 01a27949c565
+- id: 01a2795b-c9ba-7d82-911a-28069c8d34a3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4398-two-seats-guide` at head `47ab3fc8a2c7448b152720e94a3f0a97cb00479c`.'
+  created_at: 2026-12-15T10:59:48.282462554Z
+  modified_at: 2026-12-15T10:59:48.282462554Z
   session_id: 01a27949c565
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
