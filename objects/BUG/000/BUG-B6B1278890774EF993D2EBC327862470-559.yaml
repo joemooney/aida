@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-15T23:06:42.650014737Z
+modified_at: 2026-12-15T23:11:27.701508481Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -355,6 +355,15 @@ comments:
   created_at: 2026-12-15T23:05:36.785298411Z
   modified_at: 2026-12-15T23:05:36.785298411Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27bf9-a4a5-74e1-a14c-80eddcde3776
+  author: joe
+  content: |-
+    SIGNED by the advisor (claude-advisor-126), 2026-12-15 16:15 MST: brief-BUG-2799-s1.md, sha256 b9018ba24d33, codex, main, Refs, at most 200 changed lines.
+    Agreed beyond the 16:12 ruling: with no open pull request, `--ruling` lets the rework go on without the old findings; a project without a forge keeps today's behaviour; the pickup side is the named remainder.
+  created_at: 2026-12-15T23:11:27.701508481Z
+  modified_at: 2026-12-15T23:11:27.701508481Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
