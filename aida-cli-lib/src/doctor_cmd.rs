@@ -384,13 +384,20 @@ pub(crate) fn handle_doctor_command(
                 let root = main_worktree_root_from(&find_project_root()?);
                 anyhow::ensure!(!yes && !sub_yes, "attested release refuses --yes");
                 anyhow::ensure!(!json && !heal_json, "attested release refuses --json");
+                // trace:TASK-3843 | ai:codex
                 let operator_only = || -> Result<()> {
                     crate::gate::seat_authority::require_direct_human()?;
                     anyhow::ensure!(
-                        crate::gate::role_authority::has_integrity_floor_authority()
-                            && !crate::pr_service::ship_caller_is_drive_seat()
-                            && !doctor_running_autonomously(&root),
-                        "attested release requires a human operator"
+                        crate::gate::role_authority::has_integrity_floor_authority(),
+                        "attested release requires a human operator: integrity floor denied"
+                    );
+                    anyhow::ensure!(
+                        !doctor_running_autonomously(&root),
+                        "attested release requires a human operator: live orchestrator context"
+                    );
+                    anyhow::ensure!(
+                        !crate::pr_service::ship_caller_is_drive_seat(),
+                        "attested release requires a human operator: drive-seat flags are set"
                     );
                     Ok(())
                 };
