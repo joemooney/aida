@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:55:46.293898454Z
-modified_at: 2026-12-10T22:22:15.181586927Z
+modified_at: 2026-12-15T03:59:21.058599365Z
 req_type: Spike
 tags:
 - mail-wake
@@ -40,6 +40,13 @@ comments:
   modified_at: 2026-12-10T22:22:15.181586927Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a277da-daae-76f2-9aa9-ecc354dd2f2c
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: still the first step for STORY-2854. Not handed to the extensions agent: it needs a recorded exchange between two of the operator''s own sessions.'
+  created_at: 2026-12-15T03:59:21.058599365Z
+  modified_at: 2026-12-15T03:59:21.058599365Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a26187-3716-7181-8140-0660e77858cb
   author: joe
