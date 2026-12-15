@@ -14,12 +14,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T13:23:27.956867074Z
+modified_at: 2026-12-15T13:32:52.460011199Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
 - deferred-comment:finding-hash:294b1bc4
 - deferred-comment:finding-hash:45a52f35
+- deferred-comment:finding-hash:534f261e
+- deferred-comment:finding-hash:b9835e16
 - deferred-comment:finding-hash:cedb904c
 - from-implementer:BUG-2544
 - kind:bug-spotted
@@ -205,6 +207,30 @@ comments:
   modified_at: 2026-12-15T13:23:27.956860344Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279e7-ed6b-7173-8617-854e8ef6b0ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:534f261e
+
+    from-review:TASK-3104
+    Reviewed sha: f689af8448d52699aac71b92cd28ad99c6014bfc
+
+    Clarify the standalone-reviewer entry in the PR-body None inventory. The combined queue_cmd/work.rs:8480 and :8635 bullet says cwd for both. Spell out that the resume passes its explicit cwd and the fresh launch resolves the lane through headless_worktree_root() at session/headless.rs:548–560. Queue pickup has already changed into that lane, so the reported directory is correct for this caller.
+  created_at: 2026-12-15T13:32:52.459956769Z
+  modified_at: 2026-12-15T13:32:52.459956769Z
+  session_id: 01a279e2e26d
+- id: 01a279e7-ed6c-75d1-b76b-495085378f59
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b9835e16
+
+    from-review:TASK-3104
+    Reviewed sha: f689af8448d52699aac71b92cd28ad99c6014bfc
+
+    Correct the Round 0 mutation excerpt in the PR body. The missing seat-store roster line is the T1 failure and the 'seat’s roster decided its launch' assertion is T2. Restore the fresh and resume excerpts for both tests from the PR body's 11:52:16Z edit so the current evidence labels each result correctly.
+  created_at: 2026-12-15T13:32:52.460009244Z
+  modified_at: 2026-12-15T13:32:52.460009244Z
+  session_id: 01a279e2e26d
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
