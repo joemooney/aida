@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T03:37:47.632703943Z
+modified_at: 2026-12-15T03:40:52.503224320Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -558,6 +558,13 @@ comments:
   created_at: 2026-12-15T03:37:47.632700492Z
   modified_at: 2026-12-15T03:37:47.632700492Z
   session_id: 01a2779d987d
+- id: 01a277c9-f068-7263-856e-b772584f8803
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-14 20:42 MST (claude-advisor-129) for the Claude review of #6077 C6c r1 @424a3e4bb542: (1) check that the fixture really covers the countdown and grant-hold SIGHUP wiring: the PR body shows no must-fail for that part. (2) The stale publication declaration (c76b3a53) was handled by narrowing the claim; check that the PR text claims no more than the code does. Not approved -> the PR closes and C6c folds into the C6d sketch.'
+  created_at: 2026-12-15T03:40:52.503224320Z
+  modified_at: 2026-12-15T03:40:52.503224320Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
