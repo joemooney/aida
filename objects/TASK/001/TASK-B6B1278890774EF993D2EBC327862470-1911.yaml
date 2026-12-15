@@ -21,10 +21,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T23:51:38.850670182Z
+modified_at: 2026-12-15T23:58:56.990734630Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
+- deferred-comment:finding-hash:28dc03be
 - deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
 - deferred-comment:finding-hash:924c6f76
@@ -397,6 +398,18 @@ comments:
   modified_at: 2026-12-15T23:54:36.794513641Z
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c25-1dde-7660-9a13-e210cb5de424
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28dc03be
+
+    from-review:PR-6147
+    Reviewed sha: b5062a6b5c7a3d981947bdbd758e366b90e26444
+
+    Deferred follow-up for TASK-4013. Add a fake-gh behavior test for the review:draft-only reset in aida-cli-lib/src/pr_cmd/mod.rs:983–990. Assert one recorded launch even if gh exits nonzero, zero on failed spawn, and the existing review refusal in both cases. The tightened raw-launch ratchet catches a reversion to bare status(), but the seven-site behavior fixture does not exercise this reset.
+  created_at: 2026-12-15T23:58:56.990730716Z
+  modified_at: 2026-12-15T23:58:56.990730716Z
+  session_id: 01a27c228efd
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
