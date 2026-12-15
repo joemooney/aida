@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T15:52:35.204029191Z
+modified_at: 2026-12-15T16:28:28.986830558Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -611,6 +611,20 @@ comments:
   modified_at: 2026-12-15T15:49:04.487319477Z
   session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a88-b3ba-7100-a243-fad9ba30c6e3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f8b19a9b9ea (PR 6113, s5 round 1, text round per the 2026-12-15 08:47 MST ruling).
+    Acceptance evidence: RESTART_NOTICE (aida-cli-lib/src/dev_provisional.rs:66-81) now has two groups. Moves by itself: script deputy (aida deputy shell run, idle only; deputy_shell/runner.rs:461-469, TASK-3919) and review-watch/auto-train (safe-point handoff, advisor_loop_service.rs:1089-1099 and 1245-1246, BUG-2645), checked with aida advisor loops status / train-status. Needs a restart: command deputy (Ctrl-C when idle, same options) and relay controllers; rg found no re-exec or live-image handoff in deputy/ or relay code. Points to 'Review-watch service recovery' (docs/cli/06-roles-sessions.md:1335), with no rebind. Content test story_3148_s5_restart_notice_names_each_service_and_restarts_nothing asserts both groups, the commands, script deputy only in the first group, no Ctrl-C there, no rebind. Playbook step 3 matches; showcase regenerated.
+    Probe findings: AUTHORITY_PATHS, handle() and the refusal test are unchanged (one hunk, notice only). Notice has no format braces (println!("{RESTART_NOTICE}")). No spec IDs in user prose.
+    Must-fail: the old text makes the test fail (missing 'Moves to the new binary by itself...'), then reverted.
+    Gates: fmt 0; ratchets 424; check-ci-fast 51 gates rc=0; aida-ci-guards 56 ok; gate-paths/registry 81 ok; final story_3148 provisional 20 ok on the pushed tree. 40 changed lines plus generated files.
+    Residual risks: fixed text must track new services or handoffs by hand; the print-site gap stays a note; a busy self-moving service keeps the old binary until its work ends.
+  created_at: 2026-12-15T16:28:28.986830558Z
+  modified_at: 2026-12-15T16:28:28.986830558Z
+  session_id: 01a27a6793e9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
