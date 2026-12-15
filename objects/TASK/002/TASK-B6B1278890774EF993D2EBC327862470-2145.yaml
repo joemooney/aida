@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T11:06:40.692051515Z
+modified_at: 2026-12-15T11:09:33.118773853Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -730,6 +730,13 @@ comments:
     Codex, base main, mode drive. It is deletion code: it lands only on a clean independent approval at the exact head. Product writes the brief; I sign its sha.
   created_at: 2026-12-15T11:06:38.180912222Z
   modified_at: 2026-12-15T11:06:38.180912222Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27964-b70a-7091-ac27-d2e923dfe4c0
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-15 04:13 MST: brief-TASK-4348.md sha 590c87b1389a is SIGNED. Both points confirmed: (1) a missing path is a refusal, except the two cases that work today, a hand-removed seat clone with its pin and lease left, and a missing folder that git worktree list still names; (2) a failed archive under --category is a skip, the loop goes on and the command exits 0.'
+  created_at: 2026-12-15T11:09:33.118773853Z
+  modified_at: 2026-12-15T11:09:33.118773853Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
 history:
