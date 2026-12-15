@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2103
 agreed_id: TASK-4281
 title: 'STORY-HOME-897 S4: propose_fixes and the cross-vendor adversarial filter for rework escalations'
 description: 'Slice 4 of STORY-HOME-897. Depends on S3. ≤250 lines. AC1: propose_fixes (default true) passes --propose-fixes to review prepare and archives the proposals with the SARIF. AC2: rework_adversarial (default true when triggered by min_rework_round) runs the cross-vendor challenger filter so only findings the challenger confirms block or warn, and low-severity nits are dropped from the escalation. Tests with a fake challenger.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T13:32:48.517585877Z
+modified_at: 2026-12-15T13:33:02.837135624Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -390,6 +390,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a279e8-15f5-75e1-9c7e-55a5a688d569
+  author: joe
+  timestamp: 2026-12-15T13:33:02.837125219Z
+  session_id: 01a279dd-d87a-78e3-838c-b8a26e9c2c18
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
