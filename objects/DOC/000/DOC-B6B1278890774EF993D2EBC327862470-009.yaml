@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T06:57:59.446210651Z
+modified_at: 2026-12-15T07:23:38.219359055Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1540,6 +1540,21 @@ comments:
     - Interim: work4 Showcase-26 at 18/26 strict (0 incomplete, ~2.4 min/PR); work2 unseen25_even at 15/25 scored (0 incomplete, 91.84% Overall AugP, 88.76% High AugP, 64.20% H+M, 405/36 true/false, 0 golden Highs so far).
   created_at: 2026-12-15T06:57:59.446210651Z
   modified_at: 2026-12-15T06:57:59.446210651Z
+- id: 01a27895-e16b-75f0-b2a3-122e278d5808
+  author: joe
+  content: |-
+    2026-12-15 00:25 MST — work4 Showcase-26 FINAL on frozen 8c983036b87 (#1486, 2x GPT Balanced, confined judge):
+    - Full Showcase-26 (26/26 scored: 25 initial strict + 1 isolated retry, 0 unchallenged, wall 5,544s = ~3.5 min/PR):
+      * High Grounded F1: 86.79% (R 23/30 = 76.67%, P 20/20 = 100.0%!)
+      * High AugP: 93.04%, H+M F1: 72.97%, Overall AugP: 92.94% (329 true / 25 false!), traps 14.
+    - Panel 1 subset (16/16): High F1 86.79% (23/30, P 20/20 = 100.0%, Balanced high/high vs v1 Thorough 80.9% +5.89 pp!), H+M F1 76.38% (+7.58 pp vs Thorough v3 68.8%!), High AugP 92.08%, Overall AugP 92.28% (239/20).
+    - Panel 2 subset (8/8 initial strict): High F1 89.66% (13/16, P 11/11 = 100.0%, ties all-time Thorough v3 89.66% in Balanced mode!), H+M F1 76.92% (ties v3, +10.25 pp vs v1 66.67%), High AugP 88.24%, Overall AugP 87.04% (47/7).
+    - POOLED ACROSS ALL 59 UNIQUE HIGH-BEARING PRs ON FROZEN 8c983036b87 (test25 [25] + Showcase-26 [26] + Unseen Large 8 [8] = 82 golden Highs):
+      * High Recall: 60/82 = 73.17% | High Precision: 100.0% (0 High FPs!) | Pooled High F1: 84.51%!
+      * Balanced 51-PR subtotal (test25 + Showcase-26, 65 golden Highs): 49/65 = 75.38% recall, 100.0% P -> 85.96% High F1 at ~4.2 min/PR!
+    - Active next runs: work4 started independent test25 replication on frozen 8c983036b87 (#1488); work2 finishing unseen25_even (15/25 -> 25/25, clarified 108 exclusions did NOT include unseen20_preflight) then rolling into unseen25_odd_clean.
+  created_at: 2026-12-15T07:23:38.219359055Z
+  modified_at: 2026-12-15T07:23:38.219359055Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
