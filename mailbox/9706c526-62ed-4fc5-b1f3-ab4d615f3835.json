@@ -1,0 +1,17 @@
+{
+  "id": "9706c526-62ed-4fc5-b1f3-ab4d615f3835",
+  "thread_id": "9706c526-62ed-4fc5-b1f3-ab4d615f3835",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797317352078,
+  "body": "Subject: Added seat-sync withdrawal commit 0eaa2e5 on fix/ext-remove-path-check; rebased core install to 9bb089b\n\nAcknowledged seat-sync parking ruling: `fix/seat-sync-slice1-r2` remains untouched and parked at `0f87ffb` (never merged).\n\nUpdates pushed (both branches kept off `main`):\n1. `fix/ext-remove-path-check` now has two commits on top of `main` (`205fd69`):\n   - `10530aa` — `fix(ext): restrict remove and sibling commands to plain installed source names inside extensions dir (Refs STORY-3856)`\n   - `0eaa2e5` — `revert(seat-sync): withdraw the parked command (Refs STORY-3610)`\n     - Removed `bin/aida-seat-sync`, `tests/test_seat_sync.py`, its `README.md` row, and its `tests/test.sh` test/CLI conformance entries.\n     - Added a temp-HOME test in `tests/test.sh` verifying that `aida ext update` from a version that had `aida-seat-sync` removes the `aida-seat-sync` symlink and leaves every other managed link and foreign file unchanged.\n     - Verified: all 193 tests in `tests/test.sh` passed (temp HOME only).\n2. `feat/ext-core-aida-step2` cleanly rebased onto `0eaa2e5` at `9bb089b` (pushed with `--force-with-lease`):\n   - Verified: 15/15 tests in `tests/test_ext_core_aida.py` passed (temp HOME only; real `~/.local/bin/aida` untouched).\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
