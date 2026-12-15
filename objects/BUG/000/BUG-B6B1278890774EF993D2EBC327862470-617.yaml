@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T20:21:24.041398217Z
+modified_at: 2026-12-15T20:47:25.622237886Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -623,6 +623,25 @@ comments:
   modified_at: 2026-12-15T20:17:27.694111455Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b75-c611-7920-9ce0-e97e671ac028
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base HEAD `f586316bcd87baa1bcf5fd5e09b0315c6b7a9126` and the pending `aida-cli-lib/src/lane_recovery.rs` diff (file SHA-256 `f8e61c8db7cbae2621ffa2c6bccef38f41fba0cb6ed106e9ef13bee228311952`). The native seat leaves the tested file uncommitted for the host.
+
+    - AC1 [evidence: behavioral-test] Base coverage for single-object projection is `bug2861_single_add_projects_at_most_one_object_under_the_store_lock` in `aida-core/src/db/cached_git_backend.rs:3148`.
+    - AC2 [evidence: behavioral-test] Base telemetry and warning coverage is `bug2861_hold_warning_reports_one_outermost_release` in `aida-core/src/db/store_lock.rs:779`.
+    - AC3 [evidence: behavioral-test] Base wait-bound coverage is `sleeping_pull_marker_does_not_block_a_waiter_past_its_budget` in `aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:877`.
+    - C3 [evidence: behavioral-test] `lane_recovery.rs:379` compares the fail-closed result with the unrestricted lookup for the requested ID forms and a malformed file. The padded native ID collision checks that the store still decides the owner. `lane_recovery.rs:406` exercises 200 unrelated claims and a matching claim. The baseline failed at 200 lookups versus zero expected.
+
+    The comparison uses the store's trim, ASCII case, numeric identity, and literal-first alias primitives. Empty claim directories and early exits retain their existing control flow. A malformed or unreadable claim still reaches a caller that treats the error as held. The lock boundary, claim-file selection and lease storage remain as before. The large synthetic fixture measures claim checking only. The real iMac writer-lock measurement remains follow-up evidence.
+
+    Final C3 result: 2 tests passed after all gates. The 10,000-spec, 2,500-claim scan took 91.213 ms on the original loop and 27.604 ms with the filter. The formatting, ratchet manifest, structural checks, CI-guard suites and all 51 fast gates passed.
+  created_at: 2026-12-15T20:47:25.622237886Z
+  modified_at: 2026-12-15T20:47:25.622237886Z
+  session_id: 01a27b5dbc3c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
