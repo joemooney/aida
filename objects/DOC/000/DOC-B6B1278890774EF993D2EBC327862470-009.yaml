@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T16:50:08.624922586Z
+modified_at: 2026-12-15T17:49:30.602331875Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1645,6 +1645,17 @@ comments:
     - Combined 3-Arm so far (Showcase-26 + Large 8 = 34 PRs, 47 golden Highs): 37/47 = 78.72% High recall, ~97.2% High P -> ~87.0% pooled High F1! Awaiting work4 test25 FINAL (25/25 judge retry finishing).
   created_at: 2026-12-15T16:50:08.624922586Z
   modified_at: 2026-12-15T16:50:08.624922586Z
+- id: 01a27ad2-e26a-75f1-92af-11388c282227
+  author: joe
+  content: |-
+    2026-12-15 10:50 MST — Production promotion requirement folded in from STORY-3183 (Product Seat 12-PR blind audit on AIDA):
+    - Product Seat Batch 1 & 2 on AIDA (main single-arm + buggy pre-Challenger --second-finder + thorough + no CodeGraph + no rules file) independently reproduced three ReviewBench findings: (1) main pre-Challenger --second-finder + broken merge_dual_finder_findings underperforms default, (2) thorough underperforms balanced on normal PRs, (3) missing CodeGraph & platform rules drive misses/FPs (3/5 wrong findings were Windows assumptions; even handicapped, prepare caught real bugs on 3/3 approved commits and flagged #6113 security-file gap twice; Challenger had 0/21 false drops).
+    - FOLDED INTO MAIN-BRANCH PROMOTION PLAN (mandatory slice alongside dedup fix, Structural Contract Delta, Risk-Sorted Synthesis, and Post-Challenger Ensemble):
+      1) Challenger severity-downgrade calibration (addressing STORY-3183 finding that 21/30 findings were rated high including 8/8 wrong ones — downgrade minor, speculative, test-gap, or pre-existing issues from high -> medium/low without dropping High recall; verify on ReviewBench zero-regression gate + STORY-3183!).
+      2) Trusted-base project-facts rules file guidance (e.g. Linux-only platform assumptions) to eliminate platform-assumption FPs.
+      3) Host-Driven Multi-Hop Investigator (bbb04653166) retained on roadmap specifically for out-of-diff caller & existing-test coverage on real repos.
+  created_at: 2026-12-15T17:49:30.602331875Z
+  modified_at: 2026-12-15T17:49:30.602331875Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
