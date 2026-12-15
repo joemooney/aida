@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T16:27:54.932960876Z
+modified_at: 2026-12-15T16:32:10.710347279Z
 req_type: Task
 tags:
 - codex
@@ -76,6 +76,20 @@ comments:
   created_at: 2026-12-15T16:27:55.217680558Z
   modified_at: 2026-12-15T16:27:55.217680558Z
   session_id: 01a27a830889
+- id: 01a27a8c-1759-76c1-b978-335b703485ed
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 09:36 MST on #6118 @ef1afa70913 (codex round 1, CHANGES REQUESTED, one finding). No rework round: the head stays.
+
+    FINDING: the new test trace says TASK-3842.AC1 (the agreed ID), and the criteria scanner matches only the stored ID, so the worksheet still lists AC1 as untraced.
+    DISPOSITION: correct, but MINOR and not blocking. The agreed ID is the spelling this repository uses in traces and titles; the scanner not resolving it is a tool limit, the same one noted on TASK-4399. No test or behaviour is missing: the edited live test is the evidence.
+
+    OPEN, and it does block: the required-live run at exactly ef1afa70913 on the iMac (TMPDIR=/var/tmp, AIDA_REQUIRE_CODEX_SANDBOX_LIVE=1, AIDA_REQUIRE_BWRAP_LIVE=1). Product is running it and posts the command and result here.
+    THEN: a fresh Claude reviewer (codex wrote the change) reviews the whole diff at this head. This ruling settles the trace spelling and nothing else. With an approval and the passing live run the integration seat merges it.
+  created_at: 2026-12-15T16:32:10.710347279Z
+  modified_at: 2026-12-15T16:32:10.710347279Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27a5c-28b7-72c3-b180-95db5817f861
   author: joe
