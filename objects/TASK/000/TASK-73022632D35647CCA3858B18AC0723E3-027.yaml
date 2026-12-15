@@ -12,12 +12,12 @@ description: |
   2. Every class (a) test is made hermetic: it builds its own temp AIDA home, grant store, mailbox and git roots, and never reads the operator's live ones. The test asserts nothing about the invoking host's seats or grants.
   3. After the fix, the same filtered command passes 3 consecutive runs in a dell1 lane job and 3 on the primary host, with no class (a) failures. Post the job ids here.
   4. Class (b) failures are linked to BUG-2623, not fixed here.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T20:36:38.447584352Z
+modified_at: 2026-12-15T20:36:41.096117602Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:26bc78ae
@@ -1023,6 +1023,13 @@ comments:
   modified_at: 2026-12-15T20:36:38.447584352Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b6b-f008-7a83-b495-d54c90612a79
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — FAIL for completing TASK-3133. Reviewed the entire landed diff from protected main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b to tree d626abb94d1af97d7227ccf6c08d6f1a2b6b1c8e and attributed the single test hunk using the merge-base diff. The PR is two commits behind. Neither intervening commit changes the fixture, probe mounts, or targeted lane-job target fallback. GitHub FAST gates and compile were pending at review time.. No triage reason was given.'
+  created_at: 2026-12-15T20:36:41.096109367Z
+  modified_at: 2026-12-15T20:36:41.096109367Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
   author: joe
@@ -1278,6 +1285,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27b6b-f008-7a83-b495-d530333bb8f3
+  author: joe
+  timestamp: 2026-12-15T20:36:41.096084782Z
+  session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -1285,20 +1301,3 @@ filed_at:
   vendor: codex
   session: 01a1e1976efb
   harness_version: codex-cli 0.167.0
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — FAIL for completing TASK-3133. Reviewed the entire landed diff from protected main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b to tree d626abb94d1af97d7227ccf6c08d6f1a2b6b1c8e and attributed the single test hunk using the merge-base diff. The PR is two commits behind. Neither intervening commit changes the fixture, probe mounts, or targeted lane-job target fallback. GitHub FAST gates and compile were pending at review time.
-
-    Acceptance worksheet (TASK-73022632d35647cca3858b18ac0723e3-027)
-    - acaf74d4 — verified by the spec's recorded unmodified dell1 baseline j20261119T175135035-2-0 (334 pass, 22 class (a) failures individually listed, 3 ignored, and the per-test inventory identified). The Dec 15 baseline at 00f27d8cf99 identified the current read-only checkout failure as class (a). The later focused unmodified dell1 run j20261215T173202762-2-0-29ad5bf93406 reproduced EROFS. The Dec 15 broad baseline comment could not verify its runner hostname.
-    - ac977928 — unverified. The test uses synthetic state and temporary Git roots, and the focused before/after evidence and three broad lane passes cover the tested layout. Source inspection shows that two newly selected marker layouts still fail the existing controls for environmental reasons. See findings.
-    - ac4aca34 — unverified. The reported dell1 jobs j20261215T180812225-2-0-aa5d69de90b7, j20261215T181455846-2-0-2a645b79629c, and j20261215T182133996-7-0-ccb8cd49a5c3 each report 531 passed, 0 failed, 3 ignored. Their recorded tree 0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e matches the original PR head tree. The product seat still needs to post three primary-host runs of cargo test --profile agent -p aida-cli-lib --lib -- seat_clone:: for the final head. The primary-host comments on #4387 concern a different revision.
-    - ac87c6ab — verified by the baseline classification and BUG-2623 linkage in the spec history. The current baseline reported zero class (b) failures and this diff leaves the BUG-2623 fixtures alone.
-
-    The PR title and sole commit subject both claim completion via (TASK-3133). A partial publication requires (Refs TASK-3133) in both. AIDA reports Done from the publication of dd2acb1da875. If the revised head is Refs-only, restore In Progress before landing so BUG-2696 reconciliation does not complete the open spec.
-  recovery_hint: address the review findings, move TASK-3133 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T18:45:29.112756659Z
