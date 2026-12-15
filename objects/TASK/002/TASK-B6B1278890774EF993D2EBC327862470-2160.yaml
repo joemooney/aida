@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T03:40:52.503224320Z
+modified_at: 2026-12-15T03:44:03.222403327Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -563,6 +563,21 @@ comments:
   content: 'ADVISOR NOTE 2026-12-14 20:42 MST (claude-advisor-129) for the Claude review of #6077 C6c r1 @424a3e4bb542: (1) check that the fixture really covers the countdown and grant-hold SIGHUP wiring: the PR body shows no must-fail for that part. (2) The stale publication declaration (c76b3a53) was handled by narrowing the claim; check that the PR text claims no more than the code does. Not approved -> the PR closes and C6c folds into the C6d sketch.'
   created_at: 2026-12-15T03:40:52.503224320Z
   modified_at: 2026-12-15T03:40:52.503224320Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277cc-d960-7af3-b627-cd3b07914204
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 20:46 MST (claude-advisor-129) on #6077 C6c r1 @424a3e4bb542 (codex CHANGES REQUESTED after the one fix round): CLOSED, branch task-4361-c6c-hangup-no-rollback KEPT. C6c folds into the C6d sketch, as ruled 19:18. The Claude review is skipped because it cannot change this outcome. No further lane on this spec until the sketch is signed.
+
+    THE C6d SKETCH MUST SETTLE (root cause of all five p1s so far: once the guard catches SIGHUP, every later step needs its own check, and each round finds another one):
+    1. One owner of the state "a hangup was caught", instead of separate checks at each spawn. First question: can setup keep the DEFAULT SIGHUP behaviour until the moment there is a vendor child and pending work to save, so that the guard is installed later and none of the setup windows exist?
+    2. If the guard must be early: cancellation after the successful relay bind and before stamp_lease_holder_control (agent_launch.rs ~7777-7795), including the Git call that fold::may_end reaches through worktree_gc with no deadline.
+    3. Grant issuance (gate/seat_authority.rs ~2836-2997, ~3330-3395): a check after read-only validation and before the first key or grant write, or a rollback that is safe under a contended grant. Authority code: clean independent review, never lands on a ruling.
+    4. The post-fork and stale-declaration items (d5224139, c76b3a53).
+    Parts that review PASSED and the sketch can reuse from the branch: SIG_IGN kept with the rotating nohup fixture; hangup during the countdown and the expired-grant hold; startup lease-wait cancel.
+  created_at: 2026-12-15T03:44:03.222403327Z
+  modified_at: 2026-12-15T03:44:03.222403327Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
