@@ -9,12 +9,12 @@ description: |
   1. (F4) Seat mail keeps cohort and queued ownership after the sending worktree retires. Seat addresses are delivery-bearing keys in ResolvedAudience, so retained-sidecar discovery and missing-sidecar fail-closed treat them like role keys. Regressions cover retirement and a missing sidecar.
   2. (F6) MCP `send_message` records `from_seat` through the shared sender-seat resolver (AIDA_ROTATION_SEAT). A fixture covers an MCP send, then sender rotation, then a CLI reply delivered to the seat.
   3. (Stretch, F7) Thread and history views show the durable sender seat or role and the vendor, recorded at send time, including after the sender rotates or exits. Includes an output fixture.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-15T14:13:36.697746754Z
+modified_at: 2026-12-15T14:13:39.753917409Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -27,7 +27,6 @@ tags:
 - deferred-comment:finding-hash:d890e21f
 - deferred-comment:finding-hash:fafb565a
 - mailbox
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -564,6 +563,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27a0d-437f-74b2-8229-2c00ed863df1
+  author: joe
+  timestamp: 2026-12-15T14:13:39.327838288Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+- id: 01a27a0d-4529-7902-b1c0-d3c1163f47c3
+  author: joe
+  timestamp: 2026-12-15T14:13:39.753897314Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: batch:shift-20261126-0733, deferred-comment:finding-hash:219a2964, deferred-comment:finding-hash:25bb5616, deferred-comment:finding-hash:9ab93813, deferred-comment:finding-hash:9f3dc075, deferred-comment:finding-hash:d4d40870, deferred-comment:finding-hash:d72833e0, deferred-comment:finding-hash:d890e21f, deferred-comment:finding-hash:fafb565a, mailbox, track:integration
+    new_value: batch:shift-20261126-0733, deferred-comment:finding-hash:219a2964, deferred-comment:finding-hash:25bb5616, deferred-comment:finding-hash:9ab93813, deferred-comment:finding-hash:9f3dc075, deferred-comment:finding-hash:d4d40870, deferred-comment:finding-hash:d72833e0, deferred-comment:finding-hash:d890e21f, deferred-comment:finding-hash:fafb565a, mailbox
 execution_mode: drain
 filed_at:
   code_sha: 5652ea465a222e7d3ade2cadb967ddd30a6b6b44
@@ -574,3 +591,6 @@ filed_at:
   vendor: claude
   session: 01a1d544-f5ad-79c2-97f9-6fbd19ddbd45
   harness_version: 2.1.323 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T14:13:39.111058705Z
