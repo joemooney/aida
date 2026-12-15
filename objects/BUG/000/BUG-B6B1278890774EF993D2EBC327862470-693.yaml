@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T06:20:48.274873859Z
+modified_at: 2026-12-15T06:48:45.100404334Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -515,6 +515,12 @@ comments:
   modified_at: 2026-12-15T06:20:48.274873859Z
   session_id: 01a2783c8804
   harness_version: codex-cli 0.167.0
+- id: 01a27875-f12c-7520-9283-9234ae6e663b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2966-s3-coverage-commit-ids` at head `34a0c52e6ecef9a1f960031fc6cdbe2b787faa7f`.'
+  created_at: 2026-12-15T06:48:45.100401019Z
+  modified_at: 2026-12-15T06:48:45.100401019Z
+  session_id: 01a2783c8804
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
