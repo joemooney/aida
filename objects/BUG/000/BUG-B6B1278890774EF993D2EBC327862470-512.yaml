@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Decide and record: either TRANSPORT merge holds through the store (signed, with clearance records), OR document holds as LOCAL-ONLY state by design.
   - AC2: If local-only: every train admission path also checks the primary checkout's gate-ledger hold, with a test that a hold present only in the primary checkout blocks the train. If transported: a test that a hold placed in one checkout blocks admission in another.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-12-15T10:24:42.350419926Z
+modified_at: 2026-12-15T10:33:14.246814900Z
 req_type: Bug
 tags:
 - holds
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-12-15T10:24:42.350419926Z
   session_id: 01a2791fe0c1
   harness_version: codex-cli 0.167.0
+- id: 01a27943-7706-7ac3-8ae1-810c68042f0c
+  author: aida-publication-done
+  content: Implementer push d140b053878b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T10:33:14.246814326Z
+  modified_at: 2026-12-15T10:33:14.246814326Z
+  session_id: 01a2791fe0c1
 history:
 - id: 01a20e46-3577-72a1-9767-1b4e3f075ce3
   author: joe
@@ -58,6 +64,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27943-7706-7ac3-8ae1-80f74ba0520a
+  author: aida-publication-done
+  timestamp: 2026-12-15T10:33:14.246812359Z
+  session_id: 01a2791fe0c1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
