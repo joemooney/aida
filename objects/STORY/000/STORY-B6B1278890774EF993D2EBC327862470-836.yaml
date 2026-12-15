@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T18:46:33.328172334Z
+modified_at: 2026-12-15T19:17:02.437330596Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -276,6 +276,31 @@ comments:
   created_at: 2026-12-15T18:46:33.328172334Z
   modified_at: 2026-12-15T18:46:33.328172334Z
   session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b23-0662-7e30-a553-ca247450beb9
+  author: joe
+  content: |
+    REVIEW COMPARISON, MULTI-HOP TEST (product, 2026-12-15 12:20 MST)
+
+    Engine: bench/host-multihop-investigator at bbb04653166, single arm, balanced profile, codex finder, claude challenger. Same 12 PR heads, call graph and facts file as batch 3 (C1 = main's engine, C2 = 3-arm branch). Two independent judges, without labels, same rules as before.
+
+    | | C1 main | E1 multi-hop | C2 3-arm |
+    |---|---|---|---|
+    | known real problems found, of 29 | 4 | 5 | 8 |
+    | of the 23 the existing reviewer found | 2 | 2 | 2 |
+    | of the 6 only `prepare` had found | 2 | 3 | 6 |
+    | findings | 20 | 24 | 35 |
+
+    E1: 24 findings, 23 distinct; 14 right, 9 distinct wrong. 7 of the 14 right ones existed before the PR. No new serious problem that a PR introduced. No Windows complaint.
+    Severity: 16 of the 24 are labelled high, and 9 of those 16 are wrong. Of the 7 labelled medium, 6 are right, and 4 of the 5 known problems it found are among them. High says nothing about being right here.
+    Repeated mistake: 3 findings on #6100 (2 heads) say that a linked worktree reads the wrong ownership store. Both callers pass the main checkout (pr_list.rs:39, pr_state.rs:620), so it cannot happen. One hop up the callers settles it.
+
+    Reading: one more than C1 is inside the noise of single runs. Multi-hop alone does not change what is missed: every variant finds 2 or 3 of the existing reviewer's 23. The existing reviewer stays the gate, `review prepare` stays a second look.
+
+    Limits: one run per head. Ten of the 12 heads were run a second time, because two runners had started at once and mixed their output files; only the clean runs are judged. On one head the Claude challenger returned no JSON (exit 4, partial); its repeat worked. A compile ran on the same machine, so the times (median 170 s) are not comparable.
+  created_at: 2026-12-15T19:17:02.437330596Z
+  modified_at: 2026-12-15T19:17:02.437330596Z
+  session_id: 01a27b02-c6c8-7e81-a3b0-f93bfd82ae52
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
