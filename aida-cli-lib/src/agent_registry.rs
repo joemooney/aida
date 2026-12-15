@@ -2121,10 +2121,15 @@ fn end_entry(project_root: &Path, entry: AgentRegistryEntry) -> Result<AgentRegi
 /// Unlike `list_agent_views` this hands back the raw record so callers can
 /// mutate + rewrite it (pause/resume). trace:STORY-528 | ai:claude
 pub(crate) fn load_entries(project_root: &Path) -> Vec<(PathBuf, AgentRegistryEntry)> {
-    let mut out = load_active_entries(project_root);
+    load_entries_counted(&agents_dir(project_root), &mut 0)
+}
+
+type RegistryRows = Vec<(PathBuf, AgentRegistryEntry)>;
+fn load_entries_counted(dir: &Path, errors: &mut usize) -> RegistryRows {
+    let mut out = load_entries_in(dir, errors, true);
     let mut ids: std::collections::HashSet<_> = out.iter().map(|(_, e)| e.id.clone()).collect();
     out.extend(
-        load_entries_in(&agents_dir(project_root).join("retired"))
+        load_entries_in(&dir.join("retired"), errors, false)
             .into_iter()
             .filter(|(_, e)| ids.insert(e.id.clone())),
     );
@@ -2134,21 +2139,29 @@ pub(crate) fn load_entries(project_root: &Path) -> Vec<(PathBuf, AgentRegistryEn
 // Archived rows are provably ended and need no live-reader/allocation probe.
 // trace:STORY-1843 | ai:codex
 pub(crate) fn load_active_entries(project_root: &Path) -> Vec<(PathBuf, AgentRegistryEntry)> {
-    load_entries_in(&agents_dir(project_root))
+    load_entries_in(&agents_dir(project_root), &mut 0, true)
 }
 
-fn load_entries_in(dir: &Path) -> Vec<(PathBuf, AgentRegistryEntry)> {
+fn load_entries_in(dir: &Path, errors: &mut usize, required: bool) -> RegistryRows {
     let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for entry in entries.flatten() {
+    if let Ok(entries) = std::fs::read_dir(dir).inspect_err(|err| {
+        *errors += usize::from(required || err.kind() != std::io::ErrorKind::NotFound);
+    }) {
+        for entry in entries {
+            let Ok(entry) = entry.inspect_err(|_| *errors += 1) else {
+                continue;
+            };
             let path = entry.path();
             if path.extension().and_then(|s| s.to_str()) != Some("toml") {
                 continue;
             }
-            let Ok(body) = std::fs::read_to_string(&path) else {
+            let Ok(body) = std::fs::read_to_string(&path).inspect_err(|err| {
+                *errors +=
+                    usize::from(err.kind() != std::io::ErrorKind::NotFound || path.is_symlink());
+            }) else {
                 continue;
             };
-            let Ok(record) = toml::from_str::<AgentRegistryEntry>(&body) else {
+            let Ok(record) = toml::from_str(&body).inspect_err(|_| *errors += 1) else {
                 continue;
             };
             out.push((path, record));
@@ -2492,10 +2505,19 @@ pub(crate) fn ended_resumable_agent_views(
     project_root: &Path,
     ctx: &AgentClassifyContext,
 ) -> Vec<AgentRegistryView> {
-    let mut out: Vec<AgentRegistryView> = load_entries(project_root)
+    agent_views_for_list(project_root, ctx, true).0
+}
+
+pub(crate) fn agent_views_for_list(
+    project_root: &Path,
+    ctx: &AgentClassifyContext,
+    ended: bool,
+) -> (Vec<AgentRegistryView>, usize) {
+    let mut errors = 0;
+    let mut out: Vec<_> = load_entries_counted(&agents_dir(project_root), &mut errors)
         .into_iter()
         .map(|(_, e)| e)
-        .filter(|e| e.ended_at.is_some() && resumable_session_id(e).is_some())
+        .filter(|e| !ended || (e.ended_at.is_some() && resumable_session_id(e).is_some()))
         .map(|e| view_for(project_root, e, ctx))
         .collect();
     out.sort_by(|a, b| {
@@ -2504,7 +2526,7 @@ pub(crate) fn ended_resumable_agent_views(
             .then_with(|| a.agent_type.cmp(&b.agent_type))
             .then_with(|| a.pid.cmp(&b.pid))
     });
-    out
+    (out, errors)
 }
 
 /// Brief-time GUARD: if a brief target resolves to a *paused* live agent,

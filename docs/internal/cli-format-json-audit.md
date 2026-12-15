@@ -520,7 +520,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida agent new codex` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida agent new antigravity` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida agent register` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida agent list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida agent list` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida agent status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida agent gc` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida agent dispatch-health` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

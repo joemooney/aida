@@ -63,6 +63,10 @@ fn empty_sandboxed_listing_says_liveness_is_unobservable() {
 
 #[test]
 fn heartbeat_rows_are_footnoted_as_heartbeat_based() {
+    let rows = [view(agent_registry::LivenessBasis::Heartbeat)];
+    let result = agent_list_json(&rows, 0, true);
+    assert!(result["agents"][0]["live"].is_null());
+    assert_eq!(result["complete"], false);
     let notes =
         unobserved_liveness_notes(&[view(agent_registry::LivenessBasis::Heartbeat)], SANDBOX);
     assert!(notes[0].starts_with("* heartbeat-based"), "{notes:?}");
@@ -81,4 +85,32 @@ fn notes_never_name_internal_spec_ids() {
             assert!(!id.is_match(&note), "{note}");
         }
     }
+}
+
+#[test]
+fn agent_list_json_registry_completeness() {
+    use agent_registry::{agent_views_for_list, agents_dir, AgentClassifyContext, LivenessBasis};
+    let tmp = tempfile::tempdir().unwrap();
+    let ctx = AgentClassifyContext::new(chrono::Utc::now(), 30, vec![]);
+    let dir = agents_dir(tmp.path());
+    let (empty, errors) = agent_views_for_list(tmp.path(), &ctx, false);
+    assert!(empty.is_empty() && errors > 0);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("broken.toml"), "[").unwrap();
+    let mut seat = view(LivenessBasis::Process);
+    seat.seat = Some("advisor".into());
+    let pid = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+    seat.pid = pid.pid;
+    seat.pid_start = Some(pid.legacy().start);
+    let mut record = toml::to_string(&seat).unwrap();
+    record += &format!("pid_namespace = {}\n", pid.pidns_inode);
+    std::fs::write(dir.join("good.toml"), record).unwrap();
+    let (entries, errors) = agent_views_for_list(tmp.path(), &ctx, false);
+    let result = agent_list_json(&entries, errors, false);
+    assert_eq!(result["complete"], false, "corrupt registry entry");
+    let row = &result["agents"][0];
+    assert_eq!(row.as_object().unwrap().len(), 9);
+    assert_eq!(row["seat"], "advisor");
+    assert_eq!(row["role"], "implementer");
+    assert_eq!(row["live"], true);
 }

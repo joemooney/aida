@@ -19338,6 +19338,9 @@ Options:
       --mail
           Show mail addresses for live agents on this host
 
+      --json
+          Format the local host's agent list as JSON
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -53614,6 +53617,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Format the local host's agent list as JSON"
       },
       {
         "name": "mail",
