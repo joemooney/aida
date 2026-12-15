@@ -25,6 +25,7 @@
 //!
 //! trace:STORY-2220 | ai:claude
 
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -1600,7 +1601,8 @@ impl SweepHost for LiveHost {
                 "--jq",
                 ".[0] // empty | [.url, .title] | @tsv",
             ])
-            .output()
+            // trace:TASK-4013 | ai:codex
+            .output_at_launch(crate::forge_calls::record)
             .context("running gh pr list")?;
         if !out.status.success() {
             anyhow::bail!(
@@ -1631,7 +1633,8 @@ impl SweepHost for LiveHost {
                 "--body",
                 body,
             ])
-            .output()
+            // trace:TASK-4013 | ai:codex
+            .output_at_launch(crate::forge_calls::record)
             .context("running gh pr create")?;
         if !out.status.success() {
             anyhow::bail!(

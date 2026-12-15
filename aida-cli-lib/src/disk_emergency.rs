@@ -45,6 +45,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::gate::dispatch_io::read_bounded_regular_file;
+use crate::process_retry::RetryEtxtbsy;
 use crate::worktree_reclaim::{human_bytes, WorktreeEntry};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -1475,7 +1476,8 @@ fn finished_from_gh(main_root: &Path) -> Option<(BTreeMap<String, Reason>, BTree
             "--json",
             "number,headRefName,state",
         ])
-        .output()
+        // trace:TASK-4013 | ai:codex
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())?;
     let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).ok()?;
