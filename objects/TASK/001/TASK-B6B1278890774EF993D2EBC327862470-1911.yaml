@@ -16,12 +16,12 @@ description: |
   - AC1: Every production gh launch goes through ONE forge launch boundary that records attribution at launch, with explicit GitHub context. The TASK-3682 ratchet allowlist of raw gh spawn sites shrinks to EMPTY.
   - AC2: The generic process runner no longer infers gh identity from basename or environment; a non-gh command is never tagged, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T18:23:08.894771234Z
+modified_at: 2026-12-15T18:33:12.268318544Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -140,6 +140,13 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27afa-e34c-7d01-aa56-e32fb133a2c4
+  author: aida-session-start
+  timestamp: 2026-12-15T18:33:12.268316713Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
