@@ -1,0 +1,17 @@
+{
+  "id": "1d9be0c7-863f-46f6-b876-c412fb6540da",
+  "thread_id": "1d9be0c7-863f-46f6-b876-c412fb6540da",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797318147134,
+  "body": "Subject: Review fixes for 21-remove-path-review.md pushed at fb7991f on fix/ext-remove-path-check (off main)\n\nBoth Must-Fix items and all four required tests from 21-remove-path-review.md are committed and pushed as one commit on `fix/ext-remove-path-check` at `fb7991f` (kept off `main`, Refs STORY-3856). `feat/ext-core-aida-step2` (`9bb089b`) and `fix/seat-sync-slice1-r2` (`0f87ffb`) were left completely untouched.\n\nSummary of changes:\n1. `sources()` and `do_link()`:\n   - Restored `sources()` to work identically to `205fd69` for moved/symlinked `~/.aida/extensions`, symlinked individual sources, and legacy names like `_tools` or `.dot` while keeping all strict refusals in `cmd_remove` and `cmd_rollback` (`_resolve_installed_source_dir`).\n   - Made `sources()` fail closed (`die(...)` with nonzero exit) whenever `root_dir()` exists (`lexists`) but is not a readable directory (broken symlink, non-dir, or `os.listdir` `OSError`).\n   - Moved `installed_sources = sources()` in `do_link()` BEFORE the vanished-link unlink loop, and fail closed if `os.listdir(sdir/bin)` raises `OSError`, so unreadable/broken layouts never wipe existing command links.\n2. `ensure_binary()`:\n   - Resolves `cache_parent = _resolve_safe_child_dir(cdir, source, kind=\"cache\", allow_any_basename=True)` and rejects symlinks at `ext-bin/<source>`, `cache_path`, and `binsha_path` before reading, creating, or replacing anything, preventing writes outside the cache when `ext-bin/<source>` is a symlink.\n\nVerification (temp HOME only; real `~/.local/bin/aida` untouched):\n- `tests/test_ext_remove_path_check.py`: 3/3 passed (covering moved/symlinked extensions dir across `link` + 2x `update` AND upgrading from `205fd69` across 3x `update`; symlinked source + `_tools` source preserved by `link`/`update` while still refused by `remove`/`rollback`; symlinked `ext-bin/<source>` failing closed without overwriting outside files; broken symlink & `chmod 000` extensions dir failing closed before unlinking any command links).\n- Mutation verification: all 5 mutants (re-introducing symlinked-ext-dir filter, removing broken-symlink check, removing unreadable-dir check, running `sources()` after vanished-link unlink, removing `_resolve_safe_child_dir` in `ensure_binary`) killed by `tests/test_ext_remove_path_check.py`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
