@@ -18,11 +18,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-11-23T08:09:01.710866313Z
+modified_at: 2026-12-15T09:36:12.033496818Z
 req_type: Task
 tags:
 - repair-journal
 - review-follow-up
+comments:
+- id: 01a2790f-3fce-7c03-a6ed-f0083fc7047f
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: AC1 is REPLACED. Wanted: an attested release is refused while a host publication is in flight. Shipped in 14dec315f20: the publisher reads the repair journal a second time directly before the push. I read both sides on main: attest_reservation clears the validation and marks the entry ProvenDead, and require_validated_merges refuses either, so a publication whose validation was attested away does not reach origin. The test on main covers a takeover by another round, not an attested release. The instant between the second read and the push stays open, accepted by the 2026-12-10 15:20 ruling on BUG-2761: the push is without force, so the remote refuses the loser. AC2: brief-TASK-3843.md sha 1064108d4259 SIGNED (codex, main), mode drive. It splits one check into four and may not weaken any; because it touches an operator-only check it needs a clean independent review.
+  created_at: 2026-12-15T09:36:12.033496818Z
+  modified_at: 2026-12-15T09:36:12.033496818Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 filed_at:
   code_sha: a16f3592f015e06580a94c1f7879ea9c877c088e
   branch: main
