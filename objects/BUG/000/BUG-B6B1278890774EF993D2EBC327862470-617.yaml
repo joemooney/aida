@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T20:55:29.853721780Z
+modified_at: 2026-12-15T20:56:08.181769314Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -26,6 +26,12 @@ tags:
 - lock
 - performance
 - store
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a27b7d-889c-7041-9dbb-921b17ea1a48
+  created_at: 2026-12-15T20:56:08.181749720Z
+  created_by: dirtlab
 comments:
 - id: 01a24c6a-07de-7a93-9aae-5241eb5cca85
   author: dirtlab
@@ -847,6 +853,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27b7d-ca58-73c2-81de-7d57b4db8d9a
+  author: dirtlab
+  timestamp: 2026-12-15T20:56:11.096037806Z
+  session_id: 01a27b5dbc3c
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
