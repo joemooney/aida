@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T21:36:01.481756112Z
+modified_at: 2026-12-15T22:13:28.866454466Z
 req_type: Story
 tags:
 - core-boundary
@@ -1827,6 +1827,22 @@ comments:
   modified_at: 2026-12-15T21:31:55.613197988Z
   session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27bc4-8f02-7002-bf55-35247321c035
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `60576af40a5` with the native lane’s uncommitted round 2 changes. The merge-base is `680d169c4aa`. The final test receipt identifies publication tree `9ea959cc34a728d728aa88c49cec22a22eab97e1`.
+
+    AC1: [evidence: behavioral-test] The GitHub transport slice accepts only a matching origin and pin before account lookup or POST (forge.rs:2541, story_4170_forge_comments_tests.rs:145). The fake checks both calls on Enterprise HTTPS and public SSH (tests:79), successful JSON after the header separator and the ambiguous and rejected outcomes (tests:102). The commands, GitLab support and AC2–AC7 remain outside this Refs slice.
+
+    Reviewed the branch diff, uncommitted edits and untracked set (empty). Compared raw HTTPS authority and optional userinfo against the lowercased pin, checked that the `.git` suffix is removed once and owner/repo remain literal path segments, and checked that additional segments and lookalike hosts refuse before spawn. Reviewed handling for zero and two recorded calls, LF and CRLF reply boundaries, and status text in stderr. Reproduced the HTTPS port, dotted SSH and 502 regressions on `9c708bd88de`’s production source. No gate, grant or lease code changed.
+
+    Residual risk accepted in the ruling: the existing bounded-run ENOENT/EACCES handling is unchanged. The tests use a fake `gh` and cover the argv and reply contract. Independent review belongs to the advisor after publication.
+  created_at: 2026-12-15T22:13:28.866454466Z
+  modified_at: 2026-12-15T22:13:28.866454466Z
+  session_id: 01a27ba1ff01
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
