@@ -11,12 +11,12 @@ description: |-
   AC3. The follow-up pass also takes test helpers, fixtures and factories as targets, as in the trial; ordinary tests stay out. The limits of four tasks and three files per task stay.
   AC4. A prompt test pins the new text.
   AC5. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:17.605377335Z
-modified_at: 2026-12-15T09:37:47.281974074Z
+modified_at: 2026-12-15T09:37:56.765786666Z
 req_type: Story
 tags:
 - area:review-engine
@@ -92,6 +92,15 @@ history:
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27910-d81d-7410-865f-4648220c0545
+  author: joe
+  timestamp: 2026-12-15T09:37:56.765776823Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: guided
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
