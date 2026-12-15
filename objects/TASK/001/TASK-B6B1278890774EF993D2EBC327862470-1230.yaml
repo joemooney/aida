@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T16:17:26.296783586Z
+modified_at: 2026-12-15T16:18:20.948453128Z
 req_type: Task
 tags:
 - codex
@@ -57,6 +57,12 @@ comments:
   content: Implementer push ef1afa709133 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T16:16:39.165616927Z
   modified_at: 2026-12-15T16:16:39.165616927Z
+  session_id: 01a27a611f04
+- id: 01a27a7f-6c94-73c3-86b0-2a41d1fbb688
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3842-codex-live-control` at head `ef1afa70913352b73733cbd3fbc86ce09c1d261b`.'
+  created_at: 2026-12-15T16:18:20.948449393Z
+  modified_at: 2026-12-15T16:18:20.948449393Z
   session_id: 01a27a611f04
 history:
 - id: 01a27a5c-28b7-72c3-b180-95db5817f861
