@@ -13,12 +13,12 @@ description: |
   - AC5: `aida dev rollback` restores the previous pair and clears the PROVISIONAL marker.
   - AC6: an operator doc section, "Outage playbook: provisional live" (when to use it, the fail-closed rule, how to roll back), in the operator docs.
   - AC7: tests for the refusal rules (non-operator; permissive diff without override), autobuild skip, auto-revert on landing, and rollback clearing the marker.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T15:44:37.749481596Z
+modified_at: 2026-12-15T15:49:04.487325918Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -604,6 +604,13 @@ comments:
   modified_at: 2026-12-15T15:44:37.600292978Z
   session_id: 01a27a1c-1c99-7201-a106-566ea3e9cdb4
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a64-9f67-77a2-bdc1-db8cd0b59846
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes on PR #6113 at 1920a5cd87e25ed9d48524e553a166f9f59b578f. Reviewed the full landed diff against pinned main 556b9834b55d0ba35ed1c54c203ef3b335707721, landed tree 5631f7947d0de6c9d7e0df902eed9ce2e2ac047f. The PR is one commit behind main. That intervening commit changes pre-PR review tooling and does not affect these findings. The signed 07:28 ruling and 07:32 amendment reduce AC1 to dev status and AC3 to an accurate fixed restart notice. The notice and playbook misstate the existing automatic handoff and give incomplete manual instructions. Both completing commit subjects and the completing PR title were checked. STORY-3148 is in-progress. Fast CI gates and compile were still running at the last check. The merge-hold check passed. No local builds or tests were run. The focused run is implementer-reported evidence (cargo test --profile agent -p aida-cli-lib --lib -- story_3148 provisional, 20 passed). Compared the launch''s untraced-criteria list with the new tests and the existing main tests named by the signed completion brief.. No triage reason was given.'
+  created_at: 2026-12-15T15:49:04.487319477Z
+  modified_at: 2026-12-15T15:49:04.487319477Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
@@ -738,6 +745,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27a64-9f67-77a2-bdc1-db7918962eff
+  author: joe
+  timestamp: 2026-12-15T15:49:04.487298741Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 68ecbd824098731929e8aeec11fb3525bc342558
@@ -746,20 +762,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 467f62335ce
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 request changes on PR #6113 at 1920a5cd87e25ed9d48524e553a166f9f59b578f. Reviewed the full landed diff against pinned main 556b9834b55d0ba35ed1c54c203ef3b335707721, landed tree 5631f7947d0de6c9d7e0df902eed9ce2e2ac047f. The PR is one commit behind main. That intervening commit changes pre-PR review tooling and does not affect these findings. The signed 07:28 ruling and 07:32 amendment reduce AC1 to dev status and AC3 to an accurate fixed restart notice. The notice and playbook misstate the existing automatic handoff and give incomplete manual instructions. Both completing commit subjects and the completing PR title were checked. STORY-3148 is in-progress. Fast CI gates and compile were still running at the last check. The merge-hold check passed. No local builds or tests were run. The focused run is implementer-reported evidence (cargo test --profile agent -p aida-cli-lib --lib -- story_3148 provisional, 20 passed). Compared the launch's untraced-criteria list with the new tests and the existing main tests named by the signed completion brief.
-
-    AC1: verified by dev_provisional::handle's detached exact-head checkout, the staged build/smoke/promote pipeline, story3148_provisional_promote_writes_the_marker_and_keeps_prev and dev_build.rs:2936 (dev status). Train-status and doctor displays were dropped by the signed amendment.
-    AC2: verified by story3148_only_an_operator_with_a_reason_may_promote_provisionally, story_3148_s4_every_listed_path_exists_and_refuses (all three added paths), story_3148_s4_override_admits_and_is_recorded and the new story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing. The PR reports both the must-fail mutations and a successful focused run.
-    AC3: unverified
-    AC4: verified by story_3148_a_young_unlanded_provisional_is_left_alone_with_a_loud_notice, story_3148_a_provisional_whose_head_landed_is_replaced_by_green_main, story_3148_a_provisional_squash_landed_on_main_is_replaced_by_green_main and story_3148_an_expired_provisional_reverts_to_green_main_and_says_why.
-    AC5: verified by story3148_rollback_clears_the_provisional_marker and the existing paired-generation rollback.
-    AC6: verified by docs/operator-setup.md's Outage playbook: provisional live section (outage use, fail-closed rule, rollback). The new restart directions are covered under AC3.
-    AC7: verified by the existing operator, autobuild skip, landing and rollback tests above and the new command-level permission-sensitive path refusal test.
-  recovery_hint: address the review findings, move STORY-3148 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T15:43:39.505145253Z
