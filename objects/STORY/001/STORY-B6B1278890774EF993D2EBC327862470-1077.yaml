@@ -1,0 +1,34 @@
+id: 01a27a5d-529b-7dd1-bbca-725bcfd94fc3
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1077
+title: 'Review PR-6114: [AI:claude] chore(promote): integration 181, tests that the newest advisor ruling reaches the pickup prompt (TASK-4399)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-181`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6114>
+  - Branch: `promote/integration-181` → `main`
+
+  ## Covers
+
+  - TASK-4399
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6114` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T15:41:06.075318841Z
+modified_at: 2026-12-15T15:41:06.075318841Z
+req_type: Story
+filed_at:
+  code_sha: d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 556b9834b55
+  vendor: claude
+  session: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
