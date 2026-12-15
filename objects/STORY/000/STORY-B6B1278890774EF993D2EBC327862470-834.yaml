@@ -23,11 +23,15 @@ req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
 - deferred-comment:finding-hash:21635ec9
+- deferred-comment:finding-hash:2ff02d97
+- deferred-comment:finding-hash:32f8b594
 - deferred-comment:finding-hash:589e0452
 - deferred-comment:finding-hash:92aa2da6
+- deferred-comment:finding-hash:996920db
 - deferred-comment:finding-hash:9d90e01c
 - deferred-comment:finding-hash:b5d8432e
 - deferred-comment:finding-hash:c7e1cf26
+- deferred-comment:finding-hash:ee63ea07
 - dev
 - landing
 - operator
@@ -500,6 +504,54 @@ comments:
   created_at: 2026-12-15T15:42:33.231456062Z
   modified_at: 2026-12-15T15:42:33.231456062Z
   session_id: 01a27a278871
+- id: 01a27a5f-278e-7682-84b9-e00cec8637c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:996920db
+
+    from-review:STORY-3148
+    Reviewed sha: 1920a5cd87e25ed9d48524e553a166f9f59b578f
+
+    AC3 (signed reduction: 'PRINTS which long-running services keep running the old binary and need a manual restart'). After promotion with a current script deputy and a valid loop binding, RESTART_NOTICE (dev_provisional.rs:70–75) and playbook step 3 say the script deputy and its workers stay on the old binary until manually restarted. On pinned main 556b9834b55d, the script deputy re-execs onto live when idle (deputy_shell/runner.rs:441–500, task3919_sha_mismatch_reexecs_when_idle_and_the_binding_survives). Review-watch and auto-train yield at a safe boundary and the supervisor restarts them on live (advisor_loop_service.rs:1209–1260, bug2645_promotion_handoff_replaces_controller_in_reaping_tick, and docs/cli/06-roles-sessions.md:1276–1289). These paths are unchanged by the PR. The new guidance directs an operator to press Ctrl-C even though their script deputy can hand off on its own. If a script is active, Ctrl-C is delivered to that script (runner.rs:1182–1185). Update the notice and playbook to describe the automatic handoff and when manual intervention is needed.
+  created_at: 2026-12-15T15:43:06.126220369Z
+  modified_at: 2026-12-15T15:43:06.126220369Z
+  session_id: 01a27a5bf643
+- id: 01a27a5f-2820-7803-b073-f3e86a9c3c93
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2ff02d97
+
+    from-review:STORY-3148
+    Reviewed sha: 1920a5cd87e25ed9d48524e553a166f9f59b578f
+
+    AC3 (signed reduction allows a 'fixed list with the known commands'). The restart notice at dev_provisional.rs:72 gives `aida deputy shell` as the script deputy command. An operator following it after stopping the deputy gets the missing-subcommand usage instead of a running deputy. The required subcommand in deputy_shell_cmd_args.rs:9–18 is `run`. Print `aida deputy shell run` and tell named deputies to retain their name and existing options. Update the test at dev_build_tests.rs:3224, which currently pins the incomplete command.
+  created_at: 2026-12-15T15:43:06.272187356Z
+  modified_at: 2026-12-15T15:43:06.272187356Z
+  session_id: 01a27a5bf643
+- id: 01a27a5f-28b4-7042-ab2a-f0f5312076ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32f8b594
+
+    from-review:STORY-3148
+    Reviewed sha: 1920a5cd87e25ed9d48524e553a166f9f59b578f
+
+    AC3 (signed reduction allows a 'fixed list with the known commands'). For an operator who does need to recover an old deputy or a broken binding, the new dev_provisional.rs:74–75 notice and docs/operator-setup.md:93 prescribe restart, rebind, and `loops status` as the whole recovery. Rebind from a plain operator terminal without a live advisor grant refuses at advisor_loop_service.rs:261–265. A binding that needs reset follows docs/cli/06-roles-sessions.md:1329–1361, and `loops status` only checks review-watch. Auto-train has its own `loops train-status` (docs/cli/06-roles-sessions.md:1183–1188). Link to the existing recovery procedure, state the grant prerequisite, and show both status commands.
+  created_at: 2026-12-15T15:43:06.420023060Z
+  modified_at: 2026-12-15T15:43:06.420023060Z
+  session_id: 01a27a5bf643
+- id: 01a27a5f-295f-72d3-ac70-7d7637588e77
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee63ea07
+
+    from-review:STORY-3148
+    Reviewed sha: 1920a5cd87e25ed9d48524e553a166f9f59b578f
+
+    AC3 reporting test gap. The new content test at aida-cli-lib/src/tests/dev_build_tests.rs:3224 reads RESTART_NOTICE directly. Deleting the print at aida-cli-lib/src/dev_provisional.rs:401–403 or emitting the notice for a non-promotion leaves this test green. Add output coverage that exercises the successful and non-promoted outcomes without installing a real live pair.
+  created_at: 2026-12-15T15:43:06.591462532Z
+  modified_at: 2026-12-15T15:43:06.591462532Z
+  session_id: 01a27a5bf643
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
