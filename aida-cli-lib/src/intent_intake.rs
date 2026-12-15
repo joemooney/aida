@@ -319,6 +319,7 @@ pub(super) fn git_command(root: &Path) -> Command {
         }
     }
     cmd.current_dir(root)
+        .env("LC_ALL", "C")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_TERMINAL_PROMPT", "0")
@@ -352,7 +353,46 @@ fn git_result(root: &Path, args: &[&str], input: &[u8], cap: usize) -> Result<(b
     Ok((status.success(), bytes))
 }
 
+// trace:BUG-2881 | ai:codex
+fn git_lock_recovery(worktree: &Path, stderr: &[u8]) -> Option<String> {
+    let reported = std::str::from_utf8(stderr).ok()?.lines().find_map(|line| {
+        let diagnostic = line
+            .strip_prefix("fatal: ")
+            .or_else(|| line.strip_prefix("error: "))?;
+        let lock = if diagnostic.starts_with("cannot lock ref '")
+            || diagnostic.starts_with("update_ref failed for ref '")
+        {
+            diagnostic.split_once("': Unable to create '")?.1
+        } else {
+            diagnostic.strip_prefix("Unable to create '")?
+        };
+        lock.strip_suffix("': File exists.")
+            .or_else(|| lock.strip_suffix("': File exists"))
+    })?;
+    let intake = worktree.parent()?;
+    let path = worktree.join(reported);
+    if !reported.ends_with(".lock")
+        || reported.split('/').any(|part| part == "..")
+        || !path.starts_with(intake)
+        || !path.parent()?.canonicalize().ok()?.starts_with(intake)
+    {
+        return None;
+    }
+    let path = path.to_str()?;
+    if path.chars().any(char::is_control) {
+        return None;
+    }
+    let quoted = path.replace('\'', "'\\''");
+    Some(format!(
+        "The Git lock at {path} is left over or still in use. Remove it only when no Git process is still working in the intake:\n  rm -- '{quoted}'\nThen run the same aida command again."
+    ))
+}
+
 pub(super) fn git(root: &Path, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
+    run_git(root, args, input, false)
+}
+
+fn run_git(root: &Path, args: &[&str], input: &[u8], intake_worktree: bool) -> Result<Vec<u8>> {
     // trace:TASK-3096 | ai:codex
     let mut cmd = git_command(root);
     cmd.args(args);
@@ -363,6 +403,11 @@ pub(super) fn git(root: &Path, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
         Instant::now() + Duration::from_secs(30),
     )?;
     if !status.success() {
+        if intake_worktree {
+            if let Some(recovery) = git_lock_recovery(root, &stderr) {
+                bail!("Intake Git operation refused ({}): {recovery}", args[0]);
+            }
+        }
         bail!("Intake Git operation refused ({}): {}; inspect the independent intake repository; no force/rebase is performed", args[0], String::from_utf8_lossy(&stderr));
     }
     Ok(bytes)
@@ -384,6 +429,10 @@ pub(super) struct Intake {
 }
 
 impl Intake {
+    fn git(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
+        run_git(&self.worktree, args, input, true)
+    }
+
     fn open(command: &IntakeCommand) -> Result<Self> {
         let cwd = std::env::current_dir()?;
         let common = PathBuf::from(text(git(
@@ -989,8 +1038,7 @@ impl Intake {
             }
             let commit = self.build(tip.as_deref(), path, bytes)?;
             if self.push_commit(&commit, tip.as_deref())? {
-                git(
-                    &self.worktree,
+                self.git(
                     &[
                         "update-ref",
                         self.profile.branch(),
@@ -1002,11 +1050,7 @@ impl Intake {
                 self.checkpoint(&commit)?;
                 // Materialize only validated files in the private checkout. No
                 // product checkout/index/ref is ever involved. Safely repeatable.
-                git(
-                    &self.worktree,
-                    &["read-tree", "--reset", "-u", &commit],
-                    &[],
-                )?;
+                self.git(&["read-tree", "--reset", "-u", &commit], &[])?;
                 return Ok(());
             }
         }
@@ -1018,16 +1062,15 @@ impl Intake {
         // Plumbing uses this repository's index only; reset from the accepted
         // tree each time so an interrupted update cannot smuggle extra files.
         match tip {
-            Some(tip) => git(&self.worktree, &["read-tree", tip], &[])?,
-            None => git(&self.worktree, &["read-tree", "--empty"], &[])?,
+            Some(tip) => self.git(&["read-tree", tip], &[])?,
+            None => self.git(&["read-tree", "--empty"], &[])?,
         };
         let blob = text(git(
             &self.worktree,
             &["hash-object", "-w", "--stdin"],
             bytes,
         )?)?;
-        git(
-            &self.worktree,
+        self.git(
             &[
                 "update-index",
                 "--add",
@@ -1036,7 +1079,7 @@ impl Intake {
             ],
             &[],
         )?;
-        let tree = text(git(&self.worktree, &["write-tree"], &[])?)?;
+        let tree = text(self.git(&["write-tree"], &[])?)?;
         let mut args = vec!["commit-tree", tree.as_str()];
         if let Some(tip) = tip {
             args.extend(["-p", tip]);
@@ -1139,14 +1182,13 @@ impl Intake {
 
     fn sync_branch(&self, branch: &str) -> Result<bool> {
         // Clear rejected quarantine evidence before fetching, never the accepted ref.
-        git(&self.worktree, &["update-ref", "-d", INCOMING], &[])?;
+        self.git(&["update-ref", "-d", INCOMING], &[])?;
         if self.remote_branch_tip(branch)?.is_none() {
             return Ok(false);
         }
         let refspec = format!("{branch}:{INCOMING}");
         // remote-creds-ok(TASK-2001): independently pinned intake URL, never product remote credential routing.
-        git(
-            &self.worktree,
+        self.git(
             &[
                 "fetch",
                 "--no-tags",
@@ -1181,8 +1223,7 @@ impl Intake {
                 bail!("Intake diverged; accepted local branch unchanged. Remote history was rewritten outside AIDA (a force push); review both histories with an advisor. Never force-push");
             }
         }
-        git(
-            &self.worktree,
+        self.git(
             &[
                 "update-ref",
                 branch,
@@ -1192,11 +1233,7 @@ impl Intake {
             &[],
         )?;
         self.checkpoint(&incoming)?;
-        git(
-            &self.worktree,
-            &["read-tree", "--reset", "-u", &incoming],
-            &[],
-        )?;
+        self.git(&["read-tree", "--reset", "-u", &incoming], &[])?;
         Ok(true)
     }
 }
@@ -1961,5 +1998,42 @@ mod bug_2881_busy_tests {
         assert!(!super::store_busy(
             b"Error: Timed out after 5s waiting for the network\n"
         ));
+    }
+}
+
+// trace:BUG-2881 | ai:codex
+#[cfg(test)]
+mod bug_2881_git_lock_tests {
+    use super::*;
+
+    #[test]
+    fn bug_2881_git_lock_recovery_requires_a_scoped_shell_quoted_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let intake = root.join("aida-intake");
+        let worktree = intake.join("worktree");
+        fs::create_dir_all(&worktree).unwrap();
+        std::os::unix::fs::symlink(&root, worktree.join("escape")).unwrap();
+        let message = |path: &Path| {
+            let path = path.display();
+            let stderr = format!("fatal: Unable to create '{path}': File exists.\n");
+            git_lock_recovery(&worktree, stderr.as_bytes())
+        };
+        for bad in [
+            root.join("aida-intake-other/outside.lock"),
+            worktree.join("../inside.lock"),
+            worktree.join("index"),
+            worktree.join("escape/outside.lock"),
+        ] {
+            assert!(message(&bad).is_none(), "unexpected hint for {bad:?}");
+        }
+        let path = worktree.join("it's locked.lock");
+        let expected = format!("rm -- '{}/it'\\''s locked.lock'", worktree.display());
+        assert!(message(&path).unwrap().contains(&expected));
+
+        let stderr = "fatal: update_ref failed for ref 'refs/heads/main': cannot lock ref 'refs/heads/main': Unable to create 'rel.lock': File exists.";
+        assert!(git_lock_recovery(&worktree, stderr.as_bytes())
+            .unwrap()
+            .contains(&format!("rm -- '{}/rel.lock'", worktree.display())));
     }
 }

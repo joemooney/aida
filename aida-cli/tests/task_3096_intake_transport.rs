@@ -926,6 +926,36 @@ fn busy_fixture(title: &str) -> (Fixture, String) {
     (f, checksum)
 }
 
+// trace:BUG-2881 | ai:codex
+#[test]
+fn bug_2881_leftover_intake_git_lock_names_safe_recovery() {
+    let (f, checksum) = busy_fixture("Recover a locked intake");
+    let lock = f.intake().canonicalize().unwrap().join(".git/index.lock");
+    let original = b"leftover index lock";
+    fs::write(&lock, original).unwrap();
+    let args = ["intent", "process", &checksum, "--action", "dismiss"];
+    let refused = f.run(&args);
+    bad(&refused, &format!("rm -- '{}'", lock.display()));
+    bad(&refused, "left over or still in use");
+    bad(
+        &refused,
+        "only when no Git process is still working in the intake",
+    );
+    bad(&refused, "run the same aida command again");
+    assert_eq!(fs::read(&lock).unwrap(), original);
+
+    fs::remove_file(&lock).unwrap();
+    good(&f.run(&args));
+    let branch = format!("refs/heads/aida-feedback-receipts-{PROCESSOR}");
+    assert_eq!(
+        git(
+            &f._temp.path().join("remote.git"),
+            &["ls-tree", "-r", "--name-only", &branch, "--", "receipts"]
+        ),
+        format!("receipts/{checksum}.json")
+    );
+}
+
 fn journal_operation(f: &Fixture, checksum: &str) -> String {
     let path = f
         .root
