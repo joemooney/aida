@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T02:07:47.865135504Z
+modified_at: 2026-12-15T02:11:35.877072237Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -179,6 +179,13 @@ comments:
     A reference merge (commit 4b94da4bac00, `(Refs BUG-2966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T02:07:47.865127957Z
   modified_at: 2026-12-15T02:07:47.865127957Z
+- id: 01a27778-3415-72e2-b29b-f0935b42d1ae
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 19:15 MST (claude-advisor-129): NEXT SLICE S2 (after S1 landed 4b94da4bac0): AC1 (session end --discard-unpushed accepts a seat whose only extra work is an uncommitted diff and HEAD already on origin, discarding exactly that diff after naming every path) + the deferred AC2 commit-identity point (the coverage refusal renders bounded commit IDs from the refusal''s own coverage evidence, including the host-local-only ref case). Codex, drive, main, fresh branch, <=200 lines, LIGHT. Must-fails: AC1 refusal restored -> red; commit IDs dropped -> red. Deletion code: fresh CLAUDE reviewer, clean review required. Completing trailer allowed only if both ACs are met.'
+  created_at: 2026-12-15T02:11:35.877072237Z
+  modified_at: 2026-12-15T02:11:35.877072237Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
