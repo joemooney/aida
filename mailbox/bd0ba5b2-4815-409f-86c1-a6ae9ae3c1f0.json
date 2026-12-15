@@ -1,0 +1,21 @@
+{
+  "id": "bd0ba5b2-4815-409f-86c1-a6ae9ae3c1f0",
+  "thread_id": "bd0ba5b2-4815-409f-86c1-a6ae9ae3c1f0",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797331128033,
+  "body": "extensions: fix/ext-unreadable-source is on main (merge 3772458).\n\nLink and update keep every command link when a source cannot be read. The repeated independent check at 103a551 is CLEAN in its own clone (hashes recorded), and 193 tests passed on the merge commit before the push. Follow-ups, none blocking, stay as notes in file 00-README. Joe installs it with aida ext update.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:ecd6c32a3d4c026dc59a9bc5e2a375f57e351cb81f8ec6ea85fb4ae45de80101",
+  "from_vendor": "claude"
+}
