@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T01:20:25.407556694Z
+modified_at: 2026-12-15T16:48:35.324718406Z
 req_type: Story
 tags:
 - core-boundary
@@ -1522,6 +1522,36 @@ comments:
   content: Reference merge `13a2d69b319ea8753ca3a738d11ef4f192ae1652` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-15T01:20:25.407548933Z
   modified_at: 2026-12-15T01:20:25.407548933Z
+- id: 01a27a9b-1da6-7462-a1a7-46716a3a5091
+  author: joe
+  content: |
+    ADVISOR SKETCH v2 AND SIGNOFF, 2026-12-15 09:58 MST (STORY-4170). Joe raised it at 09:47: the workbench's STORY-HOME-019 waits for this command. This is the sketch that the 2026-12-14 18:22 ruling asked for. It REPLACES the seal gate (slices S1a-A*, S1b) and leaves the rest of the signed sketch (#6007) as it is: commands, schemas, marker, head pin, exit codes, GitHub reading.
+
+    WHY THE SEAL GOES
+    - Core issues a seal only in `aida review prepare`. The workbench reviews with its own engine through `aida vendor run` (its review_hub.rs; `review prepare` is the AIDA_REVIEW_ENGINE=core choice or the fallback when `vendor run` is missing). Comments from its engine can never have a seal, so a seal gate would refuse the client that this command is for.
+    - The seal tried to stop a caller that lies. The caller is the signed-in user's own tool, running as that user, and it can already post with gh directly. A seal adds no protection there. The real risk is an ACCIDENT: private tracker prose ends up in a public comment.
+
+    THE GATE (all in core, no copy in the workbench). Publish refuses the whole batch, with no comment posted, unless all three hold:
+     G1 DECLARED CONTEXT. The input has a REQUIRED field `external_work_items`: the list of keys from a tracker other than this AIDA store whose text was given to the reviewer; [] means none. A missing field is an input error (exit 2). A non-empty list refuses with external_work_item_context (exit 42).
+     G2 CORE'S OWN LOOKUP. Core resolves the pull request's linked items itself and applies the existing ensure_no_external_work_items_for_post. A lookup that fails or is unavailable refuses in every mode; it never counts as "no items".
+     G3 KEY SCAN, per comment: a body naming a private work-item key is refused (exit 43), as already signed.
+    ACCEPTED LIMIT, documented in the help and not a review finding: a caller that declares [] although it used private text is not detected. The workbench shows every body in a dry run before the user confirms.
+    NOT in this design: seals, digests, MACs, records outside the checkout, migration.
+
+    SLICES: Claude (claude-opus-5-5), main, drive, (Refs STORY-4170) until the last one. At most 300 changed lines each, tests included and generated help excluded. Reuse code from the kept branch story-4170-s1a-github-publish (66c4d229). One slice at a time, in this order:
+     P0 remove aida-cli-lib/src/review_seal.rs and its call in review_prepare.rs, with its tests and ratchet entries. Nothing on main reads a seal. `review prepare` output stays the same. Existing seal files on disk are left alone.
+     P1 Forge trait and GitHub: post_inline_comment, list_change_comments, comment_author_login, all pinned to the pull request's host and repository, with the in-memory fake. A failed page is an error, never a shorter list.
+     P2 review_comments.rs: input parsing including G1, marker, decision and output, tested against the fake: G1, G2, G3, head moved, second run posts nothing, dry run posts nothing, a rejected comment does not stop the batch. Each refusal has its own must-fail.
+     P3 the command `aida review comments publish`: args, exit codes, live context lookup for G2 (must-fail: provider unavailable still refuses), contract test for the output fields, help and docs.
+     P4 `aida review comments status` for GitHub (AC5). After P4 the workbench can use both commands on GitHub.
+     P5 GitLab posting and listing (AC1 and AC5 for glab); completes the spec.
+
+    REVIEW: cross-vendor codex, clean approval at the exact head, because the code uses forge credentials. This ruling fixes the threat model above; a finding that needs a lying local caller is out of scope. One fix round per slice; after that close and re-slice.
+    The deferred seal findings on this spec (f137a496, ececb793, d57b6119, 76c315a2, bae18a4c and the other seal notes) lapse when P0 lands.
+  created_at: 2026-12-15T16:48:35.324718406Z
+  modified_at: 2026-12-15T16:48:35.324718406Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
