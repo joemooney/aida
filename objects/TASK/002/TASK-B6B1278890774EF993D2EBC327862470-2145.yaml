@@ -21,12 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T12:23:53.215392358Z
+modified_at: 2026-12-15T12:29:25.210190561Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
 - deferred-comment:finding-hash:243ddbb9
 - deferred-comment:finding-hash:2e9e34fc
+- deferred-comment:finding-hash:3c43a2ce
 - deferred-comment:finding-hash:42661c4f
 - deferred-comment:finding-hash:47f249f8
 - deferred-comment:finding-hash:48fc9f3e
@@ -34,10 +35,13 @@ tags:
 - deferred-comment:finding-hash:5ec47f8b
 - deferred-comment:finding-hash:66c40784
 - deferred-comment:finding-hash:8d63eb6c
+- deferred-comment:finding-hash:a591023c
 - deferred-comment:finding-hash:add79836
 - deferred-comment:finding-hash:c2a2dd4c
 - deferred-comment:finding-hash:df30b19d
+- deferred-comment:finding-hash:e0ba6ee5
 - deferred-comment:finding-hash:e668a234
+- deferred-comment:finding-hash:f36a1b26
 - worktree
 relationships:
 - rel_type: Child
@@ -785,6 +789,54 @@ comments:
   created_at: 2026-12-15T12:23:53.215387658Z
   modified_at: 2026-12-15T12:23:53.215387658Z
   session_id: 01a279751281
+- id: 01a279ad-d3a5-7f82-873e-106e576968e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0ba6ee5
+
+    from-review:TASK-4348
+    Reviewed sha: e3f2fd493146f0ace87e0f28bd49b32fc0078c3d
+
+    AC3 and the signed ruling require an explicit dismissal with “no HEAD” to refuse nonzero and say why. At aida-cli-lib/src/worktree_dismiss.rs:105–127 and :139–169 an unlocked linked worktree on an unborn branch can supply both a branch and an all-zero HEAD in Git porcelain. The new refusal checks for a missing field only. Git accepts the zero OID as a ref deletion, reports success, and dismiss prints “Archived tip” and can force-remove the worktree with its uncommitted files. An existing same-name archive ref can also be removed. Reject the null OID before any write, and verify the worktree, local files and any existing archive survive. This same case is unsafe on pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a; the defect is a missed claimed refusal. Git 2.43 source: https://github.com/git/git/blob/v2.43.0/builtin/worktree.c#L930-L947 and https://github.com/git/git/blob/v2.43.0/refs/files-backend.c#L2503-L2507.
+  created_at: 2026-12-15T12:29:24.773236186Z
+  modified_at: 2026-12-15T12:29:24.773236186Z
+  session_id: 01a279a9ff63
+- id: 01a279ad-d436-7020-bfd4-a6f7d5e0d342
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f36a1b26
+
+    from-review:TASK-4348
+    Reviewed sha: e3f2fd493146f0ace87e0f28bd49b32fc0078c3d
+
+    Deferred follow-up for the advisor if the rework lands as Refs. aida show TASK-4348 reports Done. Move the spec to In Progress before a partial Refs landing, since the BUG-2696 reconciliation rule can complete a Done spec even from a reference merge.
+  created_at: 2026-12-15T12:29:24.918230840Z
+  modified_at: 2026-12-15T12:29:24.918230840Z
+  session_id: 01a279a9ff63
+- id: 01a279ad-d4c9-7143-b4b8-5ad13701eae7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a591023c
+
+    from-review:TASK-4348
+    Reviewed sha: e3f2fd493146f0ace87e0f28bd49b32fc0078c3d
+
+    Deferred follow-up outside the signed refusal routes. aida-cli-lib/src/worktree_dismiss.rs:179–188 ignores the exit status of git branch -D. If a branch ref lock blocks deletion after a successful archive and worktree removal, the command returns success and appends its normal ledger entry while leaving the branch. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a has the same behavior. Report the partial outcome and retain the archive for recovery.
+  created_at: 2026-12-15T12:29:25.065152885Z
+  modified_at: 2026-12-15T12:29:25.065152885Z
+  session_id: 01a279a9ff63
+- id: 01a279ad-d55a-7290-b5cf-5ab854894323
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c43a2ce
+
+    from-review:TASK-4348
+    Reviewed sha: e3f2fd493146f0ace87e0f28bd49b32fc0078c3d
+
+    Deferred follow-up for Git lookup failures. aida-cli-lib/src/worktree_dismiss.rs:92–122 reads the worktree-list stdout without checking status and can diagnose a failed lookup as a missing registration or detached worktree. A spawn failure also exits the whole category invocation via ?. Pinned main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a already discarded the status and had the same category spawn-error exit. Surface the Git lookup cause and make per-target category failures skip with that cause.
+  created_at: 2026-12-15T12:29:25.210179718Z
+  modified_at: 2026-12-15T12:29:25.210179718Z
+  session_id: 01a279a9ff63
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
