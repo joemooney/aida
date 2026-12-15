@@ -1,4 +1,5 @@
 // trace:TASK-3428 | ai:codex
+use crate::cli::{AgentCommand, OutputFormat};
 use crate::{
     agent_error_block, agent_output_mode, agent_output_mode_quiet, attached_store_present,
     bare_aida_action, bare_aida_picker_argv, branch_exists_anywhere, build_banner, build_sha_short,
@@ -506,7 +507,12 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // STORY-764: install the explicit output-format pin before any handler
     // renders. `--format` wins; else `AIDA_OUTPUT_FORMAT`; else the TTY-based
     // default stands. trace:STORY-764 | ai:claude
-    set_output_format_override(cli.globals.format);
+    let agent = cli.command.args::<crate::agent_launch::AgentArgs>();
+    let format = match agent.map(|args| args.inner) {
+        Some(AgentCommand::List { json: true, .. }) => Some(OutputFormat::Json),
+        _ => cli.globals.format,
+    };
+    set_output_format_override(format);
     // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
     aida_core::node_alias::set_canonical_ids(cli.globals.canonical_ids);
     // trace:TASK-1526 | ai:codex

@@ -1017,6 +1017,10 @@ pub enum AgentCommand {
         /// Show mail addresses for live agents on this host.
         #[clap(long, conflicts_with_all = ["all", "stale", "ended"])]
         mail: bool,
+
+        /// Format the local host's agent list as JSON.
+        #[clap(long)]
+        json: bool,
     },
 
     /// Show active agent processes (alias of `list`).
