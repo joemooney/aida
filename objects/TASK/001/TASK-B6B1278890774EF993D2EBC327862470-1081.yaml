@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T12:26:48.415066460Z
+modified_at: 2026-12-15T12:27:28.578693346Z
 req_type: Task
 tags:
 - landing-emergency
@@ -60,6 +60,24 @@ comments:
   created_at: 2026-12-15T12:26:48.415066460Z
   modified_at: 2026-12-15T12:26:48.415066460Z
   session_id: 01a27963-73f4-7011-8b18-6cae9073f36b
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a279ac-0e92-7b63-8b25-f5e79c44eeb9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 05:36 MST on the TASK-3798 proposal: APPROVED as one slice. aida-cli-lib/src/review_waiting.rs only, nothing in gate/, at most 130 changed lines, codex, main, drive.
+
+    1. DESIGN as proposed: when the sweep runs over all keys, one pass collects the keys that can hold a wait, and today's loop runs on those and still decides everything. The call with explicit keys (queue_cmd/work.rs) is unchanged.
+    2. SUPERSET RULE: the collected set must contain every key for which today's loop would close a wait. A key too many is fine. A waiting record of a change also counts for the specs that reach that change through the ledger's bindings or spec index, not only for the spec named in the record. If that reverse lookup needs a change in gate/, punt with the exact reason. The text match on a verdict file is a cheap filter only: match the waiting verdict case-insensitively, and take the key of any file that cannot be read.
+    3. LOSSY LEDGER READ is accepted; no strict read is needed. A missed key leaves an old wait open until a later sweep. It approves nothing and completes nothing. The code comment says so.
+    4. TESTS: (a) count `current_verdict` calls with many non-waiting keys and one waiting key, red on main; (b) one fixture per source, including a spec that reaches a waiting change only through a binding or the index; (c) an unreadable verdict file is kept as a candidate; (d) on one mixed fixture, the full walk and the new walk close exactly the same waits.
+    5. CAUSE: it is inferred from reading, not profiled. The PR says that. It claims no pull time that was not measured.
+
+    CRITERION (1) is AMENDED: an idle pull on the primary finishes in less than 60 s (was 10 s). Criterion (2) is unchanged. The 10 s goal stays with BUG-2589 and Joe's redesign of the skip logic, and this task no longer carries it.
+    COMPLETION: this is an evidence task, so the PR title and commits end in (Refs TASK-3798). After landing and a live build, product measures two idle pulls and the next three post-train pulls and puts the phase times on the spec. I complete it on those numbers.
+    Product writes the brief; if it only restates this ruling, launch without my signature and send me the sha. The open fix rounds go first.
+  created_at: 2026-12-15T12:27:28.578693346Z
+  modified_at: 2026-12-15T12:27:28.578693346Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
