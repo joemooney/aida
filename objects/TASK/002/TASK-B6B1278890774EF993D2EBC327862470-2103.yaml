@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2103
 agreed_id: TASK-4281
 title: 'STORY-HOME-897 S4: propose_fixes and the cross-vendor adversarial filter for rework escalations'
 description: 'Slice 4 of STORY-HOME-897. Depends on S3. ≤250 lines. AC1: propose_fixes (default true) passes --propose-fixes to review prepare and archives the proposals with the SARIF. AC2: rework_adversarial (default true when triggered by min_rework_round) runs the cross-vendor challenger filter so only findings the challenger confirms block or warn, and low-severity nits are dropped from the escalation. Tests with a fake challenger.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T13:16:17.277992591Z
+modified_at: 2026-12-15T13:16:25.610396097Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -229,6 +229,13 @@ comments:
   modified_at: 2026-12-15T13:16:17.141487144Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279d8-de8a-7603-8b52-52403e9f2d7a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 for TASK-4281. Reviewed the full landed tree d5bcfdc9a7d4d482f24b4a483a5852ab6adad32b against pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5, with attribution from merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The base is one commit ahead and that change touches intake code and its test. No finding depends on a stale-base change. AC1 PARTIAL. Default-on and opt-out wiring, archived fixes, and partial proposal error reporting have fixture coverage. The new default can panic before preserving findings or handing off, contrary to the advisor’s requirement for proposal failures. AC2 PASS. Source and fake-runner coverage support cross-vendor dispatch, suppression of refuted findings, trusted-base waivers, low-severity filtering, and preservation of unchallenged and sibling findings when a challenge fails. The PR title and both change subjects claim TASK-4281 completion. The spec is Done, so a Refs-only landing requires the advisor to restore In Progress under BUG-2696. CI fast gates and fast compile were pending at the exact head. Evidence came from source inspection, the implementer’s published checks, and current forge status. No local build or test commands ran.. No triage reason was given.'
+  created_at: 2026-12-15T13:16:25.610393549Z
+  modified_at: 2026-12-15T13:16:25.610393549Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a247d5-21a2-7893-8851-83c088ab681c
   author: joe
@@ -321,6 +328,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a279d8-de8a-7603-8b52-523ea2bb4ace
+  author: joe
+  timestamp: 2026-12-15T13:16:25.610381350Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
@@ -331,11 +347,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 2 for TASK-4281. Reviewed the full landed tree d5bcfdc9a7d4d482f24b4a483a5852ab6adad32b against pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5, with attribution from merge base d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The base is one commit ahead and that change touches intake code and its test. No finding depends on a stale-base change. AC1 PARTIAL. Default-on and opt-out wiring, archived fixes, and partial proposal error reporting have fixture coverage. The new default can panic before preserving findings or handing off, contrary to the advisor’s requirement for proposal failures. AC2 PASS. Source and fake-runner coverage support cross-vendor dispatch, suppression of refuted findings, trusted-base waivers, low-severity filtering, and preservation of unchallenged and sibling findings when a challenge fails. The PR title and both change subjects claim TASK-4281 completion. The spec is Done, so a Refs-only landing requires the advisor to restore In Progress under BUG-2696. CI fast gates and fast compile were pending at the exact head. Evidence came from source inspection, the implementer’s published checks, and current forge status. No local build or test commands ran.
-  recovery_hint: address the review findings, move TASK-4281 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T13:15:29.176643267Z
