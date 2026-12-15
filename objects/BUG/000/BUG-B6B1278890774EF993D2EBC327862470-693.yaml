@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T02:27:47.375362992Z
+modified_at: 2026-12-15T03:07:11.193112974Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -193,6 +193,23 @@ comments:
   modified_at: 2026-12-15T02:23:49.816870967Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a277ab-184d-79e0-9b6d-ae4f2b1cb58c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 4b94da4bac00400d1feca21ba61e2808f22e9b43 and the pending native patch, diff SHA-256 e5ee5c28185107f8cc031b51b50441cb35b7778be239feedd240955be9adc456. The merge-base commit diff is empty before the host creates the one commit.
+
+    - AC1 [evidence: behavioral-test] The live seat fixture starts at origin's HEAD, stages a deletion and edits another tracked file, and checks both discard lines, the saved patch, clone removal and lease removal. Restoring the dirty-gate refusal fails the discard assertion. See aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:1194.
+    - AC2 [evidence: behavioral-test] The coverage fixture copies a seat-side commit to an unpublished host branch, requires its full ID in the refusal, then publishes it and verifies coverage. Removing IDs from the refusal fails the assertion. See aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3116.
+
+    The discard lines reuse S1's path quoting and the agent renderer retains explicit trusted help. Coverage validates full 40- or 64-hex IDs and caps the sample at ten. Empty evidence permits the existing coverage path, while malformed or unreadable evidence refuses it. The tracked-diff exception applies to explicit discard on a clone with no shared peer at admission. Teardown rechecks HEAD, origin coverage and checkpoint evidence, then requires complete salvage. The existing complete-patch check retains a clone when a separate staged version cannot be captured in one patch. The holder and mail-retirement checks remain in the teardown path.
+
+    Both live regressions and the S1 trusted-help renderer test passed in the requested broad run. Its seven failures were existing lane-sandbox fixtures. Six bash init tests inherited ignored SIGINT, and the seat-view test failed to create a temporary directory in the checkout before reaching probe code. Formatting, the 424-test ratchet manifest, 11 structural tests, 56 Rust source guards, 81 gate-path and registry tests, and 51 fast gates passed.
+  created_at: 2026-12-15T03:07:11.193112974Z
+  modified_at: 2026-12-15T03:07:11.193112974Z
+  session_id: 01a27786c5d3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
