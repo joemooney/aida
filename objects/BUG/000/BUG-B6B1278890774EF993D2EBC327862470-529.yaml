@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-15T22:25:37.272969647Z
+modified_at: 2026-12-15T22:28:48.036116091Z
 req_type: Bug
 tags:
 - ci
@@ -171,6 +171,23 @@ comments:
   modified_at: 2026-12-15T22:20:10.216962197Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27bd2-957e-7fc2-b21b-58cfa260832b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 680d169c4aa0d1c6f481067d49253a0a17a16bd7, identical to origin/main. The reviewed native-seat worktree diff has SHA-256 8564df5e80d1de603a5cc0ec6f77ab75a4ad33a8fce41d7cfde9737ef363353a. The branch range was empty and there were no untracked additions.
+
+    - AC1: [evidence: configuration-validation] PASS. The build and test steps both select the quoted string '0' for hosted lib shards and 'full' for self-hosted runners (.github/workflows/ci.yml:544, :547, :609). The Run tests prefix condition leaves the other shards on 'full'.
+    - AC2: [evidence: configuration-validation] PASS. The hosted cache rule selects '-lib-nodebug' on the same 'lib-' prefix (.github/workflows/ci.yml:503, :507).
+    - AC3: [evidence: behavioral-test] PASS. The existing guard checks both lib settings, the lib cache suffix, and both live bwrap settings independently (tests/test_ci_live_test_watchdog.py:200). It failed on the unchanged workflow at the lib build assertion, then passed with the workflow change. The requested Python suite passed all 99 tests.
+    - AC4: [evidence: documentation-inspection] PASS. The workflow comments describe the panic and backtrace behavior with lib debug info disabled and line tables in the hosted bwrap build (.github/workflows/ci.yml:540, :754).
+
+    Deep-pass probes in order. The build condition, Run tests, and cache agree on the same prefix spelling in source. The hosted debug value is a quoted string inside the GitHub expression, so '0' is truthy. The guard reads the named steps in the build job, including both sides of the bwrap pair. Hosted non-lib and self-hosted inputs take the 'full' fallback in Run tests, while the bwrap steps retain matching hosted values. No actionable defects or fixes emerged from the review. Hosted memory remains pending in the PR's full CI run.
+  created_at: 2026-12-15T22:28:48.036116091Z
+  modified_at: 2026-12-15T22:28:48.036116091Z
+  session_id: 01a27bcf784a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
   author: joe
