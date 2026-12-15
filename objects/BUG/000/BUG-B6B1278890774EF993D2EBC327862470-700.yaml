@@ -1,0 +1,29 @@
+id: 01a27ad6-e21b-77f0-8fcc-363d20f80437
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-700
+agreed_id: BUG-2973
+title: review prepare in a separate git worktree silently drops auto-discovered linked requirements instead of resolving the main-worktree store
+description: |
+  Surfaced during STORY-3183 Batch 3: no checkout currently gives `aida review prepare` both trusted CodeGraph and auto-discovered linked AIDA requirements.
+
+  ## Observed Behavior
+  - From the main checkout: `resolve_linked_specs` finds `.aida/` and loads linked requirements, but CodeGraph trust validation skips an index stored inside the untrusted reviewed tree.
+  - From a separate git worktree: CodeGraph resolves cleanly outside the reviewed tree, but `resolve_linked_specs` (`aida-cli-lib/src/review_prepare.rs:7986-7994`) checks `!storage.path().exists()` relative to the worktree (which lacks `.aida/`) and, when `args.specs.is_none()` (auto-discovered spec IDs from commits/branch), silently returns `Ok(Vec::new())` with no diagnostic warning.
+
+  ## Acceptance Criteria
+  1. When `aida review prepare` runs in a linked git worktree where the worktree-local store path does not exist, `resolve_linked_specs` resolves the main worktree store via `git rev-parse --git-common-dir` (read-only, never reading specs from the untrusted reviewed tree and never creating a store/lock side effect per BUG-2949).
+  2. When non-empty `spec_ids` are auto-discovered and no AIDA store can be loaded (or a discovered ID cannot be resolved), `review prepare` emits an explicit diagnostic warning / report note instead of silently returning empty `linked_specs`.
+  3. Regression tests cover: (a) a linked worktree resolving auto-discovered spec IDs from the main worktree store without manual symlinks, (b) zero store-file creation side effects when neither checkout has a store, and (c) warning emission when discovered IDs cannot be resolved.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T17:53:52.667920564Z
+modified_at: 2026-12-15T17:53:52.667920564Z
+req_type: Bug
+filed_at:
+  code_sha: f8b239eb975458b1d65c78c0c7ce0e61e3e89896
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f8b239eb975
+  vendor: antigravity
