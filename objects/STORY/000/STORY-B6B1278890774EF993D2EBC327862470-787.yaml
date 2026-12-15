@@ -17,12 +17,12 @@ description: |
   3. A2 rollback is one scripted job: if no merge happens for 60 minutes while any PR is READY, it stops land run, restarts the old loops and files a bug with the pass log. The trigger and the job are documented here before cutover.
   4. A3: over 48 consecutive hours, at least one merge in every hour in which a PR was READY, and no PR READY for more than 2h without merging, as measured by the landing-metrics command (separate spec).
   5. A2 does not start before #4199 (BUG-2647) is on main and the A0 batch has landed or been ejected with a filed reason.
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T06:15:59.972738452Z
-modified_at: 2026-12-15T04:02:24.040012631Z
+modified_at: 2026-12-15T04:02:56.057998138Z
 req_type: Story
 tags:
 - landing-emergency
@@ -69,6 +69,15 @@ history:
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a277de-21b9-74d1-9937-bcd07efcd229
+  author: joe
+  timestamp: 2026-12-15T04:02:56.057992987Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 3b634489942a0804a1e98de5b791d44d9414dfb3
   branch: main
