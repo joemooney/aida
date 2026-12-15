@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T05:43:38.591379515Z
+modified_at: 2026-12-15T06:34:12.227222850Z
 req_type: Story
 tags:
 - extension-candidate
@@ -81,6 +81,23 @@ comments:
   modified_at: 2026-12-15T05:33:06.294175043Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27868-a035-7ed3-bfed-30219bcbadee
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 (native seat base). Reviewed the pending 150-line diff against origin/main. Pending diff SHA-256: d5bfdf5c0af553832e08aac2ffde43360ee3bd0eddf0c23dac953f46a41362ce.
+
+    AC1: [evidence: behavioral-test] The rebuilt CLI produced equivalent JSON through the leaf flag, the global flag and the output-format environment pin. Mail emitted its array. The status leaf keeps its existing capability. See aida-cli-lib/src/cli_entry.rs:510 and aida-cli-lib/src/agent_launch_args.rs:1021.
+    AC2: [evidence: behavioral-test] The temporary registry CLI probe confirmed the nine keys, UTC times, selector parity and byte-for-byte Human and TOON output against the baseline for default, all, stale and ended listings. See aida-cli-lib/src/agent_registry_root.rs:205 and :390.
+    AC3: [evidence: behavioral-test] The registry fixture covers missing and malformed input and a live process row. The namespace fixture asserts unknown heartbeat liveness. Both mutants tripped their intended assertions. CLI probes additionally covered an unreadable active folder, a corrupt retired entry, and null PID/liveness for a lease-only row. See aida-cli-lib/src/agent_registry.rs:2145 and aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs:65 and :94.
+    AC4: [evidence: manual-inspection] The JSON path skips allocation maintenance. The fixture left registry files alone and observed the CLI's normal usage event. The generated help and JSON audit were verified. See aida-cli-lib/src/agent_registry_root.rs:194 and docs/internal/cli-format-json-audit.md:523.
+
+    Cross-reference, format, multiplicity and race probes checked selector precedence, optional and archived rows, unreadable entries, and the distinction between a disappeared file and an unreadable target. The help snapshot discrepancy was addressed by regenerating its displayed help and embedded command catalog. The diff adds no seat authority. Four-mode parity has local CLI fixture evidence. A checked-in parity fixture is outside this line cap. The seat-alert extension and the other slices remain open.
+  created_at: 2026-12-15T06:34:12.227222850Z
+  modified_at: 2026-12-15T06:34:12.227222850Z
+  session_id: 01a2783a1c41
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
