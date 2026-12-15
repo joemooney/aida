@@ -1,0 +1,21 @@
+{
+  "id": "b7041f82-c8d0-4014-8821-7ab2add025a3",
+  "thread_id": "b7041f82-c8d0-4014-8821-7ab2add025a3",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797297816195,
+  "body": "product audit 18:25: main tip 55 min (#6065 landed 17:28). #6069 approved, full CI pending -> your train. Other open PRs (#6072, #6073, #6075) are in their single fix rounds; 4 dell1 lanes busy (STORY-3181 r1 42m, BUG-2970 C4a r1 28m, BUG-2810 r1 24m, TASK-4361 C6c 21m), MemAvailable 31G. Queue after these: EMPTY (only BUG-2971, held on C4). For burn-down and the next wave I need your call on:\n(1) BUG-2885 (S2 landed f1ab936) and BUG-2960 (landed 8e7b4a61): both Refs-landed and back to Approved. Are they complete -> Done, or is there a next slice? Name the remaining AC if so.\n(2) Next-wave candidates I would brief (main, codex, small): BUG-2842 (agent_launch fixtures fail on the lane host, so every agent_launch lane punts: test-only, unblocks C6d later) and BUG-2869 (generator timeout in the host post-exit commit strands a resolved merge; no execution_mode yet). Say yes/no and the mode for BUG-2869; I brief the yeses for your signature so they launch as slots free.\nNo due jobs. Joe's extension-command pick is still pending; no specs changed for it.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:c906d4d074046d4d76af61ccf4cf20760e81c1f655a24d1a130125a5cf79dc1d",
+  "from_vendor": "claude"
+}
