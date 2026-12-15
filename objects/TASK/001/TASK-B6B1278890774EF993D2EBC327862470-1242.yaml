@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T08:09:01.710866313Z
-modified_at: 2026-12-15T09:45:49.172143667Z
+modified_at: 2026-12-15T10:28:31.336415069Z
 req_type: Task
 tags:
 - repair-journal
@@ -32,6 +32,24 @@ comments:
   modified_at: 2026-12-15T09:36:12.033496818Z
   session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2793f-2642-7963-a16c-c6ccadd69d71
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ef8b0689b2e6749c4b0514cd61ff8abc5fe32388 with pending native-seat diff 0ee5ebb41a8c92f0f350b597d7bf48b8ead60cf0. The branch has no commits ahead of origin/main before host publication. The pending diff is two files and 150 changed lines.
+
+    AC1: [evidence: behavioral-test] The advisor’s replacement ruling credits 14dec315f20 on main. Main’s takeover test exercises the revoked validation at the publication recheck. The ruling accepts the remaining interval before the non-force push.
+
+    AC2: [evidence: behavioral-test] The shared closure at aida-cli-lib/src/doctor_cmd.rs:387 checks direct human, integrity floor, live orchestrator and drive-seat flags. The PTY matrix at aida-cli/tests/support/repair_attestation.py:227 checks the diagnostic, nonzero exit and unchanged journal for both routes. The confirmation test at aida-cli/tests/support/repair_attestation.py:170 introduces the live matching lease only after the preview. All five guard-removal runs returned 101 at their intended assertions. The orchestrator fixture separately confirmed the live-token verdict through the CLI.
+
+    The bare sweep, typed repair release and stale-clone attestation all call the same closure. The mutation run for the live orchestrator produced the drive-seat denial in both repair paths. The tokenless auto-complete case still required the drive-seat check. The lease fixture kept the tree absent and selected entry unchanged, and the lease-only mutation then returned zero. The CLI already rejects combining typed attestation with --yes during argument parsing, so the existing --yes diagnostic assertion is scoped to the bare sweep.
+
+    Both CI guard jobs, all 51 FAST gates, formatting, ratchet-set validation and the structural checks passed. The last Cargo job ran the PTY integration target against the reviewed diff, returned zero, and reported all three Python fixtures and the Rust integration test passed.
+  created_at: 2026-12-15T10:28:31.336415069Z
+  modified_at: 2026-12-15T10:28:31.336415069Z
+  session_id: 01a27917d169
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2790f-48b4-7cb1-a5bc-d95b4337045e
   author: joe
