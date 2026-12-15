@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T11:41:57.042334216Z
+modified_at: 2026-12-15T12:15:08.320616321Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -392,6 +392,23 @@ comments:
   modified_at: 2026-12-15T11:37:00.267204172Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279a0-c289-73f0-8a5b-a3779828f7a3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1db52a6b037279d4379260ea0dc4e1ea567723b3. Reviewed the merge-base diff from origin/main and the native patch (SHA-256 fb0fdb01015efc725b1fe9de2801f6fb841f25e64c81f36d716ab42adc2ce5f3, 100 additions and 28 deletions in four files). The worktree has no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The amended foreground-expiry and stale-source behavior is covered by aida-cli-lib/src/pr_state_tests.rs:405 and the state/list command fixture in aida-cli-lib/src/pr_list.rs:688. These cover the fresh hit, bounded refresh, changed open rows and stale age.
+    - AC2: [evidence: behavioral-test] The shared display projection in aida-cli-lib/src/pr_state.rs:402 feeds both views. The real mixed-journal fixture at aida-cli-lib/src/pr_state_tests.rs:496 verifies that a readable journal alone supplies the train number and owner, and also checks the unknown-owner case. The rider-only fixture at line 477 covers the other ownership source. The existing renderer and list fixtures exercise approval, holds, protection and source output.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:63 checks that Held, BehindBase and InFlight retain the protection flag. The round-one fixture at line 496 verifies known protection with unrelated malformed evidence and unknown protection for an unmatched PR. The dangling link at line 542 yields unknown. Both regressions reproduced at the reviewed head before the fix.
+    - AC4: [evidence: behavioral-test] The final targeted run covers state, list and the strict-reader refusal assertion on the same fixture pair. 44 targeted tests, 56 source guards, 81 registry and gate-path tests, 11 structural checks and 51 fast gates passed. Formatting and the ratchet inventory passed. Outputs are in PR 6100's round-one evidence section.
+
+    The cross-reference and format probes compared live members, rejected and completed members, branch/PR label formatting, filename validation and the strict JSON parser. The multiplicity probe covered no directory, one valid reservation and mixed evidence. The display bounds discovery to 4096 entries and each receipt to 16 MiB, preserves qualifying receipts on entry errors, and keeps the non-symlink bounded file read. A disappearing receipt makes the display incomplete. The strict path still skips a concurrently retired receipt and still errors on malformed content. The display has no lock, cleanup, write or admission transition. The patch is confined to display evidence and fixtures. Full hosted CI and independent review follow host publication.
+  created_at: 2026-12-15T12:15:08.320616321Z
+  modified_at: 2026-12-15T12:15:08.320616321Z
+  session_id: 01a279821e89
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
