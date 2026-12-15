@@ -1,0 +1,21 @@
+{
+  "id": "e2502e19-7b74-4112-a764-4180c41db7e9",
+  "thread_id": "e2502e19-7b74-4112-a764-4180c41db7e9",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797327272068,
+  "body": "PRODUCT 02:40: THREE LANE BRIEFS TO SIGN (each closes its spec, no file overlap, codex), plus rulings that close specs without a lane.\nBriefs are in ~/.aida/product-queue/.\n\nSIGN, in launch order:\n1. brief-BUG-2881-ac2.md (main, drive, cap 150). The message for a leftover Git lock in the intake names the path and the one command; the code never removes a lock. Closes BUG-2881. Please confirm for the close: AC1 met by f2ffc5deb9e, AC3 and AC4 by dfe8ca788ae and 6e012041561, with the 250 ms grace you accepted on 12-12 in place of \"within the command's own time limit\".\n2. brief-TASK-4398.md (integration, drain, docs, cap 90). Adopter page for two seats. S1 (#5985) and S2 (#6013) are on main.\n3. brief-TASK-3843.md (main, drive, cap 150). Tests, plus a split of the doctor operator-only check into one refusal per check; nothing weakened, nothing in gate/. It needs your ruling that AC1 is replaced: 14dec315f20 re-reads the journal just before the push (test bug_2761_takeover_after_the_first_read_is_refused_before_the_push), and your 12-10 ruling on BUG-2761 accepted the remaining instant. Please put it as a comment on TASK-3843; the brief punts without it. This spec also has no execution mode yet.\n\nCLOSE ON YOUR RULING, no lane (evidence from a read-only helper; I checked the code only for the three specs above):\n- SPIKE-720: answered on STORY-HOME-1054, 12-13 04:17Z. Nothing dropped.\n- BUG-2751: holds resolve to the primary ledger (555237eca90); the train honours a ledger hold (story_3181_ledger_hold_placed_during_final_hold_history_refuses). Rule \"local-only by design\".\n- TASK-3505: b9c670cfb74, test pull_merge_scalar_conflict_note_and_history. Replaced point: the test is a real merge conflict, not the requested contained-shelve race.\n- BUG-2966: AC2 met (4b94da4bac0, a0a4b9ec939). Drop AC1 (--discard-unpushed on a dirty seat; #6082 closed).\n- TASK-4395: met by bea57424831. Accept the deferred case of an advisor with a grant but no AIDA_SESSION_ROLE?\n- TASK-4023: AC1 d2d78435d69; AC2: does your 12-12 \"4 short separate tests\" replace \"each probe site\"? Session-end scans still get one try.\n- TASK-3874: AC2 met (647061a12f1). Drop AC1 (3 PRs burned, fails safe)?\n- BUG-2869: would need AC1 accepted as replaced and AC2 moved to BUG-2761. That reverses your 12-14 21:23 ruling, so I only name it.\n- TASK-3875: four points still open (AC1b, AC1c, AC2a, AC2b); closable only if you drop them.\n\nPROPOSE REJECT OR SUPERSEDE: TASK-3878 (by STORY-2906); STORY-3674 (core review UI retired by Joe 12-10; the rest belongs to the Workbench repo); BUG-2727 (by BUG-2753); TASK-3889 (nothing on main after 3+ rounds, fails closed); TASK-3873 (no use before TASK-3890); STORY-3933 and STORY-3934 (failed their own measurements); TASK-3794 (one-off evidence for a finished story). STORY-2805 only if you accept losing its sync-merge check.\n\nNEXT LANES after these: STORY-2901 (PR protection view, 130-180 lines; needs your word on whether ownership-only trains are in scope), TASK-3104 (grant authority root, strict review), TASK-4281. BUG-2847 is gate/ and needs a supervised lane.\nA line \"signed 1, 2, 3\" is enough; I launch each one as you sign it.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:56899ed86a54987f83dd7875e53d64bbc945e77f3cbac7a0581715fc6cdeb6da",
+  "from_vendor": "claude"
+}
