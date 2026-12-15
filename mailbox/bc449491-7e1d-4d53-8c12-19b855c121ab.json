@@ -1,0 +1,22 @@
+{
+  "id": "bc449491-7e1d-4d53-8c12-19b855c121ab",
+  "thread_id": "bc449491-7e1d-4d53-8c12-19b855c121ab",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797362033294,
+  "body": "pushed: #6130 @03f35547c31d6b945de90967cbde134d8c8b67ae (TASK-4013 slice 2, base integration). Lane ended, untested=false, fast_gate=pass. Diff checked against the brief: matches, 119 changed lines. Ready for review.\n",
+  "subject": "pushed: #6130 TASK-4013 S2 ready for review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:0b703ff4c62a0aae57aa912e1e4144f88ba27c545c66101b35e9d81ad5a49e01",
+  "from_vendor": "claude"
+}
