@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T21:59:56.950110827Z
+modified_at: 2026-12-15T22:03:09.597505530Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:c381a529
 - deferred-comment:finding-hash:c95ba62a
 - deferred-comment:finding-hash:d549e243
+- deferred-comment:finding-hash:e7e20d62
 - lock
 - performance
 - store
@@ -781,6 +782,18 @@ comments:
   created_at: 2026-12-15T21:59:56.950106046Z
   modified_at: 2026-12-15T21:59:56.950106046Z
   session_id: 01a27b88210d
+- id: 01a27bbb-1b9d-7683-8fd2-378809d47d08
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7e20d62
+
+    from-review:PR-6138
+    Reviewed sha: 3171ee5b2806fc7ffdd17aef8fa97c4689a00e39
+
+    Defer construction of the candidate ID keys until the first scope that needs owner lookup. In lane_recovery.rs:244–257 local_lease_holds scans all requirements even with zero leases or a first exact scope match, where pinned main 680d169c4aa0d1c6f481067d49253a0a17a16bd7 at lane_recovery.rs:202–203 performs no owner lookup. The same eager scan in shared_claim_holds at lines 288–298 adds a full pass over the store for an existing empty claim directory or an immediate exact claim, after the existing wanted-spec lookup. Compute the keys at most once per holder check and only when needed. This adds avoidable work under the writer lock on those paths and preserves the hold result.
+  created_at: 2026-12-15T22:03:09.597501451Z
+  modified_at: 2026-12-15T22:03:09.597501451Z
+  session_id: 01a27bb85023
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
