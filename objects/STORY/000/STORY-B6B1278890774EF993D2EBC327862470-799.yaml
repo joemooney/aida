@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-15T12:23:40.712615177Z
+modified_at: 2026-12-15T12:25:10.568112602Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -414,6 +414,12 @@ comments:
   content: Implementer push 146af2dbcea0 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T12:23:40.712614629Z
   modified_at: 2026-12-15T12:23:40.712614629Z
+  session_id: 01a279821e89
+- id: 01a279a9-f2a8-7212-ad0f-d9f3de1a57bf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2901-train-owner-protection-unknown` at head `146af2dbcea026eeada96441594647e0732b209f`.'
+  created_at: 2026-12-15T12:25:10.568107971Z
+  modified_at: 2026-12-15T12:25:10.568107971Z
   session_id: 01a279821e89
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
