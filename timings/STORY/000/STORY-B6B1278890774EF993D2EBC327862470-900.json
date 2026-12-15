@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-900",
+  "publishes": [
+    {
+      "at": "2026-12-15T05:28:22.160673597Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T18:50:04.275153095Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T00:51:31.939675487Z",
+      "spec": "STORY-B6B1278890774EF993D2EBC327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5211,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3600e51f72705ab3fd78f15e3a2048d26de28d3f"
+      }
+    },
+    {
+      "ts": "2026-12-06T00:53:58.912516651Z",
+      "spec": "STORY-B6B1278890774EF993D2EBC327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5211,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3600e51f72705ab3fd78f15e3a2048d26de28d3f"
+      }
+    },
+    {
+      "ts": "2026-12-15T05:28:17.777597391Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-15T05:28:17.812901482Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-15T05:28:21.840106110Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-900",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-15T05:28:21.884444453Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-900",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
