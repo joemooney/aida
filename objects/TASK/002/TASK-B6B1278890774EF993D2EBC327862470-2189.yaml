@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T09:41:57.103025613Z
+modified_at: 2026-12-15T09:46:04.780966318Z
 req_type: Task
 tags:
 - adopter
@@ -32,6 +32,20 @@ comments:
   modified_at: 2026-12-13T19:33:36.510430839Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27918-4ad2-73e2-91f4-0ba168901b1f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8b6267ac25b2e6a07baeeb18eee98408ba598cf7 plus the pending native-seat diff. The integration base matches the launcher checkout.
+
+    AC1 [evidence: documentation-inspection]. docs/two-seats.md lines 5–44 cover all six steps in order. The page is 44 lines with links in docs/README.md and docs/SUMMARY.md. I checked published CLI help and the branch's init, agent launch, approval and dispatch, queue role and worktree, independent reviewer, merge, and decision-inbox handlers.
+
+    I corrected the operator path to require an advisor grant for approval and dispatch, kept implementer pickup in a separate unseated terminal, and made review and merge explicit after publication. The link and command spellings match the branch. The spec and PR arguments are placeholders, and the review example accounts for both supported forge prefixes. The page does not rely on a fixed number of waiting questions. No authority grants or gate code changed. I did not run an end-to-end vendor session or merge a pull request while inspecting the guide.
+  created_at: 2026-12-15T09:46:04.780966318Z
+  modified_at: 2026-12-15T09:46:04.780966318Z
+  session_id: 01a279142bf3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
