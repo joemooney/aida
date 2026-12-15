@@ -16,12 +16,12 @@ description: |
   Not part of this: a force option, and any change to `seat_clone::destroy`, the salvage or the sandbox command.
 
   About 120 changed lines, tests included. Base: integration. It deletes folders, so it needs a clean independent review before it lands.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T12:30:29.265639028Z
+modified_at: 2026-12-15T12:30:37.353081382Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -865,6 +865,13 @@ comments:
   modified_at: 2026-12-15T12:30:29.130593567Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279ae-ef29-72f0-b104-92d92568d3a2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6106. Request changes for the missed unborn-HEAD refusal, the lost interrupted-cleanup retry, ADR-76 coverage gaps, and the completing trailer while AC3 remains unmet.. No triage reason was given.'
+  created_at: 2026-12-15T12:30:37.353078322Z
+  modified_at: 2026-12-15T12:30:37.353078322Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
@@ -1050,6 +1057,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a279ae-ef29-72f0-b104-92c1492142af
+  author: joe
+  timestamp: 2026-12-15T12:30:37.353067045Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
@@ -1060,19 +1076,3 @@ filed_at:
   vendor: claude
   session: 01a250ee-b024-74b2-abe2-e33a98dff9fe
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR #6106. Request changes for the missed unborn-HEAD refusal, the lost interrupted-cleanup retry, ADR-76 coverage gaps, and the completing trailer while AC3 remains unmet.
-    Reviewed original head e3f2fd493146f0ace87e0f28bd49b32fc0078c3d as landed in 87a71ec199972f9868dd54b34ac34383d6f96fa5 against protected main d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a. The PR was three commits behind. Those base commits did not change the reviewed dismissal paths or their relevant tests, and no finding depends on a stale-base difference.
-    The generated worksheet and supplied untraced list use the original acceptance text. The signed final-slice ruling accepts AC1 from prior landings, drops AC2, keeps both missing-path recovery exceptions under AC3, and narrows AC4. I used that scope and cited retained evidence where applicable.
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC1: verified by the advisor-accepted protections from #5425 and #5439, the existing tests selected by cargo test -p aida-cli-lib dismiss_protects_resolved_directories, cargo test -p aida-cli-lib dismiss_rechecks_store_protection_for_linked_and_clone_targets, cargo test -p aida-cli-lib dismiss_refuses_linked_and_clone_replacements, and cargo test -p aida-cli-lib dismiss_refuses_an_unreadable_seat_clone, and inspection of the retained recheck call sites. The earlier gap between the recheck and wrapper-internal removal is documented in spec comment finding-hash:243ddbb9 and predates this slice.
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC2: not-applicable-because the signed final-slice ruling dated 2026-12-15 expressly dropped the lease-judgment requirement.
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC3: unverified. The archive-collision, category-continuation, detached, nonexistent and kept-clone cases have behavioral evidence (cargo test -p aida-cli-lib task_4348_dismiss). An unborn HEAD still reaches removal. Independent omission tests are missing for holder refusal, mail-retirement refusal, a direct destroy error and the missing registered worktree exception.
-    TASK-b6b1278890774ef993d2ebc327862470-2145.AC4: verified by the combination of cargo test -p aida-cli-lib task_2053_bwrap_salvage_keeps_clone_with_untracked_nested_repo, which exercises failed salvage returning Kept, cargo test -p aida-cli-lib task_4348_dismiss_kept_clone_preserves_lease, which checks exact lease bytes on a Kept result, and the successful manual-removal and salvage fixtures. The signed ruling limits AC4 to retention on failure and release after removal, and drops the clause about judging individual leases.
-    CI was pending at the reviewed head. The review used source, pinned Git history and the implementer's reported test results. No local tests or builds were run.
-  recovery_hint: address the review findings, move TASK-4348 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-15T12:29:40.109504751Z
