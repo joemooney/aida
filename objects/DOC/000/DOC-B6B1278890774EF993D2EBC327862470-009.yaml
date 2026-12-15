@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T17:52:49.084794226Z
+modified_at: 2026-12-15T18:17:36.579516190Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1667,6 +1667,20 @@ comments:
     - Clean fix to file/schedule: (1) resolve main-worktree AIDA store via git-common-dir in worktrees + warn when non-empty discovered spec_ids cannot load a store; (2) support out-of-tree/XDG CodeGraph index path so main checkouts also get trusted CodeGraph.
   created_at: 2026-12-15T17:52:49.084794226Z
   modified_at: 2026-12-15T17:52:49.084794226Z
+- id: 01a27aec-9c43-70b3-b39e-ef4f81605aa4
+  author: joe
+  content: |-
+    2026-12-15 11:18 MST — STORY-3183 Batch 3 (Product Seat blind-judged A/B on 12 AIDA PR versions: main C1 vs 3-Arm bb42a6122d9 C2, both Balanced + CodeGraph + Linux-only facts file):
+    - Results:
+      * Known real problems found (of 29): main C1 = 4 (2/23 existing + 2/6 prepare-only) vs 3-Arm C2 = 8 (2/23 existing + 6/6 prepare-only) — 3-Arm doubled main recall in 135s median (+34s).
+      * Linux-only facts file: 0 Windows complaints in BOTH arms (down from 3).
+      * Product Seat verdict: "The 3-arm branch is worth bringing to main once the duplicates are fixed. I would test the multi-hop investigator on these same 12 versions next."
+    - Two concrete 3-arm polish items surfaced by real AIDA PRs:
+      1) True duplicates across arms (35 reported vs 21 distinct; 1 issue in #6091 reported 3x) because tightening heuristic line/word dedup in 8c983036b87 stopped false drops (73-82% loss) but lets differently-worded duplicates survive across 3 arms.
+      2) Severity inflation (31/35 rated high, incl. 11 wrong).
+    - Planned clean fix: single bounded post-merge LLM Semantic Dedup + Severity Calibration pass over final confirmed findings (collapses true semantic duplicates without heuristic recall loss, calibrates high vs medium/low against merge-blocking criteria, never invents findings) + layer Host-Driven Multi-Hop Investigator (bbb04653166, extended to allow existing-test file requests) for out-of-diff callers & test gaps. BUG-2973 already filed for worktree linked-spec drop.
+  created_at: 2026-12-15T18:17:36.579516190Z
+  modified_at: 2026-12-15T18:17:36.579516190Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
