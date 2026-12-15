@@ -268,6 +268,7 @@ fn bare_agent_defaults_to_agent_new() {
                 stale: false,
                 ended: false,
                 mail: false,
+                json: false,
             }
         }
     ));

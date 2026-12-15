@@ -2239,6 +2239,7 @@ fn task_4334_parses_agent_ls_ended_and_mail_flags() {
                 stale: false,
                 ended: true,
                 mail: false,
+                json: false,
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
     else {
