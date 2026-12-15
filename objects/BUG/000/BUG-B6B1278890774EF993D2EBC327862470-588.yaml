@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-15T23:05:34.120723342Z
+modified_at: 2026-12-15T23:12:04.450945467Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
@@ -214,6 +214,13 @@ comments:
   created_at: 2026-12-15T23:05:34.120723342Z
   modified_at: 2026-12-15T23:05:34.120723342Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27bfa-344b-7043-9a0a-d91ead752820
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 16:15 MST: replaces the 16:12 ruling; no lane. Product measured dell1: one refusal of this kind in 1191 lane logs since 2026-12-06, none wrongly refused since 2026-12-14, and the ruled three-path list would free few of 508 seats because about 300 hold .aida/events.jsonl, which is protected audit evidence. Widening a deletion list for a symptom that has almost stopped is not worth the risk. Deferred until BUG-2970 C4 lands and the --force-claim stopgap is removed; reopen if the refusal returns then.'
+  created_at: 2026-12-15T23:12:04.450945467Z
+  modified_at: 2026-12-15T23:12:04.450945467Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
