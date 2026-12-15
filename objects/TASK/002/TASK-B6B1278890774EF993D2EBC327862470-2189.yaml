@@ -220,6 +220,13 @@ comments:
   modified_at: 2026-12-15T10:24:30.074492932Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2793b-a081-7bc2-9869-c07dd4a24cff
+  author: joe
+  content: 'Advisor ruling: The advisor rulings of 2026-12-15 03:22 and 03:27 MST on TASK-4398 are the whole task. Item 4 is corrected by 03:27: ci:full label, wait for the run, ship again; no mention of aida pr train. docs/two-seats.md only, at most 15 changed lines.'
+  created_at: 2026-12-15T10:24:40.577796329Z
+  modified_at: 2026-12-15T10:24:40.577796329Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
   author: joe
