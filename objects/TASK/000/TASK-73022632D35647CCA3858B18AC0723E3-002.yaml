@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T14:31:43.707742165Z
+modified_at: 2026-12-15T14:43:31.172510603Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -290,6 +290,12 @@ comments:
   modified_at: 2026-12-15T14:31:43.707742165Z
   session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a28-9ae4-7f11-935c-3c5abb08dbbd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3104-child-grant-root` at head `6edea8fb9ce7a13c42521b8cb39cd069a4837793`.'
+  created_at: 2026-12-15T14:43:31.172506474Z
+  modified_at: 2026-12-15T14:43:31.172506474Z
+  session_id: 01a27a0079df
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
