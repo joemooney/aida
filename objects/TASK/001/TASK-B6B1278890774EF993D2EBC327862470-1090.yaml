@@ -20,12 +20,12 @@ description: |
   - The standing order is in the template master and the mirrors are synced.
   - The integration seat's handoff (`aida session handoff --seat integration --show`) prints the active depth.
   - Vendor-neutral: a Codex integration seat reads the same rule from the standing orders.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T03:56:09.604532673Z
-modified_at: 2026-12-15T16:22:27.303051895Z
+modified_at: 2026-12-15T16:22:37.972038507Z
 req_type: Task
 tags:
 - area:integration
@@ -65,6 +65,15 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27a83-5894-7b51-89c2-3d3a048e3f5e
+  author: joe
+  timestamp: 2026-12-15T16:22:37.972032675Z
+  session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 086a68f26f104969b2401f8fc06b124225f51ae1
