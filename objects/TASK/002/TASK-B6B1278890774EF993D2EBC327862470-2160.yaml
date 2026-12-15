@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-15T01:08:46.641131525Z
+modified_at: 2026-12-15T01:56:26.075547610Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:d5224139
@@ -452,6 +452,26 @@ comments:
   modified_at: 2026-12-15T00:52:50.149752715Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2776a-52be-7ba2-a803-2f28f7d33880
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: f1ab936cebbe08a2b71ec29c57cca568f600dc02. The native seat's pending diff against the same origin/main base has SHA-256 5df161554356cef1f64f0d341585be12783c54914836a9f1662635ef1a2b1f60 and spans 199 changed lines.
+
+    - AC1: [evidence: behavioral-test] The lease-wait, version-probe and grant-issuance fixtures check the preserved prelaunch file contents and the Refs commit subject in aida-cli-lib/src/tests/task_4361_hangup_tests.rs:298. The rotating-child case exercises the same exit step after a running child receives SIGHUP.
+    - AC2: [evidence: behavioral-test] The leased fixture holds the actual lease writer lock throughout cancellation. All three startup fixtures require a SIGHUP exit, zero issued child grants, and absent preflight and vendor markers. The rotating-child case checks that the child is gone when the launcher exits.
+    - AC3: [evidence: behavioral-test] The nohup case at aida-cli-lib/src/tests/task_4361_hangup_tests.rs:359 exercises inherited SIG_IGN under rotation and checks that the launcher and child run until released.
+
+    Probe findings: the same lease ID, lock file and holder validation apply at startup. A cancelled wait returns through the exit step before the stamp, while ordinary errors still refuse the launch. The issuance checkpoint can return early, and reaching issuance still requires the existing delegation checks. The relaunch wait receives SIGHUP through its existing stop flag, so it can return to the exit step. The post-issuance fork boundary is deferred to C6d.
+
+    Both mutations failed with Cargo exit 101. The lease mutation hit the fixture watchdog and the issuance mutation observed one unexpected child grant. Both checks were restored.
+
+    Validation passed formatting, the 424-test ratchet inventory, 11 structural checks, 51 FAST gates, 56 shared CI guard tests, 81 gate-path and command-registry tests, and 43 final targeted tests. The targeted run was the last Cargo job. Host publication is pending.
+  created_at: 2026-12-15T01:56:26.075547610Z
+  modified_at: 2026-12-15T01:56:26.075547610Z
+  session_id: 01a2773e6f2f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
