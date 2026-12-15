@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:21:53.283275384Z
+modified_at: 2026-12-15T03:22:13.702444718Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -227,6 +227,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2966-s2-discard-dirty-seat` at head `3dcc1c14e5ac20870eb271d3231e823e25986937`.'
   created_at: 2026-12-15T03:21:53.283271683Z
   modified_at: 2026-12-15T03:21:53.283271683Z
+  session_id: 01a27786c5d3
+- id: 01a277b8-dd46-7310-9a82-a3f028d43407
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2966-s2-discard-dirty-seat` at head `unavailable`.'
+  created_at: 2026-12-15T03:22:13.702440603Z
+  modified_at: 2026-12-15T03:22:13.702440603Z
   session_id: 01a27786c5d3
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
