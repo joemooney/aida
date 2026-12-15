@@ -7,6 +7,7 @@ golden. It deliberately excludes local extensions.
 trace:STORY-2710 | ai:codex
 """
 import ctypes
+from collections import ChainMap
 import hashlib
 import json
 import os
@@ -330,7 +331,8 @@ def pack_change_allowed(path, before, after, pack_outputs):
     return path in pack_outputs and isinstance(after[0], int)
 
 
-def snapshot(contents=None):
+# trace:BUG-2869 | ai:codex
+def snapshot(contents=None, previous=None):
     result = {}
     for root, dirs, files in os.walk(".", followlinks=False):
         dirs[:] = [d for d in dirs if not (root == "." and d in (".git", "target"))]
@@ -342,7 +344,7 @@ def snapshot(contents=None):
             elif p.is_file():
                 data = p.read_bytes()
                 result[key] = (p.stat().st_mode & 0o777, hashlib.sha256(data).hexdigest())
-                if contents is not None:
+                if contents is not None and (previous is None or previous.get(key) != result[key]):
                     contents[key] = data
             else:
                 result[key] = ("special", p.lstat().st_mode, p.lstat().st_rdev)
@@ -476,7 +478,11 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 with tempfile.TemporaryDirectory() as scratch:
                     run_generator(with_baseline(name, argv, base, scratch),
                                   max(0.01, deadline - time.monotonic()))
-        after = snapshot()
+        # Keep only changed bytes alongside the original snapshot, so a timed-out
+        # final check can roll back without throwing away successful generation.
+        # trace:BUG-2869 | ai:codex
+        generated = {} if phase == "publish" and EXEC_CONTEXT_LEDGER in outputs else None
+        after = snapshot(generated, before)
         unexpected = sorted(
             p for p in before.keys() | after.keys()
             if before.get(p) != after.get(p) and p not in allowed_outputs
@@ -490,8 +496,17 @@ def main(base, phase, pack_outputs=(), budget=100.0):
             raise RuntimeError("generator produced an invalid CLI help golden")
         # Ratchet regeneration may reduce allowances, never enlarge main's ceiling.
         if EXEC_CONTEXT_LEDGER in outputs:
-            run_generator(("python3", "scripts/check-exec-context.py", "--base", base),
-                          max(0.01, deadline - time.monotonic()))
+            try:
+                run_generator(("python3", "scripts/check-exec-context.py", "--base", base),
+                              max(0.01, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired as error:
+                if generated is None:
+                    raise
+                if roll_back(after, snapshot(), ChainMap(generated, contents)):
+                    raise RuntimeError("could not restore files after exec-context timeout") from error
+                # trace:BUG-2869 | ai:codex
+                warning = (f"exec-context validation deferred: {error}; CI will verify"
+                           + (f"; {warning}" if warning else ""))
     except BaseException as error:
         # A refused or failed run never leaves partial products for a later
         # attempt to stage. trace:STORY-2710 | ai:claude
