@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-09T10:22:48.320544455Z
+modified_at: 2026-12-15T13:29:49.716000623Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -472,6 +472,13 @@ comments:
   modified_at: 2026-12-09T10:22:44.735589469Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a279e5-245e-7a71-abe0-d454b661078a
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-15 06:42 MST: a false untested=true on PR #6102 (TASK-3104). Product rebuilt the tested tree fcc748a8e786: it is the pushed tree 7b622913a025 plus nine empty placeholder files that Claude''s command sandbox puts into the seat; freeze_test_tree (lane_job.rs) takes them in with git add -A. Any Claude lane can hit it. It fails to the safe side (a tested head is called untested), so no new spec: the flag does not block when the rebuilt tree proves this cause, and full CI tests the head. Fix it only with other work in lane_job.rs.'
+  created_at: 2026-12-15T13:29:49.716000623Z
+  modified_at: 2026-12-15T13:29:49.716000623Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
