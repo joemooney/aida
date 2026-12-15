@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T17:42:30.515223183Z
+modified_at: 2026-12-15T18:13:00.937485026Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -714,6 +714,15 @@ comments:
   modified_at: 2026-12-15T17:29:49.129346559Z
   session_id: 01a27a76-0bfb-7052-8b8a-7963c8017401
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27ae8-6789-7e30-916b-c6873759b385
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c4a39afe645 (PR 6113, s5 round 3). What it covers: the round-3 finding. story_3148_s4_every_listed_path_exists_and_refuses now names codex_native_sandbox.rs and deputy/policy.rs as literals, apart from AUTHORITY_PATHS. For each path alone it asserts authority_hits == [path] and that diff_class_refusal(None) refuses with the override hint. Must-fail: deleting each entry by itself turns the test red, with 'not a hit: <path>' at dev_build_tests.rs:3076; both outputs are in the PR body. Probes: the literals are exact repo paths, lowercase, with no ./ prefix. Each path is checked alone, so N=1 and the multi-path case is not used here. The production list and the classifier are unchanged, no test was weakened, and the #[test] count is unchanged (ratchet --only-set ok). Gates: fmt, ratchets, structural guards, aida-ci-guards (56 ok), story_1888/1728 (81 ok) and check-ci-fast (51 gates) all pass; the final story_3148 run had 13 ok. Residual risk: none found; the diff is test-only and 12 lines.
+  created_at: 2026-12-15T18:13:00.937485026Z
+  modified_at: 2026-12-15T18:13:00.937485026Z
+  session_id: 01a27acc4014
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
