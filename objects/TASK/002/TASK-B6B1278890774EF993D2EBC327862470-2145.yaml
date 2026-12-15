@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T13:29:12.498262877Z
+modified_at: 2026-12-15T13:34:16.669786856Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -934,6 +934,20 @@ comments:
   created_at: 2026-12-15T13:29:13.320953042Z
   modified_at: 2026-12-15T13:29:13.320953042Z
   session_id: 01a279e19ae1
+- id: 01a279e9-37b1-7c61-ac29-39e452bc4541
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 06:37 MST on #6106 @8041c4bc93b (codex round 2, CHANGES REQUESTED): a SHRINKING micro round, at most 50 added lines, tests included; production code must get smaller. Only aida-cli-lib/src/worktree_dismiss.rs and its existing test file. Codex, drive, same branch, the completing title (TASK-4348) stays. Deletion code: it lands only on a clean independent approval at the exact head. If this round does not come back clean, the PR closes and the branch is kept.
+
+    1. DATA LOSS, caused by my own 05:45 ruling, test (b) "nothing was archived". I WITHDRAW that demand for a refused mail retirement on a linked worktree. Go back to main's order there: archive the tip, then `recheck()`, then `crate::mail_retention::remove_worktree(&project_root, &target, true, "worktree dismiss")`, which retires the mail and verifies it directly before the removal. Remove the `remove` closure and the direct `guard::` use and import. Keep what is new: a failed `git update-ref` refuses BEFORE the mail step and removes nothing, and each refusal goes through `report_protected_target`. An archive ref that is left after a mail refusal is harmless and accepted; the test for (b) now expects the folder, the mail and the branch to survive, and does not assert on the archive ref.
+       Test: a reference-transaction hook that writes a message into the worktree's mailbox during the archive update; after the command the message still exists, in the retained mail or in the worktree. Red at 8041c4bc93b.
+    2. LEASE-ONLY RECOVERY: the check for a known seat uses `crate::list_leases(&project_root)` with `lease_names_clone`, the same reader that the release step uses, and not `list_clone_reclaim_leases`, which fails as a whole on one malformed record. Extend the existing lease-only fixture with an unrelated malformed session TOML: dismiss succeeds, the valid lease is released, and the malformed file stays as it was. Red at 8041c4bc93b.
+
+    Nothing else changes. Run the last targeted test after every mutation is reverted.
+  created_at: 2026-12-15T13:34:16.669786856Z
+  modified_at: 2026-12-15T13:34:16.669786856Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
