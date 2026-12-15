@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T13:29:34.678203861Z
+modified_at: 2026-12-15T13:29:44.740397245Z
 req_type: Task
 tags:
 - landing-emergency
@@ -137,6 +137,20 @@ comments:
     Everything else in the 05:36 ruling stands.
   created_at: 2026-12-15T13:29:34.517964518Z
   modified_at: 2026-12-15T13:29:34.517964518Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a279e5-0f4a-7582-a31b-dfb4c1fdd321
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6108):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: aeaf761aa458
+    Recorded: 2026-12-15T13:26:32.263418559+00:00
+    Findings:
+    1. aida-cli-lib/src/review_waiting.rs:76 makes pull's waiting sweep retain the entire decoded verdict history at once. ledger::project::all_verdict_events collects every verdict into a Vec before the loop begins, then constructs the corpus-wide ownership index, including serialized fingerprints for eligible phase-3 records. In a store with no committed publications and 2,000 independent PR ledgers carrying about 256 KiB of retained verdict history apiece, this requires roughly 500 MiB for verdict payloads alone. A pull under a 256 MiB memory limit can be killed before it reconciles even the first wait. At pinned main 22045b49dc277aebf6a7fd6d406672fed4d470c5, the sweep reads and releases each independently keyed ledger as it goes. The merge-base diff at d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a introduces the aggregate allocation. Stream candidate extraction by ledger and retain only wait keys, or enforce an aggregate budget and fall back to the original walk when the budget is exhausted. Cover multiple ledgers with large unrelated histories in the regression fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T13:29:44.522562597Z
+  modified_at: 2026-12-15T13:29:44.522562597Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
