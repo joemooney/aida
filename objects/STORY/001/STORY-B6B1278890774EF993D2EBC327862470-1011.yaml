@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T04:02:16.692967570Z
+modified_at: 2026-12-15T04:52:42.428169990Z
 req_type: Story
 tags:
 - extension-candidate
@@ -57,6 +57,21 @@ comments:
   created_at: 2026-12-15T04:02:16.692967570Z
   modified_at: 2026-12-15T04:02:16.692967570Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2780b-b409-7de1-b843-7030ac7e19ed
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 22:00 MST, STEP 2 (from gap report b7a88c8d): GO for product's four points, without --archive and token aliases. Conditions:
+    1. glibc is checked before anything is replaced. If the host's version cannot be determined, refuse. The needed version comes from binaries.json, or 2.39 when unset. No override outside tests.
+    2. Who owns the installed aida is checked BEFORE the download. With --include-core, a file or link that the extension tool did not create (such as a developer build) is refused with a nonzero exit and a hint. No flag overrides this.
+    3. The remembered opt-in is written only after a successful install with --include-core, per machine, without credentials. It never weakens condition 2, and it can be switched off. Nothing updates aida on a timer.
+    4. `aida ext rollback aida` restores only the previous aida, after checking its recorded SHA-256. Plain `aida ext rollback` stays as it is and says that aida was not touched. With no previous binary it refuses.
+    5. Tests run only in a temporary HOME and never read or write the real ~/.local/bin/aida: install, update, rollback, bad checksum, old and unknown glibc, developer link refused, failure between download and switch leaves the old aida in place.
+    An independent review must be clean before it is merged to main there. No core binary is published and nothing is installed on a real machine as part of this: both are Joe's steps.
+    CORE SLICE C1 (Refs STORY-3856): scripts/install.sh:33 default becomes ai%2Faida. Confirmed: our gitlab remote is ai/aida, and core's own release tests use ai%2Faida. Update the note in docs/internal/testing/reviewbench-regression-suite.md:156 and add a small test of the default. At most 30 lines, codex, drain, main, takes the next free slot; it changes no install step.
+  created_at: 2026-12-15T04:52:42.428169990Z
+  modified_at: 2026-12-15T04:52:42.428169990Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
