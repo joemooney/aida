@@ -1,5 +1,6 @@
 id: 01a279dc-86e6-7f20-b898-739a6ad03423
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-519
+agreed_id: STORY-4251
 title: 'Review PR-6108: [AI:codex] perf(pull): the waiting-verdict sweep looks only at keys that can hold a wait (Refs TASK-3798)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a279af`) for branch `task-3798-waiting-sweep-candidates`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T13:22:11.984412184Z
   session_id: 01a279af5ff0
+  changes: []
+- id: 01a279e1-64f1-78f2-9fe6-5ad4a2b0363e
+  author: joe
+  timestamp: 2026-12-15T13:25:44.305605577Z
+  session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
+  harness_version: 2.1.347 (Claude Code)
   changes: []
 filed_at:
   code_sha: d43c63c789988ffffe3ccf3d3e15a2f8c8a58c6a
