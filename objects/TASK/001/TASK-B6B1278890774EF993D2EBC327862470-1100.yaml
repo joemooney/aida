@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T15:17:19.735771818Z
+modified_at: 2026-12-15T15:17:42.475756567Z
 req_type: Task
 tags:
 - landing-emergency
@@ -262,6 +262,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3817-land-metrics-undated` at head `580dffd41ef108ff72c73c2293cbf6e0c2598a78`.'
   created_at: 2026-12-15T15:17:19.735768916Z
   modified_at: 2026-12-15T15:17:19.735768916Z
+  session_id: 01a27a209c9f
+- id: 01a27a47-e7cb-7c20-88d8-fa263140b8c1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3817-land-metrics-undated` at head `unavailable`.'
+  created_at: 2026-12-15T15:17:42.475753265Z
+  modified_at: 2026-12-15T15:17:42.475753265Z
   session_id: 01a27a209c9f
 history:
 - id: 01a1e945-2e3a-7833-8bd2-590ea073a5d1
