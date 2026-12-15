@@ -15,17 +15,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-15T02:06:11.570792998Z
+modified_at: 2026-12-15T02:14:26.524077013Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
 - deferred-comment:finding-hash:2e6ac113
 - deferred-comment:finding-hash:399d4876
+- deferred-comment:finding-hash:3e82050c
 - deferred-comment:finding-hash:3f0da7c6
+- deferred-comment:finding-hash:45b971a9
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:54f07cc3
 - deferred-comment:finding-hash:6876068d
+- deferred-comment:finding-hash:6bc2cb5b
 - deferred-comment:finding-hash:87a31b4b
 - deferred-comment:finding-hash:8f838ed4
 - deferred-comment:finding-hash:95cfa440
@@ -1549,6 +1552,42 @@ comments:
   created_at: 2026-12-15T02:06:11.570789249Z
   modified_at: 2026-12-15T02:06:11.570789249Z
   session_id: 01a277265970
+- id: 01a2777a-cddc-7c40-87f3-00359e063379
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e82050c
+
+    from-review:PR-6072
+    Reviewed sha: 9fc0159774ec0e3ea538ca0217c8e07cea5e606e
+
+    F3 — The signed slice calls for a pinned-base test that moves origin/main after capture and asserts the original SHA is used. At pr_train.rs:3180–3182 the proof capture resolves origin/main, and pr_train_snapshot.rs:94 records its result without any base identity. After collect verifies train.base, let the local tracking ref temporarily point to the car head when paths are read. For an explicit-Drain car that adds car11, the proof records [] instead of [car11] even if the ref is restored before remaining checks. A consenting TTY also skips the only capture call and gets no path list (pr_train.rs:2738–2742). The new fixture only moves the ref after capture and cannot distinguish a capture against the tracking ref from a capture against the pinned SHA. Main 4b94da4bac00400d1feca21ba61e2808f22e9b43 already uses a tracking ref for the member withdrawal and produces no separate policy-path snapshot. Previous bfe63602762abbb1ef41204125edb879e49905e9 used train.base for ProofPolicy::record and would retain [car11] in the production example, though its fixture did not exercise the distinction. Bind the proof paths to the immutable base and car head, and exercise the ref move before path capture.
+  created_at: 2026-12-15T02:14:26.524015899Z
+  modified_at: 2026-12-15T02:14:26.524015899Z
+  session_id: 01a27777c8a3
+- id: 01a2777a-cddc-7c40-87f3-0046d96194fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6bc2cb5b
+
+    from-review:PR-6072
+    Reviewed sha: 9fc0159774ec0e3ea538ca0217c8e07cea5e606e
+
+    Carry forward the advisor's multi-store follow-up. ProofPolicy::record at pr_train_snapshot.rs:81–96 stores only car 1's source. If car 2 reads a different store and each source is visible at its respective reread, both pass and the proof omits car 2's source. Carry each source in its car record or require a common source, with a multi-car fixture. The snapshot field has no merge consumer in this slice.
+  created_at: 2026-12-15T02:14:26.524050293Z
+  modified_at: 2026-12-15T02:14:26.524050293Z
+  session_id: 01a27777c8a3
+- id: 01a2777a-cddc-7c40-87f3-005b2556330f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45b971a9
+
+    from-review:PR-6072
+    Reviewed sha: 9fc0159774ec0e3ea538ca0217c8e07cea5e606e
+
+    At pr_train.rs:3184, records.to_vec() clones all spec IDs, tags and effective-mode data on every non-TTY check, including ordinary checks and refreshes with no capture. Move the clone into the note callback so it runs only when there is a capture entry.
+  created_at: 2026-12-15T02:14:26.524076187Z
+  modified_at: 2026-12-15T02:14:26.524076187Z
+  session_id: 01a27777c8a3
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
