@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T01:33:47.342355686Z
+modified_at: 2026-12-15T01:52:00.035921175Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -741,6 +741,15 @@ comments:
   modified_at: 2026-12-15T01:33:47.342355686Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27766-4223-7bf1-af2b-36c7ee24664d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 312d6bfc70eb (C4a r1, PR 6075). Acceptance evidence: release_claim restored to main's refresh_store -> git_ops::commit -> push_exact flow; temp index/commit-tree/reconcile removed (F3-F6, F9 back to main). (a) generation from this clone's own pre-refresh claim for the ending lease; unproven -> Unreleased, newer -> OtherLease; must-fail red at coordination.rs:3825 (T4 new-generation, origin claim deleted). (b) claim_has_pending_change after refresh; must-fail red at :3797 (unstaged pending claim deleted+committed). (c) every refused/failed step -> Unreleased -> session_end <lease>.claim-warning. Regression tests F3 public_email, F4 hub tip + claim survive in bug_2162 fixture, F5 clean-ahead session-end publish, F6 unreachable origin local release + warning. Probes: multiplicity ok (one claim per scope); legacy unbound claims keep main's release; corrupt claim after refresh still released as main. Deliberate change: bug2868 rollback-predecessor case is now kept with a warning (F1: local replacement is not proof). Residual risks: dirty-store refresh refusal still strands the claim (now with a durable warning, per the ruling keeping main's flow); F7 push-hub routing unchanged (narrowed claim only). Gates: fmt, ratchets --only-set, structural guards, make check-ci-fast rc=0, aida-ci-guards 56 ok, story_1888/1728 81 ok, final coordination:: 129 ok on the pushed tree. Net +42 lines.
+  created_at: 2026-12-15T01:52:00.035921175Z
+  modified_at: 2026-12-15T01:52:00.035921175Z
+  session_id: 01a27732b89a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
