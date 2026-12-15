@@ -1001,7 +1001,8 @@ fn collect_diff(project_root: &Path, opts: &HarvestOptions) -> Result<(String, S
         let out = std::process::Command::new("gh")
             .current_dir(project_root)
             .args(["pr", "diff", &pr.to_string()])
-            .output()
+            // trace:TASK-4013 | ai:codex
+            .output_at_launch(crate::forge_calls::record)
             .context("could not run `gh pr diff`")?;
         if !out.status.success() {
             anyhow::bail!(

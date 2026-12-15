@@ -19,6 +19,7 @@
 //!
 //! trace:STORY-537 | ai:claude
 
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -487,11 +488,14 @@ fn create_via_github(project_root: &Path, repo_name: &str, private: bool) -> Res
     }
     let args = gh_repo_create_args(repo_name, private);
     // `gh repo create … --source .` operates on the repo at the current dir.
-    let status = Command::new("gh")
+    // trace:TASK-4013 | ai:codex
+    let mut child = Command::new("gh")
         .args(&args)
         .current_dir(project_root)
-        .status()
-        .context("invoking gh repo create")?;
+        .spawn_retrying_etxtbsy()
+        .with_context(|| "invoking gh repo create")?;
+    crate::forge_calls::record();
+    let status = child.wait().context("invoking gh repo create")?;
     if !status.success() {
         anyhow::bail!("`gh repo create` failed — check `gh auth status` and try again");
     }
@@ -3348,6 +3352,33 @@ fn rollback_to_preimage(store_dir: &Path, pre: &str, err: anyhow::Error) -> anyh
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-4013 | ai:codex
+    #[test]
+    fn task4013_slice2_create_via_github_records_one_repo_create() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let root = std::env::current_dir().unwrap();
+        let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+        crate::test_exec::write_executable(&root.join("gh"), "#!/bin/sh\necho fixture\n");
+        let log = crate::test_home::test_home().join(".aida/forge-calls.log");
+        let _scope = crate::forge_calls::scope("create_via_github");
+        // The version probe succeeds, then repo create cannot start in this directory.
+        let error = create_via_github(&root.join("missing"), "owner/repo", true).unwrap_err();
+        assert_eq!(error.to_string(), "invoking gh repo create");
+        crate::forge_calls::flush_for_tests();
+        assert!(!log.exists());
+
+        create_via_github(&root, "owner/repo", true).unwrap();
+        crate::forge_calls::flush_for_tests();
+        let contents = std::fs::read_to_string(log).unwrap_or_default();
+        let callers: Vec<_> = contents
+            .lines()
+            .map(|line| line.split_once(' ').unwrap().1)
+            .collect();
+        assert_eq!(callers, ["create_via_github"]);
+    }
 
     #[test]
     fn default_repo_name_uses_basename() {
