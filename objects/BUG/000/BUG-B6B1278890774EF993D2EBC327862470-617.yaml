@@ -11,12 +11,12 @@ description: |-
   1. `aida add` (and other single-object store writes) do no O(store) work while holding the store write lock. Cache or index refresh happens after the lock is released, or incrementally for the one object. A test asserts that a single add writes O(1) objects under the lock.
   2. Lock hold time is bounded and observable: hold-time telemetry per operation (store-writer-info already records the holder), and a warning when a holder exceeds N seconds.
   3. The pull "running" marker can't be held indefinitely by a sleeping process: a bounded wait, or the marker is released while the holder retries.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T20:47:25.622237886Z
+modified_at: 2026-12-15T20:55:29.853721780Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -642,6 +642,12 @@ comments:
   modified_at: 2026-12-15T20:47:25.622237886Z
   session_id: 01a27b5dbc3c
   harness_version: codex-cli 0.167.0
+- id: 01a27b7d-293d-7f52-b95d-c7ca5a1e9aee
+  author: aida-publication-done
+  content: Implementer push 84171d9a05df declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T20:55:29.853721196Z
+  modified_at: 2026-12-15T20:55:29.853721196Z
+  session_id: 01a27b5dbc3c
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
@@ -833,6 +839,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27b7d-293d-7f52-b95d-c7b3e41ccfa8
+  author: aida-publication-done
+  timestamp: 2026-12-15T20:55:29.853719296Z
+  session_id: 01a27b5dbc3c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
