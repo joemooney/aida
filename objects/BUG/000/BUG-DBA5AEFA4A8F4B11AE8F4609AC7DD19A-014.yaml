@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-13T09:06:43.646119463Z
+modified_at: 2026-12-15T09:36:10.228520552Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -481,6 +481,14 @@ comments:
   modified_at: 2026-12-13T09:06:43.646119463Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2790f-38be-7fe1-994c-0a597b03e344
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: for the close of this spec by the AC2 lane (brief sha 855904291e6c, SIGNED). AC1 is met by f2ffc5deb9e, AC3 and AC4 by dfe8ca788ae and 6e012041561. AC4 is AMENDED: a fixed 250 ms grace after the child exits replaces 'within the command's own time limit'. A reader that gets no CPU for longer still fails with a message and can be run again; deferred finding d84a57ac records that limit and is not worth a lane.
+  created_at: 2026-12-15T09:36:10.228520552Z
+  modified_at: 2026-12-15T09:36:10.228520552Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
