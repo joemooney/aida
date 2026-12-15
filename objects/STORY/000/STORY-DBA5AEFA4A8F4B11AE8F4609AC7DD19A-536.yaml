@@ -1,5 +1,6 @@
 id: 01a27c1c-cc85-76f0-86e5-b64380f6bf31
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-536
+agreed_id: STORY-4275
 title: 'Review PR-6147: [AI:codex] fix(forge): eight more GitHub launches are counted for the call budget (Refs TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27bf2`) for branch `task-4013-s4-core-launches`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-15T23:50:02.992186427Z
   session_id: 01a27bf2fae8
+  changes: []
+- id: 01a27c22-7a16-76f1-a8d6-2ace1f3fe56c
+  author: joe
+  timestamp: 2026-12-15T23:56:03.990769480Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: 680d169c4aa0d1c6f481067d49253a0a17a16bd7
