@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891Z
-modified_at: 2026-12-15T10:19:20.981475134Z
+modified_at: 2026-12-15T10:19:47.119719221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -525,6 +525,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2881-ac2-leftover-git-lock` at head `41929cc3f8fd7f0491d85eb7abaa9f56da5eb0c3`.'
   created_at: 2026-12-15T10:19:20.981471765Z
   modified_at: 2026-12-15T10:19:20.981471765Z
+  session_id: 01a279113dbe
+- id: 01a27937-262f-72b0-99c0-839019a75e37
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2881-ac2-leftover-git-lock` at head `unavailable`.'
+  created_at: 2026-12-15T10:19:47.119715931Z
+  modified_at: 2026-12-15T10:19:47.119715931Z
   session_id: 01a279113dbe
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
