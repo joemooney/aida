@@ -47,7 +47,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:31:02.989351114Z
-modified_at: 2026-12-15T06:37:23.397878913Z
+modified_at: 2026-12-15T06:39:09.953789223Z
 req_type: Story
 tags:
 - design-first
@@ -107,6 +107,13 @@ comments:
     Never merged, installed or configured meanwhile. Review: ext-briefs/20-seat-sync-review-3.md.
   created_at: 2026-12-15T06:37:21.330715415Z
   modified_at: 2026-12-15T06:37:21.330715415Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2786d-2b5e-7e41-98c2-d83f3beee504
+  author: joe
+  content: 'ADVISOR CORRECTION 2026-12-14 23:41 MST: the 23:39 ruling says nothing is merged or installed. That was wrong: the first version, f0433f3, with the faults of review 1, is on extensions main and linked in ~/.local/bin on this machine. No timer, cron entry, config or state was found, so it was never set up here. Product''s removal from extensions main is APPROVED, in the same review as the aida ext remove path fix. aida ext update must also take the old link out of ~/.local/bin, with a test. The parked branch keeps the code.'
+  created_at: 2026-12-15T06:39:09.953789223Z
+  modified_at: 2026-12-15T06:39:09.953789223Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
