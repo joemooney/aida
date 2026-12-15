@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T05:40:25.917039872Z
+modified_at: 2026-12-15T05:40:35.854597736Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -483,6 +483,22 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 22:42 MST (on PR 6086): one codex fix round, tests only, on the same branch bug-2966-s3-coverage-commit-ids, at most 90 added lines. Full text: the advisor''s own 22:42 comment on this spec; brief brief-BUG-2966-s3-r1.md sha 09e6f6cbc1fb'
   created_at: 2026-12-15T05:40:23.537970198Z
   modified_at: 2026-12-15T05:40:23.537970198Z
+  session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27837-8ac7-7d42-8ec6-156c39281074
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6086):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 01467b8c2b09
+    Recorded: 2026-12-15T05:34:00.342255249+00:00
+    Findings:
+    1. BUG-2966 AC2, malformed identity evidence lacks a fail-closed test. aida-cli-lib/src/seat_clone.rs:2012, :2115 and :2190 add validation of successfully returned identity output before clone remote refresh and on final output. The shim in aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3153 only exits nonzero, so the test suite's documented mutations do not exercise either validation boundary. Add successful-walk fixtures with malformed or incomplete identity output at the initial and final boundaries. Assert an evidence error and retention, including an initial malformed response followed by a refreshed walk that would otherwise return empty. Pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 used one numeric result and had no identity-validation boundary.
+    2. BUG-2966 AC2, the linked reviewer fallback lacks an assertion that it reports the refusing walk's identities. aida-cli-lib/src/session_end.rs:2927 and :2943 reuse one output string across ordinary and forge-head coverage, but the review-local-commit case at aida-cli-lib/src/tests/bug_2457_review_repickup_tests.rs:607–613 checks only Err. Add a case with a forge-covered commit and an unpublished review-local descendant, and assert that the refusal names the descendant, omits its covered ancestor and reports the final walk's count. A change that keeps the first sample could preserve the current Err assertion. Pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 reported only the final count and had no sample to replace.
+    3. BUG-2966 AC2, refusal after an inconclusive diagnostic recount is untested. aida-cli-lib/src/session_end.rs:2894–2904 adds a second walk that may fail or return fewer than ten after a ten-ID refusal. The eleven-commit fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3146–3152 covers a successful recount. The next assertion fails the original walk, so it never reaches the new fallback. Add a fixture where the sample succeeds and the recount alone fails or returns a lower count, and assert that the guard still refuses, retains the ten IDs and prints 'at least 10'. Pinned main 6cd1d7f34fb5802f0b270d78908688e2a6fd0f34 had one count that decided refusal and no second result that could override it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T05:40:35.655712142Z
+  modified_at: 2026-12-15T05:40:35.655712142Z
   session_id: 01a27816-224d-7af3-94a3-d4a9b32efa23
   harness_version: 2.1.347 (Claude Code)
 history:
