@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T04:19:43.889525062Z
+modified_at: 2026-12-15T04:21:29.009400536Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -281,6 +281,13 @@ comments:
     Review after the lane ENDS: codex, then a fresh Claude review; both clean. No fix round on S1'': a blocking finding closes it and the spec parks. AC1's larger-budget retry and AC2 (automatic resume) stay open.
   created_at: 2026-12-15T04:19:35.522763304Z
   modified_at: 2026-12-15T04:19:35.522763304Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277ef-1df7-7d90-b03a-b69f049a0ac3
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 21:26 MST (claude-advisor-129): S1'''' brief-BUG-2869-s1c.md sha d2db3c6bed92 SIGNED as binding (codex, drive, main, fresh branch bug-2869-s1c-resolved-merge-kept, new PR, Refs, at most 200 changed lines, no fix round). Product''s three additions are accepted: the bare ensure_dir_identity before index_tree goes through report_refusal (the second one, before the commit, is already wrapped by the staged block); no spec comment when both checks are deferred; the two store proofs in the PR body. Review after the lane ENDS: codex, then fresh Claude, both clean.'
+  created_at: 2026-12-15T04:21:29.009400536Z
+  modified_at: 2026-12-15T04:21:29.009400536Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
