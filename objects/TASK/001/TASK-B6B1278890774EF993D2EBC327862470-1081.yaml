@@ -8,10 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T22:25:01.111238109Z
+modified_at: 2026-12-15T22:29:36.886580264Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0ddb3599
 - deferred-comment:finding-hash:bb23cf2b
+- deferred-comment:finding-hash:ef87f63c
 - landing-emergency
 - performance
 relationships:
@@ -473,6 +475,30 @@ comments:
   created_at: 2026-12-15T22:25:01.111235180Z
   modified_at: 2026-12-15T22:25:01.111235180Z
   session_id: 01a27b976b60
+- id: 01a27bd3-5367-7fa2-905c-c8e1169cb061
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef87f63c
+
+    from-review:PR-6140
+    Reviewed sha: fc1066f51e10112d198484d92ee0f26bbc5d5811
+
+    Deferred follow-up. The PR claims that both records bind to the “running build.” store_pull_coalesce.rs:56 uses BUILD_GIT_SHA alone, which build_git_stamp.rs:8–19 derives from the checkout HEAD and can set to unknown. Two builds with different uncommitted checker code at one HEAD, or source exports without a Git revision, can reuse the same result despite having different check logic. Make build identity conclusive for reuse or disable reuse when it is unavailable.
+  created_at: 2026-12-15T22:29:36.743156849Z
+  modified_at: 2026-12-15T22:29:36.743156849Z
+  session_id: 01a27bcf5e76
+- id: 01a27bd3-53f6-7a41-9cc6-c12fdc56c776
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0ddb3599
+
+    from-review:PR-6140
+    Reviewed sha: fc1066f51e10112d198484d92ee0f26bbc5d5811
+
+    Deferred follow-up. The head comparison at store_push_pull.rs:2649–2658 always probes origin before considering the configured pull route, and :2684–2685 may probe origin again. A clean clone with a local registry commit ahead of its remote now makes ls-remote, fetch, and a second ls-remote, where 680d169c4aa0d1c6f481067d49253a0a17a16bd7 made fetch and one ls-remote. A hub-routed pull can also wait on origin before fetching its configured hub. Preserve the pre-PR network work on the fallback path while keeping the remote evidence comparison correct.
+  created_at: 2026-12-15T22:29:36.886576509Z
+  modified_at: 2026-12-15T22:29:36.886576509Z
+  session_id: 01a27bcf5e76
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
