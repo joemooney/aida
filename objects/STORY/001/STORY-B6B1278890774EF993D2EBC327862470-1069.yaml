@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T20:44:44.298411979Z
+modified_at: 2026-12-15T20:44:53.824494151Z
 req_type: Story
 tags:
 - core-boundary
@@ -1680,6 +1680,25 @@ comments:
     Must fail first: for 1, 2 and 3 show the red run with the old code. TEST LAST as in the brief. After the push a fresh independent review runs at the new head.
   created_at: 2026-12-15T20:44:44.136144463Z
   modified_at: 2026-12-15T20:44:44.136144463Z
+  session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27b73-73e9-72d0-9a19-1097b60ad4e1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6134):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b463272f881f
+    Recorded: 2026-12-15T20:39:33.614973986+00:00
+    Findings:
+    1. Require a resolved forge host before account lookup or inline POST (forge.rs:2515, 2538–2544, 4044–4047, 4077–4080). The signed P1 scope says these operations are “all pinned to the pull request's host and repository.” With an SSH alias for an Enterprise origin and GitHub CLI configured to default to github.com, for_review drops the host and both new calls omit --hostname. gh api takes the configured default host for these literal endpoints, so the login comes from the other host and the POST sends the entire comment there even if that server ultimately rejects the commit. It can post to a corresponding accessible PR if the repositories and commits are mirrored. On pinned main f586316bcd8 the new inline POST was unavailable. Resolve the actual host from trusted evidence or refuse hostless pins before invoking gh. Add a conflicting-default-host case covering both calls. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L383-L400
+    2. Validate GitHub repository components before constructing the POST endpoint (forge.rs:2538–2544, 4044–4047). A malformed configured origin with a literal {repo} path component still passes PinnedRepo's nonempty-segments check. gh api expands that component from its repository context, including GH_REPO, even with --hostname supplied. A leftover placeholder can therefore deliver a comment to a different repository on the pinned host, contrary to the claimed pin and refusal to guess. Pinned main f586316bcd8 lacks this inline POST. Parse the pin as a host and exactly two literal GitHub repository components, reject placeholders and URL delimiters before invoking gh, and cover a malformed origin with an ambient repository override. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L537-L561
+    3. Classify rejection from actual HTTP status, not the presence of status-like text (forge.rs:3050–3056, 4061–4065). The PR promises that HTTP 5xx yields OutcomeUnknown. A 502 response whose JSON message contains HTTP 422 produces a gh diagnostic such as ‘gh: upstream reported HTTP 422 (HTTP 502)’. The current substring search returns Rejected even though the actual response is 502 and the comment may already exist. Capture the response status separately and preserve OutcomeUnknown when reliable rejection evidence is unavailable. Add a mixed-diagnostic fixture that expects OutcomeUnknown. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L613-L643
+    4. Preserve whether gh started instead of inferring it from an I/O error kind (forge.rs:4052–4059). command_output_with_timeout_io propagates errors from launching the process and from starting the reader threads after launch (bounded_process.rs:370, 413–419, 466–480). A post-spawn PermissionDenied from reader creation is treated as ‘could not invoke gh’, although the child can already have sent the request. Have the runner distinguish command-spawn failure from post-spawn collection failure and retain OutcomeUnknown for the latter. Add a post-spawn I/O failure fixture.
+    5. Keep comment content out of surfaced transport diagnostics (forge.rs:4050, 4061–4065). The POST inherits GH_DEBUG=api, which makes GitHub CLI write HTTP traces including JSON bodies to stderr. A nonzero exit copies all of stderr into the public typed error, so a caller formatting the error can expose the body even though the payload stayed out of argv. Disable HTTP body tracing for this subprocess and surface a bounded diagnostic without the raw trace or echoed payload. https://github.com/cli/cli/blob/v2.105.0/api/http_client.go#L69-L75
+    6. Correct the PR title and eventual squash subject. They say the client ‘lists a change's comments’, but the PR body explicitly defers list_change_comments and the full diff contains no listing method. Retain the (Refs STORY-4170) trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-15T20:44:53.609321932Z
+  modified_at: 2026-12-15T20:44:53.609321932Z
   session_id: 01a27b2d-817b-7302-8c96-20c9a22d79cb
   harness_version: 2.1.347 (Claude Code)
 history:
