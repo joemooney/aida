@@ -374,22 +374,24 @@ fn vendor(r: &serde_json::Map<String, Value>) -> String {
     "unknown".into()
 }
 type Rounds = BTreeMap<String, (Review, BTreeSet<String>)>;
+// trace:TASK-3817 | ai:codex
 fn add_rounds(
     rounds: &mut Rounds,
     pr: u64,
     r: &serde_json::Map<String, Value>,
     spec: Option<&str>,
     fallback: Option<&str>,
-) -> Result<()> {
+) -> Result<usize> {
     if crate::gate::review_verdict::delivery_pending(&Value::Object(r.clone())) {
-        return Ok(());
+        return Ok(0);
     }
+    let mut undated = 0;
     if let Some(history) = r.get("rounds") {
         for round in history
             .as_array()
             .context("verdict rounds must be an array")?
         {
-            add_rounds(
+            undated += add_rounds(
                 rounds,
                 pr,
                 round.as_object().context("invalid verdict round")?,
@@ -400,13 +402,15 @@ fn add_rounds(
     }
     let kind = super::VerdictKind::parse(r.get("verdict").and_then(Value::as_str).unwrap_or(""));
     if !kind.approves() && !kind.blocks_done() {
-        return Ok(());
+        return Ok(undated);
     }
-    let at = if r.contains_key("recorded_at") {
-        timestamp(r)?
-    } else {
-        DateTime::parse_from_rfc3339(fallback.context("verdict missing recorded_at")?)?
-            .with_timezone(&Utc)
+    let Some(at) = r
+        .get("recorded_at")
+        .and_then(Value::as_str)
+        .and_then(timestamp)
+        .or_else(|| fallback.and_then(timestamp))
+    else {
+        return Ok(undated + 1);
     };
     let identity = format!("{at}|{:?}", crate::gate::review_verdict::recording_key(r));
     let spec_type = spec
@@ -433,16 +437,12 @@ fn add_rounds(
     } else if round.1.is_empty() {
         round.1.insert(spec_type);
     }
-    Ok(())
+    Ok(undated)
 }
-fn timestamp(record: &serde_json::Map<String, Value>) -> Result<DateTime<Utc>> {
-    Ok(DateTime::parse_from_rfc3339(
-        record
-            .get("recorded_at")
-            .and_then(Value::as_str)
-            .context("verdict missing recorded_at")?,
-    )?
-    .with_timezone(&Utc))
+fn timestamp(raw: &str) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(raw)
+        .ok()
+        .map(|at| at.with_timezone(&Utc))
 }
 // trace:TASK-3813 | ai:codex — share the CLI grammar and pin one clock.
 pub(crate) fn parse_window_at<Tz: chrono::TimeZone>(
@@ -555,6 +555,7 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
     let mut discovery =
         crate::gate::ledger::checked::discover(&store).map_err(|e| anyhow::anyhow!("{}", e.0))?;
     let mut budget = Default::default();
+    let mut undated_verdicts = 0;
     for pr in prs {
         let records = if let Some(d) = &mut discovery {
             d.change_events(
@@ -575,7 +576,8 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
             crate::gate::review_verdict::verdict_history(&root, &format!("PR-{pr}"), &records)
                 .map_err(|e| anyhow::anyhow!(e))?
         {
-            add_rounds(&mut rounds, pr, &r, spec.as_deref(), fallback.as_deref())?;
+            undated_verdicts +=
+                add_rounds(&mut rounds, pr, &r, spec.as_deref(), fallback.as_deref())?;
         }
         for (_, (mut review, types)) in rounds {
             review.spec_type = types.into_iter().collect::<Vec<_>>().join("+");
@@ -583,6 +585,7 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
         }
     }
     let mut report = calculate(&events, &merges, &reviews, since, until);
+    report["undated_verdicts"] = json!(undated_verdicts);
     // trace:STORY-2897 | ai:claude
     // trace:TASK-3228 | ai:codex
     report["red_main"] = match crate::main_watch::read_journal(&root) {
@@ -620,6 +623,11 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
             "PRs without an approval record: {}",
             report["review_rounds_unavailable_prs"]
         );
+        if undated_verdicts > 0 {
+            println!(
+                "Undated verdicts omitted: {undated_verdicts}. Review rounds may be undercounted because undated verdicts cannot be assigned to a reporting window."
+            );
+        }
         let red = &report["red_main"];
         if let Some(reason) = red["diagnostic"].as_str() {
             println!("Red main (watch journal): unavailable ({reason})");
@@ -865,6 +873,41 @@ mod tests {
                 r
             })
             .collect()
+    }
+    #[test]
+    fn undated_verdict_leaves_dated_rounds_available() {
+        for (date, fallback) in [
+            (json!({}), None),
+            (json!({"recorded_at":17}), Some("")),
+            (json!({"recorded_at":"yesterday"}), Some("invalid")),
+        ] {
+            let mut undated = date;
+            undated["verdict"] = json!("request-changes");
+            let record = json!({
+                "verdict": "approved", "recorded_at": at(2).to_rfc3339(),
+                "rounds": [
+                    {"verdict":"request-changes","recorded_at":at(1).to_rfc3339()},
+                    undated
+                ]
+            });
+            let mut rounds = Rounds::new();
+            let record = record.as_object().unwrap();
+            assert_eq!(
+                add_rounds(&mut rounds, 1, record, None, fallback).unwrap(),
+                1
+            );
+            let reviews: Vec<_> = rounds.values().map(|(review, _)| review.clone()).collect();
+            assert_eq!(reviews.len(), 2);
+            let report = calculate(&[], &[Merge { pr: 1, at: at(3) }], &reviews, at(0), at(4));
+            assert_eq!(report["review_rounds"][0]["mean"], 1.0);
+            let fallback = at(0).to_rfc3339();
+            assert_eq!(
+                add_rounds(&mut rounds, 1, record, None, Some(&fallback)).unwrap(),
+                0
+            );
+            assert_eq!(rounds.len(), 3);
+            assert!(rounds.values().any(|(review, _)| review.at == at(0)));
+        }
     }
     #[test]
     fn rejected_blocks_ready_but_only_request_changes_counts_as_round() {
