@@ -1,5 +1,6 @@
 id: 01a2782f-d1be-7280-b768-ab9e6c1b95e2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-507
+agreed_id: STORY-4235
 title: 'Review PR-6087: [AI:codex] fix(lanes): a timed-out exec-context check keeps the resolved merge committable, and refusals name where it is (Refs BUG-2869)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a277f3`) for branch `bug-2869-s1c-resolved-merge-kept`.
@@ -40,6 +41,12 @@ history:
 - id: 01a27830-e0c5-7860-872c-0d8c496eab43
   author: joe
   timestamp: 2026-12-15T05:33:18.917660430Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27831-701d-7253-8fa1-54c24bc64f3f
+  author: joe
+  timestamp: 2026-12-15T05:33:55.613144325Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
   harness_version: 2.1.347 (Claude Code)
   changes: []
