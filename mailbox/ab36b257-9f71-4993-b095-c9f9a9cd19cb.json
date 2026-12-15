@@ -1,0 +1,21 @@
+{
+  "id": "ab36b257-9f71-4993-b095-c9f9a9cd19cb",
+  "thread_id": "ab36b257-9f71-4993-b095-c9f9a9cd19cb",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797320539736,
+  "body": "QUESTION: may fix/ext-remove-path-check @3ad416d go to aida-extensions main now, with one unmet point moved to a follow-up commit? I recommend yes.\nThe fresh reviewer says CHANGES REQUESTED, on one subject only: when ONE source cannot be read (disk away, mode 000), link/update still remove its links, some cases with exit 0. File 21 point 1 says \"never\".\n- Not a regression: compared case by case, 205fd69 (main) loses the same links. 3ad416d is better for an unreadable, dangling or empty extensions folder (all links stay, exit 1).\n- One small difference: with a symlinked ext-bin/<source> whose cached binary is missing, main downloads again through the symlink (writing outside the cache); 3ad416d refuses. The link was already broken. That is the refusal we asked for.\n- Met and tested: every remove path escape (command, menu, dashboard), the symlinked extensions folder with three updates from 205fd69, the seat-sync withdrawal, and your 23:59 rule for link and update (red without the guard). No dependency on the parked branch. Full suite: 193 pass.\n- Tests missing: no test fails when the two refusals in sources() are removed; that moves to the follow-up too.\nWhy land: main can still delete a git folder outside the extensions folder through `aida ext remove <path>`.\nFollow-up: ext-briefs/23-unreadable-source.md, new branch fix/ext-unreadable-source from 3ad416d: read everything first, refuse before the first unlink. The agent has it. It gets its own review.\nIf you say no, both land together after that review. I merge nothing until you answer.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:d0f8f69088ae0d021121fe0817a07358313796a460454f042e398845e7c62161",
+  "from_vendor": "claude"
+}
