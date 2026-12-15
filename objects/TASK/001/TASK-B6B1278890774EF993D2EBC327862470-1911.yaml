@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T18:33:12.268318544Z
+modified_at: 2026-12-15T19:03:48.527074695Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -104,6 +104,26 @@ comments:
   modified_at: 2026-12-15T18:23:08.894771234Z
   session_id: 01a27ac2-aa84-7611-b8ff-f86e10939fb1
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27b16-e887-7553-a765-b7fa74c7978d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1b77bc61887d51c5896c02124ae3ee489719c73c, the native seat's integration base, plus the pending diff SHA-256 0c5911331958a43e854beba19e18080acfbe8186f805bb613edc1f0a716ddb9c. The host owns the commit. The merge-base diff was empty before the pending changes and there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] Slice 2 records the eight specified launches at successful process start. The command allowlist detects all seven files in the combined mutation, and the exact final repo-create spawn form fails both its behavior test and the allowlist when the record is removed. The production diff preserves arguments, working directories, diagnostic text, and result handling. The repo-create start uses `with_context` to match the existing scanner and retains inherited stdio.
+
+    AC2: Deferred. Name-based detection in `forge_calls::tracks` remains for a later slice.
+
+    AC3: [evidence: behavioral-test] The new scratch fixtures verify zero records on failed starts and exactly one per successful launch for both docs sweep calls, cross-platform CI status, and repo creation. The other four call sites have the allowlist evidence specified in the pickup brief.
+
+    Reviewed the launch boundaries for argument and format changes, failed and repeated launches, and error propagation. The output helper records once after spawn, and the inherited-stdio path records once between spawn and wait. The changes introduce no authority path. Residual coverage is the remainder listed in the publication body.
+
+    Validation passed on frozen tree `55fdb4e4bb11eaeab9f25c6bb15564c9185462c3`. Final targeted job `j20261215T190016204-2-0-5b2e2d47f9ad` ran 8 tests with zero failures after the source and command guards, formatting, ratchet inventory, structural checks, and the 51 FAST gates passed.
+  created_at: 2026-12-15T19:03:48.527074695Z
+  modified_at: 2026-12-15T19:03:48.527074695Z
+  session_id: 01a27afaad59
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
