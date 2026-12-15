@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507886Z
-modified_at: 2026-12-15T06:59:29.264453073Z
+modified_at: 2026-12-15T07:03:00.329367061Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -199,6 +199,22 @@ comments:
   created_at: 2026-12-15T06:59:29.264449509Z
   modified_at: 2026-12-15T06:59:29.264449509Z
   session_id: 01a2787be216
+- id: 01a27882-ffdb-7291-ace8-ec06af21cdf2
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 00:06 MST on PR 6090 (s5) @4e3da146e70: codex APPROVED, but it deferred two major findings that defeat the purpose of the slice: the output says complete=true while a live seat is missing, so seat-alert would report a false "absent". Under my 23:57 ruling a real defect in selection or liveness blocks. ONE fix round r1, same branch, codex, one commit, Refs, adds at most 90 lines including tests, LIGHT gate. Full finding texts: .aida/gate-ledger/PR-6090.jsonl.
+    Fix:
+    F1. A registry row that is not ended, whose process this shell cannot observe (heartbeat basis, other PID namespace), makes `complete` false, also when the default selection then drops the row because of its age. Decide it before filtering. Tests: one fresh and one expired foreign row.
+    F2. A dead registration must not hide a live lease in the JSON. The JSON route stays read-only: leave out, in memory, the rows that the table's maintenance step would prune, before the merge with the leases. If that cannot be decided from a read, set complete to false. Test: dead non-resumable registration plus a live lease with the same scope: the lease row is there, or complete is false.
+    F5. A lease file that cannot be read or parsed makes `complete` false when the selection uses leases. One test.
+    Rule for doubt: complete=false, never a silent omission. What the table prints does not change.
+    NOT in this round, they stay as comments: the dangling retired link, the presence write from an interactive terminal, a named pipe in the registry folder.
+    Must-fail: drop each of F1, F2, F5 -> red. If 90 lines are not enough: do F1 and F2, name F5 as open in the PR body, do not exceed the cap.
+    After r1: one codex review, then CI and the train. No r2: another way to a false "complete" closes the PR and the JSON flag is designed again.
+  created_at: 2026-12-15T07:03:00.329367061Z
+  modified_at: 2026-12-15T07:03:00.329367061Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
