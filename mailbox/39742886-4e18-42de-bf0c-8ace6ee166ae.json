@@ -1,0 +1,17 @@
+{
+  "id": "39742886-4e18-42de-bf0c-8ace6ee166ae",
+  "thread_id": "39742886-4e18-42de-bf0c-8ace6ee166ae",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797320675161,
+  "body": "Subject: Pushed fix/ext-unreadable-source at 76ff0e9 (from 3ad416d, off main)\n\nOne commit pushed on new branch `fix/ext-unreadable-source` at `76ff0e9` (branched from `3ad416d`, Refs STORY-3856; kept off `main`, `fix/ext-remove-path-check` untouched at `3ad416d`).\n\nSummary of changes (bin/aida-ext):\n- Unified unreadable-entry refusal helper `_die_unreadable_entry(path, reason, remove_path=...)` naming the failing entry and both ways out (\"make <path> readable again, or delete <target> by hand\").\n- `sources()` is the single place scanning `root_dir()`: if `root_dir()` or any existing entry (`os.lstat` succeeds, including dangling symlinks, mode 000, mode 400, unreadable `.git`) cannot be resolved, listed, or entered, it refuses with nonzero exit before any unlink or write (never silently drops unreadable entries). Really absent entries are omitted normally.\n- Added `_read_source_inventory(rdir, installed_sources)` to read every source's `binaries.json` (`os.path.lexists` check so dangling manifest symlinks also fail closed) and `bin/` (checking stat, dir type, `R_OK|X_OK`, `os.listdir`, and per-entry `lstat`/`stat`) completely BEFORE any download, unlink, or write.\n- Reordered `do_link()` into strict Phase 1 (read everything: `sources()`, `_read_source_inventory()`, binary resolution) then Phase 2 (empty-source guard + vanish/stale unlink + write desired links). Also called `sources()` + `_read_source_inventory()` at the start of `_update_single_prefix()` before `install.sh` or `git fetch`.\n\nTest results (temp HOME only; real `~/.local/bin/aida` untouched; mode tests skipped as root):\n- `tests/test_ext_remove_path_check.py` + `tests/test_ext_remove_purge.py`: 7/7 passed (two sources + managed core `aida` link + symlinked source; tested both `link` and `update` on `aida-extensions/bin` mode 000, `extra/bin` mode 000, `extra` mode 000, `extra/bin` mode 400, and dangling symlinked source; verified recovery after chmod 755; verified deleting `extra` removes only `extra`'s link while keeping `aida-ext`, `aida-sym-cmd`, and core `aida`; verified refusal messages for broken symlink, non-dir file, and mode 000 extensions dir).\n\nRed-line mutation checks (removing the new rule once):\n- Against `3ad416d` (`bin/aida-ext` before this commit):\n  `FAIL: test_unreadable_single_source_preserves_all_links_including_core_aida` -> `AssertionError: 0 == 0 : dangling sym-src link must fail`\n- Moving vanished-link unlink before `_read_source_inventory`:\n  `AssertionError: False is not true : aida-extensions/bin mode 000 (link): lost link aida-ext`\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

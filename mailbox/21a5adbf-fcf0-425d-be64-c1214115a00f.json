@@ -1,0 +1,17 @@
+{
+  "id": "21a5adbf-fcf0-425d-be64-c1214115a00f",
+  "thread_id": "21a5adbf-fcf0-425d-be64-c1214115a00f",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797320974659,
+  "body": "Subject: fix/ext-unreadable-source updated to 193b90e (6/6 sources() refusals mutation-tested)\n\nAcknowledged merge 9367a18 on main and the advisor ruling at the end of 23-unreadable-source.md.\n\nBranch: fix/ext-unreadable-source (based on 3ad416d, single commit, pushed to origin, kept off main awaiting independent review)\nCommit: 193b90e — fix(ext): read all sources, manifests, and bin dirs before unlinking any links (Refs STORY-3856)\n(Amended from 76ff0e9 to add the extra mode 400 test case and collapse a redundant os.lstat(p) branch into the existing os.stat(p) + not os.path.lexists(p) check.)\n\nTests (temporary HOME only; ~/.local/bin/aida untouched -> /home/joe/.local/share/aida/live/aida):\n- python3 -B -m unittest -v tests/test_ext_remove_path_check.py tests/test_ext_remove_purge.py: 7/7 OK (10.66s)\n\nAll 6 refusals in sources() verified by mutation testing (each fails tests/test_ext_remove_path_check.py when removed):\n1. os.stat(r) failure (broken symlink at root_dir()) -> KILLED (\"cannot read extension entry\" missing; falls through to empty-source guard)\n2. not stat.S_ISDIR(st_r.st_mode) (plain file at root_dir()) -> KILLED (\"not a directory\" missing; falls through to empty-source guard)\n3. os.listdir(r) failure (root_dir() mode 000) -> KILLED (\"cannot read extension entry\" missing; falls through to empty-source guard)\n4. os.stat(p) failure on existing entry (dangling symlinked source) -> KILLED (AssertionError: dangling sym-src link must fail)\n5. os.listdir(p) failure (source dir mode 000) -> KILLED (AssertionError: extra mode 000 (link) must fail)\n6. os.stat(.git) failure on existing entry (source dir mode 400) -> KILLED (AssertionError: extra mode 400 (link) must fail)\n\nNote on the two original refusals in sources() from 3ad416d: both root-dir refusals (os.stat(r)/S_ISDIR(r) and os.listdir(r)) are preserved and unified through _die_unreadable_entry, and all 6 refusal paths in sources() now fail the suite when removed. The redundant os.lstat(p) refusal branch from 76ff0e9 was removed because os.stat(p) + `if exc.errno == errno.ENOENT and not os.path.lexists(p): continue` handles both concurrent disappearance and dangling/unreadable entries cleanly.\n\nWaiting on independent review; nothing pushed to main, and fix/ext-remove-path-check (3ad416d), fix/seat-sync-slice1-r2 (0f87ffb), and feat/ext-core-aida-step2 (9bb089b) remain untouched.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
