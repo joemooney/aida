@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T14:31:32.318543656Z
+modified_at: 2026-12-15T15:00:55.071705293Z
 req_type: Task
 tags:
 - landing-emergency
@@ -206,6 +206,20 @@ comments:
   modified_at: 2026-12-15T14:26:14.608213879Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a38-88fd-7460-8cd5-78d45f56d1eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD edc7e39b113dbcff1ef258e89ddfe608a5fa6465 and pending source tree 0f65af9aedb4b97ef01158e2b865e7c86c4daf42. Reviewed the merge-base diff from origin/main and the pending diff. The only pending paths are review_waiting.rs and the authorized one-line assertion change in the shared discovery test.
+
+    The candidate walk keeps existing key normalization and parses verdict kinds through the existing parser. The fixture exercises mixed case, invalid legacy data, bound and unbound waits, and multiple unrelated ledgers. Skipping unbound reads removed TASK-4 and failed the fixture. The restored tree passed the exact targeted run with 76 passing tests and one ignored timing benchmark. The revised initial discovery assertion and the later closure checks passed together. Candidate collection only passes names to the existing verdict reader, which still decides whether a wait may close.
+
+    Formatting, the ratchet manifest, all 51 fast gates, and both CI-guard runs passed. Peak memory and live pull timings remain unmeasured. TASK-3798 remains open for its post-landing acceptance evidence.
+  created_at: 2026-12-15T15:00:55.071705293Z
+  modified_at: 2026-12-15T15:00:55.071705293Z
+  session_id: 01a27a1d5108
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
