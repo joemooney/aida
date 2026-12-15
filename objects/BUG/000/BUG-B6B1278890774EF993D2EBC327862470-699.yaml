@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T06:12:01.000126492Z
-modified_at: 2026-12-15T07:32:32.519518357Z
+modified_at: 2026-12-15T07:32:46.361076427Z
 req_type: Bug
 tags:
 - area:containment
@@ -107,6 +107,21 @@ comments:
     Conditions 1, 2 and 4 stay. One codex review after it, then auto-train. No r2.
   created_at: 2026-12-15T07:32:32.519518357Z
   modified_at: 2026-12-15T07:32:32.519518357Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2789e-3d8d-7c52-acc5-07f294fa22a0
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 00:35 MST on PR 6091 (BUG-2972) @a880b1a9f4e, codex CHANGES REQUESTED: both findings stand. They come from condition 3 of my 23:15 ruling ("show the whole error chain"), which I replace here. ONE fix round r1, codex, same branch, one commit, adds at most 60 lines including tests, only lane_host.rs, LIGHT gate.
+    3 (new). Show the error chain, but never text copied from a config file:
+    a. For a TOML parse error in the chain (found by type, not by wording), print the path, the parser's message and the line and column, never the source excerpt. A parser message that itself quotes a value from the file counts as copied text: then print only the path, line and column.
+    b. Replace every control character in the detail by a space, in text and in JSON, not only CR and LF.
+    c. If the parse error is already plain text when it reaches posture_check, so that (a) cannot be decided by type: print the outermost context only (what failed and the path). No text matching, no edit of session/containment.rs.
+    Values the resolver itself names on purpose (the vendor, the policy word such as "none") stay visible; the acceptance points of the spec still hold.
+    Tests: a malformed agents.toml whose broken line holds a sentinel credential and an ESC sequence: the sentinel and the ESC are absent from text and JSON, the path is present. Must-fail: print the raw chain -> red.
+    Conditions 1, 2 and 4 stay. One codex review after it, then auto-train. No r2.
+  created_at: 2026-12-15T07:32:46.093685090Z
+  modified_at: 2026-12-15T07:32:46.093685090Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
