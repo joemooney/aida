@@ -517,6 +517,27 @@ pub fn load_all_objects(objects_root: &Path) -> Result<Vec<Requirement>> {
     Ok(load_all_objects_with_fingerprints(objects_root)?.0)
 }
 
+// trace:BUG-2861 | ai:codex
+#[cfg(feature = "native")]
+pub(crate) type ObjectRead = (String, PathBuf, std::io::Result<String>);
+
+#[cfg(feature = "native")]
+pub(crate) fn scan_reads(root: &Path) -> Result<impl ExactSizeIterator<Item = ObjectRead>> {
+    Ok(list_objects(root)?.into_iter().map(|(id, path)| {
+        #[cfg(test)]
+        tests::bug_1673_before_object_read(&id, &path, 0);
+        let read = read_for_graph(&path);
+        (id, path, read)
+    }))
+}
+
+#[cfg(feature = "native")]
+pub(crate) fn read_for_graph(path: &Path) -> std::io::Result<String> {
+    #[cfg(test)]
+    crate::db::cache_refresh::test_count("graph_object_read");
+    crate::read_atomic(path)
+}
+
 /// Fingerprint of an object file's text, for load-snapshot compare-and-swap.
 /// Runtime-only (never persisted), so the hasher need not be stable across
 /// builds.
@@ -653,8 +674,12 @@ impl Drop for ParseScope {
 /// decides, after the retry, which outcome is worth reporting.
 // trace:BUG-1673 trace:BUG-2936 | ai:claude
 #[cfg(feature = "native")]
-fn read_listed_object(path: &Path, known: Option<Known>) -> ListedObject {
-    match crate::read_atomic(path) {
+fn read_listed_object(
+    path: &Path,
+    known: Option<Known>,
+    read: std::io::Result<String>,
+) -> ListedObject {
+    match read {
         Err(e) => {
             let missing = e.kind() == std::io::ErrorKind::NotFound;
             ListedObject::Unreadable {
@@ -697,7 +722,16 @@ fn parse_unless_known(text: &str, known: Option<Known>) -> serde_yaml::Result<Re
 pub fn load_all_objects_with_fingerprints(
     objects_root: &Path,
 ) -> Result<(Vec<Requirement>, std::collections::BTreeMap<String, u64>)> {
-    let files = list_objects(objects_root)?;
+    load_listed_objects(objects_root, scan_reads(objects_root)?)
+}
+
+#[cfg(feature = "native")]
+pub(crate) fn load_listed_objects(
+    objects_root: &Path,
+    files: impl ExactSizeIterator<Item = ObjectRead>,
+) -> Result<(Vec<Requirement>, std::collections::BTreeMap<String, u64>)> {
+    #[cfg(test)]
+    crate::db::cache_refresh::test_count("load_all_objects");
     let mut fingerprints = std::collections::BTreeMap::new();
     let mut requirements = Vec::with_capacity(files.len());
     // Entries move from `known` to `kept` as their file is read again, so one
@@ -706,14 +740,10 @@ pub fn load_all_objects_with_fingerprints(
     let mut kept = known.is_some().then(Parsed::new);
     let mut known = known.flatten().unwrap_or_default();
 
-    for (spec_id, path) in &files {
+    for (spec_id, path, read) in files {
+        let (spec_id, path) = (&spec_id, &path);
         let retry_path;
         let mut read_from = path;
-        let mut read_attempt = |_attempt: u32| {
-            #[cfg(test)]
-            tests::bug_1673_before_object_read(spec_id, path, _attempt);
-            read_listed_object(path, known.remove(path))
-        };
 
         // BUG-1673: `git checkout` / `git pull` replaces an object file by
         // delete + create, so a load racing one can find a listed object
@@ -726,7 +756,7 @@ pub fn load_all_objects_with_fingerprints(
         // path for this spec id (falling back to the original path if it has
         // disappeared from the refreshed listing).
         // trace:BUG-1673 | ai:claude
-        let mut outcome = read_attempt(0);
+        let mut outcome = read_listed_object(path, known.remove(path), read);
         if matches!(outcome, ListedObject::Unparseable { .. })
             || matches!(outcome, ListedObject::Unreadable { missing: true, .. })
         {
@@ -751,7 +781,11 @@ pub fn load_all_objects_with_fingerprints(
             outcome = {
                 #[cfg(test)]
                 tests::bug_1673_before_object_read(spec_id, &retry_path, 1);
-                read_listed_object(&retry_path, known.remove(&retry_path))
+                read_listed_object(
+                    &retry_path,
+                    known.remove(&retry_path),
+                    crate::read_atomic(&retry_path),
+                )
             };
             read_from = &retry_path;
         }

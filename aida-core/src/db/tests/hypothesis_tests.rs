@@ -241,6 +241,25 @@ fn hypothesis_existing_result_then_unlink_or_reopen_still_materializes_lock() {
     }
 }
 
+// trace:BUG-2861 | ai:codex
+#[test]
+fn bug2861_c1_unstamped_hypothesis() {
+    let (tmp, b, mut h, mut r) = fixture();
+    let objects = tmp.path().join("store/objects");
+    r.status = RequirementStatus::Completed;
+    h.relationships[0].rel_type = RelationshipType::VerifiedBy;
+    h.tags = ["HyPoThEsIs".into()].into();
+    crate::object_store::write_object(&objects, &r).unwrap();
+    crate::object_store::write_object(&objects, &h).unwrap();
+    assert!(disk(&b, &h).hypothesis_lock.is_none());
+    b.add_requirement(Requirement::new("draft".into(), "".into()))
+        .unwrap();
+    assert!(disk(&b, &h).hypothesis_lock.is_some());
+    let mut reuse = Requirement::new("replacement".into(), String::new());
+    reuse.id = h.id;
+    assert!(b.add_requirement(reuse).is_err());
+}
+
 #[test]
 fn hypothesis_creation_and_import_lock_companion_rows() {
     for batch in [false, true] {

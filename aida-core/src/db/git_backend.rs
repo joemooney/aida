@@ -676,6 +676,8 @@ impl GitBackend {
     /// the YAML is parsed only when that line is missing).
     // trace:TASK-B6B1278890774EF993D2EBC327862470-149 | ai:claude
     pub(crate) fn agreed_id_index(&self) -> Result<AgreedIdIndex> {
+        #[cfg(test)]
+        super::cache_refresh::test_count("agreed_id_index");
         let mut by_key: std::collections::HashMap<String, Vec<(String, uuid::Uuid)>> =
             std::collections::HashMap::new();
         for (name, path) in object_store::list_objects(&self.objects_root)? {
@@ -1527,6 +1529,65 @@ impl GitBackend {
         incoming
     }
 
+    // trace:BUG-2861 | ai:codex
+    fn ordinary_adds<'a>(
+        new: impl Iterator<Item = &'a Requirement> + Clone,
+        reads: &[object_store::ObjectRead],
+    ) -> bool {
+        use crate::id_identity::{id_key, IdKey};
+        use std::collections::HashSet;
+        let mut uuids: HashSet<_> = new.clone().map(|row| row.id).collect();
+        let mut specs: HashSet<_> = new
+            .map(|row| id_key(row.spec_id.as_deref().unwrap()))
+            .collect();
+        reads.iter().all(|(name, _, read)| {
+            let Ok(text) = read else { return false };
+            let single = |key| {
+                let mut values = text.lines().filter_map(|line| line.strip_prefix(key));
+                let value = values.next()?.trim();
+                values.next().is_none().then_some(value)
+            };
+            let uuid = single("id:").and_then(|s| uuid::Uuid::parse_str(s).ok());
+            let spec = single("spec_id:").and_then(IdKey::parse);
+            let stamped = text
+                .lines()
+                .zip(text.lines().skip(1))
+                .any(|(key, value)| key == "hypothesis_lock:" && value.starts_with("  locked_at:"));
+            (stamped || Self::ordinary_tags(text))
+                && uuid.is_some_and(|id| uuids.insert(id))
+                && spec.is_some_and(|id| {
+                    id.to_string() == id_key(name) && specs.insert(id.to_string())
+                })
+        })
+    }
+
+    fn ordinary_tags(text: &str) -> bool {
+        let mut lines = text.lines().filter(|line| !line.trim().is_empty());
+        match lines
+            .find_map(|line| line.strip_prefix("tags:"))
+            .map(str::trim)
+        {
+            None | Some("[]") => return true,
+            Some("") => {}
+            _ => return false,
+        }
+        let mut block = lines.peekable();
+        if block.peek().is_none() {
+            return true;
+        }
+        for line in block {
+            if !line.starts_with([' ', '-']) {
+                return !line.starts_with('\t') && !line.starts_with("tags:");
+            }
+            if line.contains(['\\', '*', '&', '!', '['])
+                || line.to_ascii_lowercase().contains("hypothesis")
+            {
+                return false;
+            }
+        }
+        false
+    }
+
     /// Preflight hypothesis locks against the canonical graph under StoreLock.
     /// Append lock-only writes for rows affected indirectly by a result change.
     /// Call once for the ENTIRE transaction, before metadata, oplog or YAML writes.
@@ -1577,23 +1638,46 @@ impl GitBackend {
         // An edge change, a status change into or out of Completed, or any
         // hypothesis tag/stamp requires the graph. trace:STORY-1675 | ai:claude
         let completed = |r: &Requirement| r.effective_status().eq_ignore_ascii_case("completed");
+        let mut reads = None;
+        // trace:BUG-2861 | ai:codex
         if deleted.is_empty()
             && updates.iter().zip(&existing).all(|(next, old)| {
-                old.as_ref().is_some_and(|old| {
-                    old.id == next.id
-                        && old.hypothesis_lock.is_none()
-                        && next.hypothesis_lock.is_none()
-                        && !crate::hypothesis::has_tag(old)
-                        && !crate::hypothesis::has_tag(next)
-                        && !completed(old)
-                        && !completed(next)
-                        && old.relationships == next.relationships
-                })
+                next.hypothesis_lock.is_none()
+                    && !crate::hypothesis::has_tag(next)
+                    && !completed(next)
+                    && old.as_ref().map_or_else(
+                        || next.relationships.is_empty(),
+                        |old| {
+                            old.id == next.id
+                                && old.hypothesis_lock.is_none()
+                                && !crate::hypothesis::has_tag(old)
+                                && !completed(old)
+                                && old.relationships == next.relationships
+                        },
+                    )
             })
         {
-            return Ok(());
+            if existing.iter().all(Option::is_some) {
+                return Ok(());
+            }
+            let scanned =
+                reads.insert(object_store::scan_reads(&self.objects_root)?.collect::<Vec<_>>());
+            if Self::ordinary_adds(
+                updates
+                    .iter()
+                    .zip(&existing)
+                    .filter_map(|(row, old)| old.is_none().then_some(row)),
+                scanned,
+            ) {
+                return Ok(());
+            }
         }
-        let before = object_store::load_all_objects(&self.objects_root)?;
+        let before = match reads {
+            Some(reads) => {
+                object_store::load_listed_objects(&self.objects_root, reads.into_iter())?.0
+            }
+            None => object_store::load_all_objects(&self.objects_root)?,
+        };
         let mut after = before.clone();
         after.retain(|r| !r.spec_id.as_ref().is_some_and(|s| deleted.contains(s)));
         let by_spec: HashMap<_, _> = before
@@ -4099,6 +4183,53 @@ mod tests {
         crate::allocation_authority::home_fixture_backend(root)
     }
     use super::*;
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_add_paths() {
+        use super::super::cache_refresh::test_counts;
+        for batch in [false, true] {
+            for field in ["description", "id", "spec_id", "unreadable"] {
+                let dir = tempfile::tempdir().unwrap();
+                let b = home_fixture_backend(dir.path()).unwrap();
+                let first = bug_046_plant(&b, "TASK-1", "first");
+                let mut row = bug_046_plant(&b, "TASK-2", "second");
+                row.description = r"Check the hypothesis against fixtures\baseline".into();
+                match field {
+                    "id" => row.id = first.id,
+                    "spec_id" => row.spec_id = first.spec_id,
+                    _ => {}
+                }
+                let path = object_store::object_path(&b.objects_root, "TASK-2").unwrap();
+                let yaml = serde_yaml::to_string(&row).unwrap();
+                let bytes = if field == "unreadable" {
+                    &[0xff]
+                } else {
+                    yaml.as_bytes()
+                };
+                std::fs::write(path, bytes).unwrap();
+                let draft = Requirement::new("draft".into(), String::new());
+                test_counts();
+                let result = if batch {
+                    let mut writer = b.bulk_writer().unwrap();
+                    writer.add(draft).unwrap();
+                    writer.finish("test").map(|_| ())
+                } else {
+                    b.add_requirement(draft).map(|_| ())
+                };
+                let counts = test_counts();
+                let loads = (field != "description").then_some(&1);
+                assert_eq!(
+                    counts.get("load_all_objects"),
+                    loads,
+                    "{field}, batch={batch}"
+                );
+                assert_eq!(counts.get("graph_object_read"), Some(&2));
+                assert_eq!(counts.get("agreed_id_index"), (!batch).then_some(&1));
+                assert_eq!(result.is_err(), matches!(field, "id" | "spec_id"));
+            }
+        }
+    }
 
     #[test]
     fn bug2860_shared_walk() {
