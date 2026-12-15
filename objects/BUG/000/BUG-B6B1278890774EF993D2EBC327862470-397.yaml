@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-07T00:42:51.417929077Z
+modified_at: 2026-12-15T14:19:51.907202230Z
 req_type: Bug
 tags:
 - authority
@@ -403,6 +403,13 @@ comments:
   content: 'FOR THE CREDENTIAL WIRING SLICES (from TASK-4306, PR #5259): the policy asks for an empty, launch-owned GLAB_CONFIG_DIR and masks ~/.config/glab-cli. GitLab''s documentation (https://docs.gitlab.com/cli/configuration/) says GLAB_CONFIG_DIR takes priority over the XDG locations, but not what glab does when that folder has no config file. It may fall back to $XDG_CONFIG_HOME/glab-cli or $XDG_CONFIG_DIRS, which the mask on the default path does not cover. The wiring must test this with a moved XDG_CONFIG_HOME that holds a token, and close it if glab finds that token.'
   created_at: 2026-12-07T00:42:51.417929077Z
   modified_at: 2026-12-07T00:42:51.417929077Z
+- id: 01a27a12-f46d-70d2-8847-ecda29478017
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:28 MST: COMPLETED. AC1 and AC2 are on main since #4179: check_publication_branch refuses integration and promote/* for an implementer and names the integration seat, and a change whose head the lane does not own is refused. AC3 is met for the ordinary case by #5244. Accepted gap, not tracked further: in rare cases a promotion rework brief shows a finding of another spec, misses one, or names the promotion PR. The push refusal stops the harm that this bug reported.'
+  created_at: 2026-12-15T14:19:51.907202230Z
+  modified_at: 2026-12-15T14:19:51.907202230Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e53e-1797-7df3-aa66-99404ac6e2aa
   author: aida-session-start
