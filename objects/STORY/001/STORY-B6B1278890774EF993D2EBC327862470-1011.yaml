@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T05:24:08.369329245Z
+modified_at: 2026-12-15T06:06:51.353476652Z
 req_type: Story
 tags:
 - extension-candidate
@@ -107,6 +107,19 @@ comments:
   created_at: 2026-12-15T05:24:08.369325980Z
   modified_at: 2026-12-15T05:24:08.369325980Z
   session_id: 01a278156779
+- id: 01a2784f-96ab-7300-8da7-8e265ac50959
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:12 MST on core install @670d015 (second review: CHANGES REQUESTED) and on `aida ext uninstall --purge`:
+    0. URGENT, separate from this branch. I read the code: aida-extensions main AND the copy installed on this machine (72c508c, bin/aida-ext, purge block after "unregistered install target") delete <prefix>/bin, <prefix>/extensions and <prefix>/state whole. With a target such as ~/.local that is every program in ~/.local/bin and other apps' state. Nobody is to run `uninstall --purge` or answer yes to the menu's "Also delete files inside" question until it is fixed. Fix FIRST, one small commit for main: REMOVE the deletion. --purge is refused with a nonzero exit BEFORE the target is unregistered, and says which paths the user can delete by hand; the menu question goes; help and docs agree. Test in a temporary HOME: a prefix with foreign files in bin, extensions and state keeps every file, through both the command and the menu. Independent review before it goes to main. A purge that removes only recorded files is not planned.
+    1. N1 is closed by point 0; rebase the branch on it. No recorded-files purge on this branch.
+    2. N2, N3 and N4 stay as written, with their tests.
+    3. N5: take the simple form. Refuse that rollback while core is installed by this tool.
+    4. This is the last fix round for this scope. If the next fresh review finds another loss of files or of the installed aida, the branch is closed and kept, and step 2 parks.
+  created_at: 2026-12-15T06:06:51.353476652Z
+  modified_at: 2026-12-15T06:06:51.353476652Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe
