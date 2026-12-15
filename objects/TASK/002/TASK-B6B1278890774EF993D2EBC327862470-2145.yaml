@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T12:34:57.748449136Z
+modified_at: 2026-12-15T13:13:29.871770502Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -895,6 +895,27 @@ comments:
   modified_at: 2026-12-15T12:30:40.605681963Z
   session_id: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   harness_version: 2.1.347 (Claude Code)
+- id: 01a279d6-306b-7d01-b638-2707bacea696
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 91ea14d9f86076b0372e818e7c86295f21971b7a and the native working diff (SHA-256 494d2fb5d1d457bd341c8f841a4edb354dfc725e55db3be08d219101113eb6cb). The review included the merge-base diff against origin/main and the pending diff. The round adds 190 lines across the two authorized files.
+
+    - AC1: [evidence: behavioral-test] The path-protection fixture in worktree_dismiss.rs:310 and the linked and clone recheck fixture in task_2053_seat_clone_lifecycle_tests.rs:4405 exercise refusal before removal.
+    - AC2 was previously withdrawn. Both live-process refusal routes are exercised under AC3.
+    - AC3: [evidence: behavioral-test] The round-one tests at task_2053_seat_clone_lifecycle_tests.rs:4158, :4199, :4237 and :4257 exercise the unborn HEAD, both holder routes, a refused retirement and the direct destroy error. The holder fixture also verifies category continuation. The existing archive-conflict and detached/missing fixtures cover the other refusals. The fixture at :4275 verifies archiving and removal of only the selected missing registration and branch.
+    - AC4: [evidence: behavioral-test] The kept-clone fixture at task_2053_seat_clone_lifecycle_tests.rs:4137 checks lease preservation. The retry fixture at :4181 checks exact-path lease cleanup after the folder and pin are gone, and preserves a lease with the same basename under another parent. The existing fixture at :1940 exercises the surviving-pin path.
+
+    I checked SHA-1 and SHA-256 syntax, the all-zero sentinel, and argv separation. A relative missing seat path resolves through its existing parent. Zero matching leases produce no new teardown selection, and other paths are excluded when multiple leases exist. The existing primary-directory and identity checks still precede removal. A mail refusal occurs before the archive callback, and archive failure exits the callback before deletion. The direct destroy error comes from a clone moved outside the configured worktree parent.
+
+    The unchecked branch-deletion status and failed worktree-list lookups remain the two deferred routes in the ruling. Independent approval at the published head is required before landing.
+
+    The baseline produced three expected failures and three passes. The corrected regression run passed all six tests. The final targeted run passed 65 tests after excluding only the live bwrap fixture that hit ReadOnlyFilesystem while creating its temporary directory in the source checkout. Formatting, the ratchet manifest, the 11 structural tests, 51 fast gates, 56 CI guard tests, and 81 CLI gate-path and command-registry tests passed.
+  created_at: 2026-12-15T13:13:29.871770502Z
+  modified_at: 2026-12-15T13:13:29.871770502Z
+  session_id: 01a279b2a62f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
