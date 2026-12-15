@@ -10,12 +10,12 @@ description: |
   2. Seven days after enablement, run the landing-metrics command for the 7 days before and the 7 days after, and post both outputs (mean and median review rounds per landed PR, by vendor) here.
   3. Write a one-paragraph conclusion: did rounds drop, stay flat or rise? Recommend keeping, tuning or disabling the setting. The advisor rules on it.
   No code change unless the conclusion calls for one (that would be a new spec).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T11:29:01.792013325Z
-modified_at: 2026-12-15T14:25:18.141434493Z
+modified_at: 2026-12-15T14:35:10.532493982Z
 req_type: Task
 tags:
 - landing-emergency
@@ -341,6 +341,13 @@ history:
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
   changes: []
+- id: 01a27a20-f744-7461-9d1a-d7f8b170b85f
+  author: aida-session-start
+  timestamp: 2026-12-15T14:35:10.532491437Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: eec8d03fbdf025fbde249f85340b6ce79f0c36c8
