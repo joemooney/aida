@@ -13,12 +13,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T15:56:37.215495486Z
-modified_at: 2026-11-24T15:56:51.832991985Z
+modified_at: 2026-12-15T09:44:14.536172826Z
 req_type: Bug
 tags:
 - holds
 - strict
 - train
+comments:
+- id: 01a27916-9c97-7c33-a86d-b0e4f442dce8
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:50 MST.
+    AC1, decided and recorded here: merge holds are LOCAL-ONLY state by design. The gate ledger of the PRIMARY checkout is their source of truth; the AIDA store does not transport them. Every linked worktree of that checkout resolves to the same ledger (gate/ledger/mod.rs `store_root`, through `hold_store_root`), and `read_hold_record` reads there. A hold placed on another host is seen only as far as the forge label shows it.
+    AC2: the test-only brief brief-BUG-2751.md, sha 75696f9d0535, is SIGNED (main, codex, drive, at most 120 changed lines, no production code, completes this spec). The must-fail edit of `store_root` is a temporary mutation in the source and is never committed; the brief's "do not touch gate/" refers to the published diff. If step 3 is red on unchanged main, the lane punts with the output.
+  created_at: 2026-12-15T09:44:14.536172826Z
+  modified_at: 2026-12-15T09:44:14.536172826Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a20e46-3577-72a1-9767-1b4e3f075ce3
   author: joe
