@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T23:41:41.000153763Z
+modified_at: 2026-12-15T23:42:46.173650097Z
 req_type: Story
 tags:
 - core-boundary
@@ -1957,6 +1957,15 @@ comments:
     A reference merge (commit 74b9e4644c61, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T23:41:41.000145910Z
   modified_at: 2026-12-15T23:41:41.000145910Z
+- id: 01a27c16-4d04-7081-a09d-ce96862920df
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR SIGNATURE 2026-12-15 15:54 MST (replaces 15:46): brief .aida/tmp/brief-STORY-4170-p1b.md, sha 053ec29872e8, is APPROVED for one slice (codex, main, drive, Refs, at most 250 changed lines). It starts only after #6134 has landed. If part 1 lands with other names than the brief uses, the names on main win; the scope does not change.
+    Scope of item 5: the two builders `gh` and `gh_stdin_cmd` only. "Every gh call whose output is parsed" in the 15:34 ruling means the calls through these two. The other places that start gh behave as they did before this spec and stay as they are. GH_FORCE_TTY is removed as well: agreed. #6134 landed as 74b9e4644c6. NEW branch story-4170-p1b-list-comments; earlier findings are not part of this round.
+  created_at: 2026-12-15T23:42:46.020582691Z
+  modified_at: 2026-12-15T23:42:46.020582691Z
+  session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
