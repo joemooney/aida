@@ -13,9 +13,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T00:45:57.040379289Z
+modified_at: 2026-12-15T00:57:34.535054363Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:85ea3742
 - deferred-comment:finding-hash:8a09a248
 comments:
 - id: 01a271b7-3ef8-7ac2-a9f3-9966efb32a9d
@@ -147,6 +148,18 @@ comments:
   created_at: 2026-12-15T00:45:57.040376180Z
   modified_at: 2026-12-15T00:45:57.040376180Z
   session_id: 01a276fa3731
+- id: 01a27734-6e47-7c72-bdfd-044b0c7a7d52
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:85ea3742
+
+    from-review:PR-6069
+    Reviewed sha: 4426102a5b56ccc20d8008cf83be2a5d4adf703a
+
+    Agent-mode wording follow-up (not a regression). with_clone_changes at session_end.rs:2857 appends 'could not list the unpushed commits: the clone probe returned no refs' whenever the salvage probe counted zero unpushed commits. That includes the case where guard_remote_commits refused with 'cannot establish remote commit coverage' (session_end.rs:2890), where 'no refs' misreads the cause. The dirty refusal now puts every path on one '; '-joined line (session_end.rs:1662) instead of one path per line, which is harder for humans to read when many paths are listed. Both are display-only. The decision paths are unchanged.
+  created_at: 2026-12-15T00:57:34.535050260Z
+  modified_at: 2026-12-15T00:57:34.535050260Z
+  session_id: 01a27732756b
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
