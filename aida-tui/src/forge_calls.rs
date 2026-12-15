@@ -24,7 +24,6 @@ pub(crate) fn launch(cmd: &mut Command) -> io::Result<Child> {
 mod tests {
     use super::*;
     use std::cell::Cell;
-    use std::os::unix::fs::PermissionsExt;
 
     thread_local! {
         static CALLS: Cell<usize> = const { Cell::new(0) };
@@ -37,10 +36,10 @@ mod tests {
         assert!(launch(&mut Command::new(dir.path().join("gh"))).is_err());
         assert_eq!(CALLS.get(), 0, "missing gh");
         for (name, expected) in [("other", 0), ("gh", 1)] {
-            let script = dir.path().join(name);
-            std::fs::write(&script, "#!/bin/sh\nexit 0\n").unwrap();
-            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
-            let mut child = launch(&mut Command::new(script)).unwrap();
+            // A link, not a written script: nothing is open for writing at the exec (ETXTBSY).
+            let program = dir.path().join(name);
+            std::os::unix::fs::symlink("/bin/true", &program).unwrap();
+            let mut child = launch(&mut Command::new(program)).unwrap();
             child.wait().unwrap();
             assert_eq!(CALLS.get(), expected, "{name}");
         }
