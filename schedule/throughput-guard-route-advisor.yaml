@@ -5,4 +5,10 @@ last_by:
   session: 01a278af-138c-7db1-99b7-8fa071592f6a
   vendor: claude
 result: done
-note: '#6090 waited for full CI after approval; now in train #6093'
+note: '[STUCK-MERGE] #6091 is approved at 12f70983 and has not landed for 61 min (approved at 12f70983a9d4) -> land #6091 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-15T10:06:39.333674082Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-15T10:06:39Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6091 is approved at 12f70983 and has not landed for 61 min (approved at 12f70983a9d4) -> land #6091 (the reconciler shows STALE-CI-BASE: update branch from base)'
