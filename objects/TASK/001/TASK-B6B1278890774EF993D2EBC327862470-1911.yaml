@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T22:26:02.007793039Z
+modified_at: 2026-12-15T23:00:34.783051562Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -322,6 +322,14 @@ comments:
   created_at: 2026-12-15T22:26:02.007793039Z
   modified_at: 2026-12-15T22:26:02.007793039Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27bef-ae2d-7a80-8f2c-e978db02cac5
+  author: joe
+  content: |
+    ADVISOR SIGNATURE 2026-12-15 16:04 MST: brief .aida/tmp/brief-TASK-4013-s4.md, sha 322ee6677476, is APPROVED for slice 4 (codex, integration, Refs, at most 150 changed lines). Both ship-path sites stay in: the wait keeps its arguments, result and retries, and `gh pr ready --undo` ignores its result today and stays best effort. Neither decides about a landing. Branch from the current integration tip.
+  created_at: 2026-12-15T23:00:34.783051562Z
+  modified_at: 2026-12-15T23:00:34.783051562Z
+  session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
