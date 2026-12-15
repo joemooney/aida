@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1081
 agreed_id: TASK-3798
 title: 'BUG-2589 post-landing evidence: idle pull <10 s and three consecutive post-train pulls <60 s with AIDA_PULL_TIMING logs'
 description: 'Split from BUG-2589 by advisor ruling 2026-11-15 07:20 (PR-4085 review verdict WAITING @ d135568: no defects, full CI green, but the acceptance targets can only be measured on the deployed build). After #4085 lands and the live binary is rebuilt: (1) on the primary, an idle ''AIDA_PULL_TIMING=1 aida pull'' with no new commits finishes in <10 s; (2) three consecutive post-train pulls, each fetching one landing and completing its specs, each <60 s. Attach the timing logs to BUG-2589. BUG-2589 is completed only when both hold; otherwise the phase timings name the next fix.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T14:25:34.200987366Z
+modified_at: 2026-12-15T14:26:14.608221292Z
 req_type: Task
 tags:
 - landing-emergency
@@ -199,6 +199,13 @@ comments:
   modified_at: 2026-12-15T14:25:34.200987366Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a18-c9d0-7bf1-8b7c-045677bf1250
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: TASK-3798 round 1 implements the required per-ledger candidate walk. The required targeted run twice exited 101 at aida-cli-lib/src/gate/ledger/bug_2543_shared_discovery_tests.rs:311, bug_2551_reconcile_discovers_once_for_n_keys, expected one ownership-index build and observed zero. The old candidate scan supplied the counted build through all_verdict_events. The fixture selects ordinary waits that do not need ownership witnesses, so their current_verdict reads build zero indexes. The brief requires omitting the corpus-wide ownership pass and prohibits edits under gate/. To keep the discovery regression meaningful, its fixture needs waiting candidates whose reads require cross-change ownership discovery. The native seat retains the 49-line source patch without publishing.. No triage reason was given.'
+  created_at: 2026-12-15T14:26:14.608213879Z
+  modified_at: 2026-12-15T14:26:14.608213879Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
@@ -248,6 +255,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a27a18-c9d0-7bf1-8b7c-04462ca705ae
+  author: joe
+  timestamp: 2026-12-15T14:26:14.608184083Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 02db2bdce6d88e82943635a4fbbc6506125b43b7
@@ -258,9 +274,3 @@ filed_at:
   vendor: claude
   session: 01a1de7f-09f6-7f22-a833-c094b4ed8e83
   harness_version: 2.1.325 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: TASK-3798 round 1 implements the required per-ledger candidate walk. The required targeted run twice exited 101 at aida-cli-lib/src/gate/ledger/bug_2543_shared_discovery_tests.rs:311, bug_2551_reconcile_discovers_once_for_n_keys, expected one ownership-index build and observed zero. The old candidate scan supplied the counted build through all_verdict_events. The fixture selects ordinary waits that do not need ownership witnesses, so their current_verdict reads build zero indexes. The brief requires omitting the corpus-wide ownership pass and prohibits edits under gate/. To keep the discovery regression meaningful, its fixture needs waiting candidates whose reads require cross-change ownership discovery. The native seat retains the 49-line source patch without publishing.
-  lean: Authorize a narrow gate fixture change that requires ownership discovery, then rerun the binding gates and publish on the same branch.
-  raised_by: implementer
-  raised_at: 2026-12-15T14:18:47.114429236Z
