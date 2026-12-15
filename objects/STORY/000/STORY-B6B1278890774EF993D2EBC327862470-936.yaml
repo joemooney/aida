@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-13T19:07:40.723468777Z
+modified_at: 2026-12-15T09:44:21.053600045Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -568,6 +568,14 @@ comments:
   modified_at: 2026-12-13T15:00:24.946625561Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27916-b611-7f10-ad47-294e87cea0fd
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:50 MST: REJECTED for core. The Review Workbench is moving out of this repository, and the idea is recorded in the Workbench project as STORY-HOME-022 (STORY-2348D04A1E9243CD8BD028D064E25CD8-022, draft), which names PR 5704 and the kept branch of PR 5716. No core work remains here.
+  created_at: 2026-12-15T09:44:21.053600045Z
+  modified_at: 2026-12-15T09:44:21.053600045Z
+  session_id: 01a27913-7b05-7051-a921-2c3feb026878
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
