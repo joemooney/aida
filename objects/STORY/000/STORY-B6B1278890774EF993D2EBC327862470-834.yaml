@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T07:51:33.398791444Z
+modified_at: 2026-12-15T14:19:43.277842699Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -438,6 +438,19 @@ comments:
   modified_at: 2026-12-13T07:51:33.398782063Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27a12-d437-7c92-8d6d-a5d549bf4c70
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 07:28 MST: STORY-3148 stays open for ONE last small lane. CLAUDE (claude-opus-5-5), main, drive, at most 120 changed lines plus generated files. Authority code: it lands only on a clean independent approval at the exact head.
+    1. AUTHORITY_PATHS in aida-cli-lib/src/dev_provisional.rs gains aida-cli-lib/src/pr_merge_gate.rs, aida-cli-lib/src/codex_native_sandbox.rs and aida-cli-lib/src/deputy/policy.rs. A test fails when an entry of the list names a path that is not in the tree, so a rename cannot empty the protection silently.
+    2. A must-fail test at the level of handle(): a change that touches one of these paths, without --override, is refused and nothing is built or promoted. Red when the call to the refusal in handle() is removed. If it needs a new production seam, stop and report.
+    3. AC3 is REDUCED: after a promotion the command PRINTS which long-running services keep running the old binary and need a manual restart (deputy runners, review-watch and auto-train workers, relays). It restarts nothing and rebinds nothing. A fixed list with the known commands is enough; no process scan is required.
+    4. AC1, check only: is the PROVISIONAL marker shown in `aida dev status`, train-status and `aida doctor`? State the evidence in the PR body. If one is missing, add it only if it fits the cap.
+    TITLE: completing (STORY-3148) if points 1 to 3 and all three displays of point 4 are met and AC4 to AC7 have evidence on main; otherwise (Refs STORY-3148), and the PR body lists what is left.
+  created_at: 2026-12-15T14:19:43.277842699Z
+  modified_at: 2026-12-15T14:19:43.277842699Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
