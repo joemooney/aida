@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T10:20:55.139141928Z
+modified_at: 2026-12-15T12:04:36.012178586Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1583,6 +1583,24 @@ comments:
     - Interim: work2 unseen25_odd_clean at 15/25 attempted (14 strict scored + 1 zero-touched-symbol review queued for labeled diagnostic judge): High F1 66.67% (R 2/4, P 2/2 = 100.0%!), High AugP 93.55%, Overall AugP 92.41% (207/17), H+M 59.80%, 0 unchallenged.
   created_at: 2026-12-15T10:20:55.139141928Z
   modified_at: 2026-12-15T10:20:55.139141928Z
+- id: 01a27997-1c2c-7c02-b9f2-5fad958dc3da
+  author: joe
+  content: |-
+    2026-12-15 05:05 MST — work2 unseen25_odd_clean FINAL + 219-PR ReviewBench Corpus High-Count (#1510, frozen 8c983036b87, 2x GPT Balanced, confined judge):
+    - unseen25_odd_clean FINAL (25/25 attempted: 24 strict scored + 1 zero-touched-symbol review judged separately as diagnostic):
+      * Strict 24: High Grounded F1 66.67% (R 2/4, P 2/2 = 100.0%!), High AugP 79.03%, H+M F1 54.57% (R 38/96, P 36/41 = 87.8%), Overall AugP 90.53% (373 true / 39 false!), traps 11, 0 unchallenged.
+      * Separate diagnostic (1 zero-touched-symbol PR): 0 golden Highs, Medium P/R 2/2 & 2/2 (100%!), Overall AugP 80%, 0 unchallenged.
+    - 219-PR REVIEWBENCH CORPUS HIGH-COUNT AUDIT (post-judging aggregate only):
+      * Entire 219-PR corpus: 63 High-bearing PRs, 175 total golden Highs.
+      * Exclusion-only 82 PRs (test25 + Showcase-32 + Large 8 + prior runs): 49/63 High-bearing PRs (152/175 golden Highs = 86.9% of all golden Highs in the entire 219-PR benchmark!).
+      * New even+odd unseen holdouts (50 PRs): 2 High-bearing PRs, 4 golden Highs (2/4 R, 2/2 = 100% P, 956/93 true/false = 91.1% Overall AugP across 49 strict unseen PRs!).
+      * Remaining 87 untouched PRs in corpus: 12 High-bearing PRs, 19 golden Highs.
+    - FROZEN 8c983036b87 GRAND TOTAL ACROSS 109 UNIQUE PRs (test25 [25] + Showcase-26 [26] + Unseen Large 8 [8] + unseen25_even [25] + unseen25_odd_clean [25] = 86 golden Highs):
+      * Using test25 Run 1: 62/86 recall (72.09%), 100.0% High P -> 83.78% pooled High F1!
+      * Using test25 2-run mean (81.22%): 60/86 recall (69.77%), 100.0% High P -> 82.19% pooled High F1!
+      * Overall AugP >91% across ~1,800+ true findings, 0 unchallenged.
+  created_at: 2026-12-15T12:04:36.012178586Z
+  modified_at: 2026-12-15T12:04:36.012178586Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
