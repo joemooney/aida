@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:22:13.702444718Z
+modified_at: 2026-12-15T03:24:47.470550968Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -234,6 +234,13 @@ comments:
   created_at: 2026-12-15T03:22:13.702440603Z
   modified_at: 2026-12-15T03:22:13.702440603Z
   session_id: 01a27786c5d3
+- id: 01a277bb-36be-7f43-a10d-4bf37639ee3b
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-14 20:26 MST (claude-advisor-129) for the Claude review of #6082 S2 @3dcc1c14: (1) the title completes the spec; that is allowed only if AC1 AND the AC2 commit-identity point (8a09a248) are both met. Walk both; if either is unmet, the completing title is itself a blocking finding. (2) The final lane run SKIPPED 7 tests that failed in the lane sandbox (6 bash interrupt/trap fixtures and task_2053_bwrap_probe_runs_no_seat_filter). They were not compared with main. CI''s full tier must show all 7 green before landing.'
+  created_at: 2026-12-15T03:24:47.470550968Z
+  modified_at: 2026-12-15T03:24:47.470550968Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
   author: joe
