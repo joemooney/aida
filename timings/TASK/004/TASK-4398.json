@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4398",
+  "publishes": [
+    {
+      "at": "2026-12-15T12:08:16.316932614Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T10:15:14.618269870Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6095,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "48816c2330b27676646f03072a20ab426b41ef87"
+      }
+    },
+    {
+      "ts": "2026-12-15T10:15:27.526880387Z",
+      "spec": "TASK-4398",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — FAIL for completing TASK-4398.\nTASK-b6b1278890774ef993d2ebc327862470-2189.AC1 — unverified\nSource inspection verified the adopter landing and book links, audience registration, initialization, advisor launch, approval and queue command spellings, and terminal and decision-inbox guidance. The documented implementer and reviewer pickups omit the required parent delegation. The direct-ship instruction also omits the merge path for a tiered GitHub repo with FAST CI. The implementer reported passing documentation checks. Exact-head GitHub FAST gates and merge-hold-gate passed, and FAST compile was pending at review time. The supplied criterion-trace list has no AC1 test, the diff supplies none, and rendered one-screen fit has no direct evidence. No local test or build was run.\nReviewed 48816c2330b27676646f03072a20ab426b41ef87 in full against integration merge base 8b6267ac25b2e6a07baeeb18eee98408ba598cf7. The current integration tip e586cd66aec38dd2526fc60f4e46eb3973b70d96 is two commits ahead and changes only lane_host.rs. No finding depends on that base change. The same delegation and CI gates are present at pinned default-branch tip 221dc473b5218e7ba129630469df2bb0f0c329e0. The default branch has no two-seat page, so the guide findings are omissions or incorrect instructions within this PR’s claimed scope.\nThe PR title and sole PR commit both complete TASK-4398. The spec is Done. If the next revision switches to Refs and still leaves AC1 unmet, the advisor should return it to In Progress before landing, because BUG-2696 can complete a Done spec even from a Refs landing. The p1 completion finding applies while AC1 remains unmet.",
+        "recovery_hint": "address the review findings, move TASK-4398 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T10:17:03.286676410Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T10:31:48.447631484Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:06:44.832397392Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6095,
+        "verdict": "APPROVED",
+        "reviewed_sha": "47ab3fc8a2c7448b152720e94a3f0a97cb00479c"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:36:32.004751774Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6101,
+        "verdict": "APPROVED",
+        "reviewed_sha": "fd121ec9cd495aa709c4098666a8f8abb62a5bfd"
+      }
+    },
+    {
+      "ts": "2026-12-15T12:05:57.316445836Z",
+      "spec": "TASK-4398",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6101
+      }
+    },
+    {
+      "ts": "2026-12-15T12:08:15.942277186Z",
+      "spec": "TASK-4398",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f64766af1c63cd93aaa8570399e56c44a1cb6ac9",
+        "pr": 6101,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
