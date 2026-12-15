@@ -73,16 +73,27 @@ fn waiting_candidates(root: &Path) -> Vec<String> {
     }
     let mut changes = HashSet::new();
     let mut labels = HashSet::new();
-    for event in ledger::project::all_verdict_events(root) {
-        let record = event.verdict_record().unwrap();
-        let word = record.get("verdict").and_then(serde_json::Value::as_str);
-        if word.map(rv::VerdictKind::parse) == Some(rv::VerdictKind::Waiting) {
-            changes.extend(ChangeKey::parse(&event.change));
-            labels.insert(event.change.trim().to_ascii_uppercase());
-            labels.extend(event.spec.map(|spec| spec.trim().to_ascii_uppercase()));
+    let ledger_root = ledger::store_root(root).ok();
+    if let Some(ledger_root) = &ledger_root {
+        // Skipping ownership filtering can only add candidates for current_verdict to decide.
+        for key in ledger::project::recorded_keys(ledger_root) {
+            let events = match ChangeKey::parse(&key) {
+                Some(change) => ledger::store::read_file(ledger_root, change),
+                None => ledger::store::read_unbound(ledger_root, &key),
+            };
+            for event in events {
+                let word = event
+                    .verdict_record()
+                    .and_then(|record| record.get("verdict"))
+                    .and_then(serde_json::Value::as_str);
+                if word.map(rv::VerdictKind::parse) == Some(rv::VerdictKind::Waiting) {
+                    changes.extend(ChangeKey::parse(&event.change));
+                    labels.insert(event.change.trim().to_ascii_uppercase());
+                    labels.extend(event.spec.map(|spec| spec.trim().to_ascii_uppercase()));
+                }
+            }
         }
     }
-    let ledger_root = ledger::store_root(root).ok();
     keys.retain(|key| {
         let file_wait = match rv::read_verdict_body(rv::verdict_path(root, key)) {
             Ok(body) => {
@@ -258,12 +269,32 @@ mod tests {
             let change = ChangeKey::pr(7);
             let body = serde_json::json!({"verdict": "waiting", "reviewed_sha": HEAD});
             let record = serde_json::from_value(body).unwrap();
+            let unbound = crate::gate::canon::GateSpec::with_key("TASK-4", None);
+            ledger::store::append_unbound(root, &unbound, &record).unwrap();
             let mut event = GateEvent::new(change, EventBody::Verdict { record });
             event.spec = Some("TASK-1".into());
             ledger::store::append_one(root, event).unwrap();
             ledger::project::index_spec(root, "TASK-2", change).unwrap();
             ledger::bindings::bind(root, "TASK-3", change).unwrap();
-            let expected = ["PR-10", "PR-7", "PR-8", "TASK-1", "TASK-2", "TASK-3"];
+            let expected = [
+                "PR-10", "PR-7", "PR-8", "TASK-1", "TASK-2", "TASK-3", "TASK-4",
+            ];
+            assert_eq!(waiting_candidates(root), expected);
+            let summary = "unrelated history ".repeat(256);
+            for number in 20..23 {
+                let change = ChangeKey::pr(number);
+                let history = (0..64)
+                    .map(|round| {
+                        let body = serde_json::json!({
+                            "verdict": "approved", "reviewed_sha": HEAD,
+                            "summary": summary, "review_round": round
+                        });
+                        let record = serde_json::from_value(body).unwrap();
+                        GateEvent::new(change, EventBody::Verdict { record })
+                    })
+                    .collect();
+                ledger::store::append(root, change, history).unwrap();
+            }
             assert_eq!(waiting_candidates(root), expected);
             let mut keys = rv::verdict_keys(root);
             let observe = |_| Some((crate::forge::ChangeState::Merged, HEAD.into()));
