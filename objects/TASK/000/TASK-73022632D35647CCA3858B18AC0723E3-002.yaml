@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T13:32:52.460011199Z
+modified_at: 2026-12-15T13:58:35.785708996Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -231,6 +231,21 @@ comments:
   created_at: 2026-12-15T13:32:52.460009244Z
   modified_at: 2026-12-15T13:32:52.460009244Z
   session_id: 01a279e2e26d
+- id: 01a279ff-7ad0-7f41-b6e8-5ed7fb23a3d1
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 07:00 MST on #6102 @f689af8448d (codex APPROVED, full CI RED in lib-0 only): one FIXTURES-ONLY round, at most 30 added lines, only aida-cli-lib/src/tests/bug_044_headless_background_tests.rs. Vendor Claude, same branch, the completing title (TASK-3104) stays. No production line changes. If a test can only pass with a production change, punt with the evidence.
+
+    THREE TESTS FAIL, all with "no AIDA store was found from <project>": bug_2488_noncontained_queue_resume_mirrors_hold_after_real_child_exit, story_2475_all_codex_lane_exits_publish_after_child_exit, task_3608_real_resume_receipts_precedence_and_forge_errors.
+    CAUSE: the shared fixture (`run_mode`, mode >= 2, about line 692) mints the parent grant and its roster only in the seat (`mint_grant_for(&self.worktree, ...)`). The main checkout it passes as host_main has no store. This PR now checks the main checkout, so the refusal is the intended behaviour and the fixture is incomplete.
+    FIX: give the fixture's main checkout the store and roster that allow the same subject, so that the parent grant is valid there. Do not pass host_main = None, do not weaken an assertion, and do not skip a case. In story_2475 the config.toml of the project is rewritten by the test: keep its native policy AND the store path.
+    RUN LAST, on the final tree: cargo test -p aida-cli-lib bug_044_headless_background_tests (the whole module) and the task_3104 tests. The earlier rounds missed this because their filter left that module out.
+    PR BODY: also fix the two deferred text notes of the approval (the standalone-reviewer entry in the None list; the swapped T1/T2 mutation excerpt).
+    REVIEW: a new head needs a new codex review; it lands only on a clean independent approval at the exact head and a green full CI.
+  created_at: 2026-12-15T13:58:35.785708996Z
+  modified_at: 2026-12-15T13:58:35.785708996Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
