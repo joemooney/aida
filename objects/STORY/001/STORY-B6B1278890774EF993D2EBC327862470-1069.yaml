@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T00:58:16.808669175Z
+modified_at: 2026-12-15T01:18:35.018559269Z
 req_type: Story
 tags:
 - core-boundary
@@ -1510,6 +1510,13 @@ comments:
   created_at: 2026-12-15T00:58:16.808665136Z
   modified_at: 2026-12-15T00:58:16.808665136Z
   session_id: 01a276f7f83d
+- id: 01a27747-aaea-75d2-8d9d-9646bd20963b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 18:22 MST (claude-advisor-129) on #6071 S1a-A2b @c719fb36 (final head; CR after the one fix round): CLOSE #6071 with its branch kept, as the 16:43 ruling set. Two security-authority blockers stand at the final head: (1) a concurrent legacy-seal replacement can restore publication authority after a successful refusal (review_seal.rs:144-155, 221-233; the outage writer and the clean writer race on the same legacy record after NOREPLACE fails); (2) the gate accepts pre-outage three-field seals in the same storage key, and the external/resume refusal composition has no must-fail (review_seal.rs:97-115). Authority code never lands on a ruling. FOLD the publish gate into S1b: S1b owns the seal format, so any gate there must (a) treat a legacy or unversioned seal as non-publishable with no migration path, (b) install refusals with a compare-and-swap that never downgrades a refusal to publishable, (c) carry per-reason seal-to-gate must-fails. The deferred p2/p3/test-gap findings stay on this spec as follow-ups (f137a496, ececb793, d57b6119, 76c315a2, bae18a4c). No new slice launches until S1b''s sketch names the gate.'
+  created_at: 2026-12-15T01:18:35.018559269Z
+  modified_at: 2026-12-15T01:18:35.018559269Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
