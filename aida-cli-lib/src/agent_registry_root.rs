@@ -201,15 +201,9 @@ pub(crate) fn agent_ls_in(
     for fault in crate::relay_mail::rotation_faults(&project_root) {
         eprintln!("warning: {} — {}", fault.summary, fault.action);
     }
-    let leases = list_leases(&project_root);
-    // trace:TASK-2272 | ai:claude
-    let agent_ctx = build_agent_classify_context(&project_root, &leases).for_display();
-    let observer = agent_ctx.observer;
-    let (mut agents, errors) =
-        agent_registry::agent_views_for_list(&project_root, &agent_ctx, ended_only);
-    if !ended_only {
-        agents = merge_agent_views_with_lease_fallback(&project_root, &leases, agents, &agent_ctx);
-    }
+    let observer = agent_registry::PidObserver::current();
+    let (mut agents, errors, unobservable) =
+        agent_list_inputs(&project_root, ended_only, output_format_is_json(), observer);
     if !show_all || stale_only || ended_only {
         agents.retain(|agent| {
             let is_stale = agent.status == agent_registry::AgentStatus::Stale;
@@ -231,7 +225,7 @@ pub(crate) fn agent_ls_in(
         crate::seat_health::notes_by_id(&project_root)
     };
     if output_format_is_json() {
-        println!("{}", agent_list_json(&agents, errors, observer.isolated));
+        println!("{}", agent_list_json(&agents, errors, unobservable));
         return Ok(());
     }
 
@@ -387,10 +381,44 @@ pub(crate) fn agent_ls_in(
 }
 
 // trace:STORY-2860 | ai:codex
-fn agent_list_json(views: &[AgentRegistryView], errors: usize, isolated: bool) -> Value {
+fn agent_list_inputs(
+    root: &std::path::Path,
+    ended: bool,
+    json: bool,
+    observer: agent_registry::PidObserver,
+) -> (Vec<AgentRegistryView>, usize, bool) {
+    let listed = if json && !ended {
+        crate::leases::list_leases_strict_all(root)
+    } else {
+        Ok(list_leases(root))
+    };
+    let lease_error = usize::from(listed.is_err());
+    let leases = listed.unwrap_or_else(|_| list_leases(root));
+    let ctx = build_agent_classify_context(root, &leases).for_display();
+    let ctx = ctx.with_observer(observer);
+    let (mut agents, errors) =
+        agent_registry::agent_views_for_list(root, &ctx, ended, json && !ended);
+    let unobservable = observer.isolated
+        || agents.iter().any(|agent| {
+            !agent.liveness.is_process() && (agent.seat.is_some() || agent.role.is_some())
+        });
+    if !ended {
+        // Retained history and unobservable rows cannot stand in for a live lease.
+        let (covering, retained) = agents.into_iter().partition::<Vec<_>, _>(|agent| {
+            !json
+                || (agent.liveness.is_process()
+                    && agent.status != agent_registry::AgentStatus::Stale)
+        });
+        agents = merge_agent_views_with_lease_fallback(root, &leases, covering, &ctx);
+        agents.extend(retained);
+    }
+    (agents, errors + lease_error, unobservable)
+}
+
+fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: bool) -> Value {
     let reason = (errors > 0)
-        .then_some("registry missing or unreadable")
-        .or_else(|| isolated.then_some("processes are not observable from this shell"));
+        .then_some("registry or lease listing missing or unreadable")
+        .or_else(|| unobservable.then_some("processes are not observable from this shell"));
     let mut rows = Vec::with_capacity(views.len());
     for agent in views {
         let lease = agent.source == "lease";

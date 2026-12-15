@@ -1924,6 +1924,11 @@ fn resumable_session_id(entry: &AgentRegistryEntry) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+// trace:STORY-2860 | ai:codex
+fn keep_ended_launcher(source: &str, ended_at: Option<DateTime<Utc>>) -> bool {
+    source == "agent-launcher" && ended_at.is_some()
+}
+
 // trace:TASK-1184 | ai:codex
 fn gc_row(
     path: PathBuf,
@@ -1976,7 +1981,7 @@ pub(crate) fn gc_dead_agents(
             continue;
         }
         let resumable = resumable_session_id(&entry);
-        let ended_launcher = entry.source == "agent-launcher" && entry.ended_at.is_some();
+        let ended_launcher = keep_ended_launcher(&entry.source, entry.ended_at);
         let protected_ended_or_resumable = (resumable.is_some() || ended_launcher)
             && older_than_days
                 .map(|days| {
@@ -2505,20 +2510,27 @@ pub(crate) fn ended_resumable_agent_views(
     project_root: &Path,
     ctx: &AgentClassifyContext,
 ) -> Vec<AgentRegistryView> {
-    agent_views_for_list(project_root, ctx, true).0
+    agent_views_for_list(project_root, ctx, true, false).0
 }
 
 pub(crate) fn agent_views_for_list(
     project_root: &Path,
     ctx: &AgentClassifyContext,
     ended: bool,
+    prune_dead: bool,
 ) -> (Vec<AgentRegistryView>, usize) {
     let mut errors = 0;
-    let mut out: Vec<_> = load_entries_counted(&agents_dir(project_root), &mut errors)
+    let dir = agents_dir(project_root);
+    let mut out: Vec<_> = load_entries_counted(&dir, &mut errors)
         .into_iter()
-        .map(|(_, e)| e)
-        .filter(|e| !ended || (e.ended_at.is_some() && resumable_session_id(e).is_some()))
-        .map(|e| view_for(project_root, e, ctx))
+        .filter(|(_, e)| !ended || (e.ended_at.is_some() && resumable_session_id(e).is_some()))
+        .filter_map(|(path, entry)| {
+            let view = view_for(project_root, entry, ctx);
+            let dead = view.liveness.is_process() && view.status == AgentStatus::Stale;
+            let retain = view.native_session_id.is_some()
+                || keep_ended_launcher(&view.source, view.ended_at);
+            (!prune_dead || !dead || retain || path.parent() != Some(dir.as_path())).then_some(view)
+        })
         .collect();
     out.sort_by(|a, b| {
         b.ended_at
