@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:07:09.537665888Z
+modified_at: 2026-12-15T10:07:35.372377318Z
 req_type: Task
 tags:
 - adopter
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4398-two-seats-guide` at head `48816c2330b27676646f03072a20ab426b41ef87`.'
   created_at: 2026-12-15T10:07:09.537661214Z
   modified_at: 2026-12-15T10:07:09.537661214Z
+  session_id: 01a279142bf3
+- id: 01a2792b-fbcc-7b70-b70c-d467b64efb0f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4398-two-seats-guide` at head `unavailable`.'
+  created_at: 2026-12-15T10:07:35.372369767Z
+  modified_at: 2026-12-15T10:07:35.372369767Z
   session_id: 01a279142bf3
 history:
 - id: 01a270e3-c186-72f2-aad7-3c74f4269274
