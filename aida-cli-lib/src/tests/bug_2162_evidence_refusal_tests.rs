@@ -152,11 +152,21 @@ fn bug_2162_void_cleanup_paths_stop_on_evidence_refusal() {
     let lock = lock_claim_path(&b, LockKind::Solo);
     let lock_before = std::fs::read_to_string(&lock).unwrap();
 
-    release_claim(&b, "FR-1", dir.path(), "ending-lease");
+    let hub = dir.path().join("hub.git");
+    let hub_tip = head_sha(&hub).unwrap();
+    let outcome = release_claim(&b, "FR-1", dir.path(), "ending-lease");
+    assert!(
+        matches!(outcome, ReleaseClaimOutcome::Unreleased(_)),
+        "{outcome:?}"
+    );
     assert!(
         lease.exists(),
         "release_claim must not delete after a refusal"
     );
+    // trace:BUG-2970 | ai:claude — F4: nothing reaches the hub either.
+    let rel = lease.strip_prefix(&b).unwrap().to_str().unwrap();
+    assert_eq!(head_sha(&hub).unwrap(), hub_tip);
+    assert!(read_claim_at_tip(&hub, &hub_tip, rel).unwrap().is_some());
     heartbeat_lock_claim(&b, LockKind::Solo, dir.path());
     assert_eq!(
         std::fs::read_to_string(&lock).unwrap(),

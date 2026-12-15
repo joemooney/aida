@@ -1749,138 +1749,105 @@ pub(crate) enum ReleaseClaimOutcome {
     NoNotice,
     OtherLease,
     OtherClone,
+    /// The claim may still be held; the reason is for a durable warning.
     Unreleased(String), // trace:BUG-2970 | ai:claude
 }
 
-/// The ending session's lease, clone and (when the local claim names both)
-/// generation. trace:BUG-2970 | ai:claude
-struct Ending(String, String, Option<String>);
-
-/// Why a claim at origin's tip is not ours (an unreadable one is released).
-// trace:BUG-2970 | ai:claude
-fn kept(claim: Option<&Claim>, ours: &Ending) -> Option<ReleaseClaimOutcome> {
-    use ReleaseClaimOutcome::*;
-    let (claim, Ending(lease, clone, generation)) = (claim?, ours);
-    let bound = claim.lease_id.is_some();
-    let successor = generation.is_some() && claim.claim_id != *generation;
-    if bound && claim.lease_id.as_ref() != Some(lease) {
-        Some(OtherLease)
-    } else if claim.clone_path != *clone && (bound || !claim.clone_path.is_empty()) {
-        Some(OtherClone)
-    } else {
-        (bound && successor).then_some(OtherLease)
-    }
-}
-
-/// Release a cross-clone lease claim for `scope` on ORIGIN's tip, whatever
-/// the sync policy; local edits and commits never go with it. Under the store
-/// write lock: fetch, re-check ownership at origin's tip, build the deletion;
-/// push after the lock. A failed push gets one more fetch and re-check (a
-/// lost ack shows no claim there).
+/// Release a cross-clone lease claim for `scope`: delete the file, commit, push
+/// to the store's configured push remote(s).
 ///
 /// Best-effort by design — staleness (pid / TTL) guarantees a crashed holder's
 /// claim is always eventually reclaimable, so a failed release never deadlocks.
-/// A failure is returned as `Unreleased` for the caller to record.
-// trace:BUG-2970 | ai:claude
+/// Checks the clone, the ending lease and, for a bound claim, its generation
+/// (proven only by this clone's own claim before the refresh) before deleting.
+/// A refused or failed step is returned as `Unreleased` for the caller to record.
 pub(crate) fn release_claim(
     store_root: &Path,
     scope: &str,
     clone_path: &Path,
     lease_id: &str,
 ) -> ReleaseClaimOutcome {
-    use aida_core::db::with_store_write_lock;
     use ReleaseClaimOutcome::*;
     if !store_root.exists() || !aida_core::git_ops::has_remote(store_root, "origin") {
         return NoNotice;
     }
     let path = claim_path(store_root, scope);
     let our_clone = canonical_clone_path(clone_path);
+    // trace:BUG-2970 | ai:claude — the ending session's generation; None = unproven.
+    let mut generation = None;
+    match read_claim(&path) {
+        Some(claim) if !claim.clone_path.is_empty() && claim.clone_path != our_clone => {
+            return OtherClone;
+        }
+        Some(claim) if claim.lease_id.as_deref() == Some(lease_id) => {
+            generation = Some(claim.claim_id);
+        }
+        None if !path.exists() => return NoNotice,
+        _ => {}
+    }
+    // Why the claim is kept; None releases it.
+    let may_release = || match read_claim(&path) {
+        Some(claim) if claim.lease_id.as_deref().is_some_and(|id| id != lease_id) => {
+            Some(OtherLease)
+        }
+        Some(claim)
+            if claim.clone_path == our_clone
+                || (claim.lease_id.is_none() && claim.clone_path.is_empty()) =>
+        {
+            // trace:BUG-2970 | ai:claude — a bound claim only at our generation.
+            match &generation {
+                _ if claim.lease_id.is_none() => None,
+                Some(ours) if *ours == claim.claim_id => None,
+                Some(_) => Some(OtherLease),
+                None => Some(Unreleased(format!(
+                    "{scope}: this clone never held the claim's generation; it was kept"
+                ))),
+            }
+        }
+        Some(_) => Some(OtherClone),
+        None => (!path.exists()).then_some(NoNotice),
+    };
     let branch =
         aida_core::git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
-    let generation = read_claim(&path)
-        .filter(|c| c.lease_id.as_deref() == Some(lease_id) && c.clone_path == our_clone)
-        .and_then(|c| c.claim_id);
-    let ours = &Ending(lease_id.to_string(), our_clone, generation);
-    let store = store_root;
-    let rel = &format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
-    let release = |retry: bool| -> Result<std::result::Result<String, ReleaseClaimOutcome>> {
-        let tip = aida_core::git_ops::fetch_rebase_target(store, "origin", &branch)?;
-        if claim_entry_at_tip(store, &tip, rel)?.is_empty() {
-            return Ok(Err(reconcile(store, &tip, rel, (!retry).then_some(ours))));
+    let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
+    // trace:TASK-1930 | ai:agy
+    // trace:BUG-2970 | ai:claude — every refused or failed step is an outcome.
+    type Step = std::result::Result<String, ReleaseClaimOutcome>;
+    let committed = aida_core::db::with_store_write_lock(store_root, || -> Result<Step> {
+        // Best-effort pull so the delete applies on top of the latest store.
+        if let Err(e) = refresh_store(store_root, &branch) {
+            let why = format!("store coordination update skipped: {e:#}");
+            return Ok(Err(Unreleased(why)));
         }
-        if let Some(kept) = kept(read_claim_at_tip(store, &tip, rel)?.as_ref(), ours) {
-            reconcile(store, &tip, rel, None);
+        // Re-check ownership after refresh_store so a successor's claim pulled
+        // from origin is not deleted.
+        if let Some(kept) = may_release() {
             return Ok(Err(kept));
         }
-        deletion_commit(store, &tip, rel).map(Ok)
-    };
-    for retry in [false, true] {
-        let sha = match with_store_write_lock(store, || release(retry)) {
-            Ok(Ok(sha)) => sha,
-            Ok(Err(outcome)) => return outcome,
-            Err(error) => return Unreleased(format!("{error:#}")),
-        };
-        let error = match aida_core::git_ops::push_exact(store, "origin", &sha, &branch) {
-            Ok(true) => {
-                let done = with_store_write_lock(store, || Ok(reconcile(store, &sha, rel, None)));
-                return done.unwrap_or_else(|error| Unreleased(format!("{error:#}")));
-            }
-            Ok(false) => anyhow::anyhow!("push rejected"),
-            Err(error) => error,
-        };
-        if retry {
-            return Unreleased(format!("release did not reach origin: {error:#}"));
+        if claim_has_pending_change(store_root, &rel)? {
+            let why = format!("{rel} has a pending change; it was left untouched");
+            return Ok(Err(Unreleased(why)));
         }
-    }
-    unreachable!("the retry returns")
-}
-
-/// A commit on `tip` without `rel`, built in an index inside a private 0700
-/// directory that its guard removes on every path. trace:BUG-2970 | ai:claude
-fn deletion_commit(store: &Path, tip: &str, rel: &str) -> Result<String> {
-    use std::os::unix::fs::PermissionsExt;
-    let private = std::fs::Permissions::from_mode(0o700);
-    let dir = tempfile::Builder::new().permissions(private).tempdir()?;
-    let index = dir.path().join("index");
-    let run = |args: &[&str]| -> Result<String> {
-        let mut command = aida_core::git_ops::host_git_command(store);
-        let out = command.env("GIT_INDEX_FILE", &index).args(args).output()?;
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        anyhow::ensure!(out.status.success(), "git {}: {stderr}", args[0]);
-        Ok(String::from_utf8(out.stdout)?.trim().to_string())
-    };
-    run(&["read-tree", tip])?;
-    run(&["update-index", "--force-remove", "--", rel])?;
-    let tree = run(&["write-tree"])?;
-    let msg = format!("chore(coordination): release {rel}");
-    run(&["commit-tree", &tree, "-p", tip, "-m", &msg])
-}
-
-/// Keep a later push from re-adding the claim (always `NoNotice`): a local
-/// branch `tip` contains fast-forwards (pending edits stay); one ahead of
-/// origin gets the deletion on its next rebase. `ours` is set when origin
-/// never had the claim: then our local claim is removed by a commit of that
-/// path only. trace:BUG-2970 | ai:claude
-fn reconcile(store: &Path, tip: &str, rel: &str, ours: Option<&Ending>) -> ReleaseClaimOutcome {
-    use aida_core::git_ops as git;
-    let result = (|| -> Result<()> {
-        let head = git::head_sha(store)?;
-        if git::is_ancestor(store, &head, tip)? {
-            git::fast_forward_store(store, tip)?;
-        } else if let Some(ours) = ours {
-            let present = !claim_entry_at_tip(store, &head, rel)?.is_empty();
-            if present && kept(read_claim_at_tip(store, &head, rel)?.as_ref(), ours).is_none() {
-                std::fs::remove_file(store.join(rel))?;
-                let msg = format!("chore(coordination): release {rel}");
-                git::commit_paths(store, &msg, &[rel])?;
-            }
+        if let Err(e) = std::fs::remove_file(&path) {
+            anyhow::ensure!(!path.exists(), "cannot remove {rel}: {e}");
         }
-        Ok(())
-    })();
-    if let Err(error) = result {
-        eprintln!("warning: the local store keeps the released claim {rel}: {error:#}");
+        aida_core::git_ops::add(store_root, &[&rel])?;
+        let msg = format!("chore(coordination): release lease {scope}");
+        if !aida_core::git_ops::commit(store_root, &msg)? {
+            return Ok(Err(NoNotice));
+        }
+        Ok(Ok(aida_core::git_ops::head_sha(store_root)?))
+    });
+    let sha = match committed {
+        Ok(Ok(sha)) => sha,
+        Ok(Err(outcome)) => return outcome,
+        Err(e) => return Unreleased(format!("{scope}: {e:#}")),
+    };
+    match aida_core::git_ops::push_exact(store_root, "origin", &sha, &branch) {
+        Ok(true) => NoNotice,
+        Ok(false) => Unreleased(format!("{scope}: released locally; the push was rejected")),
+        Err(e) => Unreleased(format!("{scope}: released locally; the push failed: {e:#}")),
     }
-    ReleaseClaimOutcome::NoNotice
 }
 
 #[cfg(test)]
@@ -3687,7 +3654,6 @@ mod tests {
         holder.lease_id = None;
         for clone_path in [holder.clone_path.clone(), String::new()] {
             holder.clone_path = clone_path;
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap(); // trace:BUG-2970 | ai:claude
             std::fs::write(&path, toml::to_string(&holder).unwrap()).unwrap();
             git::add(&store, &[LEASES_SUBDIR]).unwrap();
             git::commit(&store, "legacy holder").unwrap();
@@ -3753,50 +3719,109 @@ mod tests {
     }
 
     #[test]
-    // trace:BUG-2970 | ai:claude
-    fn bug_2970_t1_t3_manual_clean_end_releases_on_origin_and_keeps_local_edit() {
-        // T3: an invalid mirror entry changes nothing.
-        let manual = "store_path = \".aida-store\"\n[store.sync]\nauto_push = \"manual\"\n";
-        bug_2970_t1(manual);
-        bug_2970_t1(&format!("{manual}mirror_remotes = [42]\n"));
+    // trace:BUG-2970 | ai:claude — F5: a clean store ahead of origin publishes
+    // its release on top of its own commit, as main does.
+    fn bug_2970_f5_clean_ahead_store_publishes_the_release() {
+        let config = "store_path = \".aida-store\"\n[store.sync]\nauto_push = \"session-end\"\n";
+        let (dir, store, claim) = bug_2970_lane(config);
+        std::fs::write(store.join("notes.txt"), "ahead").unwrap();
+        bug_2902_git(&store, &["commit", "-qam", "ahead"]);
+        assert_eq!(bug_2970_end(dir.path(), &store, &claim.scope), None);
+        let tip = bug_2902_origin_tip(dir.path(), &store);
+        let notes = format!("{tip}:notes.txt");
+        let origin = dir.path().join("origin.git");
+        assert_eq!(bug_2902_git(&origin, &["show", &notes]), b"ahead");
+        assert_eq!(git::head_sha(&store).unwrap(), tip);
     }
 
-    fn bug_2970_t1(config: &str) {
-        let (dir, store, claim) = bug_2970_lane(config);
-        let (root, b_root) = (dir.path(), dir.path().join("b"));
-        let b = b_root.join(".aida-store");
-        let branch = git::current_branch(&store).unwrap();
-        let b_path = b.to_str().unwrap();
-        bug_2902_git(root, &["clone", "-q", "-b", &branch, "origin.git", b_path]);
-        git::configure_user(&b, "B", "b@example.invalid").unwrap();
-        // Origin moves on past A's local branch; A has a pending local edit.
-        bug_2902_git(&b, &["commit", "-q", "--allow-empty", "-m", "b"]);
-        bug_2902_git(&b, &["push", "-q", "origin", "HEAD"]);
-        std::fs::write(store.join("notes.txt"), "pending").unwrap();
-        assert_eq!(bug_2970_end(root, &store, &claim.scope), None);
-        // The release never commits it; session end's last step (BUG-2140)
-        // commits it locally, and under manual it stays off origin.
-        let local = bug_2902_git(&store, &["show", "HEAD:notes.txt"]);
-        let tip = format!("{}:notes.txt", bug_2902_origin_tip(root, &store));
-        let notes = bug_2902_git(&root.join("origin.git"), &["show", &tip]);
-        assert_eq!((local, notes), (b"pending".to_vec(), b"base".to_vec()));
-        let next = acquire_claim_bound(&b, &claim.scope, &b_root, "b", false, false, Some("b"));
-        assert!(matches!(next.unwrap().0, AcquireOutcome::Acquired));
+    // trace:BUG-2970 | ai:claude — F3: the release commit is authored and
+    // committed with the configured public email.
+    #[test]
+    fn bug_2970_f3_release_commit_uses_the_public_email() {
+        let (dir, store, claim) = bug_2970_lane("store_path = \".aida-store\"\n");
+        let home = dir.path().join("home");
+        std::fs::create_dir_all(home.join(".aida")).unwrap();
+        let public = "[node]\npublic_email = \"public@example.invalid\"\n";
+        std::fs::write(home.join(".aida/config.toml"), public).unwrap();
+        let env = [("AIDA_TEST_HOME", home.to_str())];
+        let _env = crate::test_env::AmbientGuard::hermetic_and(dir.path(), None, &env);
+        let out = release_claim(&store, &claim.scope, dir.path(), "ending-lease");
+        assert_eq!(out, ReleaseClaimOutcome::NoNotice);
+        let tip = bug_2902_origin_tip(dir.path(), &store);
+        let args = ["log", "-1", "--format=%ae %ce", &tip];
+        let emails = bug_2902_git(&dir.path().join("origin.git"), &args);
+        assert_eq!(emails, b"public@example.invalid public@example.invalid\n");
+    }
+
+    /// [`bug_2970_lane`] with origin unreachable. trace:BUG-2970 | ai:claude
+    fn bug_2970_offline() -> (tempfile::TempDir, PathBuf, Claim, PathBuf) {
+        let (dir, store, claim) = bug_2970_lane("store_path = \".aida-store\"\n");
+        bug_2902_git(&store, &["remote", "set-url", "origin", "/nonexistent"]);
+        let path = claim_path(&store, &claim.scope);
+        (dir, store, claim, path)
+    }
+
+    // trace:BUG-2970 | ai:claude — F6: an unreachable origin keeps main's local
+    // release, and the failed push is a durable warning.
+    #[test]
+    fn bug_2970_f6_unreachable_origin_releases_locally_and_warns() {
+        let (dir, store, claim, path) = bug_2970_offline();
+        let head = git::head_sha(&store).unwrap();
+        let out = release_claim(&store, &claim.scope, dir.path(), "ending-lease");
+        let warned = matches!(&out, ReleaseClaimOutcome::Unreleased(w) if w.contains("push"));
+        assert!(warned, "{out:?}");
+        assert!(!path.exists() && !git::has_changes(&store).unwrap());
+        assert_ne!(git::head_sha(&store).unwrap(), head);
+    }
+
+    // trace:BUG-2970 | ai:claude — F2: a staged or unstaged change at the
+    // claim path is never deleted or committed.
+    #[test]
+    fn bug_2970_pending_claim_change_is_left_untouched() {
+        for staged in [false, true] {
+            let (dir, store, mut claim, path) = bug_2970_offline();
+            claim.agent = "pending".into();
+            std::fs::write(&path, toml::to_string(&claim).unwrap()).unwrap();
+            if staged {
+                bug_2902_git(&store, &["add", LEASES_SUBDIR]);
+            }
+            let state = || {
+                (
+                    git::head_sha(&store).unwrap(),
+                    std::fs::read(&path).unwrap(),
+                )
+            };
+            let before = state();
+            let out = release_claim(&store, &claim.scope, dir.path(), "ending-lease");
+            let kept = matches!(&out, ReleaseClaimOutcome::Unreleased(w) if w.contains("pending"));
+            assert!(kept, "{staged}: {out:?}");
+            assert_eq!(state(), before, "{staged}");
+        }
     }
 
     #[test]
     // trace:BUG-2970 | ai:claude
     fn bug_2970_t4_origin_successor_is_kept() {
-        for case in ["other-lease", "other-clone", "newer-generation"] {
+        for case in [
+            "other-lease",
+            "other-clone",
+            "new-generation",
+            "absent-local",
+        ] {
             let (dir, store, claim) = bug_2970_lane("store_path = \".aida-store\"\n");
             let mut successor = claim.clone();
             match case {
                 "other-lease" => successor.lease_id = Some("successor-lease".into()),
                 "other-clone" => successor.clone_path = "/elsewhere/clone".into(),
-                _ => successor.claim_id = Some("newer-generation".into()),
+                _ => successor.claim_id = Some(case.into()),
             }
             bug_2902_seed(&store, &successor);
             bug_2902_git(&store, &["reset", "-q", "--hard", "HEAD^"]);
+            if case == "absent-local" {
+                // F1: no local claim proves the generation; nothing is deleted.
+                bug_2902_git(&store, &["rm", "-q", "-r", LEASES_SUBDIR]);
+                bug_2902_git(&store, &["commit", "-qm", "no local claim"]);
+            }
             let kept = bug_2970_end(dir.path(), &store, &claim.scope);
             assert_eq!(kept, Some(successor), "{case}");
         }
@@ -3826,7 +3851,7 @@ mod tests {
 
     #[test]
     // trace:BUG-2868 | ai:codex
-    fn bug2868_ending_origin_successor_releases_its_claim() {
+    fn bug2868_ending_origin_successor_with_unproven_generation_is_kept() {
         bug2868_release_with_origin_successor(false, "another-lease");
     }
 
@@ -3859,11 +3884,15 @@ mod tests {
             assert_eq!(head, tip);
             assert_eq!(read_claim(&path), Some(successor));
         } else {
-            assert_eq!(outcome, ReleaseClaimOutcome::NoNotice);
-            assert!(!path.exists());
-            assert_ne!(head, tip);
+            // trace:BUG-2970 | ai:claude — the local claim is the rolled-back
+            // predecessor, so the ending generation is unproven: kept, warned.
+            assert!(
+                matches!(outcome, ReleaseClaimOutcome::Unreleased(_)),
+                "{outcome:?}"
+            );
+            assert_eq!(read_claim(&path), Some(successor));
             let origin_head = git::remote_branch_head_sha(&store, "origin", &branch).unwrap();
-            assert_eq!(origin_head, head);
+            assert_eq!((head, origin_head), (tip.clone(), tip));
         }
     }
 
@@ -5324,6 +5353,12 @@ exit 1
         assert!(!lock_claim_path(&store, LockKind::Drain).exists());
         release_lock_claim(&store, LockKind::Solo, dir.path());
         assert_eq!(std::fs::read(&claim).unwrap(), before);
+        // trace:BUG-2970 | ai:claude — the refused release is a durable warning.
+        let released = release_claim(&store, "TASK-2501", dir.path(), "ending-lease");
+        assert!(
+            matches!(released, ReleaseClaimOutcome::Unreleased(_)),
+            "{released:?}"
+        );
         let err = release_stale_foreign_claim(&store, &read_claim(&lease).unwrap()).unwrap_err();
         assert!(aida_core::git_ops::is_dirty_store_refusal(&err), "{err:#}");
         assert_eq!(std::fs::read(&lease).unwrap(), lease_before);
@@ -5334,10 +5369,6 @@ exit 1
         );
         let err = aida_core::git_ops::suggest_free_node_id(&store, "NEW").unwrap_err();
         assert!(aida_core::git_ops::is_dirty_store_refusal(&err), "{err:#}");
-        // BUG-2970: the own release still reaches origin; the edit stays local.
-        let released = release_claim(&store, "TASK-2501", dir.path(), "ending-lease");
-        assert!(released == ReleaseClaimOutcome::NoNotice && !lease.exists());
-        assert_eq!(std::fs::read(store.join("seed")).unwrap(), b"pending");
     }
 
     /// A PROCESS-BACKED foreign claim (slice-2 drain/solo shape): its pid
