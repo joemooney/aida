@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T03:58:53.803740385Z
+modified_at: 2026-12-15T04:02:16.692967570Z
 req_type: Story
 tags:
 - extension-candidate
@@ -49,6 +49,14 @@ comments:
   created_at: 2026-12-15T03:58:51.975411959Z
   modified_at: 2026-12-15T03:58:51.975411959Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277dd-88c5-7d63-bfdf-795ca79d5c38
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:08 MST (claude-advisor-129), extension move (Joe, 20:54): GO for STEP 1 only, the gap report (brief 80a0181f6b9e). Step 2 replaces binaries: I rule on it from the report, and it needs an independent review. The wrong default path in scripts/install.sh stays in core and waits for the report. COMMON: no core lane on this spec meanwhile. When the command meets the moved criteria on real data, I narrow this spec to those criteria and mark it completed; core-only leftovers stay as a comment. Not 'superseded': that status needs a successor spec.
+  created_at: 2026-12-15T04:02:16.692967570Z
+  modified_at: 2026-12-15T04:02:16.692967570Z
+  session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
