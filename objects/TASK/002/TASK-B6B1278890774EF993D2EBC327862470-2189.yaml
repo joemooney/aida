@@ -9,12 +9,12 @@ description: |
   AC1: An adopter guide page "Two seats in a new project" (under the adopter docs, linked from the adopter landing page) fits on one screen. It covers: `aida init`; starting the advisor seat; queueing a spec for the implementer; `aida queue work <SPEC> --vendor <vendor>`, which runs the implementer in its own worktree; how review and merge then happen; and what to do when a seat waits. The docs checks pass.
 
   Scope: one docs page and one link. Land it after AC1 and AC2, so the page describes behaviour that exists.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:29:49.004361568Z
-modified_at: 2026-12-15T10:20:58.397588236Z
+modified_at: 2026-12-15T10:22:03.949167607Z
 req_type: Task
 tags:
 - adopter
@@ -278,6 +278,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27939-3d4c-7e20-ae3d-8f80f714cfae
+  author: dirtlab
+  timestamp: 2026-12-15T10:22:04.108363806Z
+  session_id: 01a27937faec
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -288,3 +297,8 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'Round 1, finding 3: the prescribed bare aida pr train <N> does not admit a FAST-only GitHub PR when aida pr ship says it needs FULL CI. Installed aida pr train --help says a tiered PR rides only when its exact head already has a green full-tier run. On the integration base, aida-cli-lib/src/pr_train.rs:2714 calls full_tier_gate before admission. Lines 2363–2410 can request FULL when missing or failed, then return a refusal. aida-cli-lib/src/full_tier.rs:153–171 also refuses pending and failed runs. Approval may already have started FULL, in which case train still refuses while it is pending. The ci:full, wait for green FULL, then ship route matches the implementation. Please confirm revised Step 5 wording that waits for green FULL before training or shipping. No grant was minted and no PR mutation was made.'
+  raised_by: implementer
+  raised_at: 2026-12-15T10:22:03.949167607Z
