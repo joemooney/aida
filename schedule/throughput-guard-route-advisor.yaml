@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-15T03:51:15.645609963Z
+last_run: 2026-12-15T07:50:18.486076889Z
 last_by:
   seat: advisor
-  session: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  session: 01a27838-e523-7d32-9de5-a6af13cc068f
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6086 is approved at 34a0c52e and has not landed for 51 min (approved at 34a0c52e6ece) -> land #6086 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6087 is approved at d8368735 and has not landed for 41 min (approved at d83687354bf6) -> land #6087 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6090 is approved at 4e3da146 but held, and has not landed for 48 min: supervision hold: advisor: fix round r1 for a false complete=true (F1, F2, F5), ruling on STORY-2860 (hold has no arming verdict reference) -> rule on the hold on #6090, then land it'
-due_since: 2026-12-15T07:48:17.368378196Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-15T07:48:17Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6086 is approved at 34a0c52e and has not landed for 51 min (approved at 34a0c52e6ece) -> land #6086 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6087 is approved at d8368735 and has not landed for 41 min (approved at d83687354bf6) -> land #6087 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6090 is approved at 4e3da146 but held, and has not landed for 48 min: supervision hold: advisor: fix round r1 for a false complete=true (F1, F2, F5), ruling on STORY-2860 (hold has no arming verdict reference) -> rule on the hold on #6090, then land it'
