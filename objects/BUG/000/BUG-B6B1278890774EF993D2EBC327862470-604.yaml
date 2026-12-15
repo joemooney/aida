@@ -8,10 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-14T15:19:02.280660193Z
+modified_at: 2026-12-15T09:53:16.776287589Z
 req_type: Bug
 tags:
-- batch:shift-20261214-1518
+- batch:shift-20261215-0952
 comments:
 - id: 01a261fd-0ec6-72c1-8a32-e529406fa539
   author: joe
@@ -149,6 +149,10 @@ history:
 - id: 01a27522-c460-7d43-a5fe-dfa841bc5dfe
   author: joe
   timestamp: 2026-12-14T15:19:02.496375569Z
+  changes: []
+- id: 01a2791e-e2a8-7241-9fcc-9ece873b1f4c
+  author: joe
+  timestamp: 2026-12-15T09:53:16.968688539Z
   changes: []
 execution_mode: drain
 filed_at:
