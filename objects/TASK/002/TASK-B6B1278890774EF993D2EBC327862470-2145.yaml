@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:44:33.348417873Z
-modified_at: 2026-12-15T11:27:47.102910208Z
+modified_at: 2026-12-15T12:13:08.121417264Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17ee2db9
@@ -739,6 +739,29 @@ comments:
   modified_at: 2026-12-15T11:09:33.118773853Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2799e-ecf8-7593-8d16-58fbe7f682fa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 221dc473b5218e7ba129630469df2bb0f0c329e0 on main and the native working diff (SHA-256 c7f2c614bb13959652ef5494fcc26fe6453d6c84972a5e4cce4f53566afeb787). The diff has 93 insertions and 27 deletions across two files. There were no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The advisor accepted the protections on main. The targeted filters include the existing protected-path and identity-recheck fixtures. There is no change to the protection functions.
+    - AC2: Dropped by the advisor.
+    - AC3: [evidence: behavioral-test] The archive, category, and detached/missing fixtures at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:4093, 4109, and 4122 cover the reporting path and retention. aida-cli-lib/src/worktree_dismiss.rs:116–169 reports the target and failure, and aida-cli-lib/src/worktree_gc.rs:2567 returns that result to CLI dispatch.
+    - AC4: [evidence: behavioral-test] The kept-seat fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:4137 checks the clone and exact lease bytes. At aida-cli-lib/src/worktree_dismiss.rs:375–381, destroy errors and kept results return before the lease release. The hand-removed seat fixture at line 1940 is unchanged.
+
+    Adversarial review. The Git ref and SHA still come from the existing parser and are separate argv entries. The namespace collision exercises valid ref names with an incompatible stored parent or child. The zero-target return, explicit single-target error and category continuation retain their existing dispatch paths. A missing seat-shaped name alone is insufficient to select teardown. A disposable Git fixture confirmed a registered, missing linked worktree retains its branch record and can follow the existing cleanup sequence. The diff changes no authority checks or grants. The four new tests failed on main as expected. The first targeted run exposed a second missing-seat path through name-based detection and the existing submodule dismissal assertion that expected success. The revised guard covers both seat detection routes. The submodule fixture now requires an error and still checks the clone, base pin, and lease.
+
+    Coverage limits. The process-holder and mail-retirement error branches share the refusal reporter. Dedicated fixtures for those branches were outside the 120-line cap. Independent review at the published head remains required before landing.
+
+    The lane's read-only checkout prevents the unrelated allow-list fixture at line 988 from creating a temporary directory. The final local filter excludes that fixture under the brief's exception. CI retains the fixture.
+
+    Final validation passed on this diff. The targeted run passed 59 tests, including all four new regressions, the updated submodule test, and the unchanged hand-removed seat regression. The CI guards passed 56 tests, the CLI gate-path and registry checks passed 81, and all 51 fast source gates passed. Formatting, the 424-test ratchet manifest, and 11 structural fixtures passed.
+  created_at: 2026-12-15T12:13:08.121417264Z
+  modified_at: 2026-12-15T12:13:08.121417264Z
+  session_id: 01a279751281
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f8-a8e9-7881-9cc7-0491664ab6da
   author: joe
