@@ -3,12 +3,12 @@ spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-016
 agreed_id: SPIKE-720
 title: 'Spike for STORY-HOME-1054: does the installed agy CLI give a context-ceiling or rotation signal, and what is its native no-approval flag (name, scope, what it disables)?'
 description: 'Time-box 30 min, read-only. Run agy --help plus its subcommand help and check the docs installed with it. Answer three things: (1) is there any signal of the context ceiling, compaction or rotation a supervisor could watch; (2) the exact flag or config that disables approval prompts, and what it covers (shell, file writes, network); (3) whether that flag composes with AIDA containment (STORY-HOME-1053, BUG-2953). Output: a comment on STORY-HOME-1054 that decides AC1 (supervise vs refuse) and names AC2''s flag. No code.'
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:57.223148771Z
-modified_at: 2026-12-15T09:36:16.867999064Z
+modified_at: 2026-12-15T09:36:31.566890380Z
 req_type: Spike
 comments:
 - id: 01a26d9e-cbd6-7b23-8442-b79bd9053602
@@ -42,6 +42,15 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2790f-8b4e-7aa0-a5be-c82e0cec2e02
+  author: joe
+  timestamp: 2026-12-15T09:36:31.566883324Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
@@ -52,4 +61,7 @@ filed_at:
   vendor: claude
   session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-15T09:36:31.425931380Z
 human_only: true
