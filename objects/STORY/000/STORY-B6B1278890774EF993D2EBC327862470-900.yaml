@@ -2,13 +2,22 @@ id: 01a24783-a398-7760-ae6f-f91ef701ebdb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-900
 agreed_id: STORY-3502
 title: 'Throughput audit as a shipped AIDA default: deterministic report, product-seat route, operator escalation, seeded by aida init'
-description: 'Joe 2026-12-05: ''remember this needs to be part of aida, so that another project using aida gets these benefits also''. Today the landing-drought and stalled-reviews jobs exist only in this repo''s .aida/config.toml, route only to the advisor seat, and nobody owned ''why is throughput lagging''. Main went 2h35m without landing while the check tripped every run since 16:35Z. Every cause was found within minutes once someone looked (a zombie admission holder, a live auto-train worker starving manual trains, approved supervised PRs needing a human trigger), but looking depended on seat memory. Design: the product seat audits throughput; the advisor stays the orchestrator and decider. AC1 (deterministic report): `aida doctor check throughput [--format json] [--fail-on-findings]` reports main tip age, every approved+green PR not landing with the real refusal from a train dry-run, admission holders with liveness (zombie / live / yielding), stalled reviews, retained lane seats blocking a spec, and live lanes per host. Each finding carries one prescribed next action and an owner seat. AC2 (shipped defaults): `aida init` / `aida doctor --fix` seed default schedule jobs in any project: throughput-audit (every 30m) routed to the product seat (fallback: advisor when no product seat is configured), landing-drought routed to BOTH advisor and product, and an operator escalation (push notification / mailbox) after N consecutive tripped runs (default 3, configurable under a [throughput] section; default = escalation on). Existing projects get them through doctor --fix with a diff, never silently. AC3 (procedure in templates, not memory): the product role discipline (aida-core/templates) gains a short throughput-audit procedure: run the check, ask the advisor for a ruling on each stuck item, escalate to the operator if landing stays stalled past the threshold, and close the due job. A fixture-backed test covers each finding class. Related: STORY-3131, STORY-3321 (delivery), BUG-2833, BUG-2831, STORY-HOME-898.'
+description: |
+  NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida throughput` in the aida-extensions repository, built on core's `aida land stalls` and throughput guard, not a core change.
+
+  Why: main once went 2h35m without landing, and finding the cause depended on seat memory.
+
+  ## Acceptance (met by aida-extensions a07b41d and a784b29)
+  - AC1: `aida throughput` reports main's age and last landings, every open PR with core's state and next action, the hosts and their lanes, and due jobs with their age. A partial source or an unreadable host is shown as a finding and never as healthy.
+  - AC2: `aida throughput setup` shows the default schedule jobs that a project lacks, routes the audit to product (or the advisor without a product seat), and offers to turn on core's guard, which escalates to the operator. It writes only with --apply at a terminal, never changes an edited job, and keeps the file's mode.
+
+  Core already has: the stuck-PR guard, its routing and the operator escalation. Not planned in core: seeding by `aida init` itself; a product-role template text.
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-15T04:02:12.426675844Z
+modified_at: 2026-12-15T05:28:07.422107006Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5b5cc7da
@@ -257,6 +266,24 @@ history:
   - field_name: tags
     old_value: deferred-comment:finding-hash:5b5cc7da, deferred-comment:finding-hash:a1602ff7, memory-to-substrate
     new_value: deferred-comment:finding-hash:5b5cc7da, deferred-comment:finding-hash:a1602ff7, extension-candidate, memory-to-substrate
+- id: 01a2782c-1ffe-79c0-8fc6-76178d19284f
+  author: joe
+  timestamp: 2026-12-15T05:28:07.422085773Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: 'Joe 2026-12-05: ''remember this needs to be part of aida, so that another project using aida gets these benefits also''. Today the landing-drought and stalled-reviews jobs exist only in this repo''s .aida/config.toml, route only to the advisor seat, and nobody owned ''why is throughput lagging''. Main went 2h35m without landing while the check tripped every run since 16:35Z. Every cause was found within minutes once someone looked (a zombie admission holder, a live auto-train worker starving manual trains, approved supervised PRs needing a human trigger), but looking depended on seat memory. Design: the product seat audits throughput; the advisor stays the orchestrator and decider. AC1 (deterministic report): `aida doctor check throughput [--format json] [--fail-on-findings]` reports main tip age, every approved+green PR not landing with the real refusal from a train dry-run, admission holders with liveness (zombie / live / yielding), stalled reviews, retained lane seats blocking a spec, and live lanes per host. Each finding carries one prescribed next action and an owner seat. AC2 (shipped defaults): `aida init` / `aida doctor --fix` seed default schedule jobs in any project: throughput-audit (every 30m) routed to the product seat (fallback: advisor when no product seat is configured), landing-drought routed to BOTH advisor and product, and an operator escalation (push notification / mailbox) after N consecutive tripped runs (default 3, configurable under a [throughput] section; default = escalation on). Existing projects get them through doctor --fix with a diff, never silently. AC3 (procedure in templates, not memory): the product role discipline (aida-core/templates) gains a short throughput-audit procedure: run the check, ask the advisor for a ruling on each stuck item, escalate to the operator if landing stays stalled past the threshold, and close the due job. A fixture-backed test covers each finding class. Related: STORY-3131, STORY-3321 (delivery), BUG-2833, BUG-2831, STORY-HOME-898.'
+    new_value: |
+      NARROWED 2026-12-14 by the advisor (extension move, Joe 20:54): this story is the extension command `aida throughput` in the aida-extensions repository, built on core's `aida land stalls` and throughput guard, not a core change.
+
+      Why: main once went 2h35m without landing, and finding the cause depended on seat memory.
+
+      ## Acceptance (met by aida-extensions a07b41d and a784b29)
+      - AC1: `aida throughput` reports main's age and last landings, every open PR with core's state and next action, the hosts and their lanes, and due jobs with their age. A partial source or an unreadable host is shown as a finding and never as healthy.
+      - AC2: `aida throughput setup` shows the default schedule jobs that a project lacks, routes the audit to product (or the advisor without a product seat), and offers to turn on core's guard, which escalates to the operator. It writes only with --apply at a terminal, never changes an edited job, and keeps the file's mode.
+
+      Core already has: the stuck-PR guard, its routing and the operator escalation. Not planned in core: seeding by `aida init` itself; a product-role template text.
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
