@@ -373,6 +373,7 @@ fn clone_reap_verdicts_keep_anything_unreadable_unshipped_or_unmerged() {
         dirty: vec![],
         unpushed: 0,
         unpushed_refs: vec![],
+        ..ProbeFacts::default()
     };
     let verdict = |probe: &Probe, exited, finished, merged: bool| {
         classify_clone_reap(|| probe.clone(), "feat", exited, finished, || merged)
@@ -887,6 +888,11 @@ fn task_2053_bwrap_session_end_tears_down_a_seat_clone() {
     };
 
     let refused = end(false, false).unwrap_err();
+    // trace:BUG-2966 | ai:codex
+    assert!(
+        format!("{refused:#}").contains("refs/heads/feat"),
+        "{refused:#}"
+    );
     assert!(
         format!("{refused:#}").contains("--discard-unpushed"),
         "{refused:#}"
@@ -1180,6 +1186,58 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
         false,
         false,
     )
+}
+
+// trace:BUG-2966 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_bug_2966_session_end_names_dirty_paths_with_head_on_origin() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    if !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let second = "second `aida session end --force --discard-unpushed`.txt";
+    std::fs::write(fx.main.join(second), "seed\n").unwrap();
+    seat_git(&fx.main, &["add", "--", second]);
+    seat_git(&fx.main, &["commit", "-qm", "track a second file"]);
+    seat_git(&fx.main, &["push", "-q", "origin", "main"]);
+    let id = "c0ffee002966";
+    let clone = seat(&fx, "bug2966", id);
+    assert_eq!(
+        git_ok(&clone, &["rev-parse", "HEAD"]),
+        git_ok(&fx.origin, &["rev-parse", "refs/heads/main"])
+    );
+    std::fs::write(clone.join("README.md"), "edited\n").unwrap();
+    seat_git(&clone, &["rm", "-q", "--", second]);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let error = crate::session_end::session_end_with_discard_unpushed(
+        Some(id),
+        None,
+        None,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+    )
+    .unwrap_err();
+    assert!(crate::lease_path(&fx.main, id).exists());
+    assert_eq!(std::fs::read(clone.join("README.md")).unwrap(), b"edited\n");
+    let rendered = crate::agent_errors::agent_error_block(&error, &format!("{error:?}"));
+    assert!(rendered.contains("modified: README.md"), "{rendered}");
+    assert_eq!(rendered.lines().last(), Some("help: aida session end"));
+    assert!(
+        rendered.contains(&format!(r#"staged deleted: \"{second}\""#)),
+        "{rendered}"
+    );
 }
 
 /// Review round 2, item 1: untracked names that git would quote (non-ASCII,
@@ -1666,7 +1724,12 @@ fn task_2053_bwrap_session_end_refuses_an_unreadable_seat_clone() {
     let _ambient =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     for force in [false, true] {
-        assert!(end_session(id, force).is_err());
+        // trace:BUG-2966 | ai:codex
+        let error = end_session(id, force).unwrap_err().to_string();
+        assert!(
+            error.contains("Could not list the clone's changes:"),
+            "{error}"
+        );
         assert!(clone.exists() && ref_exists(&fx.main, &pin));
         assert!(crate::lease_path(&fx.main, id).exists());
     }
@@ -2244,12 +2307,12 @@ fn task_3882_worktree_refusal_quotes_each_path_once() {
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
     let msg = format!("{:#}", end_session(id, false).unwrap_err());
     for expected in [
-        r#"  ?? "notes/todo ""#,
-        r#"  ?? "a\t ""#,
-        r#"  ?? "\376 ""#,
-        r#"  ?? "\377 ""#,
+        r#"?? "notes/todo ""#,
+        r#"?? "a\t ""#,
+        r#"?? "\376 ""#,
+        r#"?? "\377 ""#,
     ] {
-        assert!(msg.lines().any(|l| l == expected), "{expected}: {msg}");
+        assert_eq!(msg.matches(expected).count(), 1, "{expected}: {msg}");
     }
     assert!(!msg.contains("?? notes/"), "{msg}");
     assert!(tree.exists() && lease.exists());
@@ -2260,11 +2323,11 @@ fn task_3882_worktree_refusal_quotes_each_path_once() {
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051.ac225260 | ai:claude
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
 #[test]
-fn bug_051_refusal_items_name_every_path_and_are_never_empty() {
+fn bug_051_session_end_refusal_items_name_every_path_and_are_never_empty() {
     assert_eq!(describe_status_entry("? notes.txt"), "untracked: notes.txt");
     assert_eq!(
         describe_status_entry("1 .M N... 100644 100644 100644 0123abc 0123abc src/a b.rs"),
-        "changed (.M): src/a b.rs"
+        "modified: src/a b.rs"
     );
     assert_eq!(
         describe_status_entry("2 R. N... 100644 100644 100644 aaa aaa R100 new.rs\told.rs"),
@@ -2302,6 +2365,21 @@ fn bug_051_refusal_items_name_every_path_and_are_never_empty() {
     let reason = unshipped_reason(&dirty);
     assert!(reason.contains("untracked: scratch.txt"), "{reason}");
     assert!(reason.contains("refs/heads/feat"), "{reason}");
+
+    // trace:BUG-2966 | ai:codex
+    let output = format!(
+        "1\n{}",
+        (0..51)
+            .map(|n| format!("1 refs/heads/ref-{n}\n"))
+            .collect::<String>()
+    );
+    let mut facts = ProbeFacts::default();
+    (facts.unpushed, facts.unpushed_refs) =
+        parse_unpushed_refs(&output, Some(&mut facts.additional_unpushed_refs)).unwrap();
+    assert_eq!(
+        unshipped_items(&facts).last().unwrap(),
+        "1 commit(s) on refs/heads/ref-50"
+    );
 }
 
 /// BUG-051: the session's runtime links and build/cache output are not work.
