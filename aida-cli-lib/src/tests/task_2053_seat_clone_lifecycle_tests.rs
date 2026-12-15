@@ -3085,8 +3085,8 @@ fn bug_2384_probe_cap_is_scoped_to_ship_cleanup() {
 // trace:BUG-2450 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
-fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
-    if !bwrap_live() {
+fn task_2053_bwrap_bug_2966_remote_coverage_protects_host_only_side_branches() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
         return;
     }
     let fx = fixture();
@@ -3121,6 +3121,11 @@ fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
         remote_missing_commits(&fx.main, &clone, true, "").unwrap(),
         1
     );
+    let oid = git_ok(&clone, &["rev-parse", "only-local"]);
+    let lease = crate::list_leases(&fx.main).pop().unwrap();
+    let guard = || crate::session_end::guard_remote_commits(&fx.main, &lease, false);
+    let error = guard().unwrap_err().to_string();
+    assert!(error.contains(oid.trim()), "missing commit ID: {error}");
     git_ok(
         &fx.main,
         &[
@@ -3138,6 +3143,20 @@ fn bug2450_bwrap_remote_coverage_protects_host_only_side_branches() {
         remote_missing_commits(&fx.main, &clone, true, "").unwrap(),
         0
     );
+    for n in 0..11 {
+        seat_commit(&clone, &format!("local-{n}"));
+    }
+    let error = guard().unwrap_err().to_string();
+    assert!(error.contains("holds 11 commit(s)"), "{error}");
+    let end = error.find(" (only the first ten are listed)").unwrap();
+    assert_eq!(error[..end].matches(", ").count(), 9, "{error}");
+    let path = bwrap_shim_path(&fx, "aida-remote-missing");
+    let vars = [("PATH", Some(path.as_str()))];
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+    let error = guard().expect_err("the failed coverage walk must refuse");
+    assert!(error
+        .to_string()
+        .contains("cannot establish remote commit coverage"));
 }
 
 // A hung sandbox cannot wedge explicit lease release. Preserve all seat data,

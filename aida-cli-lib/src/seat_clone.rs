@@ -1955,6 +1955,7 @@ pub(crate) fn branch_has_commits_beyond_base(
 /// accounting, a local host ref or base pin never excuses a commit.
 /// Clone Git stays inside the existing read-only probe sandbox.
 // trace:BUG-2450 | ai:codex
+#[cfg(test)]
 pub(crate) fn remote_missing_commits(
     main: &Path,
     seat: &Path,
@@ -1974,31 +1975,55 @@ pub(crate) fn remote_missing_commits_with_review_head(
     lease_branch: &str,
     review_head: Option<&str>,
 ) -> Result<u64> {
+    remote_missing_commits_evidence(main, seat, is_clone, lease_branch, review_head, None)
+}
+
+// trace:BUG-2966 | ai:codex
+pub(crate) fn remote_missing_commits_evidence(
+    main: &Path,
+    seat: &Path,
+    is_clone: bool,
+    lease_branch: &str,
+    review_head: Option<&str>,
+    sample: Option<&mut String>,
+) -> Result<u64> {
     anyhow::ensure!(
         !is_clone || review_head.is_none(),
         "review coverage requires a linked worktree"
     );
-    remote_missing_commits_via(main, seat, is_clone, lease_branch, review_head, "--remotes")
+    let roots = (lease_branch, review_head, "--remotes");
+    remote_missing_commits_via(main, seat, is_clone, roots, sample)
 }
 
 /// GC requires origin coverage, rather than a secondary backup remote.
 // trace:TASK-1222 | ai:codex
 pub(crate) fn origin_missing_commits(main: &Path, seat: &Path, branch: &str) -> Result<u64> {
-    remote_missing_commits_via(main, seat, true, branch, None, "--remotes=origin")
+    remote_missing_commits_via(main, seat, true, (branch, None, "--remotes=origin"), None)
 }
 
 fn remote_missing_commits_via(
     main: &Path,
     seat: &Path,
     is_clone: bool,
-    lease_branch: &str,
-    review_head: Option<&str>,
-    remotes: &str,
+    (lease_branch, review_head, remotes): (&str, Option<&str>, &str),
+    sample: Option<&mut String>,
 ) -> Result<u64> {
+    let output_arg = sample.as_ref().map_or("--count", |_| "--max-count=10");
+    let validate = |out: &str| {
+        anyhow::ensure!(
+            out.lines().count() <= 10
+                && out.lines().all(is_full_oid)
+                && (out.is_empty() || out.ends_with('\n')),
+            "invalid remote-missing commit identities"
+        );
+        Ok(())
+    };
     let deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
     // A remote tip absent from the clone cannot excuse anything there. Git
     // failures (including a broken HEAD) refuse rather than guessing zero.
     let script = r#"set -eu
+output_arg=$1
+shift
 head=''
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   head=HEAD
@@ -2014,7 +2039,7 @@ if [ "$#" -gt 0 ]; then
   objects=$(printf '%s\n' "$@" | git cat-file --batch-check='%(objectname) %(objecttype)')
   negative=$(printf '%s\n' "$objects" | awk '$2 == "commit" {print "^" $1}')
 fi
-printf '%s\n' "$negative" | git rev-list --stdin --count $head --branches --not --remotes
+printf '%s\n' "$negative" | git rev-list --stdin "$output_arg" $head --branches --not --remotes
 "#;
     let script = if remotes == "--remotes=origin" {
         // Inherited host tags are not seat work. Exclude only an exact
@@ -2080,6 +2105,7 @@ EOF
                 "-c".as_ref(),
                 script.as_ref(),
                 "aida-remote-missing".as_ref(),
+                output_arg.as_ref(),
             ];
             args.extend(tips.iter().map(|s| std::ffi::OsStr::new(s)));
             let out = run_sandboxed_until(seat, main, "sh", &args, PROBE_OUTPUT_CAP, deadline)
@@ -2087,7 +2113,10 @@ EOF
             Ok(String::from_utf8(out)?)
         };
         let first = count_with(&remote_tips)?;
-        if first.trim() == "0" {
+        if sample.is_some() {
+            validate(&first)?;
+        }
+        if first.trim() == "0" || sample.is_some() && first.is_empty() {
             first
         } else {
             // Explicit-refspec pushes need not leave tracking refs in either
@@ -2145,7 +2174,7 @@ EOF
         if !has_head && !has_branch {
             return Ok(0);
         }
-        cmd.args(["rev-list", "--count"]);
+        cmd.args(["rev-list", output_arg]);
         if has_branch {
             cmd.arg(&lease_ref);
         }
@@ -2158,6 +2187,12 @@ EOF
         }
         run_bounded(cmd, "", deadline).context("cannot count commits absent from remotes")?
     };
+    if let Some(sample) = sample {
+        let ids: Vec<_> = output.lines().collect();
+        validate(&output)?;
+        *sample = ids.join(", ");
+        return Ok(ids.len() as u64);
+    }
     output
         .trim()
         .parse::<u64>()
