@@ -77,14 +77,18 @@ fn waiting_candidates(root: &Path) -> Vec<String> {
     let ledger_root = ledger::store_root(root).ok();
     if let Some(ledger_root) = &ledger_root {
         let recorded = ledger::project::recorded_keys(ledger_root);
-        // Check every input before the candidate scan reads any ledger.
-        if recorded.iter().any(|key| {
-            let path = match ChangeKey::parse(key) {
-                Some(change) => ledger::store::ledger_file(ledger_root, change),
-                None => ledger::store::unbound_file(ledger_root, key),
-            };
+        // Check ledger and spec index sizes before the candidate scan reads either.
+        // trace:TASK-3798 | ai:codex
+        let oversized = |path| {
             std::fs::metadata(path)
                 .is_ok_and(|meta| meta.is_file() && meta.len() > MAX_LEDGER_BYTES)
+        };
+        if recorded.iter().any(|key| match ChangeKey::parse(key) {
+            Some(change) => oversized(ledger::store::ledger_file(ledger_root, change)),
+            None => {
+                let unbound = ledger::store::unbound_file(ledger_root, key);
+                oversized(unbound.with_extension("json")) || oversized(unbound)
+            }
         }) {
             return keys;
         }
@@ -312,6 +316,7 @@ mod tests {
             for path in [
                 ledger::store::ledger_file(root, ChangeKey::pr(20)),
                 ledger::store::unbound_file(root, "TASK-4"),
+                ledger::ledger_dir(root).join("by-spec/TASK-2.json"),
             ] {
                 let file = std::fs::File::options().write(true).open(path).unwrap();
                 let original_len = file.metadata().unwrap().len();
