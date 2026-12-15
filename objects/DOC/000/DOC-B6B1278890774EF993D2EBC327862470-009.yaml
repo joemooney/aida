@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T08:24:22.930104362Z
+modified_at: 2026-12-15T10:20:55.139141928Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1567,6 +1567,22 @@ comments:
     - Active next runs: work2 preflighting unseen25_odd_clean (68 remaining descending-odd candidates after 107 reviewed-only exclusions, 15/68 tested -> 8 passed so far, #1492/#1493); work4 running independent test25 replication on frozen 8c983036b87 (~62m elapsed).
   created_at: 2026-12-15T08:24:22.930104362Z
   modified_at: 2026-12-15T08:24:22.930104362Z
+- id: 01a27938-2fe3-7250-bd53-bfa68fc694af
+  author: joe
+  content: |-
+    2026-12-15 03:22 MST — work4 Independent test25 Replication FINAL on frozen 8c983036b87 (#1498–#1500, 2x GPT Balanced, confined judge):
+    - Run 2 (25/25 combined: 20 strict + 3 diagnostics + 1 offline empty recovery + 1 judge-only retry on unchanged saved review; wall 8,317s, 0 unchallenged):
+      * High Grounded F1: 77.19% (R 22/35, P 20/20 = 100.0%!), High AugP 93.84%, H+M F1 72.16%, Overall AugP 91.91% (+1.45 pp vs Run 1!), true/false 443/39, traps 13.
+      * Initial 20 strict: 78.05% (16/25 Highs).
+      * Telemetry: 25/25 ensemble ok, arm1=325, arm2=335, arm2_eligible=215 -> added=158 (73.5% preserved).
+    - Paired Run 1 vs Run 2 (same binary 8c983036b87, same env, same 25 PRs):
+      * High F1: 85.25% (26/35) vs 77.19% (22/35) -> 2-run descriptive mean 81.22% (pop SD 4.03 pp, sample SD 5.69 pp).
+      * High Precision: 26/26 (100.0%) + 20/20 (100.0%) = 46/46 (100.0%, ZERO High FPs across both full runs!).
+      * Exact High overlap: 22 shared / 4 Run1-only / 0 Run2-only / 9 missed both.
+      * Even the lower stochastic draw (77.19%) beats Copilot Max (75.7%), vanilla Codex Max (70.2%), Structural (72.73%), v1 (70.37%), and single-arm 8c983036b87 (62.75%, +14.44 pp)!
+    - Interim: work2 unseen25_odd_clean at 15/25 attempted (14 strict scored + 1 zero-touched-symbol review queued for labeled diagnostic judge): High F1 66.67% (R 2/4, P 2/2 = 100.0%!), High AugP 93.55%, Overall AugP 92.41% (207/17), H+M 59.80%, 0 unchallenged.
+  created_at: 2026-12-15T10:20:55.139141928Z
+  modified_at: 2026-12-15T10:20:55.139141928Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
