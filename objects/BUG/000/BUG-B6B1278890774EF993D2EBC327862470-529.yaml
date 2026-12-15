@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-11-28T01:05:26.344691769Z
+modified_at: 2026-12-15T22:14:24.171872989Z
 req_type: Bug
 tags:
 - ci
@@ -153,6 +153,17 @@ comments:
   content: 'DEFERRED FINDING (recorded from TASK-3475): ResourceWatch measures its deadline from script start, not from job start (scripts/ci-test-shards.py ResourceWatch.__init__; ci.yml AIDA_CI_TEST_DEADLINE_SECS=1980). [Joe sign-off 2026-11-27 17:58, STORY-3118 AC3; applied by product-15]'
   created_at: 2026-11-28T01:05:13.410109896Z
   modified_at: 2026-11-28T01:05:13.410109896Z
+- id: 01a27bc5-661a-7d62-a989-0eb03f826bb2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 15:20 MST, brief signed 15:16 MST: BUG-2768 is reopened for one slice. Cause: CI (lib-0) of PR 6138 fell to 243 MiB free while compiling aida-cli-lib's tests (floor 768 MiB).
+    Signed brief: brief-BUG-2768-s2.md, sha256 1ccc3f49559f (codex, main, drain, at most 40 changed lines, title and commit "(Refs BUG-2768)").
+    Hosted lib-* shards build with CARGO_PROFILE_DEV_DEBUG '0' in both steps, under the new cache suffix '-lib-nodebug'. Other jobs, self-hosted runs, the memory floor and the shard plan stay as they are. The guard test pins the lib steps and the live bwrap gate apart.
+    Target: at least 2 GiB free in lib-0 and lib-1 in the PR's own full run; then the advisor closes the bug by hand. If it is less, the PR still lands and the next largest item is named; nothing further is tried in this slice.
+  created_at: 2026-12-15T22:14:24.026174701Z
+  modified_at: 2026-12-15T22:14:24.026174701Z
+  session_id: 01a27b94-8710-7c52-b265-793f0ec866d0
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
   author: joe
