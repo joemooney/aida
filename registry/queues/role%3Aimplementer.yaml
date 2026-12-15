@@ -1,4 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a272d8-63ec-7ff1-b010-371612d14561
+  position: -2409000
+  added_by: role:implementer
+  added_at: 2026-12-15T23:42:58.644183926Z
+  for_role: implementer
+- user_id: role:implementer
+  requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
+  position: -2408000
+  added_by: role:implementer
+  added_at: 2026-12-15T23:42:23.202272302Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23156-4ba9-7b91-bd62-9f16b0b94d5b
   position: -2407000
   added_by: role:implementer
@@ -16,12 +28,6 @@
   added_by: role:implementer
   note: 'Reopened by advisor ruling 2026-12-15 15:20 MST: hosted lib-0 fell to 243 MiB free on PR 6138; slice s2 (brief 1ccc3f49559f) builds lib shards without debug info.'
   added_at: 2026-12-15T22:20:22.846081538Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a272d8-63ec-7ff1-b010-371612d14561
-  position: -2404000
-  added_by: role:implementer
-  added_at: 2026-12-15T21:31:56.652800773Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1da74-8319-78e1-9777-b50890435f90
@@ -239,13 +245,6 @@
   position: -2236000
   added_by: role:implementer
   added_at: 2026-12-11T05:33:11.751547640Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
-  position: -2223000
-  added_by: role:implementer
-  note: 'deferred: disk below floor at 2026-12-10T18:23:08Z'
-  added_at: 2026-12-10T17:30:17.655636418Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1d5c3-ff9b-7923-a95c-f281855a9b0a
