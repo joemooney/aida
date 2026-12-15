@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T20:53:15.109077608Z
+modified_at: 2026-12-15T21:18:48.273204791Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1728,6 +1728,17 @@ comments:
     - Engineering note from work4 #1564 + work3 #1562 on c7f67b8860e: on huge 366-finding PR (Case 2), 32 KiB single-shot dedup prompt truncated after ~80 findings (only 6 dropped, 3 downgraded) -> next polish slice will chunk post-merge dedup by file (<=24 KiB chunks) and validate returned IDs strictly against each chunk shown_ids.
   created_at: 2026-12-15T20:53:15.109077608Z
   modified_at: 2026-12-15T20:53:15.109077608Z
+- id: 01a27b92-7fd1-77b0-a2da-5f2cc693bd53
+  author: joe
+  content: |-
+    2026-12-15 14:19 MST — work3 3-Arm + Post-Merge Dedup (c7f67b8860e) Large-8 Balanced Part 2 FINAL (#1571, confined judges):
+    - Part 2 (5/5 exit 0, 0 unchallenged, arm2/arm3 cov_ok=true, skipped=0):
+      * High Grounded F1: 93.33% (7/8, 7 kept / 0 LOST, 100% P — zero recall loss!).
+      * Post-merge dedup: 5/5 ok, input=197 -> dedup_dropped=70 (-35.5% cross-arm duplicates eliminated!), downgraded=0, output=127!
+      * Traps cut in half (6 -> 3), false findings cut (11 -> 8), High AugP 94.00% (47/50), Overall AugP 93.70% (119/8), H+M F1 60.99%, wall 1,880s (-3.6% faster than bb42 1,951s!). Running Part 1 now.
+    - work2 3-Arm + Dedup Showcase-26 smoke passed (#1570: 118.6s, 0 unchallenged, dedup input=10 -> dropped=4 -> output=6, Overall AugP 100.0%, H+M 66.67% vs 40.0% pre-dedup). Full 26 running; work4 test25 Cases 3-25 running.
+  created_at: 2026-12-15T21:18:48.273204791Z
+  modified_at: 2026-12-15T21:18:48.273204791Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
