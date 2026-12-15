@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-14T14:59:45.516647986Z
+modified_at: 2026-12-15T14:13:55.593538837Z
 req_type: Task
 tags:
 - batch:shift-20261214-0334
@@ -543,6 +543,13 @@ comments:
   modified_at: 2026-12-14T14:59:45.516647986Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27a0d-8467-7130-8572-adc580a7117b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 07:20 MST: COMPLETED. AC1 to AC3 are met: the guard is on main, runs in CI and passes on the real tree. I checked its reach in a scratch copy: a new launch import in review_pre_pr.rs, a #[path] submodule outside the review_prepare* name pattern, made it exit 1 and name the import. DROPPED: raw and Unicode identifiers, cfg_attr submodules and crate aliases; a search of review_engine.rs and review_prepare.rs finds no cfg_attr or extern crate, and the raw-name shapes were ruled absent on 2026-12-14. A separate inline scope and the trusted-base baseline are dropped too, as hardening; a change to the baseline file is visible in every PR diff. Also dropped: the 2026-12-14 follow-up slice for the three ratchet consumers.'
+  created_at: 2026-12-15T14:13:55.593538837Z
+  modified_at: 2026-12-15T14:13:55.593538837Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
