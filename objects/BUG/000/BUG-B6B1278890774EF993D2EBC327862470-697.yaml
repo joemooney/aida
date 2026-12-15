@@ -8,14 +8,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T00:56:06.675322909Z
+modified_at: 2026-12-15T01:33:22.425829631Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
+- deferred-comment:finding-hash:14367d57
+- deferred-comment:finding-hash:30c5a4b7
 - deferred-comment:finding-hash:4da7c85e
 - deferred-comment:finding-hash:5bd1fac7
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:63e0c444
+- deferred-comment:finding-hash:83c7ac82
+- deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
@@ -682,6 +686,54 @@ comments:
   modified_at: 2026-12-15T00:52:53.150592227Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27755-32c8-7ab0-8685-0530f5824a91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:83c7ac82
+
+    from-review:PR-6075
+    Reviewed sha: 312d6bfc70eba4e7139985488ee62e38c22d7702
+
+    F2. The signed criterion requires 'lease+path+generation exact match, refuse when unprovable'. At aida-cli-lib/src/coordination.rs:1777–1808, a clone already up to date with a committed replacement of the same lease ID and clone path adopts that replacement's generation as its expected generation. A bound claim missing claim_id also passes because Some(None) compares equal to None inside the guard. A committed unreadable entry bypasses the comparison entirely. Expected: keep the claim when the ending session's generation cannot be established. Observed by source walk: the clean path reaches unlink in all three cases. Use an independently captured ending-session generation where available and keep the unprovable bound or unreadable claim. Cover the already-refreshed successor and missing generation, alongside any explicitly supported unbound legacy path.
+  created_at: 2026-12-15T01:33:21.992154374Z
+  modified_at: 2026-12-15T01:33:21.992154374Z
+  session_id: 01a27751955f
+- id: 01a27755-3358-7483-99f2-fde68391ef81
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14367d57
+
+    from-review:PR-6075
+    Reviewed sha: 312d6bfc70eba4e7139985488ee62e38c22d7702
+
+    F3. The signed criterion says 'pending change at claim path -> refuse'. At aida-cli-lib/src/coordination.rs:1827–1834 and :2091–2112, start with the exact bound claim present only as an untracked file, absent from HEAD and index, and origin temporarily unreachable. Both pending probes compare tracked entries and report clean. Release removes the only copy of the pending file before git add can fail on its now-absent path. Expected: preserve the file and return a pending-change warning. Require evidence of a tracked claim before unlink and cover an untracked claim alongside the staged and unstaged fixtures.
+  created_at: 2026-12-15T01:33:22.136792833Z
+  modified_at: 2026-12-15T01:33:22.136792833Z
+  session_id: 01a27751955f
+- id: 01a27755-33e9-77c3-a794-0818794115c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:30c5a4b7
+
+    from-review:PR-6075
+    Reviewed sha: 312d6bfc70eba4e7139985488ee62e38c22d7702
+
+    F4. The durable-warning criterion misses failed remote lookup. At aida-cli-lib/src/coordination.rs:1770–1772, a store with an owned claim and a remote query that errors, such as unreadable Git configuration, returns NoNotice through has_remote. Session end at aida-cli-lib/src/session_end.rs:2270–2277 therefore keeps the shared claim without the promised durable release warning. Use the fallible git_ops::probe_remote and distinguish a clean no-remote result from a failed lookup.
+  created_at: 2026-12-15T01:33:22.281165630Z
+  modified_at: 2026-12-15T01:33:22.281165630Z
+  session_id: 01a27751955f
+- id: 01a27755-3479-7152-892e-b77a5e4ecf03
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f317028
+
+    from-review:PR-6075
+    Reviewed sha: 312d6bfc70eba4e7139985488ee62e38c22d7702
+
+    F5. Update the PR title and body for the reviewed head. They still promise origin-only publication under every sync policy, a temporary index and retry, and cite tests at af0c5ccc. The current release uses the ordinary store flow and configured push remotes, with one push attempt. In a supported hub configuration where origin is excluded, hub acceptance does not establish removal from origin. State the routing and remaining C4b scope, retain the Refs trailer, and attach evidence for this revision.
+  created_at: 2026-12-15T01:33:22.425825898Z
+  modified_at: 2026-12-15T01:33:22.425825898Z
+  session_id: 01a27751955f
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
