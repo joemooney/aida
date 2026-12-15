@@ -3,11 +3,35 @@
   "spec": "STORY-B6B1278890774EF993D2EBC327862470-1081",
   "publishes": [
     {
+      "at": "2026-12-15T20:43:13.250320061Z",
+      "closed_by": "auto-bump"
+    },
+    {
       "at": "2026-12-15T20:43:37.762193498Z",
       "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-15T19:52:50.660421553Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1081",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T20:43:12.820734338Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1081",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d3d23a4260562e612d6965e2ae9d9670b7d30ff6",
+        "pr": 6132,
+        "closed_by": "auto-bump"
+      }
+    },
     {
       "ts": "2026-12-15T20:43:30.315847292Z",
       "spec": "STORY-b6b1278890774ef993d2ebc327862470-1081",
