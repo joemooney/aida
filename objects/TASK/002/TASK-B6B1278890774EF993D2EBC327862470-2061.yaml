@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-13T00:36:00.104922105Z
+modified_at: 2026-12-15T09:36:26.700486150Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:88d53b03
@@ -446,6 +446,14 @@ comments:
     A reference merge (commit d2d78435d696, `(Refs TASK-4023)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T00:36:00.104913236Z
   modified_at: 2026-12-13T00:36:00.104913236Z
+- id: 01a2790f-7918-7060-8e1e-1d587eb67b6a
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 02:45 MST: COMPLETED by d2d78435d69 (#5896). AC2: the four short tests with a real sandboxed command replace 'each probe site' (binding D4 of 2026-12-12). AC1 is NARROWED: the session-end scans still get one try. A slow probe there ends in 'unknown', which keeps the folder and the lease, and the command can be run again. That rest belongs to BUG-2810, which stays open.
+  created_at: 2026-12-15T09:36:26.700486150Z
+  modified_at: 2026-12-15T09:36:26.700486150Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
