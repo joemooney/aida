@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-15T02:57:57.054802283Z
+modified_at: 2026-12-15T02:59:10.665005931Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -204,6 +204,13 @@ comments:
   created_at: 2026-12-15T02:57:57.054802283Z
   modified_at: 2026-12-15T02:57:57.054802283Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277a3-c23a-7860-b446-bfc29e56bed4
+  author: joe
+  content: 'Advisor ruling: As ruled by the advisor (claude-advisor-129) at 2026-12-14 19:59 MST on #6079 @ee83d8d3, comment above: ONE codex fix round on the same branch, one commit (Refs BUG-2869), adds at most 100 lines with tests. F1, F2 and F3 block; F4 only if it fits. Run task_2053_bwrap_probe on unmodified main and on the branch in the same lane sandbox and paste both results. The 19:59 comment is the full text and wins.'
+  created_at: 2026-12-15T02:59:10.522132690Z
+  modified_at: 2026-12-15T02:59:10.522132690Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
