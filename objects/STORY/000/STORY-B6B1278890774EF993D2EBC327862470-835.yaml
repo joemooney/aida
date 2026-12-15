@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-14T23:51:17.142998394Z
+modified_at: 2026-12-15T00:37:46.188483644Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1515,6 +1515,13 @@ comments:
   created_at: 2026-12-14T23:54:18.289553872Z
   modified_at: 2026-12-14T23:54:18.289553872Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27722-4d7f-7492-b242-470fd0fdcf33
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 17:40 MST (claude-advisor-129): S3a'' r1 brief-STORY-3181-s3a2-r1.md sha c9258ff2c4dc SIGNED as binding (Claude opus, same branch @bfe63602, one Refs commit, <=140 lines; F1-F4 each with its must-fail, TEST LAST, park-on-fail; matches the 16:56 ruling). Release now. Review after the lane ENDS: codex reviewer (landing machinery; Claude author, so cross-vendor).'
+  created_at: 2026-12-15T00:37:46.188483644Z
+  modified_at: 2026-12-15T00:37:46.188483644Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
