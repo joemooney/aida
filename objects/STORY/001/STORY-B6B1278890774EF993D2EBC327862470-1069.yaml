@@ -25,6 +25,7 @@ req_type: Story
 tags:
 - core-boundary
 - deferred-comment:finding-hash:011d7d4f
+- deferred-comment:finding-hash:0268bf8a
 - deferred-comment:finding-hash:0a0b343d
 - deferred-comment:finding-hash:1123956b
 - deferred-comment:finding-hash:19916258
@@ -76,6 +77,8 @@ tags:
 - deferred-comment:finding-hash:f0823d6d
 - deferred-comment:finding-hash:f137a496
 - deferred-comment:finding-hash:f1966efe
+- deferred-comment:finding-hash:f7e4175c
+- deferred-comment:finding-hash:fa53c695
 - deferred-comment:finding-hash:fad99f31
 - deferred-comment:finding-hash:fbdb8e53
 - deferred-comment:finding-hash:ff337fff
@@ -1717,6 +1720,42 @@ comments:
   modified_at: 2026-12-15T21:21:42.962413840Z
   session_id: 01a27b76c4f7
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27b96-6010-7c73-95de-5f58ebe987e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0268bf8a
+
+    from-review:PR-6134
+    Reviewed sha: 9c708bd88de065cb09b0bcc5287cff99ee8c2349
+
+    Keep ambiguous POST failures as OutcomeUnknown. The PR claims that “HTTP 5xx” yields OutcomeUnknown. The mixed 422/502 fixture passes the new all-4xx scan, but GitHub CLI v2.105.0 can emit a string-valued JSON errors field as the entire diagnostic without printing the actual HTTP status. With a 502 response carrying errors = "upstream reported HTTP 422", the CLI emits just that diagnostic and forge.rs:3060–3066, 4072–4077 classifies it as Rejected. Read the response status independently of response text and keep OutcomeUnknown when reliable rejection evidence is absent. Add a fixture for a missing status line and status-like message. The pinned base has no typed inline POST outcome. https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L516-L527 and https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/api/api.go#L628-L643.
+  created_at: 2026-12-15T21:23:02.288836937Z
+  modified_at: 2026-12-15T21:23:02.288836937Z
+  session_id: 01a27b93e4f1
+- id: 01a27b96-609e-7c43-9851-5f005339b96e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7e4175c
+
+    from-review:PR-6134
+    Reviewed sha: 9c708bd88de065cb09b0bcc5287cff99ee8c2349
+
+    Exercise the SSH-alias remedy assertion. The alias fixture uses git@gha:a/b.git, and the guard at story_4170_forge_comments_tests.rs:142 checks origin.contains("alias"). Neither input satisfies that guard, so deleting the required remedy text would leave the fixture green. Assert the expected remedy for the alias case directly. The zero-call assertions cover alias and placeholder refusal.
+  created_at: 2026-12-15T21:23:02.430797094Z
+  modified_at: 2026-12-15T21:23:02.430797094Z
+  session_id: 01a27b93e4f1
+- id: 01a27b96-612c-7c10-898a-104de92e7db7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa53c695
+
+    from-review:PR-6134
+    Reviewed sha: 9c708bd88de065cb09b0bcc5287cff99ee8c2349
+
+    Update the PR body for the reviewed head. It still says SSH-alias origins omit --hostname and use the CLI's default, while forge.rs:2538–2554 now refuses hostless pins. It also presents old subjects mentioning listing without noting they are retained historical commits. The current PR title and head commit describe the reduced scope and carry (Refs STORY-4170). Describe the current alias behavior and associate the previous build and mutation results with their actual heads.
+  created_at: 2026-12-15T21:23:02.572617162Z
+  modified_at: 2026-12-15T21:23:02.572617162Z
+  session_id: 01a27b93e4f1
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
