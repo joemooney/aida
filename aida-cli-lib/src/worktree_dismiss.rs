@@ -1,5 +1,4 @@
 // trace:BUG-1800 | ai:antigravity
-use aida_core::mailbox_lifecycle::guard;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use std::fs;
 use std::io::ErrorKind;
@@ -88,9 +87,9 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
             || crate::seat_clone::is_seat_clone_location(&project_root, &target)
                 && (judged.is_some()
                     || crate::seat_clone::pinned_base(main, &target).is_some()
-                    || crate::leases::list_clone_reclaim_leases(&project_root).is_ok_and(
-                        |leases| leases.iter().any(|lease| lease_names_clone(lease, &target)),
-                    ))
+                    || crate::list_leases(&project_root)
+                        .iter()
+                        .any(|lease| lease_names_clone(lease, &target)))
         {
             if let Err(error) = dismiss_seat_clone(&project_root, &target, &actor, &now, recheck) {
                 report_protected_target(&target, explicit, error)?;
@@ -152,27 +151,27 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
             continue;
         }
 
+        // trace:TASK-4348 | ai:codex
         let archive_ref = format!("refs/archive/{}", branch_name);
-        let remove = || {
-            let out = Command::new("git")
-                .arg("-C")
-                .arg(&project_root)
-                .args(["update-ref", &archive_ref, &sha])
-                .output()
-                .context("Failed to archive branch tip")?;
+        let archive = Command::new("git")
+            .arg("-C")
+            .arg(&project_root)
+            .args(["update-ref", &archive_ref, &sha])
+            .output()
+            .context("Failed to archive branch tip");
+        let archived = archive.and_then(|out| {
             ensure!(
                 out.status.success(),
                 "Failed to archive branch tip: {}",
                 String::from_utf8_lossy(&out.stderr).trim_end()
             );
             eprintln!("  Archived tip {} to {}", sha, archive_ref);
+            Ok(())
+        });
+        // Retire mail after the archive hooks run. trace:STORY-1843 | ai:claude
+        let removed = archived.and_then(|()| {
             recheck()?;
-            aida_core::git_ops::remove_worktree_unguarded(&project_root, &target, true)
-        };
-        // A mail refusal must also precede the archive write. trace:STORY-1843 | ai:claude
-        let removed = recheck().and_then(|()| {
-            let retirement = guard::retire_checkout(&target, "worktree dismiss")?;
-            guard::remove_retired(&target, retirement, remove, guard::Retirement::complete)
+            crate::mail_retention::remove_worktree(&project_root, &target, true, "worktree dismiss")
         });
         if let Err(error) = removed {
             report_protected_target(&target, explicit, error)?;

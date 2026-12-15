@@ -4189,10 +4189,13 @@ fn task_4348_round1_missing_clone_requires_an_exact_lease_without_a_pin() {
     write_clone_lease(&fx.main, &other, id);
     assert_refusal(dismiss(clone.to_str(), None), &clone, "does not exist");
     write_clone_lease(&fx.main, &clone, "c0ffee004352");
+    let malformed = crate::lease_path(&fx.main, "c0ffee004356");
+    std::fs::write(&malformed, b"broken = [").unwrap();
     let relative = Path::new("..").join(clone.file_name().unwrap());
     dismiss(relative.to_str(), None).unwrap();
     assert!(!crate::lease_path(&fx.main, "c0ffee004352").exists());
     assert!(crate::lease_path(&fx.main, id).is_file());
+    assert_eq!(std::fs::read(malformed).unwrap(), b"broken = [");
 }
 
 #[test]
@@ -4234,7 +4237,7 @@ fn task_4348_round1_live_holders_refuse_both_routes_and_category_continues() {
 }
 
 #[test]
-fn task_4348_round1_mail_refusal_preserves_worktree_without_archiving() {
+fn task_4348_round1_mail_refusal_preserves_worktree_and_branch() {
     let fx = fixture();
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
@@ -4243,14 +4246,40 @@ fn task_4348_round1_mail_refusal_preserves_worktree_without_archiving() {
     let message = linked.join(".aida/mailbox/message.json");
     std::fs::create_dir_all(message.parent().unwrap()).unwrap();
     std::fs::write(&message, r#"{"id":"message","thread_id":"message","from":"alice","to":{"kind":"agent","agent":"bob"},"timestamp":1,"body":"mail"}"#).unwrap();
-    let refs = git_ok(&fx.main, &["show-ref"]);
     assert_refusal(
         dismiss(linked.to_str(), None),
         &linked,
         "canonical preservation",
     );
-    assert!(message.is_file());
-    assert_eq!(git_ok(&fx.main, &["show-ref"]), refs);
+    assert!(linked.is_dir() && message.is_file());
+    assert!(ref_exists(&fx.main, "refs/heads/mail"));
+}
+
+// trace:TASK-4348 | ai:codex
+#[test]
+fn task_4348_round2_preserves_mail_written_during_archive() {
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    git_ok(&fx.main, &["worktree", "add", "-qb", "mail", "../wt"]);
+    let linked = fx.root.join("wt");
+    let message = linked.join(".aida/mailbox/late.json");
+    std::fs::create_dir_all(message.parent().unwrap()).unwrap();
+    crate::test_exec::write_executable(
+        &fx.main.join(".git/hooks/reference-transaction"),
+        r#"#!/bin/sh
+if [ "$1" = committed ] && grep -q ' refs/archive/mail$'; then
+    cat > ../wt/.aida/mailbox/late.json <<'EOF'
+{"id":"late","thread_id":"late","from":"alice","to":{"kind":"agent","agent":"bob"},"timestamp":1,"body":"late mail"}
+EOF
+fi
+"#,
+    );
+    let result = dismiss(linked.to_str(), None);
+    assert!(
+        message.is_file(),
+        "dismiss lost mail written during archive: {result:?}"
+    );
 }
 
 #[test]
