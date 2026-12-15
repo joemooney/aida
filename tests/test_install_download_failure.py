@@ -57,6 +57,17 @@ class InstallDownloadFailure(unittest.TestCase):
         self.assertIn('the download failed', result.stderr)
         self.assertIn('--archive', result.stderr)
 
+    # trace:STORY-3856 | ai:codex
+    def test_gitlab_download_failure_names_default_and_override_projects(self):
+        self.stub_curl(FAILING_CURL)
+        for project in ('ai%2Faida', '2'):
+            with self.subTest(project=project):
+                if project == '2':
+                    self.env['AIDA_GITLAB_PROJECT_ID'] = project
+                url = (f'https://gitlab.joemooney.com/api/v4/projects/{project}'
+                       '/packages/generic/aida/v1.0.0/aida-linux-x86_64.tar.gz')
+                self.assert_failed_loudly(self.run_installer('--host', 'gitlab'), url)
+
     def test_arm64_linux_is_refused_before_curl(self):
         uname = self.stubs / 'uname'
         uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo "$TEST_ARCH";; esac\n')
