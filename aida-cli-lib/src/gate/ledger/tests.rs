@@ -1622,6 +1622,12 @@ fn legacy_verdict_files_are_read_only_through_the_ledger_projection() {
             "finding-class corpus over every legacy round; the ledger's records are added beside them",
         ),
         (
+            "review_waiting.rs",
+            "read_verdict_body",
+            1,
+            "the text only selects sweep keys; every verdict is read through current_verdict, and a missed key leaves a wait open",
+        ),
+        (
             "phase_gates.rs",
             "read_verdict_body",
             2,
