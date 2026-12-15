@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:08:31.572226076Z
-modified_at: 2026-12-15T15:06:35.125752482Z
+modified_at: 2026-12-15T17:45:32.160768257Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:9e05e564
@@ -307,6 +307,14 @@ comments:
   created_at: 2026-12-15T14:07:18.756632031Z
   modified_at: 2026-12-15T14:07:18.756632031Z
   session_id: 01a279eb516f
+- id: 01a27acf-3fcb-7b90-9caf-9bfbb02e54f5
+  author: joe
+  content: |
+    FOLLOW-UP, not a lane instruction (review comparison, advisor agreed 2026-12-15). Found at #6103 head 9c6b38338f9. review_propose_fixes.rs:133 limits a model-supplied line span only to the length of the file, so a span from 1 to usize::MAX renders the whole file, while chunk_finding_indices charges at most 32 KiB per file. One finding can exceed the 48 KiB chunk budget. Bound the rendered context by its actual bytes.
+  created_at: 2026-12-15T17:45:32.160768257Z
+  modified_at: 2026-12-15T17:45:32.160768257Z
+  session_id: 01a27aca-9e00-7262-ad53-c66db338292a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a247d5-21a2-7893-8851-83c088ab681c
   author: joe
