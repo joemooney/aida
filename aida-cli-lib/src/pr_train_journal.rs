@@ -66,6 +66,16 @@ impl Entry {
         !members.is_empty() && members == requested.iter().copied().collect()
     }
 
+    pub(crate) fn display_pin(&self, pr: u64) -> Option<String> {
+        (self.train.cars.iter().any(|car| car.member.pr == pr)
+            && !self.completed_members.contains(&pr)
+            && !self.rejected.iter().any(|r| r.pr == pr))
+        .then(|| match self.change_id {
+            Some(id) => format!("{} (PR #{id})", self.branch),
+            None => self.branch.clone(),
+        })
+    }
+
     pub(super) fn path(&self, dir: &Path) -> PathBuf {
         // Generated branches have one slash. Refuse path traversal on reads.
         dir.join(format!(
@@ -967,11 +977,41 @@ pub(super) fn peek(dir: &Path) -> Result<Vec<(PathBuf, Entry)>> {
 // train evidence ceiling, rather than the 64 KiB seat-marker limit.
 // trace:BUG-2595 | ai:codex
 pub(super) const MAX_JOURNAL_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_LISTING: usize = 4096;
+
+// trace:STORY-2901 | ai:codex
+pub(super) fn peek_display(dir: &Path) -> (Vec<Entry>, bool) {
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
+    use std::io::ErrorKind::NotFound;
+    let mut listing = match std::fs::read_dir(dir) {
+        Ok(listing) => listing,
+        Err(error) => {
+            let absent = error.kind() == NotFound
+                && matches!(dir.symlink_metadata(), Err(e) if e.kind() == NotFound);
+            return (Vec::new(), absent);
+        }
+    };
+    let mut found = Vec::new();
+    let mut complete = true;
+    for item in listing.by_ref().take(MAX_LISTING) {
+        let read = || -> Result<()> {
+            let path = item?.path();
+            if path.extension().is_none_or(|ext| ext != "json") {
+                return Ok(());
+            }
+            let body = read_regular_file_result_with_limit(&path, MAX_JOURNAL_BYTES)?;
+            found.extend(parse_entry(dir, &path, &body)?);
+            Ok(())
+        };
+        complete &= read().is_ok();
+    }
+    found.sort_by(|a, b| a.branch.cmp(&b.branch));
+    (found, complete && listing.next().is_none())
+}
 
 // One finite listing; concurrent retirement does not trigger rediscovery.
 // trace:STORY-2823 | ai:codex
 pub(super) fn peek_snapshot(dir: &Path, after_listing: &dyn Fn()) -> Result<Vec<(PathBuf, Entry)>> {
-    const MAX_LISTING: usize = 4096;
     let listing = match std::fs::read_dir(dir) {
         Ok(listing) => listing,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -1007,15 +1047,19 @@ pub(super) fn peek_snapshot(dir: &Path, after_listing: &dyn Fn()) -> Result<Vec<
                 })
             }
         };
-        let entry: Entry = serde_json::from_str(&body)?;
-        entry.validate()?;
-        anyhow::ensure!(entry.path(dir) == path, "train receipt filename mismatch");
-        if entry.step != Step::Done {
+        if let Some(entry) = parse_entry(dir, &path, &body)? {
             found.push((path, entry));
         }
     }
     found.sort_by(|a, b| a.1.branch.cmp(&b.1.branch));
     Ok(found)
+}
+
+fn parse_entry(dir: &Path, path: &Path, body: &str) -> Result<Option<Entry>> {
+    let entry: Entry = serde_json::from_str(body)?;
+    entry.validate()?;
+    anyhow::ensure!(entry.path(dir) == path, "train receipt filename mismatch");
+    Ok((entry.step != Step::Done).then_some(entry))
 }
 
 // trace:BUG-2547 | ai:codex

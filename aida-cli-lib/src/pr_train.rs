@@ -6798,6 +6798,10 @@ pub(crate) fn pr_state_members(root: &Path) -> Result<Vec<u64>> {
     journal::pr_state_members(&root.join(".aida/train"))
 }
 
+pub(crate) fn display_journals(root: &Path) -> (Vec<journal::Entry>, bool) {
+    journal::peek_display(&root.join(".aida/train"))
+}
+
 // trace:BUG-2547 | ai:codex
 pub(crate) fn abandon_journal(name: &str) -> Result<()> {
     let root = crate::find_project_root()?;
