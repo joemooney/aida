@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T04:53:28.781713603Z
+modified_at: 2026-12-15T04:54:27.942701956Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -411,6 +411,28 @@ comments:
   created_at: 2026-12-15T04:53:28.781709009Z
   modified_at: 2026-12-15T04:53:28.781709009Z
   session_id: 01a27809d291
+- id: 01a2780d-5039-7a63-8729-6ad38240cb19
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 21:58 MST on PR 6084 C1 @9eec217f6f3, codex CHANGES REQUESTED. Both blocking findings stand: the full path on main does these checks on every add, and the fast path must not drop them. ONE FIX ROUND (r1): codex, SAME branch bug-2861-c1-add-no-graph-load, one commit, Refs, adds at most 70 lines incl. tests, LIGHT gate. If r1 is not approved: close, branch kept.
+
+    FIX (blocking):
+    1. Unstamped hypothesis. In agreed_id_index, a row whose text carries the hypothesis tag (any letter case, quoted or not, block or inline list) and has no top-level hypothesis_lock makes the identity evidence undecided, so the add takes the full graph path. A false match from a description line only costs speed; a missed tag is the bug. Test: an old unstamped tagged Spike, VerifiedBy a Completed result; add an unrelated Draft; the stamp is persisted on the Spike.
+    2. Ambiguous store. A UUID seen twice, or an embedded canonical spec_id seen twice, makes the evidence undecided. Today insert() into the sets hides it. A row whose own file name equals its own spec_id is normal and is not a duplicate. Test: two objects with one UUID -> the unrelated add is refused, as on main; the same for one embedded spec_id under two file names.
+
+    INCLUDE (small, same function):
+    3. Batch order (P2). First check every row for the conditions that need no index (tag, lock, Completed, relationships, existing-row rules). Build the fresh index only if all of them pass, so a mixed batch reads the store once in either order.
+    4. The missing test from my signature: one unreadable object -> full path.
+
+    KEEP: what agreed_id_index returns for agreed IDs does not change; an ordinary add on a clean store still makes no full graph load.
+    MUST-FAILS: drop the tag check -> test 1 red; ignore the result of insert() -> test 2 red.
+    Review: one codex review, clean.
+
+    NOTE for the launch: a brief that is this ruling plus the standard tail needs no further signature from me.
+  created_at: 2026-12-15T04:54:27.942701956Z
+  modified_at: 2026-12-15T04:54:27.942701956Z
+  session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
