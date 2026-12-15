@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T20:01:51.715375923Z
+modified_at: 2026-12-15T20:53:15.109077608Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1714,6 +1714,20 @@ comments:
     - Interim: work2 3-Arm unseen27_rest at 20/27 strict (0 incomplete, 0 unchallenged, 42/42 = 100.0% H+M P, 63.64% H+M F1, 89.60% Overall AugP).
   created_at: 2026-12-15T20:01:51.715375923Z
   modified_at: 2026-12-15T20:01:51.715375923Z
+- id: 01a27b7b-1ae5-7ac3-beeb-bc4101c1ea27
+  author: joe
+  content: |-
+    2026-12-15 13:53 MST — work2 3-Arm (bb42a6122d9) unseen27_rest FINAL (#1566/#1567, 27/27 strict, 0 incomplete, 0 unchallenged, confined judges):
+    - Full unseen27_rest (10 remaining even + 17 remaining odd, wall 8,235s = ~5.1 min/PR):
+      * High Grounded F1: 66.67% (R 1/2, P 1/1 = 100.0% — sparse denominator of 2 golden Highs; 0 High FPs!).
+      * H+M Grounded F1: 68.21% (R 59/113, P 59/60 = 98.33%!), Overall AugP 87.97% (658 true / 90 false), High AugP 84.00%, traps 21.
+      * Odd remainder 17/17: High F1 66.67% (1/2 R, 1/1 P), H+M F1 69.93%, Overall AugP 89.16%.
+    - MILESTONE: 136/219 unique ReviewBench PRs (62.1%) now scored on breakthrough engines!
+      * Across all 77 brand-new unseen PRs (unseen25_even + unseen25_odd_clean + unseen27_rest): 1,614 true / 183 false (89.8% Overall AugP), 3/3 = 100.0% High P on High-bearing PRs, 0 unchallenged!
+      * Pooled 3-Arm (bb42a6122d9) across 86 unique PRs (test25 [25] + Showcase-26 [26] + Large 8 [8] + unseen27_rest [27] = 84 golden Highs): 64/84 recall (76.19%), ~98.3% High P -> 85.85% POOLED HIGH F1!
+    - Engineering note from work4 #1564 + work3 #1562 on c7f67b8860e: on huge 366-finding PR (Case 2), 32 KiB single-shot dedup prompt truncated after ~80 findings (only 6 dropped, 3 downgraded) -> next polish slice will chunk post-merge dedup by file (<=24 KiB chunks) and validate returned IDs strictly against each chunk shown_ids.
+  created_at: 2026-12-15T20:53:15.109077608Z
+  modified_at: 2026-12-15T20:53:15.109077608Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
