@@ -173,6 +173,31 @@ class RepairGenerationTests(unittest.TestCase):
             self.assertIn('diagnostic before timeout', warning)
             self.assertEqual(golden.read_text(), 'resolved help\n')
 
+    # trace:BUG-2869 | ai:codex
+    def test_publish_exec_context_refusal_restores_pre_run_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git, base = self.fixture(
+                root,
+                'if "--base" in sys.argv:\n'
+                '    Path("source.rs").write_bytes(b"partial")\n'
+                '    sys.exit(22)\n',
+            )
+            restored = self.run_driver(root, base, 'restore')
+            self.assertEqual(restored.returncode, 0, restored.stderr)
+            source = root / 'source.rs'
+            original = b'resolved\r\n\xff'
+            source.write_bytes(original)
+            git('add', 'source.rs')
+            ledger = root / driver.EXEC_CONTEXT_LEDGER
+            original_ledger = ledger.read_bytes()
+
+            result = self.run_driver(root, base, 'publish')
+            self.assertNotIn(result.returncode, (0, 75), result.stderr)
+            self.assertIn('exit status 22', result.stderr)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(ledger.read_bytes(), original_ledger)
+
     def test_restore_and_regenerate_conflicted_ledger_retains_merge(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
