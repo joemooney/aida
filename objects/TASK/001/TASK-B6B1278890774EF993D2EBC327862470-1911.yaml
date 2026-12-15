@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T23:04:25.572269866Z
+modified_at: 2026-12-15T23:41:34.553281027Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -357,6 +357,27 @@ comments:
   created_at: 2026-12-15T23:03:19.730113027Z
   modified_at: 2026-12-15T23:03:19.730113027Z
   session_id: 01a27bf06b04
+- id: 01a27c15-3636-7f41-92a4-01e62f1ea950
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5fafdb44eaefc0b3d9ebc7bef4a1f8f90a5a875b (integration base); pending changes reviewed against this HEAD.
+    Final lane evidence: j20261215T233831378-2-0-0d9f9e188b68 0 frozen:763dacdf2175bd43c9440313ff92ae5ad3b332d0
+
+    AC1: [evidence: behavioral-test] This slice records the eight launches identified in the pickup. The seven-site fixture checks attribution at launch. The command allowlist covers the best-effort draft reset and the exact reduction in remaining entries. The overall AC1 migration remains open.
+
+    AC2: Outside this slice. Name-based detection in `forge_calls::tracks` remains.
+
+    AC3: [evidence: behavioral-test] Separate caller labels cover registration and watch, with one recorded event per successful fixture launch and zero events for failed starts. The API fixture echoes its body from stdin.
+
+    I reviewed the pending diff against `origin/integration` and the native seat's HEAD. The changed call sites preserve their arguments, working directories, error texts, and result handling. The two terminal calls inherit stdio. The API call retains its piped stdin. The draft-reset attempt remains best effort and the existing refusal still follows it. Spawn retry at the captured and streaming sites calls the recorder only on a successful launch. The allowlist patterns and raw-read allowlist stay intact. No actionable issue found within the slice.
+
+    Evidence locations: forge.rs:3231, forge.rs:3873, forge.rs:8424, ownership/migrate.rs:542, pr_cmd/mod.rs:983, pr_cmd/shipping.rs:767, pr_service.rs:119, pr_service.rs:318, tests/task_3684_forge_caller_tests.rs:322, and tests/story_2401_forge_read_ratchet_tests.rs:254. Both mutations failed as intended. The final targeted run passed 153 tests with one existing ignored test. FAST passed 51 gates, and the two CI guard jobs passed 57 and 81 tests.
+  created_at: 2026-12-15T23:41:34.553281027Z
+  modified_at: 2026-12-15T23:41:34.553281027Z
+  session_id: 01a27bf2fae8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
