@@ -1,0 +1,34 @@
+id: 01a27a93-2c67-74f1-b3bc-8e4d5bf1c544
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1079
+title: 'Review PR-6120: [AI:claude] chore(promote): integration 183, the GitLab test job runs at most four tests at once by default (TASK-3868)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-183`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6120>
+  - Branch: `promote/integration-183` → `main`
+
+  ## Covers
+
+  - TASK-3868
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6120` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T16:39:55.239413965Z
+modified_at: 2026-12-15T16:39:55.239413965Z
+req_type: Story
+filed_at:
+  code_sha: 2494927473cd2862d31725e616240cc91aa50273
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 556b9834b55
+  vendor: claude
+  session: 01a27669-4323-7000-a315-f2c5d3a1fd04
+  harness_version: 2.1.347 (Claude Code)
