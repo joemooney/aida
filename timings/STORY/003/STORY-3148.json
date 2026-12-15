@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3148",
+  "publishes": [
+    {
+      "at": "2026-12-15T19:29:46.727585804Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-27T15:20:07.090828403Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4638,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d69af92a8810fb388dad4d43f67c1814a35e37cc"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:43:09.988267700Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6113,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1920a5cd87e25ed9d48524e553a166f9f59b578f"
+      }
+    },
+    {
+      "ts": "2026-12-15T15:43:41.204124923Z",
+      "spec": "STORY-3148",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes on PR #6113 at 1920a5cd87e25ed9d48524e553a166f9f59b578f. Reviewed the full landed diff against pinned main 556b9834b55d0ba35ed1c54c203ef3b335707721, landed tree 5631f7947d0de6c9d7e0df902eed9ce2e2ac047f. The PR is one commit behind main. That intervening commit changes pre-PR review tooling and does not affect these findings. The signed 07:28 ruling and 07:32 amendment reduce AC1 to dev status and AC3 to an accurate fixed restart notice. The notice and playbook misstate the existing automatic handoff and give incomplete manual instructions. Both completing commit subjects and the completing PR title were checked. STORY-3148 is in-progress. Fast CI gates and compile were still running at the last check. The merge-hold check passed. No local builds or tests were run. The focused run is implementer-reported evidence (cargo test --profile agent -p aida-cli-lib --lib -- story_3148 provisional, 20 passed). Compared the launch's untraced-criteria list with the new tests and the existing main tests named by the signed completion brief.\n\nAC1: verified by dev_provisional::handle's detached exact-head checkout, the staged build/smoke/promote pipeline, story3148_provisional_promote_writes_the_marker_and_keeps_prev and dev_build.rs:2936 (dev status). Train-status and doctor displays were dropped by the signed amendment.\nAC2: verified by story3148_only_an_operator_with_a_reason_may_promote_provisionally, story_3148_s4_every_listed_path_exists_and_refuses (all three added paths), story_3148_s4_override_admits_and_is_recorded and the new story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing. The PR reports both the must-fail mutations and a successful focused run.\nAC3: unverified\nAC4: verified by story_3148_a_young_unlanded_provisional_is_left_alone_with_a_loud_notice, story_3148_a_provisional_whose_head_landed_is_replaced_by_green_main, story_3148_a_provisional_squash_landed_on_main_is_replaced_by_green_main and story_3148_an_expired_provisional_reverts_to_green_main_and_says_why.\nAC5: verified by story3148_rollback_clears_the_provisional_marker and the existing paired-generation rollback.\nAC6: verified by docs/operator-setup.md's Outage playbook: provisional live section (outage use, fail-closed rule, rollback). The new restart directions are covered under AC3.\nAC7: verified by the existing operator, autobuild skip, landing and rollback tests above and the new command-level permission-sensitive path refusal test.",
+        "recovery_hint": "address the review findings, move STORY-3148 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:35:02.641144342Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6113,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f8b19a9b9eaaa213bc40efc473dea1aa0a92f113"
+      }
+    },
+    {
+      "ts": "2026-12-15T16:35:06.057921621Z",
+      "spec": "STORY-3148",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 reviewed the full landed diff for PR 6113 at f8b19a9b9eaaa213bc40efc473dea1aa0a92f113 against protected main 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec, landed tree 4bc82701cfe8d3c5714166bb045545690bb662e3. The one intervening main commit, TASK-3104, changes headless child grant lookup and does not affect this finding. The launch already held a review claim. Renewing it from the review worktree was refused by the read-only filesystem.\n\nSTORY-3148 acceptance under the signed amendments:\n- PASS AC1. The existing staged promotion checks the exact head, smokes the binaries, and persists the marker. dev_build.rs:2938 prints the red PROVISIONAL banner first. The marker test checks PR, head, operator and reason.\n- PASS AC2. The operator and override gates are unchanged. dev_provisional.rs:62–64 adds the three named paths. story_3148_s4_every_listed_path_exists_and_refuses covers the new entries. The new operator-terminal fixture calls handle without override and asserts refusal after fetch and before target, live or link directory creation. The PR reports both must-fail mutations.\n- PASS AC3 for the signed list of services. On pinned main the script deputy checks for a superseded live image at idle, and the loop supervisor replaces review-watch and auto-train workers at their safe boundary. The command deputy and relay controllers have no equivalent handoff. Both status commands and the advisor-grant recovery reference are correct. The new notice introduces a separate reporting regression by claiming that nothing was restarted after the existing promotion pipeline reports a successful restart.\n- PASS AC4. Existing tests cover the loud skip, green-main replacement including a squash, and the 24-hour expiry with notice. The replacements clear the marker.\n- PASS AC5. The existing rollback test checks restoration of the previous pair and clearing the live marker.\n- PARTIAL AC6. The playbook includes the fail-closed rule and rollback procedure and correctly describes the named services, but repeats the inaccurate blanket restart claim. The generated showcase matches the source and carries the same claim.\n- PASS AC7. Existing coverage includes non-operator refusal, override handling, autobuild skip, landed replacement and rollback. The added handle test exercises the pre-build refusal. The earlier AC3 print-site test gap is already recorded on STORY-3148 as finding-hash ee63ea07 and the signed round-2 brief leaves it deferred.\n\nChecked the completing PR title and three completing non-merge commit subjects. STORY-3148 is in progress. The single blocker is attributable to the new notice and playbook wording, with the underlying restart behavior already on pinned main. Exact-head FULL CI was pending at review time. Both library shards, both CLI shards, rest and contracts passed. The gates shard was still running. No local builds or tests were run.",
+        "recovery_hint": "address the review findings, move STORY-3148 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:28:56.196893334Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6113,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "301fab236db3d3e0f088c37907e6998fd852aecf"
+      }
+    },
+    {
+      "ts": "2026-12-15T17:28:59.339687125Z",
+      "spec": "STORY-3148",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3, STORY-3148. Reviewed the full landed diff, tree c08b6624e86bf867b131c7022abb2cd779a8a046 against protected main f8b239eb975458b1d65c78c0c7ce0e61e3e89896, and attributed changes against merge base 00f27d8cf99631a11ac6bd512ca93e6dcd7ed4ec. The intervening main commit only adds a queue-work prompt test. The finding does not depend on it.\n\nAC1 PASS under the signed amendment. The provisional build stores the marker and dev status prints it first. The existing promotion test covers marker content.\nAC2 PASS for behavior. The three added paths exist and refuse through the existing pre-build check when override is absent. Operator admission, unreadable-diff refusal and persisted override evidence are covered by existing source and tests.\nAC3 PASS under the signed reduction and both text rulings. A successful promotion prints the service list. The script deputy re-execs when idle, the supervised review-watch and auto-train workers hand off at safe points, and the command deputy and relay controllers require restart. The notice, playbook and generated showcase remove the false blanket claim about restarts that was present at f8b19a9b9eaaa213bc40efc473dea1aa0a92f113. The separate MCP and mail-wake restart handling remains consistent with the new wording.\nAC4 PASS. Existing autobuild tests cover young unlanded hold, landed and squash-landed replacement, and TTL fallback.\nAC5 PASS. The existing rollback test checks restoration of the previous live pair and removal of its provisional marker.\nAC6 PASS. The operator outage playbook documents eligibility, the fail-closed rule, service handling and rollback. The generated search record matches the source digest.\nAC7 PASS for the stated acceptance tests. The new handle test independently protects the merge-gate entry and checks refusal before build, while the existing tests cover operator refusal, autobuild skip and replacement, and rollback. The separate ADR-76 gate applies to mutation coverage of the two other newly protected paths.\n\nBlocking finding: two new authority-gate entries can each be removed without a test failure, by source inspection. This PR adds both protections, so the coverage gap attaches to new gate behavior and is not a regression in current production behavior. The same test gap was present at previous reviewed head f8b19a9b9eaaa213bc40efc473dea1aa0a92f113. The reporting-only print-site coverage gap is already deferred on STORY-3148 as ee63ea07. The title and all non-merge PR commit subjects carry completing STORY-3148 trailers, consistent with the amended functional scope.\n\nExact-head GitHub FAST gates, compile and Ubuntu aggregate passed. The merge-hold status was pending and exact-head FULL results were absent at review time. The PR reports 119 targeted dev-build tests passed. No local test or build was run for this review.",
+        "recovery_hint": "address the review findings, move STORY-3148 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:19:13.973424108Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6113,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c4a39afe6455829156084c0f02ec172307b8c127"
+      }
+    },
+    {
+      "ts": "2026-12-15T19:25:17.596874991Z",
+      "spec": "STORY-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6113
+      }
+    },
+    {
+      "ts": "2026-12-15T19:29:46.298891971Z",
+      "spec": "STORY-3148",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9bf9799bfb5495446e7119c646bd258f26899eb0",
+        "pr": 6113,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
