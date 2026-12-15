@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T05:15:45.006907987Z
+modified_at: 2026-12-15T06:57:59.446210651Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1529,6 +1529,17 @@ comments:
     3) work2 unseen25_even (25 brand-new label-blind zero-overlap unseen PRs from 219-PR manifest, even indices, 35/58 passed preflight, Roster SHA-256 28b7a27d..., #1455/#1459): pure 2x GPT Balanced smoke passed cleanly; running 25/25.
   created_at: 2026-12-15T05:15:45.006907987Z
   modified_at: 2026-12-15T05:15:45.006907987Z
+- id: 01a2787e-6696-7f50-acc0-c60641c779a4
+  author: joe
+  content: |-
+    2026-12-14 23:58 MST — work3 Paired Large-8 Balanced vs Thorough FINAL on frozen 8c983036b87 (#1479–#1481, confined judge):
+    - Pooled 8 (8/8 exit 0, 16/16 synthesis ok, 0 unchallenged): Thorough -> Balanced High F1 78.57% -> 74.07% (-4.50 pp, 11/17 -> 10/17, 10 kept / 0 gained / 1 lost), High AugP 85.48% -> 80.61% (79/98), H+M F1 69.87% -> 61.61%, Overall AugP 88.01% -> 89.22%, true/false 345/47 -> 273/33, wall 7,142s -> 3,250s (-54.5%, 2.2x faster).
+    - Part 2 (5 large PRs, ~30-50 files each): High F1 IDENTICAL 93.33% -> 93.33% (7/8, 0 lost), High AugP 94.92% -> 95.45% (42/44), H+M 71.40% -> 64.79%, wall 3,041s -> 1,321s (-56.6%, 4.4 min/PR!).
+    - Part 1 (3 gigantic ~200-file PRs): High F1 61.54% -> 50.00% (4/9 -> 3/9, 1 lost), H+M 63.16% -> 47.06%, wall 4,101s -> 1,929s (-53.0%).
+    - Key size-scaling rule: Balanced (high/high) matches/beats Thorough at >2x speed on normal PRs (test25 85.25%) AND medium-large PRs (Part 2 93.33% in 4.4 min/PR); Thorough (xhigh/xhigh) is strictly worth the extra wall time only on gigantic 150+-file PRs (Part 1 +11.54 pp High F1, +16.10 pp H+M).
+    - Interim: work4 Showcase-26 at 18/26 strict (0 incomplete, ~2.4 min/PR); work2 unseen25_even at 15/25 scored (0 incomplete, 91.84% Overall AugP, 88.76% High AugP, 64.20% H+M, 405/36 true/false, 0 golden Highs so far).
+  created_at: 2026-12-15T06:57:59.446210651Z
+  modified_at: 2026-12-15T06:57:59.446210651Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
