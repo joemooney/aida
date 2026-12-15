@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T23:55:22.866694Z
-modified_at: 2026-12-15T18:36:58.133725475Z
+modified_at: 2026-12-15T18:37:57.735402935Z
 req_type: Task
 tags:
 - from-advisor:BUG-2603
@@ -890,6 +890,12 @@ comments:
   content: Implementer push dd2acb1da875 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T18:36:00.048382663Z
   modified_at: 2026-12-15T18:36:00.048382663Z
+  session_id: 01a27ac267cd
+- id: 01a27aff-3e67-7dc2-8905-8949f2679efe
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3133-probe-test-writable-dir` at head `dd2acb1da875d5574ec10213fdf1a9fc37308539`.'
+  created_at: 2026-12-15T18:37:57.735399828Z
+  modified_at: 2026-12-15T18:37:57.735399828Z
   session_id: 01a27ac267cd
 history:
 - id: 01a1e1a8-ee2d-70a3-a8e5-1e740fd54b10
