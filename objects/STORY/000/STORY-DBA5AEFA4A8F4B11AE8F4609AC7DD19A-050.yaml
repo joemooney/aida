@@ -47,7 +47,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:31:02.989351114Z
-modified_at: 2026-12-15T04:52:45.686329168Z
+modified_at: 2026-12-15T06:06:53.429983104Z
 req_type: Story
 tags:
 - design-first
@@ -84,6 +84,18 @@ comments:
   created_at: 2026-12-15T04:52:45.686329168Z
   modified_at: 2026-12-15T04:52:45.686329168Z
   session_id: 01a277f1-98ae-78c2-93e6-9717cb987682
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2784f-9ec3-7120-912c-0105c1ca98e5
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:12 MST on seat-sync @29ef597 (second review: CHANGES REQUESTED): one more fix commit, smaller scope.
+    - TAKE OUT `show` from this slice. B4 and B5 go with it, and so does the `show` part of B2 and B3. Reading another machine's handoff belongs to slice 2, with the "received" record.
+    - KEEP and fix: B1, B2 (a linked seat folder on the receiver is refused), B3 for push and status, B6, B7, B8, each with a test. Also the listed missing tests that concern push and status, with O_NOFOLLOW on the source first.
+    - No added secret patterns in this round.
+    - Last fix round for this scope: if the next fresh review finds another way to leak a file or to call a bad copy good, the branch is closed and kept and STORY-3610 parks. Nothing is configured or installed meanwhile.
+  created_at: 2026-12-15T06:06:53.429983104Z
+  modified_at: 2026-12-15T06:06:53.429983104Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24f0a-6a6a-7470-80af-6442443e20f1
