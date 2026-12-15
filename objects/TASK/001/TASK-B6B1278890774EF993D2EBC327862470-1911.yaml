@@ -21,14 +21,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-15T21:51:01.307612431Z
+modified_at: 2026-12-15T22:25:35.043228080Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:092763e5
+- deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
+- deferred-comment:finding-hash:924c6f76
 - deferred-comment:finding-hash:ab017945
 - deferred-comment:finding-hash:ba19ac13
 - deferred-comment:finding-hash:babfe074
 - deferred-comment:finding-hash:c04039a7
+- deferred-comment:finding-hash:df865a3b
 relationships:
 - rel_type: References
   target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
@@ -264,6 +268,54 @@ comments:
   created_at: 2026-12-15T21:54:17.007634949Z
   modified_at: 2026-12-15T21:54:17.007634949Z
   session_id: 01a27bafd9c2
+- id: 01a27bcf-a14a-75a0-b693-168ba8271431
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:924c6f76
+
+    from-review:PR-6139
+    Reviewed sha: fbe47816ee105ac306dcc71f0c53c4c861c5acee
+
+    The per-invocation recorder is silently ignored after the first TUI entry. In aida-tui/src/lib.rs:122–133 and aida-tui/src/forge_calls.rs:7–17, run with recorder A followed by run_launcher with recorder B still calls A. Even a first run that fails project validation can reserve A. Pinned main 680d169c4aa0 supported repeated invocations, and had no recorder option. Production CLI callers supply one identical callback, so current CLI launches are unaffected. Carry the selected callback through the invocation and its workers, or document and enforce a process-wide registration contract.
+  created_at: 2026-12-15T22:25:34.538486144Z
+  modified_at: 2026-12-15T22:25:34.538486144Z
+  session_id: 01a27bcc34c3
+- id: 01a27bcf-a210-7000-9557-4816d33f0ef0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:092763e5
+
+    from-review:PR-6139
+    Reviewed sha: fbe47816ee105ac306dcc71f0c53c4c861c5acee
+
+    The new tests do not cover wiring between the TUI launch sites and the CLI recorder. Replacing aida-tui/src/dashboard.rs:776 with bare spawn while keeping gh construction at line 972 escapes both unit tests and the TASK-3682 raw-launch scanner. Substituting a no-op callback at either aida-cli-lib/src/tui_entry.rs:51–61 entry also escapes the tests. Add fake-gh attribution evidence through the actual TUI path or extend source checks to cover each wiring link. Pinned main 680d169c4aa0 had no TUI attribution evidence.
+  created_at: 2026-12-15T22:25:34.736627521Z
+  modified_at: 2026-12-15T22:25:34.736627521Z
+  session_id: 01a27bcc34c3
+- id: 01a27bcf-a2aa-7843-8f61-1a7a4f8cef64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4788e859
+
+    from-review:PR-6139
+    Reviewed sha: fbe47816ee105ac306dcc71f0c53c4c861c5acee
+
+    The new recorder guard in aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:301–334 only checks method-call syntax. For example, replacing ci_watch.rs:42 with RetryEtxtbsy::output_at_launch(&mut cmd, || {}) drops attribution and escapes both the new recorder guard and the raw-launch scanner. Cover associated-call syntax and require the recorder for it. Pinned main 680d169c4aa0 had no callback guard.
+  created_at: 2026-12-15T22:25:34.890816850Z
+  modified_at: 2026-12-15T22:25:34.890816850Z
+  session_id: 01a27bcc34c3
+- id: 01a27bcf-a343-7b91-b2ee-ddf153a0049e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df865a3b
+
+    from-review:PR-6139
+    Reviewed sha: fbe47816ee105ac306dcc71f0c53c4c861c5acee
+
+    The TUI's signal exit can lose queued attribution. For the covered portion of AC3, “The top-consumer report counts the formerly raw sites”: launch a board gh request successfully and send SIGTERM while its append is still queued. aida-tui/src/forge_calls.rs:13–20 calls the new asynchronous recorder in aida-cli-lib/src/tui_entry.rs:8–13. The TUI handler in aida-tui/src/term.rs:126–134 calls process::exit(130) directly and bypasses the ordinary flush in aida-cli-lib/src/cli_entry.rs:334. The report can then lack that successful launch. Main 680d169c4aa0 did not count this launch at all. Route orderly signal shutdown through a bounded recorder flush and cover an in-flight record.
+  created_at: 2026-12-15T22:25:35.043224327Z
+  modified_at: 2026-12-15T22:25:35.043224327Z
+  session_id: 01a27bcc34c3
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
