@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T22:29:36.886580264Z
+modified_at: 2026-12-15T22:33:01.820512522Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -499,6 +499,34 @@ comments:
   created_at: 2026-12-15T22:29:36.886576509Z
   modified_at: 2026-12-15T22:29:36.886576509Z
   session_id: 01a27bcf5e76
+- id: 01a27bd6-755f-7e31-a690-3ea3d06cd4ed
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 15:42 MST on #6140 (TASK-3798) at fc1066f51e1, after the round 1 review. ONE fix round, codex, same branch, and it makes the PR SMALLER: point 1 of the brief goes out. The whole PR stays at 260 changed lines or less.
+
+    DO:
+    1. REMOVE THE SHORTCUT (brief point 1; findings 1 and 2 are right). `already_current` goes away: the pull calls `pull_rebase_auto_merge` every time, as on main, and the condition before the collision scan is main's again, with main's one ls-remote. The merge also checks the evidence graph, writes missing locks, refuses an interrupted rebase and updates the tracking ref; none of that may be skipped. Test a keeps only its gate half; test g (unreachable remote) stays if it passes unchanged on main's path, otherwise it goes. The deferred finding about additional ls-remote calls ends with this.
+    2. WRITER INVENTORY (finding 6): `merge_gate` reaches the new function by a qualified call, so that scripts/check-store-writers.py still finds the way from the manual `aida db merge-gate` to the store writer lock and to merge_gate_locked. The rows this PR removed from scripts/store-writers.toml for cli:db come back. The new record writes are found on the pull path too.
+    3. RECORD FILE (finding 5): a record is read only if it is a regular file (symlink_metadata) of at most 4 KiB; anything else counts as no record and the check runs. Do it in the new function, not in read_reconcile_state_lines. Test: a directory or a FIFO in its place; the pull ends and runs the check.
+    4. NO BUILD, NO KEY: if BUILD_GIT_SHA is empty or "unknown", there is no key.
+    5. BODY: no claim about the merge shortcut; "non-regular entries" becomes "entries that Git reports as changed, untracked, ignored, hidden or not a regular file"; the remainder names the shortcut as left out and why.
+
+    ACCEPTED, no change:
+    - Finding 3 (an EMPTY directory named like a spec file under objects/). Git does not report it, and it holds no spec, so no duplicate ID can hide behind the skipped scan. The check's job, refusing duplicates, is not weakened. The record ends at the next change of any spec.
+    - Finding 4 (an empty directory in place of registry/agreed_counters.toml). The gate would assign nothing in that state. The first spec without an agreed ID changes objects/, the gate runs, and the message appears then.
+    - A dev build with uncommitted checker code at the same commit: the live binary is built only from clean main.
+
+    Must fail first: the code of fc1066f51e1 for points 1 (an equal head with a missing tracking ref: the pull must create it) and 3. TEST LAST as in the brief. Never force-push. After the push an independent review runs at the new head, with this ruling known.
+
+    AFTER LANDING product measures two idle pulls. The spec does not need another slice by itself: the advisor decides on the number whether the rest is worth one or is accepted.
+
+
+    ADVISOR SIGNATURE 2026-12-15 15:49 MST: brief .aida/tmp/brief-TASK-3798-g1.md, sha 09cdd2e62915, is APPROVED for fix round 1 on #6140 (codex, main, drive, Refs, same branch, whole PR at most 260 changed lines).
+    Note with the signature: for DO 3 only the FIFO can fail on the old code (a directory already reads as "no record" there), so the must-fail run uses the FIFO.
+  created_at: 2026-12-15T22:33:01.820512522Z
+  modified_at: 2026-12-15T22:33:01.820512522Z
+  session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
