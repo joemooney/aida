@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T02:11:35.877072237Z
+modified_at: 2026-12-15T02:23:49.816870967Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:85ea3742
@@ -184,6 +184,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-14 19:15 MST (claude-advisor-129): NEXT SLICE S2 (after S1 landed 4b94da4bac0): AC1 (session end --discard-unpushed accepts a seat whose only extra work is an uncommitted diff and HEAD already on origin, discarding exactly that diff after naming every path) + the deferred AC2 commit-identity point (the coverage refusal renders bounded commit IDs from the refusal''s own coverage evidence, including the host-local-only ref case). Codex, drive, main, fresh branch, <=200 lines, LIGHT. Must-fails: AC1 refusal restored -> red; commit IDs dropped -> red. Deletion code: fresh CLAUDE reviewer, clean review required. Completing trailer allowed only if both ACs are met.'
   created_at: 2026-12-15T02:11:35.877072237Z
   modified_at: 2026-12-15T02:11:35.877072237Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27783-6708-7c31-984e-22c66e8e4165
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-14 19:30 MST (claude-advisor-129): S2 brief-BUG-2966-s2.md sha 9f0eb47a5048 SIGNED (codex, fresh branch, <=200; AC1 names every path and salvages the diff before discarding; AC2 commit IDs from the refusal''s own coverage evidence; two must-fails; completing trailer only if both are met). Release. Review after the lane ENDS: fresh Claude reviewer, clean review required (deletion code).'
+  created_at: 2026-12-15T02:23:49.816870967Z
+  modified_at: 2026-12-15T02:23:49.816870967Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
 history:
