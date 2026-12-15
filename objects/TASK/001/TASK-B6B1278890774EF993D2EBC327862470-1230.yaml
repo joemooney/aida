@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-12-15T15:45:31.593517422Z
+modified_at: 2026-12-15T15:51:07.406319444Z
 req_type: Task
 tags:
 - codex
@@ -30,6 +30,22 @@ comments:
   modified_at: 2026-12-15T15:39:40.292380693Z
   session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
   harness_version: 2.1.347 (Claude Code)
+- id: 01a27a66-7feb-70d3-b808-f5398d1ffe1c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d9bea6f7c715475d73aa4d84dc3b7dfb7c45bc57, plus native worktree diff b0e4108e41129b95d98caac58ef757438ae5c1fd. The worktree has two tracked edits and no untracked additions. The code change is in the live test, with the launcher’s integration tip as base.
+
+    AC1: [evidence: behavioral-test] The test at aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2451 uses the sandbox mode that the model launch uses. The closure matches the supplied patch byte for byte. The product seat measured required-live passes with this closure patch on Codex 0.177.4 and 0.167.0. The comment at line 2393 explains the configuration choice. docs/advanced/lane-host-checklist.md:18 records the matching invocation and scratch-parent requirement.
+
+    Cross-reference and format checks matched the mode to the production launch and confirmed the TOML string reaches Codex as a single argument. The existing TOML array serializer still handles zero, one, or multiple configured paths and quotes paths containing spaces or punctuation. The test already controls cwd on the process. The test-only closure runs inside a disposable fixture, and its workspace, extra-root, ungranted-sibling, direct Git commit, and protected-path assertions remain intact. Required-live still makes its existing preflight skips fatal. The named-profile seat preflight is outside the edit.
+
+    The required-live measurements are from the product seat. The lane run uses its own sandbox and its validation output will accompany the publication declaration.
+  created_at: 2026-12-15T15:51:07.406319444Z
+  modified_at: 2026-12-15T15:51:07.406319444Z
+  session_id: 01a27a611f04
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27a5c-28b7-72c3-b180-95db5817f861
   author: joe
