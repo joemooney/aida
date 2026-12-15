@@ -14,15 +14,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-15T15:10:01.045874356Z
+modified_at: 2026-12-15T15:14:03.756912565Z
 req_type: Task
 tags:
 - adopter
 - deferred-comment:finding-hash:04bf28b4
 - deferred-comment:finding-hash:0bd9bf57
+- deferred-comment:finding-hash:0ca728f1
 - deferred-comment:finding-hash:19d5c0f5
 - deferred-comment:finding-hash:1e7b84ff
 - deferred-comment:finding-hash:3d5273b9
+- deferred-comment:finding-hash:5545ac99
 - deferred-comment:finding-hash:7b3bc9a9
 - deferred-comment:finding-hash:8d3a8160
 - deferred-comment:finding-hash:8f2688bd
@@ -32,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:c82e4892
 - deferred-comment:finding-hash:d4f73b9e
 - deferred-comment:finding-hash:ec5a44f8
+- deferred-comment:finding-hash:f57d39e6
 - integration-feeder
 - track:integration
 relationships:
@@ -682,6 +685,42 @@ comments:
   created_at: 2026-12-15T15:10:01.045870516Z
   modified_at: 2026-12-15T15:10:01.045870516Z
   session_id: 01a27a13e932
+- id: 01a27a44-904e-70e1-9391-74c7b1e84b6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f57d39e6
+
+    from-review:TASK-4399
+    Reviewed sha: b79f42d49eba7a4815a6b273a2bee58dbd20bbd9
+
+    Deferred follow-up for TASK-4399.AC1. The two end-to-end tests at aida-cli/tests/story_1662_queue_work_wiring.rs:386 and :410 use TASK-4399.AC1. The stored spec_id is TASK-b6b1278890774ef993d2ebc327862470-2188 and TASK-4399 is its agreed_id. criteria.rs:98–104 prefers spec_id and :137–151 requires an exact criterion ID after case normalization. The new tests therefore leave the supplied worksheet criterion untraced to the reporting path. Add the full TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 trace to both tests.
+  created_at: 2026-12-15T15:14:03.470421624Z
+  modified_at: 2026-12-15T15:14:03.470421624Z
+  session_id: 01a27a41c385
+- id: 01a27a44-90dd-7da0-bd4e-c8b65542c7f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5545ac99
+
+    from-review:TASK-4399
+    Reviewed sha: b79f42d49eba7a4815a6b273a2bee58dbd20bbd9
+
+    Deferred follow-up for the pickup test fixture. The new assertions at aida-cli/tests/story_1662_queue_work_wiring.rs:401–421 rely on the normal implementer prompt, but the subprocess helper at :19–47 inherits AIDA_AGENT_GATE_NAME. If these tests run from an agent-gate environment, rework_direction.rs:603–615 suppresses the direction and both tests can fail on a healthy implementation. Remove AIDA_AGENT_GATE_NAME from the fixture child environment, as the existing formatter tests already do.
+  created_at: 2026-12-15T15:14:03.613020060Z
+  modified_at: 2026-12-15T15:14:03.613020060Z
+  session_id: 01a27a41c385
+- id: 01a27a44-916c-71f3-99d2-ce1eed40794c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0ca728f1
+
+    from-review:TASK-4399
+    Reviewed sha: b79f42d49eba7a4815a6b273a2bee58dbd20bbd9
+
+    Deferred follow-up for the advisor. Update the stored TASK-4399 acceptance text so the generated worksheet reflects the Dec 15 07:20 MST ruling. It still says that the ruling must be placed after the spec text, which the advisor explicitly dropped when authorizing test-only completion.
+  created_at: 2026-12-15T15:14:03.756899780Z
+  modified_at: 2026-12-15T15:14:03.756899780Z
+  session_id: 01a27a41c385
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
