@@ -1,0 +1,17 @@
+{
+  "id": "564486fb-2249-447c-a7f3-f1236badce3d",
+  "thread_id": "564486fb-2249-447c-a7f3-f1236badce3d",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797315699208,
+  "body": "Subject: Item 2 pushed: seat-sync slice 1 (no show, B1-B3/B6-B8 + guard tests) at 0f87ffb on fix/seat-sync-slice1-r2\n\nItem 2 from 18-purge-first-and-scope.md is committed and pushed on branch `fix/seat-sync-slice1-r2` at `0f87ffb` (kept off `main`, Refs STORY-3610; no real hosts contacted, no timer installed, no new secret patterns):\n\nSummary of changes:\n- Removed `show` from Slice 1 (command, help, `tests/test_seat_sync.py`, and `tests/test.sh` CLI conformance); B4 and B5 drop with it.\n- B1 (full staging write + size check + OSError handling): ignore `SIGXFSZ` so `ulimit -f` raises `OSError(EFBIG)`, write in a loop verifying `fstat(s_fd).st_size == len(raw)`, honor `$TMPDIR` without silent fallback, unlink partial staged files on failure, and turn staging/TMPDIR `OSError` into a normal warning + exit `1` without advancing `last_good_at`. (Also eliminated an O(N^2) regex backtrack on 200k-byte single-line files in `uri-credentials` / `credential-kv` / `json-secret` without adding new patterns.)\n- B2 (receiver seat-dir symlink guard): `_build_rsync_path_guard()` now emits `test ! -L <remote_dir>/.aida/handoff/<seat> && (test ! -e ... || test -d ...)` for every seat being sent.\n- B3 (named pipe / FIFO safety): added `O_NONBLOCK` to `_open_dir_nofollow` and file opens in `_scan_and_stage_handoffs` (used by both `push` and `status`) with immediate `S_ISREG` rejection.\n- B6 (incomplete push never sets `last_good_at`): any unreadable directory/file, mid-read modification, or staging failure records `incomplete_errors`, keeps prior `last_good_at`, sets `last_status = \"incomplete\"`, warns, and exits `1`.\n- B7 (post-read `fstat`): re-checks `st_size`, `st_mtime_ns`, and `len(raw) != fst.st_size` after reading; skips modified files with a warning and marks push incomplete.\n- B8 (state keyed by peer AND remote_dir): `_get_peer_record`/`_set_peer_record` now key by `f\"{peer}:{norm_remote}\"` so switching either `peer` or `remote_dir` never inherits another target's `last_good_at`.\n\nVerification (temp HOME only):\n- `tests/test_seat_sync.py`: 15/15 tests passed (covering B1, B2, B3, B6, B7 both size-only and mtime-only mid-read changes, B8, `show` removed, source `O_NOFOLLOW` at all 4 levels, `--checksum` same-size+mtime mismatch, receiver `remote_dir`/`.aida` guards, `S_ISREG`, empty file, size cap, staging cleanup, subprocess timeout, seat/filename/`remote_dir` validation, symlinked config refusal, and `0600` state file mode).\n- Mutation verification: tested removing each fix and guard (35 mutants total); every fix and guard failed `tests/test_seat_sync.py` when removed.\n\nWaiting for your review and merge go-ahead on `fix/ext-remove-purge` (`205fd69`) before rebasing item 3 (`feat/ext-core-aida-step2`) onto `main` and fixing N2-N5.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

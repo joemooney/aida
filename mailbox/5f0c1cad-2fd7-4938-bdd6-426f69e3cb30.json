@@ -1,0 +1,17 @@
+{
+  "id": "5f0c1cad-2fd7-4938-bdd6-426f69e3cb30",
+  "thread_id": "5f0c1cad-2fd7-4938-bdd6-426f69e3cb30",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797316607263,
+  "body": "Subject: Merged 205fd69 to main; pushed fix/ext-remove-path-check at 10530aa (off main)\n\n1. Fast-forward merged `fix/ext-remove-purge` (`205fd69`) to `main` and pushed `origin/main`.\n2. Pushed `fix/ext-remove-path-check` at `10530aa` (branched from `main` @ `205fd69`, kept off `main`, Refs STORY-3856):\n   - Tightened `SOURCE_RE` in both `bin/aida-ext` and `lib/aida_ext_ui.py` to `[A-Za-z0-9][A-Za-z0-9._-]{0,39}` and switched all name/alias/target/sha regex checks to `.fullmatch(...)` (previously `SOURCE_RE` accepted `.` and `..` and `.match` allowed trailing newlines).\n   - `cmd_remove`: accepts only a single plain installed source name (`_resolve_installed_source_dir`: no `/`, `..`, `.`, empty, or path; not a symlink; realpath directly inside real extensions dir). Same non-symlink + direct-child realpath check on `<cache>/<src>` BEFORE unlinking anything or deleting the source.\n   - `cmd_uninstall`: `--purge=true` and `--purge` combined with any other unknown option (in either order) now also refuse before unregistering and name `<prefix>/bin`, `<prefix>/extensions`, `<prefix>/state`.\n   - Full audit of all sibling name->path deletion/overwrite sites:\n     - `cmd_rollback`: had the same unchecked `os.path.join(root_dir(), src)` fault -> fixed via `_resolve_installed_source_dir`.\n     - `cmd_add`: previously accepted `..`/`.` and symlinked dest -> fixed via `_is_valid_source_name` + `_resolve_safe_child_dir`.\n     - `sources()`: now excludes symlinks and invalid names, verifying direct-child realpath inside `root_dir()`.\n     - `load_aliases_state()` (used by `do_link` and `cmd_remove` to unlink aliases): previously trusted arbitrary keys from `ext-aliases.json` -> now filters strictly to `ALIAS_RE.fullmatch` with no `/`, `.`, or `..`.\n     - `cmd_gc`: refuses symlinked `bin_cache_dir()`, prunes symlinked subdirs during `os.walk(..., followlinks=False)`, checks `realpath` stays inside `cdir_real`, and checks `not os.path.islink` before `os.rmdir`.\n     - `cmd_update`: only iterates `sources()` (hardened above) and registered targets in `ext-targets.json`.\n     - `cmd_menu` & `lib/aida_ext_ui.py`: menu choice 7 only calls `cmd_uninstall` for keys present in `cur_targets` (never calls `remove`); dashboard validates target/install names via tightened `SOURCE_RE.fullmatch` and rejects unknown actions like `remove`.\n   - Verification (temp HOME only; `remove` never run outside a temp HOME):\n     - `tests/test_ext_remove_path_check.py` + `tests/test_ext_remove_purge.py`: 5/5 passed (covering abs path, `..`, `.`, empty, slash, symlinked source, symlinked cache, another target's clone, normal remove, rollback/add/aliases/gc, menu, dashboard, and `--purge=true`/`--bogus` variants; mutation checks verified every guard fails the tests when removed).\n\nProceeding directly to Item 3 (`feat/ext-core-aida-step2`) rebased on `10530aa` (`main` + both fixes) now. `seat-sync` (`0f87ffb`) left untouched.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
