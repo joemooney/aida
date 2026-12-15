@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1242",
+  "publishes": [
+    {
+      "at": "2026-12-15T11:51:08.520570204Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-15T09:36:15.229509424Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1242",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-15T11:51:07.048460066Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1242",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e5321a09f53f168f02cc73ca4f813d426e0d7d23",
+        "pr": 6098,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
