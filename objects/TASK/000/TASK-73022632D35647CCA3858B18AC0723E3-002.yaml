@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2544.
   Branch: bug-b6b1278890774ef993d2ebc327862470-309  ·  Commit: 90810a0e3f (local, not pushed)
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T11:45:14.102405873Z
+modified_at: 2026-12-15T11:52:36.448358854Z
 req_type: Task
 tags:
 - from-implementer:BUG-2544
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-15T11:45:14.102405873Z
   session_id: 01a2795f5497
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2798c-2160-71e1-9c3c-6758a577c47e
+  author: aida-publication-done
+  content: Implementer push 9ee163f2be52 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-15T11:52:36.448358302Z
+  modified_at: 2026-12-15T11:52:36.448358302Z
+  session_id: 01a2795f5497
 history:
 - id: 01a1da7c-f86b-7c61-b390-99e0ef5605e3
   author: joe
@@ -78,6 +84,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2798c-2160-71e1-9c3c-6747c41a3c82
+  author: aida-publication-done
+  timestamp: 2026-12-15T11:52:36.448355619Z
+  session_id: 01a2795f5497
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 90810a0e3f3e12ea40965dedaebcfebe3eb756a3
