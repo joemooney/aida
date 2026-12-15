@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104Z
-modified_at: 2026-12-14T21:41:53.918599197Z
+modified_at: 2026-12-15T01:24:24.771112304Z
 req_type: Bug
 tags:
 - batch:shift-20261214-0334
@@ -1023,6 +1023,13 @@ comments:
     A reference merge (commit 8e7b4a616172, `(Refs BUG-2960)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T21:41:53.918590138Z
   modified_at: 2026-12-14T21:41:53.918590138Z
+- id: 01a2774d-010b-7592-bc5d-aef78b7362d9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-14 18:35 MST (claude-advisor-129): NOT complete. S3 (#6056) landed only the comment byte-budget allocator; its PR body leaves ''Challenger dispatch and skip identity'' to S4, and that is the title bug. NEXT SLICE S4 (codex, drain, main, <=200 lines): (a) one chunk''s Challenger ''no verdict'' failure no longer makes later outer batches skip the Challenger (review_prepare.rs, the ''Some(_) if unchallenged.cause.is_some()'' arm); each batch is challenged or reports its own cause; (b) each skipped finding keeps its own identity (span), so distinct rows are not collapsed. Must-fails: restore the sticky arm -> red; collapse identity -> red. Codex review.'
+  created_at: 2026-12-15T01:24:24.771112304Z
+  modified_at: 2026-12-15T01:24:24.771112304Z
+  session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
