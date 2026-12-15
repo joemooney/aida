@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-15T10:08:33.388910717Z
+last_run: 2026-12-15T11:06:57.544846046Z
 last_by:
   seat: advisor
   session: 01a27913-7b05-7051-a921-2c3feb026878
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6097 is approved at d140b053 and has not landed for 23 min (approved at d140b053878b) -> land #6097 (the reconciler shows BLOCKED: wait); [STUCK-REWORK] #6096 has changes requested at 41929cc3 (round 1) and no lane or session on it for 39 min -> route rework of #6096 to a lane'
-due_since: 2026-12-15T11:04:29.454673292Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-15T11:04:29Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6097 is approved at d140b053 and has not landed for 23 min (approved at d140b053878b) -> land #6097 (the reconciler shows BLOCKED: wait); [STUCK-REWORK] #6096 has changes requested at 41929cc3 (round 1) and no lane or session on it for 39 min -> route rework of #6096 to a lane'
