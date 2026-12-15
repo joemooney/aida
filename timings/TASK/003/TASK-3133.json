@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3133",
+  "publishes": [
+    {
+      "at": "2026-12-15T21:14:58.855985862Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-21T00:23:25.913909732Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-22T19:34:55.898740878Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4387,
+        "verdict": "APPROVED",
+        "reviewed_sha": "aa380d29b2fe753702844e384cfa9b5c7c8955fc"
+      }
+    },
+    {
+      "ts": "2026-11-22T19:57:34.558114228Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4387,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e871fa8e0f2470681bfa09586e6d6090988e180e"
+      }
+    },
+    {
+      "ts": "2026-11-22T19:57:54.528156059Z",
+      "spec": "TASK-3133",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor correction 2026-11-22 13:00 MST: my 12:35 approval misapplied ADR-76. bug_2169_contained_clone_bwrap_tests.rs is containment (sandbox/confinement), which is ADR-76 strict tier, so untested-path and mutation-kill there BLOCK. Fix findings 1 and 3 only. Finding 2 (noexec /tmp, p2) stays deferred in TASK-3832. The head is the clean update-branch merge of aa380d29 onto 452f366.",
+        "recovery_hint": "address the review findings, move TASK-3133 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:35:51.344016507Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4387,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f41a18b09f4189004635c33100eff90d401537b4"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:35:57.081120479Z",
+      "spec": "TASK-3133",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor verdict from required-live host evidence, 2026-11-22 18:40 MST (resolves the reviewer's WAITING). At f41a18b0, with aida built at that head, FORCE_BUILD, REQUIRE_CODEX_SANDBOX_LIVE and REQUIRE_BWRAP_LIVE, exactly 1 test ran on the dell1 HOST and genuinely failed: task_2712_codex_sandbox_live_seat_commit_and_denials panicked at bug_2169_contained_clone_bwrap_tests.rs:2276, because Codex :workspace denied a configured extra writable root at /var/tmp/.tmpXXXX/codex-control-extra/probe (read-only file system). r2's move of the live fixture to /var/tmp places the extra writable root where Codex's workspace sandbox mounts read-only, so live denial coverage now fails on dell1. This is a real defect of the r2 change, not a harness or host gap.",
+        "recovery_hint": "address the review findings, move TASK-3133 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:44:04.651485905Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:08:41.130442751Z",
+      "spec": "TASK-3133",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3133",
+        "branch": "origin/task-73022632d35647cca3858b18ac0723e3-027",
+        "first_seen": "2026-12-06T18:08:41.130390381+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:45:12.523851841Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6127,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dd2acb1da875d5574ec10213fdf1a9fc37308539"
+      }
+    },
+    {
+      "ts": "2026-12-15T18:45:30.755629544Z",
+      "spec": "TASK-3133",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — FAIL for completing TASK-3133. Reviewed the entire landed diff from protected main 0a1e735fba9daa72f1a5bd09dc0bf172e767c52b to tree d626abb94d1af97d7227ccf6c08d6f1a2b6b1c8e and attributed the single test hunk using the merge-base diff. The PR is two commits behind. Neither intervening commit changes the fixture, probe mounts, or targeted lane-job target fallback. GitHub FAST gates and compile were pending at review time.\n\nAcceptance worksheet (TASK-73022632d35647cca3858b18ac0723e3-027)\n- acaf74d4 — verified by the spec's recorded unmodified dell1 baseline j20261119T175135035-2-0 (334 pass, 22 class (a) failures individually listed, 3 ignored, and the per-test inventory identified). The Dec 15 baseline at 00f27d8cf99 identified the current read-only checkout failure as class (a). The later focused unmodified dell1 run j20261215T173202762-2-0-29ad5bf93406 reproduced EROFS. The Dec 15 broad baseline comment could not verify its runner hostname.\n- ac977928 — unverified. The test uses synthetic state and temporary Git roots, and the focused before/after evidence and three broad lane passes cover the tested layout. Source inspection shows that two newly selected marker layouts still fail the existing controls for environmental reasons. See findings.\n- ac4aca34 — unverified. The reported dell1 jobs j20261215T180812225-2-0-aa5d69de90b7, j20261215T181455846-2-0-2a645b79629c, and j20261215T182133996-7-0-ccb8cd49a5c3 each report 531 passed, 0 failed, 3 ignored. Their recorded tree 0eceab8aa85c5d190fe6a8b3477b66fe8ab7b98e matches the original PR head tree. The product seat still needs to post three primary-host runs of cargo test --profile agent -p aida-cli-lib --lib -- seat_clone:: for the final head. The primary-host comments on #4387 concern a different revision.\n- ac87c6ab — verified by the baseline classification and BUG-2623 linkage in the spec history. The current baseline reported zero class (b) failures and this diff leaves the BUG-2623 fixtures alone.\n\nThe PR title and sole commit subject both claim completion via (TASK-3133). A partial publication requires (Refs TASK-3133) in both. AIDA reports Done from the publication of dd2acb1da875. If the revised head is Refs-only, restore In Progress before landing so BUG-2696 reconciliation does not complete the open spec.",
+        "recovery_hint": "address the review findings, move TASK-3133 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-15T20:40:37.203359369Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6127,
+        "verdict": "APPROVED",
+        "reviewed_sha": "dd2acb1da875d5574ec10213fdf1a9fc37308539"
+      }
+    },
+    {
+      "ts": "2026-12-15T21:14:17.096617135Z",
+      "spec": "TASK-3133",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6127
+      }
+    },
+    {
+      "ts": "2026-12-15T21:14:58.071484449Z",
+      "spec": "TASK-3133",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "0bf66a62a2e19caf9f17fac6c16501d97856eed3",
+        "pr": 6127,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
