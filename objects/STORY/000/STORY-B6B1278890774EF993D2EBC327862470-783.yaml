@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T08:05:24.479831474Z
+modified_at: 2026-12-15T08:07:47.215741838Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5dbade2f
@@ -287,6 +287,17 @@ comments:
   created_at: 2026-12-15T08:05:24.479828533Z
   modified_at: 2026-12-15T08:05:24.479828533Z
   session_id: 01a27896364e
+- id: 01a278be-4de2-74a2-8c59-971934fc00d0
+  author: joe
+  content: |
+    ADVISOR NOTE 2026-12-15 01:11 MST on PR 6090 @18d601829c7, two points product raised (read from the code, nothing run):
+    1. ACCEPTED, not blocking: with --all or --stale the JSON leaves out dead, non-resumable registrations that the table still prints, because the in-memory prune runs for every selection except --ended. No live seat is hidden, so `complete` is not wrong for the seat alert, which reads the default selection. A later change to this listing should prune for the default selection only.
+    2. NO DEFECT: view_for sets native_session_id from resumable_session_id, the same function gc_dead_agents uses, and it falls back to claude_session_id. The keep rules agree.
+    The independent codex review at this head decides. This note is not an approval.
+  created_at: 2026-12-15T08:07:47.215741838Z
+  modified_at: 2026-12-15T08:07:47.215741838Z
+  session_id: 01a278af-138c-7db1-99b7-8fa071592f6a
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
