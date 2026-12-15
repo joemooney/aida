@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-15T02:10:26.867393446Z
+modified_at: 2026-12-15T02:20:56.724701343Z
 req_type: Bug
 tags:
 - lanes
@@ -217,6 +217,12 @@ comments:
   modified_at: 2026-12-15T02:10:26.867393446Z
   session_id: 01a27754c12b
   harness_version: codex-cli 0.167.0
+- id: 01a27780-c214-7341-90a5-2f669404c89a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2842-s3-fixture-isolation` at head `fc945d0ef297fe4047026dcd53167418545340ff`.'
+  created_at: 2026-12-15T02:20:56.724696545Z
+  modified_at: 2026-12-15T02:20:56.724696545Z
+  session_id: 01a27754c12b
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
