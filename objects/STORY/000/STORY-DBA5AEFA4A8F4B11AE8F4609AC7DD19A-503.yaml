@@ -1,0 +1,32 @@
+id: 01a277b6-cfa1-7711-96b9-fb1c5cf0bd89
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-503
+title: 'Review PR-6082: [AI:codex] fix(session): discard-unpushed ends a seat whose only extra work is an uncommitted diff, and the coverage refusal names its commits (BUG-2966)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27786`) for branch `bug-2966-s2-discard-dirty-seat`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6082>
+  - Branch: `bug-2966-s2-discard-dirty-seat` → `main`
+
+  ## Covers
+
+  - BUG-2966
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6082` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-15T03:19:59.137633234Z
+modified_at: 2026-12-15T03:19:59.137633234Z
+req_type: Story
+filed_at:
+  code_sha: 4b94da4bac00400d1feca21ba61e2808f22e9b43
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b94da4bac0
+  session: 01a27786c5d3
