@@ -12,13 +12,24 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-23T05:21:47.642119244Z
-modified_at: 2026-11-23T05:21:47.642119244Z
+modified_at: 2026-12-15T15:39:40.292380693Z
 req_type: Task
 tags:
 - codex
 - containment
 - needs-host-repro
 - tests
+comments:
+- id: 01a27a5c-046e-76b0-a726-3f1b8dc2ab3a
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-15 08:42 MST: brief-TASK-3842.md, sha 0aaf2e76546f, is SIGNED (codex, integration, drain, at most 40 changed lines, completes the spec), with ONE correction of its wording:
+    The brief says that `-P :workspace` is "a mode that AIDA does not use". That holds for the model launch (`--sandbox workspace-write`, CODEX_NATIVE_POSTURE in codex_native_sandbox.rs), but not for the seat preflight: `sandbox_args_from` in aida-cli-lib/src/codex_tool_env.rs translates `--sandbox workspace-write` to `-P :workspace` for its `codex sandbox` run. So the doc comment, the docs line and the PR body say "the sandbox mode that the model launch uses", and do not say that AIDA never uses the named profile. No change to codex_tool_env.rs in this lane.
+    AC1 is met by its second branch: an equivalent check that the installed Codex satisfies, with the reason documented. The product seat's live runs on both hosts (0.177.4 and 0.167.0) with the same three-line patch count as the two-host evidence. At the final head one live run on the iMac is enough, if the closure is byte-identical to the patch; otherwise both hosts.
+  created_at: 2026-12-15T15:39:40.292380693Z
+  modified_at: 2026-12-15T15:39:40.292380693Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 filed_at:
   code_sha: 5470336db35805f5b13a85d8a2fff124ec69f557
   branch: main
