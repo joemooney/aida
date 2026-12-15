@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-12-15T15:48:05.833744749Z
+modified_at: 2026-12-15T15:49:11.525814676Z
 req_type: Task
 tags:
 - ci
@@ -70,6 +70,12 @@ comments:
   content: Implementer push bc161f39ab52 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-15T15:47:23.621850022Z
   modified_at: 2026-12-15T15:47:23.621850022Z
+  session_id: 01a27a49784d
+- id: 01a27a64-bae5-7391-93f1-f7af0e912733
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3868-gitlab-test-threads` at head `bc161f39ab5275c7ed584f2a5f5f0110de28cd61`.'
+  created_at: 2026-12-15T15:49:11.525810864Z
+  modified_at: 2026-12-15T15:49:11.525810864Z
   session_id: 01a27a49784d
 history:
 - id: 01a270bb-58b5-7502-85cc-41564243f42f
