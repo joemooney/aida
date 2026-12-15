@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:35:35.540562558Z
-modified_at: 2026-12-10T22:25:47.030522271Z
+modified_at: 2026-12-15T03:59:02.979667577Z
 req_type: Task
 tags:
 - decomposed
@@ -32,6 +32,13 @@ comments:
   modified_at: 2026-12-10T22:25:47.030522271Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a277da-940a-7de2-bbf6-7059f55b1ccd
+  author: joe
+  content: 'PRODUCT 2026-12-14 (operator decision, Joe 20:54 MST: move peripheral commands out of core into extension commands). PROPOSED, the advisor settles the core side: could be an extension loop over ''aida land run --dry-run --once'' with a log, but it waits for an answer: is the 24-hour shadow run of STORY-2868 still wanted? No brief until then.'
+  created_at: 2026-12-15T03:59:02.979667577Z
+  modified_at: 2026-12-15T03:59:02.979667577Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a24c6b-26ad-7822-bca7-6e28af6f0504
   author: joe
