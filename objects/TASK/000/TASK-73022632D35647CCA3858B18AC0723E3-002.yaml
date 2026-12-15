@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T14:27:11.257848643Z
-modified_at: 2026-12-15T14:00:09.100753075Z
+modified_at: 2026-12-15T14:07:31.264025426Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0c448bf1
@@ -259,6 +259,13 @@ comments:
     REVIEW: a new head needs a new codex review; it lands only on a clean independent approval at the exact head and a green full CI.
   created_at: 2026-12-15T13:58:59.238471534Z
   modified_at: 2026-12-15T13:58:59.238471534Z
+  session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a27a07-a80f-78d1-8634-1983dda79fc2
+  author: joe
+  content: 'ADVISOR AMENDMENT 2026-12-15 07:09 MST to the 07:00 ruling: the vendor of this fixtures-only round may be codex (the autoland timer had already started it). Scope, cap and the final test run are unchanged. The review of the new head is done by a fresh Claude reviewer over the whole PR diff.'
+  created_at: 2026-12-15T14:07:31.264025426Z
+  modified_at: 2026-12-15T14:07:31.264025426Z
   session_id: 01a279e1-d678-7b62-81ba-0e5b47761db2
   harness_version: 2.1.347 (Claude Code)
 history:
