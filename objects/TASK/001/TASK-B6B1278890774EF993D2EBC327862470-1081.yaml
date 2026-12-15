@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T17:14:24.599239013Z
+modified_at: 2026-12-15T17:23:46.228876065Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb23cf2b
@@ -359,6 +359,12 @@ comments:
   modified_at: 2026-12-15T17:14:24.599239013Z
   session_id: 01a27a91bd13
   harness_version: codex-cli 0.167.0
+- id: 01a27abb-51b4-72a1-822b-17bd1f1a07ce
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3798-waiting-sweep-candidates` at head `a9cad0b7c240f5269938712de86a757458597220`.'
+  created_at: 2026-12-15T17:23:46.228872478Z
+  modified_at: 2026-12-15T17:23:46.228872478Z
+  session_id: 01a27a91bd13
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
