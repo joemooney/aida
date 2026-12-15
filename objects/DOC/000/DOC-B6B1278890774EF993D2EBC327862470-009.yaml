@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T02:20:31.329333306Z
+modified_at: 2026-12-15T03:11:43.510744722Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1477,6 +1477,11 @@ comments:
   content: 'bench/ensemble-crossbatch-v2 with merge_dual_finder_findings fix (8c983036b87, Single-Vendor 2x GPT concurrent Post-Challenger Ensemble Structural+Triage + lockfile MISMATCH guidance + Kotlin/TS playbooks + compacted 72 KiB synthesis) Unseen Large PRs Part 2 COMPLETE on work3 (5/5 outer exit=0, Thorough xhigh/xhigh, confined judges, #1426): High Grounded F1 93.33% (7/8, 7 kept / 0 lost), High AugP 94.92% (56/59 — nearly 2x validated High findings vs single-arm 27-33!), NEW ALL-TIME PART-2 H+M RECORD 71.40% (+8.68 pp vs v1 62.72%!), overall AugP 89.16%, judged true/false 181/22 (+60 more true bugs vs v1 121/6!), traps 4, 0 unchallenged, wall 3,041s (+21.2% vs v1 2,509s — faster than Multihop v2 3,202s, GPT+Argon 3,603s, and GPT+Hydrogen 4,416s!). Dedup fix confirmed in telemetry: arm1_confirmed=136, arm2_confirmed=138, arm2_eligible=84, added=71 (85% preserved vs 18% before the merge_dual_finder_findings fix!). Synthesis receipts 9/10 ok (1 challenger_failed), 155/171 files/arm. Continuing Part 1 (3 harder large PRs); work4 at 10/25 strict (0 incomplete) and work2 live on test25.'
   created_at: 2026-12-15T02:20:31.329333306Z
   modified_at: 2026-12-15T02:20:31.329333306Z
+- id: 01a277af-3f96-7943-8b1b-cf88d453aff0
+  author: joe
+  content: 'BREAKTHROUGH RECORD — bench/ensemble-crossbatch-v2 with merge_dual_finder_findings fix (8c983036b87, 100% single-vendor GPT Balanced high/high, concurrent Arm 1 Structural + Arm 2 Triage Post-Challenger Ensemble high_only_arm2 + fixed dedup + lockfile MISMATCH guidance + Kotlin/TS playbooks + compacted 72 KiB non-test cross-batch synthesis) test25 Balanced FINAL on work4 (25/25 attempted: 21 strict + 3 labeled diagnostics + 1 offline empty recovery, confined case-only bwrap judge, #1428/#1430): HIGH GROUNDED F1 85.25% (R 26/35 = 74.29%, P 26/26 = 100.0% ZERO HIGH FPs!), High AugP 94.20% (+4.79 pp vs v1 89.41%), H+M F1 76.60% STRICT (+10.83 pp vs v1 65.77%!) / 73.64% combined (74.70% vs v1 66.09%), Overall AugP 90.46% (+0.70 pp vs v1), true/false 455/48 (+157 true vs v1 298/34!), traps 17, 0 unchallenged, wall 7,552s (~5.0 min/PR: 3.2x faster than Copilot Max 16.2m and 1.9x faster than Codex Max 9.5m). Pairwise dominance: vs Structural Balanced (72.73%) 20 shared / 0 lost / +6 NEW; vs pre-dedup-fix 72323 (67.92%) 18 shared / 0 lost / +8 NEW; vs v1 (70.37%) 18 shared / 1 lost / +8 NEW. Ensemble receipts 25/25 status=ok: arm1_confirmed=335, arm2_confirmed=347, arm2_eligible=230, added=171 (74% preserved vs 18% before merge_dual_finder_findings fix!). Dispatched work4 on zero-compile single-arm causal ablation (AIDA_NO_POST_ENSEMBLE=1 AIDA_NO_SEMANTIC_TRIAGE=1 on same 8c983036b87 binary) while work3 finishes Unseen Large PRs Pooled 8 and work2 runs Cross-Model GPT+Hydrogen on 8c983036b87.'
+  created_at: 2026-12-15T03:11:43.510744722Z
+  modified_at: 2026-12-15T03:11:43.510744722Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
