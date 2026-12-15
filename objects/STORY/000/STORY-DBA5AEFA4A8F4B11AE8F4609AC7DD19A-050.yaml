@@ -47,7 +47,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:31:02.989351114Z
-modified_at: 2026-12-15T06:06:53.429983104Z
+modified_at: 2026-12-15T06:37:21.330715415Z
 req_type: Story
 tags:
 - design-first
@@ -95,6 +95,18 @@ comments:
     - Last fix round for this scope: if the next fresh review finds another way to leak a file or to call a bad copy good, the branch is closed and kept and STORY-3610 parks. Nothing is configured or installed meanwhile.
   created_at: 2026-12-15T06:06:53.429983104Z
   modified_at: 2026-12-15T06:06:53.429983104Z
+  session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a2786b-8318-7911-b2d9-6525578eee41
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-14 23:39 MST: seat-sync slice 1 is PARKED at 0f87ffb, branch kept, no fourth round. The third review found a leak that this round introduced: a leading \b on the URL rule of the secret filter lets `_https://user:pw@host`, ANSI-coloured URLs and `DB_postgres://user:pw@...` through; 29ef597 held them back. The 23:12 ruling said a further leak parks the work, and it excluded filter changes other than the fixes.
+    Why not a one-line fix: each of the three rounds found another way to send what must stay here. A pattern filter over free text cannot be shown to be complete, and nothing needs this command now.
+    What is good and stays on the branch: B1-B3 and B6-B8 are fixed; no file loss and no bad copy called good was found.
+    To reopen: a short design note that I sign first. It must not depend on the pattern filter as the only guard. For example: send only to peers the user has named as their own trusted machines, send only named files, and show the user exactly what goes out before the first push; the filter is then a second guard. Include a fixed corpus of secret samples that every later filter change must still hold back.
+    Never merged, installed or configured meanwhile. Review: ext-briefs/20-seat-sync-review-3.md.
+  created_at: 2026-12-15T06:37:21.330715415Z
+  modified_at: 2026-12-15T06:37:21.330715415Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
 history:
