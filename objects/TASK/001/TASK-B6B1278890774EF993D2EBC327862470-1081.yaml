@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-15T15:10:44.512902306Z
+modified_at: 2026-12-15T15:16:52.728676217Z
 req_type: Task
 tags:
 - landing-emergency
@@ -226,6 +226,22 @@ comments:
   created_at: 2026-12-15T15:10:44.512899210Z
   modified_at: 2026-12-15T15:10:44.512899210Z
   session_id: 01a27a1d5108
+- id: 01a27a47-2661-7c21-8d95-d13b9c9f9b2b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 08:22 MST on #6108 @2a65d33913d (codex round 2, CHANGES REQUESTED): one LAST, small round. At most 50 changed lines, tests included. Files: aida-cli-lib/src/review_waiting.rs and the one test bug_2551_reconcile_discovers_once_for_n_keys in aida-cli-lib/src/gate/ledger/bug_2543_shared_discovery_tests.rs. No other change under gate/, and no production change there. Codex, main, drive, same branch; title and commits stay (Refs TASK-3798).
+
+    1. TEST GAP: accepted, and it comes from my own 07:32 ruling. `<= 1` is also met by 0, so removing `DiscoveryScope::enter` from `reconcile_waiting_verdicts_with` would stay green. Keep the `<= 1` assertion for the ordinary waits. ADD, in the same test or directly beside it, at least two keys that ARE wait candidates and whose `current_verdict` read needs ownership discovery (use the existing miskeyed_fixture pattern with waiting verdicts), run the reconcile with an observer that returns None, so that nothing is written, and assert `discoveries() == 1`.
+       Must-fail: remove `let _discovery = ledger::checked::DiscoveryScope::enter();` and show that the new assertion goes red (count above 1). If the fixture cannot make a candidate that needs discovery, stop and report; do not weaken the assertion.
+    2. ONE VERY LARGE LEDGER: the case is theoretical (the largest of 5074 ledgers on the primary is 6.4 MB, and main reads the same file whole for an ordinary key), but the guard is small. Before the scan reads anything, look at the file sizes (metadata only). If one recorded ledger file, bound or unbound, is larger than a constant of 64 MiB, return the full key list, which is main's walk. No partial scan and no new reader.
+       Test: in the mixed fixture a sparse file (`set_len`) just above the bound in a ledger's place gives exactly `rv::verdict_keys(root)`. Must-fail: without the guard the candidate list is shorter.
+
+    Last run, after every mutation is reverted: the review_waiting tests and the whole bug_2543_shared_discovery_tests module. The PR body names both changes.
+    LANDING: unchanged: a clean independent approval at the exact head. For the reviewer: the per-file bound of item 2 settles the memory question for this slice; memory below that bound is measured after landing (peak RSS) and is not a finding here.
+  created_at: 2026-12-15T15:16:52.728676217Z
+  modified_at: 2026-12-15T15:16:52.728676217Z
+  session_id: 01a27a1c-70f5-7cd0-af63-4532ecee8d14
+  harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
   author: joe
