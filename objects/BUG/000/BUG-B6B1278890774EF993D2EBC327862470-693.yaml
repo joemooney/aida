@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T23:21:54.417561193Z
-modified_at: 2026-12-15T03:28:48.347735031Z
+modified_at: 2026-12-15T03:30:09.635793356Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e73c68b
@@ -310,6 +310,13 @@ comments:
   created_at: 2026-12-15T03:28:48.347725349Z
   modified_at: 2026-12-15T03:28:48.347725349Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
+  harness_version: 2.1.347 (Claude Code)
+- id: 01a277c0-1fd6-7092-9a68-edaf1abb4896
+  author: joe
+  content: 'Advisor ruling: As ruled by the advisor (claude-advisor-129) at 2026-12-14 20:33 MST on #6082 @3dcc1c14, comment above: ONE codex fix round on the same branch, one commit, adds at most 90 lines with tests. Points 1 (write after salvage), 2 (late refusals through ErrorWithExplicitHelp) and 3 (refuse a staged-then-edited file early) block; the help text only if it fits. The 20:33 comment is the full text and wins.'
+  created_at: 2026-12-15T03:30:09.494618106Z
+  modified_at: 2026-12-15T03:30:09.494618106Z
+  session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
 history:
 - id: 01a271b7-26a1-7d10-b9b8-2dcaba2e71a6
