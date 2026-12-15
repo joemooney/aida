@@ -3224,15 +3224,22 @@ fn story_3148_s5_handle_refuses_an_authority_change_and_builds_nothing() {
 fn story_3148_s5_restart_notice_names_each_service_and_restarts_nothing() {
     let notice = crate::dev_provisional::RESTART_NOTICE;
     for part in [
+        "Moves to the new binary by itself, do not stop it:",
+        "script deputy (`aida deputy shell run`): when it is idle, never during a job",
+        "review-watch and auto-train workers: when their current work ends",
+        "`aida advisor loops status`",
+        "`aida advisor loops train-status`",
+        "Keeps the old binary until you restart it",
+        "command deputy (`aida deputy`): stop it with Ctrl-C when no job runs",
+        "relay controllers: stop and launch again",
+        "\"Review-watch service recovery\" in docs/cli/06-roles-sessions.md",
         "nothing was restarted",
-        "`aida deputy`",
-        "`aida deputy shell`",
-        "review-watch and auto-train",
-        "aida advisor loops rebind --deputy",
-        "relay",
     ] {
         assert!(notice.contains(part), "missing {part:?} in {notice}");
     }
+    let (moves, keeps) = notice.split_once("Keeps the old binary").unwrap();
+    assert!(moves.contains("script deputy") && !keeps.contains("script deputy"));
+    assert!(!moves.contains("Ctrl-C") && !notice.contains("rebind"));
 }
 
 const GREEN_POLICY: &str = "[landing]\npromote_live_binary_from = 'green-main' # required\n";

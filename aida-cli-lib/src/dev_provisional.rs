@@ -64,16 +64,21 @@ pub(crate) const AUTHORITY_PATHS: &[&str] = &[
     "aida-cli-lib/src/deputy/policy.rs", // which deputy jobs may run, and on a terminal
 ];
 
-/// The long-running services that keep the old binary after a promote.
-/// Fixed list: nothing is scanned, restarted or rebound.
+/// The long-running services after a promote: which move to the new binary
+/// by themselves and which keep the old one. Nothing is restarted or rebound.
 // trace:STORY-3148 | ai:claude
 pub(crate) const RESTART_NOTICE: &str = "\
-Still running the previous binary until you restart them (nothing was restarted):
-  - command deputy (`aida deputy`) and script deputy (`aida deputy shell`): \
-stop each with Ctrl-C in its terminal and start it again.
-  - review-watch and auto-train workers: they run under the deputy; after its restart, \
-run `aida advisor loops rebind --deputy <deputy>`, then check `aida advisor loops status`.
-  - relays: stop each relay controller and launch it again.";
+Moves to the new binary by itself, do not stop it:
+  - script deputy (`aida deputy shell run`): when it is idle, never during a job.
+  - review-watch and auto-train workers: when their current work ends. \
+Check with `aida advisor loops status` and `aida advisor loops train-status`.
+Keeps the old binary until you restart it (nothing was restarted):
+  - command deputy (`aida deputy`): stop it with Ctrl-C when no job runs, \
+then start it again with the same options.
+  - relay controllers: stop and launch again.
+If a status still shows a stale binary after its work has ended, follow \
+\"Review-watch service recovery\" in docs/cli/06-roles-sessions.md; \
+that needs a live advisor grant.";
 
 /// Wall-clock and output limits on the target's diff; over either refuses.
 const DIFF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
