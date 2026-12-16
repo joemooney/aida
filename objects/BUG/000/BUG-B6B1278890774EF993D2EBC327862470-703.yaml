@@ -27,8 +27,21 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T17:46:29.660197592Z
+modified_at: 2026-12-16T18:28:12.953158292Z
 req_type: Bug
+comments:
+- id: 01a2801c-ae19-7563-8d09-d7b97c5e6e0c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 73015df538a (PR 6195).
+    Acceptance evidence: AC1 bug_2976_empty_settings_files_launch_and_stay_denied (it checks text.is_empty() on the handle-read text). AC2 bug_2976_settings_link_to_an_empty_file_launches_with_both_denied, plus the existing deny loop that runs before the read. AC3 bug_2976_whitespace_or_partial_settings_still_refuse; the kind check and the other refusals are unchanged and their bug_2911 tests still pass. AC4 is the table in the PR body.
+    Probes: only a 0-byte read skips the parse, so whitespace, partial JSON, special files and read errors all still refuse. Nothing fails open: the path and its target are denied before the read. No existing test was weakened.
+    Residual risk: a missing .claude/hooks leaves an empty regular file on the host, so the second contained launch refuses with 'is a regular file, expected a directory'. This is reported in the PR and not changed, as the brief says. The final targeted run skipped bug_2381_unpinned_contained_cwd_never_resolves_the_workspace_checkout, a sandbox-only failure the brief names.
+  created_at: 2026-12-16T18:28:12.953158292Z
+  modified_at: 2026-12-16T18:28:12.953158292Z
+  session_id: 01a27ff5d04e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
   author: joe
