@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T10:07:05.514648304Z
+modified_at: 2026-12-16T10:08:11.383172915Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -127,6 +127,12 @@ comments:
   content: Implementer push b5676ed2aadb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-16T10:07:05.514647746Z
   modified_at: 2026-12-16T10:07:05.514647746Z
+  session_id: 01a27e36e38b
+- id: 01a27e52-e477-75f2-bf6e-c1d0bb5ffb06
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2950-bounded-refresh-wait` at head `b5676ed2aadb7ad1abf28f812a01a345d69df61e`.'
+  created_at: 2026-12-16T10:08:11.383169445Z
+  modified_at: 2026-12-16T10:08:11.383169445Z
   session_id: 01a27e36e38b
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
