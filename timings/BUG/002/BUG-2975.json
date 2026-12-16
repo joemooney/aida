@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2975",
+  "publishes": [
+    {
+      "at": "2026-12-16T20:47:49.048779291Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T18:40:25.283876879Z",
+      "spec": "BUG-2975",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6196,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ae78be37f8e3a54018c579e0138f74973c7f4283"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:40:52.907269721Z",
+      "spec": "BUG-2975",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR #6196. Reviewed original head ae78be37f8e3a54018c579e0138f74973c7f4283 as landed tree a6b56ab83bc522b6802fd7d785f434ce96e8d5c2 on pinned main d91bb815dff029828d923c55c294b330ca8a4038. The full landed diff matches the merge-base-to-head diff byte for byte. The PR was one commit behind. The intervening base change touches only review_prepare.rs and no finding depends on it.\n\nBUG-2975 (bug protocol) — the PR touches at least one test file — met (aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs). The PR title and the sole commit subject both use completing (BUG-2975) trailers.\n\nBUG-b6b1278890774ef993d2ebc327862470-702.AC1 — verified by bug_2975_load_origin_ports for ports 22, 2222 and 65535 and by inspection of the nonzero u16 check for port 1. The tests check the exact identity, host, project and unchanged Git URL. Source inspection confirms both the portless and port-bearing forms use the same host/project extractors.\nBUG-b6b1278890774ef993d2ebc327862470-702.AC2 — unverified\nBUG-b6b1278890774ef993d2ebc327862470-702.AC3 — verified by bug_2975_load_origin_ports and source inspection. Its refusal cases check the supplied port and accepted range, including a credentialed HTTPS origin. Repository::load strips user info before formatting the port.\nBUG-b6b1278890774ef993d2ebc327862470-702.AC4 — verified by bug_2975_open_change_count_uses_api_hostname. The production land::open_change_count caller lists two open changes through the fake glab, which emits rows only when GITLAB_HOST is exactly the portless host.\n\nThe AC2 table covers ordinary refusals, including both literal SSH-only aliases. Source comparison found that GitLab's alternate SSH host with a terminal DNS root dot passes at :443 on the landed tree and was refused on pinned main. BUG-2975 is Done. If the author republishes a partial slice with Refs trailers, the advisor should return it to In Progress before landing.\n\nThe PR reports both focused probes failed on baseline and passed with the implementation using cargo test --profile agent -p aida-cli-lib --lib -- bug_2975, and that both passed in its 458-test final run. Reviewer verification used source and reported checks. CI pending at review time (FAST gates and compile running, merge-hold-gate green). The provided untraced list was checked against the diff. Criterion trace markers and additional positive boundary fixtures are deferred follow-ups.",
+        "recovery_hint": "address the review findings, move BUG-2975 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:42:11.941300005Z",
+      "spec": "BUG-2975",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T19:33:54.830258018Z",
+      "spec": "BUG-2975",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6196,
+        "verdict": "APPROVED",
+        "reviewed_sha": "9a9387c6510263485ec22dd19ecfa65616ab5ed0"
+      }
+    },
+    {
+      "ts": "2026-12-16T20:47:11.491725282Z",
+      "spec": "BUG-2975",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6196
+      }
+    },
+    {
+      "ts": "2026-12-16T20:47:48.687524713Z",
+      "spec": "BUG-2975",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9a5c0e25372ce40f3cd86300297966cd94249666",
+        "pr": 6196,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
