@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T17:06:13.206937340Z
+modified_at: 2026-12-16T17:07:10.877992751Z
 req_type: Story
 tags:
 - core-boundary
@@ -2815,6 +2815,13 @@ comments:
     A reference merge (commit be9b9877f7fe, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T17:06:13.206931970Z
   modified_at: 2026-12-16T17:06:13.206931970Z
+- id: 01a27fd2-7d0a-7b62-8a78-ea2c91ffb0d0
+  author: joe
+  content: 'Advisor ruling: P4 (aida review comments status), brief .aida/tmp/brief-STORY-4170-p4.md sha ae7cdc1aee03, signed 2026-12-16 09:04 MST for PR 6188 at 3962a0b2ea4, which is on main as be9b9877f7f. codex, main, new branch story-4170-p4-status-command, at most 250 changed lines. The brief is the whole task; the P3b rulings before it are finished.'
+  created_at: 2026-12-16T17:07:10.730884609Z
+  modified_at: 2026-12-16T17:07:10.730884609Z
+  session_id: 01a27f6c-c108-7182-823e-72d2e2aa4785
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
