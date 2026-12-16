@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-16T14:14:41.829516746Z
-modified_at: 2026-12-16T14:20:18.759464266Z
+modified_at: 2026-12-16T14:21:09.064435109Z
 req_type: Story
 tags:
 - architecture
@@ -56,6 +56,38 @@ comments:
     2. StaticGraphProvider (compiler-accurate graph bus supplementing tree-sitter CodeGraph): SCIP indexers — rust-analyzer scip (cross-crate Rust symbols, trait impls, macro expansions), scip-typescript, scip-python, scip-go, scip-java, scip-clang, scip-dotnet — as the first concrete open provider implementing the symbol-identity, revision/mode provenance, and missing-context contracts.
   created_at: 2026-12-16T14:20:18.759464266Z
   modified_at: 2026-12-16T14:20:18.759464266Z
+- id: 01a27f3a-7c48-7a43-803d-8954c087a96e
+  author: joe
+  content: |-
+    ## Design Sketch (Ready for Advisor Review — No Production Code Until Approved)
+
+    ### Slice 1 — `aida review sarif` (Read-Only Whole-Scan Advisory Challenger)
+    - **CLI:**
+      `aida review sarif --input <path.sarif>... [--revision <sha>] [--workspace-root <dir>] [--agent codex|claude] [--model <m>] [--effort high] [--out-json <file>] [--out-md <file>] [--archive-prompts <dir>]`
+    - **Hard Guarantees:**
+      1. Never modifies input SARIF files; records SHA-256 of every input SARIF and optional analyzer metadata JSON before and after.
+      2. Whole-scan accounting across all inputs (including explicit `0`-result reports): `omitted_results == 0`, `auto_suppressed_count == 0`, `advisory_only == true`.
+      3. Zero-tool confined execution (`bwrap` / empty read-only cwd), untrusted-input framing on SARIF messages and source comments, bounded batching (`<= 8` SARIF results/call, configurable source byte cap with explicit `truncated` flag).
+    - **Advisory Overlay Schema (`aida.sarif-advisory-overlay/v1`):**
+      - Top-level: `schema`, `aida_version`, `revision_sha`, `analysis_mode`, `input_sarif_sha256`, `total_input_results`, `total_assessed_results`, `omitted_results`, `auto_suppressed_count`, `verdict_counts`, `context_limits`, `provenance` (`model`, `effort`, `tokens`, `wall_seconds`, `prompt_archive_dir`).
+      - Per-result entry keyed by `(result_index, rule_id, fingerprint)`: `recommendation` (`confirm-risk` | `needs-human-review` | `likely-safe-invariant-upheld` | `unevaluated`), `confidence` (`high` | `medium` | `low`), `cited_spans`, `assumptions` (required for `likely-safe-invariant-upheld`), `missing_context` (required for `unevaluated` and always populated when cross-crate/external scope is absent), `rationale`.
+
+    ### Slice 2 — `StaticGraphProvider` Trait & SCIP Reference Implementation
+    - **Pre-freeze contract requirements (must be validated before trait stabilization):**
+      1. `SymbolId`: canonical crate/package + version + symbol path + macro-expansion provenance (`is_macro_expanded`, `call_site_span`, `def_site_span`).
+      2. `GraphProvenance`: `provider_name`, `provider_version`, `revision_sha`, `scope` (`single-crate` | `workspace` | `repo`), `analysis_mode` (`syntax-only` | `compiler-enriched` | `mir-dataflow`), `missing_context: Vec<String>`.
+      3. Read-only query methods (bounded, deterministic, zero LLM calls):
+         - `callers(symbol, max_hops, max_results) -> GraphQueryResult<Vec<CallEdge>>`
+         - `callees(symbol, max_hops, max_results) -> GraphQueryResult<Vec<CallEdge>>`
+         - `implementors(trait_or_interface, max_results) -> GraphQueryResult<Vec<SymbolRef>>`
+         - Every response carries `completeness: Complete | Partial(reasons)` so `aida review prepare` and `aida review sarif` propagate exact `missing_context` instead of assuming whole-program coverage.
+    - **First Open Provider (`ScipGraphProvider`):** Reads standard `.scip` indexes (`rust-analyzer scip`, `scip-typescript`, `scip-go`, `scip-python`, `scip-java`, `scip-clang`, `scip-dotnet`) to supplement tree-sitter CodeGraph on macro expansions, trait dispatch, and cross-crate callers.
+
+    ### Verification Plan (100% Open-Source / Public Fixtures)
+    - Validate Slice 1 + Slice 2 against public open-source crates (e.g., `clippy-sarif` / `CodeQL` / `Joern` / `rust-analyzer scip` outputs on public Rust crates and public synthetic multi-crate fixtures with Miri/unit-test reproducers).
+    - Always report **record accounting**, **confirmed defects**, and **machine runtime / workload** as three separate sections.
+  created_at: 2026-12-16T14:21:09.064435109Z
+  modified_at: 2026-12-16T14:21:09.064435109Z
 history:
 - id: 01a27f35-45a6-7b91-848d-cadbb9b9ad15
   author: joe
