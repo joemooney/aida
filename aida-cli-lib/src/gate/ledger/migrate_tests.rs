@@ -10,6 +10,39 @@ use crate::gate::review_verdict::JsonObj;
 const NODE: &str = "b6b1278890774ef993d2ebc327862470";
 const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
+// trace:TASK-4013 | ai:codex
+#[test]
+fn task4013_slice5_open_prs_records_each_started_listing() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    let log = crate::test_home::test_home().join(".aida/forge-calls.log");
+    assert!(open_prs(&root).unwrap_err().contains("gh could not run"));
+    crate::forge_calls::flush_for_tests();
+    assert!(!log.exists());
+
+    let records = || {
+        crate::forge_calls::flush_for_tests();
+        match std::fs::read_to_string(&log) {
+            Ok(contents) => contents.lines().count(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+            Err(error) => panic!("read forge-call log: {error}"),
+        }
+    };
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(&gh, "#!/bin/sh\necho '[{\"number\":7},{\"number\":8}]'\n");
+    let before = records();
+    assert_eq!(open_prs(&root).unwrap(), BTreeSet::from([7, 8]));
+    assert_eq!(records(), before + 1, "successful listing records once");
+
+    crate::test_exec::write_executable(&gh, "#!/bin/sh\necho 'listing unavailable' >&2\nexit 1\n");
+    let before = records();
+    assert_eq!(open_prs(&root).unwrap_err(), "listing unavailable");
+    assert_eq!(records(), before + 1, "failed listing records once");
+}
+
 fn req(native: &str, friendly: Option<&str>) -> aida_core::Requirement {
     let mut r = aida_core::Requirement::new(format!("fixture {native}"), "fixture".into());
     r.spec_id = Some(native.to_string());

@@ -289,11 +289,15 @@ fn task3682_forge_command_allowlist() {
     }
     // The PR check-row read now uses the deadline_output boundary.
     // trace:BUG-2836 | ai:codex
-    let allowed = "
-        aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:1
-        aida-cli-lib/orchestrator_leases.rs:1 aida-cli-lib/phase_driver_trait.rs:1
-        aida-cli-lib/pr_cmd/mod.rs:1";
-    assert_eq!(measured, allowed.split_whitespace().collect::<Vec<_>>());
+    let allowed = [
+        // Starts git rev-parse.
+        "aida-cli-lib/harvest.rs:1",
+        // Starts git fetch.
+        "aida-cli-lib/orchestrator_leases.rs:1",
+        // Starts aida session end.
+        "aida-cli-lib/phase_driver_trait.rs:1",
+    ];
+    assert_eq!(measured, allowed);
 }
 
 // trace:TASK-4013 | ai:codex

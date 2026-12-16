@@ -6597,7 +6597,8 @@ pub(crate) fn commit_ci_api_tail(
     let mut child = command
         .spawn()
         .with_context(|| format!("`{} api {endpoint}` failed to spawn", cli.display()))?;
-    crate::forge_calls::record_command(&command);
+    // trace:TASK-4013 | ai:codex
+    crate::forge_calls::record();
     let mut stdout = child.stdout.take().context("no stdout pipe")?;
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
