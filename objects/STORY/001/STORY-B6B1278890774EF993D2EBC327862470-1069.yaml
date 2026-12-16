@@ -61,12 +61,12 @@ description: |+
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
 
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T12:02:05.331801872Z
+modified_at: 2026-12-16T12:07:01.571231732Z
 req_type: Story
 tags:
 - core-boundary
@@ -3080,6 +3080,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27ebf-b0c3-7382-b85e-4b44c7037fb0
+  author: aida-session-start
+  timestamp: 2026-12-16T12:07:01.571227972Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
