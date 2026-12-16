@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T02:54:45.004019400Z
+modified_at: 2026-12-16T04:30:37.580067509Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1837,6 +1837,17 @@ comments:
     - work3 has started queued bench/post-ensemble-3arm-v3 (de52cb41f42); Product Seat pinned de52cb41f42 for Batch 6 (waiting for 12 fresh unseen heads, 5/12 collected).
   created_at: 2026-12-16T02:54:45.004019400Z
   modified_at: 2026-12-16T02:54:45.004019400Z
+- id: 01a27d1d-d80c-79e0-8ff2-f92e8c5d4b81
+  author: joe
+  content: |-
+    2026-12-15 (COMPLETE 59-PR FINAL — bench/post-ensemble-3arm-v2 8fc94f10c5f across Showcase-26 + test25 + Large 8, Balanced high/high, strict case-only bwrap judges):
+    - Showcase-26 (work2 #1664, 26/26 strict, 0 incomplete): 86.79% High F1 (23/30 R, 22/22 = 100.0% P), NEW H+M RECORD 79.34% (87/129 R, 79/82 = 96.3% P), Overall AugP 92.31% (588 TP / 49 FP), Panel 1 86.79% (80.60% H+M), Panel 2 93.33% (14/16 R, 13/13 = 100% P, 82.35% H+M, 94.12% AugP!). Dedup 865 -> 642 (-25.8%, 0 downgrades).
+    - test25 (work4 #1667, 25/25 = 22 strict + 3 labeled diagnostics, 0 judge retries!): 83.33% High F1 (25/35 R, 23/23 = 100.0% P, +6.14 pp recovery vs c7f 77.19%, recovered 4/4 Highs in bb42-c7f!), H+M F1 77.71% (105/163 R, 94/96 = 97.9% P), Overall AugP 90.82%. Dedup 1283 -> 917 (-28.5%, 36 chunks, 0 downgrades); mega-PR Case 2 (7 chunks, 410 -> 305) cleared original strict 1h judge without retry!
+    - Large 8 (work3 #1647, 8/8 selected): 86.67% High F1 (13/17 R, 11/11 = 100.0% P, +3.91 pp recovery vs c7f 82.76%, tied bb42!), Overall golden 45/131, dedup 379 -> 293 (-22.7%, 0 downgrades).
+    - POOLED 59 HIGH-BEARING PRs (82 golden Highs): 85.31% High Grounded F1 (61/82 = 74.4% R, 56/56 = 100.0% PERFECT HIGH PRECISION — ZERO HIGH FPs across all 59 PRs!), -26.7% duplicate cut (2,527 -> 1,852), plus STORY-3183 Batch 5 14 vs 3 valid (4.7x main) and 6 vs 13 wrong (< existing reviewer 7).
+    - Next-gen lanes now active: work3 (Large 8, Case 1 passed 1/1 High & 24/24 AugP!) and work2 (Showcase-26, smoke passed) running patched v3b f6587a98c95; work4 building patched multihop-v1 db4a5ca916d (test25).
+  created_at: 2026-12-16T04:30:37.580067509Z
+  modified_at: 2026-12-16T04:30:37.580067509Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
