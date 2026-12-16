@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:29:58.615654406Z
+modified_at: 2026-12-16T04:47:56.788138243Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -3183,6 +3183,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27d2d-b3d4-7a01-ad7b-e0ba637b009c
+  author: dirtlab
+  timestamp: 2026-12-16T04:47:56.884138014Z
+  session_id: 01a27d1d0c92
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -3193,3 +3202,8 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: The brief requires stopping if a live thread can read the environment before selector removal. The bounded Git probes call forge_calls::record_command, and the production AIDA_TEST_GH_BINARY=git override classifies them as recorded forge launches. This starts the persistent forge_calls::appends worker, whose log_path reads AIDA_HOME/HOME. A real-Git fixture on main rejected a foreign GIT_DIR with exit 78 and wrote six forge call entries before any dispatch; the same run without the override wrote zero. Process-wide std::env::remove_var at the hook lacks the required thread safety. The draft is uncommitted and has no native publication declaration.
+  raised_by: implementer
+  raised_at: 2026-12-16T04:47:56.788138243Z
