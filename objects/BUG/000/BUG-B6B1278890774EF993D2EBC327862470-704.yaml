@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T21:54:52.831261670Z
-modified_at: 2026-12-16T22:08:58.024829026Z
+modified_at: 2026-12-16T22:24:40.971201050Z
 req_type: Bug
 tags:
 - track:integration
@@ -28,6 +28,14 @@ relationships:
   target_id: 01a280e6-6e76-7081-a190-b9d2298af419
   created_at: 2026-12-16T22:08:57.810803110Z
   created_by: joe
+comments:
+- id: 01a280f5-2c0b-7052-b3a2-230a650347cd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2977-two-node-time-limit` at head `2939a53012cc9db2f5713a49c563780704930afc`.'
+  created_at: 2026-12-16T22:24:40.971196072Z
+  modified_at: 2026-12-16T22:24:40.971196072Z
+  session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a280dc-0b00-7d32-b780-4fe6f8749ef0
   author: aida-session-start
