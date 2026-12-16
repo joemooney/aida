@@ -211,10 +211,8 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                          file of at most 1 MiB ({e})"
                     )
                 })?;
-            // 0 bytes read (the sandbox's placeholder for a missing path) has no
-            // hooks. Safe: the path and its target are denied above, so nobody
-            // inside the boundary can fill it later. Whitespace still refuses.
-            // trace:BUG-2976 | ai:claude
+            // 0 bytes (a sandbox placeholder): no hooks. Safe, as path and target are denied
+            // above: nobody inside fills it later. Whitespace refuses. trace:BUG-2976 | ai:claude
             if text.is_empty() {
                 continue;
             }
