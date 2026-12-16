@@ -1211,3 +1211,30 @@ fn bug2521_two_publisher_latest_waiting_delays_absent_and_elapsed_attempts() {
         .is_none());
     crate::review_watch::bug2521_assert_peer_waiting_backoff(&f.b, deadline);
 }
+
+#[test]
+fn task4369_admission_distinguishes_unreadable_policy() {
+    let f = Fixture::new();
+    std::fs::remove_file(f.a.join(CONFIG)).unwrap();
+    let token = Uuid::new_v4().to_string();
+    let check = |root: &Path, expected| {
+        assert_eq!(Hub::load(root).map(|hub| hub.is_none()).ok(), expected);
+        let reserved = reserve(root, "PR-7", &"a".repeat(40), &token);
+        assert_eq!(reserved.ok(), expected);
+    };
+    check(f.temp.path(), Some(true));
+    ok(&f.a, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let head = f.a.join(".git/refs/remotes/origin/HEAD");
+    std::fs::write(&head, "ref: refs/remotes/origin/gone\n").unwrap();
+    check(&f.a, Some(true));
+    std::fs::write(head, "ref: refs/remotes/origin/main\n").unwrap();
+    ok(&f.a, &["rm", ".aida/config.toml"]);
+    ok(&f.a, &["commit", "-qm", "no config"]);
+    ok(&f.a, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    check(&f.a, Some(true));
+    ok(&f.a, &["update-ref", "refs/remotes/origin/main", "HEAD^"]);
+    for rev in ["origin/main:.aida/config.toml", "origin/main"] {
+        crate::bypass_confirm::tests::remove_loose_object(&f.a, rev);
+        check(&f.a, None);
+    }
+}

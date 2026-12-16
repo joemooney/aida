@@ -65,7 +65,8 @@ pub(crate) struct Hub {
 }
 impl Hub {
     pub(crate) fn load(root: &Path) -> Result<Option<Self>> {
-        let config = crate::trusted_config::read_trusted_config_toml_local(root);
+        // trace:TASK-4369 | ai:codex
+        let config = crate::trusted_config::local_config_or_error(root)?;
         let table: toml::Value = toml::from_str(config.as_deref().unwrap_or(""))?;
         let review = table.get("review");
         let url = review.and_then(|r| r.get("admission_hub"));
