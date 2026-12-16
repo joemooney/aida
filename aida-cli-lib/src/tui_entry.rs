@@ -4,6 +4,13 @@
 // trace:TASK-3428 | ai:codex
 use anyhow::Result;
 
+// trace:TASK-4013 | ai:codex
+#[cfg(feature = "tui")]
+pub(crate) fn record_tui_forge_call() {
+    let _scope = crate::forge_calls::scope("tui");
+    crate::forge_calls::record();
+}
+
 /// EPIC-26: launch the AIDA TUI shell. Gated behind the `tui` feature
 /// (default-on as of STORY-137) — the `aida tui` subcommand stays visible
 /// in `--help` either way, but a binary built without the feature errors
@@ -41,9 +48,17 @@ pub(crate) fn handle_tui_command(
         // power-user / legacy hook: when present it switches back to the
         // STORY-244 single-shot fd-emit protocol for an external dispatcher.
         // trace:STORY-681 | ai:claude
-        aida_tui::run_launcher(aida_tui::LauncherOptions { scope, intent_fd })
+        aida_tui::run_launcher(aida_tui::LauncherOptions {
+            scope,
+            intent_fd,
+            record_forge_call: record_tui_forge_call,
+        })
     } else {
-        aida_tui::run(aida_tui::TuiOptions { scope, no_recover })
+        aida_tui::run(aida_tui::TuiOptions {
+            scope,
+            no_recover,
+            record_forge_call: record_tui_forge_call,
+        })
     }
 }
 

@@ -52,6 +52,7 @@ pub struct LauncherOptions {
     //
     // trace:STORY-681 | ai:claude
     pub intent_fd: Option<u32>,
+    pub record_forge_call: fn(),
 }
 
 /// What a routed keystroke wants the loop to do.
