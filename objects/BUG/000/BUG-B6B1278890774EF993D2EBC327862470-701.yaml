@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T18:25:20.241373309Z
+modified_at: 2026-12-16T18:51:21.681470610Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:38e7f68a
@@ -263,6 +263,25 @@ comments:
   modified_at: 2026-12-16T18:20:08.788038290Z
   session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a28031-df5b-7b93-9a61-aa06cbe86aa1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d91bb815dff029828d923c55c294b330ca8a4038 plus the pending native-seat patch on `bug-2974-put-status` (binary diff SHA-256 `feb85067935f11a9166847afedade4ff21abc78c92d9916df7879c69fe3ed67f`). The merge-base diff is empty before the host commit. I reviewed the pending tracked diff and the untracked-file inventory.
+
+    - AC1: [evidence: behavioral-test] The PUT helper requests `--include` and rejects unreadable responses. `bug_2974_http_reader` checks CRLF, LF, mixed header endings, byte-preserving body extraction and missing header termination (forge.rs:4355, 5977 and forge_tests_inline_tests.rs:2203). GET adoption is deferred to slice 2.
+    - AC2: [evidence: behavioral-test] `bug_2974_gitlab_api_outcomes` checks successful 202 rebase and merge, an exit-zero 403 rebase refusal and missing PUT envelopes (forge.rs:5110, 5134 and forge_tests_inline_tests.rs:2222).
+    - AC3: [evidence: behavioral-test] The same table checks the bounded 405 retry, the stale-head diagnosis for plain and SHA-specific 409s, and terminal refusal with the HTTP status and JSON message. A 408 carrying a retryable message stops after one PUT (forge.rs:5142, 6023).
+    - AC4: [evidence: behavioral-test] The exit-zero 404, 405 and 409 cases use a local fake. The pre-change run failed on the first row because the PUT lacked `--include` and the resulting diagnostic had no HTTP status. The live test is ignored.
+
+    The cross-reference pass verified that retry and stale-head checks consume the parsed PUT body and take the numeric HTTP code from the same envelope. The format pass checked status-line delimiters and a body containing a second HTTP-looking line. The multiplicity pass checked empty output, one terminal write, repeated 405 writes and a rebase followed by merge. The adversarial pass checked that a 408 with retryable prose stays unknown and that a nonzero process exit with a 200 response remains unsuccessful. Existing guard calls still immediately precede the two PUTs. The STORY-2903 fixture checks the guard can stop the write during a wait. The pending diff changes only that fixture's PUT output under `gate/`.
+
+    Validation at review: the two focused regressions passed. Formatting, the 431-test ratchet inventory, the 11 structural Python tests, the 51 fast gates, the production crate check and 57 CI guard tests passed.
+  created_at: 2026-12-16T18:51:21.681470610Z
+  modified_at: 2026-12-16T18:51:21.681470610Z
+  session_id: 01a28019a765
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
