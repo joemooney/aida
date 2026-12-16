@@ -1212,12 +1212,18 @@ pub(crate) fn render_bundle_human_cards(
         }
     }
 
-    if !bundle.linked_specs.is_empty() {
+    if !bundle.linked_specs.is_empty() || bundle.linked_specs_note.is_some() {
         out.push_str(&format!(
             "{} ({})\n",
             "Linked AIDA Requirement Acceptance Criteria".bold(),
             bundle.linked_specs.len()
         ));
+        if let Some(note) = &bundle.linked_specs_note {
+            out.push_str(&format!(
+                "  {}\n",
+                sanitize_terminal_text(note, false).dimmed()
+            ));
+        }
         for spec in &bundle.linked_specs {
             let id_clean = sanitize_terminal_text(
                 &aida_core::node_alias::display_spec_id(&spec.spec_id),
@@ -2008,6 +2014,7 @@ pub(crate) mod tests {
                 acceptance_markdown: "- Validate header tokens".into(),
                 external_provider: None,
             }],
+            linked_specs_note: None,
             codegraph_context: None,
             manifest_lockfile_checks: Vec::new(),
             coverage_verification: Some(CoverageVerificationReport {

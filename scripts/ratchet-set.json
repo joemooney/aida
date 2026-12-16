@@ -297,7 +297,7 @@
         "bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle",
         "bug2904_resume_conflicts_with_finder_flags",
         "bug2904_resume_needs_adversarial_and_refuses_post_comment",
-        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses",
+        "bug_2973_bug2949_linked_spec_resolution",
         "story_4198_cross_batch_context_defaults_on_and_obeys_only_the_trusted_base",
         "story_4198_pass0_lookup_inputs_stay_as_with_the_feature_off",
         "story_4198_touched_digest_is_bounded_and_disabled_prompt_is_unchanged",
