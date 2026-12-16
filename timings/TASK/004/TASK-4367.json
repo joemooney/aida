@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4367",
+  "publishes": [
+    {
+      "at": "2026-12-16T10:16:54.883425965Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T14:33:47.407399962Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5596,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7de08f3b75716393d83b34aa3ae8cca9bd804198"
+      }
+    },
+    {
+      "ts": "2026-12-09T14:34:00.814837668Z",
+      "spec": "TASK-4367",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR #5596 at 7de08f3b75716393d83b34aa3ae8cca9bd804198. I reviewed the complete landed diff 93c8870fd9eee748c93b961f11e83a9c2e943afd against protected main 7d449f437e00bf013b7a2f2e095b0fdaff3af811 and confirmed the merge-base patch matches. The head is three commits behind. None of the findings depends on code changed by those commits. GitHub CI (fast gates) and CI (fast compile) were pending at review time. The generated worksheet linked TASK-4367 but omitted its unheaded acceptance list, which I recovered from aida show and assessed against the signed S1 scope.\n\nAC1 — A landing refuses, before its first fetch and before anything is written, if the environment selects another repository. Status: unverified. S1 rejects the ordinary foreign-root cases in source, but its own trace writes precede exit 78 and the relative-selector store path is unchecked.\n\nAC2 — Paths are compared in canonical form. If Git can’t say which repository is selected, the landing refuses. Status: unverified. The probes canonicalize the ordinary paths, but cannot establish equivalent routing for an accepted alternate worktree and reject valid path spellings.\n\nAC3 — Tests run with the real Git. Status: verified by the real-Git integration fixture in aida-cli/tests/landing_repository_preflight.rs and implementer job j20261209T130225905-2-0 reporting eight passing cases on prepublication source. The deliberate stalled-Git case uses a shim. No local tests were run by this reviewer and the exact-head fast jobs were still running.\n\nS2 release and S3 orchestration are not-applicable-because the signed S1 brief defers their implementation. They remain open under TASK-4367 and prevent this PR from claiming completion. The PR title and both commit subjects use completing trailers. TASK-4367 is currently Done, so an authorized advisor needs to return it to In Progress before a replacement Refs landing. The advisor has already placed a hold and directed a fresh replacement branch.",
+        "recovery_hint": "address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T05:13:46.655775067Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T06:23:28.188000016Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6169,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "806de58bd018231b2718372f23b408e97cc325af"
+      }
+    },
+    {
+      "ts": "2026-12-16T06:23:41.999079874Z",
+      "spec": "TASK-4367",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR 6169 at 806de58bd018231b2718372f23b408e97cc325af. Reviewed the complete pinned diff for landed tree 09d9d749e5559b1470ccf4a858baff5ff1afef8a on protected main 55f9000959c57a6afbdadb51a768b178304b6086, and attributed findings against merge base 56cafa703ed156e220c361951d1ec33594eb76dc. The original head is one commit behind. The intervening edit in forge_calls.rs changes a doc comment only, and no finding depends on it. CI fast gates and fast compile were pending at the exact head. Source review used the PR's reported test results and existing CI evidence; no local builds or tests were run.\n\nTASK-4367 acceptance walk\n1. Refuse before the first fetch or write if the Git environment selects another repository — unverified. The reported real-Git foreign matrix covers ordinary refusal. The recorder write and wrapped Burndown scope loss leave the criterion unmet.\n2. Compare canonical paths and refuse when Git cannot say which repository is selected — verified by Probe::git_path/check_identity source walk and the reported real-Git foreign, linked-checkout, and timeout fixtures. The additional recorder wait violates the separate 10-second startup contract.\n3. Tests run with real Git — verified by the fixture's real Git binary and the PR's reported final cargo test --profile agent -p aida-cli --test landing_repository_preflight run (15 passed), with reported red controls. The new safety gate lacks recorder-failure coverage.\n\nThe generated worksheet omitted the acceptance rows, so I recovered them from aida show TASK-4367 --full and applied the signed S3c brief (ecc1ff9c25f7). Its route inventory, regular child-selector cleanup, config-only ship case, direct Burndown scope, no-variable control, 214-line size and reported mutation runs are covered by the diff and PR evidence. The blocking regressions are the recording wrapper losing Burndown's verified store and harmless config preventing explicit-project drain startup. The worksheet also records the refusal-time forge log, extra recorder wait, missing failed-flush coverage, and both completing trailers. The advisor status follow-up applies if a partial Refs revision will land while the task is Done.",
+        "recovery_hint": "address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T06:26:09.409969214Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T07:27:36.490517734Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6169,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2240f0cf76c7699405e1917523607e29bf1d9e8c"
+      }
+    },
+    {
+      "ts": "2026-12-16T07:27:49.330304950Z",
+      "spec": "TASK-4367",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2: request changes for TASK-4367 at 2240f0cf76c7699405e1917523607e29bf1d9e8c. Reviewed the full landed diff for b76aedb5e50dfe3e8032f724382aad94b0beaf59 on protected main ac49276ad481ca583c72700613387aca0ba3951e, with attribution against merge base 55f9000959c57a6afbdadb51a768b178304b6086. The head is one commit behind. The intervening trusted-config changes do not touch the paths used by the finding. AC1 PASS for the foreign-selector refusal and its no-write ordering within the advisor's scope. AC2 PARTIAL: canonical identity checks and the deadline-bounded recorder flush are present, but the newly covered ship route falsely refuses a shared checkout authorized by harmless injected safe.directory, contrary to the signed S3 compatibility requirement. AC3 PASS for the reported real-Git matrix and mutation evidence. The round-one neutral-directory drain cases and the stalled-recorder preservation/release case are addressed. The advisor settled the recording trampoline and user-home forge log cases in the signed rework ruling. The PR title and both implementation commit subjects still declare completion, and TASK-4367 is Done. If a partial revision is to land, it needs Refs trailers and the advisor must return the spec to In Progress. FAST and FULL CI were pending at the exact head with no failures reported. Review used source, local Git documentation and existing evidence. No local builds or tests ran.",
+        "recovery_hint": "address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T07:29:58.886839234Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:22:08.006311542Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6174,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:22:20.884697763Z",
+      "spec": "TASK-4367",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR 6174 at 6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509. Reviewed the full four-file landed diff for tree 2741bac4cca4c9e11a2f779cadc98a66f52627e9 on protected main 13602b5463a559a49f529dd059879f7b0e9e8eb2. The merge base is ac49276ad481ca583c72700613387aca0ba3951e and its patch is byte-identical to the pinned review diff. The head is one commit behind. The intervening PR-comment changes do not affect either finding. Fast and full GitHub CI were pending at review time. The findings are source-derived. No local build or test was run.\n\nTASK-4367 — The generated worksheet linked the canonical spec and omitted its unheaded acceptance list. The following rows use the current spec and signed brief f0940f28d698.\n\nAC1 — Refuse before the first fetch or write when the environment selects another repository — verified by the early-exit ordering in cli_entry.rs and the reported real-Git foreign-selector and unchanged-fixture results from cargo test --profile agent -p aida-cli --test landing_repository_preflight. The recorder acknowledgement precedes selector removal under the shared deadline, and the signed ruling excludes the home forge-call log and accepts the unarmed recording trampoline.\nAC2 — Compare canonical paths and refuse when Git cannot identify the selected repository — unverified. The canonical comparisons work on the roots passed to them, but the explicit-project selector path can stop before asking Git about the project the command actually uses. The separate config-only path can also fail on an unrelated launch checkout even when the injected key is harmless. The reported shared-checkout safe.directory control and neutral-directory config-only cases cover the intended fixes for PR 6169.\nAC3 — Tests run with real Git — verified by the fixture's real-Git calls and the reported 15 passing integration tests from cargo test --profile agent -p aida-cli --test landing_repository_preflight, including the positive and negative ownership controls and the previously reported must-fail evidence.\n\nBoth the PR title and its sole commit subject claim completion. If a partial revision is to land, both need Refs trailers and the advisor needs to return TASK-4367 from Done to In Progress because BUG-2696 can complete a Done spec on a Refs merge.",
+        "recovery_hint": "address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:24:06.418286323Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T09:18:27.778708420Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6174,
+        "verdict": "APPROVED",
+        "reviewed_sha": "210aafe39051cf81549f48b126a1b83f0b1df430"
+      }
+    },
+    {
+      "ts": "2026-12-16T10:16:04.188291440Z",
+      "spec": "TASK-4367",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6174
+      }
+    },
+    {
+      "ts": "2026-12-16T10:16:42.953923031Z",
+      "spec": "TASK-4367",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7eb7b0a24fef22f645f362abe4efa31c322012b4",
+        "pr": 6174,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
