@@ -4286,6 +4286,8 @@ pub struct GitLabForge {
     metadata_repo: Option<crate::merge_hold::PinnedRepo>,
 }
 
+const GLAB_UNREADABLE_HTTP: &str = "glab gave no readable HTTP answer";
+
 impl GitLabForge {
     pub fn new(project_root: &Path) -> Self {
         Self {
@@ -4326,7 +4328,12 @@ impl GitLabForge {
     /// `glab mr list … --output json` argv was never exercised against a real
     /// glab — only the pure parsers were unit-tested — so it shipped broken.
     // trace:BUG-639 | ai:claude
+    // trace:BUG-2974 | ai:codex
     fn glab_api_get(&self, path: &str, fields: &[(&str, &str)]) -> Result<std::process::Output> {
+        self.glab_get_with_exit(path, fields).map(|(out, _)| out)
+    }
+
+    fn glab_get_with_exit(&self, path: &str, fields: &[(&str, &str)]) -> Result<(Output, bool)> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
         if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
             args.extend(["--hostname".into(), pin.host.clone()]);
@@ -4343,13 +4350,35 @@ impl GitLabForge {
         // "state unknown". trace:BUG-1594 | ai:claude
         let mut cmd = Command::new(&glab);
         cmd.current_dir(&self.project_root)
-            .args(args.iter().map(String::as_str));
+            .args(args)
+            .arg("--include");
         // Nested pipeline/job reads each need durable train intent.
         // trace:STORY-2401 | ai:codex
         crate::pr_train::before_train_forge_call("read GitLab API")?;
-        crate::forge_lookup_output(cmd)
+        let mut out = crate::forge_lookup_output(cmd)
             .context("could not invoke `glab` — is the GitLab CLI installed?")?
-            .ok_or_else(|| anyhow::anyhow!(crate::FORGE_LOOKUP_TIMED_OUT))
+            .context(crate::FORGE_LOOKUP_TIMED_OUT)?;
+        let process_succeeded = out.status.success();
+        match read_glab_api_response(&mut out) {
+            Ok(status) if !(200..300).contains(&status) && out.stderr.is_empty() => {
+                out.stderr =
+                    format!("HTTP {status}{}", gitlab_api_message(&out.stdout)).into_bytes();
+            }
+            Err(_) => {
+                use std::os::unix::process::ExitStatusExt as _;
+                if process_succeeded {
+                    out.status = std::process::ExitStatus::from_raw(1 << 8);
+                }
+                out.stdout.clear();
+                if !out.stderr.is_empty() && !out.stderr.ends_with(b"\n") {
+                    out.stderr.push(b'\n');
+                }
+                out.stderr
+                    .extend_from_slice(GLAB_UNREADABLE_HTTP.as_bytes());
+            }
+            Ok(_) => {}
+        }
+        Ok((out, process_succeeded))
     }
 
     fn glab_api_put(&self, path: &str, fields: &[(&str, &str)]) -> Result<(Output, u64)> {
@@ -4529,8 +4558,12 @@ impl Forge for GitLabForge {
 
     // trace:STORY-1166 | ai:claude
     fn checks_registered(&self, change: &ChangeRef) -> Result<CheckRegistration> {
-        let out = self.glab_api_get("projects/:id/pipelines", &[("ref", &change.branch)])?;
+        let (out, process_succeeded) =
+            self.glab_get_with_exit("projects/:id/pipelines", &[("ref", &change.branch)])?;
         if !out.status.success() {
+            if process_succeeded {
+                return Ok(CheckRegistration::NotYet);
+            }
             anyhow::bail!(
                 "`glab api projects/:id/pipelines` failed: {}",
                 String::from_utf8_lossy(&out.stderr).trim()
@@ -5114,6 +5147,9 @@ impl Forge for GitLabForge {
                             c.id,
                             gitlab_api_message(&rebased.stdout)
                         );
+                        expect_gitlab_put_result(&request.path, status, &rebased.stdout, |body| {
+                            body["rebase_in_progress"].is_boolean()
+                        })?;
                         rebase_requested = true;
                         continue;
                     }
@@ -5133,6 +5169,9 @@ impl Forge for GitLabForge {
                     guard()?;
                     let (merged, status) = self.glab_api_put(&request.path, &fields)?;
                     if merged.status.success() {
+                        expect_gitlab_put_result(&request.path, status, &merged.stdout, |body| {
+                            body["state"].as_str() == Some("merged")
+                        })?;
                         return Ok(MergeResult {
                             merged: true,
                             sha: None,
@@ -5231,19 +5270,18 @@ impl Forge for GitLabForge {
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>> {
         // STORY-509: a JSON array of MRs mapped to ChangeRefs. BUG-639: via REST
         // (`…?state=opened|all[&target_branch=<base>]`) — glab 1.36 has no
-        // `--output json` on `mr list`. Mirrors GitHub's list_changes: a
-        // non-success exit degrades to an empty list (a missing CLI / no project
-        // should not abort a caller iterating changes), but a clean run with bad
-        // JSON is surfaced. trace:STORY-509 trace:BUG-639 | ai:claude
+        // `--output json` on `mr list`. Failed reads are errors. trace:STORY-509 trace:BUG-639 | ai:claude
         let state = if filter.open_only { "opened" } else { "all" };
         let mut fields: Vec<(&str, &str)> = vec![("state", state)];
         if let Some(base) = filter.base.as_deref() {
             fields.push(("target_branch", base));
         }
         let out = self.glab_api_get("projects/:id/merge_requests", &fields)?;
-        if !out.status.success() {
-            return Ok(Vec::new());
-        }
+        anyhow::ensure!(
+            out.status.success(),
+            "glab API MR list failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
         let body = String::from_utf8_lossy(&out.stdout);
         parse_glab_mr_list(&body)
     }
@@ -5737,6 +5775,7 @@ fn glab_spec_matches_page(
 /// (auth, not-found)? Mirrors the spirit of the gh-side BUG-257 classification.
 /// trace:STORY-509 trace:BUG-257 | ai:claude
 fn glab_stderr_is_transient(stderr: &str) -> bool {
+    let stderr = stderr.strip_suffix(GLAB_UNREADABLE_HTTP).unwrap_or(stderr);
     // external-prose-classifier: forge::glab_stderr_is_transient
     let stderr = stderr.trim().to_ascii_lowercase();
     let detail = if stderr.starts_with("get ") {
@@ -6000,6 +6039,23 @@ fn read_glab_api_response(out: &mut Output) -> Result<u64> {
         out.status = std::process::ExitStatus::from_raw(1 << 8);
     }
     Ok(status)
+}
+
+fn expect_gitlab_put_result(
+    path: &str,
+    status: u64,
+    body: &[u8],
+    accepted: impl FnOnce(&serde_json::Value) -> bool,
+) -> Result<()> {
+    let value: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+    if value.is_object() && accepted(&value) {
+        return Ok(());
+    }
+    let state = value
+        .get("state")
+        .filter(|state| !state.is_object() && !state.is_array())
+        .map_or_else(String::new, |state| format!(" (state {state})"));
+    anyhow::bail!("GitLab PUT {path} result is unknown (HTTP {status}){state}")
 }
 
 // GitLab rejects the optimistic `sha` merge parameter with 409 when the MR

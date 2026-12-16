@@ -29,6 +29,7 @@ fn fake_glab_mr(
         &glab,
         &format!(
             "#!/bin/sh\n\
+             case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\n\
              printf '{{\"iid\":1,\"source_branch\":\"{source}\",\"target_branch\":\"{target}\",\"title\":\"t\",\"state\":\"opened\",\"sha\":\"deadbeef\"}}'\n",
             source = source_branch,
             target = target_branch,

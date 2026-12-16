@@ -6068,6 +6068,7 @@ fn pr_train_journal_gitlab_ci_calls_require_durable_intent() {
             r#"#!/bin/sh
 printf '%s\n' "$*" >> glab-calls
 seam=$(cat seam)
+case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
 case "$*" in
   'api -X GET projects/:id/pipelines'*)
     if [ "$seam" = registration ] || [ "$seam" = jobs ] || [ -f watched ]; then

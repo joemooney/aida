@@ -2229,9 +2229,8 @@ fn bug_2974_gitlab_api_outcomes() {
         &glab,
         r#"#!/bin/sh
 case "$3: $* " in
-GET:*" --include "*) exit 99 ;;
-GET:*) printf '%s' '{"state":"opened","detailed_merge_status":"mergeable","sha":"abcdef0123456789"}' ;;
-PUT:*" --include "*) echo "${4##*/}" >> calls; /bin/cat put ;;
+GET:*" --include "*) printf 'HTTP/2.0 200 OK\n\n%s' '{"state":"opened","detailed_merge_status":"mergeable","sha":"abcdef0123456789"}' ;;
+PUT:*" --include "*) echo "${4##*/}" >> calls; /bin/cat "${4##*/}" ;;
 *) exit 99 ;;
 esac
 "#,
@@ -2241,6 +2240,7 @@ esac
     let forge = GitLabForge::new(root);
     let sink = &mut crate::network_retry::NoopSink;
     let change = change_ref_from_glab_mr(&serde_json::json!({"iid":1}), "topic").unwrap();
+    let mut unexpected_successes = Vec::new();
     for (status, message, expected, writes) in [
         ("404 Not Found", "MR not found", "GitLab rejected merge of MR !1 while detailed_merge_status was `mergeable`", vec!["merge"]),
         ("405 Method Not Allowed", "Not allowed", "GitLab rejected merge", vec!["merge"; 6]),
@@ -2250,27 +2250,117 @@ esac
         ("408 Request Timeout", "Cannot be merged", "result is unknown", vec!["merge"]),
         ("", "raw body", "result is unknown", vec!["merge"]),
         ("", "", "result is unknown", vec!["merge"]),
-        ("202 Accepted", "", "", vec!["rebase", "merge"]),
-    ] {
-        let body = if status.is_empty() { message.into() } else {
+        ("202 Accepted", r#"{"rebase_in_progress":true}"#, "", vec!["rebase", "merge"]),
+    ].into_iter().chain(
+        ["<html>login</html>", "", "null", "[]", "{}", r#"{"state":"opened"}"#, r#"{"state":1}"#]
+            .map(|body| ("200 OK", body, "result is unknown", vec!["merge"]))
+    ).chain(["<html>login</html>", "{}"].map(|body| ("200 OK", body, "result is unknown", vec!["rebase"]))) {
+        let body = if status.is_empty() { message.into() } else if status.starts_with('2') {
+            format!("HTTP/2.0 {status}\n\n{message}")
+        } else {
             format!("HTTP/2.0 {status}\n\n{}", serde_json::json!({"message": message}))
         };
-        std::fs::write(root.join("put"), body).unwrap();
+        std::fs::write(root.join("merge"), "HTTP/2.0 200 OK\n\n{\"state\":\"merged\"}").unwrap();
+        std::fs::write(root.join(writes[0]), body).unwrap();
         std::fs::write(root.join("calls"), "").unwrap();
         let method = if writes[0] == "rebase" { MergeMethod::Rebase } else { MergeMethod::Squash };
         let opts = MergeOptions { method, ..MergeOptions::squash() };
-        match forge.merge_change_guarded(&change, &opts, sink, &mut || Ok(())) {
-            Ok(result) => assert!(expected.is_empty() && result.merged, "{status}: {result:?}"),
+        let result = forge.merge_change_guarded(&change, &opts, sink, &mut || Ok(()));
+        let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+        match result {
+            Ok(result) if expected.is_empty() => assert!(result.merged),
+            Ok(_) => {
+                unexpected_successes.push((status, message, calls));
+                continue;
+            }
             Err(error) => {
                 let diagnostic = error.to_string();
                 assert!(!expected.is_empty() && diagnostic.contains(expected), "{status}: {error:#}");
                 if let Some((code, _)) = status.split_once(' ') {
                     assert!(diagnostic.contains(&format!("HTTP {code}")), "{status}: {error:#}");
-                    assert!(diagnostic.contains(message), "{status}: {error:#}");
+                    assert!(status.starts_with('2') || diagnostic.contains(message), "{status}: {error:#}");
+                    assert!(!message.contains("opened") || diagnostic.contains("opened"));
+                    assert!(!diagnostic.contains("<html>"));
                 }
             }
         }
-        let calls = std::fs::read_to_string(root.join("calls")).unwrap();
         assert_eq!(calls.lines().collect::<Vec<_>>(), writes);
     }
+    assert!(unexpected_successes.is_empty(), "unexpected PUT successes: {unexpected_successes:?}");
+}
+
+#[rustfmt::skip]
+fn bug_2974_get_fixture(run: impl FnOnce(GitLabForge, ChangeRef, &dyn Fn(u8, &str, &str))) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let glab = root.join("glab");
+    let _env = crate::test_env::EnvVarGuard::set("AIDA_TEST_GLAB_BINARY", glab.to_str().unwrap());
+    let reply = |exit: u8, stdout: &str, stderr: &str| {
+        let (header, body) = stdout.split_once("\n\n").unwrap_or(("", stdout));
+        crate::test_exec::write_executable(&glab, format!(r#"#!/bin/sh
+case " $* " in *" --include "*) included=yes;; esac
+case "$4" in */jobs) [ "$included" != yes ] || printf 'HTTP/2.0 502 Bad Gateway\n\n'; echo '{{}}'; exit 0;; esac
+if [ "$included" = yes ] && [ -n '{header}' ]; then printf '%s\n\n' '{header}'; fi
+printf '%s' '{body}'
+printf '%s' '{stderr}' >&2
+exit {exit}
+"#));
+    };
+    let change = change_ref_from_glab_mr(&serde_json::json!({"iid":1}), "topic").unwrap();
+    run(GitLabForge::new(root), change, &reply);
+}
+
+#[test]
+#[rustfmt::skip]
+fn bug_2974_failed_get_diagnostics() {
+    bug_2974_get_fixture(|forge, _, reply| {
+        for (exit, body) in [(0, "[]"), (0, ""), (0, "HTTP/2.0 404 Not Found\n\n{}"), (1, "[]"), (1, "")] {
+            reply(exit, body, "fixture diagnostic");
+            let matches = |text: &str| text.contains("fixture diagnostic")
+                && (body.starts_with("HTTP/") || text.contains(GLAB_UNREADABLE_HTTP));
+            assert!(matches!(forge.change_for_branch("topic").unwrap(), ChangeLookup::CliFailed(text) if matches(&text)), "{exit}: {body:?}");
+            assert!(matches!(forge.ci_probe_evidence("topic").probe, CiProbeResult::NoSignal(text) if matches(&text)), "{exit}: {body:?}");
+        }
+    });
+}
+
+#[test]
+#[rustfmt::skip]
+fn bug_2974_transient_get() {
+    bug_2974_get_fixture(|forge, _, reply| {
+        reply(1, "", "dial tcp 192.0.2.1:443: i/o timeout");
+        assert!(matches!(forge.change_for_branch("topic").unwrap(), ChangeLookup::Unreachable(_)));
+    });
+}
+
+#[test]
+#[rustfmt::skip]
+fn bug_2974_list_changes() {
+    bug_2974_get_fixture(|forge, _, reply| {
+        let list = || forge.list_changes(ChangeFilter::default());
+        for (exit, body) in [(0, "HTTP/2.0 403 Forbidden\n\n{}"), (1, ""), (0, "[]")] {
+            reply(exit, body, "fixture diagnostic");
+            assert!(list().unwrap_err().to_string().contains("fixture diagnostic"));
+        }
+        reply(0, "HTTP/2.0 200 OK\n\n[]", "");
+        assert!(list().unwrap().is_empty());
+        reply(0, "HTTP/2.0 200 OK\n\n[{\"iid\":7}]", "");
+        assert_eq!(list().unwrap()[0].id, 7);
+    });
+}
+
+#[test]
+#[rustfmt::skip]
+fn bug_2974_pipeline_reads() {
+    bug_2974_get_fixture(|forge, change, reply| {
+        for body in ["HTTP/2.0 502 Bad Gateway\n\n{}", ""] {
+            reply(0, body, "");
+            assert_eq!(forge.checks_registered(&change).unwrap(), CheckRegistration::NotYet);
+            reply(1, body, "fixture diagnostic");
+            assert!(forge.checks_registered(&change).is_err());
+        }
+        reply(0, "HTTP/2.0 200 OK\n\n[{\"id\":1}]", "");
+        assert_eq!(forge.checks_registered(&change).unwrap(), CheckRegistration::Registered);
+        assert!(forge.check_rows(&change).unwrap_err().to_string().contains("/1/jobs"));
+    });
 }
