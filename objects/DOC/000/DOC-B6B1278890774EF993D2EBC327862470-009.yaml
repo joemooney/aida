@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T08:05:45.681966275Z
+modified_at: 2026-12-16T09:07:49.838985521Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1889,6 +1889,18 @@ comments:
     - Multihop-v1 (db4a5ca916d) now running across ALL FOUR lanes: work2 moving onto Showcase-26, work3 finished Part 2 (5/5, 85.71% 6/8 100% P, 107.7 KiB evidence, 0 refutations, 2/3 novel confirmed) & running Part 1, work4 running test25, Product Seat Batch 7 started on 13 fresh unseen AIDA PR heads.
   created_at: 2026-12-16T08:05:45.681966275Z
   modified_at: 2026-12-16T08:05:45.681966275Z
+- id: 01a27e1b-a1cf-75d1-a008-2231bce274af
+  author: joe
+  content: |-
+    2026-12-16 (STORY-3183 Batch 7 BREAKTHROUGH on db4a5ca916d bench/post-ensemble-multihop-v1 — BEAT EXISTING INTERACTIVE REVIEWER ON ALL METRICS):
+    - 13 fresh unseen AIDA PR heads, 2 independent blind judges (db4a5ca916d I1 vs main engine vs existing interactive reviewer):
+      * Valid & new (both judges): 23 / 11 / 9 (2.09x main, 2.56x existing reviewer!)
+      * Real or blocking: 7 / 6 / 6 (BEAT BOTH main and existing reviewer!)
+      * Wrong findings (FPs): 4 / 4 / 5-7 (FEWER wrong than existing reviewer!)
+      * Total findings: 48 / 25 / 29.
+    - Next step per Advisor & Product Seat: cut clean ablation branch bench/multihop-v1-clean from db4a5ca916d removing store fallback & spec-ruling comments and adding BUG-2973 in-report note naming unresolved auto-discovered spec IDs (with BUG-2949 zero-side-effect tests) for apples-to-apples re-run on the same 13 heads.
+  created_at: 2026-12-16T09:07:49.838985521Z
+  modified_at: 2026-12-16T09:07:49.838985521Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
