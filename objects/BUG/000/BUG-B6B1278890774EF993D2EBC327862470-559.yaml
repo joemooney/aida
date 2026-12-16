@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-16T02:06:00.301803614Z
+modified_at: 2026-12-16T02:07:45.659004258Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d40226f
@@ -470,6 +470,24 @@ comments:
   created_at: 2026-12-16T02:06:00.301803614Z
   modified_at: 2026-12-16T02:06:00.301803614Z
   session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c9b-0b62-7680-8db9-b78af29a0e99
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 19:10 MST on #6148 (BUG-2799 slice 1) at 66ee73719fd, after the second review.
+    The finding is right and it blocks: a lookup that timed out or failed is passed on as "no open change", so a rework that main refuses goes through, without the findings or past a waiting review. The product seat found the same.
+    EXCEPTION to "one fix round, then close": the fault is in my 17:25 ruling, not in the lane. I wrote that check_rework returns "the change it found (or none)" and that the handler does not look again. This is the LAST round. If the next review blocks for a right reason, the PR is closed and the branch kept.
+
+    DO, codex, same branch, one commit on top, at most 25 changed lines in this round:
+    1. Only a FOUND change is reused. When check_rework finds none, it returns "not looked" and the handler looks itself, exactly as on main, with main's deadline check and its refusals. The type becomes Option<String>: Some(change) = found, None = look yourself. The same for the extra argument of the inner handler.
+    2. Keep check_rework's new refusal (no open change, no --ruling, a recorded review under the spec's label) as it is.
+    3. Tests through `handle_rework_entry`, the explicit path: (a) the first lookup fails and the second finds an open PR with an active WAITING review recorded only under its PR key: it refuses with main's message, also with --ruling, and nothing is written; (b) the deadline has passed: "open-change lookup timed out; retry queue rework", and the status and the queue are unchanged. Use the fixture of the existing timeout test; no test may wait 15 seconds. Both must fail at 66ee73719fd.
+    4. The round 1 test (the first lookup finds the PR, later ones fail, the stub is asked once) stays and stays green.
+    Not now: the swapped names of the two handlers.
+    TEST LAST, `cargo check` without --tests, never force-push, (Refs BUG-2799). The whole PR may have up to 250 changed lines.
+  created_at: 2026-12-16T02:07:45.506891549Z
+  modified_at: 2026-12-16T02:07:45.506891549Z
+  session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
