@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T08:47:08.931490339Z
+modified_at: 2026-12-16T10:53:05.036377066Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -36,6 +36,13 @@ comments:
   created_at: 2026-12-16T08:47:05.898449318Z
   modified_at: 2026-12-16T08:47:05.898449318Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e7b-ff5d-77b1-9bf3-5b4dd576f228
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 03:58 MST: the hold of 01:58 ends. The comparison is scored and its candidate does not go forward (STORY-3183), so the spec is Approved for the reduced criteria in the description: integration, codex, drain, at most 80 changed lines. Product writes the brief; it needs the advisor''s signature before launch. No fallback to the main checkout''s store, no spec comments in the prompt.'
+  created_at: 2026-12-16T10:53:05.036377066Z
+  modified_at: 2026-12-16T10:53:05.036377066Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
