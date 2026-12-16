@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-15T22:35:02.095824072Z
+modified_at: 2026-12-16T01:38:26.770061294Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -350,6 +350,38 @@ comments:
   created_at: 2026-12-15T22:35:02.095824072Z
   modified_at: 2026-12-15T22:35:02.095824072Z
   session_id: 01a27bd1-63eb-7d33-98e7-a40dcbf337c3
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c80-3688-7d50-8aff-7def2916f54f
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 5, SCORED 2026-12-15 (product seat). Engine G1 = 8fc94f10c5f (three finders, guarded duplicate removal, declared PR scope, linked-spec rulings, test-gap check). Local runs only; nothing was posted on a PR.
+
+    12 heads that nobody had tuned for (9 PRs; #6134, #6139 and #6140 appear with two heads each). G1, main's engine and the existing reviewer were put in one list without labels and judged by two independent judges, who agree on "valid" for 74 of 82. Counts are distinct findings per head on which BOTH judges agree.
+
+    | | G1 | main's engine | existing reviewer |
+    |---|---|---|---|
+    | findings | 25 | 22 | 35 |
+    | valid and caused by the change | 14 | 3 | 22 |
+    | of these, more than minor | 3 | 0 | 9 |
+    | wrong | 6 | 13 | 7 |
+    | rated "high" and wrong (not deduplicated) | 7 of 10 | 12 of 15 | not rated this way |
+    | median seconds | 169.5 | 99.5 | not measured |
+
+    Batch 4, on 12 other heads, for the direction: the previous candidate F1 had 4 valid and new, 8 wrong; main's engine 3 and 9; the existing reviewer 10 and 2.
+
+    Reading
+    - G1 is clearly better than main's engine on the same heads: more than four times the valid findings and fewer than half the wrong ones. Its share of wrong findings (6 of 25) is now close to the existing reviewer's (7 of 35).
+    - The gain is mostly missing tests: 11 of the 14 are missing tests. Of its 15 findings rated "medium", both judges call 14 valid; they disagree on the last.
+    - "high" is still unreliable: 7 of 10 are wrong. Three of the 7 are one claim repeated on two heads of #6139 (a gh binary given by a path is not counted).
+    - G1 found neither of the two problems that both judges call blocking: #6140 fc1066f51e1 (the equal-head shortcut skips the rebase-in-progress checks) and #6148 6bbc6df0bd6 (production code uses a test-only re-export, so the normal build fails). The existing reviewer found both.
+    - G1 found 6 of the 22 valid new findings of the existing reviewer, and 8 that it did not have.
+    - G1 takes about 70% longer than main's engine.
+    - The existing reviewer stays the gate. G1 is now useful as a second reader for missing tests.
+
+    Limits: 12 heads, with several heads of the same PR, so some problems count twice. Batches 4 and 5 use different heads. Wording can hint at the source. The judges did not see requirement texts. G1 read a store snapshot from before each head's verdict, so no answer leaked. Data: ~/.aida/product-queue/review-compare (sample-3.txt, keyG.json, judged-G, scoreG.py) on the iMac.
+  created_at: 2026-12-16T01:38:26.770061294Z
+  modified_at: 2026-12-16T01:38:26.770061294Z
+  session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
