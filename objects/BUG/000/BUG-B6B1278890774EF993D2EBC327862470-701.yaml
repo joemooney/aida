@@ -32,7 +32,11 @@ tags:
 - deferred-comment:finding-hash:4898be48
 - deferred-comment:finding-hash:4b53cb3d
 - deferred-comment:finding-hash:4f3164e2
+- deferred-comment:finding-hash:5b71c3a4
+- deferred-comment:finding-hash:91ffd9ec
 - deferred-comment:finding-hash:96d8b188
+- deferred-comment:finding-hash:d9a666bf
+- deferred-comment:finding-hash:fe062ab0
 relationships:
 - rel_type:
     custom: implemented-by
@@ -480,6 +484,54 @@ comments:
   created_at: 2026-12-16T22:36:39.531352326Z
   modified_at: 2026-12-16T22:36:39.531352326Z
   session_id: 01a280cbf0f1
+- id: 01a28102-c76a-7551-95fd-cba19b195a0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b71c3a4
+
+    from-review:BUG-2974
+    Reviewed sha: 73a6e7854b16752ea6983a3244e725f9ec0efb9a
+
+    AC1 states “A missing or unreadable status line is an error.” The new process_succeeded fallback in checks_registered (forge.rs:4560–4570) turns a zero-exit GET with no HTTP envelope into Ok(NotYet) and drops the unreadable-HTTP diagnostic. It does the same for an authoritative 502 with zero exit. The forged pipeline responses in forge_tests_inline_tests.rs:2354–2361 lock in that behavior. An unreadable registration observation should propagate as an error with its diagnostic. Reserve NotYet for a successful observation of no registered pipeline, and handle retryable reads separately if needed. On pinned main cb3844507b2cd9c366be08460bf56f4d86cb56f0 an empty zero-exit reply also yielded NotYet. This is a gap in claimed completion.
+  created_at: 2026-12-16T22:39:32.714877206Z
+  modified_at: 2026-12-16T22:39:32.714877206Z
+  session_id: 01a281001f35
+- id: 01a28102-c808-7460-9a1b-f39257ef8a88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9a666bf
+
+    from-review:BUG-2974
+    Reviewed sha: 73a6e7854b16752ea6983a3244e725f9ec0efb9a
+
+    AC2 says “A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.” The added rebase acknowledgement check at forge.rs:5150–5154 accepts any boolean. Given exit zero and a 200 body {"rebase_in_progress":false,"merge_error":"Rebase failed"}, it sets rebase_requested. If the next MR read reports an otherwise mergeable MR, the loop can send a merge PUT and return merged: true. GitLab documents a 202 with rebase_in_progress true as the enqueue acknowledgement. Require a positive acknowledgement and add a false-result fixture asserting no merge PUT. Pinned main cb3844507b2cd9c366be08460bf56f4d86cb56f0 already accepted the same ambiguous body. https://docs.gitlab.com/api/merge_requests/#rebase-a-merge-request
+  created_at: 2026-12-16T22:39:32.872427090Z
+  modified_at: 2026-12-16T22:39:32.872427090Z
+  session_id: 01a281001f35
+- id: 01a28102-c89c-75f1-8229-bf16606110db
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fe062ab0
+
+    from-review:BUG-2974
+    Reviewed sha: 73a6e7854b16752ea6983a3244e725f9ec0efb9a
+
+    Deferred follow-up for AC4 (“each fails without the change”). The changed fake at forge_tests_inline_tests.rs:2229–2234 exits 99 if --include is absent. Applying the fixture to the pre-fix implementation at d91bb815dff029828d923c55c294b330ca8a4038 would first refuse its GET before reaching a PUT. Even with a compatible GET, the old PUT also omits --include. The reported current mutation run instead removes 2xx body validation and witnesses only ambiguous 2xx successes. Make the fake emit bare JSON with exit zero when the flag is absent and independently witness the original false success for 404, 405 and 409. Pinned main cb3844507b2cd9c366be08460bf56f4d86cb56f0 already includes #6198 and passes these three refusal scenarios with its compatible fixture.
+  created_at: 2026-12-16T22:39:33.020631594Z
+  modified_at: 2026-12-16T22:39:33.020631594Z
+  session_id: 01a281001f35
+- id: 01a28102-c930-7b82-a536-2a40bf1c393e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91ffd9ec
+
+    from-review:BUG-2974
+    Reviewed sha: 73a6e7854b16752ea6983a3244e725f9ec0efb9a
+
+    Deferred follow-up for the advisor if this lands as a partial fix. `aida show BUG-2974` reports Done. Move it to In Progress before the Refs landing because BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete a Done spec when a Refs commit lands.
+  created_at: 2026-12-16T22:39:33.168252169Z
+  modified_at: 2026-12-16T22:39:33.168252169Z
+  session_id: 01a281001f35
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
