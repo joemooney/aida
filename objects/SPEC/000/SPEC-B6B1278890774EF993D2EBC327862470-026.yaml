@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T00:08:44.638576107Z
+modified_at: 2026-12-16T00:10:55.274771088Z
 req_type: Task
 tags:
 - from-implementer:BUG-2531
@@ -129,13 +129,13 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6 (pinned main before the host commit). Reviewed pending document SHA-256: 98e4b4ce3c12075a184082b548d07b621db66a31d464d9bfde2dba4a964dfefc.
+    Reviewed HEAD: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6 (pinned main before the host commit). Reviewed pending document SHA-256: b7c7e5b4b3338b0d8ac843cbbfcaa3ef731cd209aafec91b9950a274f57bf4cc.
 
-    AC1: [evidence: documentation-inspection] Inspected budget scopes and command outcomes, change-ledger I/O inventory, archive/read/write contract, closure evidence, crash recovery, indexes, downgrade, cost alternative and staged regressions in the one new 107-line plan. Checked all 132 path/line references against pinned main and verified that the pending diff adds exactly one document. Runtime retention acceptance remains outside this Refs slice.
+    AC1: [evidence: documentation-inspection] Inspected shared-budget and per-change command outcomes, change-ledger I/O inventory, archive/read/write contract, closure evidence, crash recovery, indexes, downgrade, cost alternative and staged regressions in the one new 108-line plan. Checked all 139 path/line references against pinned main and verified that the pending diff adds exactly one document. Runtime retention acceptance remains outside this Refs slice.
 
-    Deep pass: checked canonical PR/MR names and conflicting copies, malformed input and unknown forge state, lost bindings, stale reader/writer access, lock reuse, and interruption before or after a move. The cutover now names a new permanent lock and orders the older-writer fence before marker publication. No local file-date census was available. The plan leaves deployment access control and retention cadence for advisor agreement. No runtime change or reviewer verdict.
+    Deep pass: checked canonical PR/MR names and conflicting copies, malformed input and unknown forge state, lost bindings, stale reader/writer access, lock reuse, and interruption before or after a move. The cutover names a new permanent lock and orders the older-writer fence before marker publication. No local file-date census was available. The plan leaves deployment access control and retention cadence for advisor agreement. No runtime change or reviewer verdict.
   created_at: 2026-12-16T00:07:09.428649692Z
-  modified_at: 2026-12-16T00:08:44.638576018Z
+  modified_at: 2026-12-16T00:10:55.274771001Z
   session_id: 01a27c26a6ef
   harness_version: codex-cli 0.167.0
 history:
@@ -222,6 +222,12 @@ history:
 - id: 01a27c2e-1b88-7752-aeef-29c80b496ceb
   author: dirtlab
   timestamp: 2026-12-16T00:08:46.216120974Z
+  session_id: 01a27c26a6ef
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a27c30-1a6c-7df3-ade9-c19656eef9b0
+  author: dirtlab
+  timestamp: 2026-12-16T00:10:57.004714177Z
   session_id: 01a27c26a6ef
   harness_version: codex-cli 0.167.0
   changes: []
