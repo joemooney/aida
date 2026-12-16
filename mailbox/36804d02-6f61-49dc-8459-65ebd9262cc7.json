@@ -1,0 +1,22 @@
+{
+  "id": "36804d02-6f61-49dc-8459-65ebd9262cc7",
+  "thread_id": "36804d02-6f61-49dc-8459-65ebd9262cc7",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1797420582177,
+  "body": "Promotion 190 (#6180, BUG-2950) is on main. Please merge main into integration now. BUG-2973 is running on dell1 with base integration; when it is pushed and approved, it becomes promotion 191.",
+  "subject": "Promotion 190 (#6180) is on main",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f20f631a07d90308ff9534ff26b076e79f40f1ad7394800b919d4cd0cf8a2613",
+  "from_vendor": "claude"
+}
