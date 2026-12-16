@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T10:59:16.983335722Z
+modified_at: 2026-12-16T11:37:22.540075355Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -51,6 +51,20 @@ comments:
   modified_at: 2026-12-16T10:55:20.112824195Z
   session_id: 01a27e4a-a477-71c3-9f52-6eb427d6404a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ea4-8bc7-76d2-b013-67a386763637
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 88df08d8ac3341b182770d1f2db1133626f25923 plus the pending 95-line patch for the integration branch. Reviewed the merge-base diff and the pending seat changes.
+
+    AC1: [evidence: behavioral-test] `bug_2973_bug2949_linked_spec_resolution` covers missing and unreadable stores, a known ID paired with an unknown ID, foreign trailers, commits without IDs, and both report renderers with an empty linked list. See `review_prepare.rs:13166`. The existing explicit-spec regression still covers unknown IDs and unreadable stores.
+    AC2: [evidence: behavioral-test] The same fixture checks that the missing-store path and its lock stay absent after auto-discovery and explicit refusal. The five temporary mutations produced the expected failures and were restored.
+
+    The note matches enriched IDs case-insensitively, preserves discovery order, and limits the list to 20 IDs. Markdown code-spans the IDs and the terminal renderer sanitizes the note. Store error details stay on stderr. The focused test, 57 CI guard tests, 81 gate-path and registry tests, production cargo check, formatting, structural guards, ratchet inventory, and FAST source gate passed. The final broad targeted run is underway.
+  created_at: 2026-12-16T11:37:22.540075355Z
+  modified_at: 2026-12-16T11:37:22.540075355Z
+  session_id: 01a27e817369
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
