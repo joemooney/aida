@@ -13,12 +13,12 @@ description: |
   3. `tests/test_ci_test_shards.py` pins the list of overrides and the kill time per budget entry. It pins the new override in full as well, and a changed or a fourth one still fails.
 
   Not asked for: making the test faster or splitting it.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T21:54:52.831261670Z
-modified_at: 2026-12-16T22:30:01.039030796Z
+modified_at: 2026-12-16T22:30:17.910782348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9cf5436e
@@ -49,6 +49,12 @@ comments:
   created_at: 2026-12-16T22:30:01.039027302Z
   modified_at: 2026-12-16T22:30:01.039027302Z
   session_id: 01a280f7bcde
+- id: 01a280fa-515a-7321-a3b5-fd6a8a2ed77e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-16T22:30:18.202654566Z
+  modified_at: 2026-12-16T22:30:18.202654566Z
+  session_id: 01a280f7bcde
 history:
 - id: 01a280dc-0b00-7d32-b780-4fe6f8749ef0
   author: aida-session-start
@@ -65,6 +71,14 @@ history:
   session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
   harness_version: 2.1.348 (Claude Code)
   changes: []
+- id: 01a280fa-515a-7321-a3b5-fd5b5e93771b
+  author: aida-orchestrator
+  timestamp: 2026-12-16T22:30:18.202651064Z
+  session_id: 01a280f7bcde
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 92b4027bf43f84e37cea7772f93652927db7c27b
@@ -75,3 +89,24 @@ filed_at:
   vendor: claude
   session: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, BUG-2977 — PARTIAL. Reviewed the full three-file merge-base diff at 2939a53012cc9db2f5713a49c563780704930afc. Request changes because the PR claims completion while the override guard leaves part of acfc44fa unmet.
+
+    - ac43f6e8 — verified by the exact package and test filter and the full override assertion in tests/test_ci_test_shards.py:475–510. The target has a 300 s limit, inherits zero retries, and shares the runner. The merge-base diff preserves all other limits. The config records 102–167 s and the earlier 180 s timeout, which is corroborated by CI run 49907843104 attempt 1 (180.025 s).
+    - ac6120f9 — verified by the 155-to-280 diff and updated measurement comment in scripts/test-time-budget.toml:82–87, and the exact 280 s assertion in tests/test_ci_test_shards.py:517–518.
+    - acfc44fa — unverified. The full-entry assertion rejects edits to the new ungrouped entry and an additional ungrouped entry. The budget loop checks each nominal limit. An overlapping serial override escapes both checks and can make the effective kill time lower than the budget.
+
+    FAST CI run 49917169681 passed at the reviewed head, including the STORY-1853 test-speed tooling gate. FAST skipped the Rust shards, so the two-node test has no runtime result under the new limit at this head. The overlap scenario was established by source inspection and Nextest precedence documentation. No local tests or builds ran.
+
+    The reviewed head is two commits behind origin/integration ffb09a9bae102c17e19ce767a48a6b37bcb94059. I used merge base ad808a497c8d02b6c6d88343b752ab51e0f8ee7f for attribution and trusted main cb3844507b2cd9c366be08460bf56f4d86cb56f0 for calibration. The intervening base changes do not touch the reviewed paths or affect either finding.
+
+    Findings:
+    - The CI guard ignores serial overrides that can shadow the new timeout.
+    - The title and commit still claim completion for the partial spec.
+  recovery_hint: address the review findings, move BUG-2977 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-16T22:30:17.910782348Z
