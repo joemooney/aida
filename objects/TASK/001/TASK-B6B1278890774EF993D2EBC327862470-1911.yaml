@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T06:28:26.173840404Z
+modified_at: 2026-12-16T07:04:06.989577733Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -1038,6 +1038,21 @@ comments:
   modified_at: 2026-12-16T06:24:53.941432262Z
   session_id: 01a27d7b-885c-7313-8e51-5bd4a5d307ae
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27daa-5eae-7db0-9f17-86704ca4118f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed checkout HEAD `371acfa170246f4541f9df9b2d7a9f6987c42ecb` and the pending 70-line TASK-4013 rework for PR 6168.
+
+    - AC1: [evidence: behavioral-test] The live callback in `aida-cli-lib/src/gate/rework_hold_release.rs:1110` delegates to the helper tested by row five in `aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:519`. The cases cover missing gh, nonzero gh exit, and successful glab exit. The stub captures the full argument vector with NUL separators, and the test asserts the failed gh result. The plain-output mutation failed with `records 4 -> 4, expected +1`.
+    - The self-review compared the callback body before and after extraction, including forge selection, argv ordering, and error propagation. The pinned repository formatting, hold authorization, and sequencing remain at their existing call sites. The fixture cleans up its isolated scratch directory and flushes the recorder between rows.
+    - The source guard named the new ForgeKind type path. The round adds that single inventory entry in `aida-cli-lib/src/gate/orchestrator_leaves.rs:294`. The gate dependency ratchet reports zero additions.
+    - The targeted test, the non-test build check, both gate-path runs, CI guard tests, formatting, manifest and structural checks, and all 51 FAST gates passed. The final run passed 129 tests on the pending worktree. Pending host publication and independent review will supply the published-head evidence.
+  created_at: 2026-12-16T07:04:06.989577733Z
+  modified_at: 2026-12-16T07:04:06.989577733Z
+  session_id: 01a27d897a2d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
