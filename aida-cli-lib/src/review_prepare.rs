@@ -803,7 +803,7 @@ fn review_prepare(
 
     // 6. Resolve linked AIDA requirements and optional external work items
     //    (Jira, GitHub/GitLab Issues, custom user provider) for AC-aware review.
-    let (mut linked_specs, unread_ids, reason) = resolve_linked_specs(
+    let (mut linked_specs, mut unread_ids, reason) = resolve_linked_specs(
         &project_root,
         storage,
         args,
@@ -823,6 +823,7 @@ fn review_prepare(
         head_ref.as_deref(),
         pr_context.as_ref(),
         &mut linked_specs,
+        &mut unread_ids,
     )?;
     let linked_specs_note = unread_note(unread_ids, reason, &linked_specs);
 
@@ -8035,6 +8036,7 @@ fn resolve_linked_specs(
 
 // trace:BUG-2973 | ai:codex
 fn unread_note(mut ids: Vec<String>, why: &str, linked: &[LinkedSpecAcceptance]) -> Option<String> {
+    // A work item included through another key can also cover its displayed ID.
     let resolved = |id: &str| linked.iter().any(|s| s.spec_id.eq_ignore_ascii_case(id));
     ids.retain(|id| crate::review_work_items::is_aida_key(id) && !resolved(id));
     let shown: Vec<_> = ids.iter().take(20).map(|id| code_span(id)).collect();
@@ -8057,6 +8059,7 @@ fn enrich_linked_specs_with_work_items(
     head_ref: Option<&str>,
     pr_context: Option<&(String, String)>,
     linked_specs: &mut Vec<LinkedSpecAcceptance>,
+    unread_ids: &mut Vec<String>,
 ) -> Result<()> {
     let explicit = args.work_item.is_some();
     let mut keys: Vec<String> = Vec::new();
@@ -8169,6 +8172,16 @@ fn enrich_linked_specs_with_work_items(
                     }
                     total_external_bytes += est_bytes;
                     linked_specs.push(spec);
+                }
+                // trace:BUG-2973 | ai:codex
+                if item.provider == "aida"
+                    && linked_specs.iter().any(|spec| {
+                        spec.external_provider.is_none()
+                            && spec.spec_id.eq_ignore_ascii_case(&item.id)
+                    })
+                {
+                    let key = crate::spec_arg::canonical(&key);
+                    unread_ids.retain(|id| !id.eq_ignore_ascii_case(&key));
                 }
             }
             Ok(None) if explicit => {
@@ -13247,6 +13260,36 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             let note = unread_note(unread, why, &linked);
             let named = note.iter().flat_map(|s| s.split('`').skip(1).step_by(2));
             assert!(named.eq(missing) && note.is_some() == missing.is_some());
+        }
+
+        let original = "TASK-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-42";
+        let req = &mut store.requirements[0];
+        req.spec_id = Some(original.into());
+        req.agreed_id = Some("TASK-99".into());
+        let path =
+            aida_core::object_store::object_path(&store_path.join("objects"), original).unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, serde_yaml::to_string(req).unwrap()).unwrap();
+        std::fs::write(store_path.join("metadata.yaml"), "{}").unwrap();
+        let cfg = crate::review_work_items::EffectiveWorkItemConfig {
+            enabled: true,
+            ..Default::default()
+        };
+        let (base, head) = (Some("HEAD^"), Some("HEAD"));
+        let enrich = enrich_linked_specs_with_work_items;
+        for (suffix, missing) in [("", None), (", TASK-404", Some("TASK-404"))] {
+            let subject = format!("work ({original}{suffix})");
+            commit(&["commit", "-q", "--allow-empty", "-m", &subject]);
+            let (mut linked, mut ids, why) =
+                resolve_linked_specs(root, &known, &args, base, head).unwrap();
+            assert!(linked.is_empty());
+            enrich(root, &args, &cfg, base, head, None, &mut linked, &mut ids).unwrap();
+            assert_eq!(linked[0].spec_id, "TASK-99");
+            assert!(linked[0].acceptance_markdown.contains("ok"));
+            let note = unread_note(ids, why, &linked);
+            let named = note.iter().flat_map(|s| s.split('`').skip(1).step_by(2));
+            assert!(named.eq(missing), "{note:?}");
+            assert_eq!(note.is_some(), missing.is_some());
         }
     }
 
