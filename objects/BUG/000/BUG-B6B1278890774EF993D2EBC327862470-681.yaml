@@ -19,6 +19,11 @@ feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
 modified_at: 2026-12-16T20:32:15.531166878Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0de7450b
+- deferred-comment:finding-hash:78040e4f
+- deferred-comment:finding-hash:872e8edc
+- deferred-comment:finding-hash:c09b1f0b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -61,6 +66,54 @@ comments:
   created_at: 2026-12-16T20:32:15.531163443Z
   modified_at: 2026-12-16T20:32:15.531163443Z
   session_id: 01a2806166a1
+- id: 01a28091-97dd-7823-b251-9ba8de66d4fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78040e4f
+
+    from-review:BUG-2954
+    Reviewed sha: 2805d4818399dc0736b37e757b7970913da5a66f
+
+    AC1 says “An ID anywhere else in the message is a mention.” For a promotion with only the body line “* deferred work (Refs TASK-1) (discussion only)”, lands_spec calls extract_authorship_spec_ids_from_subject, which walks past the terminal non-ID parenthetical and credits the earlier Refs group. Expected shipped=unknown reason=only-mentioned with no PR; source analysis yields shipped=true with the promotion PR. Pinned main has the same false positive. Stop at non-trailer suffixes and cover this case.
+  created_at: 2026-12-16T20:35:54.973557635Z
+  modified_at: 2026-12-16T20:35:54.973557635Z
+  session_id: 01a2808e0478
+- id: 01a28091-9871-7a51-9482-0b2e9d2bcb91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0de7450b
+
+    from-review:BUG-2954
+    Reviewed sha: 2805d4818399dc0736b37e757b7970913da5a66f
+
+    AC1/AC2 say to recognize a spec ID in a trailing group or as a mention, but the new lands_spec only receives commits admitted by the doctor’s numeric-only message regex. An exact canonical lookup for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011 can retrieve 3d9f16ddd08 (#5309) via git --grep, yet the postfilter discards the commit before its valid trailing ID can count. In a repository with only this trailer and no trace, the display remains shipped=false. This limitation is inherited from pinned main. Use candidate matching that accepts supported ID forms for show while preserving the legacy wide rule for its existing callers.
+  created_at: 2026-12-16T20:35:55.121901132Z
+  modified_at: 2026-12-16T20:35:55.121901132Z
+  session_id: 01a2808e0478
+- id: 01a28091-9908-70e1-aabe-ea634f076346
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c09b1f0b
+
+    from-review:BUG-2954
+    Reviewed sha: 2805d4818399dc0736b37e757b7970913da5a66f
+
+    The updated TOON paragraph directs mention-only readers to --format=json for detail. For a default-branch squash “promote (#7)” whose body is only “the rest is (TASK-1)”, TOON now gives only-mentioned, while the documented JSON follow-through still treats the non-list trailing parenthetical as linked and emits git_linkage.shipped=true and shipped_pr=7. requirements_cli.rs:6865 uses the broader trace.rs:1339–1442 collector, as on pinned main. Follow up by aligning show’s JSON shipped attribution or documenting the differing evidence explicitly.
+  created_at: 2026-12-16T20:35:55.272726395Z
+  modified_at: 2026-12-16T20:35:55.272726395Z
+  session_id: 01a2808e0478
+- id: 01a28091-999b-7140-93ef-92e899376a5f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:872e8edc
+
+    from-review:BUG-2954
+    Reviewed sha: 2805d4818399dc0736b37e757b7970913da5a66f
+
+    If this lands as a partial Refs slice, the advisor should restore BUG-2954 to in-progress first. `aida show BUG-2954` reports Done following this head’s completion declaration, and BUG-2696 reconciliation can complete an already-Done spec from a Refs landing.
+  created_at: 2026-12-16T20:35:55.419609693Z
+  modified_at: 2026-12-16T20:35:55.419609693Z
+  session_id: 01a2808e0478
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
