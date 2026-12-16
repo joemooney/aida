@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:07:44.072970712Z
+modified_at: 2026-12-16T08:15:59.217424436Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2742,6 +2742,12 @@ comments:
   modified_at: 2026-12-16T08:07:44.072970712Z
   session_id: 01a27dc63f9e
   harness_version: codex-cli 0.167.0
+- id: 01a27dec-2af1-7e90-9bb3-2b25cb37394d
+  author: aida-publication-done
+  content: Implementer push 6fca77dd6b9b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T08:15:59.217423943Z
+  modified_at: 2026-12-16T08:15:59.217423943Z
+  session_id: 01a27dc63f9e
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -3615,6 +3621,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27dec-2af1-7e90-9bb3-2b1c7efbbed1
+  author: aida-publication-done
+  timestamp: 2026-12-16T08:15:59.217422245Z
+  session_id: 01a27dc63f9e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
