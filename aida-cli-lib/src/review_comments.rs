@@ -1,10 +1,13 @@
 //! Input validation and fingerprint markers for review comment publication.
 // trace:STORY-4170 | ai:codex
 
+use crate::forge::{ChangeRef, Forge, ForgeKind, InlineComment, InlinePostFailure};
+use crate::review_prepare::{LinkedSpecAcceptance, COMMENT_CAP};
+use crate::review_work_items as wi;
 use anyhow::{ensure, Context, Result};
 use pulldown_cmark::{Event, Parser, Tag};
-use serde::Deserialize;
-use std::collections::BTreeSet;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
 
 pub(crate) const INPUT_SCHEMA: &str = "aida.review.comments.input/v1";
@@ -173,3 +176,249 @@ fn parse_input(text: &str) -> Result<Input> {
 #[cfg(test)]
 #[path = "tests/story_4170_comments_input_tests.rs"]
 mod story_4170_comments_input_tests;
+
+// trace:STORY-4170 | ai:codex
+pub(crate) const PUBLISH_SCHEMA: &str = "aida.review.comments.publish/v1";
+pub(crate) const BATCH_REFUSED_EXIT_CODE: i32 = 42;
+pub(crate) const COMMENT_REFUSED_EXIT_CODE: i32 = 43;
+
+#[derive(Serialize, Debug, Default)]
+pub(crate) struct Counts {
+    posted: usize,
+    would_post: usize,
+    skipped_duplicate: usize,
+    refused: usize,
+    unknown: usize,
+}
+
+#[derive(Serialize, Debug)]
+pub(crate) struct BatchRefusal {
+    reason: &'static str,
+    detail: &'static str,
+}
+
+#[derive(Serialize, Debug)]
+pub(crate) struct CommentResult {
+    fingerprint: String,
+    path: String,
+    line: u32,
+    side: String,
+    state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
+}
+
+#[derive(Serialize, Debug)]
+pub(crate) struct PublishOutput {
+    schema: &'static str,
+    forge: String,
+    pr: u64,
+    head_sha: String,
+    dry_run: bool,
+    batch_refusal: Option<BatchRefusal>,
+    counts: Counts,
+    comments: Vec<CommentResult>,
+}
+
+impl PublishOutput {
+    fn push(
+        &mut self,
+        c: &InputComment,
+        state: &'static str,
+        at: Option<(String, String)>,
+        reason: Option<&'static str>,
+    ) {
+        *match state {
+            "posted" => &mut self.counts.posted,
+            "would_post" => &mut self.counts.would_post,
+            "skipped_duplicate" => &mut self.counts.skipped_duplicate,
+            "unknown" => &mut self.counts.unknown,
+            "refused" => &mut self.counts.refused,
+            _ => unreachable!("invalid comment state"),
+        } += 1;
+        let (id, url) = at.unzip();
+        self.comments.push(CommentResult {
+            fingerprint: c.fingerprint.clone(),
+            path: c.path.clone(),
+            line: c.line,
+            side: c.side.clone(),
+            state,
+            id,
+            url,
+            reason,
+        });
+    }
+}
+
+fn forge_name(kind: ForgeKind) -> &'static str {
+    match kind {
+        ForgeKind::GitHub => "github",
+        ForgeKind::GitLab => "gitlab",
+        ForgeKind::None => "none",
+    }
+}
+
+/// A work-item key in `body` that belongs to neither AIDA nor this forge.
+// trace:STORY-4170 | ai:codex
+fn private_key(body: &str, kind: ForgeKind, jira: &BTreeSet<String>) -> bool {
+    let bytes = body.as_bytes();
+    let configured = jira.iter().filter_map(|project| {
+        let len = project.len();
+        let found = bytes.windows(len + 2).enumerate().any(|(i, key)| {
+            (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+                && key[..len].eq_ignore_ascii_case(project.as_bytes())
+                && matches!(key[len..], [b'-', b'1'..=b'9'])
+        });
+        // The issue number does not affect classification.
+        found.then(|| format!("{project}-1"))
+    });
+    let raw = wi::extract_work_item_keys(body, jira).into_iter();
+    let emphasis = wi::extract_work_item_keys(&body.replace('_', " "), jira);
+    raw.chain(emphasis)
+        .chain(configured)
+        .any(|k| match wi::parse_forge_issue_key(&k) {
+            Some((forge, _)) => forge.is_some_and(|f| f != kind),
+            None => !wi::is_aida_key(&k),
+        })
+}
+
+pub(crate) struct Batch<'a> {
+    pub(crate) forge: &'a dyn Forge,
+    pub(crate) current_head: &'a str,
+    pub(crate) linked: &'a dyn Fn() -> Result<Vec<LinkedSpecAcceptance>>,
+    pub(crate) jira_projects: &'a BTreeSet<String>,
+    pub(crate) dry_run: bool,
+}
+
+pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
+    let kind = b.forge.kind();
+    let mut out = PublishOutput {
+        schema: PUBLISH_SCHEMA,
+        forge: input.forge.clone(),
+        pr: input.pr,
+        head_sha: input.head_sha.clone(),
+        dry_run: b.dry_run,
+        batch_refusal: None,
+        counts: Counts::default(),
+        comments: Vec::new(),
+    };
+    let external = (
+        "external_work_item_context",
+        "The review used external work items.",
+    );
+    let wrong_forge = ("forge_mismatch", "The input and origin forges differ.");
+    let moved = ("head_moved", "The input head is no longer current.");
+    let unavailable = ("context_unavailable", "Could not read linked work items.");
+    let refusal = if forge_name(kind) != input.forge {
+        Some(wrong_forge)
+    } else if !input.external_work_items.is_empty() {
+        Some(external)
+    } else if !b.current_head.eq_ignore_ascii_case(&input.head_sha) {
+        Some(moved)
+    } else {
+        match (b.linked)() {
+            Ok(linked) => wi::ensure_no_external_work_items_for_post(&linked)
+                .err()
+                .map(|_| external),
+            Err(_) => Some(unavailable),
+        }
+    };
+    if let Some((reason, detail)) = refusal {
+        for c in &input.comments {
+            out.push(c, "refused", None, Some(reason));
+        }
+        out.batch_refusal = Some(BatchRefusal { reason, detail });
+        return Ok(out);
+    }
+    let change = ChangeRef {
+        id: input.pr,
+        url: String::new(),
+        branch: String::new(),
+        base: String::new(),
+        title: None,
+    };
+    let login = b.forge.comment_author_login()?;
+    let mut listed = b.forge.list_change_comments(&change)?;
+    listed.sort_by_key(|fc| fc.id.parse::<u64>().unwrap_or(u64::MAX));
+    let mut posted = BTreeMap::new();
+    for fc in &listed {
+        if fc.author.eq_ignore_ascii_case(&login) {
+            if let Some(fp) = body_fingerprint(&fc.body) {
+                posted.entry(fp).or_insert(fc);
+            }
+        }
+    }
+    let mut stopped = false;
+    for c in &input.comments {
+        if let Some(fc) = posted.get(c.fingerprint.as_str()) {
+            let location = (fc.id.clone(), fc.url.clone());
+            out.push(c, "skipped_duplicate", Some(location), None);
+            continue;
+        }
+        let body = format!("{}\n\n{}", c.body, marker(&c.fingerprint));
+        let reason = if stopped {
+            Some("not_attempted")
+        } else if c.body.contains("aida-fingerprint:") {
+            Some("marker_in_body")
+        } else if private_key(&c.body, kind, b.jira_projects) {
+            Some("private_work_item_key")
+        } else if body.len() > COMMENT_CAP {
+            Some("body_too_large")
+        } else if !marker_is_hidden(&body) {
+            Some("marker_not_hidden")
+        } else {
+            None
+        };
+        if reason.is_some() {
+            out.push(c, "refused", None, reason);
+            continue;
+        }
+        if b.dry_run {
+            out.push(c, "would_post", None, None);
+            continue;
+        }
+        let inline = InlineComment {
+            path: c.path.clone(),
+            line: c.line,
+            side: c.side.clone(),
+            body,
+        };
+        let (state, location, reason) =
+            match b
+                .forge
+                .post_inline_comment(&change, &input.head_sha, &inline)
+            {
+                Ok(p) => ("posted", Some((p.id, p.url)), None),
+                Err(e) => match e.downcast_ref::<InlinePostFailure>() {
+                    Some(InlinePostFailure::Rejected(_)) => {
+                        ("refused", None, Some("forge_rejected"))
+                    }
+                    Some(InlinePostFailure::OutcomeUnknown(_)) => {
+                        ("unknown", None, Some("outcome_unknown"))
+                    }
+                    None => ("refused", None, Some("not_attempted")),
+                },
+            };
+        stopped = matches!(reason, Some("outcome_unknown" | "not_attempted"));
+        out.push(c, state, location, reason);
+    }
+    Ok(out)
+}
+
+pub(crate) fn exit_code(out: &PublishOutput) -> i32 {
+    if out.batch_refusal.is_some() {
+        BATCH_REFUSED_EXIT_CODE
+    } else if out.counts.refused > 0 || out.counts.unknown > 0 {
+        COMMENT_REFUSED_EXIT_CODE
+    } else {
+        0
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/story_4170_comments_publish_tests.rs"]
+mod story_4170_comments_publish_tests;
