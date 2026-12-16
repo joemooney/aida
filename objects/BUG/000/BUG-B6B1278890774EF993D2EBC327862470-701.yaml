@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:14:36.489180713Z
+modified_at: 2026-12-16T17:14:39.660492663Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:38e7f68a
@@ -134,6 +134,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep — BUG-2974 (origin BUG-b6b1278890774ef993d2ebc327862470-701). Request changes. Reviewed all 17 files in the landed diff bd953f807aebfc94f7171905b395e8fb77d9aba8 against protected main be9b9877f7fe436f887b4bdf54c616b6e8b3e922 and checked attribution at merge base fb183a217ac824bec0d6b02d04ca8affbcddce9b. The attested PR head is 301aca679dcb6f8fb0a2828323f65a277f33bbed. It is one commit behind main. Main''s concurrent forge.rs and review_prepare.rs edits do not affect any finding. Exact-head FAST CI gates and compile were running at review time, with merge-hold-gate green. No local build or test was run.. No triage reason was given.'
   created_at: 2026-12-16T17:14:36.489178423Z
   modified_at: 2026-12-16T17:14:36.489178423Z
+  session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27fd9-55dc-7953-8aec-c977de94b0b9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2974):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 301aca679dcb
+    Recorded: 2026-12-16T17:12:47.486994543+00:00
+    Findings:
+    1. AC1 says “A missing or unreadable status line is an error.” At forge.rs:4346–4350 a nonzero glab GET with no status line returns Ok(Output) and drops the parser error. For a zero-exit GET with bare or empty stdout, the new parse Err reaches glab_lookup_from_list_output and ci_probe_evidence_from_glab_pipelines, which interpret it as a missing executable and report an installation/PATH failure. Main be9b9877 had no response-status validation. Keep malformed HTTP evidence distinct from spawn failure while preserving genuine transport/CLI diagnostics. Add fake GET cases for both process exit statuses.
+    2. AC3 says that on a 4xx the branches “see GitLab's status and message.” For the existing fake 408 PUT with message “Cannot be merged,” forge.rs:4370–4372 returns an unknown result before refusal classification and discards the JSON message. At forge.rs:5110 and :5153 ordinary rejection diagnostics also drop the numeric status when the JSON message contains only text, and rebase discards the parsed status entirely. Main be9b9877 falsely accepted a zero-exit 408, so the stop is a safety improvement. Preserve HTTP status and GitLab's message in the outcome while keeping 408 non-retryable and ambiguous. Extend the fixture assertions to cover those diagnostics.
+    3. The updated origin-pinning fixture at story_1421_carry_forward_findings_tests.rs:1039 fails when /bin/sh is Bash. Bash trims each positional argument in ${*% --include}, so the separate '--include' argument remains. The GitLab command no longer matches the exact pinned-host pattern. The fake returns the other repo's TASK-2 and bug_2829_refs_come_only_from_the_origin_repository expects TASK-1. Main be9b9877's joined argv matched because the adapter had no trailing --include. Assign args=$* before applying suffix removal to the scalar, or match the expected new argv explicitly. Bash reference: https://man7.org/linux/man-pages/man1/bash.1.html
+    4. The exact-head PR title and sole commit subject both end in the completing trailer (BUG-2974) while AC1 and AC3 remain unmet. This change introduces a completion claim relative to protected main be9b9877. Resolve and verify both criteria or update both the title and commit subject to (Refs BUG-2974) for a partial slice. The current branch also names BUG-2974, so the PR title needs explicit Refs for a partial slice.
+    5. Deferred follow-up for the advisor if the replacement remains partial. The canonical BUG-2974 is already Done. Ask the advisor to reopen it to In Progress before a Refs-only replacement lands, because BUG-2696 in db_reconcile.rs can complete a Done spec from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T17:14:39.452577322Z
+  modified_at: 2026-12-16T17:14:39.452577322Z
   session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
   harness_version: 2.1.348 (Claude Code)
 history:
