@@ -14,9 +14,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-16T03:39:08.745678831Z
+modified_at: 2026-12-16T09:54:19.818897137Z
 req_type: Bug
 tags:
+- batch:shift-20261216-0953
 - ci
 - landing
 - throughput
@@ -310,6 +311,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a27e46-34a7-7000-8afb-4c29ea64cb29
+  author: joe
+  timestamp: 2026-12-16T09:54:19.943558668Z
+  changes: []
 processing_record:
 - id: 01a216b3-f805-71d1-9712-acfd2266c302
   timestamp: 2026-11-26T07:13:42.917921006Z
