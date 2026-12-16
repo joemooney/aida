@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:31:57.698590605Z
+modified_at: 2026-12-16T15:32:40.474159447Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -375,6 +375,23 @@ comments:
   created_at: 2026-12-16T15:31:57.992973580Z
   modified_at: 2026-12-16T15:31:57.992973580Z
   session_id: 01a27f781994
+- id: 01a27f7b-f86e-7b30-be5c-7c1cea872e87
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 08:36 MST on PR 6189 (BUG-2973, last slice) at 543ba93d36b, after the first review. The only fix round of this PR. codex, same branch bug-2973-note-gaps, base integration, one commit on top, at most 45 changed lines in this round, tests included, only aida-cli-lib/src/review_prepare.rs. Title and the new commit subject stay completing, "(BUG-2973)".
+
+    THE FINDING IS RIGHT, and amendment A caused it: an outside ticket asked for as DOC-8 can come back under another key (a moved Jira issue, KB-27). Its criteria are in the report, but the note compares only the returned ID and says that DOC-8 could not be read. Main does not say that.
+    DO, in `enrich_linked_specs_with_work_items`, at the place that already removes a looked-up key from `unread_ids`:
+    - Today it removes the key only for a native item. Remove it ALSO when the item comes from outside and `is_aida_key(&key)` is false. In both cases only if the item's row really is in `linked_specs` afterwards (pushed now, or there already): for a native item a row without `external_provider`, for an outside item a row with one.
+    - A key that `is_aida_key` accepts (TASK-42) stays unread when the ticket came from outside: the AIDA requirement is missing, as ruled in point 1.
+    - A key left out because of the byte budget or the deadline stays in, as today.
+    `unread_note` does not change.
+    TEST, in the existing bug_2973 test, through `enrich_linked_specs_with_work_items` and `unread_note`, with the fixtures that exist for a custom command or a Jira reply: the commit names DOC-8, the outside lookup answers with the ID KB-27 and criteria: the KB-27 row is there and there is no note. The same with TASK-42 in the commit: the note names TASK-42. MUST FAIL FIRST: today's condition (native items only); output in the PR body.
+    NOT ASKED FOR: any other change. A wrong or missing note in a case that neither loses work nor hides a missing AIDA requirement does not block after this round.
+  created_at: 2026-12-16T15:32:40.474159447Z
+  modified_at: 2026-12-16T15:32:40.474159447Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
