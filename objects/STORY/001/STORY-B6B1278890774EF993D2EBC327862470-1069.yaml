@@ -61,7 +61,7 @@ description: |+
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
 
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -2700,6 +2700,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27d73-8fa9-73c3-9274-2c1ee448cea8
+  author: joe
+  timestamp: 2026-12-16T06:04:15.145958045Z
+  session_id: 01a27d48-a9ad-78a3-87fb-4feb48f7cca1
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
