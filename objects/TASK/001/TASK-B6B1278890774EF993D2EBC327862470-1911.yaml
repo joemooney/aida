@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:31:29.481029133Z
+modified_at: 2026-12-16T03:31:32.705567591Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -674,6 +674,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6159 at b549aaf0b9f294e03f561bdae9a2409042213f4e. Reviewed the entire seven-file integration merge-base diff and the ten-file main merge-base diff. Integration advanced five commits to a9c5e7701b042165da2a17eb0cf86c022f309716. Trusted main was 7d37a5efc82620af3a02f020ddb5f20578106dd2. The base''s changes in forge.rs are adjacent to this work and leave the job-log and emergency-live attribution sites as they were. Promotion #6154 brought the earlier registration and CI-watch work into main. The base advance does not resolve any finding.. No triage reason was given.'
   created_at: 2026-12-16T03:31:29.481027936Z
   modified_at: 2026-12-16T03:31:29.481027936Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27ce7-c00f-75e3-8da4-19204e1e9b34
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4013):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b549aaf0b9f2
+    Recorded: 2026-12-16T03:30:07.538217091+00:00
+    Findings:
+    1. TASK-4013.AC1 requires “ONE forge launch boundary that records attribution at launch, with explicit GitHub context.” On this head, a draft reset in aida-cli-lib/src/pr_cmd/mod.rs:394 starts gh with a raw spawn and recorder, while aida-cli-lib/src/gate/ledger/migrate.rs:915 starts the PR listing through a generic output callback. The two changed forge.rs sites also implement their own spawn-and-record. Each starts and can record, but the operations do not pass through one explicit GitHub launch boundary. Route these and remaining variants, including the TUI boundary, through that boundary or retain Refs publication for the partial slice.
+    2. TASK-4013.AC2 says the generic runner “no longer infers gh identity from basename or environment; a non-gh command is never tagged.” Run an ordinary fixture executable as generic work with its path in AIDA_TEST_GH_BINARY. Expected no GitHub attribution, but aida-cli-lib/src/bounded_process.rs:372 still calls record_command and aida-cli-lib/src/forge_calls.rs:59-73 classifies by basename or ambient alias. The new test at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:443 explicitly expects an entry from that fixture, whose body simply exits 0. This matches pinned main, so it is an unmet completion criterion rather than a new runtime regression. Pass explicit GitHub context and test that ordinary commands are never tagged, even with a matching basename or ambient alias.
+    3. Both the PR title and its sole commit subject at b549aaf0b9f2 end in (TASK-4013), granting completion while AC1 and AC2 remain unmet. Change both trailers to (Refs TASK-4013) for a partial landing, or satisfy both criteria before using a completing trailer.
+    4. Deferred follow-up for the advisor: aida show TASK-4013 reports Done. If this lands as a partial Refs slice, return TASK-4013 to In Progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete a Done spec even when the landing uses Refs.
+    5. The new launch callback and retry path in aida-cli-lib/src/gate/ledger/migrate.rs:915-927 lack behavioral coverage under ADR-76. Pinned main used plain output, so the launch-time record and retry are new. Existing migration tests pass precomputed PR results to open_pr_refusal, and the similarly named caller fixture exercises ownership::migrate::open_prs. Add a gate-ledger fixture proving one record on successful start and zero on failed start while preserving PR parsing and refusal when the listing is unavailable.
+    6. Deferred follow-up: the changed GitHub job-log launch in aida-cli-lib/src/forge.rs:6536-6540 has no test asserting its new explicit attribution. Existing tail tests check output bounds and timeouts, so removing the recorder leaves their assertions intact. Add a job-log fixture with an executable whose basename is not gh and no ambient alias, and check that it records once after spawn and never on a failed start.
+    7. Deferred follow-up: the changed emergency live-read attribution in aida-cli-lib/src/forge.rs:8429-8440 has no behavioral test for its ForgeKind condition. The live-adapter fixture returns from the fake adapter before the real spawn and recorder. Exercise the spawned read with a GitHub executable under an alternate name and with GitLab, asserting one GitHub record and zero GitLab records.
+    8. The changed TASK-3682 ratchet at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:257 now suppresses any detected spawn followed by a local if kind == ForgeKind::GitHub recorder, without tying kind to the spawned executable. For example, a function building Command::new("gh") unconditionally with kind set to ForgeKind::GitLab, then calling command.spawn()? followed by that guard, starts gh and skips recording. The matcher at pinned main 7d37a5efc82620af3a02f020ddb5f20578106dd2 counts that raw spawn, whereas the head's replacement removes it before counting. Narrow the exemption or use the typed launch boundary, and add a negative control where the condition never records an unconditional gh start.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T03:31:32.495054810Z
+  modified_at: 2026-12-16T03:31:32.495054810Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
 history:
