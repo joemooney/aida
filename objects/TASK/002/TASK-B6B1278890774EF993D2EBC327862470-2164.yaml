@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T00:07:19.310746310Z
+modified_at: 2026-12-16T00:37:32.139704819Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2221,6 +2221,21 @@ comments:
   modified_at: 2026-12-15T23:42:10.941149834Z
   session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c48-71ca-7a20-9567-9aab5fbd402d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6 (native seat base); pending patch hash: 1ef076472ce17ed9e6cd32e2481315c6b8206b96.
+
+    AC1: [evidence: behavioral-test] The armed release fixture checks exit 78, the absence of a release.sh marker, and the exact pre-run filesystem snapshot. On main the same relative selector reached release.sh.
+    AC2: [evidence: behavioral-test] Both pull call sites use prepare_pull. Its Git child fixture compares armed and unarmed selectors, effective command config, and AIDA_STORE. The pre_pass fixture runs its worker with a separate repository and exercises credential injection on the actual fetch command.
+    S1b-3 control: [evidence: behavioral-test] The wave uses a current-head human receipt and an attested verdict. Scratch diagnosis verified the pinned merge, plain pull, Done to Completed, and zero parking. It corrected the fixture's assumption that the main ref was loose.
+
+    Reviewed the pending diff and the tracked/untracked status. The release check uses the shared store-candidate parser and existing detection. The worker captures the thread-local value before spawn and checks command config before adding credentials. The checkout and store fixtures cover absent, single, and mismatched selection. No authority or approval gate changed. The ruling accepts config changes between verification and refresh. Final lane gates are recorded with the publication evidence.
+  created_at: 2026-12-16T00:37:32.139704819Z
+  modified_at: 2026-12-16T00:37:32.139704819Z
+  session_id: 01a27c2c741c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe

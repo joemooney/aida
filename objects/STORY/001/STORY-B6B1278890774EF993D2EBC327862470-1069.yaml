@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-15T23:53:15.432738787Z
+modified_at: 2026-12-16T00:37:31.832688435Z
 req_type: Story
 tags:
 - core-boundary
@@ -1966,6 +1966,24 @@ comments:
   modified_at: 2026-12-15T23:42:46.020582691Z
   session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c48-7098-72e2-985d-386efd63b4e7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6 plus the uncommitted native-seat patch (SHA-256 c3a584f6166216c457c021f02e05745acf8ec03373b4d98d29dd3aaf6ceaa842). The merge-base diff had no prior lane commits. Only the two forge files are in the patch.
+
+    - AC1 [evidence: behavioral-test] GitHub passes the validated host and repository to all three listing endpoints. The tests cover the host, missing and malformed pins, two pages, all three comment kinds, failed and unreadable pages, missing IDs, and refusal at 101 calls (forge.rs:4126 and story_4170_forge_comments_tests.rs:98,160,172,197,241).
+    - AC2 [evidence: behavioral-test] RecordingForge lists successful and ambiguous posts and preserves the rejection boundary (forge.rs:7574 and story_4170_forge_comments_tests.rs:251).
+    - AC3 [evidence: behavioral-test] The real GitHub client parses login JSON and accepts the fake replies with both forced-colour variables set. The post assertion covers the exact endpoint and stdin placement (story_4170_forge_comments_tests.rs:122,197,271).
+
+    The deep pass checked repository pin consistency across endpoints, JSON types and whitespace, empty and multi-page responses, and invalid pins before transport. Eight scoped mutations failed as expected, including one failure per forced-colour builder. Both files were restored exactly. No actionable defect remained in the slice. P2 and P3 are outside this Refs publication.
+
+    Final targeted run: test result: ok. 127 passed; 0 failed; 1 ignored; 0 measured; 16510 filtered out; finished in 1.04s
+  created_at: 2026-12-16T00:37:31.832688435Z
+  modified_at: 2026-12-16T00:37:31.832688435Z
+  session_id: 01a27c1fb01c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
