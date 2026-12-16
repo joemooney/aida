@@ -1948,6 +1948,65 @@ fn gitlab_repo_with_full_page(root: &Path) -> serde_json::Value {
     )
 }
 
+#[test]
+fn bug_2975_load_origin_ports() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    gitlab_repo_with_full_page(root);
+    let ssh = "ssh://git@gitlab.example.test";
+    let credentialed = "https://user:secret@gitlab.example.test";
+    for (prefix, port, project, kind) in [
+        (ssh, "2222", "g/repo", "gitlab"),
+        (ssh, "2222", "g/sub/repo", "gitlab"),
+        ("ssh://git@corp.github.com", "2222", "owner/repo", "github"),
+        (ssh, "22", "g/repo", "gitlab"),
+        (ssh, "65535", "g/repo", "gitlab"),
+        (ssh, "", "g/repo", ""),
+        (ssh, "0", "g/repo", ""),
+        (ssh, "65536", "g/repo", ""),
+        (ssh, "+22", "g/repo", ""),
+        (ssh, "text", "g/repo", ""),
+        ("ssh://git@gitlab.example.test:other", "22", "g/repo", ""),
+        (credentialed, "8443", "g/repo", ""),
+        ("http://gitlab.example.test", "8080", "g/repo", ""),
+        ("git://gitlab.example.test", "2222", "g/repo", ""),
+        ("ssh://git@SSH.GITHUB.COM", "443", "g/repo", ""),
+        ("ssh://git@altssh.gitlab.com", "443", "g/repo", ""),
+    ] {
+        let remote = format!("{prefix}:{port}/{project}.git");
+        let config = format!("[remote \"origin\"]\nurl={remote}\n");
+        std::fs::write(root.join(".git/config"), config).unwrap();
+        let result = crate::review_watch::forge::Repository::load(root);
+        if kind.is_empty() {
+            let error = result.err().expect("origin must be refused").to_string();
+            assert!(error.contains(&format!("{port:?}")) && error.contains("1 to 65535"));
+            assert!(!error.contains("user") && !error.contains("secret"));
+        } else {
+            let host = prefix.strip_prefix("ssh://git@").unwrap();
+            let repo = result.unwrap();
+            assert_eq!(repo.identity, format!("{kind}:{host}/{project}"));
+            assert_eq!(repo.origin_parts(), (host, project, remote.as_str()));
+        }
+    }
+}
+
+#[test]
+fn bug_2975_open_change_count_uses_api_hostname() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let page = gitlab_repo_with_full_page(root.path());
+    let rows = serde_json::to_string(&page.as_array().unwrap()[..2]).unwrap();
+    let config = "[remote \"origin\"]\nurl=ssh://git@gitlab.example.test:2222/g/repo.git\n";
+    std::fs::write(root.path().join(".git/config"), config).unwrap();
+    let glab = format!("#!/bin/sh\n[ \"$GITLAB_HOST\" = gitlab.example.test ] && echo '{rows}'\n");
+    crate::test_exec::write_executable(&root.path().join("glab"), &glab);
+    let path = format!("{}:/usr/bin:/bin", root.path().display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    assert_eq!(crate::land::open_change_count(root.path()).unwrap(), 2);
+}
+
 // Page one is read, page two's own bounded read times out before the outer
 // deadline: the pass keeps page one and reports it covered, as a partial.
 // trace:TASK-3875 | ai:claude

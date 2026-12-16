@@ -186,6 +186,10 @@ pub(crate) fn main_root(start: &Path) -> Result<PathBuf> {
 }
 
 impl Repository {
+    #[cfg(test)]
+    pub(crate) fn origin_parts(&self) -> (&str, &str, &str) {
+        (&self.host, &self.project, &self.remote)
+    }
     pub fn load(root: &Path) -> Result<Self> {
         let remote = git(root, &["remote", "get-url", "origin"])?;
         let remote = remote.trim().to_string();
@@ -206,8 +210,8 @@ impl Repository {
                         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))),
             "unsupported forge project path"
         );
-        // SSH/API port mappings need explicit forge support; do not silently
-        // query a different endpoint than the origin establishes.
+        // The SSH port belongs to Git transport. The API uses the host name alone.
+        // trace:BUG-2975 | ai:codex
         if let Some((scheme, rest)) = remote.split_once("://") {
             let authority = rest
                 .split('/')
@@ -216,10 +220,15 @@ impl Repository {
                 .rsplit('@')
                 .next()
                 .unwrap_or("");
-            anyhow::ensure!(
-                !authority.contains(':') || (scheme == "ssh" && authority.ends_with(":22")),
-                "review-watch cannot pin an explicit custom origin port"
-            );
+            if let Some((host, port)) = authority.rsplit_once(':') {
+                let ssh_only = host.eq_ignore_ascii_case("ssh.github.com")
+                    || host.eq_ignore_ascii_case("altssh.gitlab.com");
+                anyhow::ensure!(
+                    scheme == "ssh" && !host.contains(':') && port.bytes().all(|b| b.is_ascii_digit())
+                        && port.parse::<u16>().is_ok_and(|p| p != 0 && (p == 22 || !ssh_only)),
+                    "review-watch refused origin port {port:?}, expected ssh with a port from 1 to 65535 (SSH-only hosts require port 22)"
+                );
+            }
         }
         Ok(Self {
             identity: format!(
