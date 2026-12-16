@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T17:00:28.817596171Z
+modified_at: 2026-12-16T18:01:37.211721024Z
 req_type: Doc
 tags:
 - benchmarks
@@ -2038,6 +2038,25 @@ comments:
     3. Dispatched work2 (reusing exact verified c07de1f58fd binary, zero compile) onto Showcase-26 at xhigh/xhigh reasoning effort (controlled same-binary effort lever vs Balanced high/high 86.79% / 79.89% H+M).
   created_at: 2026-12-16T17:00:28.817596171Z
   modified_at: 2026-12-16T17:00:28.817596171Z
+- id: 01a28004-54bb-7821-9416-142d56354988
+  author: joe
+  content: |-
+    Logged 2026-12-16 11:02 MST — NEW ALL-TIME 59-PR POOLED RECORD: 86.90% HIGH GROUNDED F1 AT 100.0% PERFECT HIGH PRECISION!
+    1. bench/multihop-v2-caller-depth (c07de1f58fd, Advisor-compliant, private GitLab only) — test25 FINAL (work4 #1781, 25/25 = 22 strict + 3 labeled diagnostics, Balanced high/high, calibration unset, strict confined judge, 0 judge retries, 0 unchallenged):
+       - High Grounded F1: 85.25% (26/35 R, 23/23 = 100.0% P), H+M F1 80.69% (111/163 R, 99/100 = 99.0% P), NEW ALL-TIME test25 Overall AugP 91.14% (beat db4a ON 90.73% and db4a OFF 90.05%), 22 traps.
+       - Dedup: 1,213 -> 833 (-31.3%, 380 dropped, 0 downgraded, 3 guard-rejected, 0 failures).
+       - Multihop: 25/25 status=ok, 89 ranges, 146 greps, 613.1 KiB evidence, 1 refuted, 28/28 (100%) novel Challenger-confirmed. Caller-impact: 3 receipts, 3 files, 4 production callers.
+       - Wall: 13,341s (+260s diagnostics). Paired vs db4a ON (87.10%): 26 shared / 0 c07-only / 1 ON-only; vs db4a OFF (88.89%): 26 shared / 0 c07-only / 2 OFF-only.
+    2. COMPLETE 59-PR (82 HIGHS) SCOREBOARD — c07de1f58fd (Balanced high/high, strict case-only confined judges, 0 review retries, 0 judge retries, 0 unchallenged):
+       - Showcase-26 (26/26): 86.79% High F1 (23/30 R, 20/20 = 100.0% P), NEW ALL-TIME H+M RECORD 79.89%, 92.36% Overall AugP.
+       - test25 (25/25): 85.25% High F1 (26/35 R, 23/23 = 100.0% P), 80.69% H+M F1, NEW ALL-TIME Overall AugP 91.14%.
+       - Large 8 (8/8): NEW ALL-TIME RECORD 90.32% High F1 (14/17 R, 100.0% P), Part 1 H+M 81.82%, Part 2 93.33%, 89.09% Overall AugP.
+       - POOLED 59 PRs: NEW ALL-TIME RECORD 86.90% High Grounded F1 (63/82 R, 100.0% PERFECT HIGH PRECISION — ZERO HIGH FPs across all 59 PRs! Beats bb42 86.25% by +0.65 pp, multihop-v1 86.25% @ 98.3% P by +0.65 pp & +1.7 pp P, and v2 85.31% by +1.59 pp).
+       - Multihop aggregate across 59 PRs: 59/59 status=ok, 62/62 (100.0%) novel findings Challenger-confirmed, 3 refuted; dedup 2,342 -> 1,668 (-28.8%).
+       - PLUS +4.76 pp unseen gain on paired unseen 8-PR subset (71.43% vs 66.67%; +11.54 pp on Inactive-CodeGraph unseen PRs 50.0% -> 61.54%).
+    3. Dispatched work4 (#364, reusing exact verified c07de1f58fd binary, zero compile) onto frozen test25 at xhigh/xhigh reasoning effort — pairing with work2's Showcase-26 xhigh/xhigh run for a 51-PR (65 Highs) same-binary xhigh/xhigh vs high/high effort study.
+  created_at: 2026-12-16T18:01:37.211721024Z
+  modified_at: 2026-12-16T18:01:37.211721024Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
