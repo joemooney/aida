@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T19:21:57.779991643Z
+modified_at: 2026-12-16T19:22:07.698200366Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -329,6 +329,22 @@ comments:
     3. Finding 3: the PR body gets baseline output that shows the false success on the old code for 404, 405 and 409. Evidence only, the committed fake does not change.
   created_at: 2026-12-16T19:21:57.642352447Z
   modified_at: 2026-12-16T19:21:57.642352447Z
+  session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
+  harness_version: 2.1.349 (Claude Code)
+- id: 01a2804e-0907-7223-921b-5dc7e02daf18
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6198):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 397a65ed591c
+    Recorded: 2026-12-16T19:20:32.929862102+00:00
+    Findings:
+    1. AC1 requires the PUT adapter to read the answer by its HTTP status line. At aida-cli-lib/src/forge.rs:5982, UTF-8 decoding covers the whole line before the numeric status is read. A successful GitLab HTTP/1.1 merge response whose status line is the bytes HTTP/1.1 200 Succ\xe8s\n (followed by ordinary headers and a JSON body) is valid: RFC 9112 allows obs-text in the reason phrase, Go preserves it, and glab v1.36 prints it verbatim. With glab exiting zero, pinned main d91bb815dff029828d923c55c294b330ca8a4038 reports the successful merge. This head instead returns an unknown result at forge.rs:4371. In the 202 rebase case it exits before the follow-up read and merge, after GitLab has already accepted the rebase. Parse the protocol and three status digits as ASCII bytes and ignore the reason phrase. Add byte-level fixtures for readable 2xx and 4xx lines with an opaque reason phrase. Sources: https://www.rfc-editor.org/rfc/rfc9112.html#section-4, https://go.dev/src/net/http/response.go#L164, https://github.com/gitlabhq/cli/blob/v1.36.0/commands/api/api.go#L266-L274.
+    2. Deferred follow-up. AC2 says a refused write is never reported as merged. When a GitLab gateway returns a 302 for a PUT and the redirect target returns an HTTP 200 login page to the resulting GET, glab v1.36 follows the redirect and emits only the final 200 envelope with exit zero. The changed success path at aida-cli-lib/src/forge.rs:4371 and :5134-5141 reports merged even though the PUT never succeeded. Pinned main d91bb815dff029828d923c55c294b330ca8a4038 already reports success in the same scenario. Require evidence that the successful response is from the requested merge operation, or confirm the MR state after an unrecognized successful response. Sources: https://github.com/gitlabhq/cli/blob/v1.36.0/api/client.go#L147-L163, https://github.com/gitlabhq/cli/blob/v1.36.0/commands/api/http.go#L77-L82, https://pkg.go.dev/net/http#Client.Do.
+    3. Deferred follow-up for AC4 evidence. The baseline run on d91bb815dff029828d923c55c294b330ca8a4038 reported in the PR body does not exercise the old false-success behavior. The fake at aida-cli-lib/src/tests/forge_tests_inline_tests.rs:2228-2232 returns 99 for a PUT without --include, which is what pinned main sends. The first 404 row fails on diagnostic text and the loop never reaches 405 or 409. The current fixture still checks all those outcomes against the new code. Make the fake return the bare body and exit zero for PUT without --include, and report separate baseline results for 404, 405 and 409 so each failure demonstrates the original false success.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T19:22:07.495567370Z
+  modified_at: 2026-12-16T19:22:07.495567370Z
   session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
   harness_version: 2.1.349 (Claude Code)
 history:
