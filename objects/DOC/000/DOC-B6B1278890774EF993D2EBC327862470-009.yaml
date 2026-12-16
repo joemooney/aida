@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T00:42:15.269058767Z
+modified_at: 2026-12-16T02:23:40.682668537Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1808,6 +1808,19 @@ comments:
     - All three workers (work2 Showcase-26, work3 Large 8, work4 test25) + Product Seat Batch 5 (12 unseen AIDA heads) are now executing/queuing on 8fc94f10c5f (bench/post-ensemble-3arm-v2).
   created_at: 2026-12-16T00:42:15.269058767Z
   modified_at: 2026-12-16T00:42:15.269058767Z
+- id: 01a27ca9-9e8a-7343-aff0-e2682bdea447
+  author: joe
+  content: |-
+    2026-12-15 (STORY-3183 Batch 5 scored on 8fc94f10c5f + bench/post-ensemble-3arm-v3 de52cb41f42 dispatched):
+    - STORY-3183 Batch 5 (12 fresh unseen AIDA PR heads, 2 independent judges, G1 8fc94f10c5f vs main engine vs existing interactive reviewer):
+      * Valid & caused by change: 14 / 3 / 22 (4.7x main!)
+      * More than minor: 3 / 0 / 9
+      * Wrong findings (FPs): 6 / 13 / 7 (-54% vs main, fewer wrong than existing reviewer!)
+      * Medium-rated accuracy: 14/15 valid (93.3%, 1 split, 0 wrong); mutation-survival test check drove 11/14 valid findings; declared scope fencing eliminated partial-slice false blame.
+    - 8fc94f10c5f ReviewBench in-flight progress: work2 Showcase-26 10/26 at 100.0% High F1 (5/5 R, 5/5 P, 94.85% Overall AugP); work3 Large 8 7/8 at 11/14 High R & 9/9 = 100% P (final case 8/8 running); work4 test25 mega-PR Case 2 cleared strict 1h judge timeout first try (7-chunk dedup 410 -> 305, -25.6%).
+    - Built & pushed bench/post-ensemble-3arm-v3 (de52cb41f42, 12/12 unit tests pass): unmodified callee/re-export & early-return lookup (32-line windows with 5 leading lines), Challenger enclosing-function caller & UPPER_SNAKE guard/env verification, replay-safe spec comment cutoff, fail-closed missing-anchor dedup guard, exact rejected_guard telemetry, and tiered same-file dedup (<=25 high/critical, <=80 medium/low). Dispatched to Product Seat Batch 6 + queued on work3 behind 8fc94f10c5f.
+  created_at: 2026-12-16T02:23:40.682668537Z
+  modified_at: 2026-12-16T02:23:40.682668537Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
