@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T10:08:11.383172915Z
+modified_at: 2026-12-16T10:10:10.250876629Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-16T10:08:11.383169445Z
   modified_at: 2026-12-16T10:08:11.383169445Z
   session_id: 01a27e36e38b
+- id: 01a27e54-b59e-7722-a6ea-9c0964972531
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 03:12 MST on PR 6177 at b5676ed2aad: the failure of the neighbour read_ladder_budget_caps_the_retry_ladder (cache.rs:6960) under plain cargo test does NOT block this PR. That test lacks the same env guard on main already and the PR does not touch cache.rs. CI runs nextest, one process per test, so the race cannot happen there. No PR and no spec of its own: the next change that edits the cache.rs tests adds EnvVarsGuard::apply (AIDA_CACHE_RETRY_COUNT and AIDA_CACHE_RETRY_MS, None) as the first statement of that test. The lane''s final run with RUST_TEST_THREADS=2 is accepted; the PR body says so openly.'
+  created_at: 2026-12-16T10:10:10.250876629Z
+  modified_at: 2026-12-16T10:10:10.250876629Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
