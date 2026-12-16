@@ -8,12 +8,20 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-16T18:28:26.620125758Z
-modified_at: 2026-12-16T18:28:26.620125758Z
+modified_at: 2026-12-16T19:30:43.635649655Z
 req_type: Task
 tags:
 - from-advisor:general
 - kind:observation
 - severity:major
+comments:
+- id: 01a28055-ea05-75e2-a536-74bb0fb6bf9f
+  author: joe
+  content: 'Ruling 2026-12-16 (advisor): not taken up. The refusal is real but safe, and it only hits a project without a .claude/hooks folder; aida init creates that folder, and creating it by hand (after removing the empty file) is the workaround. The analysis is in the body of PR 6195. Reopen if a real project hits it.'
+  created_at: 2026-12-16T19:30:43.635649655Z
+  modified_at: 2026-12-16T19:30:43.635649655Z
+  session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
+  harness_version: 2.1.349 (Claude Code)
 history:
 - id: 01a28028-39f2-76b1-81eb-4463e375994b
   author: joe
