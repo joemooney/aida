@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:13:11.558763932Z
+modified_at: 2026-12-16T17:14:17.796337289Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:38e7f68a
@@ -115,6 +115,13 @@ comments:
   created_at: 2026-12-16T17:13:18.181479898Z
   modified_at: 2026-12-16T17:13:18.181479898Z
   session_id: 01a27fd421ac
+- id: 01a27fd9-0216-7180-9ccb-e9fbd163841e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 on PR 6192 at 301aca679dc, one fix round: the review is right; the merge decision does not change. (1) An unreadable GET answer is a failed output with the error text, not an Err that callers read as ''glab not installed''. (2) Refusals and unknown PUT results name the HTTP status and GitLab''s message; 408 stays unknown, no retry. (3) The story_1421 fixture must also work when /bin/sh is bash. At most 45 lines; title stays completing. Full text: brief-BUG-2974-r1.md, sha ae0168fa174e.'
+  created_at: 2026-12-16T17:14:17.796337289Z
+  modified_at: 2026-12-16T17:14:17.796337289Z
+  session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
