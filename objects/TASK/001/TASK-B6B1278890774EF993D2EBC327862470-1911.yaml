@@ -16,12 +16,12 @@ description: |
   - AC1: Every production gh launch goes through ONE forge launch boundary that records attribution at launch, with explicit GitHub context. The TASK-3682 ratchet allowlist of raw gh spawn sites shrinks to EMPTY.
   - AC2: The generic process runner no longer infers gh identity from basename or environment; a non-gh command is never tagged, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T01:52:09.453382177Z
+modified_at: 2026-12-16T02:12:49.990116891Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -556,6 +556,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27c9f-b126-7211-aa89-cbf65b24c904
+  author: dirtlab
+  timestamp: 2026-12-16T02:12:50.086725803Z
+  session_id: 01a27c8c8830
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -566,3 +575,9 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: The required std::env::var_os("AIDA_TEST_GH_BINARY") in forge_calls::tracks is a new exact-site ambient environment read. make check-ci-fast exits 2 at the STORY-2538 ExecContext ratchet. The ledger forbids growth, including against origin/integration. Both identical legacy reads are in ci_failures.rs, outside the permitted files. The brief requires the direct read and forbids raising baselines, so the publication gate cannot pass within this scope.
+  lean: Authorize sharing one existing AIDA_TEST_GH_BINARY lookup with ci_failures.rs and relocating its exact-site ledger entry while retiring the duplicate.
+  raised_by: implementer
+  raised_at: 2026-12-16T02:12:49.990116891Z
