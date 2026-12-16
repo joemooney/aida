@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T08:38:51.304488504Z
+modified_at: 2026-12-16T08:56:00.042034211Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -933,6 +933,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-16T08:33:08.960535010Z
   modified_at: 2026-12-16T08:33:08.960535010Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e10-ce63-7623-8bf3-bff009ed9de1
+  author: joe
+  content: 'ADVISOR 2026-12-16 01:56 MST: full CI at 35bb6d1298c (#6175) is green, all seven shards, so bug_2398_real_native_codex_core... passes outside the lane sandbox. The fix round adds a test only.'
+  created_at: 2026-12-16T08:56:00.042034211Z
+  modified_at: 2026-12-16T08:56:00.042034211Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
 history:
