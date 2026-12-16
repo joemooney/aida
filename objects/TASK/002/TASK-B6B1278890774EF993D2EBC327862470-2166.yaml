@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T05:13:19.763334003Z
+modified_at: 2026-12-16T05:15:08.158365921Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -776,6 +776,13 @@ comments:
   created_at: 2026-12-16T05:13:19.550015231Z
   modified_at: 2026-12-16T05:13:19.550015231Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d46-9768-7320-8895-f2205a248103
+  author: joe
+  content: 'Advisor ruling: CI repair round on PR 6162, second start (the first pushed only a merge of main, head 2acd5cfb18e). The whole task is the brief .aida/tmp/brief-TASK-4369-s1ci2.md, sha256 34d32833f425, with the advisor ruling .aida/tmp/ruling-6162-ci2.md (fce184da607e) word for word. Codex, existing branch task-4369-s1-exact-probe, no new PR, Refs.'
+  created_at: 2026-12-16T05:15:08.008208786Z
+  modified_at: 2026-12-16T05:15:08.008208786Z
+  session_id: 01a27d18-dde4-7293-9743-372be452ef5f
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
