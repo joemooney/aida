@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:37:52.541203495Z
+modified_at: 2026-12-16T09:45:31.046882695Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -107,6 +107,21 @@ comments:
   modified_at: 2026-12-16T09:31:10.298699283Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e3e-2320-7660-b54c-58ee54a9f89d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd` and the pending fix-round diff. The pending blob for `aida-core/src/db/cached_git_backend.rs` is `31628a7b9d42b5120bb78d22a35980795e8f1271`.
+
+    - AC1: [evidence: behavioral-test] The bounded pending-migration read still samples the recorded lock wait and asserts both a positive wait and a wait within the read ladder cap. The mutation at the new guard with `AIDA_CACHE_RETRY_COUNT=0` triggered the positive-wait assertion at line 4465 with `expected a positive lock wait, recorded 0ns` (exit 101). Restored the count to `None`.
+    - AC2: [evidence: manual-inspection] Lines 4439–4444 acquire the shared environment lock once as the first statement and keep the guard through rollback at the end of the test. The scope matches the neighboring unbudgeted-writer test and both variables use the keys read by the cache retry code.
+
+    Probe findings: Both names match the environment readers and sibling writers exactly. Clearing them bypasses parsing of inherited values, including empty or malformed strings. The same acquisition covers either or both overrides and restores the prior OS-string values on drop. The mutation exposed the concurrent zero-count override; restoring `None` under the shared lock addresses it without changing the test's assertions. No authority-bearing paths changed. The final targeted parallel run and its result are recorded with the PR validation.
+  created_at: 2026-12-16T09:45:31.046882695Z
+  modified_at: 2026-12-16T09:45:31.046882695Z
+  session_id: 01a27e36e38b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
