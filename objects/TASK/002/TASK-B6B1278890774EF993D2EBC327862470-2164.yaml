@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T01:07:41.356706229Z
+modified_at: 2026-12-16T01:24:41.182470436Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2248,6 +2248,24 @@ comments:
   created_at: 2026-12-16T01:07:41.356703144Z
   modified_at: 2026-12-16T01:07:41.356703144Z
   session_id: 01a27c2c741c
+- id: 01a27c73-9d49-7c23-b1a7-c8a4e790fe5b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 18:27 MST on #6153 (TASK-4367 S1b-3) at 5c990e9ab43, after the first review. The one fix round.
+    The finding is right, and it is a missing test, not a wrong behaviour: the signed brief says that a config file which exists but cannot be read refuses, the code does so, and no test would notice if it stopped.
+
+    DO, codex, same branch, one commit on top, at most 20 changed lines in this round (the PR then has at most 240):
+    1. aida-cli/tests/landing_repository_preflight.rs, next to the new release case: one armed release run whose existing .aida/config.toml holds invalid UTF-8. Assert exit 78, the text "cannot read release store configuration", that release.sh did not start, and that the files are unchanged.
+    2. Must-fail: read the file with the error turned into an empty text; the test goes red. Output in the PR body, then restored exactly.
+    Do not use file permissions for the unreadable file: a run as root would read it.
+    Nothing else: no change under aida-cli-lib/src. TEST LAST. Never force-push. Title and subject (Refs TASK-4367).
+
+    ACCEPTED, no change: the three lowered entries in scripts/origin-main-baseline.json. That only tightens the guard.
+    If the next review blocks for a reason that is right, the PR is closed and the branch kept.
+  created_at: 2026-12-16T01:24:41.182470436Z
+  modified_at: 2026-12-16T01:24:41.182470436Z
+  session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
