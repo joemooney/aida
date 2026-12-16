@@ -921,6 +921,20 @@ comments:
   modified_at: 2026-12-16T08:33:06.026726798Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27dfb-e160-7511-9b32-e21d5b852319
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4369):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 35bb6d1298ca
+    Recorded: 2026-12-16T08:31:56.580340694+00:00
+    Findings:
+    1. F1. Add a regression for repository isolation at the two newly migrated optional readers in aida-cli-lib/src/trusted_config.rs:410 and :475. They feed the Fast/Slow landing gate at aida-cli-lib/src/gate/landing_lane.rs:227–230 and the trusted review-blocking policy at aida-cli-lib/src/gate/kernel_deps.rs:951–958. Pinned main 13602b5463a559a49f529dd059879f7b0e9e8eb2 used bare Git at both sites; this PR introduces the sanitized gate behavior there. Reverting either call site alone to its base command would leave the new Codex tables green because the Codex guard calls read_config_at_sha_for_merge. The existing replacement fixtures exercise consent_config_at_sha and landing_policy::load_checked_at, respectively, and the existing landing-lane config fixture checks the worktree copy. Exercise both optional readers under replacement or inherited Git state, and show that restoring either old call site fails its assertion. For the presence reader, assert that an entry with an unreadable blob still counts as present and takes the gate's unreadable-config path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T08:33:08.960535010Z
+  modified_at: 2026-12-16T08:33:08.960535010Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
