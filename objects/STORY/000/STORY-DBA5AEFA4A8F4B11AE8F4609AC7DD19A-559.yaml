@@ -1,0 +1,32 @@
+id: 01a28023-3c78-7263-8fd2-9a3a86b4743b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-559
+title: 'Review PR-6196: [AI:codex] fix(review): an origin with a custom SSH port works with throughput, landing-drought, review watch and land run (BUG-2975)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27ff3`) for branch `bug-2975-ssh-origin-port`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6196>
+  - Branch: `bug-2975-ssh-origin-port` → `main`
+
+  ## Covers
+
+  - BUG-2975
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6196` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T18:35:22.616378811Z
+modified_at: 2026-12-16T18:35:22.616378811Z
+req_type: Story
+filed_at:
+  code_sha: d91bb815dff029828d923c55c294b330ca8a4038
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d91bb815dff
+  session: 01a27ff301cb
