@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-16T05:05:15.888925490Z
+modified_at: 2026-12-16T05:53:54.049045391Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -720,6 +720,13 @@ comments:
   content: 'Criterion 2, sample 1 of 3 (advisor, 2026-12-15): post-train pull after train #6164 (#6157, #6161), deputy job 01a27d1d-72ef, AIDA_PULL_TIMING=1: total 37.558 s, under 60 s. Phases: store preparation/lock 15.089 s (fetch/merge 7.317 s, collision scan/gate 7.046 s), completion scan 14.806 s, mirror push 6.663 s. Not in this total: before the pull the train driver runs its own completion pass (waiting-verdict 7.8 s, eligibility/forge 15.4 s, spec writes 21.4 s, follow-ups 18.4 s, about 65 s).'
   created_at: 2026-12-16T05:05:15.888925490Z
   modified_at: 2026-12-16T05:05:15.888925490Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d6a-1656-7020-9cd2-4d20b7d0b6b3
+  author: joe
+  content: "Criterion 2, sample 2 of 3 (advisor, 2026-12-15): post-train pull after train #6166 (#6165), deputy job 01a27d4e-7e3b, AIDA_PULL_TIMING=1: total 56.210 s, under 60 s but with little margin (sample 1: 37.558 s). Phases: code fetch = 0.419s\r;code merge = 0.071s\r;store fetch/merge = 5.565s\r;store collision scan/gate = 7.007s\r;store preparation/lock = 13.991s\r;completion waiting-verdict reconciliation = 8.674s\r;completion git-log execution = 0.008s\r;completion store load/cache refresh = 1.981s\r;Refs recovery forge = 5.351s\r;Refs recovery writer-lock wait/store preparation = 4.361s\r;Refs recovery update_atomically (including writer-lock wait) = 6.499s\r;completion Refs recovery = 11.850s\r;completion eligibility/forge = 1.199s\r;completion scan = 32.684s\r;schedules = 0.000s\r;mirror push = 8.518s\r;total = 56.210s\r"
+  created_at: 2026-12-16T05:53:54.049045391Z
+  modified_at: 2026-12-16T05:53:54.049045391Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
