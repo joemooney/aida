@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:23:44.311430171Z
+modified_at: 2026-12-16T08:23:57.239915269Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2810,6 +2810,13 @@ comments:
     AFTERWARDS: a delta review of the new head and full CI.
   created_at: 2026-12-16T08:23:44.311430171Z
   modified_at: 2026-12-16T08:23:44.311430171Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27df3-758e-77f2-804b-acb2da758e32
+  author: joe
+  content: 'Advisor ruling: The only fix round of PR 6174: the whole task is .aida/tmp/brief-TASK-4367-s3dr1.md, sha256 5e48c429f09a (advisor ruling 2026-12-16 01:35 MST): the config check runs in /, and drain start --project is checked at that project. At most 45 changed lines, one commit on 6fca77dd6b9.'
+  created_at: 2026-12-16T08:23:57.070353122Z
+  modified_at: 2026-12-16T08:23:57.070353122Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
 history:
