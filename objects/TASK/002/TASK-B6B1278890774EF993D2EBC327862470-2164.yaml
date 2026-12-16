@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:16:41.807321132Z
+modified_at: 2026-12-16T08:17:48.304148776Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2752,6 +2752,12 @@ comments:
   content: Implementer push 6fca77dd6b9b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-16T08:15:59.217423943Z
   modified_at: 2026-12-16T08:15:59.217423943Z
+  session_id: 01a27dc63f9e
+- id: 01a27ded-d510-7010-90ae-58f5f83dd013
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4367-s3-selectors` at head `6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509`.'
+  created_at: 2026-12-16T08:17:48.304144959Z
+  modified_at: 2026-12-16T08:17:48.304144959Z
   session_id: 01a27dc63f9e
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
