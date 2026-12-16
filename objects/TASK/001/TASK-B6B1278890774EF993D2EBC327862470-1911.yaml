@@ -16,12 +16,12 @@ description: |
   - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
   - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:31:21.521654872Z
+modified_at: 2026-12-16T03:31:29.481029133Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -669,6 +669,13 @@ comments:
   modified_at: 2026-12-16T03:31:21.364155842Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ce7-b449-7e82-b543-09a5d7542d1a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6159 at b549aaf0b9f294e03f561bdae9a2409042213f4e. Reviewed the entire seven-file integration merge-base diff and the ten-file main merge-base diff. Integration advanced five commits to a9c5e7701b042165da2a17eb0cf86c022f309716. Trusted main was 7d37a5efc82620af3a02f020ddb5f20578106dd2. The base''s changes in forge.rs are adjacent to this work and leave the job-log and emergency-live attribution sites as they were. Promotion #6154 brought the earlier registration and CI-watch work into main. The base advance does not resolve any finding.. No triage reason was given.'
+  created_at: 2026-12-16T03:31:29.481027936Z
+  modified_at: 2026-12-16T03:31:29.481027936Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
@@ -839,6 +846,15 @@ history:
       - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
       - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
       - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
+- id: 01a27ce7-b449-7e82-b543-099a2e03fdae
+  author: joe
+  timestamp: 2026-12-16T03:31:29.481013066Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -849,21 +865,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR #6159 at b549aaf0b9f294e03f561bdae9a2409042213f4e. Reviewed the entire seven-file integration merge-base diff and the ten-file main merge-base diff. Integration advanced five commits to a9c5e7701b042165da2a17eb0cf86c022f309716. Trusted main was 7d37a5efc82620af3a02f020ddb5f20578106dd2. The base's changes in forge.rs are adjacent to this work and leave the job-log and emergency-live attribution sites as they were. Promotion #6154 brought the earlier registration and CI-watch work into main. The base advance does not resolve any finding.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1911 (TASK-4013) — PARTIAL
-    AC1 — unverified
-    AC2 — unverified
-    AC3 — verified by the successful-launch and failed-start assertions for required checks and guarded merge in cargo test -p aida-cli-lib task4013_checks_merge_and_timeline_launches_are_recorded_once, registration and CI watch in cargo test -p aida-cli-lib task4013_slice4_core_launches_are_recorded_once, and the aggregation assertions in cargo test -p aida-cli-lib bug2735_top_consumers_counts_the_last_hour_per_caller.
-
-    Used the supplied untraced criteria list. AC1 is unmet: the existing ratchet's three remaining entries are documented non-GitHub launches, but direct spawn with a sidecar recorder, generic command callbacks and the TUI launcher are still distinct launch paths. AC2 is unmet: the new negative controls cover git and aida, then explicitly assert the basename and ambient-alias behavior the criterion requires removing. The signed slice brief permits those choices and the later advisor ruling retains the environment copy. The generated completing worksheet and canonical spec still carry the original AC1 and AC2 wording. The PR title and only PR commit subject both claim completion. If landing a partial slice, use Refs in both and have the advisor return the currently Done spec to In Progress before landing because BUG-2696 can complete a Done spec from a Refs landing.
-
-    FAST gates and compilation were in progress at the reviewed SHA, with no failed check observed. Test evidence is from fixture source and the implementer's reported targeted run of 164 passing tests, with one ignored. No local tests or builds were run.
-  recovery_hint: address the review findings, move TASK-4013 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-16T03:30:30.341791679Z
