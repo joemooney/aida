@@ -7,10 +7,12 @@ use std::time::{Duration, Instant};
 pub(super) fn pre_pass(root: &Path) {
     let deadline = Instant::now() + Duration::from_secs(5);
     let root = root.to_owned();
+    // The preflight is thread-local. Capture it before spawning the worker.
+    let armed = crate::landing_preflight::armed(); // trace:TASK-4367 | ai:codex
     let result = before_deadline(deadline, move || {
         aida_core::git_ops::with_config_read_deadline(Some(deadline), || {
             aida_core::store_locate::detect_distributed_store_from(&root)
-                .map_or(Ok(()), |store| refresh(&store, deadline))
+                .map_or(Ok(()), |store| refresh(&store, deadline, armed))
         })
     });
     if Instant::now() >= deadline {
@@ -31,9 +33,12 @@ fn before_deadline(
     receive.recv_timeout(deadline.saturating_duration_since(Instant::now()))?
 }
 
-fn refresh(store: &Path, deadline: Instant) -> anyhow::Result<()> {
+fn refresh(store: &Path, deadline: Instant, armed: bool) -> anyhow::Result<()> {
     anyhow::ensure!(store.join(".git").exists(), "missing store checkout");
     let mut branch = aida_core::git_ops::host_fetch_git_command(store);
+    if armed {
+        crate::review_watch::forge::clear_routing(&mut branch);
+    }
     branch.args(["symbolic-ref", "--quiet", "HEAD"]);
     let head = crate::gate::kernel_deps::output_before(branch, Some(deadline))
         .map_err(|_| anyhow::anyhow!("store refresh timed out"))?;
@@ -43,6 +48,9 @@ fn refresh(store: &Path, deadline: Instant) -> anyhow::Result<()> {
         .strip_prefix("refs/heads/")
         .ok_or_else(|| anyhow::anyhow!("unexpected store HEAD"))?;
     let mut cmd = aida_core::git_ops::host_fetch_git_command(store);
+    if armed {
+        crate::review_watch::forge::clear_routing(&mut cmd);
+    }
     aida_core::git_ops::configure_remote_credentials(&mut cmd, store, "origin");
     let destination = format!("refs/remotes/origin/{branch}");
     cmd.args([
@@ -79,6 +87,70 @@ fn refresh(store: &Path, deadline: Instant) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn task_4367_refresh_clears_routing_in_worker() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        use crate::test_git::submodule::git;
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let (store, other) = (root.join("store"), root.join("other"));
+        std::fs::create_dir(&store).unwrap();
+        std::fs::create_dir(&other).unwrap();
+        let head = crate::test_git::commit_fixture(&store);
+        crate::test_git::commit_fixture(&other);
+        git(&other, &["branch", "-m", "other"]);
+        git(&store, &["branch", "other"]);
+        git(&store, &["remote", "add", "origin", "."]);
+        git(
+            &other,
+            &["remote", "add", "origin", store.to_str().unwrap()],
+        );
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        std::fs::write(root.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
+        crate::landing_preflight::arm_for_test();
+        let refs = |repo: &Path| git(repo, &["for-each-ref", "refs/remotes/origin"]);
+        {
+            let dir = other.join(".git");
+            let _env = crate::test_env::AmbientGuard::hermetic_and(
+                root,
+                None,
+                &[("GIT_DIR", dir.to_str())],
+            );
+            pre_pass(root);
+        }
+        let tracking = (refs(&store), refs(&other));
+        let branch = git(&store, &["branch", "--show-current"]);
+        let url = "https://fixture:token@example.test/repo";
+        git(&store, &["remote", "set-url", "origin", url]);
+        std::fs::write(root.join("git"), r#"#!/bin/sh
+    case " $* " in
+    *" fetch "*) printf '%s\n' "$GIT_CONFIG_COUNT" "$GIT_CONFIG_KEY_0" "$GIT_CONFIG_KEY_1" "$GIT_CONFIG_KEY_2" > fetch-env
+                 export GIT_ALLOW_PROTOCOL= ;;
+    esac
+    exec /usr/bin/git "$@"
+    "#).unwrap();
+        std::fs::set_permissions(root.join("git"), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let path = format!("{}:/usr/bin:/bin", root.display());
+        let _env = crate::test_env::AmbientGuard::hermetic_and(
+            root,
+            None,
+            &[
+                ("PATH", Some(&path)),
+                ("GIT_CONFIG_COUNT", Some("1")),
+                ("GIT_CONFIG_KEY_0", Some("test.injected")),
+                ("GIT_CONFIG_VALUE_0", Some("0")),
+            ],
+        );
+        pre_pass(root);
+        assert_eq!(
+            (tracking, std::fs::read_to_string(store.join("fetch-env")).unwrap()),
+            ((format!("{head} commit\trefs/remotes/origin/{branch}"), String::new()),
+            "3\nurl.https://example.test/repo.insteadOf\ncredential.https://example.test.helper\ncredential.https://example.test.helper\n".to_owned())
+        );
+    }
 
     #[test]
     fn bug2750_blocked_construction_releases_train() {
