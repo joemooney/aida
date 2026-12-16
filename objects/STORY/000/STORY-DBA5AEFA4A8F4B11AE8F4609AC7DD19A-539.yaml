@@ -1,5 +1,6 @@
 id: 01a27c50-0165-73a1-bbde-0cc0d7ae0a1c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-539
+agreed_id: STORY-4278
 title: 'Review PR-6152: [AI:codex] feat(forge): the GitHub client lists every comment of a change, and the test forge posts and lists comments (Refs STORY-4170)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27c1f`) for branch `story-4170-p1b-list-comments`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T00:45:58.180520022Z
   session_id: 01a27c1fb01c
+  changes: []
+- id: 01a27c6c-15b9-7312-b7ef-f7eb70c346a2
+  author: joe
+  timestamp: 2026-12-16T01:16:27.961146909Z
   changes: []
 filed_at:
   code_sha: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6

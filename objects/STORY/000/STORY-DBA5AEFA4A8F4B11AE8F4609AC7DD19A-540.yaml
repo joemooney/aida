@@ -1,5 +1,6 @@
 id: 01a27c62-c26b-7ae3-bab5-216899164ae6
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-540
+agreed_id: STORY-4279
 title: 'Review PR-6153: [AI:codex] fix(landing): the pull and store refresh of a landing ignore inherited Git routing (Refs TASK-4367)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27c2c`) for branch `task-4367-s1b3-clear-routing`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T01:06:28.015747980Z
   session_id: 01a27c2c741c
+  changes: []
+- id: 01a27c6c-15d3-7251-b676-03291c2f5e09
+  author: joe
+  timestamp: 2026-12-16T01:16:27.987817122Z
   changes: []
 filed_at:
   code_sha: 74b9e4644c61e334a1cbfdc5d1edf07aeb3dffa6
