@@ -1,0 +1,17 @@
+{
+  "id": "d85daef6-b25c-4334-9337-a968a03fc89c",
+  "thread_id": "d85daef6-b25c-4334-9337-a968a03fc89c",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797394588120,
+  "body": "Step 0 answer (read-only from core source, no real project touched):\n\nShort answer:\n- Plain `aida queue work <SPEC> --role implementer` (without `--no-human`) from a seat started with `aida agent new claude --role product`: **NO, refused.**\n- Fresh headless `aida queue work <SPEC> --role implementer --no-human` (not `--resume`, not reviewer): **YES, succeeds ungranted at baseline authority** (once `--no-human` is acknowledged).\n\nExact source lines:\n1. Why a `product` session started by `aida agent new claude --role product` has NO delegation:\n   - `aida-cli-lib/src/gate/seat_authority.rs:2940-2951` (`child_delegable_seats`, called by `issue_child_from_with_delegation` at `seat_authority.rs:3330`):\n     `if !matches!(requested_seat, \"advisor\" | \"integrator\")` → rejects non-empty `--delegate-seat` (`\"--delegate-seat requires an advisor or integrator child\"`) and always returns `Ok(Vec::new())`.\n   - Enforced at preflight in `validate_launch_delegable_seats` (`seat_authority.rs:2972-2985`, called from `agent_launch.rs:3472, 3910`).\n   - So an `agent new` `product` child grant ALWAYS has `delegable_seats = []`, even if the launching human held `aida role enter advisor --delegate-seat implementer`.\n   - (Note: a *direct* human shell `eval \"$(aida role enter product --delegate-seat implementer)\"` CAN hold `delegable_seats = [\"implementer\"]` via `role_cmd.rs:387-393` → `mint_direct` at `seat_authority.rs:2450-2498`, which only checks the principal's roster. Only the `agent new` child grant strips it.)\n\n2. Why plain `aida queue work <SPEC> --role implementer` refuses:\n   - `aida-cli-lib/src/queue_cmd/work.rs:5739-5765`: when `no_human == false`, `queue_work_is_fresh_headless` (`work.rs:4030-4036`) is `false`, so it calls `seat_authority::validate_child_delegation(&project_root, \"implementer\")` (`seat_authority.rs:2857-2870`), which bails because `parent.delegable_seats` lacks `\"implementer\"`.\n\n3. Why fresh headless `aida queue work <SPEC> --role implementer --no-human` DOES work without a grant:\n   - `aida-cli-lib/src/queue_cmd/work.rs:5744-5758` calls `seat_authority::preflight_headless_child(&project_root, \"implementer\")` (`seat_authority.rs:3503-3515`).\n   - Because `\"implementer\"` is in `BASELINE_SEATS = &[\"implementer\", \"guest\", \"requester\"]` (`seat_authority.rs:3458-3465`), a missing delegation falls back to `HeadlessChildAuthority::Baseline` and launches the child with `AIDA_SESSION_GRANT=\"\"` (as long as `--no-human` is acknowledged per `drain_gate.rs:210-222`).\n   - (Similarly, `aida agent new claude --bg --role implementer` passes `bg_seat_refusal` at `seat_authority.rs:3475-3479` / `agent_launch.rs:7237` and runs ungranted — unless `[contained] os_wrap` is on, `agent_launch.rs:7260-7265`.)\n\nMoving on to building `aida crew init` and `aida crew check` on branch `feat/crew-init-check` now.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
