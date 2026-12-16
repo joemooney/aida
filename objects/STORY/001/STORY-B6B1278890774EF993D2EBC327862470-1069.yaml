@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T09:32:49.843066874Z
+modified_at: 2026-12-16T09:52:13.389066358Z
 req_type: Story
 tags:
 - core-boundary
@@ -2525,6 +2525,25 @@ comments:
   modified_at: 2026-12-16T09:29:00.106731545Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e44-46c6-7032-853c-53381cb2364d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base `22ffaa9bbb4f` and seat HEAD `8655e694363` with the P3a fix-round working tree. The native launcher creates the final commit after exit.
+
+    - AC1 [evidence: manual-inspection] Shared Git command builders match main. The strict committed-rule, revision and subject reads propagate Git failures. The offline-context fixture also checks that no tracker command ran.
+    - AC2 [evidence: behavioral-test] The isolated operator-file test exercises the project-path refusal and asserts one notice after repeated reads.
+    - AC3 [evidence: manual-inspection] Both pathname metadata checks call the same validator before the bounded file read. Canonicalization I/O errors remain silent for the ordinary prepare loader.
+    - AC4 [evidence: behavioral-test] The same depth-one clone is refused as `context_unavailable` with lookup enabled and accepted with lookup disabled. `forge_head_and_shallow_parent` is unchanged.
+    - AC5 [evidence: behavioral-test] A dangling store entry refuses in both dry and live publication paths. The absent-store control remains accepted.
+    - AC6 [evidence: behavioral-test] GitHub listing rejects a string user and preserves the explicit null-user control. Missing user still resolves to an empty author.
+
+    Deep pass covered Git's newline-terminated shallow flag, missing versus dangling store entries, malformed JSON containers versus null and missing members, and repeated or absent operator config. Failed enabled lookups refuse before any forge listing or inline post. The operator ownership and mode check is on the resolved pathname, matching this round's required boundary.
+  created_at: 2026-12-16T09:52:13.389066358Z
+  modified_at: 2026-12-16T09:52:13.389066358Z
+  session_id: 01a27e324744
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
