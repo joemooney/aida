@@ -51,12 +51,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T02:15:38.122321055Z
+modified_at: 2026-12-16T04:01:15.076942113Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2309,6 +2309,11 @@ comments:
   created_at: 2026-12-16T02:15:38.122316886Z
   modified_at: 2026-12-16T02:15:38.122316886Z
   session_id: 01a27c7c802c
+- id: 01a27d02-f344-7d51-8a17-b786e74c58df
+  author: lane-recovery
+  content: Reference merge `73fcf15541c93b1ddb1dd33e526524911623fc96` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-16T04:01:15.076928043Z
+  modified_at: 2026-12-16T04:01:15.076928043Z
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -2918,6 +2923,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27d02-f344-7d51-8a17-b7955e64b9af
+  author: lane-recovery
+  timestamp: 2026-12-16T04:01:15.076941992Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
