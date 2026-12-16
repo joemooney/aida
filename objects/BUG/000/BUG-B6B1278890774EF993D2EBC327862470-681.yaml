@@ -12,12 +12,12 @@ description: |-
   2. The same rule holds for promotion commits: the IDs of their subject and of the commits they list. A spec that is only mentioned shows shipped=unknown with reason=only-mentioned and no PR number, not true and not false.
   3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
   4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T19:38:38.083361465Z
+modified_at: 2026-12-16T19:43:31.780201320Z
 req_type: Bug
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
@@ -64,6 +64,13 @@ history:
   - field_name: tags
     old_value: track:integration
     new_value: ''
+- id: 01a28061-a1c4-7812-b844-ce98c7bc2b71
+  author: aida-session-start
+  timestamp: 2026-12-16T19:43:31.780199737Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
