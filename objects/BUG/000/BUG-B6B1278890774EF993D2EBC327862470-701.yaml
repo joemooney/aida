@@ -23,8 +23,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:09:29.262022131Z
+modified_at: 2026-12-16T17:12:55.038030568Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:38e7f68a
+- deferred-comment:finding-hash:4898be48
+- deferred-comment:finding-hash:96d8b188
 relationships:
 - rel_type:
     custom: implemented-by
@@ -69,6 +73,42 @@ comments:
   created_at: 2026-12-16T17:09:29.262019186Z
   modified_at: 2026-12-16T17:09:29.262019186Z
   session_id: 01a27fa01001
+- id: 01a27fd7-bcd9-7903-9c71-e9906517e9bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38e7f68a
+
+    from-review:BUG-2974
+    Reviewed sha: 301aca679dcb6f8fb0a2828323f65a277f33bbed
+
+    AC1 says “A missing or unreadable status line is an error.” At forge.rs:4346–4350 a nonzero glab GET with no status line returns Ok(Output) and drops the parser error. For a zero-exit GET with bare or empty stdout, the new parse Err reaches glab_lookup_from_list_output and ci_probe_evidence_from_glab_pipelines, which interpret it as a missing executable and report an installation/PATH failure. Main be9b9877 had no response-status validation. Keep malformed HTTP evidence distinct from spawn failure while preserving genuine transport/CLI diagnostics. Add fake GET cases for both process exit statuses.
+  created_at: 2026-12-16T17:12:54.745512991Z
+  modified_at: 2026-12-16T17:12:54.745512991Z
+  session_id: 01a27fd421ac
+- id: 01a27fd7-bd6b-7391-adf6-e027ac80f22f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96d8b188
+
+    from-review:BUG-2974
+    Reviewed sha: 301aca679dcb6f8fb0a2828323f65a277f33bbed
+
+    AC3 says that on a 4xx the branches “see GitLab's status and message.” For the existing fake 408 PUT with message “Cannot be merged,” forge.rs:4370–4372 returns an unknown result before refusal classification and discards the JSON message. At forge.rs:5110 and :5153 ordinary rejection diagnostics also drop the numeric status when the JSON message contains only text, and rebase discards the parsed status entirely. Main be9b9877 falsely accepted a zero-exit 408, so the stop is a safety improvement. Preserve HTTP status and GitLab's message in the outcome while keeping 408 non-retryable and ambiguous. Extend the fixture assertions to cover those diagnostics.
+  created_at: 2026-12-16T17:12:54.891287396Z
+  modified_at: 2026-12-16T17:12:54.891287396Z
+  session_id: 01a27fd421ac
+- id: 01a27fd7-bdfe-7350-8418-2b3270495157
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4898be48
+
+    from-review:BUG-2974
+    Reviewed sha: 301aca679dcb6f8fb0a2828323f65a277f33bbed
+
+    Deferred follow-up for the advisor if the replacement remains partial. The canonical BUG-2974 is already Done. Ask the advisor to reopen it to In Progress before a Refs-only replacement lands, because BUG-2696 in db_reconcile.rs can complete a Done spec from a Refs commit.
+  created_at: 2026-12-16T17:12:55.038026854Z
+  modified_at: 2026-12-16T17:12:55.038026854Z
+  session_id: 01a27fd421ac
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
