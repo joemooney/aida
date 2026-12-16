@@ -5,3 +5,10 @@ last_by:
   session: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6167 is approved at 6193b55b and has not landed for 44 min (approved at 6193b55b3f46) -> land #6167 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-16T07:40:30.905221330Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-16T07:40:30Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6167 is approved at 6193b55b and has not landed for 44 min (approved at 6193b55b3f46) -> land #6167 (the reconciler shows STALE-CI-BASE: update branch from base)'
