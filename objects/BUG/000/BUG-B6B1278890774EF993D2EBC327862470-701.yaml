@@ -18,6 +18,12 @@ description: |
   AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
   AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
   AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
+
+
+  Made precise by the advisor on 2026-12-16, after review round 1 of PR 6204; the first point was already in the signed brief of slice 2:
+  - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
+  - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
+  - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
@@ -708,6 +714,51 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a28104-5771-7623-a8b9-68afb92a38ac
+  author: joe
+  timestamp: 2026-12-16T22:41:15.121301365Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      With glab 1.36.0, `glab api` exits 0 when GitLab answers with an HTTP error. AIDA's GitLab code takes exit 0 as success, so a merge that GitLab refuses is reported as merged.
+
+      **Observed** (read-only calls, 2026-12-16, glab 1.36.0, a self-managed GitLab 18.8): a 404 on a merge request, on its notes and on an unknown project each gave exit code 0. The JSON error object was on stdout and a line like "glab: 404 Not found (HTTP 404)" on stderr. With `--include`, the HTTP status line comes first on stdout, also for an error.
+
+      **Inferred, not observed**: the refused merge itself. It would be a write, so it was not tried. It follows from the 404 reads and from the code: `GitLabForge::merge_change_guarded` (aida-cli-lib/src/forge.rs) returns `merged: true` as soon as the PUT exits 0, and the stale-head, retry and rejection branches come after that. The rebase call has the same check. Some errors do exit non-zero: BUG-2612 recorded status 1 for an expired token.
+
+      **Second half of the same defect**: those branches read GitLab's JSON error from stderr, but glab prints it on stdout. So they would not recognise the error even after a correct failure check.
+
+      **Effect**: the merge gate reads `detailed_merge_status` first, so it needs a refusal between that read and the PUT (the head moved, 405, 409, a missing right). Then an open merge request counts as landed.
+
+      ## Acceptance criteria
+      AC1: One function reads the answer of a `glab api` call by its HTTP status line (`--include`); `glab_api_get` and `glab_api_put` both use it. A missing or unreadable status line is an error.
+      AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
+      AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
+      AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
+    new_value: |
+      With glab 1.36.0, `glab api` exits 0 when GitLab answers with an HTTP error. AIDA's GitLab code takes exit 0 as success, so a merge that GitLab refuses is reported as merged.
+
+      **Observed** (read-only calls, 2026-12-16, glab 1.36.0, a self-managed GitLab 18.8): a 404 on a merge request, on its notes and on an unknown project each gave exit code 0. The JSON error object was on stdout and a line like "glab: 404 Not found (HTTP 404)" on stderr. With `--include`, the HTTP status line comes first on stdout, also for an error.
+
+      **Inferred, not observed**: the refused merge itself. It would be a write, so it was not tried. It follows from the 404 reads and from the code: `GitLabForge::merge_change_guarded` (aida-cli-lib/src/forge.rs) returns `merged: true` as soon as the PUT exits 0, and the stale-head, retry and rejection branches come after that. The rebase call has the same check. Some errors do exit non-zero: BUG-2612 recorded status 1 for an expired token.
+
+      **Second half of the same defect**: those branches read GitLab's JSON error from stderr, but glab prints it on stdout. So they would not recognise the error even after a correct failure check.
+
+      **Effect**: the merge gate reads `detailed_merge_status` first, so it needs a refusal between that read and the PUT (the head moved, 405, 409, a missing right). Then an open merge request counts as landed.
+
+      ## Acceptance criteria
+      AC1: One function reads the answer of a `glab api` call by its HTTP status line (`--include`); `glab_api_get` and `glab_api_put` both use it. A missing or unreadable status line is an error.
+      AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
+      AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
+      AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
+
+
+      Made precise by the advisor on 2026-12-16, after review round 1 of PR 6204; the first point was already in the signed brief of slice 2:
+      - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
+      - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
+      - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
