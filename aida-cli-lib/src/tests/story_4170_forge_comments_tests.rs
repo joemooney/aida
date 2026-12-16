@@ -12,11 +12,12 @@ json() {
 }
 mode=$(cat "$D/mode" 2>/dev/null)
 case "$*" in
-"pr view 7 "*) h=0123456789abcdef0123456789abcdef01234567
+"pr view 7 "*) oid=',"headRefOid":"0123456789abcdef0123456789abcdef01234567"'
+  case "$mode" in no-title) title= ;; numeric-title) title=',"title":7' ;; *) title=',"title":"Topic"' ;; esac
   if [ "$(grep -c '^pr view' "$D/argv")" = 2 ]; then
-    case "$mode" in moved*) h=0000000000000000000000000000000000000000 ;; head-error) exit 7 ;; esac
+    case "$mode" in moved*) oid=',"headRefOid":"0000000000000000000000000000000000000000"' ;; head-error) exit 7 ;; no-oid) oid= ;; esac
   fi
-  printf '{"state":"OPEN","baseRefName":"main","headRefName":"topic","headRefOid":"%s"}\n' "$h" ;;
+  printf '{"state":"OPEN","baseRefName":"main","headRefName":"topic"%s%s}\n' "$title" "$oid" ;;
 "api user --jq "*) echo true ;;
 "api user --hostname ghe.example.com")
   if [ -f "$D/login" ]; then cat "$D/login"; else echo '{"login":"ghe-me"}'; fi ;;
@@ -349,6 +350,10 @@ fn story_4170_publish_command() {
             ("missing", 1, 0, 0, ""),
             ("login", 1, 0, 1, ""),
             ("list", 1, 0, 1, ""),
+            ("no-title", 1, 0, 1, ""),
+            ("numeric-title", 1, 0, 1, ""),
+            ("no-oid", 1, 0, 2, ""),
+            ("control-path", 2, 0, 0, ""),
             ("head-error", 1, 0, 2, ""),
             ("moved", 42, 0, 2, "refused"),
             ("first", 0, 1, 2, "posted"),
@@ -364,6 +369,7 @@ fn story_4170_publish_command() {
             match case {
                 "private" => comments.push(comment("g", 2, "PAY-1")),
                 "moved-duplicate" => comments.push(comment("g", 2, "finding")),
+                "control-path" => comments[0]["path"] = json!("../\u{1b}[31mfile"),
                 _ => {}
             }
             let data = json!({"schema":"aida.review.comments.input/v1","forge":"github","pr":7,"head_sha":HEAD,"external_work_items":[],"comments":comments});
@@ -382,22 +388,72 @@ fn story_4170_publish_command() {
             let result = handle(&cmd, &mut output);
             let exit = crate::orchestrator_leases::exit_code_for_error;
             assert_eq!(result.as_ref().err().map_or(0, exit), code, "{case}");
+            let err = result.err().map(|err| err.to_string()).unwrap_or_default();
             let calls = argv(root).join("\n");
             assert_eq!(calls.matches("pr view").count(), heads, "{case}");
             assert_eq!(calls.matches("-X POST").count(), posts, "{case}");
             if code == 1 && heads > 0 {
-                let err = result.unwrap_err().to_string();
                 assert!(err.starts_with("nothing was posted"), "{err}");
             }
+            if matches!(case, "no-title" | "numeric-title" | "no-oid") {
+                assert!(err.contains("the pull request data is incomplete"), "{err}");
+                assert!(heads == 2 || argv(root).len() == 1, "{calls}");
+            }
+            assert!(!err.contains('\u{1b}'), "{err:?}");
             assert!(heads > 0 || calls.is_empty(), "{case}");
             if count.is_empty() {
                 assert!(output.is_empty(), "{case}");
             } else {
                 let out: Value = serde_json::from_slice(&output).unwrap();
+                assert_eq!(out["schema"], "aida.review.comments.publish/v1");
                 let n = 1 + usize::from(case == "moved-duplicate");
                 assert_eq!(out["counts"][count], n, "{case}");
             }
         }
         assert!(!root.join(".aida-store").exists());
     });
+}
+
+#[test]
+fn story_4170_publish_command_origin() {
+    use crate::review_comments_args::ReviewCommentsCommand::Publish;
+    use serde_json::json;
+    for (origin, provider) in [
+        ("https://github.com/acme/proj.git", "pure-git"),
+        ("https://github.com:8443/acme/proj.git", "github"),
+        ("git@work:acme/proj.git", "github"),
+    ] {
+        fixture_at(origin, |root, _| {
+            let cfg = root.parent().unwrap();
+            std::fs::create_dir(cfg.join("aida")).unwrap();
+            set(cfg, "aida/review-work-items.toml", "enabled = false");
+            std::fs::create_dir(root.join(".aida")).unwrap();
+            let config = format!("[forge]\nprovider = \"{provider}\"\n");
+            set(root, ".aida/config.toml", &config);
+            let data = json!({"schema":"aida.review.comments.input/v1","forge":"github","pr":7,"head_sha":HEAD,"external_work_items":[],"comments":[{"fingerprint":"f","line":1,"body":"finding","side":"RIGHT","path":"file"}]});
+            set(root, "input", &data.to_string());
+            for dry_run in [true, false] {
+                let cmd = Publish {
+                    input: root.join("input"),
+                    dry_run,
+                    json: true,
+                };
+                let mut output = Vec::new();
+                let result = crate::review_comments::handle(&cmd, &mut output);
+                if provider == "pure-git" {
+                    result.unwrap();
+                    let written = std::fs::read(root.join(".aida/config.toml")).unwrap();
+                    assert_eq!(written, config.as_bytes());
+                    let out: serde_json::Value = serde_json::from_slice(&output).unwrap();
+                    assert_eq!(out["schema"], "aida.review.comments.publish/v1");
+                    break;
+                }
+                let err = result.unwrap_err();
+                assert_eq!(crate::orchestrator_leases::exit_code_for_error(&err), 1);
+                assert!(err.to_string().starts_with("nothing was posted"), "{err}");
+                let calls = argv(root);
+                assert!(calls.is_empty(), "{origin}, {dry_run}: {calls:?}");
+            }
+        });
+    }
 }

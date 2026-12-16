@@ -1,6 +1,7 @@
 //! Input validation and fingerprint markers for review comment publication.
 // trace:STORY-4170 | ai:codex
 
+use crate::forge;
 use crate::forge::{ChangeMetadata, ChangeRef, Forge, ForgeKind, InlineComment, InlinePostFailure};
 use crate::review_comments_args::ReviewCommentsCommand as Command;
 use crate::review_prepare::{LinkedSpecAcceptance, COMMENT_CAP};
@@ -468,7 +469,28 @@ impl std::fmt::Display for ReviewCommentsExit {
 }
 impl std::error::Error for ReviewCommentsExit {}
 
+// trace:STORY-4170 | ai:codex
+pub(crate) fn publication_forge(root: &std::path::Path) -> Result<Box<dyn Forge>> {
+    match forge::resolve_forge_kind_readonly(root) {
+        ForgeKind::GitHub => Ok(Box::new(forge::GitHubForge::for_publication(root)?)),
+        ForgeKind::GitLab => Ok(forge::forge_for_kind(root, ForgeKind::GitLab)),
+        ForgeKind::None => anyhow::bail!("cannot resolve PR forge"),
+    }
+}
+
+fn publication_metadata(forge: &dyn Forge, pr: u64) -> Result<ChangeMetadata> {
+    let change = forge.change_metadata(pr, &mut crate::network_retry::NoopSink)?;
+    let fields = [&change.title, &change.base_ref, &change.head_ref];
+    ensure!(
+        fields.iter().all(|field| !field.trim().is_empty())
+            && forge::is_full_commit_sha(&change.head_sha),
+        "the pull request data is incomplete"
+    );
+    Ok(change)
+}
+
 pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
+    use crate::orchestrator_leases::strip_control_text as clean;
     let Command::Publish {
         input,
         dry_run,
@@ -481,21 +503,23 @@ pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
     } {
         Ok(input) => input,
         Err(err @ InputError::Refused(_)) => {
-            return Err(ReviewCommentsExit(2, err.to_string()).into())
+            return Err(ReviewCommentsExit(2, clean(&err.to_string())).into())
         }
         Err(err) => return Err(err.into()),
     };
-    let root = crate::find_project_root().context("nothing was posted")?;
-    let forge = crate::review_prepare::pr_forge(&root).context("nothing was posted")?;
+    let not_posted =
+        |err: anyhow::Error| anyhow::anyhow!("nothing was posted: {}", clean(&format!("{err:#}")));
+    let root = crate::find_project_root().map_err(not_posted)?;
+    let forge = publication_forge(&root).map_err(not_posted)?;
     let batch = Batch {
         forge: forge.as_ref(),
-        current_head: &|| forge.change_metadata(input.pr, &mut crate::network_retry::NoopSink),
+        current_head: &|| publication_metadata(forge.as_ref(), input.pr),
         linked: &|change| crate::review_prepare::publication_work_items(&root, change),
         dry_run: *dry_run,
     };
     let run = || publish(&batch, &input);
     let out = crate::forge_lookup::with_forge_lookup_deadline(PUBLISH_DEADLINE, run)
-        .map_err(|err| anyhow::anyhow!("nothing was posted: {err:#}"))?;
+        .map_err(not_posted)?;
     write_output(&out, *json || crate::output_format_is_json(), writer)?;
     let code = exit_code(&out);
     if code != 0 {

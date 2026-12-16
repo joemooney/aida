@@ -2698,7 +2698,7 @@ fn resolve_comparison_endpoints_with_pr_context(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
