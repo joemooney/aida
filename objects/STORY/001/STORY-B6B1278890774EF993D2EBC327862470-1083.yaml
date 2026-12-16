@@ -1,5 +1,6 @@
 id: 01a27c7e-983b-7060-8528-1925b97b7602
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1083
+agreed_id: STORY-4280
 title: 'Review PR-6154: [AI:claude] chore(promote): integration 187, eight more GitHub launches in core are counted for the call budget (Refs TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-187`.
@@ -35,6 +36,12 @@ history:
 - id: 01a27c7f-d230-7a63-bcd7-dcc5203ff422
   author: joe
   timestamp: 2026-12-16T01:38:01.392487385Z
+  session_id: 01a27aec-8376-73e1-9e6a-f146523ac622
+  harness_version: 2.1.347 (Claude Code)
+  changes: []
+- id: 01a27c81-ae6a-7912-888f-9a016624632d
+  author: joe
+  timestamp: 2026-12-16T01:40:03.307003235Z
   session_id: 01a27aec-8376-73e1-9e6a-f146523ac622
   harness_version: 2.1.347 (Claude Code)
   changes: []
