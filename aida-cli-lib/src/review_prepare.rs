@@ -8000,6 +8000,7 @@ fn linked_spec_ids(
     Ok(spec_ids)
 }
 
+// trace:BUG-2973 | ai:codex
 fn resolve_linked_specs(
     project_root: &Path,
     storage: &Storage,
@@ -8017,16 +8018,24 @@ fn resolve_linked_specs(
     }
     // Avoid `storage.load()` when no store path exists: YAML storage creates an
     // empty store file and lock file as a side effect. trace:BUG-2949 | ai:antigravity
-    if !storage.path().exists() {
-        if explicit {
+    let loaded = match storage.path().try_exists() {
+        Ok(true) => storage.load(),
+        Ok(false) if explicit => {
             anyhow::bail!(
                 "--specs needs the AIDA store ({})",
                 storage.path().display()
             );
         }
-        return Ok((vec![], spec_ids, "there is no AIDA store in this checkout"));
-    }
-    let store = match storage.load() {
+        Ok(false) => return Ok((vec![], spec_ids, "there is no AIDA store in this checkout")),
+        Err(e) if explicit => {
+            return Err(anyhow::Error::from(e).context(format!(
+                "--specs needs the AIDA store ({})",
+                storage.path().display()
+            )));
+        }
+        Err(e) => Err(e.into()),
+    };
+    let store = match loaded {
         Ok(store) => store,
         Err(e) if explicit => return Err(e.context("--specs needs the AIDA store")),
         Err(e) => {
@@ -8070,9 +8079,20 @@ fn resolve_linked_specs(
 
 // trace:BUG-2973 | ai:codex
 fn unread_note(mut ids: Vec<String>, why: &str, linked: &[LinkedSpecAcceptance]) -> Option<String> {
-    // A work item included through another key can also cover its displayed ID.
-    let resolved = |id: &str| linked.iter().any(|s| s.spec_id.eq_ignore_ascii_case(id));
-    ids.retain(|id| crate::review_work_items::is_aida_key(id) && !resolved(id));
+    ids.retain(|id| {
+        let aida_key = crate::review_work_items::is_aida_key(id);
+        let core_prefix = id.split_once('-').is_some_and(|(prefix, _)| {
+            aida_core::models::RequirementType::ALL
+                .iter()
+                .any(|kind| kind.default_prefix().eq_ignore_ascii_case(prefix))
+        });
+        // A core-only prefix can also identify an outside ticket with criteria.
+        (aida_key || core_prefix)
+            && !linked.iter().any(|row| {
+                row.spec_id.eq_ignore_ascii_case(id)
+                    && (row.external_provider.is_none() || !aida_key)
+            })
+    });
     let shown: Vec<_> = ids.iter().take(20).map(|id| code_span(id)).collect();
     let mut names = shown.join(", ");
     if ids.len() > 20 {
@@ -13270,6 +13290,46 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         );
         assert!(!store_path.exists() && !lock_path.exists());
 
+        let looped = Storage::new(root.join("looped.yaml"));
+        std::os::unix::fs::symlink(looped.path(), looped.path()).unwrap();
+        let listing = || {
+            std::fs::read_dir(root)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect::<BTreeSet<_>>()
+        };
+        let before = listing();
+        let (base, head) = (Some(base.trim()), Some("HEAD"));
+        let (linked, ids, why) =
+            resolve_linked_specs(root, &looped, &ReviewPrepareArgs::default(), base, head).unwrap();
+        let note = unread_note(ids, why, &linked).unwrap();
+        assert!(
+            note.contains("`TASK-42`") && note.contains("could not be read") && !note.contains('/'),
+            "{note}"
+        );
+        let err = resolve_linked_specs(root, &looped, &explicit, base, head).unwrap_err();
+        assert!(err.to_string().contains("--specs needs the AIDA store"));
+        assert_eq!(before, listing());
+
+        for (id, provider, missing) in [
+            ("TASK-42", Some("custom"), true),
+            ("TASK-42", None, false),
+            ("DOC-8", Some("jira"), false),
+        ] {
+            let row = LinkedSpecAcceptance {
+                spec_id: id.into(),
+                title: "Example".into(),
+                status: "Open".into(),
+                acceptance_markdown: "- ok".into(),
+                external_provider: provider.map(str::to_owned),
+            };
+            let note = unread_note(vec![id.into()], "not found in the AIDA store", &[row]);
+            assert_eq!(
+                note.map(|s| s.contains(&code_span(id))),
+                missing.then_some(true)
+            );
+        }
+
         let broken = Storage::new(root.join("broken.yaml"));
         std::fs::write(broken.path(), "requirements: [unterminated").unwrap();
         let known = Storage::new(root.join("known.yaml"));
@@ -13282,6 +13342,9 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         for (subject, source, missing) in [
             ("work (TASK-42)", &storage, Some("TASK-42")),
             ("work (PROJ-123)", &storage, None),
+            ("work (CR-7)", &storage, Some("CR-7")),
+            ("work (DOC-8)", &storage, Some("DOC-8")),
+            ("work (FAQ-9)", &storage, Some("FAQ-9")),
             ("work (TASK-42)", &broken, Some("TASK-42")),
             ("work (TASK-42, TASK-99)", &known, Some("TASK-99")),
             ("work without IDs", &broken, None),
