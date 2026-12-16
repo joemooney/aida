@@ -10,12 +10,12 @@ description: |-
   2. Tests cover the missing store and the unknown ID, and show that no store or lock file is created (BUG-2949).
 
   Out of scope, dropped: resolving the main checkout's store from a linked worktree. That decides which store a review trusts and would need its own design.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:32:51.015125673Z
+modified_at: 2026-12-16T15:32:59.110117674Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -399,6 +399,13 @@ comments:
   modified_at: 2026-12-16T15:32:50.856367282Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27f7c-4066-7090-b200-090d429c4464
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of 543ba93d36b3a62ff6609e9bf6d3b88297428c93. Reviewed the complete one-file diff from the PR base and merge base 129a1d4218323c2c392b3ef5d532619ea32e23a7, and compared with trusted main fb183a217ac824bec0d6b02d04ca8affbcddce9b. The forge title and the sole topic commit both carry the completing (BUG-2973) trailer.. No triage reason was given.'
+  created_at: 2026-12-16T15:32:59.110112261Z
+  modified_at: 2026-12-16T15:32:59.110112261Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
@@ -561,6 +568,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27f7c-4066-7090-b200-08f945969046
+  author: joe
+  timestamp: 2026-12-16T15:32:59.110101081Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: f8b239eb975458b1d65c78c0c7ce0e61e3e89896
@@ -569,19 +585,3 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: f8b239eb975
   vendor: antigravity
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of 543ba93d36b3a62ff6609e9bf6d3b88297428c93. Reviewed the complete one-file diff from the PR base and merge base 129a1d4218323c2c392b3ef5d532619ea32e23a7, and compared with trusted main fb183a217ac824bec0d6b02d04ca8affbcddce9b. The forge title and the sole topic commit both carry the completing (BUG-2973) trailer.
-
-    - BUG-b6b1278890774ef993d2ebc327862470-700.aced3940 — verified by the report wiring and the inline regression in `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2973`. The fixture covers the missing, malformed and inaccessible store, unknown AIDA IDs, the same-ID TASK external collision, built-in prefixes, no IDs and explicit refusal. It also checks Markdown and terminal rendering. The author reports this test passing and four mutations failing. The reported publication tree for the broader 161-test run matches the reviewed head tree db6878c5173a305556834949d201726cf3fb603f.
-    - BUG-b6b1278890774ef993d2ebc327862470-700.ac66a571 — verified by the same inline regression. It checks the absent store and its lock after both automatic and explicit attempts, a mixed known/unknown lookup, and the unchanged directory listing for the new inaccessible-path case.
-
-    BUG-2973 bug protocol — the PR touches at least one test file: met. The path is aida-cli-lib/src/review_prepare.rs, where the changed hunks are inside the existing inline #[test], which protocol_gate.rs counts.
-
-    Request changes for one p1 regression in the external Jira path. A successful lookup by a core-only prefix's former Jira key now produces a false missing-requirement warning when Jira returns the current key. This is a regression in reporting a resolved external item, separate from the acceptance criteria for unresolved AIDA requirements. Source inspection establishes the behavior. FAST CI was pending at review time, and no local build or tests were run.
-  recovery_hint: address the review findings, move BUG-2973 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-16T15:31:57.698590605Z
