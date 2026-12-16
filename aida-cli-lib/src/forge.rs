@@ -454,6 +454,17 @@ pub struct PostedComment {
     pub url: String,
 }
 
+/// A comment on a change. Kind is `review_thread`, `issue_comment` or `review_body`.
+// trace:STORY-4170 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForgeComment {
+    pub id: String,
+    pub url: String,
+    pub author: String,
+    pub body: String,
+    pub kind: &'static str,
+}
+
 /// How an inline post failed once the forge CLI ran. `Rejected`: the forge
 /// refused it (HTTP 4xx). `OutcomeUnknown`: it may be posted; do not resend.
 // trace:STORY-4170 | ai:claude
@@ -1298,6 +1309,10 @@ pub trait Forge {
         _comment: &InlineComment,
     ) -> Result<PostedComment> {
         anyhow::bail!("inline comments are unsupported by this forge")
+    }
+
+    fn list_change_comments(&self, _c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        anyhow::bail!("comment listing is unsupported by this forge")
     }
 
     /// The account `post_inline_comment` posts as, on the host it posts on.
@@ -2666,6 +2681,7 @@ impl GitHubForge {
             anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
         })?;
         let mut cmd = Command::new(&gh);
+        cmd.env_remove("CLICOLOR_FORCE").env_remove("GH_FORCE_TTY");
         cmd.current_dir(&self.project_root).args(args);
         crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy)
             .context("could not invoke `gh` — is the GitHub CLI installed?")
@@ -2709,6 +2725,7 @@ impl GitHubForge {
         let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
             .context("forge deadline expired before `gh` ran")?;
         let mut cmd = Command::new(&gh);
+        cmd.env_remove("CLICOLOR_FORCE").env_remove("GH_FORCE_TTY");
         cmd.current_dir(&self.project_root).args(args).stdin(body);
         Ok((cmd, timeout))
     }
@@ -4111,18 +4128,62 @@ impl Forge for GitHubForge {
         Ok(PostedComment { id, url })
     }
 
-    // trace:STORY-4170 | ai:claude
+    /// One call per page until an empty page. Page 101 must be empty.
+    // trace:STORY-4170 | ai:codex
+    fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        let (host, repo) = self.api_repo()?;
+        let mut all = Vec::new();
+        let id = c.id;
+        for (resource, collection, kind) in [
+            ("pulls", "comments", "review_thread"),
+            ("issues", "comments", "issue_comment"),
+            ("pulls", "reviews", "review_body"),
+        ] {
+            let endpoint = format!("{resource}/{id}/{collection}");
+            for page in 1.. {
+                let path = format!("repos/{repo}/{endpoint}?per_page=100&page={page}");
+                let out = self
+                    .gh(&["api", &path, "--hostname", host])
+                    .with_context(|| format!("listing {path} failed"))?;
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                anyhow::ensure!(out.status.success(), "listing {path} failed: {stderr}");
+                let items: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)
+                    .with_context(|| format!("unreadable listing at {path}"))?;
+                if items.is_empty() {
+                    break;
+                }
+                anyhow::ensure!(page <= 100, "more than 100 pages at {path}");
+                for v in items {
+                    let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
+                    all.push(ForgeComment {
+                        id: v["id"].as_u64().context("comment has no id")?.to_string(),
+                        url: text(&v["html_url"]),
+                        author: text(&v["user"]["login"]),
+                        body: text(&v["body"]),
+                        kind,
+                    });
+                }
+            }
+        }
+        Ok(all)
+    }
+
+    // trace:STORY-4170 | ai:codex
     fn comment_author_login(&self) -> Result<String> {
-        let mut args = vec!["api", "user", "--jq", ".login", "--hostname"];
-        args.push(self.api_repo()?.0);
-        let out = self.gh(&args)?;
-        let login = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let out = self.gh(&["api", "user", "--hostname", self.api_repo()?.0])?;
         let stderr = String::from_utf8_lossy(&out.stderr);
         anyhow::ensure!(
-            out.status.success() && !login.is_empty(),
+            out.status.success(),
             "no signed-in account on the pull request's host: {stderr}"
         );
-        Ok(login)
+        let reply: serde_json::Value =
+            serde_json::from_slice(&out.stdout).context("unreadable account reply")?;
+        reply["login"]
+            .as_str()
+            .map(str::trim)
+            .filter(|login| !login.is_empty())
+            .map(str::to_owned)
+            .context("no signed-in account on the pull request's host")
     }
 
     // trace:TASK-1289 | ai:claude
@@ -7278,6 +7339,10 @@ pub(crate) mod fake {
         pub(crate) between_attempts: Option<Arc<dyn Fn() + Send + Sync>>,
         /// Every transport attempt `merge_change_guarded` sent.
         pub(crate) attempts: Arc<Mutex<u32>>,
+        pub(crate) change_comments: Arc<Mutex<Vec<ForgeComment>>>,
+        pub(crate) inline_posts: Arc<Mutex<Vec<(String, InlineComment)>>>,
+        pub(crate) reject_line: Option<u32>,
+        pub(crate) unknown_line: Option<u32>,
     }
 
     impl RecordingForge {
@@ -7311,6 +7376,10 @@ pub(crate) mod fake {
                 transient_attempts: 0,
                 between_attempts: None,
                 attempts: Arc::new(Mutex::new(0)),
+                change_comments: Arc::default(),
+                inline_posts: Arc::default(),
+                reject_line: None,
+                unknown_line: None,
             }
         }
 
@@ -7512,6 +7581,40 @@ pub(crate) mod fake {
                 .unwrap()
                 .push((c.id, body.to_string()));
             Ok(())
+        }
+        // trace:STORY-4170 | ai:codex
+        fn post_inline_comment(
+            &self,
+            _: &ChangeRef,
+            head: &str,
+            comment: &InlineComment,
+        ) -> Result<PostedComment> {
+            let line = Some(comment.line);
+            if self.reject_line == line {
+                return Err(InlinePostFailure::Rejected("line outside the diff".into()).into());
+            }
+            let mut all = self.change_comments.lock().unwrap();
+            let mut posts = self.inline_posts.lock().unwrap();
+            posts.push((head.into(), comment.clone()));
+            let id = (1000 + all.len()).to_string();
+            let url = format!("https://forge.test/c/{id}");
+            all.push(ForgeComment {
+                id: id.clone(),
+                url: url.clone(),
+                author: self.comment_author_login()?,
+                body: comment.body.clone(),
+                kind: "review_thread",
+            });
+            if self.unknown_line == line {
+                return Err(InlinePostFailure::OutcomeUnknown("connection lost".into()).into());
+            }
+            Ok(PostedComment { id, url })
+        }
+        fn list_change_comments(&self, _: &ChangeRef) -> Result<Vec<ForgeComment>> {
+            Ok(self.change_comments.lock().unwrap().clone())
+        }
+        fn comment_author_login(&self) -> Result<String> {
+            Ok("codex-bot".into())
         }
         fn close_change(&self, c: &ChangeRef, reason: &str) -> Result<()> {
             self.closed.lock().unwrap().push((c.id, reason.to_string()));
