@@ -190,9 +190,9 @@ fn task_4367_drain_child() {
     assert!(out.status.success(), "{out:?}");
     let grant = support::ensure_seat_for(home, &target, "t", "advisor", &[]).unwrap();
     let receipt = home.join("session.json");
+    let mut cmd = aida();
     let out = clean(
-        aida()
-            .args(["drain", "start", "--project"])
+        cmd.args(["drain", "start", "--project"])
             .arg(&target)
             .env("GIT_DIR", source.join(".git"))
             .env("AIDA_USER", "t")
@@ -209,6 +209,12 @@ fn task_4367_drain_child() {
         "{out:?}"
     );
     assert!(!receipt.with_extension("refusal.txt").exists());
+    cmd.env_remove("GIT_DIR");
+    cmd.env("GIT_CONFIG_PARAMETERS", "'gc.auto=0'");
+    let out = clean(&mut cmd, home, home);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no drivable items in the queue"));
+    cmd.env("GIT_CONFIG_PARAMETERS", "'url.x.insteadOf=0'");
+    refuses(clean(&mut cmd, home, home), "injected Git config key");
 }
 
 #[test]

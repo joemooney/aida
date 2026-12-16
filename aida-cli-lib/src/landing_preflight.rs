@@ -129,7 +129,12 @@ pub(crate) fn run(command: &crate::Command) {
                 crate::upgrade_release::release_repo_from(&std::env::current_dir()?)
                     .context("no release checkout")?
             }
-            _ => crate::find_project_root()?,
+            _ => match crate::find_project_root() {
+                Err(_) if route == Route::Unarmed && selector.is_none() => {
+                    return Probe(&env).check_config(Path::new(".")).map(|()| None);
+                }
+                project => project?,
+            },
         };
         let project = project.canonicalize()?;
         let probe = Probe(&env);
@@ -202,33 +207,23 @@ pub(crate) fn run(command: &crate::Command) {
                 })?;
             }
         }
-        Ok(Verified {
+        if selector.is_some() && matches!(route, Route::Unarmed | Route::Burndown) {
+            remove_selectors(deadline)?;
+        }
+        Ok((route != Route::Unarmed).then_some(Verified {
             project,
             main,
             roots,
             check_deadline: matches!(route, Route::Check(_)).then_some(deadline),
             store,
-        })
+        }))
     });
     let reason = match result {
         _ if Instant::now() >= deadline => format!(
             "Git did not answer within {} seconds while checking which repository {trigger} selects.",
             budget.as_secs()
         ),
-        Ok(verified) => {
-            let clear = selector.is_some() && matches!(route, Route::Unarmed | Route::Burndown);
-            if clear && !crate::forge_calls::flush_on_exit() {
-                format!("Cannot verify the landing repository with {trigger}: forge-call recorder did not flush.")
-            } else {
-                if clear {
-                    remove_selectors();
-                }
-                if route != Route::Unarmed {
-                    VERIFIED.set(Some(verified));
-                }
-                return;
-            }
-        }
+        Ok(verified) => return VERIFIED.set(verified),
         Err(error) => format!("Cannot verify the landing repository with {trigger}: {error:#}."),
     };
     eprintln!("{reason} Nothing was fetched or written. Unset {trigger}, or try again.");
@@ -237,12 +232,34 @@ pub(crate) fn run(command: &crate::Command) {
 }
 
 // trace:TASK-4367 | ai:codex
-fn remove_selectors() {
+fn remove_selectors(deadline: Instant) -> Result<()> {
+    let flushed = crate::forge_calls::flush_until(deadline);
+    ensure!(flushed, "recorder did not flush");
+    ensure!(Instant::now() < deadline, "repository check timed out");
     // Safe before dispatch: the forge-call recorder has been flushed and is idle.
     // Probe pipe workers only move bytes and never touch the environment.
     for key in SELECTORS {
         std::env::remove_var(key);
     }
+    Ok(())
+}
+
+#[test]
+fn task_4367_recorder_flush_before_removal() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let keys = ["GIT_DIR", "GIT_INDEX_FILE"];
+    let _env = crate::test_env::EnvVarsGuard::set(&keys.map(|key| (key, "selected")));
+    let _caller = crate::forge_calls::scope("resume-exit-test");
+    crate::forge_calls::record();
+    let error = remove_selectors(Instant::now() + Duration::from_millis(20)).unwrap_err();
+    assert_eq!(error.to_string(), "recorder did not flush");
+    let present = |key| Environment::capture().get(key).is_some();
+    assert!(keys.into_iter().all(present));
+    crate::forge_calls::flush_on_exit();
+    remove_selectors(Instant::now() + Duration::from_secs(2)).unwrap();
+    assert!(!keys.into_iter().any(present));
 }
 
 pub(crate) fn require(root: &Path) -> Result<()> {
