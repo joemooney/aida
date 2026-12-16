@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T07:24:00.217494977Z
+modified_at: 2026-12-16T07:27:33.243767452Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -73,6 +73,7 @@ tags:
 - deferred-comment:finding-hash:162e2240
 - deferred-comment:finding-hash:2328a5c7
 - deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:299607fd
 - deferred-comment:finding-hash:2c840e86
 - deferred-comment:finding-hash:3446c915
 - deferred-comment:finding-hash:4a52cb1c
@@ -2662,6 +2663,18 @@ comments:
   created_at: 2026-12-16T07:24:00.217491172Z
   modified_at: 2026-12-16T07:24:00.217491172Z
   session_id: 01a27d8e5d48
+- id: 01a27dbf-d37b-7451-acba-ee5aa14c1a32
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:299607fd
+
+    from-review:TASK-4367
+    Reviewed sha: 2240f0cf76c7699405e1917523607e29bf1d9e8c
+
+    Deferred follow-up for the advisor. If a partial Refs revision is to land, return TASK-4367 from Done to In Progress first. Its current Done status is confirmed by aida show; BUG-2696 permits a Refs merge to complete a Done spec.
+  created_at: 2026-12-16T07:27:33.243759642Z
+  modified_at: 2026-12-16T07:27:33.243759642Z
+  session_id: 01a27dbcac27
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
