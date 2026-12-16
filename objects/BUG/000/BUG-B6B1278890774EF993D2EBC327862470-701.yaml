@@ -24,12 +24,12 @@ description: |
   - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
   - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
   - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T22:41:50.476040005Z
+modified_at: 2026-12-16T22:47:08.181081341Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -805,6 +805,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28109-ba95-7d11-ae8b-e7ed8347d70c
+  author: aida-session-start
+  timestamp: 2026-12-16T22:47:08.181080585Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
