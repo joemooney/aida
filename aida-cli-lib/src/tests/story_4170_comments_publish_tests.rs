@@ -15,12 +15,19 @@ fn fixture(bodies: &[&str]) -> Input {
     parse_input(&data.to_string()).unwrap()
 }
 
+fn metadata(head: &str) -> ChangeMetadata {
+    let mut change = RecordingForge::new()
+        .change_metadata(7, &mut crate::network_retry::NoopSink)
+        .unwrap();
+    change.head_sha = head.into();
+    change
+}
+
 fn batch(forge: &RecordingForge) -> Batch<'_> {
     Batch {
         forge,
-        current_head: HEAD,
-        linked: &|| Ok(vec![]),
-        jira_projects: &JIRA,
+        current_head: &|| Ok(metadata(HEAD)),
+        linked: &|_| Ok((vec![], JIRA.clone())),
         dry_run: false,
     }
 }
@@ -37,8 +44,8 @@ fn refusal(batch: &Batch<'_>, input: &Input) -> &'static str {
 fn story_4170_batch_order() {
     let forge = RecordingForge::new();
     let mut b = batch(&forge);
-    b.current_head = "";
-    b.linked = &|| panic!("early refusal must precede lookup");
+    b.current_head = &|| Ok(metadata(""));
+    b.linked = &|_| panic!("early refusal must precede lookup");
     let mut i = fixture(&["text"]);
     i.external_work_items.push("PAY-1".into());
     i.forge = "gitlab".into();
@@ -52,9 +59,9 @@ fn story_4170_batch_order() {
     assert_eq!(refusal(&b, &i), "head_moved");
     assert!(forge.comment_listings.lock().unwrap().is_empty());
     assert!(forge.inline_posts.lock().unwrap().is_empty());
-    let uppercase = HEAD.to_uppercase();
-    b.current_head = &uppercase;
-    b.linked = &|| Ok(vec![]);
+    let head = || Ok(metadata(&HEAD.to_uppercase()));
+    b.current_head = &head;
+    b.linked = &|_| Ok((vec![], JIRA.clone()));
     assert_eq!(publish(&b, &i).unwrap().counts.would_post, 1);
 }
 
@@ -63,13 +70,16 @@ fn story_4170_linked_context() {
     let forge = RecordingForge::new();
     let mut b = batch(&forge);
     let i = fixture(&["text"]);
-    b.linked = &|| {
-        Ok(vec![serde_json::from_value(json!({
-            "spec_id": "PAY-1", "title": "", "status": "", "acceptance_markdown": "", "external_provider": "jira"
-        }))?])
+    b.linked = &|_| {
+        let spec = LinkedSpecAcceptance {
+            spec_id: "PAY-1".into(),
+            external_provider: Some("jira".into()),
+            ..LinkedSpecAcceptance::default()
+        };
+        Ok((vec![spec], JIRA.clone()))
     };
     assert_eq!(refusal(&b, &i), "external_work_item_context");
-    b.linked = &|| anyhow::bail!("unreadable context");
+    b.linked = &|_| anyhow::bail!("unreadable context");
     b.dry_run = true;
     assert_eq!(refusal(&b, &i), "context_unavailable");
     assert!(forge.comment_listings.lock().unwrap().is_empty());
@@ -95,7 +105,8 @@ fn story_4170_private_key_and_visible_marker() {
         for body in bodies.split_whitespace() {
             let forge = RecordingForge::new();
             let mut b = batch(&forge);
-            b.jira_projects = projects;
+            let linked = |_: &ChangeMetadata| Ok((vec![], projects.clone()));
+            b.linked = &linked;
             let out = publish(&b, &fixture(&[body, "ok"])).unwrap();
             assert_eq!(exit_code(&out), if refused { 43 } else { 0 }, "{body}");
             let reason = refused.then_some("private_work_item_key");
@@ -128,9 +139,15 @@ fn story_4170_dedup_and_dry_run() {
         .lock()
         .unwrap()
         .extend(comments.map(|comment| (7, comment)));
-    let i = fixture(&["x", "y", "aida-fingerprint:"]);
+    let mut i = fixture(&["x", "y", "aida-fingerprint:"]);
+    i.comments[0].path = "f\x1b[31mile".into();
     b.dry_run = true;
     let out = publish(&b, &i).unwrap();
+    let mut text = Vec::new();
+    write_output(&out, false, &mut text).unwrap();
+    assert!(String::from_utf8(text)
+        .unwrap()
+        .starts_with("file:1 RIGHT 0"));
     assert_eq!(out.comments[0].id.as_deref(), Some("9"));
     assert_eq!(states(&out), ["skipped_duplicate", "would_post", "refused"]);
     assert!(forge.inline_posts.lock().unwrap().is_empty());
@@ -223,6 +240,7 @@ fn story_4170_offline_context() {
     let external = Some("external_work_item_context");
     let enabled = Some("[work_items]\nenabled = true");
     let bad = Some("secret = [");
+    let off = Some("enabled = false\njira_projects = [\"PAY\"]");
     for (case, rules, operator, reason) in [
         ("limits", None, Some("command"), external),
         ("missing base", enabled, None, unavailable),
@@ -236,6 +254,7 @@ fn story_4170_offline_context() {
         ("dangling store", enabled, None, unavailable),
         ("absent files", None, None, None),
         ("enabled pass", None, Some("command"), None),
+        ("with projects", None, off, None),
         ("off", Some("[work_items]\nenabled = false"), None, None),
         ("override", bad, Some("enabled = false"), None),
     ] {
@@ -306,17 +325,26 @@ fn story_4170_offline_context() {
             change.title = "PAY-1 PAY-2 GH-3 GL-4 PAY-5 PAY-6".into();
             change.head_ref = "topic/PAY-7".into();
         }
-        let linked = || publication_work_items(root, &change);
-        let mut input = fixture(&["finding"]);
+        let linked = |change: &ChangeMetadata| publication_work_items(root, change);
+        let head = || Ok(change.clone());
+        let body = if case == "with projects" {
+            "pay-1"
+        } else {
+            "ok"
+        };
+        let mut input = fixture(&[body]);
         input.head_sha.clone_from(&change.head_sha);
         let mut batch = batch(&forge);
         batch.linked = &linked;
-        batch.current_head = &change.head_sha;
+        batch.current_head = &head;
         for dry_run in [true, false] {
             batch.dry_run = dry_run;
             let out = publish(&batch, &input).unwrap();
             let actual = out.batch_refusal.as_ref().map(|r| r.reason);
             assert_eq!(actual, reason, "{case}: {out:?}");
+            assert!(
+                case != "with projects" || out.comments[0].reason == Some("private_work_item_key")
+            );
             if let Some(r) = &out.batch_refusal {
                 assert!(!r.detail.contains('\n') && !r.detail.contains("secret"));
                 assert!(case != "shallow" || r.detail.contains("commit subjects may be missing"));
@@ -341,4 +369,6 @@ fn story_4170_body_cap_includes_marker() {
     let out = publish(&batch(&forge), &input).unwrap();
     assert_eq!(states(&out), ["posted", "refused", "posted"]);
     assert_eq!(out.comments[1].reason, Some("body_too_large"));
+    let err = write_output(&out, true, &mut [][..]).unwrap_err();
+    assert!(err.to_string().contains("comments may have been posted"));
 }
