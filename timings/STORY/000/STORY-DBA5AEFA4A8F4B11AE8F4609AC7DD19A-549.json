@@ -1,22 +1,13 @@
-{
-  "schema_version": 1,
-  "spec": "STORY-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-549",
-  "publishes": [
-    {
-      "at": "2026-12-16T10:16:57.625429888Z",
-      "closed_by": "auto-bump"
-    }
-  ],
-  "events": [
-    {
-      "ts": "2026-12-16T10:16:57.259395555Z",
-      "spec": "STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-549",
-      "kind": {
-        "event": "SpecCompleted",
-        "commit": "7eb7b0a24fef22f645f362abe4efa31c322012b4",
-        "pr": 6174,
-        "closed_by": "auto-bump"
-      }
-    }
-  ]
-}
+schema_version: 1
+spec: STORY-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-549
+publishes:
+- at: '2026-12-16T10:16:57.625429888Z'
+  closed_by: auto-bump
+events:
+- ts: '2026-12-16T10:16:57.259395555Z'
+  spec: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-549
+  kind:
+    event: SpecCompleted
+    commit: 7eb7b0a24fef22f645f362abe4efa31c322012b4
+    pr: 6174
+    closed_by: auto-bump
