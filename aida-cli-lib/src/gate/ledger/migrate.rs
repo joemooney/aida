@@ -36,6 +36,7 @@
 // mandate-gate
 
 use crate::gate::canon::{Resolution, SpecKey};
+use crate::process_retry::RetryEtxtbsy;
 use sha2::{Digest as _, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -917,7 +918,7 @@ fn open_prs(main: &Path) -> Result<BTreeSet<u64>, String> {
         .args([
             "pr", "list", "--state", "open", "--limit", "1000", "--json", "number",
         ])
-        .output()
+        .output_at_launch(crate::forge_calls::record)
         .map_err(|e| format!("gh could not run: {e}"))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
