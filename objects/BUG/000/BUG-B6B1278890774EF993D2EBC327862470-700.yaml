@@ -10,12 +10,12 @@ description: |-
   2. Tests cover the missing store and the unknown ID, and show that no store or lock file is created (BUG-2949).
 
   Out of scope, dropped: resolving the main checkout's store from a linked worktree. That decides which store a review trusts and would need its own design.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:02:10.326181196Z
+modified_at: 2026-12-16T15:26:33.498012150Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -346,6 +346,12 @@ comments:
   modified_at: 2026-12-16T15:02:10.326181196Z
   session_id: 01a27f4576a6
   harness_version: codex-cli 0.167.0
+- id: 01a27f76-5e1a-7942-ac8b-bd6ec9de9b58
+  author: aida-publication-done
+  content: Implementer push 543ba93d36b3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T15:26:33.498011233Z
+  modified_at: 2026-12-16T15:26:33.498011233Z
+  session_id: 01a27f4576a6
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
@@ -487,6 +493,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27f76-5e1a-7942-ac8b-bd5a06a00c6a
+  author: aida-publication-done
+  timestamp: 2026-12-16T15:26:33.498007416Z
+  session_id: 01a27f4576a6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: f8b239eb975458b1d65c78c0c7ce0e61e3e89896
