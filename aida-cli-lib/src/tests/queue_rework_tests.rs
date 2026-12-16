@@ -2645,7 +2645,10 @@ fn bug_2799_rework_case(
     } else {
         "[]"
     };
-    crate::test_exec::write_executable(&gh, format!("#!/bin/sh\nprintf '%s\\n' '{rows}'\n"));
+    let one_lookup = r#"printf x >> open-lookups; [ "$(cat open-lookups)" = x ] || exit 1"#;
+    let guard = if rows != "[]" { one_lookup } else { "" };
+    let script = format!("#!/bin/sh\n{guard}\nprintf '%s\\n' '{rows}'\n");
+    crate::test_exec::write_executable(&gh, script);
     let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
         root,
         "advisor",
@@ -2660,7 +2663,8 @@ fn bug_2799_rework_case(
         .unwrap();
     }
     if let Some(verdict) = verdict {
-        let label = if change_state.is_some() { "PR-42" } else { ID };
+        let closed = change_state == Some("CLOSED");
+        let label = if closed { "PR-42" } else { ID };
         let path = crate::gate::review_verdict::verdict_path(root, label);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let findings = if verdict == "Approved" {
@@ -2719,6 +2723,9 @@ fn bug_2799_rework_case(
                 .any(|c| c.content.contains("REVIEW FINDINGS TO ADDRESS")),
             import
         );
+        if rows != "[]" {
+            assert_eq!(std::fs::read(root.join("open-lookups")).unwrap(), b"x");
+        }
     }
 }
 

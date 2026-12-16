@@ -221,7 +221,7 @@ pub(crate) fn handle_rework_entry(
     if let Some(id) = id {
         // BUG-2785: refuse a stale round before the ruling or any other write.
         // trace:BUG-2785 | ai:claude
-        crate::rework_approval_gate::check_rework(
+        let open_change = crate::rework_approval_gate::check_rework(
             storage,
             id,
             flags.for_role,
@@ -247,6 +247,8 @@ pub(crate) fn handle_rework_entry(
             flags.permission_mode,
             flags.no_pull,
             flags.user,
+            open_change,
+            flags.ruling.is_some(),
         );
     }
     let scoped = flags.spec_scoped();
@@ -509,7 +511,7 @@ pub(crate) fn rework_triage_loop(
             }
             match line.trim().to_ascii_lowercase().as_str() {
                 "r" if preview.offerable() => {
-                    match handle_queue_rework(
+                    match handle_rework(
                         storage, &did, false, None, tail, None, None, false, false, false, None,
                         false, user,
                     ) {
@@ -552,6 +554,19 @@ pub(crate) fn rework_triage_loop(
 /// launch) so the implementer → reviewer → fixup loop is one verb.
 /// trace:TASK-218 | ai:claude
 #[allow(clippy::too_many_arguments)]
+#[rustfmt::skip]
+pub(crate) fn handle_rework(
+    storage: &Storage, id: &str, work: bool, for_role: Option<&str>, tail: bool,
+    status_override: Option<&str>, reason: Option<&str>, resume: bool, force: bool,
+    steal: bool, permission_mode: Option<&str>, no_pull: bool, user: Option<&str>,
+) -> Result<()> {
+    handle_queue_rework(
+        storage, id, work, for_role, tail, status_override, reason, resume,
+        force, steal, permission_mode, no_pull, user, None, false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_queue_rework(
     storage: &Storage,
     id: &str,
@@ -566,6 +581,8 @@ pub(crate) fn handle_queue_rework(
     permission_mode: Option<&str>,
     no_pull: bool,
     user: Option<&str>,
+    known_change: Option<Option<String>>, // Some(None) means the lookup found no open change.
+    has_ruling: bool,
 ) -> Result<()> {
     refuse_retired_steal(steal)?;
     // `--resume` chains through to `aida queue work --resume` (TASK-112,
@@ -771,6 +788,9 @@ pub(crate) fn handle_queue_rework(
         let open_change = crate::forge_lookup::with_forge_lookup_deadline(
             std::time::Duration::from_secs(15),
             || {
+                if let Some(change) = known_change {
+                    return Ok(change);
+                }
                 let change = spec_open_change_key(&root, &[display_id.as_str(), spec_id.as_str()]);
                 anyhow::ensure!(
                     crate::forge_lookup::forge_lookup_deadline()
@@ -795,10 +815,11 @@ pub(crate) fn handle_queue_rework(
                     && forge::resolve_forge_kind_readonly(&root) != forge::ForgeKind::None =>
             {
                 let id = req.friendly_id();
+                let hint = format!(" To direct the next round, use `aida queue rework {id} --ruling \"<what the next round must do>\"`.");
                 eprintln!(
                     "Skipped earlier review findings for {id} because no open pull request could \
-                     be found. To direct the next round, use `aida queue rework {id} --ruling \
-                     \"<what the next round must do>\"`."
+                     be found.{}",
+                    if has_ruling { "" } else { &hint }
                 );
                 None
             }

@@ -135,7 +135,7 @@ mod rework;
 #[cfg(test)]
 pub(crate) use rework::require_rework_pickable;
 pub(crate) use rework::{
-    current_queue_route, drain_running, drain_running_notice, handle_queue_rework,
+    current_queue_route, drain_running, drain_running_notice, handle_rework as handle_queue_rework,
     handle_rework_entry, loop_guard_park, needs_attention_parks, park_reason_line,
     record_rework_ruling, rework_is_review_shelf, rework_smart_target, rework_triage_loop,
     run_aida_interactive, run_rework, DrainRunning, ReworkArgs, ReworkFlags, REWORK,
@@ -225,8 +225,10 @@ pub(crate) use work::{
     reclaim_retained_review_tree, reclaim_retained_review_tree_with, RetainedReview,
 };
 pub use work::{refuse_waiting_review, spec_open_change_key};
+
 #[cfg(test)]
-pub(crate) use work::{resolve_rework_findings, resolve_rework_review};
+pub(crate) use work::resolve_rework_findings;
+pub(crate) use work::resolve_rework_review;
 
 /// `store_path` is the orphan-store path; the `--json` fast path opens a
 /// cache-backed backend from it to resolve titles via the SQLite cache rather

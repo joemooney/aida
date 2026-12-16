@@ -255,12 +255,12 @@ pub(crate) fn check_rework(
     for_role: Option<&str>,
     despite: Option<&str>,
     has_ruling: bool,
-) -> Result<()> {
+) -> Result<Option<Option<String>>> {
     if for_role.is_some_and(|r| r.eq_ignore_ascii_case("reviewer")) {
-        return Ok(());
+        return Ok(None);
     }
     let Ok(root) = crate::find_project_root() else {
-        return Ok(());
+        return Ok(None);
     };
     let store = storage.load()?;
     let req = if let Ok(uuid) = uuid::Uuid::parse_str(id) {
@@ -270,7 +270,7 @@ pub(crate) fn check_rework(
     };
     let Some(req) = req else {
         // The handler reports the unknown ID.
-        return Ok(());
+        return Ok(None);
     };
     let spec_id = req.spec_id.clone().unwrap_or_default();
     let display = req.agreed_id.clone().unwrap_or_else(|| spec_id.clone());
@@ -295,12 +295,12 @@ pub(crate) fn check_rework(
                  Otherwise run `aida queue rework {id} --ruling \"<what the next round must do>\"`."
             );
         }
-        return Ok(());
+        return Ok(Some(None));
     };
     let gate = evaluate(&root, &change, &ids, &req.comments, || {
         forge_head(&root, &change)
     });
-    apply(storage, req, &display, gate, despite)
+    apply(storage, req, &display, gate, despite).map(|()| Some(Some(change)))
 }
 
 /// `aida queue work` on an open rework PR: the launch-time check. Only an
