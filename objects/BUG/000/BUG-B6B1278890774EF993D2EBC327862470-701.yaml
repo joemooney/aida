@@ -18,12 +18,12 @@ description: |
   AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
   AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
   AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T16:08:16.021631400Z
+modified_at: 2026-12-16T16:12:20.958445569Z
 req_type: Bug
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
@@ -35,6 +35,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a27fa0-4a5e-7a00-9233-42d1855bf8c6
+  author: aida-session-start
+  timestamp: 2026-12-16T16:12:20.958444731Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
