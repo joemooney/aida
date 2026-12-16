@@ -169,11 +169,15 @@ pub fn run_argv(label: &str, args: &[String]) -> ActivityEntry {
     };
 
     let mut cmd = Command::new(program);
-    cmd.args(rest);
+    cmd.args(rest)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
     if let Ok(cwd) = std::env::current_dir() {
         cmd.current_dir(cwd);
     }
-    match cmd.output() {
+    // trace:TASK-4013 | ai:codex
+    match crate::forge_calls::launch(&mut cmd).and_then(std::process::Child::wait_with_output) {
         Ok(out) => {
             let ok = out.status.success();
             let mut lines: Vec<String> = Vec::new();
