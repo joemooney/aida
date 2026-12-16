@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-15T23:12:45.115766336Z
+modified_at: 2026-12-16T00:10:34.656365022Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -825,6 +825,17 @@ comments:
     A reference merge (commit b9dd5c643fef, `(Refs BUG-2861)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-15T23:12:45.115761203Z
   modified_at: 2026-12-15T23:12:45.115761203Z
+- id: 01a27c2f-c3f0-7a61-9b24-594fb2a285b4
+  author: joe
+  content: |
+    MEASUREMENT after C3b (product, 2026-12-15 17:09 MST): one ordinary `aida db sync --pull` on the iMac primary, live binary 74b9e4644c6 (contains #6138), GIT_TRACE2_PERF and /usr/bin/time -v, load 3.4. Five specs with Refs work were open just after the run, four of them In Progress (TASK-3798, STORY-4170, TASK-4367, BUG-2799). The store was 1 commit ahead and 3 behind.
+    - Store lock held 11.7 s (one warning, 11655 ms). Before C3b: 22.7 s. Target: 15 s or less. MET in this one run.
+    - Whole command 51.3 s (before C3b: 39.9 s), peak memory 693 MiB (before 512 MB), 770 git processes (before 470). The two runs did not have the same work: this one also completed the review story of #6147. The whole command is therefore not shown to be faster; the target is only about the lock.
+    - A second sync directly after it: 2.3 s, 45 git processes, no lock warning.
+  created_at: 2026-12-16T00:10:34.656365022Z
+  modified_at: 2026-12-16T00:10:34.656365022Z
+  session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
