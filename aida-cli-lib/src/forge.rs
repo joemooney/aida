@@ -29,7 +29,7 @@ use crate::process_retry::RetryEtxtbsy;
 
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 // The one commit-keyed CI reader. trace:TASK-1945 | ai:claude
 #[path = "forge_commit_ci.rs"]
@@ -4352,7 +4352,7 @@ impl GitLabForge {
             .ok_or_else(|| anyhow::anyhow!(crate::FORGE_LOOKUP_TIMED_OUT))
     }
 
-    fn glab_api_put(&self, path: &str, fields: &[(&str, &str)]) -> Result<std::process::Output> {
+    fn glab_api_put(&self, path: &str, fields: &[(&str, &str)]) -> Result<(Output, u64)> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "PUT".into(), path.into()];
         for (k, v) in fields {
             args.push("-f".into());
@@ -4361,11 +4361,19 @@ impl GitLabForge {
         let glab = crate::resolve_forge_cli(ForgeKind::GitLab).ok_or_else(|| {
             anyhow::anyhow!("could not invoke `glab` — is the GitLab CLI installed?")
         })?;
-        Command::new(&glab)
-            .current_dir(&self.project_root)
-            .args(args.iter().map(String::as_str))
-            .output_retrying_etxtbsy()
-            .context("could not invoke GitLab's merge API")
+        args.push("--include".into());
+        let mut cmd = Command::new(&glab);
+        cmd.current_dir(&self.project_root).args(args);
+        let unknown = || format!("GitLab PUT {path} result is unknown");
+        let mut out = crate::forge_lookup_output(cmd)
+            .with_context(unknown)?
+            .with_context(unknown)?;
+        let status = read_glab_api_response(&mut out).with_context(unknown)?;
+        if !out.status.success() && (!(400..500).contains(&status) || status == 408) {
+            let message = gitlab_api_message(&out.stdout);
+            anyhow::bail!("{} (HTTP {status}){message}", unknown());
+        }
+        Ok((out, status))
     }
 
     /// Best-effort resolve the open MR iid for a branch — used to fill the
@@ -5099,12 +5107,12 @@ impl Forge for GitLabForge {
                         // call, after each wait (promotion 23 review r3).
                         // trace:STORY-2903 | ai:claude
                         guard()?;
-                        let rebased = self.glab_api_put(&request.path, &[])?;
+                        let (rebased, status) = self.glab_api_put(&request.path, &[])?;
                         anyhow::ensure!(
                             rebased.status.success(),
-                            "GitLab rejected rebase of MR !{}{}",
+                            "GitLab rejected rebase of MR !{} (HTTP {status}){}",
                             c.id,
-                            gitlab_api_message(&rebased.stderr)
+                            gitlab_api_message(&rebased.stdout)
                         );
                         rebase_requested = true;
                         continue;
@@ -5123,7 +5131,7 @@ impl Forge for GitLabForge {
                         .collect();
                     // trace:STORY-2903 | ai:claude
                     guard()?;
-                    let merged = self.glab_api_put(&request.path, &fields)?;
+                    let (merged, status) = self.glab_api_put(&request.path, &fields)?;
                     if merged.status.success() {
                         return Ok(MergeResult {
                             merged: true,
@@ -5131,24 +5139,24 @@ impl Forge for GitLabForge {
                             method: opts.method,
                         });
                     }
-                    if gitlab_merge_response_is_stale_head(&merged.stderr) {
+                    if status == 409 || gitlab_merge_response_is_stale_head(&merged.stdout) {
                         anyhow::bail!(
-                            "GitLab MR !{} head changed after review; re-review the new head before merging{}",
+                            "GitLab MR !{} head changed after review; re-review the new head before merging (HTTP {status}){}",
                             c.id,
-                            gitlab_api_message(&merged.stderr)
+                            gitlab_api_message(&merged.stdout)
                         );
                     }
-                    if gitlab_merge_response_is_retryable(&merged.stderr)
+                    if gitlab_merge_response_is_retryable(status, &merged.stdout)
                         && attempt + 1 < MAX_GATE_READS
                     {
                         std::thread::sleep(std::time::Duration::from_secs(2));
                         continue;
                     }
                     anyhow::bail!(
-                        "GitLab rejected merge of MR !{} while detailed_merge_status was `{}`{}",
+                        "GitLab rejected merge of MR !{} while detailed_merge_status was `{}` (HTTP {status}){}",
                         c.id,
                         snapshot.detailed_merge_status,
-                        gitlab_api_message(&merged.stderr)
+                        gitlab_api_message(&merged.stdout)
                     );
                 }
                 GitLabMergeGate::Wait if attempt + 1 < MAX_GATE_READS => {
@@ -5965,13 +5973,42 @@ fn parse_gitlab_merge_snapshot(body: &str) -> Result<GitLabMergeSnapshot> {
     })
 }
 
+// trace:BUG-2974 | ai:codex
+fn read_glab_api_response(out: &mut Output) -> Result<u64> {
+    use std::os::unix::process::ExitStatusExt as _;
+
+    let mut lines = out.stdout.split_inclusive(|&byte| byte == b'\n');
+    let status_line = lines.next().unwrap_or_default();
+    let status_text = String::from_utf8_lossy(status_line);
+    let mut fields = status_text.split_ascii_whitespace();
+    let status = fields
+        .next()
+        .filter(|version| matches!(*version, "HTTP/1.0" | "HTTP/1.1" | "HTTP/2.0" | "HTTP/3.0"))
+        .and_then(|_| fields.next())
+        .filter(|code| code.len() == 3 && code.bytes().all(|byte| byte.is_ascii_digit()))
+        .and_then(|code| code.parse::<u64>().ok())
+        .filter(|code| (100..600).contains(code))
+        .context("glab did not return a readable HTTP status line")?;
+    let mut body_start = status_line.len();
+    let separated = lines.any(|line| {
+        body_start += line.len();
+        matches!(line, b"\n" | b"\r\n")
+    });
+    anyhow::ensure!(separated, "glab did not terminate the HTTP headers");
+    out.stdout.drain(..body_start);
+    if out.status.success() && !(200..300).contains(&status) {
+        out.status = std::process::ExitStatus::from_raw(1 << 8);
+    }
+    Ok(status)
+}
+
 // GitLab rejects the optimistic `sha` merge parameter with 409 when the MR
 // head moved after it was inspected. That is a stale review, not a transient
 // mergeability race: retrying against a newly read SHA could merge unreviewed
 // code. trace:BUG-1232 | ai:codex
-fn gitlab_merge_response_is_stale_head(stderr: &[u8]) -> bool {
+fn gitlab_merge_response_is_stale_head(body: &[u8]) -> bool {
     // external-prose-classifier: forge::gitlab_merge_response_is_stale_head
-    let Some(response) = parse_gitlab_api_error(stderr) else {
+    let Some(response) = parse_gitlab_api_error(body) else {
         return false;
     };
     let tokens = aida_core::external_tool_output::GITLAB_STALE_HEAD_MESSAGES;
@@ -5983,14 +6020,15 @@ fn gitlab_merge_response_is_stale_head(stderr: &[u8]) -> bool {
             ))
 }
 
-fn gitlab_merge_response_is_retryable(stderr: &[u8]) -> bool {
+fn gitlab_merge_response_is_retryable(status: u64, body: &[u8]) -> bool {
     // external-prose-classifier: forge::gitlab_merge_response_is_retryable
-    let Some(response) = parse_gitlab_api_error(stderr) else {
+    if aida_core::external_tool_output::GITLAB_RETRYABLE_MERGE_STATUSES.contains(&status) {
+        return true;
+    }
+    let Some(response) = parse_gitlab_api_error(body) else {
         return false;
     };
-    response.status.is_some_and(|status| {
-        aida_core::external_tool_output::GITLAB_RETRYABLE_MERGE_STATUSES.contains(&status)
-    }) || aida_core::external_tool_output::contains_any_case_insensitive(
+    aida_core::external_tool_output::contains_any_case_insensitive(
         &response.message,
         aida_core::external_tool_output::GITLAB_RETRYABLE_MERGE_MESSAGES,
     )
@@ -5999,35 +6037,26 @@ fn gitlab_merge_response_is_retryable(stderr: &[u8]) -> bool {
 #[derive(Debug, PartialEq, Eq)]
 struct GitLabApiError {
     message: String,
-    status: Option<u64>,
 }
 
 /// Parse only documented GitLab REST error fields. `glab` wrapper prose is not
 /// part of the API response and must never influence merge authorization.
 // trace:BUG-1310 | ai:codex
-fn parse_gitlab_api_error(stderr: &[u8]) -> Option<GitLabApiError> {
-    let value: serde_json::Value = serde_json::from_slice(stderr).ok()?;
+fn parse_gitlab_api_error(body: &[u8]) -> Option<GitLabApiError> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let message = value
         .get("message")
         .and_then(|value| value.as_str())
         .unwrap_or("")
         .to_string();
-    let status = value
-        .get("status")
-        .or_else(|| value.get("status_code"))
-        .and_then(|value| {
-            value
-                .as_u64()
-                .or_else(|| value.as_str().and_then(|text| text.parse().ok()))
-        });
-    Some(GitLabApiError { message, status })
+    Some(GitLabApiError { message })
 }
 
 /// Extract only GitLab's JSON message. Arbitrary CLI prose is deliberately
 /// discarded because glab's wrapper is the source of BUG-1232's false auth
 /// diagnosis.
-fn gitlab_api_message(stderr: &[u8]) -> String {
-    parse_gitlab_api_error(stderr)
+fn gitlab_api_message(body: &[u8]) -> String {
+    parse_gitlab_api_error(body)
         .filter(|response| !response.message.is_empty())
         .map(|response| format!(": {}", response.message))
         .unwrap_or_default()

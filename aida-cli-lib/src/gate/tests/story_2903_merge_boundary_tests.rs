@@ -640,7 +640,7 @@ case "$3" in
       touch served-checking
       printf '%s' '{{"state":"opened","detailed_merge_status":"checking","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"t"}}'
     fi ;;
-  PUT) exit 0 ;;
+  PUT) printf 'HTTP/2.0 200 OK\n\n' ;;
   *) exit 99 ;;
 esac
 "#,
