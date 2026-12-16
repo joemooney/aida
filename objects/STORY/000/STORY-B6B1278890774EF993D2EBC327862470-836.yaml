@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-16T05:22:24.471757813Z
+modified_at: 2026-12-16T09:01:53.595978700Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -403,6 +403,28 @@ comments:
   created_at: 2026-12-16T05:22:24.471757813Z
   modified_at: 2026-12-16T05:22:24.471757813Z
   session_id: 01a27d48-a9ad-78a3-87fb-4feb48f7cca1
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e16-3313-7ea0-b819-992209fea394
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 7 (2026-12-16 02:05). Arm I1 = db4a5ca916d (bench/post-ensemble-multihop-v1), 13 heads of 7 PRs, all runs rc=0, about 3 minutes per head. Two independent judges without labels, same rules as batch 6; they agree on 95 of 102 for validity and on every duplicate.
+
+    | | findings | valid and new, both judges | of these real or blocking | wrong (judge 1 / judge 2) |
+    |---|---|---|---|---|
+    | I1 | 48 | 23 | 7 | 4 / 4 |
+    | main engine | 25 | 11 | 6 | 4 / 4 |
+    | existing reviewer | 29 | 9 | 6 | 7 / 5 |
+
+    Duplicates inside one head count once. "New" = introduced by the change. The same problem at two heads of a PR counts twice: across heads, the real or blocking ones are 4 different problems for I1, 3 for main, 6 for the existing reviewer.
+    - BLOCKING: both judges rate three problems blocking. The existing reviewer found all three, I1 one (inherited GIT_DIR stops review admission, #6162 at 2acd5cfb18e), main none. Missed by I1: two existing Codex tests break (#6162 at 2acd5cfb18e), and `drain start --project` refuses with harmless Git config (#6169 at 806de58bd01). Two more are blocking for one judge only (#6167 at 55aaac5fc3a, #6169 at 2240f0cf76c); only the existing reviewer found them.
+    - I1 and the existing reviewer share only 2 of the valid and new ones. Most of what I1 adds is minor, mainly missing tests.
+    - Six of the 7 real or blocking ones of I1 were also found by main; the seventh is the blocking one.
+    LIMITS: (1) I1 puts recent spec comments, advisor rulings included, into the prompt. They were there for all 13 heads, main had none, so part of the gain may come from them. The store fallback was not used, because every head had its own store copy from its commit time. (2) #6165 and #6172 are promotions with little new code. (3) The heads differ from batch 6, so the batches are no strict trend.
+    Conclusion: I1 finds twice as many valid new problems as main with the same number of wrong claims, so it is the better engine. It does not replace the existing reviewer, which stays the gate: I1 misses most of the blocking problems.
+    Next step proposed: agy cuts a version without the store fallback and without the spec comments, and it runs on the same 13 heads before any PR.
+  created_at: 2026-12-16T09:01:53.595978700Z
+  modified_at: 2026-12-16T09:01:53.595978700Z
+  session_id: 01a27df9-c268-7c50-bbd2-4dab04b9e12e
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
