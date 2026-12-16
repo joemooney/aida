@@ -522,8 +522,33 @@ fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
         .filter_map(|line| line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")));
     std::iter::once(subject)
         .chain(body_items)
-        .flat_map(crate::pr_ship::extract_authorship_spec_ids_from_subject)
-        .any(|id| wanted.contains(&id))
+        .any(|line| landing_line_matches(line, wanted))
+}
+
+// trace:BUG-2954 | ai:codex
+fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> bool {
+    use crate::pr_lookup::{claim_group_tokens, looks_like_spec_id};
+    use aida_core::node_alias::expand_or_keep;
+    use std::sync::LazyLock;
+
+    static SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r" \[promotion [0-9]+\]$|\(#[0-9]+\)$|\(([^()]*)\)$").unwrap()
+    });
+    while let Some(suffix) = SUFFIX.captures(tail.trim_end()) {
+        tail = &tail[..suffix.get(0).unwrap().start()];
+        let Some(group) = suffix.get(1) else { continue };
+        let tokens = || claim_group_tokens(group.as_str());
+        let lead = tokens().next().unwrap_or_default().to_ascii_lowercase();
+        if !looks_like_spec_id(&lead) && lead != "ref" && lead != "refs" {
+            break;
+        }
+        if tokens().any(|id| {
+            looks_like_spec_id(id) && wanted.contains(&expand_or_keep(&id.to_ascii_uppercase()))
+        }) {
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Default)]
@@ -622,6 +647,7 @@ fn scan_refs_until(
     if wanted.is_empty() {
         return out;
     }
+    let mut first_mention = None;
     for git_ref in refs {
         // trace:BUG-2402 | ai:codex
         let evidence = read_ref(project_root, &git_ref, &wanted, deadline, overlap);
@@ -643,8 +669,16 @@ fn scan_refs_until(
         out.scan_incomplete =
             incomplete || (out.scan_incomplete && out.commits.is_empty() && trace_files == 0);
         out.trace_files = trace_files;
+        if out.commits.is_empty() && trace_files == 0 {
+            first_mention.get_or_insert((git_ref, std::mem::take(&mut out.mentions)));
+            continue;
+        }
         out.found_on = Some(git_ref);
         break;
+    }
+    if let Some((git_ref, mentions)) = first_mention.filter(|_| out.found_on.is_none()) {
+        out.found_on = Some(git_ref);
+        out.mentions = mentions;
     }
     out
 }

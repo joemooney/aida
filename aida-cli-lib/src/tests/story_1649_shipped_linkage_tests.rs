@@ -426,4 +426,39 @@ fn bug_2954_wide_corroboration_includes_mentions() {
     assert_eq!(completion_linkage_warning(&root, &task("TASK-1")), None);
     let ids = ["TASK-1".into()];
     assert!(has_shipped_commit_on_default_branch(&root, &ids));
+    let _origin = add_bare_origin(&root);
+    commit(&root, "b", "x", "unrelated");
+    let line = toon_show_linkage_line(&root, &ids);
+    assert!(
+        line.contains("reason=only-mentioned on=origin/main "),
+        "{line}"
+    );
+    commit(&root, "c", "x", "ship (TASK-1) (#42)");
+    let line = toon_show_linkage_line(&root, &ids);
+    assert!(
+        line.starts_with("linkage: shipped=true shipped_pr=42 "),
+        "{line}"
+    );
+    assert!(line.ends_with(" on=main"), "{line}");
+}
+
+#[test]
+fn bug_2954_trailing_groups() {
+    let groups = "promote (TASK-1) (TASK-2) (TASK-3) (#7)";
+    let mixed = "promote (TASK-2 Refs TASK-1) (#8)";
+    let mut failures = vec![];
+    for (line, id) in [(groups, "TASK-1"), (groups, "TASK-2"), (mixed, "TASK-1")] {
+        let wanted = HashSet::from([id.into()]);
+        let body = format!("promote\n\n* {line}");
+        for (subject, message) in [(line, line), ("promote", body.as_str())] {
+            if !lands_spec(subject, message, &wanted) {
+                failures.push(format!("{id} should land in {message:?}"));
+            }
+        }
+    }
+    let mention = "promote\n\n* deferred work (Refs TASK-1) (discussion only)";
+    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])) {
+        failures.push(format!("{mention:?} should only mention TASK-1"));
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
