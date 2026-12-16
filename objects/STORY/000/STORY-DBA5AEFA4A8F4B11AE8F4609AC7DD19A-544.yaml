@@ -1,5 +1,6 @@
 id: 01a27ce7-b135-7c10-a08f-1615e2366d2d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-544
+agreed_id: STORY-4284
 title: 'Review PR-6161: [AI:codex] feat(review): publish input is checked before any forge call, and the fingerprint marker is read only as the last line (Refs STORY-4170)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27cad`) for branch `story-4170-p2a-comments-input`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-16T03:31:28.693334951Z
 modified_at: 2026-12-16T03:31:28.693334951Z
 req_type: Story
+history:
+- id: 01a27ce8-1901-7512-8b9a-1dac3511df17
+  author: joe
+  timestamp: 2026-12-16T03:31:55.265832130Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7d37a5efc82620af3a02f020ddb5f20578106dd2
   branch: main
