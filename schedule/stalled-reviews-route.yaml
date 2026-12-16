@@ -1,7 +1,7 @@
 job: stalled-reviews-route
-last_run: 2026-12-16T00:10:46.075815772Z
+last_run: 2026-12-16T00:38:21.176678879Z
 last_by:
   seat: advisor
-  session: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  session: 01a27c37-6f12-7581-bced-6f6152c69b99
   vendor: claude
 result: done
