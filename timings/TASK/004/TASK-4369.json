@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4369",
+  "publishes": [
+    {
+      "at": "2026-12-16T10:50:37.238191246Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T06:03:39.377687805Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-09T08:20:29.350856330Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:31:59.469029447Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6175,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "35bb6d1298ca7876b596c3688f6be5afad8677ab"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:32:04.040583760Z",
+      "spec": "TASK-4369",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-4369 acceptance review for PR #6175, completing head 35bb6d1298ca7876b596c3688f6be5afad8677ab.\n\nAC1 (shared repository-scoped Git builder, diagnostics, and optional reads) — verified by the full landed-diff source walk, the signed slice-2 brief, and the author-reported task4369_ Codex regression and mutation runs. Every production Git command in trusted_config.rs now uses repo_git, which preserves the configured transport and credential environment and disables replacements. The three specified error paths name ignored nonempty object-store variables, and the optional readers preserve their unavailable results. The new gate-reader regression coverage is incomplete (F1).\nAC2 (exact ref absence and healthy origin/master fallback) — verified by task4369_default_branch_lookups_probe_only_exact_refs from the slice on pinned main. The landed diff preserves the exact probes, including their arguments and error handling.\nAC3 (admission hub distinguishes unreadable config from no hub) — verified by task4369_admission_distinguishes_unreadable_policy from the slice on pinned main and by tracing Hub::load and reserve through the strict reader on the landed tree.\n\nThe PR title and sole head commit use the completing (TASK-4369) trailer. All three criteria are implemented. F1 is an ADR-76 test gap in changed gate behavior. The Codex fixtures and their reported mutations cover the strict readers and diagnostic helper, while the optional reader call sites are distinct.\n\nReviewed the complete landed diff from protected main 13602b5463a559a49f529dd059879f7b0e9e8eb2 to tree 7d1f8a999628573dff580c17129e1077b4769c6a. The PR is one commit behind main. Its merge base is ac49276ad481ca583c72700613387aca0ba3951e, and the three changed files are identical in the PR head and the landed tree. F1 does not depend on the intervening base commit. FAST and FULL CI were pending with no reported failures at review time. The author-reported final lane run had one ForeignNamespace failure in the native reviewer fixture, the exception named in the signed brief. Reviewer verification used source and existing evidence without running local tests.",
+        "recovery_hint": "address the review findings, move TASK-4369 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T08:33:06.825847902Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T09:30:27.953463760Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6175,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8c08468a3fcac27fb784a6a3e66a862bda22a395"
+      }
+    },
+    {
+      "ts": "2026-12-16T10:49:59.757153444Z",
+      "spec": "TASK-4369",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6175
+      }
+    },
+    {
+      "ts": "2026-12-16T10:50:36.854812764Z",
+      "spec": "TASK-4369",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2d8d87850f0fdd18e274ff543a2b0ffdb0c8870e",
+        "pr": 6175,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
