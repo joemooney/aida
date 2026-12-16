@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T06:06:15.962749213Z
+modified_at: 2026-12-16T06:06:25.941931738Z
 req_type: Story
 tags:
 - core-boundary
@@ -2307,6 +2307,21 @@ comments:
     AFTERWARDS: a delta review of the new head and full CI.
   created_at: 2026-12-16T06:06:15.801023751Z
   modified_at: 2026-12-16T06:06:15.801023751Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d75-8dab-7c30-a3c4-40fdb461c7e1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6167):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 55aaac5fc3aa
+    Recorded: 2026-12-16T06:05:09.123803035+00:00
+    Findings:
+    1. G3 says “a body naming a private work-item key is refused, that comment only; exit 43.” With PAY configured, a matching GitHub head, no linked work items, and no external tracker prose supplied to the reviewer, a comment such as `Track separately under __PAY-900__.` should be refused as private_work_item_key. The new private_key call (review_comments.rs:265–272, 353–379) scans raw Markdown. The reused scanner at review_work_items.rs:657–667 and 741–755 consumes the closing underscores into the token and rejects `900__` as nonnumeric. The body passes with a hidden marker and reaches post_inline_comment, publishing a visible private key. This scenario can arise from a reference seen in the diff and needs no false G1 declaration. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 has the scanner but no batch publisher connecting it to the write. Preserve the existing guard and recognize Markdown-delimited keys in the comment scan. Add a public-GitHub fake fixture that asserts refusal, exit 43 and zero writes for the affected comment. Source-inspected reproducer.
+    2. Deferred follow-up for P3 integration. GitHubForge::post_inline_comment in forge.rs:4102–4109 translates only NotFound and PermissionDenied I/O errors to ordinary startup errors. For example, if a selected executable fails exec with ENOEXEC or spawn fails with EMFILE, the bounded runner propagates the spawn errno, and the adapter returns OutcomeUnknown even though no gh process ran. The caller then labels the attempted item unknown instead of not_attempted. Preserve the distinction between spawn and post-start I/O errors in the runner result and test a pre-start error beyond those two kinds. The same adapter behavior is present on protected main 55f9000959c57a6afbdadb51a768b178304b6086. P2b handles the adapter’s typed result correctly and adds no live CLI route.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T06:06:25.707066787Z
+  modified_at: 2026-12-16T06:06:25.707066787Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
