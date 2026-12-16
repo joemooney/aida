@@ -15,10 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T12:53:42.046543847Z
+modified_at: 2026-12-16T12:56:42.071873938Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:7b5298ff
 - deferred-comment:finding-hash:a85ae0f8
+- deferred-comment:finding-hash:e1ae0392
 relationships:
 - rel_type: References
   target_id: 01a21871-c944-74d1-9eb6-e7ae2055843d
@@ -187,6 +189,30 @@ comments:
   created_at: 2026-12-16T12:53:42.046540306Z
   modified_at: 2026-12-16T12:53:42.046540306Z
   session_id: 01a27eb92f66
+- id: 01a27eed-2ac2-7363-b88e-2b5dc0171e23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1ae0392
+
+    from-review:BUG-2973
+    Reviewed sha: c26a4739a5be52d107ccad25585731d003f30db9
+
+    BUG-2973 AC1 says that when “a discovered ID can’t be resolved in [the AIDA store], review prepare says so in its report and names the IDs.” Review a commit ending in (TASK-42) with work-item enrichment enabled, a store that lacks the linked AIDA TASK-42, and an operator-configured tracker that returns a different ticket as provider custom with ID TASK-42. The direct lookup leaves TASK-42 unread. The native-only cleanup at aida-cli-lib/src/review_prepare.rs:8177 correctly leaves it unread, but unread_note at lines 8038–8041 discards it based solely on the displayed ID of the external row. Markdown shows an external ticket with private details omitted, and neither renderer tells the reviewer the AIDA requirement was missing. Require a native row when matching a displayed ID in unread_note, and cover a same-ID external row. On trusted main d932f4722a11656578564629ca8cece493d1bd60 the collision already lacked an AIDA warning, so this is an unmet claimed criterion.
+  created_at: 2026-12-16T12:56:41.922080895Z
+  modified_at: 2026-12-16T12:56:41.922080895Z
+  session_id: 01a27eeafee8
+- id: 01a27eed-2b57-7530-92a5-ea0cf725e5fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b5298ff
+
+    from-review:BUG-2973
+    Reviewed sha: c26a4739a5be52d107ccad25585731d003f30db9
+
+    Deferred follow-up for the advisor. BUG-2973 is Done from publication. If a (Refs BUG-2973) partial slice will land while AC1 is unmet, set the spec to In Progress first so BUG-2696 reconciliation does not treat the earlier Done status as completion evidence.
+  created_at: 2026-12-16T12:56:42.071870488Z
+  modified_at: 2026-12-16T12:56:42.071870488Z
+  session_id: 01a27eeafee8
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
