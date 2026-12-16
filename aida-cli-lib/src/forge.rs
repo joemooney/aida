@@ -3355,13 +3355,15 @@ impl Forge for GitHubForge {
     }
 
     // trace:STORY-1166 | ai:claude
+    // trace:TASK-4013 | ai:codex
     fn checks_registered(&self, change: &ChangeRef) -> Result<CheckRegistration> {
         let pr = change.id.to_string();
         let mut command = Command::new("gh");
         command
             .current_dir(&self.project_root)
             .args(["pr", "checks", &pr]);
-        let out = crate::process_retry::command_output_retrying_etxtbsy(&mut command)
+        let out = command
+            .output_at_launch(crate::forge_calls::record)
             .with_context(|| format!("could not invoke `gh pr checks {pr}`"))?;
         crate::pr_ship::classify_gh_pr_checks_registration(
             change.id,
@@ -3995,14 +3997,19 @@ impl Forge for GitHubForge {
         Ok(self.ci_probe_evidence(branch).probe)
     }
 
+    // trace:TASK-4013 | ai:codex
     fn watch_ci(&self, change: &ChangeRef) -> Result<CiState> {
         // Stream live progress (inherit stdio) — capturing would swallow the
         // point of `--watch`. CI failures are real (not transient) so there is
-        // no retry. trace:STORY-516 | ai:claude
-        let status = Command::new("gh")
+        // no retry after launch. trace:STORY-516 | ai:claude
+        let mut child = Command::new("gh")
             .current_dir(&self.project_root)
             .args(["pr", "checks", &change.id.to_string(), "--watch"])
-            .status()
+            .spawn_retrying_etxtbsy()
+            .with_context(|| "could not invoke `gh pr checks --watch`")?;
+        crate::forge_calls::record();
+        let status = child
+            .wait()
             .context("could not invoke `gh pr checks --watch`")?;
         Ok(if status.success() {
             CiState::Success
@@ -8694,6 +8701,7 @@ pub(crate) mod emergency_land {
 /// branch-protection checks). A non-success exit is an error naming the
 /// call and gh's message.
 // trace:STORY-2897 | ai:claude
+// trace:TASK-4013 | ai:codex
 pub(crate) fn gh_api(root: &Path, args: &[&str], input: Option<&str>) -> Result<String> {
     use std::io::Write;
     let mut cmd = std::process::Command::new("gh");
@@ -8703,7 +8711,8 @@ pub(crate) fn gh_api(root: &Path, args: &[&str], input: Option<&str>) -> Result<
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let mut child = cmd.spawn().context("could not run `gh`")?;
+    let mut child = cmd.spawn().with_context(|| "could not run `gh`")?;
+    crate::forge_calls::record();
     match input {
         Some(body) => child
             .stdin
