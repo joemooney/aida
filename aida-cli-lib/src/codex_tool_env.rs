@@ -126,8 +126,8 @@ pub(crate) fn refuse_unwired_aida_posture(child: &Command) -> Result<()> {
 /// trusted policy refuses. `Ok(None)` from the resolver means there is no
 /// project, so no trusted policy can select `aida`. For a resolved root, a
 /// trusted sha with a proven absence of config is "no policy". An unreadable
-/// config at that sha refuses regardless of the stamp. An unresolvable trusted
-/// sha follows the same stamp rule as an unresolvable root.
+/// config or default branch refuses regardless of the stamp. A root without
+/// a repository or a proven absent default branch follows the stamp rule.
 // trace:TASK-2708 | ai:claude
 pub(crate) fn refuse_unwired_aida_posture_with(
     child: &Command,
@@ -161,11 +161,15 @@ pub(crate) fn refuse_unwired_aida_posture_with(
     let Some(root) = root else {
         return Ok(());
     };
-    // trace:TASK-2708 | ai:claude — "no config at the trusted sha" is a real
-    // answer (no policy can select `aida`); "the trusted sha cannot be
-    // resolved" (a non-repo root, no default branch) is no answer at all, so it
-    // refuses unless the child's own stamp proves a non-AIDA posture.
     let Some(sha) = crate::trusted_config::trusted_default_branch_sha(&root) else {
+        // trace:TASK-4369 | ai:codex
+        if crate::trusted_config::has_repository(&root) {
+            crate::trusted_config::merge_default_branch_sha(&root).map_err(|why| {
+                anyhow::anyhow!(
+                    "{UNWIRED_AIDA_POSTURE}: the trusted default branch could not be read: {why}"
+                )
+            })?;
+        }
         anyhow::ensure!(
             matches!(stamp, Some("native" | "none")),
             "{UNWIRED_AIDA_POSTURE}: the trusted default branch of {} cannot be resolved, so \

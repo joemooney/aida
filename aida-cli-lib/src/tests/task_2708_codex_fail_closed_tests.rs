@@ -671,6 +671,50 @@ fn task_2708_non_repo_named_root_refuses_unless_stamp_proves_non_aida() {
     }
 }
 
+// trace:TASK-4369 | ai:codex
+#[test]
+fn task4369_codex_refuses_unreadable_default_despite_stamp() {
+    let broken = tempfile::tempdir().unwrap();
+    trusted_policy(broken.path(), "native");
+    // Both origin/main and local main point to this same loose commit.
+    crate::bypass_confirm::tests::remove_loose_object(broken.path(), "HEAD");
+    assert!(crate::trusted_config::trusted_default_branch_sha(broken.path()).is_none());
+    let empty = tempfile::tempdir().unwrap();
+    let out = crate::test_git::git_command()
+        .current_dir(empty.path())
+        .args(["init", "-q", "-b", "main"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git init: {out:?}");
+
+    for (root, unreadable) in [(broken.path(), true), (empty.path(), false)] {
+        for stamp in [Some("none"), Some("native"), None] {
+            for via_env in [true, false] {
+                let mut cmd = Command::new("codex");
+                if via_env {
+                    cmd.env("AIDA_PROJECT_ROOT", root);
+                } else {
+                    cmd.current_dir(root);
+                }
+                if let Some(stamp) = stamp {
+                    cmd.env("AIDA_CONTAINMENT_POSTURE", stamp);
+                }
+                let result = refuse_unwired_aida_posture(&cmd);
+                let case = format!("unreadable={unreadable} stamp={stamp:?} via_env={via_env}");
+                if unreadable {
+                    let error = result.expect_err(&case).to_string();
+                    assert!(
+                        error.contains("the trusted default branch could not be read"),
+                        "{case}: {error}"
+                    );
+                } else {
+                    assert_eq!(result.is_ok(), stamp.is_some(), "{case}: {result:?}");
+                }
+            }
+        }
+    }
+}
+
 /// M1 positive control: a repository whose trusted sha resolves but carries
 /// no `.aida/config.toml` there is a real "no policy" answer, so an
 /// unstamped child passes the guard.
