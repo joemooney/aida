@@ -1,0 +1,46 @@
+id: 01a27f34-93a5-7242-a8ac-abf2c580d3bd
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1088
+title: 'Review engine: Whole-scan external SARIF 2.1.0 advisory challenger and StaticGraphProvider contract'
+description: |
+  Add a read-only whole-scan external SARIF 2.1.0 advisory Challenger and define the `StaticGraphProvider` contract so `aida review` can pair deterministic static/CPG analyzer outputs with AIDA's confined adversarial verification.
+
+  ## Motivation
+  Diff-scoped `aida review prepare` is designed to catch regressions in modified files (such as unwind/drop ordering bugs or newly introduced API soundness flaws), whereas whole-scan external static analyzers (emitting SARIF 2.1.0) surface pre-existing unsafe and dataflow risks across unmodified files and crates. Combining the two requires strict non-suppression, explicit provenance, and clear graph-boundary contracts so advisory LLM triage helps human reviewers without hiding findings or fabricating cross-crate guarantees.
+
+  ## Acceptance Criteria
+  1. **Immutable Whole-Scan SARIF 2.1.0 Ingestion:** Accept one or more SARIF 2.1.0 files (including multi-crate / multi-report sets and explicit zero-result reports) without mutating any input SARIF file; verify/record input `SHA-256` digests and emit a separate linked advisory overlay (JSON + Markdown) keyed by `result_index` and stable finding fingerprint (e.g., `structuralHash/v1`).
+  2. **100% Accounting & Zero Auto-Suppression:** Account for every input observation (`omitted == 0`, `auto_suppressed == 0`). Every assessment is explicitly `advisory_only: true` and selects exactly one verdict:
+     - `confirm-risk` (including concrete safe-API soundness bugs where a safe public function or safe trait allows invalid/null/OOB inputs to reach `unsafe`),
+     - `needs-human-review`,
+     - `likely-safe-invariant-upheld` (must list every required `assumption`), or
+     - `unevaluated` (must list exact `missing_context`).
+  3. **Confined Execution & Auditable Provenance:** Run under AIDA's zero-tool confined review boundary (no workspace write access, untrusted-input framing for SARIF messages and source comments) and record actual model, reasoning effort, context/byte limits, target revision SHA, analyzer mode/scope, and wall-clock runtime per call, with an opt-in mode to archive raw prompts and responses.
+  4. **`StaticGraphProvider` Pre-Implementation Contract:** Before introducing a pluggable `StaticGraphProvider` Rust trait, specify and test contracts for:
+     - stable cross-crate symbol identity and visibility of macro-expanded `unsafe`/call sites,
+     - revision and analysis-mode provenance (single-crate vs. merged workspace CPG; parse-only vs. compiler/MIR-enriched), and
+     - explicit `missing_context` propagation when cross-crate callee bodies or external downstream callers are unavailable.
+  5. **Public Verification Harness & Metric Separation:** Validate against public open-source crates and/or public synthetic multi-crate fixtures with independent reproducer ground truth (e.g., Miri / unit tests), reporting **record accounting**, **confirmed defects**, and **runtime/workload** as three strictly separate sections (never deriving recall, precision, or human triage-time reduction from record-accounting counts).
+
+  ## References
+  - `DOC-212` (Section 5: External Static-Analyzer SARIF Overlays & Pluggable `StaticGraphProvider` Contracts)
+  - `STORY-3120` (`aida review prepare` engine roadmap)
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T14:14:41.829516746Z
+modified_at: 2026-12-16T14:14:41.829516746Z
+req_type: Story
+tags:
+- architecture
+- code-review
+- confinement
+- sarif
+- static-analysis
+filed_at:
+  code_sha: eeb9e2403e240165e3a7cdeaf8111282984ccdee
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d932f4722a1
+  vendor: antigravity
