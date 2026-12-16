@@ -57,10 +57,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T06:20:20.596194802Z
+modified_at: 2026-12-16T06:23:24.777868400Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
+- deferred-comment:finding-hash:013424f1
 - deferred-comment:finding-hash:0637ea09
 - deferred-comment:finding-hash:073798e4
 - deferred-comment:finding-hash:0a0b22f0
@@ -77,6 +78,7 @@ tags:
 - deferred-comment:finding-hash:4a52cb1c
 - deferred-comment:finding-hash:4e512921
 - deferred-comment:finding-hash:51876545
+- deferred-comment:finding-hash:51c49285
 - deferred-comment:finding-hash:5780c558
 - deferred-comment:finding-hash:57972089
 - deferred-comment:finding-hash:57a02b18
@@ -109,6 +111,7 @@ tags:
 - deferred-comment:finding-hash:dc38072a
 - deferred-comment:finding-hash:e834485a
 - deferred-comment:finding-hash:ea1ba5ef
+- deferred-comment:finding-hash:edbcb139
 - deferred-comment:finding-hash:efd27e71
 - deferred-comment:finding-hash:f4dd8da2
 - deferred-comment:finding-hash:f6cf9644
@@ -2524,6 +2527,42 @@ comments:
   created_at: 2026-12-16T06:20:20.596191139Z
   modified_at: 2026-12-16T06:20:20.596191139Z
   session_id: 01a27d51d5ce
+- id: 01a27d85-1947-7b20-9f85-09fc9678231e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:edbcb139
+
+    from-review:TASK-4367
+    Reviewed sha: 806de58bd018231b2718372f23b408e97cc325af
+
+    AC1 requires refusal 'before its first fetch and before anything is written'. For a new covered route such as land mode reconcile, set a foreign GIT_DIR and the supported test forge override AIDA_TEST_GH_BINARY=git in a disposable home. The newly reached non-clean probe at landing_preflight.rs:198-202,359-370 is recorded by bounded_process.rs:372, and forge_calls.rs:104-107,160-195 writes the log and lock before the refusal may exit. The earlier landed-route reproduction is recorded in TASK-4367 comment 194. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 does not run this preflight on land mode reconcile. The foreign-selector fixture leaves the override unset. Keep identity/config probes out of forge-launch accounting and cover the log and lock in the refusal snapshot, or obtain an explicit ruling that excludes those writes.
+  created_at: 2026-12-16T06:23:24.487902236Z
+  modified_at: 2026-12-16T06:23:24.487902236Z
+  session_id: 01a27d821afc
+- id: 01a27d85-19d8-7e91-a436-963d2cec362d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:013424f1
+
+    from-review:TASK-4367
+    Reviewed sha: 806de58bd018231b2718372f23b408e97cc325af
+
+    The signed S3 brief requires the 'same 10 s budget'. With an accepted selector, identity probes that finish just under 10 s, and a busy recorder, landing_preflight.rs:212-224 checks the deadline before calling flush_on_exit. forge_calls.rs:127-130 starts a separate five-second wait, so the invocation can dispatch after the deadline or refuse after almost 15 s. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 has no such extra preflight wait on Burndown. Bound the recorder wait by the remaining preflight time and reject expiry before clearing selectors. Keep the ordinary exit-flush budget for existing callers.
+  created_at: 2026-12-16T06:23:24.632178354Z
+  modified_at: 2026-12-16T06:23:24.632178354Z
+  session_id: 01a27d821afc
+- id: 01a27d85-1a69-7200-9f53-c5c888c7de54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51c49285
+
+    from-review:TASK-4367
+    Reviewed sha: 806de58bd018231b2718372f23b408e97cc325af
+
+    Deferred follow-up for the advisor. If a partial Refs revision is to land, return TASK-4367 from Done to In Progress before landing. The spec is Done at this review and BUG-2696 allows a Refs merge to complete a Done spec.
+  created_at: 2026-12-16T06:23:24.777864342Z
+  modified_at: 2026-12-16T06:23:24.777864342Z
+  session_id: 01a27d821afc
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
