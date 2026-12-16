@@ -1,0 +1,34 @@
+id: 01a27d70-09a0-7fd1-808a-80da0c4bc49c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-546
+title: 'Review PR-6167: [AI:codex] feat(review): a batch of inline comments is refused, skipped or posted once, and an unknown outcome stops it (Refs STORY-4170)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27d42`) for branch `story-4170-p2b-comments-publish`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6167>
+  - Branch: `story-4170-p2b-comments-publish` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4170
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6167` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T06:00:24.224387580Z
+modified_at: 2026-12-16T06:00:24.224387580Z
+req_type: Story
+filed_at:
+  code_sha: 56cafa703ed156e220c361951d1ec33594eb76dc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 25b54895cb9
+  session: 01a27d429dab
