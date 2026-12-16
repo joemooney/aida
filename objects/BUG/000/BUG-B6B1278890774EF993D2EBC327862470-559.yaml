@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-16T00:14:20.913796460Z
+modified_at: 2026-12-16T01:46:23.845040283Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d40226f
@@ -432,6 +432,21 @@ comments:
   modified_at: 2026-12-16T00:14:20.775960653Z
   session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c87-7dd1-7870-af37-f44e0b6c3c3d
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1a9b2a867c58873392e812dc490851c32d126bd2 with the pending changes. Executed test snapshot tree `7370913dbe418412ec92372c9bf67938784c6a58`.
+
+    - AC1 slice [evidence: behavioral-test] The open-PR test imports findings recorded under the spec label and observes one forge lookup. At `6bbc6df0bd6c` with the fixture applied it failed the import assertion. The no-open-change tests verify refusal with the requirement and queue intact, including a bound closed change. The ruling test verifies that the recorded instruction replaces earlier findings for this round.
+    - Ruling output [evidence: manual-inspection] The skipped-findings message ends at “be found.” when `has_ruling` is set in `queue_cmd/rework.rs`.
+    - The production resolver export compiled without `--tests` (exit 0). `check-ci-gates: 51 gate(s) passed (fast tier).` `test result: ok. 108 passed; 0 failed; 0 ignored; 0 measured; 16530 filtered out; finished in 35.30s`
+
+    The approval check and findings resolver use one open-change answer for explicit dispatch. A performed lookup with no match is distinct from a skipped lookup. Reviewer dispatch and callers of the original handler signature retain their lookup fallback. Review labels, verdict parsing, approval overrides and write-site ownership retain their existing rules. The binding ruling accepts closed waiting-review annotations before refusal. Broader deferred-findings filtering and scope overrides are outside this Refs-only slice.
+  created_at: 2026-12-16T01:46:23.845040283Z
+  modified_at: 2026-12-16T01:46:23.845040283Z
+  session_id: 01a27c324eef
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
