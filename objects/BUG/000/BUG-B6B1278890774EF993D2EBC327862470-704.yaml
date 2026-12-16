@@ -13,12 +13,12 @@ description: |
   3. `tests/test_ci_test_shards.py` pins the list of overrides and the kill time per budget entry. It pins the new override in full as well, and a changed or a fourth one still fails.
 
   Not asked for: making the test faster or splitting it.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T21:54:52.831261670Z
-modified_at: 2026-12-16T22:31:34.648336548Z
+modified_at: 2026-12-16T22:31:52.285322013Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9cf5436e
@@ -102,6 +102,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a280fb-c0dd-7720-875d-c5266cf8774d
+  author: aida-session-start
+  timestamp: 2026-12-16T22:31:52.285320941Z
+  session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 92b4027bf43f84e37cea7772f93652927db7c27b
