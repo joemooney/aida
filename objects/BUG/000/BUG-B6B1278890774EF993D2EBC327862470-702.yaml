@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T18:36:51.863685194Z
+modified_at: 2026-12-16T18:37:24.007971207Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -65,6 +65,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2975-ssh-origin-port` at head `ae78be37f8e3a54018c579e0138f74973c7f4283`.'
   created_at: 2026-12-16T18:36:51.863680823Z
   modified_at: 2026-12-16T18:36:51.863680823Z
+  session_id: 01a27ff301cb
+- id: 01a28025-16a7-7531-9fbb-9b923e90debe
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2975-ssh-origin-port` at head `unavailable`.'
+  created_at: 2026-12-16T18:37:24.007966843Z
+  modified_at: 2026-12-16T18:37:24.007966843Z
   session_id: 01a27ff301cb
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
