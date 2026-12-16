@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T05:07:34.241419435Z
+modified_at: 2026-12-16T05:13:33.928270951Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2470,6 +2470,13 @@ comments:
   created_at: 2026-12-16T05:07:34.241416183Z
   modified_at: 2026-12-16T05:07:34.241416183Z
   session_id: 01a27d3c1247
+- id: 01a27d45-2739-7c33-91a5-7f84abcecdb8
+  author: joe
+  content: 'Advisor ruling: S3 lane (the last slice): the whole task is the signed brief .aida/tmp/brief-TASK-4367-s3c.md, sha256 ecc1ff9c25f7, signed by the advisor 2026-12-15 22:13 MST. It replaces 38153c7e15da. The punt of 22:07 named a real race: with AIDA_TEST_GH_BINARY=git and no HOME the forge-call recorder thread can reach getpwuid_r while the variables are removed. Solution: flush the recorder first, and refuse if the flush fails. No stop rule is left: a further doubt goes into a draft PR. It starts from the same draft patch, 93ac7b0530b2. Codex, base main, branch task-4367-s3-other-routes, completing title (TASK-4367), at most 235 changed lines.'
+  created_at: 2026-12-16T05:13:33.753006657Z
+  modified_at: 2026-12-16T05:13:33.753006657Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
