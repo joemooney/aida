@@ -807,6 +807,60 @@ fn task4369_inherited_repository_cannot_answer_for_codex() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+// trace:TASK-4369 | ai:codex
+#[test]
+fn task4369_optional_readers_use_their_own_repository() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::gate::kernel_deps::review_blocking::{effective_with_config, Policy, Source};
+    use crate::trusted_config::{
+        config_present_at_sha, read_config_at_sha, trusted_default_branch_sha,
+    };
+
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let root = a.path();
+    trusted_policy(root, "aida");
+    trusted_policy(b.path(), "native");
+    let sha = trusted_default_branch_sha(root).unwrap();
+    assert_ne!(sha, trusted_default_branch_sha(b.path()).unwrap());
+    let hash = crate::test_git::submodule::git(root, &["rev-parse", "HEAD:.aida/config.toml"]);
+    let (fanout, filename) = hash.split_at(2);
+    let blob = root.join(".git/objects").join(fanout).join(filename);
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[("GIT_DIR", None)]);
+    env.set_key("GIT_DIR", b.path().join(".git"));
+
+    let mut wrong = Vec::new();
+    for (phase, expected) in [
+        ("readable", Some("[contained.vendors]\ncodex = \"aida\"\n")),
+        ("missing blob", None),
+    ] {
+        if expected.is_none() {
+            std::fs::remove_file(&blob).unwrap();
+        }
+        let body = read_config_at_sha(root, &sha);
+        if body.as_deref() != expected {
+            wrong.push(format!(
+                "{phase}: read_config_at_sha = {body:?}, expected {expected:?}"
+            ));
+        }
+        let present = config_present_at_sha(root, &sha);
+        if present != Some(true) {
+            wrong.push(format!(
+                "{phase}: config_present_at_sha = {present:?}, expected Some(true)"
+            ));
+        }
+    }
+    let (effective, _) = effective_with_config(root);
+    if effective.source != Source::Unavailable || effective.policy != Policy::AllBlock {
+        wrong.push(format!(
+            "missing blob: review blocking policy = {effective:?}"
+        ));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 fn task4369_launch(root: &Path, stamp: Option<&str>) -> anyhow::Result<()> {
     let mut cmd = Command::new("codex");
     cmd.env("AIDA_PROJECT_ROOT", root)
