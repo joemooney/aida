@@ -1,13 +1,13 @@
 id: 01a27fed-b4b4-7513-bbed-7cae2e1d686a
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-702
 agreed_id: BUG-2975
-title: A project whose origin names a custom SSH port cannot use throughput, landing-drought, review watch or land run
+title: A project whose origin names a custom SSH port cannot use throughput, throughput-guard, review watch or land run
 description: |
   Every project whose origin names an SSH port other than 22, for example `ssh://git@gitlab.example.test:2222/group/project.git`, loses AIDA's landing tools. `Repository::load` (aida-cli-lib/src/review_watch_forge.rs) refuses such an address with "review-watch cannot pin an explicit custom origin port". A self-managed GitLab often serves SSH on another port, while its API stays on the normal HTTPS port.
 
   **Reproduced** on 2026-12-16 with the installed build fb183a217ac, in a GitLab project with SSH on port 2222:
   - `aida doctor check throughput-guard` ends with that error.
-  - `aida doctor check landing-drought --fail-on-findings` ends with that error.
+  - `aida doctor check landing-drought --fail-on-findings` ends with that error. On GitLab a second, separate reason also stops this check: it reads pull requests through a GitHub-only function ("stalled-reviews requires a GitHub repository"). That is not part of this change.
   - `aida throughput` runs, but its read of `aida land stalls` ends with that error, so stuck and open changes are shown as unknown.
 
   **Read from the code, not run:** `aida review watch` and `aida land run` load the same `Repository`, so they should fail too.
@@ -108,6 +108,50 @@ history:
   timestamp: 2026-12-16T18:35:53.247216891Z
   session_id: 01a27ff301cb
   changes: []
+- id: 01a28025-8c04-7fe3-8fea-d385f9d1749a
+  author: joe
+  timestamp: 2026-12-16T18:37:54.052290600Z
+  session_id: 01a27fdb-981f-7da3-9a18-66854efabb91
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: A project whose origin names a custom SSH port cannot use throughput, landing-drought, review watch or land run
+    new_value: A project whose origin names a custom SSH port cannot use throughput, throughput-guard, review watch or land run
+  - field_name: description
+    old_value: |
+      Every project whose origin names an SSH port other than 22, for example `ssh://git@gitlab.example.test:2222/group/project.git`, loses AIDA's landing tools. `Repository::load` (aida-cli-lib/src/review_watch_forge.rs) refuses such an address with "review-watch cannot pin an explicit custom origin port". A self-managed GitLab often serves SSH on another port, while its API stays on the normal HTTPS port.
+
+      **Reproduced** on 2026-12-16 with the installed build fb183a217ac, in a GitLab project with SSH on port 2222:
+      - `aida doctor check throughput-guard` ends with that error.
+      - `aida doctor check landing-drought --fail-on-findings` ends with that error.
+      - `aida throughput` runs, but its read of `aida land stalls` ends with that error, so stuck and open changes are shown as unknown.
+
+      **Read from the code, not run:** `aida review watch` and `aida land run` load the same `Repository`, so they should fail too.
+
+      **Why this is filed now:** the operator hit it in the first trial project of the crew extension, and it blocks both trial projects. It is an exception to "no new core work" (advisor ruling, 2026-12-16).
+
+      ## Acceptance Criteria
+      - AC1: An origin with scheme `ssh` and a port from 1 to 65535 is accepted. Identity, host and project are the same as without the port; the remote address keeps the port, because Git needs it.
+      - AC2: Still refused: an `http` or `https` origin with an explicit port, every other scheme with a port, an empty or non-numeric port, port 0, a port above 65535, a host part with another colon, and `ssh.github.com` or `altssh.gitlab.com` with a port other than 22.
+      - AC3: The refusal names the port and says what is accepted. It never prints user info or a password from the address.
+      - AC4: A real caller lists the open changes of a project with such an origin, and the forge CLI gets the host name without the port.
+    new_value: |
+      Every project whose origin names an SSH port other than 22, for example `ssh://git@gitlab.example.test:2222/group/project.git`, loses AIDA's landing tools. `Repository::load` (aida-cli-lib/src/review_watch_forge.rs) refuses such an address with "review-watch cannot pin an explicit custom origin port". A self-managed GitLab often serves SSH on another port, while its API stays on the normal HTTPS port.
+
+      **Reproduced** on 2026-12-16 with the installed build fb183a217ac, in a GitLab project with SSH on port 2222:
+      - `aida doctor check throughput-guard` ends with that error.
+      - `aida doctor check landing-drought --fail-on-findings` ends with that error. On GitLab a second, separate reason also stops this check: it reads pull requests through a GitHub-only function ("stalled-reviews requires a GitHub repository"). That is not part of this change.
+      - `aida throughput` runs, but its read of `aida land stalls` ends with that error, so stuck and open changes are shown as unknown.
+
+      **Read from the code, not run:** `aida review watch` and `aida land run` load the same `Repository`, so they should fail too.
+
+      **Why this is filed now:** the operator hit it in the first trial project of the crew extension, and it blocks both trial projects. It is an exception to "no new core work" (advisor ruling, 2026-12-16).
+
+      ## Acceptance Criteria
+      - AC1: An origin with scheme `ssh` and a port from 1 to 65535 is accepted. Identity, host and project are the same as without the port; the remote address keeps the port, because Git needs it.
+      - AC2: Still refused: an `http` or `https` origin with an explicit port, every other scheme with a port, an empty or non-numeric port, port 0, a port above 65535, a host part with another colon, and `ssh.github.com` or `altssh.gitlab.com` with a port other than 22.
+      - AC3: The refusal names the port and says what is accepted. It never prints user info or a password from the address.
+      - AC4: A real caller lists the open changes of a project with such an origin, and the forge CLI gets the host name without the port.
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
