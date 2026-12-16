@@ -232,6 +232,7 @@ fn story_4170_listing_joins_pages_and_refuses_bad_pages() {
             (r#"[{"id":1,"body":false}]"#, "non-text field"),
             (r#"[{"id":1,"html_url":0}]"#, "non-text field"),
             (r#"[{"id":1,"user":{"login":[]}}]"#, "non-text field"),
+            (r#"[{"id":1,"user":"me"}]"#, "non-object user"),
         ] {
             page(review, body);
             let err = forge.list_change_comments(&pr()).unwrap_err();

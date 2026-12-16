@@ -2763,6 +2763,10 @@ pub(crate) fn publication_work_items(
     if !cfg.enabled {
         return Ok(Vec::new());
     }
+    anyhow::ensure!(
+        git_text(root, &["rev-parse", "--is-shallow-repository"])?.trim() != "true",
+        "the local history is shallow, so commit subjects may be missing"
+    );
     let (head, base) = pr_comparison(root, &change.base_ref, &change.head_sha)
         .context("Could not read the change head and merge base")?;
     let range = format!("{base}..{head}");
@@ -7218,7 +7222,6 @@ pub(crate) fn git_command(root: &Path, args: &[&OsStr]) -> Command {
                 .filter(|(k, _)| git_env_kept(k)),
         )
         .envs(pins)
-        .env("GIT_ALLOW_PROTOCOL", "")
         .env("GIT_NO_REPLACE_OBJECTS", "1")
         .current_dir(root);
     // Repo-controlled paths (`.e*`, `a[b]`, a rename's old path) are never

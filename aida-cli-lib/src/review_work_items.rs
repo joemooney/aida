@@ -447,7 +447,7 @@ impl EffectiveWorkItemConfig {
     }
 
     pub(crate) fn load_for_publication(root: &Path) -> Result<Self> {
-        let user = read_user_work_item_config(root)?.unwrap_or_default();
+        let user = read_user_work_item_config(root, false)?.unwrap_or_default();
         if user.enabled == Some(false) {
             return Ok(Self::with_environment(RepoWorkItemConfig::default(), user));
         }
@@ -567,18 +567,10 @@ fn user_config_path() -> Option<PathBuf> {
         .then(|| home.join(".config/aida/review-work-items.toml"))
 }
 
-/// Load operator config strictly verifying it is a non-symlink regular file owned by
+/// Verify the operator config is a non-symlink regular file owned by
 /// the current user and not group/world-writable.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-fn read_user_work_item_config(project_root: &Path) -> Result<Option<UserWorkItemConfig>> {
-    use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
-    let Some(path) = user_config_path() else {
-        return Ok(None);
-    };
-    let meta = match std::fs::symlink_metadata(&path) {
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        result => result.context("Could not inspect operator work-item config")?,
-    };
+fn validate_operator_config(meta: &std::fs::Metadata) -> Result<()> {
     if !meta.is_file() {
         bail!("Operator work-item config must be a regular file");
     }
@@ -591,8 +583,31 @@ fn read_user_work_item_config(project_root: &Path) -> Result<Option<UserWorkItem
             bail!("Unsafe operator work-item config permissions");
         }
     }
-    let path = crate::launch::review_work_item_cmd::resolve_outside_project(project_root, &path)
+    Ok(())
+}
+
+fn read_user_work_item_config(root: &Path, notice: bool) -> Result<Option<UserWorkItemConfig>> {
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
+    let Some(path) = user_config_path() else {
+        return Ok(None);
+    };
+    let meta = match std::fs::symlink_metadata(&path) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        result => result.context("Could not inspect operator work-item config")?,
+    };
+    validate_operator_config(&meta)?;
+    let path = crate::launch::review_work_item_cmd::resolve_outside_project(root, &path)
+        .inspect_err(|err| {
+            // The resolver's other error is a failed canonicalization.
+            if notice && !err.is::<std::io::Error>() {
+                static NOTICE: std::sync::Once = std::sync::Once::new();
+                NOTICE.call_once(|| eprintln!("note: ignoring the work-item config: {err}"));
+            }
+        })
         .context("Could not verify operator work-item config is outside the project")?;
+    let meta =
+        std::fs::symlink_metadata(&path).context("Could not inspect operator work-item config")?;
+    validate_operator_config(&meta)?;
     let raw = read_regular_file_result_with_limit(&path, PROVIDER_OUTPUT_CAP as u64)
         .context("Could not read operator work-item config")?;
     toml::from_str(&raw)
@@ -600,8 +615,8 @@ fn read_user_work_item_config(project_root: &Path) -> Result<Option<UserWorkItem
         .context("Could not parse operator work-item config")
 }
 
-fn load_user_work_item_config(project_root: &Path) -> Option<UserWorkItemConfig> {
-    read_user_work_item_config(project_root).ok().flatten()
+fn load_user_work_item_config(root: &Path) -> Option<UserWorkItemConfig> {
+    read_user_work_item_config(root, true).ok().flatten()
 }
 
 /// Validate a Jira base URL: strictly `https://`, no embedded credentials or whitespace.
@@ -1116,7 +1131,11 @@ pub(crate) fn ensure_no_external_work_items_for_post(
 fn locate_aida_store_dir(project_root: &Path, strict: bool) -> Result<Option<PathBuf>> {
     let present = |path: &Path| {
         if strict {
-            path.try_exists()
+            match std::fs::symlink_metadata(path) {
+                Ok(_) => Ok(true),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+                Err(err) => Err(err),
+            }
         } else {
             Ok(path.join("objects").is_dir())
         }
@@ -1340,7 +1359,6 @@ fn collect_traced_files_readonly(project_root: &Path, spec_id: &str) -> Vec<Stri
         return Vec::new();
     }
     let mut cmd = Command::new("git");
-    cmd.env("GIT_ALLOW_PROTOCOL", "");
     cmd.current_dir(project_root).args([
         "grep",
         "-l",
@@ -2286,6 +2304,12 @@ mod tests {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
     #[test]
     fn story_home910_operator_files_inside_the_project_are_refused() {
+        if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let notice = "note: ignoring the work-item config: ";
+            assert_eq!(stderr.matches(notice).count(), 1, "{stderr}");
+            return;
+        }
         use crate::launch::review_work_item_cmd::run_user_work_item_cmd;
         let tmp = tempfile::tempdir().unwrap();
         let (root, home) = (tmp.path().join("project"), tmp.path().join("home"));
@@ -2304,6 +2328,8 @@ mod tests {
         for (config_home, allowed) in [(home.clone(), true), (home.join("linked"), false)] {
             let vars = [("XDG_CONFIG_HOME", config_home.to_str())];
             let _guard = crate::test_env::AmbientGuard::hermetic_and(&home, None, &vars);
+            assert_eq!(load_user_work_item_config(&root).is_some(), allowed);
+            // Repeated refusals share the same notice.
             assert_eq!(load_user_work_item_config(&root).is_some(), allowed);
             let tool = config_home.join("tool").display().to_string();
             for argv in [vec![tool.clone()], vec![sh.clone(), tool]] {

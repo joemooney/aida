@@ -210,6 +210,9 @@ fn story_4170_offline_context() {
         ("link", None, Some("link"), unavailable),
         ("bad operator", None, bad, unavailable),
         ("bad store", enabled, None, unavailable),
+        ("shallow", enabled, None, unavailable),
+        ("shallow", enabled, Some("enabled = false"), None),
+        ("dangling store", enabled, None, unavailable),
         ("absent files", None, None, None),
         ("enabled pass", None, Some("command"), None),
         ("off", Some("[work_items]\nenabled = false"), None, None),
@@ -238,6 +241,14 @@ fn story_4170_offline_context() {
             git(root, &["add", file]);
             commit(root, "rules");
         }
+        let clone = dir.join("shallow");
+        let root = if case == "shallow" {
+            let dest = clone.to_str().unwrap();
+            git(root, &["clone", "-q", "--no-local", "--depth=1", ".", dest]);
+            clone.as_path()
+        } else {
+            root
+        };
         git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
         create_dir(dir.join("aida")).unwrap();
         let config = dir.join("aida/review-work-items.toml");
@@ -254,6 +265,9 @@ fn story_4170_offline_context() {
             std::fs::create_dir_all(root.join(".aida-store/objects")).unwrap();
             write(root.join(".aida-store/metadata.yaml"), "secret = [").unwrap();
         }
+        if case == "dangling store" {
+            std::os::unix::fs::symlink("missing", root.join(".aida-store")).unwrap();
+        }
         if case == "limits" {
             for n in 0..40 {
                 let subject = if n == 0 { "PAY-900" } else { "subject" };
@@ -267,7 +281,7 @@ fn story_4170_offline_context() {
             change.base_ref = "missing".into();
         }
         change.head_sha = git(root, &["rev-parse", "HEAD"]);
-        if case != "enabled pass" {
+        if !matches!(case, "enabled pass" | "shallow" | "dangling store") {
             change.title = "PAY-1 PAY-2 GH-3 GL-4 PAY-5 PAY-6".into();
             change.head_ref = "topic/PAY-7".into();
         }
@@ -284,6 +298,7 @@ fn story_4170_offline_context() {
             assert_eq!(actual, reason, "{case}: {out:?}");
             if let Some(r) = &out.batch_refusal {
                 assert!(!r.detail.contains('\n') && !r.detail.contains("secret"));
+                assert!(case != "shallow" || r.detail.contains("commit subjects may be missing"));
                 assert!(forge.comment_listings.lock().unwrap().is_empty());
                 assert!(forge.inline_posts.lock().unwrap().is_empty());
                 if case == "limits" {

@@ -4154,6 +4154,10 @@ impl Forge for GitHubForge {
                 }
                 anyhow::ensure!(page <= 100, "more than 100 pages at {path}");
                 for v in items {
+                    anyhow::ensure!(
+                        v["user"].is_null() || v["user"].is_object(),
+                        "comment has a non-object user"
+                    );
                     let fields = [&v["body"], &v["html_url"], &v["user"]["login"]];
                     anyhow::ensure!(
                         fields.iter().all(|v| v.is_null() || v.is_string()),
