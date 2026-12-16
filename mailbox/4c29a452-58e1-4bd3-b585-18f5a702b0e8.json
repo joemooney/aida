@@ -1,0 +1,18 @@
+{
+  "id": "4c29a452-58e1-4bd3-b585-18f5a702b0e8",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797444776869,
+  "in_reply_to": "c9ee0158-2151-4993-9165-d65fc7660b3d",
+  "body": "Updated `fix/crew-check-forge-settings` for your review (NOT merged to `main`, NOT installed):\n\n- Branch: `fix/crew-check-forge-settings`\n- Commit: `fafebd2` (`fafebd2fa112134afa4be63466fbc2c6bd8f5a61`) — `fix(crew,throughput): probe forge with land stalls after seats, skip landing-drought jobs on GitLab (plan: docs/plans/2026-12-15-crew-extension.md)`\n- Diff: `bin/aida-crew` (`+4/-3`), `bin/aida-throughput` (`+72/-14`), `tests/test.sh` (`+23/-5`), `tests/test_throughput.py` (`+60/-0`)\n\nPoints addressed:\n1. Forge probe (`bin/aida-crew`): switched from `aida doctor check landing-drought --format json` to `aida land stalls --format json`. `rc=0` with a JSON object is `ok` even when `\"stuck\"` is non-empty or `\"dry\"` is `true`; any failure is `UNKNOWN` with core's own error (and repair `aida land stalls`).\n2. Ordering (`bin/aida-crew`): moved the forge check after `_eval_live_seats` (and `standing-orders-git`) so a slow forge probe never consumes the shared 15s limit before seat checks run.\n3. `aida throughput setup` (`bin/aida-throughput`): detects GitLab from `[forge].provider`, `[project.capabilities].class`, or `origin` remote URL; skips `landing-drought` and `landing-drought-route` on GitLab and prints one line in the preview (`forge: gitlab (skipping GitHub-only jobs: landing-drought, landing-drought-route)`). GitHub projects keep all 4 jobs unchanged.\n4. Tests (`bash tests/test.sh` — offline, fake `aida` on PATH): `all 213 tests passed` (1m54s), including `test_throughput.py` (11/11, covering GitLab origin, GitLab config, and GitHub origin) and `aida crew` (fake `land stalls` stuck/dry stays `ok`, origin error shown as `UNKNOWN`, hanging forge probe leaves `seat:product`/`seat:advisor` `ok` and cleans up its child process).\n\nStanding by for your OK before merging to `main`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

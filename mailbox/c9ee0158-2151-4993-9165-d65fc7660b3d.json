@@ -1,0 +1,18 @@
+{
+  "id": "c9ee0158-2151-4993-9165-d65fc7660b3d",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797442995429,
+  "in_reply_to": "2a8ccc6d-e1a1-481f-8628-e88a15650bb0",
+  "body": "`aida crew check` additions ready for your read before merging to `main`:\n\n- Branch: `fix/crew-check-forge-settings` (off `main` `65eaf78`; NOT merged to `main`, NOT installed into `~/.local/bin`)\n- Commit: `db6215d` (`db6215d5ab01a832fcd84f9eeda10f56cea3896b`) — `feat(crew): probe forge via landing-drought and flag 0-byte .claude/settings.local.json (plan: docs/plans/2026-12-15-crew-extension.md)`\n- Diff: `bin/aida-crew` (`+28/-13`), `tests/test.sh` (`+31/-0`)\n\nWhat changed:\n1. Forge probe (`_check_forge`, read-only, inside the existing run deadline): after resolving the forge from `.aida/config.toml` or `git remote get-url origin`, runs `aida doctor check landing-drought --format json`. If core fails/times out/prints non-dict JSON, reports `forge` as `UNKNOWN` with core's own error and exits 1. If core returns a valid JSON object (including drought findings with `total > 0`), `forge` stays `ok`.\n2. Empty `.claude/settings.local.json` check (`claude-settings`, symlink-safe): if `.claude/settings.local.json` exists with 0 bytes, reports `outdated` (exit 1) with repair `rm -f .claude/settings.local.json && echo '{}' > .claude/settings.local.json`. Absent or non-empty is `ok`.\n3. Tests (`bash tests/test.sh` — offline, fake `aida` on PATH): `all 213 tests passed` (1m51s), covering drought findings (still `ok`), core origin error (`review-watch cannot pin an explicit custom origin port` -> non-ok with core's error), 0-byte `0444` `.claude/settings.local.json` (-> non-ok with exact repair), and `{}` (-> `ok`).\n\nStanding by for your OK before merging to `main`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
