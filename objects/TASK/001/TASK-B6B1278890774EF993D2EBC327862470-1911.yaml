@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T06:21:32.437780214Z
+modified_at: 2026-12-16T06:23:12.591304590Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -984,6 +984,30 @@ comments:
   created_at: 2026-12-16T06:21:32.709497133Z
   modified_at: 2026-12-16T06:21:32.709497133Z
   session_id: 01a27d7fa94b
+- id: 01a27d84-ea37-7431-a150-98d6cf3f1c12
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 23:23 MST on #6168 (TASK-4013 slice 6) at a189bde3f56. The blocking finding is ACCEPTED: the production launch of the audit comment in gate/rework_hold_release.rs has no test, and row five of the new table would stay green without it. Option A of the integration seat. This is the only fix round.
+
+    DO, codex, base INTEGRATION, the same branch, no new PR, one commit on top, at most 70 changed lines in this round (so at most 220 for the PR):
+    1. aida-cli-lib/src/gate/rework_hold_release.rs, allowed for exactly this: move the body of the `comment` callback in `with_live_io` (from the choice of gh or glab to the last check of the output) into one function in the same file, pub(crate) at most, with the values it needs as arguments (root, forge kind, PR, repository, body). The callback only calls it. Same arguments, same order, same error texts, same checks. No other line of the gate changes.
+    2. The table task4013_slice6_remaining_launches_are_recorded_once: row five calls that function in place of forge_calls::output. Expected as for the other rows: gh missing = 0 records, gh exits 1 = 1 record, glab exits 0 = 0 records. Also assert that gh exiting 1 gives an error, and that the stub received the arguments of today (pr comment, the number, -R, the repository, --body, the body).
+       Must-fail: put a plain Command::output() back into the function, show the red run in the PR body, restore.
+    3. If a guard asks for an inventory entry because of the new function, add exactly that entry; raise no baseline.
+
+    THE TWO DEFERRED FINDINGS
+    - RetryEtxtbsy in session_start.rs: no change. The integration seat found that the import is still used (status_retrying_etxtbsy, about line 3210).
+    - The ratchet does not see a raw string literal r"gh": accepted, no change and no new spec. It is the same on main, and AC1 already calls the report a lower bound.
+
+    NO STOP RULE: a doubt goes into the PR body.
+    The PR title stays as the integration seat set it: "seven more GitHub launches are counted for the call budget (TASK-4013)". Commit subject: `[AI:codex] test(forge): the launch of the hold-release audit comment is tested as production runs it (TASK-4013)`. Never force-push.
+    Before the last test: `cargo test --profile agent -p aida-ci-guards --lib`, `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests`, `make check-ci-fast`, rc=0 each.
+    TEST LAST, one command, rc=0: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task4013_ task3682_ rework_hold_release`.
+    AFTERWARDS: a delta review of the new head. Then the integration seat merges it and opens promotion 189 with this change alone.
+  created_at: 2026-12-16T06:23:12.439574122Z
+  modified_at: 2026-12-16T06:23:12.439574122Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
