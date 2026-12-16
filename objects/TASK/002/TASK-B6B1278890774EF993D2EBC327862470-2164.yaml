@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:17:48.304148776Z
+modified_at: 2026-12-16T08:18:12.061688596Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2758,6 +2758,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4367-s3-selectors` at head `6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509`.'
   created_at: 2026-12-16T08:17:48.304144959Z
   modified_at: 2026-12-16T08:17:48.304144959Z
+  session_id: 01a27dc63f9e
+- id: 01a27dee-31dd-7c23-83d4-fa5480f1cb9d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4367-s3-selectors` at head `unavailable`.'
+  created_at: 2026-12-16T08:18:12.061684962Z
+  modified_at: 2026-12-16T08:18:12.061684962Z
   session_id: 01a27dc63f9e
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
