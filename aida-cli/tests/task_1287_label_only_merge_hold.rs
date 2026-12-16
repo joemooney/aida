@@ -295,7 +295,7 @@ case "$*" in
     printf '%s\n' '[{"id":1,"status":"failed","name":"gitlab-ci"}]' ;;
   *"merge_requests/1287/merge"*)
     printf '%s\n' merge >> "$state/events"
-    printf '%s\n' '{"state":"merged"}' ;;
+    printf 'HTTP/2.0 200 OK\n\n%s\n' '{"state":"merged"}' ;;
   *"merge_requests/1287"*)
     printf '%s\n' '{"iid":1287,"state":"opened","detailed_merge_status":"mergeable","title":"fixture","source_branch":"task-1287-fixture","target_branch":"main","sha":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12","web_url":"https://gitlab.test/merge_requests/1287"}' ;;
   *"merge_requests"*) printf '%s\n' '[]' ;;
