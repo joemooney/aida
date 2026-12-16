@@ -301,7 +301,19 @@ const WAVE: &str = r##"use std::fs;
         fs::copy(home.join("next"), home.join("origin.git/refs/heads/aida-store")).unwrap();
     } else if args == "--version" {
         println!("gh version 2.75.0");
-    } else if args.starts_with("pr list") {
+    } else if args.starts_with("pr merge 1 ") {
+        let sha = fs::read_to_string(home.join("wave-head")).unwrap();
+        assert!(args.contains(&format!("--match-head-commit {sha}")), "{}", args);
+        fs::write(home.join("origin.git/refs/heads/main"), sha).unwrap();
+        fs::write(home.join("wave-merged"), []).unwrap();
+    } else if args.starts_with("pr view") && home.join("wave-head").exists() {
+        let sha = fs::read_to_string(home.join("wave-head")).unwrap();
+        if args.contains("state,mergeable,reviewDecision,headRefOid") {
+            println!("OPEN\tMERGEABLE\tAPPROVED\t{sha}");
+        } else {
+            println!(r#"{{"state":"OPEN","baseRefName":"main","headRefName":"wave-TASK-0-1","headRefOid":"{sha}","author":{{"login":"writer"}}}}"#);
+        }
+    } else if args.starts_with("pr list") && !home.join("wave-merged").exists() {
         println!("{}", r#"[{"number":1,"title":"Ready wave member (TASK-0-1)","headRefName":"wave-TASK-0-1","headRefOid":"1111111111111111111111111111111111111111","baseRefName":"main","state":"OPEN","mergeable":"MERGEABLE","reviewDecision":"APPROVED","statusCheckRollup":[],"labels":[],"isDraft":false,"createdAt":"2026-01-01T00:00:00Z"}]"#);
     } else {
         println!("[]");
@@ -404,6 +416,51 @@ fn task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store() {
     assert!(out.status.success(), "{out:?}");
     assert!(!text(&out).contains("integrating"), "{out:?}");
     assert!(held(), "{out:?}");
+
+    // A second wave starts ready; the coordinator leaves it Done with an open PR.
+    git(&store, &["reset", "-q", "--hard", &base]);
+    fs::remove_file(store.join("route")).unwrap();
+    fs::write(origin.join("refs/heads/aida-store"), &base).unwrap();
+    req.tags.remove("review:draft-only");
+    req.status = RequirementStatus::Done;
+    let done = commit(&req, routing.into());
+    git(&store, &["reset", "-q", "--hard", &base]);
+    fs::write(home.join("next"), done).unwrap();
+    let msg = "Land (TASK-0-1)";
+    let sha = git(
+        &project,
+        &["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", msg],
+    );
+    let sha = sha.trim();
+    git(&project, &["branch", "wave-TASK-0-1", sha]);
+    git(&project, &["push", "-q", "origin", "wave-TASK-0-1"]);
+    git(&project, &["fetch", "-q", "origin", "main"]);
+    git(&project, &["remote", "set-head", "origin", "main"]);
+    fs::write(home.join("wave-head"), sha).unwrap();
+    let id = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+    let at = chrono::Utc::now().to_rfc3339();
+    let identity = ["session:fixture-reviewer"];
+    let receipt = serde_json::json!({"id":id,"sha":sha,"subject":"PR-1","recorded_at":at,"identity":identity});
+    let verdict = serde_json::json!({"verdict":"approved","reviewed_sha":sha,"recorded_at":at,"recorded_by":"aida review record (operator)","recorder_attestation":{"sha":sha,"human_at_tty":true,"receipt_id":id,"identity":identity}});
+    for (path, body) in [
+        (
+            home.join(format!(".aida/review-receipts/{id}.json")),
+            receipt,
+        ),
+        (project.join(".aida/review-verdicts/PR-1.json"), verdict),
+    ] {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, body.to_string()).unwrap();
+    }
+    let out = run(&[], &armed);
+    let log = text(&out);
+    assert!(
+        out.status.success() && log.contains("merged PR-1") && !log.contains("parked —"),
+        "{log}"
+    );
+    assert_eq!(head(&project), sha, "{log}");
+    let landed = aida_core::object_store::read_object_from_path(&object).unwrap();
+    assert_eq!(landed.status, RequirementStatus::Completed, "{log}");
 }
 
 // trace:TASK-4367 | ai:claude
@@ -527,6 +584,7 @@ fn task_4367_dev_patch_and_dev_release_patch_refused_before_script() {
     git(&project.join("store"), &["reset", "-q", "--hard", "HEAD~1"]);
     fs::create_dir(project.join(".aida")).unwrap();
     fs::write(project.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
+    std::os::unix::fs::symlink(&project, project.join("route")).unwrap();
     let before = snapshot(&home);
     for form in [&["dev", "patch"][..], &["dev", "release", "patch"]] {
         let out = clean(
@@ -538,4 +596,12 @@ fn task_4367_dev_patch_and_dev_release_patch_refused_before_script() {
         assert!(!marker.exists(), "{form:?} started release.sh");
         assert_eq!(snapshot(&home), before, "{form:?}");
     }
+    let out = clean(
+        aida().env("GIT_DIR", "route/.git").args(["dev", "patch"]),
+        &project,
+        &home,
+    );
+    assert!(!marker.exists(), "release.sh started: {out:?}");
+    refuses(out, "configured store");
+    assert_eq!(snapshot(&home), before);
 }

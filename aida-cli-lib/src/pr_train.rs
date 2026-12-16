@@ -6666,6 +6666,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
         let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
         pull.arg("pull").current_dir(&main_worktree);
+        crate::landing_preflight::prepare_pull(&mut pull);
         if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
             eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
