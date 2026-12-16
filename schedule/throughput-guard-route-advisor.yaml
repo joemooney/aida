@@ -1,24 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-16T01:41:54.195413531Z
+last_run: 2026-12-16T02:37:06.455555582Z
 last_by:
   seat: advisor
-  session: 01a27c37-6f12-7581-bced-6f6152c69b99
+  session: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6157.
-
-  land #6154 (the reconciler shows STALE-CI-BASE: wait) (#6154 is approved at 56851571 and has not landed for 47 min (approved at 5685157130fc))
-due_since: 2026-12-16T02:32:39.195300476Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-16T02:32:39Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6157.
-
-    land #6154 (the reconciler shows STALE-CI-BASE: wait) (#6154 is approved at 56851571 and has not landed for 47 min (approved at 5685157130fc))
