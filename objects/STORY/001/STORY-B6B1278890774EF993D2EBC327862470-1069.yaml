@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T07:54:59.387752835Z
+modified_at: 2026-12-16T09:13:00.698592282Z
 req_type: Story
 tags:
 - core-boundary
@@ -2391,6 +2391,26 @@ comments:
   modified_at: 2026-12-16T07:50:41.718359401Z
   session_id: 01a27d7b-885c-7313-8e51-5bd4a5d307ae
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e20-6135-7181-ac09-3705ea4c706f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 13602b5463a559a49f529dd059879f7b0e9e8eb2. Also reviewed its pending diff against main in the native seat.
+
+    - Offline decision [evidence: behavioral-test]. The decision table at aida-cli-lib/src/review_work_items.rs:1970 exercises local-store precedence, an absent AIDA key, Jira restrictions, the operator command, both forced forges, and the unforced forge routes. Independently removing the store exemption, Jira restriction, command path, or forge path failed the relevant row.
+    - Publication context [evidence: behavioral-test]. The fixture at aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:194 exercises the sixth title key, the oldest of 40 subjects, a branch key, absent config, an enabled pass with fake trackers installed, and malformed or unreadable context. Both live and dry batches preserve zero listings and zero posts on refusal. Separate mutations detected each search cap, silent config, an early listing, and a tracker invocation.
+    - Listing and body validation [evidence: behavioral-test]. The fixture at aida-cli-lib/src/tests/story_4170_forge_comments_tests.rs:197 refused wrong types for all three fields and accepted null review bodies and users. The body-cap fixture exercises the exact marked byte limit, one byte beyond, and continued posting. Each missing check failed its independent mutation.
+    - Probes and fixes [evidence: manual-inspection]. Compared key parsing and provider precedence with prepare, checked the pinned default-branch and change ranges, and walked missing, single, and multiple-key paths. Checked TOML shape, null JSON fields, symlink refusal, and refusal-message redaction. Git’s local object reads deny transports. The pending tree uses the repository’s guarded Git fixture helper and Environment capture API. The existing interpreter fixture uses an owned copy of the actual shell, preserving the allow and refusal assertions under the lane’s UID mapping.
+    - Remaining work. RecordingForge still needs per-change comment scoping. The `gh` post wrapper still needs an explicit start-error boundary and ELOOP and killed-child coverage. Both are reserved for a separate PR, with the publish command wiring reserved for P3b.
+
+    Tested pending tree: `e152eab53d4086067f7415752d0a78deaed5222f`. The CI guards, registry and gate-path checks, non-test Cargo check, formatting, ratchet checks, and FAST gate passed. The final launcher run j20261216T090643227-12-0-586116f25ae5 reported:
+
+    test result: ok. 164 passed; 0 failed; 1 ignored; 0 measured; 16506 filtered out; finished in 7.83s
+  created_at: 2026-12-16T09:13:00.698592282Z
+  modified_at: 2026-12-16T09:13:00.698592282Z
+  session_id: 01a27dd8b4ff
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
