@@ -622,6 +622,8 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida trace coverage` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida trace check` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida review comments` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida review comments publish` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review publish` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review authorship` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review nodes` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

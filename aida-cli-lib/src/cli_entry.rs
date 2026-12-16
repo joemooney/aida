@@ -502,7 +502,14 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // Use the canonical parsed command, including aliases and global flags,
     // before any format, authority, storage or add validation can refuse.
     // trace:BUG-2505 | ai:codex
-    *refusal_to_stderr = cli.command.name() == "add";
+    let review_comments =
+        cli.command.name() == "review" && cli.command.subcommand_name() == Some("comments");
+    *refusal_to_stderr = cli.command.name() == "add" || review_comments;
+    #[cfg(unix)]
+    if review_comments {
+        // Let the publisher report a broken output pipe after a possible post.
+        unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+    }
 
     // STORY-764: install the explicit output-format pin before any handler
     // renders. `--format` wins; else `AIDA_OUTPUT_FORMAT`; else the TTY-based
