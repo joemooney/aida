@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:55:00.252335052Z
+modified_at: 2026-12-16T11:56:19.058428147Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -152,6 +152,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-16T11:55:00.037824130Z
   modified_at: 2026-12-16T11:55:00.037824130Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27eb5-e3bf-70b0-97d4-0868b45bb73f
+  author: joe
+  content: 'ADVISOR ADDITION 2026-12-16 05:02 MST to the ruling on PR 6183, point 1: compare the looked-up key with the unread IDs without case AND after spec_arg::canonical, because the commit IDs have been through it and the lookup keys have not (found by the integration seat). The brief file holds it.'
+  created_at: 2026-12-16T11:56:19.058428147Z
+  modified_at: 2026-12-16T11:56:19.058428147Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
