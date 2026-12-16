@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T03:20:20.552260798Z
+modified_at: 2026-12-16T03:52:42.443226381Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -347,6 +347,21 @@ comments:
   created_at: 2026-12-16T02:25:51.583796258Z
   modified_at: 2026-12-16T02:25:51.583796258Z
   session_id: 01a27ca6f0a0
+- id: 01a27cfb-20cb-7ab0-ad62-9a38e20fe776
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f7f5508af498. Fix round for F2 (tests only). The new test task_3098_recovers_lost_binding_above_old_ledger_limits (bindings_tests.rs) works in a folder with 4097 change ledgers and more than 16384 entries:
+    - A deleted binding is recovered through the checked reader (FULL_READ_ANSWERS=1).
+    - A discovery with a small budget refuses (read budget exhausted).
+    - A malformed ledger refuses (does not parse).
+    Must-fail: each old constant put back alone makes the test fail (4096: 'more than 4096 change ledgers'; 16384: 'more than 16384 entries'). checked.rs was restored exactly.
+    Final run: land_metrics gate::ledger, 130 passed, rc=0, 2.43 s. Also passed: check-ci-fast, ci-guards, fmt, ratchets, cargo check.
+    Probes: the test adds only temp files; no production path changed. Residual risk: the test lists ~16k files, which is fast on tmpfs and slower on a slow disk but stays well under 10 s here. F1 accepted per the ruling, no change.
+  created_at: 2026-12-16T03:52:42.443226381Z
+  modified_at: 2026-12-16T03:52:42.443226381Z
+  session_id: 01a27cdd3ca1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
