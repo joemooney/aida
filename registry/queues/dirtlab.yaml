@@ -123,14 +123,6 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a27bcd-720d-78e3-bca0-4733e27813ec
-  position: 3618000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-16T00:28:46.833982008Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a27c41-228e-7d11-8ebe-e0c99ac2d060
   position: 3619000
   added_by: dirtlab
@@ -152,5 +144,13 @@
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-16T01:07:32.078717677Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a27bcd-720d-78e3-bca0-4733e27813ec
+  position: 3622000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-16T01:10:35.202551982Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
