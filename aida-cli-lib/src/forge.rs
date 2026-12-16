@@ -6536,7 +6536,8 @@ pub(crate) fn commit_ci_api_tail(
     let mut child = command
         .spawn()
         .with_context(|| format!("`{} api {endpoint}` failed to spawn", cli.display()))?;
-    crate::forge_calls::record_command(&command);
+    // trace:TASK-4013 | ai:codex
+    crate::forge_calls::record();
     let mut stdout = child.stdout.take().context("no stdout pipe")?;
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -8434,7 +8435,9 @@ pub(crate) mod emergency_land {
                     .stderr(stderr.try_clone()?);
                 ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
                 let mut child = command.spawn()?;
-                crate::forge_calls::record_command(&command);
+                if kind == ForgeKind::GitHub {
+                    crate::forge_calls::record();
+                }
                 let status = (|| loop {
                     ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
                     if let Some(status) = child.try_wait()? {
