@@ -29,7 +29,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T22:47:08.181081341Z
+modified_at: 2026-12-16T23:15:52.310145104Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -581,6 +581,28 @@ comments:
   modified_at: 2026-12-16T22:41:39.503499988Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28124-09cf-7ac0-a8f0-cb58823bcc2d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `b0b2cbf2ec00862b6ccfe81960cc6e1de0343de8` plus the native seat's two-file Round 1 patch. Reviewed the merge-base diff against `origin/main` and the uncommitted diff. The host assigns the final commit SHA.
+
+    AC1: [evidence: behavioral-test] `aida-cli-lib/src/forge.rs:6017` parses the HTTP envelope for GET and PUT. `bug_2974_http_reader` and `bug_2974_failed_get_diagnostics` cover the status line and read failures. `bug_2974_pipeline_reads` covers the specified clean-exit registration retry and checks that the jobs read surfaces the HTTP error.
+
+    AC2: [evidence: behavioral-test] `aida-cli-lib/src/forge.rs:5152` requires JSON boolean `true` on a successful rebase PUT. The merge predicate at line 5174 requires `state: merged`. In `bug_2974_gitlab_api_outcomes`, both new HTTP 200 cases failed on the old code by calling rebase then merge. With the correction, each returns `result is unknown` after one rebase PUT. The existing true acknowledgement continues to the merge PUT.
+
+    AC3: [evidence: behavioral-test] `bug_2974_gitlab_api_outcomes` checks HTTP and message diagnostics for 404 rejection, 405 retry and rejection, and 409 stale head. The fixture separates the one-write refusals from the 405 retry sequence.
+
+    AC4: [evidence: behavioral-test] The fixtures execute a local fake `glab`. PR 6198, Round 1 contains the independent 404, 405 and 409 baseline failures, all reporting `merged: true`.
+
+    The consistency and format probes found that the acknowledgement uses the same exact JSON field name as the MR snapshot reader, with acceptance requiring a boolean. Missing fields, malformed bodies, strings and `false` cannot satisfy the predicate. The call log distinguishes zero, one and multiple writes, including the positive rebase-to-merge path and the 405 retry path. The refusal occurs before setting `rebase_requested` or reaching the merge PUT. Rebase job completion after acceptance is outside AC2. Hosted CI and the independent review apply to the eventual published head.
+
+    Final targeted evidence for frozen tree `524a728188376a93574e55489f87aee1f6e35331`: `test result: ok. 673 passed; 0 failed; 1 ignored` (the live GitLab test). The production build check, formatting, both CI test guards, structural guards, ratchet set and all 51 fast source gates passed. PR 6204, Round 1 contains the red and green outputs.
+  created_at: 2026-12-16T23:15:52.310145104Z
+  modified_at: 2026-12-16T23:15:52.310145104Z
+  session_id: 01a281097f3e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
