@@ -2540,6 +2540,13 @@ impl GitHubForge {
         })
     }
 
+    // trace:STORY-4170 | ai:codex
+    pub(crate) fn for_publication(root: &Path) -> Result<Self> {
+        let forge = Self::for_review(root)?;
+        forge.api_repo()?;
+        Ok(forge)
+    }
+
     pub fn new(project_root: &Path) -> Self {
         Self {
             project_root: project_root.to_path_buf(),
