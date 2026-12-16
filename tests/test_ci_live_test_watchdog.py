@@ -186,7 +186,7 @@ class WorkflowStepTest(unittest.TestCase):
 
     def test_live_bwrap_step_reuses_the_prebuilt_test_binaries(self):
         # BUG-2792: the step directly before builds exactly the gate's cargo
-        # selections with the lib lanes' hosted-runner line-tables debuginfo,
+        # selections with hosted-runner line tables in both gate steps,
         # so the link fits in memory and the gate compiles nothing; the gate
         # refuses a rebuild and prints memory and disk first.
         # trace:BUG-2792 | ai:claude
@@ -198,14 +198,23 @@ class WorkflowStepTest(unittest.TestCase):
         self.assertEqual(prebuild.get("name"), "Build live bwrap test binaries")
         self.assertEqual(prebuild["if"], gate["if"])
         lib_lane = steps[names.index("Build aida binary for lib unit tests")]
-        debug = lib_lane["env"]["CARGO_PROFILE_DEV_DEBUG"]
+        run_tests = steps[names.index("Run tests")]
+        cache = steps[names.index("Cache Rust dependencies")]
         self.assertEqual(
-            debug,
-            "${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}",
+            lib_lane["env"]["CARGO_PROFILE_DEV_DEBUG"],
+            "${{ runner.environment != 'self-hosted' && '0' || 'full' }}",
         )
+        self.assertEqual(
+            run_tests["env"]["CARGO_PROFILE_DEV_DEBUG"],
+            "${{ startsWith(matrix.shard, 'lib-') && runner.environment != 'self-hosted' && '0' || 'full' }}",
+        )
+        self.assertIn("(startsWith(matrix.shard, 'lib-') && '-lib-nodebug')", cache["with"]["shared-key"])
         # Identical env in both steps, or the gate rebuilds. Plain-text cargo
         # output, or the no-recompile grep never matches. trace:TASK-3971 | ai:claude
-        env = {"CARGO_PROFILE_DEV_DEBUG": debug, "CARGO_TERM_COLOR": "never"}
+        env = {
+            "CARGO_PROFILE_DEV_DEBUG": "${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}",
+            "CARGO_TERM_COLOR": "never",
+        }
         self.assertEqual(prebuild.get("env"), env)
         self.assertEqual(gate.get("env"), env)
         built = re.findall(r"^cargo test (.+) --no-run$", prebuild["run"], re.M)
