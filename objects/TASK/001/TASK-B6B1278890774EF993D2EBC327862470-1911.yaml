@@ -16,12 +16,12 @@ description: |
   - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
   - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:08:07.868883362Z
+modified_at: 2026-12-16T04:16:28.050775819Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -715,6 +715,12 @@ comments:
   modified_at: 2026-12-16T04:08:07.868883362Z
   session_id: 01a27ced17ef
   harness_version: codex-cli 0.167.0
+- id: 01a27d10-e192-73d1-8758-b539f3a054ed
+  author: aida-publication-done
+  content: Implementer push a194ee5ed617 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T04:16:28.050775258Z
+  modified_at: 2026-12-16T04:16:28.050775258Z
+  session_id: 01a27ced17ef
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
@@ -901,6 +907,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27d10-e192-73d1-8758-b52628eb12c3
+  author: aida-publication-done
+  timestamp: 2026-12-16T04:16:28.050773269Z
+  session_id: 01a27ced17ef
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
