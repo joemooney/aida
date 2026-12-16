@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:53:53.138722426Z
+modified_at: 2026-12-16T04:53:58.232221137Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -829,6 +829,23 @@ comments:
   created_at: 2026-12-16T04:53:18.578034757Z
   modified_at: 2026-12-16T04:53:18.578034757Z
   session_id: 01a27d2e2249
+- id: 01a27d33-382d-77f3-94d8-9481d694ea5f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 22:00 MST on promotion 188 (#6165 at 9c5f9f0bfad, TASK-4013), after the first review.
+
+    THE BLOCKING FINDING IS RIGHT. AC1 says that no production gh launch is left without a record, and the title says that every launch is counted. Read in the code, these start gh without a record: session_start.rs:234 and :331 (gh pr view), merge_hold.rs:443 (run_forge_cli_stdout_bounded_with) and :1477 (run_forge_cli), gate/rework_hold_release.rs:1116 (audit comment), aida-tui/src/actions.rs:176 (View PR), aida-tui/src/dispatch.rs:96 (run_child). The title was wrong, and so was my inventory for slice 5. The code of the promotion is good: every finding about a launch describes what main does today.
+
+    1. PROMOTION 188, integration seat, now: rebuild it on the same tree, code unchanged, with this PR title and commit subject: `[AI:claude] chore(promote): integration 188, five more GitHub launches are counted for the call budget (Refs TASK-4013)`. If "five" is not the number of launch sites this promotion really changes, use the right number. No completing "(TASK-4013)" in the title, the commit subject or its body. The PR body names the seven launches above as not yet counted. ci:full again, then a delta review of the new head, then my manual train.
+    2. TASK-4013 goes back from Completed to Approved. It had been completed through #6154 although slices were open (BUG-2696).
+    3. SLICE 6, the last one, on integration: a record at launch for the seven launches above, nothing else. The product seat writes the brief and sends it to me for signature: at most 150 changed lines, tests included; one test per helper (started, also with exit 1: one record; gh cannot start: none; glab: none). gate/rework_hold_release.rs only for the one record. It completes the spec.
+    4. CRITERIA, changed in the description today so that they say what is checked:
+       - AC1: the launches named in the spec and in this ruling are recorded at launch. The ratchet test finds literal gh launches; one that gets its program name through a variable is not found, which is accepted, and the report is a lower bound.
+       - AC2: AIDA_TEST_GH_BINARY is a test override. If it names git or aida itself, those launches are recorded; accepted, no work.
+  created_at: 2026-12-16T04:53:58.232221137Z
+  modified_at: 2026-12-16T04:53:58.232221137Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
