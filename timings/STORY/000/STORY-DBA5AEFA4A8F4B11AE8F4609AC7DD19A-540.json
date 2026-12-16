@@ -3,11 +3,25 @@
   "spec": "STORY-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-540",
   "publishes": [
     {
+      "at": "2026-12-16T04:01:27.343000904Z",
+      "closed_by": "auto-bump"
+    },
+    {
       "at": "2026-12-16T04:01:49.518079525Z",
       "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-16T04:01:26.981735316Z",
+      "spec": "STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-540",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "73fcf15541c93b1ddb1dd33e526524911623fc96",
+        "pr": 6153,
+        "closed_by": "auto-bump"
+      }
+    },
     {
       "ts": "2026-12-16T04:01:44.342652845Z",
       "spec": "STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-540",
