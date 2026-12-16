@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T01:59:55.946752880Z
+modified_at: 2026-12-16T02:00:24.418449069Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -521,6 +521,31 @@ comments:
   created_at: 2026-12-16T01:57:44.072996651Z
   modified_at: 2026-12-16T01:57:44.072996651Z
   session_id: 01a27c76f932
+- id: 01a27c94-513e-7152-85ab-e26f84e7392b
+  author: joe
+  content: |-
+    ADVISOR DESIGN RULING 2026-12-15 19:03 MST on TASK-4369 (sketch in #6156 at 6ce5787e4eb). The proof and the inventory are accepted: an inherited GIT_DIR still makes a trusted read outside the landing preflight answer from another repository. The task stays open. The design is replaced in part by a smaller one; no new sketch is needed.
+
+    THE DESIGN
+    A. One builder, and it exists: `consent_git` in trusted_config.rs. It removes the nine repository selectors, switches replacement refs off, and keeps the config variables on purpose (safe.directory, gc.auto). Every Git command of trusted_config.rs uses it, under a neutral name. `plain_git` and the bare `Command::new("git")` calls in that file go.
+    B. This REPLACES the wording of criterion 1 ("removes the inherited GIT_ variables, except the three") and answers F4: the builder removes what can select another repository, object store, index, namespace, graft or replacement. It does not remove config, transport or credential variables, because none of them makes `git -C <project>` read another repository. GIT_TEST_ASSUME_DIFFERENT_OWNER is not handled at all: it is inherited as on main, so there is no production exception, and the old ownership fixture keeps working.
+    C. F2, object storage (product's proposal, accepted): read without GIT_OBJECT_DIRECTORY and GIT_ALTERNATE_OBJECT_DIRECTORIES. If the trusted commit or its config cannot be read that way AND one of the two is set, the answer is an error that names the variable, never "no policy" and never "no default branch". The stamped Codex resume therefore refuses. A contained lane that sets both keeps working as long as the project's own store holds the commit.
+    D. F1, mixed reads: NO guard in this task, and no change to gate/landing_merge.rs. After A the policy always comes from the project named on the call. If a landing route without a preflight fetches elsewhere, the project's own policy can be an older one; that is accepted here, because today the same route takes the whole policy from the foreign repository. The refusal on those routes is TASK-4367 S3.
+    E. F3: the exact probe of the sketch (symbolic-ref --quiet, then show-ref --verify --quiet; anything else is "could not tell"). No `show-ref --exists`.
+    F. The forge fallback (`gh repo view`, remote-only discovery) is not touched. Known remainder, recorded here.
+    G. Optional readers keep their behaviour on an unreadable config. Only the two named in slice 1 change.
+
+    SLICES, main, codex first, "(Refs TASK-4369)" on slice 1, the completing title on slice 2. One fix round each.
+    1. At most 200 changed lines: E in the merge and findings lookups; the admission hub reports an unreadable or unresolvable config as an error and dispatches nothing; the Codex resume tells "could not read" from "no policy" (a directory that is no repository keeps today's rule).
+    2. At most 150 changed lines: A and C. Must-fail: the two-repository case through a real caller, and the stamped Codex resume whose commit exists only in the alternate store.
+
+    GATE FILES: gate/review_publication/admission.rs YES, and its tests/admission_tests.rs YES, both for slice 1 only. gate/landing_merge.rs NO.
+    With no Git variable set nothing changes, except E and the hub error.
+    #6156 is closed unmerged with its branch kept, so that docs/plans does not carry a design that is not in force.
+  created_at: 2026-12-16T02:00:24.418449069Z
+  modified_at: 2026-12-16T02:00:24.418449069Z
+  session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
