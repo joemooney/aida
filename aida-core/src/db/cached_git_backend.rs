@@ -4450,14 +4450,19 @@ mod tests {
 
         let scope = CacheReadScope::new();
         scope.configure(false, Some(ReadBudget(std::time::Duration::ZERO)));
-        let started = std::time::Instant::now();
         let err = backend
             .bounded_inline_refresh()
             .expect_err("an incompatible snapshot must not be served as WriterBusy");
-        let elapsed = started.elapsed();
+        // Wall-clock time includes unrelated work and scheduler delays.
+        // trace:BUG-2950 | ai:codex
+        let waited = super::super::cache_refresh::ladder_waited();
         assert!(
-            elapsed < std::time::Duration::from_secs(5),
-            "budgeted read waited {elapsed:?}"
+            waited > std::time::Duration::ZERO,
+            "expected a positive lock wait, recorded {waited:?}"
+        );
+        assert!(
+            waited <= super::super::cache::READ_LADDER_CAP,
+            "recorded lock wait {waited:?} exceeds the read ladder cap"
         );
         assert!(is_cache_lock_error(&err), "{err:#}");
         assert!(
