@@ -21,27 +21,34 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:46:39.918137278Z
+modified_at: 2026-12-16T04:53:04.225145265Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:006fd3b2
 - deferred-comment:finding-hash:092763e5
 - deferred-comment:finding-hash:0beee637
 - deferred-comment:finding-hash:1d17e508
+- deferred-comment:finding-hash:209ff3b6
+- deferred-comment:finding-hash:2886dc26
 - deferred-comment:finding-hash:28dc03be
 - deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
+- deferred-comment:finding-hash:74bf32cf
 - deferred-comment:finding-hash:924c6f76
 - deferred-comment:finding-hash:aaf63e56
 - deferred-comment:finding-hash:ab017945
+- deferred-comment:finding-hash:b0bd9639
 - deferred-comment:finding-hash:ba19ac13
 - deferred-comment:finding-hash:babfe074
 - deferred-comment:finding-hash:bc5dd1d6
 - deferred-comment:finding-hash:c04039a7
 - deferred-comment:finding-hash:c374942b
+- deferred-comment:finding-hash:c39eb8b7
 - deferred-comment:finding-hash:caccd19d
 - deferred-comment:finding-hash:d72b4c28
 - deferred-comment:finding-hash:df865a3b
 - deferred-comment:finding-hash:e2f0630e
+- deferred-comment:finding-hash:f13afdfb
 relationships:
 - rel_type: References
   target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
@@ -732,6 +739,90 @@ comments:
   created_at: 2026-12-16T04:17:35.102761767Z
   modified_at: 2026-12-16T04:17:35.102761767Z
   session_id: 01a27ced17ef
+- id: 01a27d32-60ef-7573-9baf-4507de731576
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:209ff3b6
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” A GitHub reviewer preflight or PR-scoped session can run gh pr view through query_pr_metadata and query_pr_source_branch in aida-cli-lib/src/session_start.rs:233 and :331. Both call output_retrying_etxtbsy(), which starts gh and waits without recording. A started process should contribute one record even if it exits nonzero. Record both paths with launch-time coverage for GitHub, GitLab and failed starts.
+  created_at: 2026-12-16T04:53:03.343222418Z
+  modified_at: 2026-12-16T04:53:03.343222418Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-617e-7861-ae35-1d04752603d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74bf32cf
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” On GitHub, merge-hold label discovery and FULL-tier label operations use run_forge_cli_stdout_bounded_with, whose raw spawn is at aida-cli-lib/src/merge_hold.rs:454. Label provisioning and hold-label synchronization also call run_forge_cli, whose retrying output at :1477 has no recorder. Both launch successfully without contributing to the report. Attach attribution at the successful start in both helpers. The separate read helper at :1495 already passes through deadline_output.
+  created_at: 2026-12-16T04:53:03.486412350Z
+  modified_at: 2026-12-16T04:53:03.486412350Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-6210-79a1-adee-48c0556a4553
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c39eb8b7
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” Automatic rework-hold release on GitHub posts its audit comment through with_live_io in aida-cli-lib/src/gate/rework_hold_release.rs:1110–1128. The GitHub arm selects gh pr comment and invokes bare output(), producing zero attribution for a started child. Add launch attribution and distinguish GitHub, GitLab and failed starts in coverage.
+  created_at: 2026-12-16T04:53:03.632098773Z
+  modified_at: 2026-12-16T04:53:03.632098773Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-62a4-7532-b44d-1186ae0f96c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0bd9639
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” In the hosted TUI, choose View PR from the quick-action overlay. aida-tui/src/actions.rs:112 constructs gh pr view and run_argv uses bare output() at :176. The child starts and the activity log displays its result, but the forge-call record is missing. Use the TUI recorder for the captured launch.
+  created_at: 2026-12-16T04:53:03.780793656Z
+  modified_at: 2026-12-16T04:53:03.780793656Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-6337-7d90-ae49-ee3070eca512
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:006fd3b2
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” In the TUI launcher, open a PR row. aida-tui/src/launcher.rs:251 constructs a gh pr view intent, and the launcher calls dispatch::run_child at :386. The raw status() at aida-tui/src/dispatch.rs:96 starts gh without recording it. Use the TUI recorder for this inherited-terminal launch.
+  created_at: 2026-12-16T04:53:03.927232477Z
+  modified_at: 2026-12-16T04:53:03.927232477Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-63c6-7011-b19b-f33766395ccc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f13afdfb
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC1 says the TASK-3682 test “fails when a new raw gh launch is added.” The changed allowlist assertion at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:292 still counts launches only inside functions matching its GitHub constructor pattern. A new function assigning gh to a local program variable and using Command::new(program).output() adds zero to the measured total. The existing session and TUI paths demonstrate that blind spot in production. Extend the guard to cover these launch forms and add a negative control that causes the allowlist assertion to fail.
+  created_at: 2026-12-16T04:53:04.070885204Z
+  modified_at: 2026-12-16T04:53:04.070885204Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-6461-77e0-a462-f5e45a54fa37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2886dc26
+
+    from-review:TASK-4013
+    Reviewed sha: 9c5f9f0bfade23c9df7c85859af2843fa60d6aaf
+
+    TASK-4013 AC2 says “git and aida launches are never recorded.” Set AIDA_TEST_GH_BINARY to the exact program of a generic invocation of git or aida, then launch that program through command_output_with_timeout. The alias branch in aida-cli-lib/src/forge_calls.rs:65–73 matches it and the runner records it. The doc comment is the only change in that file versus pinned main, and the new fixture uses a separate alias without exercising this overlap. Keep the accepted gh fixture override and test that git and aida stay excluded even when the override matches their command.
+  created_at: 2026-12-16T04:53:04.225105575Z
+  modified_at: 2026-12-16T04:53:04.225105575Z
+  session_id: 01a27d2e2249
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
