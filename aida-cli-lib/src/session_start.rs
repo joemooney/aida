@@ -230,11 +230,9 @@ pub(crate) fn query_pr_metadata(
     // gh/glab inherit the working directory; both honor cwd to find the
     // matching repo for the PR/MR number, so we set current_dir rather
     // than relying on `-C` which neither CLI accepts.
-    let out = std::process::Command::new(cli)
-        .current_dir(project_root)
-        .args(&args)
-        .output_retrying_etxtbsy()
-        .map_err(|e| {
+    let mut cmd = std::process::Command::new(cli);
+    let out =
+        crate::forge_calls::output(cmd.current_dir(project_root).args(&args)).map_err(|e| {
             // TASK-50: the install URL belongs to the `not on PATH`
             // case only — that's the one where "go install this" is
             // the relevant action. Other failures (spawn errors,
@@ -328,11 +326,8 @@ pub(crate) fn query_pr_source_branch(
             ],
         ),
     };
-    let out = std::process::Command::new(cli)
-        .current_dir(project_root)
-        .args(&args)
-        .output_retrying_etxtbsy()
-        .ok()?;
+    let mut cmd = std::process::Command::new(cli);
+    let out = crate::forge_calls::output(cmd.current_dir(project_root).args(&args)).ok()?;
     if !out.status.success() {
         return None;
     }

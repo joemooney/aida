@@ -1113,8 +1113,8 @@ fn with_live_io<T>(
                     crate::forge::ForgeKind::GitLab => ("glab", vec!["mr", "note"]),
                     _ => bail!("no forge audit comment support"),
                 };
-                let output = std::process::Command::new(cli)
-                    .current_dir(&root)
+                let mut cmd = std::process::Command::new(cli);
+                cmd.current_dir(&root)
                     .args(args)
                     .arg(pr.to_string())
                     .arg("-R")
@@ -1124,8 +1124,8 @@ fn with_live_io<T>(
                     } else {
                         "--message"
                     })
-                    .arg(body)
-                    .output()?;
+                    .arg(body);
+                let output = crate::forge_calls::output(&mut cmd)?;
                 ensure!(
                     output.status.success(),
                     "audit comment failed: {}",

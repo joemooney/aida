@@ -295,6 +295,7 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::forge::ForgeKind::GitLab",
             "crate::forge::forge_for_kind",
             "crate::forge::resolve_open_change_forge_kind",
+            "crate::forge_calls::output",
             "crate::main_worktree_root_from",
             "crate::merge_hold::ChangeState",
             "crate::merge_hold::LabelSyncError",
