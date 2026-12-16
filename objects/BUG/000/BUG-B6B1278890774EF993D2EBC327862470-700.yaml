@@ -15,13 +15,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T08:41:47.548861120Z
+modified_at: 2026-12-16T08:41:50.164097099Z
 req_type: Bug
 relationships:
 - rel_type: References
   target_id: 01a21871-c944-74d1-9eb6-e7ae2055843d
   created_at: 2026-12-15T17:54:58.192497178Z
   created_by: joe
+comments:
+- id: 01a27e03-d624-77a0-9653-2fe33b4718cb
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 01:52 MST: approved for the former criterion 2 and its tests only; the description carries the reduced criteria. Former criterion 1 (resolve the main checkout''s store) is dropped. Integration track, codex, drain, at most 80 changed lines, after BUG-2950. Silence misleads a reviewer; a note does not.'
+  created_at: 2026-12-16T08:41:50.164097099Z
+  modified_at: 2026-12-16T08:41:50.164097099Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
