@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:01:58.301878559Z
+modified_at: 2026-12-16T04:04:23.940046184Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2328,6 +2328,33 @@ comments:
     A reference merge (commit 25b54895cb93, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T04:01:58.301859410Z
   modified_at: 2026-12-16T04:01:58.301859410Z
+- id: 01a27d05-d5cc-7f23-95ec-3b24be77d9e7
+  author: joe
+  content: |-
+    ADVISOR RULING AND SIGNATURE 2026-12-15 21:15 MST on TASK-4367, slice S3 (the last one).
+
+    DESIGN: approved. For the s3 routes: verify the main and the project checkout as the landed routes do (exit 78), then remove the SELECTORS variables from aida's own process; these routes do not arm VERIFIED. This is a deliberate change from "handlers call a Git-free require()" of 12-09 05:34: after the removal no selector is left that could send a later Git command elsewhere, so there is nothing for require() to check. The landed routes keep require().
+    a) YES: burndown run also drops the selectors after its check and stays armed. It is needed because S3 makes its children check too. Say in the PR body that the reason comes from reading the code.
+    b) YES: integrate, solo, do and ship match as whole commands; their read-only forms refuse a foreign selector too.
+    c) YES: with GIT_DIR naming a sibling worktree of the same project, these commands work on the folder they were started in.
+
+    CONTRACT v3 IS SIGNED WITH THESE EDITS, word for word:
+    1. Rulings in force, the line "07:42": add: `Except S3, the last slice: its PR title and commit end in "(TASK-4367)" (advisor 12-15 21:15).`
+    2. Rulings in force, new line: `12-15 21:15, S3: the s3 routes verify the main and project checkouts, then aida removes the SELECTORS variables from its own process; they do not arm VERIFIED and call no require(). burndown run drops the selectors too and stays armed. integrate, solo, do and ship match as whole commands. A GIT_DIR that names a sibling worktree of the project is dropped, and the command works in its starting folder. At most 200 changed lines.`
+    3. In the 05:34 Q6 line, after "at most 300 changed lines": `(200 since 12-15 21:15)`.
+
+    BRIEF S3 IS SIGNED WITH THESE EDITS:
+    1. Test a, must-fail: do NOT run the whole table on main's code. There `drain start`, `dispatch tick`, `queue work`, `ship` and `train-worker` would really start work. Show the red run only with `pr ship 1` and `land mode reconcile`, on main's code. All rows run in the fixture with only its own directory plus git on PATH and fake `gh`, `claude` and `codex` that write a marker file; the test asserts that no marker exists.
+    2. Point 2 of DO: the removal uses std::env::remove_var once at the hook, in one function with a comment that says why it is safe there. If a ratchet or ci-guard asks for an entry, add the entry; raise no baseline.
+    3. Add to MUST NOT CHANGE: with only harmless injected Git config set (gc.auto, core.hooksPath, safe.directory), every s3 route goes on as today. Cover it with one row in test b.
+    No other change. Put the new sha of both files on the spec.
+
+    The independent review must be clean (12-08 15:35). One fix round at most; if it blocks again for a right reason, the PR is closed and the branch kept.
+    EXECUTION: codex on dell1, main, drive, in the next free slot. STORY-4170 P2b goes first if both are ready.
+  created_at: 2026-12-16T04:04:23.940046184Z
+  modified_at: 2026-12-16T04:04:23.940046184Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
