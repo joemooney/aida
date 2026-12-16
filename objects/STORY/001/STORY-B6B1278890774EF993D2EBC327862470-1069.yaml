@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T09:25:52.808271602Z
+modified_at: 2026-12-16T09:26:47.242990786Z
 req_type: Story
 tags:
 - core-boundary
@@ -86,6 +86,7 @@ tags:
 - deferred-comment:finding-hash:2e4e022d
 - deferred-comment:finding-hash:32986c11
 - deferred-comment:finding-hash:333aedc2
+- deferred-comment:finding-hash:36a83b78
 - deferred-comment:finding-hash:37673909
 - deferred-comment:finding-hash:38fc6940
 - deferred-comment:finding-hash:3e82ffae
@@ -120,12 +121,15 @@ tags:
 - deferred-comment:finding-hash:ba912df1
 - deferred-comment:finding-hash:bae18a4c
 - deferred-comment:finding-hash:c2cb3673
+- deferred-comment:finding-hash:c9c99a2a
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:d57b6119
 - deferred-comment:finding-hash:d89b38a1
 - deferred-comment:finding-hash:da0f5618
+- deferred-comment:finding-hash:da999a01
 - deferred-comment:finding-hash:ddd69eb9
+- deferred-comment:finding-hash:dedbd272
 - deferred-comment:finding-hash:e10cb028
 - deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
@@ -2423,6 +2427,54 @@ comments:
   created_at: 2026-12-16T09:23:01.904551172Z
   modified_at: 2026-12-16T09:23:01.904551172Z
   session_id: 01a27dd8b4ff
+- id: 01a27e2c-f9cf-7fe0-8f4d-d0b09b5528fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9c99a2a
+
+    from-review:PR-6176
+    Reviewed sha: a566c2a1fdf4bd99dbe25d404fbcea54131a20f2
+
+    Refuse a truncated revision walk. The brief requires ALL commit subjects of merge base..head. aida-cli-lib/src/review_prepare.rs:2766-2770 trusts successful merge-base and log exits. A shallow boundary on a merged side branch can hide side-branch ancestors even when the mainline merge base exists locally. If a tracker key is present only in an omitted subject, the classifier can return an empty list instead of context_unavailable. Check that the selected range has no relevant shallow boundary before treating its subject list as complete. The current 40-subject test uses complete history.
+  created_at: 2026-12-16T09:26:46.479982601Z
+  modified_at: 2026-12-16T09:26:46.479982601Z
+  session_id: 01a27e29b8a3
+- id: 01a27e2c-fa98-7ce0-8576-e84636d41891
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36a83b78
+
+    from-review:PR-6176
+    Reviewed sha: a566c2a1fdf4bd99dbe25d404fbcea54131a20f2
+
+    Distinguish a broken store path from an absent store. The brief says an existing store that cannot be loaded must return context_unavailable. aida-cli-lib/src/review_work_items.rs:1116-1130 uses try_exists, which follows symbolic links. A configured .aida-store link whose target is temporarily missing is therefore treated as an absent store. With work-item lookup enabled, no other store and no tracker-shaped reference, publication_work_items returns an empty list rather than refusing. Check path-entry presence separately from target readability and test a dangling store link alongside the genuine absence control.
+  created_at: 2026-12-16T09:26:46.680287225Z
+  modified_at: 2026-12-16T09:26:46.680287225Z
+  session_id: 01a27e29b8a3
+- id: 01a27e2c-fb7b-7103-83aa-8b1fd39c0f71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da999a01
+
+    from-review:PR-6176
+    Reviewed sha: a566c2a1fdf4bd99dbe25d404fbcea54131a20f2
+
+    Fail promptly on nonregular store inputs. The brief requires unreadable store context to return context_unavailable. aida-cli-lib/src/review_work_items.rs:1068-1076 calls blocking text readers for aliases, retired IDs, metadata and inventoried YAML objects. For example an inventoried requirement path that is a FIFO without a writer blocks the new guard instead of returning a refusal in live or dry mode. Check the opened input type with a nonblocking regular-file read on this path and add a bounded adverse fixture.
+  created_at: 2026-12-16T09:26:46.907660464Z
+  modified_at: 2026-12-16T09:26:46.907660464Z
+  session_id: 01a27e29b8a3
+- id: 01a27e2c-fcca-7693-b33f-658a265cf52c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dedbd272
+
+    from-review:PR-6176
+    Reviewed sha: a566c2a1fdf4bd99dbe25d404fbcea54131a20f2
+
+    Reject malformed GitHub user objects during listing. aida-cli-lib/src/forge.rs:4157 indexes directly through user; serde_json's indexing converts a scalar or array user into a null login, so the malformed row is accepted with an empty author. The brief allows a deleted/null user and rejects malformed login values; a non-object user can hide the author of an existing fingerprint and produce a duplicate post once wired. Validate the user container before examining login and retain the explicit null-user regression control.
+  created_at: 2026-12-16T09:26:47.242986587Z
+  modified_at: 2026-12-16T09:26:47.242986587Z
+  session_id: 01a27e29b8a3
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
