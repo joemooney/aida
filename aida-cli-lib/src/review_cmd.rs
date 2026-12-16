@@ -129,6 +129,10 @@ fn run_review(
                 crate::review_prepare::handle_review_waivers(waiver_args)?;
                 Ok(crate::cmdkit::Flow::Return)
             }
+            Some(crate::ReviewCommand::Comments(args)) => {
+                crate::review_comments::handle(args, std::io::stdout().lock())?;
+                Ok(crate::cmdkit::Flow::Return)
+            }
             Some(crate::ReviewCommand::Sync(sync_args)) => {
                 crate::review_hub::handle_review_sync(sync_args)?;
                 Ok(crate::cmdkit::Flow::Return)
@@ -287,6 +291,9 @@ pub(crate) fn handle_review_command(
         ReviewCommand::Ui(args) => crate::review_ui::handle_review_ui(args),
         // trace:STORY-3120 | ai:antigravity
         ReviewCommand::Waivers(args) => crate::review_prepare::handle_review_waivers(args),
+        ReviewCommand::Comments(args) => {
+            crate::review_comments::handle(args, std::io::stdout().lock())
+        }
         // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
         ReviewCommand::Sync(args) => crate::review_hub::handle_review_sync(args),
         // trace:BUG-775 | ai:claude

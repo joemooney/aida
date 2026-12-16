@@ -1,14 +1,16 @@
 //! Input validation and fingerprint markers for review comment publication.
 // trace:STORY-4170 | ai:codex
 
-use crate::forge::{ChangeRef, Forge, ForgeKind, InlineComment, InlinePostFailure};
+use crate::forge;
+use crate::forge::{ChangeMetadata, ChangeRef, Forge, ForgeKind, InlineComment, InlinePostFailure};
+use crate::review_comments_args::ReviewCommentsCommand as Command;
 use crate::review_prepare::{LinkedSpecAcceptance, COMMENT_CAP};
 use crate::review_work_items as wi;
 use anyhow::{ensure, Context, Result};
 use pulldown_cmark::{Event, Parser, Tag};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 
 pub(crate) const INPUT_SCHEMA: &str = "aida.review.comments.input/v1";
 const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
@@ -225,6 +227,16 @@ pub(crate) struct PublishOutput {
 }
 
 impl PublishOutput {
+    fn refuse(mut self, input: &Input, (reason, detail): (&'static str, String)) -> Self {
+        self.comments.clear();
+        self.counts = Counts::default();
+        for c in &input.comments {
+            self.push(c, "refused", None, Some(reason));
+        }
+        self.batch_refusal = Some(BatchRefusal { reason, detail });
+        self
+    }
+
     fn push(
         &mut self,
         c: &InputComment,
@@ -286,11 +298,12 @@ fn private_key(body: &str, kind: ForgeKind, jira: &BTreeSet<String>) -> bool {
         })
 }
 
+pub(crate) type WorkItemContext = (Vec<LinkedSpecAcceptance>, BTreeSet<String>);
+
 pub(crate) struct Batch<'a> {
     pub(crate) forge: &'a dyn Forge,
-    pub(crate) current_head: &'a str,
-    pub(crate) linked: &'a dyn Fn() -> Result<Vec<LinkedSpecAcceptance>>,
-    pub(crate) jira_projects: &'a BTreeSet<String>,
+    pub(crate) current_head: &'a dyn Fn() -> Result<ChangeMetadata>,
+    pub(crate) linked: &'a dyn Fn(&ChangeMetadata) -> Result<WorkItemContext>,
     pub(crate) dry_run: bool,
 }
 
@@ -311,18 +324,25 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         "forge_mismatch",
         "The input and origin forges differ.".into(),
     );
-    let moved = ("head_moved", "The input head is no longer current.".into());
+    let moved = || ("head_moved", "The input head is no longer current.".into());
+    let matches_head =
+        |change: &ChangeMetadata| change.head_sha.eq_ignore_ascii_case(&input.head_sha);
+    let mut jira_projects = BTreeSet::new();
     let refusal = if forge_name(kind) != input.forge {
         Some(wrong_forge)
     } else if !input.external_work_items.is_empty() {
         let keys = input.external_work_items.join(", ");
         let detail = format!("The review used external work items {keys}.");
         Some((external, detail))
-    } else if !b.current_head.eq_ignore_ascii_case(&input.head_sha) {
-        Some(moved)
     } else {
-        match (b.linked)() {
-            Ok(linked) => {
+        ensure!(kind == ForgeKind::GitHub, "GitHub is required");
+        let metadata = (b.current_head)()?;
+        if !matches_head(&metadata) {
+            return Ok(out.refuse(input, moved()));
+        }
+        match (b.linked)(&metadata) {
+            Ok((linked, projects)) => {
+                jira_projects = projects;
                 let keys = linked
                     .iter()
                     .filter_map(|s| {
@@ -340,12 +360,8 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
             }
         }
     };
-    if let Some((reason, detail)) = refusal {
-        for c in &input.comments {
-            out.push(c, "refused", None, Some(reason));
-        }
-        out.batch_refusal = Some(BatchRefusal { reason, detail });
-        return Ok(out);
+    if let Some(refusal) = refusal {
+        return Ok(out.refuse(input, refusal));
     }
     let change = ChangeRef {
         id: input.pr,
@@ -366,6 +382,7 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         }
     }
     let mut stopped = false;
+    let mut first = true;
     for c in &input.comments {
         if let Some(fc) = posted.get(c.fingerprint.as_str()) {
             let location = (fc.id.clone(), fc.url.clone());
@@ -377,7 +394,7 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
             Some("not_attempted")
         } else if c.body.contains("aida-fingerprint:") {
             Some("marker_in_body")
-        } else if private_key(&c.body, kind, b.jira_projects) {
+        } else if private_key(&c.body, kind, &jira_projects) {
             Some("private_work_item_key")
         } else if body.len() > COMMENT_CAP {
             Some("body_too_large")
@@ -400,6 +417,9 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
             side: c.side.clone(),
             body,
         };
+        if first && !matches_head(&(b.current_head)()?) {
+            return Ok(out.refuse(input, moved()));
+        }
         let (state, location, reason) =
             match b
                 .forge
@@ -413,9 +433,11 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
                     Some(InlinePostFailure::OutcomeUnknown(_)) => {
                         ("unknown", None, Some("outcome_unknown"))
                     }
+                    None if first => return Err(e),
                     None => ("refused", None, Some("not_attempted")),
                 },
             };
+        first = false;
         stopped = matches!(reason, Some("outcome_unknown" | "not_attempted"));
         out.push(c, state, location, reason);
     }
@@ -435,3 +457,99 @@ pub(crate) fn exit_code(out: &PublishOutput) -> i32 {
 #[cfg(test)]
 #[path = "tests/story_4170_comments_publish_tests.rs"]
 mod story_4170_comments_publish_tests;
+
+const PUBLISH_DEADLINE: std::time::Duration = std::time::Duration::from_secs(600);
+
+#[derive(Debug)]
+pub(crate) struct ReviewCommentsExit(pub(crate) i32, String);
+impl std::fmt::Display for ReviewCommentsExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.1)
+    }
+}
+impl std::error::Error for ReviewCommentsExit {}
+
+// trace:STORY-4170 | ai:codex
+pub(crate) fn publication_forge(root: &std::path::Path) -> Result<Box<dyn Forge>> {
+    match forge::resolve_forge_kind_readonly(root) {
+        ForgeKind::GitHub => Ok(Box::new(forge::GitHubForge::for_publication(root)?)),
+        ForgeKind::GitLab => Ok(forge::forge_for_kind(root, ForgeKind::GitLab)),
+        ForgeKind::None => anyhow::bail!("cannot resolve PR forge"),
+    }
+}
+
+fn publication_metadata(forge: &dyn Forge, pr: u64) -> Result<ChangeMetadata> {
+    let change = forge.change_metadata(pr, &mut crate::network_retry::NoopSink)?;
+    let fields = [&change.title, &change.base_ref, &change.head_ref];
+    ensure!(
+        fields.iter().all(|field| !field.trim().is_empty())
+            && forge::is_full_commit_sha(&change.head_sha),
+        "the pull request data is incomplete"
+    );
+    Ok(change)
+}
+
+pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
+    use crate::orchestrator_leases::strip_control_text as clean;
+    let Command::Publish {
+        input,
+        dry_run,
+        json,
+    } = args;
+    let input = match if input.as_os_str() == "-" {
+        read_input(io::stdin().lock())
+    } else {
+        read_input(std::fs::File::open(input).with_context(|| format!("open {}", input.display()))?)
+    } {
+        Ok(input) => input,
+        Err(err @ InputError::Refused(_)) => {
+            return Err(ReviewCommentsExit(2, clean(&err.to_string())).into())
+        }
+        Err(err) => return Err(err.into()),
+    };
+    let not_posted =
+        |err: anyhow::Error| anyhow::anyhow!("nothing was posted: {}", clean(&format!("{err:#}")));
+    let root = crate::find_project_root().map_err(not_posted)?;
+    let forge = publication_forge(&root).map_err(not_posted)?;
+    let batch = Batch {
+        forge: forge.as_ref(),
+        current_head: &|| publication_metadata(forge.as_ref(), input.pr),
+        linked: &|change| crate::review_prepare::publication_work_items(&root, change),
+        dry_run: *dry_run,
+    };
+    let run = || publish(&batch, &input);
+    let out = crate::forge_lookup::with_forge_lookup_deadline(PUBLISH_DEADLINE, run)
+        .map_err(not_posted)?;
+    write_output(&out, *json || crate::output_format_is_json(), writer)?;
+    let code = exit_code(&out);
+    if code != 0 {
+        return Err(ReviewCommentsExit(code, "incomplete publication".into()).into());
+    }
+    Ok(())
+}
+
+fn write_output(out: &PublishOutput, json: bool, mut writer: impl Write) -> Result<()> {
+    use crate::orchestrator_leases::strip_control_text as clean;
+    let mut write = || -> Result<()> {
+        if json {
+            writeln!(writer, "{}", serde_json::to_string(out)?)?;
+        } else {
+            if let Some(r) = &out.batch_refusal {
+                writeln!(writer, "{}: {}", r.reason, clean(&r.detail))?;
+            }
+            for c in &out.comments {
+                let (line, side, state) = (c.line, &c.side, c.state);
+                let (path, fp) = (clean(&c.path), clean(&c.fingerprint));
+                let detail = clean(c.url.as_deref().or(c.reason).unwrap_or_default());
+                writeln!(writer, "{path}:{line} {side} {fp} {state} {detail}")?;
+            }
+        }
+        writer.flush()?;
+        Ok(())
+    };
+    write().context(if out.counts.posted > 0 || out.counts.unknown > 0 {
+        "comments may have been posted; run the same command again to see which"
+    } else {
+        "nothing was posted"
+    })
+}
