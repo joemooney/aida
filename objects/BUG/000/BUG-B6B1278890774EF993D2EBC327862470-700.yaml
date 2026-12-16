@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:54:38.517045011Z
+modified_at: 2026-12-16T11:54:48.811998740Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -122,6 +122,13 @@ comments:
     NOT ASKED FOR: a test of "and N more", any other change.
   created_at: 2026-12-16T11:54:38.517045011Z
   modified_at: 2026-12-16T11:54:38.517045011Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27eb4-81cc-7da1-afea-475d58d8de59
+  author: joe
+  content: 'Advisor ruling: PR 6183 fix round: enrich_linked_specs_with_work_items takes the unread IDs and removes a looked-up key once its criteria are in linked_specs; keys left out by the budget stay. One test with different original and agreed IDs. At most 45 changed lines. Full text: .aida/tmp/brief-BUG-2973-r1.md'
+  created_at: 2026-12-16T11:54:48.652237887Z
+  modified_at: 2026-12-16T11:54:48.652237887Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
