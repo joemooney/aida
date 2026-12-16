@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T21:23:57.345253296Z
+modified_at: 2026-12-16T21:24:11.096238549Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -391,6 +391,23 @@ comments:
   content: 'Advisor ruling: Advisor signed slice 2 (claude-advisor-126, 2026-12-16 14:22): brief-BUG-2974-s2-signed.md, sha256 33e841099a1a. The signed brief is the whole task: base main, new branch bug-2974-get-status, at most 205 changed lines, completes the spec. The earlier rulings on PR 6192 and PR 6198 are done and do not apply to this slice.'
   created_at: 2026-12-16T21:23:57.203249361Z
   modified_at: 2026-12-16T21:23:57.203249361Z
+  session_id: 01a28062-1531-7a63-b807-cf3887de8d8d
+  harness_version: 2.1.349 (Claude Code)
+- id: 01a280bd-c805-7b12-9b56-ef06136a24f5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2974):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 700aef5b47f6
+    Recorded: 2026-12-16T18:18:06.675395996+00:00
+    Findings:
+    1. AC1 says “A missing or unreadable status line is an error.” A glab GET that exits zero and returns a bare GitLab error object such as {"message":"404 Not Found"}, without a readable HTTP envelope, now becomes a synthetic nonzero result at forge.rs:4356–4366. GitLabForge::list_changes then returns Ok([]) at forge.rs:5259–5262, so `aida pr train --all-ready` sees an empty inventory instead of a failed read. On pinned main d91bb815dff029828d923c55c294b330ca8a4038, that same zero-exit body reaches parse_glab_mr_list, which returns an error because the object is not an array. Propagate the HTTP-read error through list_changes while preserving the distinct branch-lookup and CI diagnostics fixed in this round. Cover the public listing path with a fake that exits zero and omits the envelope.
+    2. The exact-head PR title and both non-merge PR commit subjects (301aca679dc and 700aef5b47f) use the completing trailer (BUG-2974). AC1 remains partial in the public listing path. Resolve AC1 before claiming completion, or use (Refs BUG-2974) in the title and PR commit subjects for a partial publication. The branch name also names BUG-2974.
+    3. If this lands as a partial publication, ask the advisor to move BUG-2974 from Done to In Progress first. BUG-2696 in db_reconcile.rs can complete a Done spec from a Refs commit.
+    4. The BUG-2516 reconciliation test at auto_bump_done_tests.rs:5460–5471 used to exercise successful glab exits with invalid JSON, wrong JSON shape, missing ownership fields and a zero iid on pinned main d91bb815dff029828d923c55c294b330ca8a4038. The new shared GET reader rejects all these bare responses before the reconciliation body checks run. Give those body cases a valid 200 envelope and retain a distinct missing-envelope case.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T21:24:10.885933953Z
+  modified_at: 2026-12-16T21:24:10.885933953Z
   session_id: 01a28062-1531-7a63-b807-cf3887de8d8d
   harness_version: 2.1.349 (Claude Code)
 history:
