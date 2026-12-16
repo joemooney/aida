@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T01:22:53.196654444Z
+modified_at: 2026-12-16T02:01:05.024961566Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -244,6 +244,26 @@ comments:
   modified_at: 2026-12-16T01:16:43.003049879Z
   session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c94-f006-7601-af6a-19bf8621b30e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ab6c224a5ead6e473d4d54f263e499832c6b56c4, plus the pending native-seat diff (`git diff --binary HEAD` blob hash `da41eeacacf6e1d2e32d133d0f20dcdad31e980e`). The checkout starts at `origin/main`, so the committed range is empty in this seat. Inspected the entire pending diff and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] `land_metrics.rs` gives each unique PR a fresh selection budget. `land_metrics_gives_each_change_its_own_read_budget` uses 70 MiB across five valid ledgers. With the budget shared it failed at `PR-5.jsonl` with 8 MiB left.
+    - AC2: [evidence: manual-inspection] `gate/ledger/checked.rs` raises the two discovery counts to 16,384 change ledgers and 65,536 entries. The worst-case comment reflects 16,384 × 16 MiB. The scan retains one byte and event budget across all files and retries.
+    - AC3: [evidence: behavioral-test] `land_metrics_names_a_change_over_its_per_file_cap` checks that the metrics read refuses `PR-9.jsonl` with a named per-file cap diagnostic.
+
+    Probes checked normalized PR-name handling, valid JSONL with trailing whitespace, empty and multiple-change paths, and the oversized-file refusal. The report still uses one pinned discovery, with the existing ownership checks and shared discovery work ceiling. Recovery can consider more directory entries, but malformed, torn, or linked evidence still goes through the same checked reader and refusals. No authority grants or bypasses were added, and no existing tests were weakened. Product supplied the large-history timing in the pickup brief. The lane regression uses synthetic ledgers.
+
+    Production `cargo check`, formatting, ratchet manifest, structural guards and `make check-ci-fast` passed. The two Rust guard jobs passed all 57 and 81 tests respectively.
+
+    The final library run passed 129 tests including both regressions; the one ignored test was the existing on-demand benchmark. The final CLI integration run passed its one test. Verified the pending diff hash after both runs. No actionable self-review findings.
+  created_at: 2026-12-16T02:01:05.024961566Z
+  modified_at: 2026-12-16T02:01:05.024961566Z
+  session_id: 01a27c71c1e7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
