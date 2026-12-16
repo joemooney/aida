@@ -12,12 +12,12 @@ description: |-
 
   Accepted as they are on main, no work here: an unreadable origin/HEAD with a healthy conventional branch; an unreadable commit of the remote default with a healthy local branch of the same name; the forge fallback (gh repo view); landing routes without a preflight (TASK-4367).
   The rulings on this task and on BUG-2841 apply.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T07:19:09.248683999Z
+modified_at: 2026-12-16T07:23:08.947673046Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -1105,6 +1105,13 @@ history:
   session_id: 01a27d7b-885c-7313-8e51-5bd4a5d307ae
   harness_version: 2.1.348 (Claude Code)
   changes: []
+- id: 01a27dbb-cb13-7ab3-9fae-bf989fb593ca
+  author: aida-session-start
+  timestamp: 2026-12-16T07:23:08.947671015Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
