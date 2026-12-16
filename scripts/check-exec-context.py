@@ -342,6 +342,11 @@ def scan(root=ROOT):
     if sites[capture] != 1:
         raise ValueError("expected exactly one approved ambient capture")
     del sites[capture]
+    # TASK-4367: the CLI startup hook clears verified Git selectors before dispatch.
+    digest = hashlib.sha256(b"std :: env :: remove_var ( key )").hexdigest()[:20]
+    removal = f"aida-cli-lib/src/landing_preflight.rs:remove_selectors:remove_var:{digest}"
+    if sites[removal] == 1:
+        del sites[removal]
     return sites
 
 
