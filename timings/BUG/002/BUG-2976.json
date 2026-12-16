@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2976",
+  "publishes": [
+    {
+      "at": "2026-12-16T20:16:01.616114978Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T18:32:04.887720434Z",
+      "spec": "BUG-2976",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6195,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "73015df538a609bdd2ab192e4674c74598ace01a"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:32:16.012673406Z",
+      "spec": "BUG-2976",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for completing BUG-2976. Reviewed the entire three-file landed diff from protected main d91bb815dff029828d923c55c294b330ca8a4038 to 11a510ea9832ce63a4670f3da444c8f4211ee7e6 and attested original PR head 73015df538a609bdd2ab192e4674c74598ace01a. The one intervening main commit changes review_prepare.rs. The merge-base and landed diffs match, and the finding is independent of that base change.\n\nBUG-b6b1278890774ef993d2ebc327862470-703.AC1 verified by the new bug_2976_empty_settings_files_launch_and_stay_denied case and contained_boundary.rs:207–219, which checks the text returned by the bounded opened-handle read.\nBUG-b6b1278890774ef993d2ebc327862470-703.AC2 verified by the new direct-file and symlink bug_2976 tests, which assert the alias and target in both deny layers, and the deny insertion at contained_boundary.rs:191–195.\nBUG-b6b1278890774ef993d2ebc327862470-703.AC3 verified by the new whitespace and partial-JSON cases, the existing wrong-kind and oversized-file cases, and source comparison against pinned main. Special files still hit the fixed-name kind refusal. Open, read and decoding errors still propagate before the empty-text branch with the same diagnostic. The newly reachable continuation after an empty first file has the blocking test gap below.\nBUG-b6b1278890774ef993d2ebc327862470-703.AC4 verified by the host-residue table in the PR description. It reports an empty .mcp.json passing its kind check, an empty file at .claude/hooks still causing refusal, and no new placeholders for other settings*.json names discovered only when present. The hooks-placeholder refusal is a pre-existing behavior documented by the existing wrong-kind fixture. The implementer based the table on source and sandbox observation, without a reproduced two-launch host run.\n\nType protocol BUG-2976 (bug protocol): the PR touches at least one test file — met. It adds three tests to aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs and adds the corresponding FULL-tier structural exclusions. The supplied untraced list is addressed by these diff tests for AC1–AC3 and direct PR-body evidence for the documentation criterion AC4. The PR title has no explicit trailer, the branch and all three commit subjects identify BUG-2976, and the spec is in-progress. The production acceptance walk found no failing criterion that requires a Refs title.\n\nRequest changes under ADR-76 for the mixed-file containment test gap. Existing runnable test filter: `cargo test -p aida-cli-lib --lib bug_2976`. The PR reports that all three pass in its focused run. Its larger author run passed 113 tests with the named BUG-2381 cwd test skipped after that test failed in the author's seat. CI was pending at review time with no observed failures at the attested head. Review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move BUG-2976 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T19:18:21.048781226Z",
+      "spec": "BUG-2976",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6195,
+        "verdict": "WAITING",
+        "reviewed_sha": "bc3ac02e790a258b628927a358d7c03c11637121"
+      }
+    },
+    {
+      "ts": "2026-12-16T19:28:18.823133338Z",
+      "spec": "BUG-2976",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6195,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bc3ac02e790a258b628927a358d7c03c11637121"
+      }
+    },
+    {
+      "ts": "2026-12-16T20:15:29.908364677Z",
+      "spec": "BUG-2976",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6195
+      }
+    },
+    {
+      "ts": "2026-12-16T20:16:01.249267554Z",
+      "spec": "BUG-2976",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1038f622b5a79805cce1a6e9884c46ca82b4ecb2",
+        "pr": 6195,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
