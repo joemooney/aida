@@ -2,7 +2,7 @@ id: 01a23156-4ba9-7b91-bd62-9f16b0b94d5b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1911
 agreed_id: TASK-4013
 title: Migrate the raw gh spawn sites through a single forge launch boundary (TASK-3682 follow-up; empties its ratchet allowlist)
-description: |
+description: |-
   Follow-up to TASK-3682 (#5027), filed by product-17 on the advisor-123 04:25 ruling. TASK-3682 r2 only records at launch, makes the recorder non-blocking, and adds a RATCHET allowlisting the current raw gh spawn sites. This spec migrates those sites.
 
   ## Problem
@@ -13,15 +13,15 @@ description: |
   - F5: the r1 implementation commit exceeded the brief's 150-line limit (137+/49-). Size this migration in slices of 300 changed lines or fewer.
 
   ## Acceptance
-  - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
-  - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
+  - AC1 (advisor ruling 2026-12-15 22:00): the GitHub launches named under "Problem", and these seven, are recorded at launch: session_start.rs (query_pr_metadata, query_pr_source_branch), merge_hold.rs (run_forge_cli_stdout_bounded_with, run_forge_cli), gate/rework_hold_release.rs (audit comment), aida-tui actions.rs (View PR) and dispatch.rs (run_child). One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new literal raw gh launch is added. A launch that gets its program name through a variable is not found by that test; this is accepted, and the report is a lower bound.
+  - AC2 (advisor ruling 2026-12-15 22:00): the generic process runner still recognises gh by the program name or by the test override AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are not recorded unless that override names them, and a test covers the normal case.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
 status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:53:18.578049234Z
+modified_at: 2026-12-16T04:53:53.138722426Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -1036,6 +1036,41 @@ history:
   session_id: 01a27ce9-42c4-71f3-8152-1114c1be7cdb
   harness_version: 2.1.348 (Claude Code)
   changes: []
+- id: 01a27d33-2372-7662-bbd2-8b77baa98939
+  author: joe
+  timestamp: 2026-12-16T04:53:53.138721634Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Follow-up to TASK-3682 (#5027), filed by product-17 on the advisor-123 04:25 ruling. TASK-3682 r2 only records at launch, makes the recorder non-blocking, and adds a RATCHET allowlisting the current raw gh spawn sites. This spec migrates those sites.
+
+      ## Problem
+      Production GitHub launches bypass the forge-call attribution recorder, so the top-consumer report undercounts real launches: forge.rs:2173 github_required_checks, :2316 direct merge attempts, :3026 registration polls, :3661 the train CI-watch status call (called at pr_train.rs:4318, :4338); also pr_list.rs:165 and history_timeline.rs:1780 (the r1 CR F1 on #5027).
+
+      Deferred from #5027 to here:
+      - F4: the shared process runner infers GitHub identity from the executable basename or the ambient AIDA_TEST_GH_BINARY override (forge_calls.rs:54-61). It tags unrelated commands named gh, and copies the whole ambient environment for every non-gh use. Pass explicit GitHub context from the forge adapter instead.
+      - F5: the r1 implementation commit exceeded the brief's 150-line limit (137+/49-). Size this migration in slices of 300 changed lines or fewer.
+
+      ## Acceptance
+      - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
+      - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
+      - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
+    new_value: |-
+      Follow-up to TASK-3682 (#5027), filed by product-17 on the advisor-123 04:25 ruling. TASK-3682 r2 only records at launch, makes the recorder non-blocking, and adds a RATCHET allowlisting the current raw gh spawn sites. This spec migrates those sites.
+
+      ## Problem
+      Production GitHub launches bypass the forge-call attribution recorder, so the top-consumer report undercounts real launches: forge.rs:2173 github_required_checks, :2316 direct merge attempts, :3026 registration polls, :3661 the train CI-watch status call (called at pr_train.rs:4318, :4338); also pr_list.rs:165 and history_timeline.rs:1780 (the r1 CR F1 on #5027).
+
+      Deferred from #5027 to here:
+      - F4: the shared process runner infers GitHub identity from the executable basename or the ambient AIDA_TEST_GH_BINARY override (forge_calls.rs:54-61). It tags unrelated commands named gh, and copies the whole ambient environment for every non-gh use. Pass explicit GitHub context from the forge adapter instead.
+      - F5: the r1 implementation commit exceeded the brief's 150-line limit (137+/49-). Size this migration in slices of 300 changed lines or fewer.
+
+      ## Acceptance
+      - AC1 (advisor ruling 2026-12-15 22:00): the GitHub launches named under "Problem", and these seven, are recorded at launch: session_start.rs (query_pr_metadata, query_pr_source_branch), merge_hold.rs (run_forge_cli_stdout_bounded_with, run_forge_cli), gate/rework_hold_release.rs (audit comment), aida-tui actions.rs (View PR) and dispatch.rs (run_child). One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new literal raw gh launch is added. A launch that gets its program name through a variable is not found by that test; this is accepted, and the report is a lower bound.
+      - AC2 (advisor ruling 2026-12-15 22:00): the generic process runner still recognises gh by the program name or by the test override AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are not recorded unless that override names them, and a test covers the normal case.
+      - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
 processing_record:
 - id: 01a27d23-858e-73e0-b90a-73a90154c8c7
   timestamp: 2026-12-16T04:36:49.678160004Z
