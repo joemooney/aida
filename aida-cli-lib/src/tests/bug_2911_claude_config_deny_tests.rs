@@ -653,3 +653,30 @@ fn bug_2976_whitespace_or_partial_settings_still_refuse() {
         assert!(error.contains(&shown), "{text:?}: {error}");
     }
 }
+
+/// An empty settings.json ends only its own check: settings.local.json is
+/// still read, its hooks denied and its malformed text refused.
+/// trace:BUG-2976 | ai:claude
+#[test]
+fn bug_2976_empty_first_file_does_not_hide_the_local_one() {
+    let (_tmp, main) = fixture(|m| {
+        std::fs::write(m.join(".claude/settings.json"), "").unwrap();
+        std::fs::create_dir(m.join("tools")).unwrap();
+        std::fs::write(m.join("tools/local.sh"), "").unwrap();
+        write_hooks_in(
+            m,
+            "settings.local.json",
+            &["$CLAUDE_PROJECT_DIR/tools/local.sh"],
+        );
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/local.sh"));
+    let local = |m: &Path| m.join(".claude/settings.local.json");
+    let (_tmp, main) = fixture(|m| {
+        std::fs::write(m.join(".claude/settings.json"), "").unwrap();
+        std::fs::write(local(m), "{").unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let shown = format!("refused: {}: EOF", local(&main).display());
+    assert!(error.contains(&shown), "{error}");
+}
