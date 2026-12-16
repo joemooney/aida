@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-16T03:28:34.070249796Z
+modified_at: 2026-12-16T05:05:15.888925490Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -714,6 +714,13 @@ comments:
   created_at: 2026-12-16T03:28:34.070249796Z
   modified_at: 2026-12-16T03:28:34.070249796Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d3d-8f4c-7990-8ed6-7205dc7d0d3e
+  author: joe
+  content: 'Criterion 2, sample 1 of 3 (advisor, 2026-12-15): post-train pull after train #6164 (#6157, #6161), deputy job 01a27d1d-72ef, AIDA_PULL_TIMING=1: total 37.558 s, under 60 s. Phases: store preparation/lock 15.089 s (fetch/merge 7.317 s, collision scan/gate 7.046 s), completion scan 14.806 s, mirror push 6.663 s. Not in this total: before the pull the train driver runs its own completion pass (waiting-verdict 7.8 s, eligibility/forge 15.4 s, spec writes 21.4 s, follow-ups 18.4 s, about 65 s).'
+  created_at: 2026-12-16T05:05:15.888925490Z
+  modified_at: 2026-12-16T05:05:15.888925490Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
