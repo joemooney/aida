@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T12:07:01.571231732Z
+modified_at: 2026-12-16T12:45:10.464770221Z
 req_type: Story
 tags:
 - core-boundary
@@ -2591,6 +2591,22 @@ comments:
     A reference merge (commit d932f4722a11, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T12:02:05.331781169Z
   modified_at: 2026-12-16T12:02:05.331781169Z
+- id: 01a27ee2-9e22-7672-a13b-56ec5acd83a6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `d932f4722a11656578564629ca8cece493d1bd60` and the pending native publication diff with SHA-256 `d2490f430cf4dc636671c7c0f0bbd806cbf0051dcdb3e678e2d4df149f75c5f7`. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] A self-linked `gh` produces an ordinary invocation error with `ELOOP` in the cause chain. Restoring the prior kind-based branch made the test report an unknown outcome. See `aida-cli-lib/src/forge.rs:4101` and `aida-cli-lib/src/tests/story_4170_forge_comments_tests.rs:160`.
+    - AC2: [evidence: behavioral-test] The isolated POST fixture consumed the stderr-reader injection and returned `OutcomeUnknown`. Removing the mark made that test fail with an ordinary invocation error. The stdout, stderr, and strict incomplete-output paths all apply the same mark, preserving the error kind and display. See `aida-cli-lib/src/bounded_process.rs:439`, `:509`, `:638`, and `aida-cli-lib/src/tests/story_4170_forge_comments_tests.rs:175`.
+    - AC3: [evidence: behavioral-test] A comment stored on change 7 is absent from the initial listing for 8. Republishing the input creates a separately listed comment with a distinct ID. Removing the change filter made the initial listing assertion fail. See `aida-cli-lib/src/forge.rs:7630` and `aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:144`.
+
+    The sweep checked the marker at both ends, the original errno and displayed error text, empty and populated per-change listings, the symlink case, and the isolated process-wide injection. The POST timeout retains its unknown classification. No actionable defect surfaced in this Refs slice.
+  created_at: 2026-12-16T12:45:10.464770221Z
+  modified_at: 2026-12-16T12:45:10.464770221Z
+  session_id: 01a27ebf7676
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
