@@ -189,3 +189,120 @@ fn story_4170_post_failures_and_contract() {
         assert_eq!(comment.reason, Some("not_attempted"));
     }
 }
+
+#[test]
+fn story_4170_offline_context() {
+    use crate::test_git::submodule::{commit, git, repo};
+    use crate::{network_retry::NoopSink, review_prepare::publication_work_items};
+    use std::fs::{create_dir, write};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let unavailable = Some("context_unavailable");
+    let external = Some("external_work_item_context");
+    let enabled = Some("[work_items]\nenabled = true");
+    let bad = Some("secret = [");
+    for (case, rules, operator, reason) in [
+        ("limits", None, Some("command"), external),
+        ("missing base", enabled, None, unavailable),
+        ("bad rules", bad, None, unavailable),
+        ("wrong shape", Some("work_items = 1"), None, unavailable),
+        ("link", None, Some("link"), unavailable),
+        ("bad operator", None, bad, unavailable),
+        ("bad store", enabled, None, unavailable),
+        ("absent files", None, None, None),
+        ("enabled pass", None, Some("command"), None),
+        ("off", Some("[work_items]\nenabled = false"), None, None),
+        ("override", bad, Some("enabled = false"), None),
+    ] {
+        let (project, home) = (repo(), tempfile::tempdir().unwrap());
+        let (root, dir) = (project.path(), home.path());
+        for name in ["gh", "glab", "tracker"] {
+            crate::test_exec::write_executable(&dir.join(name), "#!/bin/sh\ntouch \"${0%/*}/ran\"");
+        }
+        let env = aida_core::exec_context::Environment::capture();
+        let path = format!("{}:{}", dir.display(), env.var("PATH").unwrap());
+        let vars = [
+            ("PATH", Some(path.as_str())),
+            ("XDG_CONFIG_HOME", dir.to_str()),
+            ("JIRA_BASE_URL", None),
+            ("JIRA_PROJECTS", None),
+            ("AIDA_TEST_GH_BINARY", None),
+            ("AIDA_TEST_GLAB_BINARY", None),
+        ];
+        let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &vars);
+        if let Some(text) = rules {
+            create_dir(root.join(".aida")).unwrap();
+            let file = ".aida/review-rules.toml";
+            write(root.join(file), text).unwrap();
+            git(root, &["add", file]);
+            commit(root, "rules");
+        }
+        git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        create_dir(dir.join("aida")).unwrap();
+        let config = dir.join("aida/review-work-items.toml");
+        match operator {
+            Some("link") => std::os::unix::fs::symlink("missing", config).unwrap(),
+            Some("command") => {
+                let command = format!("work_item_cmd = [{:?}]", dir.join("tracker"));
+                write(config, command).unwrap();
+            }
+            Some(text) => write(config, text).unwrap(),
+            None => {}
+        }
+        if case == "bad store" {
+            std::fs::create_dir_all(root.join(".aida-store/objects")).unwrap();
+            write(root.join(".aida-store/metadata.yaml"), "secret = [").unwrap();
+        }
+        if case == "limits" {
+            for n in 0..40 {
+                let subject = if n == 0 { "PAY-900" } else { "subject" };
+                let args = ["commit", "--allow-empty", "-qm", subject];
+                crate::test_git::submodule::git(root, &args);
+            }
+        }
+        let forge = RecordingForge::new();
+        let mut change = forge.change_metadata(7, &mut NoopSink).unwrap();
+        if case == "missing base" {
+            change.base_ref = "missing".into();
+        }
+        change.head_sha = git(root, &["rev-parse", "HEAD"]);
+        if case != "enabled pass" {
+            change.title = "PAY-1 PAY-2 GH-3 GL-4 PAY-5 PAY-6".into();
+            change.head_ref = "topic/PAY-7".into();
+        }
+        let linked = || publication_work_items(root, &change);
+        let mut input = fixture(&["finding"]);
+        input.head_sha.clone_from(&change.head_sha);
+        let mut batch = batch(&forge);
+        batch.linked = &linked;
+        batch.current_head = &change.head_sha;
+        for dry_run in [true, false] {
+            batch.dry_run = dry_run;
+            let out = publish(&batch, &input).unwrap();
+            let actual = out.batch_refusal.as_ref().map(|r| r.reason);
+            assert_eq!(actual, reason, "{case}: {out:?}");
+            if let Some(r) = &out.batch_refusal {
+                assert!(!r.detail.contains('\n') && !r.detail.contains("secret"));
+                assert!(forge.comment_listings.lock().unwrap().is_empty());
+                assert!(forge.inline_posts.lock().unwrap().is_empty());
+                if case == "limits" {
+                    for key in ["PAY-6", "PAY-7", "PAY-900"] {
+                        assert!(r.detail.contains(key), "missing {key}: {}", r.detail);
+                    }
+                }
+            }
+        }
+        assert!(!dir.join("ran").exists(), "{case}: a tracker ran");
+    }
+}
+
+#[test]
+fn story_4170_body_cap_includes_marker() {
+    let forge = RecordingForge::new();
+    let body = "x".repeat(COMMENT_CAP - 2 - marker("0").len());
+    let input = fixture(&[&body, &format!("{body}x"), "later"]);
+    let out = publish(&batch(&forge), &input).unwrap();
+    assert_eq!(states(&out), ["posted", "refused", "posted"]);
+    assert_eq!(out.comments[1].reason, Some("body_too_large"));
+}

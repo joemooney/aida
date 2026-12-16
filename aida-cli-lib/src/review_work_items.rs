@@ -443,6 +443,30 @@ impl EffectiveWorkItemConfig {
             .and_then(|v| v.try_into().ok())
             .unwrap_or_default();
         let user_cfg = load_user_work_item_config(project_root).unwrap_or_default();
+        Self::with_environment(repo_cfg, user_cfg)
+    }
+
+    pub(crate) fn load_for_publication(root: &Path) -> Result<Self> {
+        let user = read_user_work_item_config(root)?.unwrap_or_default();
+        if user.enabled == Some(false) {
+            return Ok(Self::with_environment(RepoWorkItemConfig::default(), user));
+        }
+        let sha = crate::trusted_config::findings_default_branch_sha(root)
+            .context("Could not read the default branch")?
+            .context("No local default branch for work-item rules")?;
+        let rules = crate::launch::review_tuning::committed_review_rules(root, Some(&sha))
+            .context("Could not read default-branch review rules")?;
+        let table = rules.work_items.as_ref().is_none_or(toml::Value::is_table);
+        anyhow::ensure!(table, "Expected a [work_items] table");
+        let repo = rules
+            .work_items
+            .map(toml::Value::try_into)
+            .transpose()
+            .context("Invalid [work_items] in default-branch review rules")?;
+        Ok(Self::with_environment(repo.unwrap_or_default(), user))
+    }
+
+    fn with_environment(repo_cfg: RepoWorkItemConfig, user_cfg: UserWorkItemConfig) -> Self {
         let env = aida_core::exec_context::Environment::capture();
         if repo_cfg.jira_base_url.is_some() {
             static NOTICE: std::sync::Once = std::sync::Once::new();
@@ -546,43 +570,38 @@ fn user_config_path() -> Option<PathBuf> {
 /// Load operator config strictly verifying it is a non-symlink regular file owned by
 /// the current user and not group/world-writable.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-pub(crate) fn load_operator_config_from_path(path: &Path) -> Option<UserWorkItemConfig> {
-    if !path.is_absolute() {
-        return None;
-    }
-    let meta = std::fs::symlink_metadata(path).ok()?;
-    if meta.file_type().is_symlink()
-        || !meta.file_type().is_file()
-        || meta.len() > PROVIDER_OUTPUT_CAP as u64
-    {
-        return None;
+fn read_user_work_item_config(project_root: &Path) -> Result<Option<UserWorkItemConfig>> {
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
+    let Some(path) = user_config_path() else {
+        return Ok(None);
+    };
+    let meta = match std::fs::symlink_metadata(&path) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        result => result.context("Could not inspect operator work-item config")?,
+    };
+    if !meta.is_file() {
+        bail!("Operator work-item config must be a regular file");
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         // SAFETY: geteuid has no preconditions and cannot fail.
         let my_uid = unsafe { libc::geteuid() };
-        if meta.uid() != my_uid || (meta.mode() & 0o022) != 0 {
-            return None;
+        if meta.uid() != my_uid || meta.mode() & 0o022 != 0 {
+            bail!("Unsafe operator work-item config permissions");
         }
     }
-    let raw = std::fs::read_to_string(path).ok()?;
-    toml::from_str(&raw).ok()
+    let path = crate::launch::review_work_item_cmd::resolve_outside_project(project_root, &path)
+        .context("Could not verify operator work-item config is outside the project")?;
+    let raw = read_regular_file_result_with_limit(&path, PROVIDER_OUTPUT_CAP as u64)
+        .context("Could not read operator work-item config")?;
+    toml::from_str(&raw)
+        .map(Some)
+        .context("Could not parse operator work-item config")
 }
 
-// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
 fn load_user_work_item_config(project_root: &Path) -> Option<UserWorkItemConfig> {
-    let path = user_config_path()?;
-    // The file itself may not be a symlink, but its parent folders may be.
-    load_operator_config_from_path(&path)?;
-    match crate::launch::review_work_item_cmd::resolve_outside_project(project_root, &path) {
-        Ok(resolved) => load_operator_config_from_path(&resolved),
-        Err(err) => {
-            static NOTICE: std::sync::Once = std::sync::Once::new();
-            NOTICE.call_once(|| eprintln!("note: ignoring the work-item config: {err}"));
-            None
-        }
-    }
+    read_user_work_item_config(project_root).ok().flatten()
 }
 
 /// Validate a Jira base URL: strictly `https://`, no embedded credentials or whitespace.
@@ -1039,16 +1058,32 @@ pub(crate) struct AidaStoreSnapshot {
 
 impl AidaStoreSnapshot {
     pub(crate) fn load_once(project_root: &Path) -> Self {
-        let Some(store_path) = locate_aida_store_dir(project_root) else {
-            return Self { inner: None };
+        Self::read(project_root, false).unwrap_or(Self { inner: None })
+    }
+
+    pub(crate) fn read(project_root: &Path, strict: bool) -> Result<Self> {
+        let Some(store_path) = locate_aida_store_dir(project_root, strict)? else {
+            return Ok(Self { inner: None });
         };
-        let alias_map = NodeAliasMap::load(&store_path);
-        let Ok(store) = Storage::new(store_path.clone()).load() else {
-            return Self { inner: None };
+        let (alias_map, store) = if strict {
+            use aida_core::{node_alias::RetiredIds, object_store};
+            let mut aliases = NodeAliasMap::load_strict(&store_path)?;
+            aliases.retired_ids = RetiredIds::load_strict(&store_path)?.index();
+            let mut store = aida_core::GitBackend::read_metadata_only(&store_path)?;
+            store.requirements = object_store::list_objects_strict(&store_path.join("objects"))?
+                .into_iter()
+                .map(|(_, path)| object_store::read_object_from_path(&path))
+                .collect::<Result<_>>()?;
+            (aliases, store)
+        } else {
+            (
+                NodeAliasMap::load(&store_path),
+                Storage::new(store_path.clone()).load()?,
+            )
         };
-        Self {
+        Ok(Self {
             inner: Some((store_path, alias_map, store)),
-        }
+        })
     }
 }
 
@@ -1078,19 +1113,50 @@ pub(crate) fn ensure_no_external_work_items_for_post(
     Ok(())
 }
 
-fn locate_aida_store_dir(project_root: &Path) -> Option<PathBuf> {
+fn locate_aida_store_dir(project_root: &Path, strict: bool) -> Result<Option<PathBuf>> {
+    let present = |path: &Path| {
+        if strict {
+            path.try_exists()
+        } else {
+            Ok(path.join("objects").is_dir())
+        }
+    };
     let direct = project_root.join(".aida-store");
-    if direct.join("objects").is_dir() {
-        return Some(direct);
+    if present(&direct)? {
+        return Ok(Some(direct));
     }
-    let common = crate::review_hub::git_common_dir(project_root).ok()?;
-    let parent = common.parent()?;
-    let candidate = parent.join(".aida-store");
-    if candidate.join("objects").is_dir() {
-        Some(candidate)
-    } else {
-        None
+    let common = crate::review_hub::git_common_dir(project_root)?;
+    let candidate = common.with_file_name(".aida-store");
+    Ok(present(&candidate)?.then_some(candidate))
+}
+
+// trace:STORY-4170 | ai:codex
+pub(crate) fn could_ask_tracker(
+    root: &Path,
+    key: &str,
+    cfg: &EffectiveWorkItemConfig,
+    snapshot: &AidaStoreSnapshot,
+) -> bool {
+    let key = key.trim();
+    let local = || is_aida_key(key) && resolve_aida_work_item(root, key, snapshot).is_some();
+    if !cfg.enabled || !is_safe_work_item_key(key) || local() {
+        return false;
     }
+    let issue = parse_forge_issue_key(key);
+    let jira = looks_like_jira_key(key);
+    if jira && issue.is_none() && !cfg.jira_projects.is_empty() {
+        let prefix = key.split_once('-').unwrap().0.to_ascii_uppercase();
+        if !cfg.jira_projects.contains(&prefix) {
+            return false;
+        }
+    }
+    cfg.work_item_cmd.is_some()
+        || match issue {
+            Some((forced, _)) => {
+                forced.unwrap_or_else(|| resolve_forge_kind_readonly(root)) != ForgeKind::None
+            }
+            None => cfg.jira_base_url.is_some() && jira,
+        }
 }
 
 /// Resolve one work item key across the configured read-only providers:
@@ -1274,6 +1340,7 @@ fn collect_traced_files_readonly(project_root: &Path, spec_id: &str) -> Vec<Stri
         return Vec::new();
     }
     let mut cmd = Command::new("git");
+    cmd.env("GIT_ALLOW_PROTOCOL", "");
     cmd.current_dir(project_root).args([
         "grep",
         "-l",
@@ -1898,6 +1965,44 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::TcpListener;
 
+    #[test]
+    fn story_4170_tracker_decision_table() {
+        use crate::test_git::submodule::{git, repo};
+        let project = repo();
+        let root = project.path();
+        let mut req = aida_core::Requirement::new("local".into(), String::new());
+        req.spec_id = Some("TASK-1".into());
+        let mut store = RequirementsStore::default();
+        store.requirements.push(req);
+        let inner = Some((root.into(), NodeAliasMap::default(), store));
+        let snapshot = AidaStoreSnapshot { inner };
+        for (key, cmd, jira, allowed, origin, expected) in [
+            ("TASK-1", true, true, "", "", false),
+            ("TASK-2", true, false, "", "", true),
+            ("SEC-1", true, true, "PAY", "", false),
+            ("PAY-1", false, true, "PAY", "", true),
+            ("PAY-1", false, false, "", "", false),
+            ("#1", false, true, "", "", false),
+            ("#1", false, false, "", "github.com", true),
+            ("#1", false, false, "", "gitlab.com", true),
+            ("GH-1", false, false, "PAY", "", true),
+            ("GL-1", false, false, "PAY", "", true),
+        ] {
+            let url = format!("https://{origin}/org/repo");
+            git(root, &["config", "remote.origin.url", &url]);
+            let cfg = EffectiveWorkItemConfig {
+                enabled: true,
+                work_item_cmd: cmd.then(|| vec!["tracker".into()]),
+                jira_base_url: jira.then(|| "https://jira.example".into()),
+                jira_projects: allowed.split_whitespace().map(str::to_owned).collect(),
+                jira_ac_field: None,
+                max_items: 5,
+            };
+            let actual = could_ask_tracker(root, key, &cfg, &snapshot);
+            assert_eq!(actual, expected, "{key} {origin}");
+        }
+    }
+
     fn sample_pr(
         scope: &str,
         number: u64,
@@ -2193,7 +2298,8 @@ mod tests {
             crate::test_exec::write_executable(&dir.join("tool"), "#!/bin/sh\necho ran\n");
         }
         // `/bin/sh` is a symlink on many systems, and a command must not be one.
-        let sh = std::fs::canonicalize("/bin/sh").unwrap();
+        let sh = home.join("sh");
+        std::fs::copy("/bin/sh", &sh).unwrap();
         let sh = sh.display().to_string();
         for (config_home, allowed) in [(home.clone(), true), (home.join("linked"), false)] {
             let vars = [("XDG_CONFIG_HOME", config_home.to_str())];

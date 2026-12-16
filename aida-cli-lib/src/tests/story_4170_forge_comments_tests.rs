@@ -229,11 +229,17 @@ fn story_4170_listing_joins_pages_and_refuses_bad_pages() {
         for (body, reason) in [
             ("not json", "unreadable listing"),
             ("[{}]", "comment has no id"),
+            (r#"[{"id":1,"body":false}]"#, "non-text field"),
+            (r#"[{"id":1,"html_url":0}]"#, "non-text field"),
+            (r#"[{"id":1,"user":{"login":[]}}]"#, "non-text field"),
         ] {
             page(review, body);
             let err = forge.list_change_comments(&pr()).unwrap_err();
             assert!(format!("{err:#}").contains(reason), "{err:#}");
         }
+        page(review, r#"[{"id":4,"body":null,"user":null}]"#);
+        let comments = forge.list_change_comments(&pr()).unwrap();
+        assert_eq!((&*comments[3].body, &*comments[3].author), ("", ""));
     });
 }
 

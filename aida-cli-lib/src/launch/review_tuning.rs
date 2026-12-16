@@ -303,6 +303,7 @@ pub(crate) fn resolve_challenger_with_profile(
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     // A refs/replace entry must not substitute the trusted base's objects.
     let out = aida_core::git_ops::host_git_command(root)
+        .env("GIT_ALLOW_PROTOCOL", "")
         .arg("--no-replace-objects")
         .args(args)
         .output()

@@ -4154,6 +4154,11 @@ impl Forge for GitHubForge {
                 }
                 anyhow::ensure!(page <= 100, "more than 100 pages at {path}");
                 for v in items {
+                    let fields = [&v["body"], &v["html_url"], &v["user"]["login"]];
+                    anyhow::ensure!(
+                        fields.iter().all(|v| v.is_null() || v.is_string()),
+                        "comment has a non-text field"
+                    );
                     let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
                     all.push(ForgeComment {
                         id: v["id"].as_u64().context("comment has no id")?.to_string(),

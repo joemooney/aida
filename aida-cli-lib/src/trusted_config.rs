@@ -117,7 +117,9 @@ type Git = fn(&Path) -> Command;
 
 // trace:TASK-4369 | ai:codex
 fn plain_git(project_root: &Path) -> Command {
-    consent_git(project_root)
+    let mut git = consent_git(project_root);
+    git.env("GIT_ALLOW_PROTOCOL", "");
+    git
 }
 
 /// A git command that only this repository answers, from its own refs and
