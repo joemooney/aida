@@ -19,12 +19,12 @@ description: |
   - AC2: Still refused: an `http` or `https` origin with an explicit port, every other scheme with a port, an empty or non-numeric port, port 0, a port above 65535, a host part with another colon, and `ssh.github.com` or `altssh.gitlab.com` with a port other than 22.
   - AC3: The refusal names the port and says what is accepted. It never prints user info or a password from the address.
   - AC4: A real caller lists the open changes of a project with such an origin, and the forge CLI gets the host name without the port.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T19:31:42.149996729Z
+modified_at: 2026-12-16T20:47:33.750145729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:66f5324d
@@ -297,6 +297,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2809c-4157-7ab3-b962-8ec21a5ae369
+  author: aida-auto-bump
+  timestamp: 2026-12-16T20:47:33.719914869Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2809c-4176-7213-84ad-1b2e9f3a04a8
+  timestamp: 2026-12-16T20:47:33.750142235Z
+  agent: aida
+  commit_sha: 9a5c0e25372ce40f3cd86300297966cd94249666
+  summary: Round 2 approval for BUG-2975. Reviewed original head 9a9387c6510263485ec22dd19ecfa65616ab5ed0 as landed tree 2c7d1866f2f1e312e5171e136fe99b994a32ea63 on protected main 84021243444e4e1ef9fa7b1b6bd8d5ac071ed94e. The landed diff matches the merge-base diff byte for byte. The PR is one commit behind, and the intervening review-comments commit does not affect the changed paths. AC1 PASS. Repository::load keeps the Git origin URL, including its port, and derives the same API host, project and identity as before. The table exercises ports 1, 22, 2222 and 65535, a nested GitLab project and a recognized GitHub host. AC2 PASS. Explicit non-SSH ports, malformed and out-of-range ports, extra host colons and non-22 ports on SSH-only hosts are refused. Trimming trailing dots for comparison restores the refusal of altssh.gitlab.com.:443 seen on pinned main. The new fixture covers that round-one defect and the table now permits both aliases at port 22. AC3 PASS. Port refusals report the quoted port and validation rule after stripping user info. The credentialed HTTPS fixture asserts that neither the username nor password [REDACTED] AC4 PASS. The open_change_count fixture uses a custom SSH origin and returns two open changes only when glab receives the portless API hostname. Verified the completing BUG-2975 title and commit subjects against the passing criteria. Landing-drought's separate GitLab limitation is documented in the spec and remains outside the acceptance criteria. The implementer reports the prior-head dotted-alias failure and 458 passing tests on the final patch. CI pending at review time, with FAST gates and FAST compile running and no failed checks observed. No findings.
+  punted:
+  - 'punted: Round 1 full sweep for PR #6196. Reviewed original head ae78be37f8e3a54018c579e0138f74973c7f4283 as landed tree a6b56ab83bc522b6802fd7d785f434ce96e8d5c2 on pinned main d91bb815dff029828d923c55c294b330ca8a4038. The full landed diff matches the merge-base-to-head diff byte for byte. The PR was one commit behind. The intervening base change touches only review_prepare.rs and no finding depends on it. BUG-2975 (bug protocol) — the PR touches at least one test file — met (aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs). The PR title and the sole commit subject both use completing (BUG-2975) trailers. BUG-b6b1278890774ef993d2ebc327862470-702.AC1 — verified by bug_2975_load_origin_ports for ports 22, 2222 and 65535 and by inspection of the nonzero u16 check for port 1. The tests check the exact identity, host, project and unchanged Git URL. Source inspection confirms both the portless and port-bearing forms use the same host/project extractors. BUG-b6b1278890774ef993d2ebc327862470-702.AC2 — unverified BUG-b6b1278890774ef993d2ebc327862470-702.AC3 — verified by bug_2975_load_origin_ports and source inspection. Its refusal cases check the supplied port and accepted range, including a credentialed HTTPS origin. Repository::load strips user info before formatting the port. BUG-b6b1278890774ef993d2ebc327862470-702.AC4 — verified by bug_2975_open_change_count_uses_api_hostname. The production land::open_change_count caller lists two open changes through the fake glab, which emits rows only when GITLAB_HOST is exactly the portless host. The AC2 table covers ordinary refusals, including both literal SSH-only aliases. Source comparison found that GitLab''s alternate SSH host with a terminal DNS root dot passes at :443 on the landed tree and was refused on pinned main. BUG-2975 is Done. If the author republishes a partial slice with Refs trailers, the advisor should return it to In Progress before landing. The PR reports both focused probes failed on baseline and passed with the implementation using cargo test --profile agent -p aida-cli-lib --lib -- bug_2975, and that both passed in its 458-test final run. Reviewer verification used source and reported checks. CI pending at review time (FAST gates and compile running, merge-hold-gate green). The provided untraced list was checked against the diff. Criterion trace markers and additional positive boundary fixtures are deferred follow-ups.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
@@ -307,3 +323,7 @@ filed_at:
   vendor: claude
   session: 01a27fdb-981f-7da3-9a18-66854efabb91
   harness_version: 2.1.348 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-16T20:47:33.719907922Z
+  completion_sha: 9a5c0e25372ce40f3cd86300297966cd94249666
