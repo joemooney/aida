@@ -177,6 +177,7 @@ fn bug_2825_gitlab_http_error_is_not_retried() {
     crate::test_exec::write_executable(
         &glab,
         "#!/bin/sh\n[ \"$1\" = api ] || exit 0\necho lookup >> calls\n\
+         printf 'HTTP/2.0 404 Not Found\\n\\n'\n\
          echo 'GET https://gitlab503.example/api/v4/projects/team%2Frepo/merge_requests: 404 Not Found' >&2\nexit 1\n",
     );
     let forge = crate::forge::GitLabForge::new(dir.path());

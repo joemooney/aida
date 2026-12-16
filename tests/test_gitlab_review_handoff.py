@@ -62,7 +62,7 @@ def check(binary, forge, fail_first=False, enumeration_shim=None):
             script = bins / cli
             # Permit only the expected read operations; a wrong forge fails.
             script.write_text("#!/usr/bin/env python3\nimport json,sys\na=sys.argv[1:]\n" +
-                (f"obj={repr(mr)}\nif a[:1]==['api']:\n print(json.dumps(obj if any('/merge_requests/35' in x for x in a) else [obj]))\nelse: sys.exit(91)\n"
+                (f"obj={repr(mr)}\nif a[:1]==['api']:\n if '--include' in a: print('HTTP/2.0 200 OK\\n')\n print(json.dumps(obj if any('/merge_requests/35' in x for x in a) else [obj]))\nelse: sys.exit(91)\n"
                  if cli == "glab" and forge == "gitlab" else
                  f"obj={repr(pr)}\nif a[:2]==['pr','list']: print('35\\tfixture\\thttps://github.invalid/fixture/pull/35\\tbug-fixture')\nelif a[:2]==['pr','view']: print(json.dumps(obj))\nelse: sys.exit(92)\n"
                  if cli == "gh" and forge == "github" else "sys.exit(93)\n"))

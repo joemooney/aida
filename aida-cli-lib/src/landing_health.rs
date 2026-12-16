@@ -733,6 +733,7 @@ mod tests {
         std::fs::write(
             &script,
             r#"#!/bin/sh
+case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
 case "$4" in
   projects/:id/pipelines) printf '%s' '[{"id":42}]' ;;
   projects/:id/pipelines/42/jobs) cat jobs.json ;;

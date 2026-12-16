@@ -285,6 +285,7 @@ fi
 set -eu
 state=${AIDA_FIXTURE_STATE:?}
 printf '%s\n' "$*" >> "$state/glab-calls"
+case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
 case "$*" in
   "--version") echo "glab version 1.50.0" ;;
   "ci status "*) exit 1 ;;

@@ -1036,7 +1036,7 @@ fn bug_2829_refs_come_only_from_the_origin_repository() {
         };
         let (ours, other) = (reply("TASK-1"), reply("TASK-2"));
         let script = format!(
-            "#!/bin/sh\ncase \"$*\" in\n{}) echo '{ours}';;\n*) echo '{other}';;\nesac\n",
+            "#!/bin/sh\ncase \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\ncase \"${{*% --include}}\" in\n{}) echo '{ours}';;\n*) echo '{other}';;\nesac\n",
             pinned.replace(' ', "\\ ")
         );
         crate::test_exec::write_executable(&cli, &script);

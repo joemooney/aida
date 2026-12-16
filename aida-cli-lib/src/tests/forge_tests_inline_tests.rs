@@ -1453,17 +1453,27 @@ fn gitlab_merge_snapshot_and_retry_responses_are_fixture_driven() {
         br#"{"message":"405 Method Not Allowed"}"#
     ));
 
-    for response in [
-        br#"{"message":"Method Not Allowed","status":405}"#.as_slice(),
-        br#"{"message":"Cannot be merged"}"#.as_slice(),
-        br#"{"message":"Conflict","status_code":"409"}"#.as_slice(),
+    for (status, response) in [
+        (
+            405,
+            br#"{"message":"Method Not Allowed","status":405}"#.as_slice(),
+        ),
+        (400, br#"{"message":"Cannot be merged"}"#.as_slice()),
     ] {
-        assert!(gitlab_merge_response_is_retryable(response));
+        assert!(gitlab_merge_response_is_retryable(status, response));
     }
     assert!(!gitlab_merge_response_is_retryable(
+        409,
+        br#"{"message":"Conflict","status_code":"409"}"#
+    ));
+    assert!(!gitlab_merge_response_is_retryable(
+        401,
         br#"{"message":"Unauthorized","status":401}"#
     ));
-    assert!(!gitlab_merge_response_is_retryable(b"glab: 409 Conflict"));
+    assert!(!gitlab_merge_response_is_retryable(
+        409,
+        b"glab: 409 Conflict"
+    ));
 }
 
 #[test]
@@ -2196,4 +2206,70 @@ echo '{"resources":{"core":{"remaining":19,"limit":100,"reset":3600}}}'
         .unwrap()
         .success());
     assert!(github_core_budget(root).is_none());
+}
+
+#[test]
+fn bug_2974_http_reader() {
+    let trace = "trace\n\nHTTP/1.1 200\n";
+    for (headers, status, exit) in [
+        ("HTTP/1.1 200 OK\r\nX: a\r\n\r\n", 200, 0),
+        ("HTTP/2.0 202 Accepted\nX: a\r\n\r\n", 202, 0),
+        ("HTTP/2.0 302 Found\n\n", 302, 0),
+        ("HTTP/1.1 500 Internal Server Error\nX: a\n\n", 500, 0),
+        ("HTTP/2.0 200 OK\n\n", 200, 1),
+    ] {
+        let mut out = fake_output(exit, &format!("{headers}{trace}"), "");
+        assert_eq!(read_glab_api_response(&mut out).unwrap(), status);
+        assert_eq!(out.stdout, trace.as_bytes());
+        assert_eq!(out.status.success(), status < 300 && exit == 0);
+    }
+    assert!(read_glab_api_response(&mut fake_output(0, "HTTP/2.0 200 OK\nX: a\n", "")).is_err());
+}
+
+#[test]
+fn bug_2974_gitlab_api_outcomes() {
+    let dir = tempfile::tempdir().unwrap();
+    let glab = dir.path().join("glab");
+    crate::test_exec::write_executable(
+        &glab,
+        r#"#!/bin/sh
+case " $* " in *" --include "*) ;; *) exit 99 ;; esac
+case "$*" in
+*include_rebase_in_progress=true*) printf 'HTTP/2.0 200 OK\n\n%s' '{"state":"opened","detailed_merge_status":"mergeable","sha":"abcdef0123456789"}' ;;
+*" -X GET "*) printf 'HTTP/2.0 404 Not Found\n\n{"message":"Not found"}' ;;
+*" -X PUT "*) echo "${4##*/}" >> calls; /bin/cat put ;;
+esac
+"#,
+    );
+    let _env = crate::test_env::EnvVarGuard::set("AIDA_TEST_GLAB_BINARY", glab.to_str().unwrap());
+    let root = dir.path();
+    let forge = GitLabForge::new(root);
+    let sink = &mut crate::network_retry::NoopSink;
+    let change = change_ref_from_glab_mr(&serde_json::json!({"iid":1}), "topic").unwrap();
+    assert!(forge.change_metadata(1, sink).is_err());
+    for (status, message, expected, writes) in [
+        ("404 Not Found", "MR not found", "GitLab rejected merge of MR !1 while detailed_merge_status was `mergeable`: MR not found", vec!["merge"]),
+        ("405 Method Not Allowed", "Not allowed", "GitLab rejected merge", vec!["merge"; 6]),
+        ("409 Conflict", "Conflict", "head changed after review", vec!["merge"]),
+        ("409 Conflict", "SHA does not match HEAD of source branch", "head changed after review", vec!["merge"]),
+        ("403 Forbidden", "No rebase permission", "GitLab rejected rebase of MR !1: No rebase permission", vec!["rebase"]),
+        ("408 Request Timeout", "Cannot be merged", "result is unknown", vec!["merge"]),
+        ("", "raw body", "result is unknown", vec!["merge"]),
+        ("", "", "result is unknown", vec!["merge"]),
+        ("202 Accepted", "", "", vec!["rebase", "merge"]),
+    ] {
+        let body = if status.is_empty() { message.into() } else {
+            format!("HTTP/2.0 {status}\n\n{}", serde_json::json!({"message": message}))
+        };
+        std::fs::write(root.join("put"), body).unwrap();
+        std::fs::write(root.join("calls"), "").unwrap();
+        let method = if writes[0] == "rebase" { MergeMethod::Rebase } else { MergeMethod::Squash };
+        let opts = MergeOptions { method, ..MergeOptions::squash() };
+        match forge.merge_change_guarded(&change, &opts, sink, &mut || Ok(())) {
+            Ok(result) => assert!(expected.is_empty() && result.merged, "{status}: {result:?}"),
+            Err(error) => assert!(!expected.is_empty() && error.to_string().contains(expected), "{status}: {error:#}"),
+        }
+        let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+        assert_eq!(calls.lines().collect::<Vec<_>>(), writes);
+    }
 }

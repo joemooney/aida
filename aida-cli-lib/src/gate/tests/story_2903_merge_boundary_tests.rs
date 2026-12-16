@@ -633,14 +633,14 @@ fn gitlab_runs_the_guard_before_every_put_and_a_flip_during_a_wait_sends_none() 
 cd '{}'
 echo "$3 $4" >> calls
 case "$3" in
-  GET)
+  GET) printf 'HTTP/2.0 200 OK\n\n'
     if [ -e served-checking ]; then
       printf '%s' '{{"state":"opened","detailed_merge_status":"mergeable","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"t"}}'
     else
       touch served-checking
       printf '%s' '{{"state":"opened","detailed_merge_status":"checking","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"t"}}'
     fi ;;
-  PUT) exit 0 ;;
+  PUT) printf 'HTTP/2.0 200 OK\n\n' ;;
   *) exit 99 ;;
 esac
 "#,
