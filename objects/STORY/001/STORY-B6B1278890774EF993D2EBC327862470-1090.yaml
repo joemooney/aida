@@ -1,5 +1,6 @@
 id: 01a280e6-6e76-7081-a190-b9d2298af419
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1090
+agreed_id: STORY-4309
 title: 'Review PR-6203: [AI:claude] fix(ci): the two-node ship, watch and train test gets a 300 s limit (BUG-2977)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a280db`) for branch `bug-2977-two-node-time-limit`.
@@ -33,6 +34,12 @@ history:
 - id: 01a280e6-bd1a-7b43-b7fe-649d673f94d9
   author: joe
   timestamp: 2026-12-16T22:08:55.066930337Z
+  session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a280e7-7a5d-78e3-941e-466da07f3bd2
+  author: joe
+  timestamp: 2026-12-16T22:09:43.517632886Z
   session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
   harness_version: 2.1.348 (Claude Code)
   changes: []
