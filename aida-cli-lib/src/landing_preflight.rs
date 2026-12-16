@@ -122,9 +122,10 @@ pub(crate) fn run(command: &crate::Command) {
     let deadline = Instant::now() + budget;
     let result = with_forge_lookup_deadline_at(Some(deadline), || {
         ensure!(overlay.is_none(), "{trigger} is set");
-        // Command-scope config is independent of the repository.
+        // Command-scope keys are independent of cwd. Probe from / so Git
+        // skips local repository config, which may be malformed.
         if route == Route::Unarmed && selector.is_none() {
-            return Probe(&env).check_config(Path::new(".")).map(|()| None);
+            return Probe(&env).check_config(Path::new("/")).map(|()| None);
         }
         // A release works in the checkout it chose (AIDA_DEV_REPO outside one),
         // never the starting folder. trace:TASK-4367 | ai:claude
@@ -133,6 +134,12 @@ pub(crate) fn run(command: &crate::Command) {
                 crate::upgrade_release::release_repo_from(&std::env::current_dir()?)
                     .context("no release checkout")?
             }
+            Route::Unarmed if invocation.reg.name == "drain" => invocation
+                .matches
+                .subcommand_matches("start")
+                .and_then(|args| args.get_one::<String>("project"))
+                .map(PathBuf::from)
+                .map_or_else(crate::find_project_root, Ok)?,
             _ => crate::find_project_root()?,
         };
         let project = project.canonicalize()?;

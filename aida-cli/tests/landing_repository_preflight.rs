@@ -204,7 +204,7 @@ fn task_4367_drain_child() {
     let out = clean(
         cmd.args(["drain", "start", "--project"])
             .arg(&target)
-            .env("GIT_DIR", source.join(".git"))
+            .env("GIT_DIR", target.join(".git"))
             .env("AIDA_USER", "t")
             .env("AIDA_SESSION_GRANT", grant)
             .env("AIDA_CONTAINED", "1")
@@ -219,12 +219,34 @@ fn task_4367_drain_child() {
         "{out:?}"
     );
     assert!(!receipt.with_extension("refusal.txt").exists());
+    cmd.env("GIT_DIR", source.join(".git"));
+    refuses(clean(&mut cmd, &source, home), "Git path differs");
     cmd.env_remove("GIT_DIR");
     cmd.env("GIT_CONFIG_PARAMETERS", "'gc.auto=0'");
     let out = clean(&mut cmd, home, home);
     assert!(String::from_utf8_lossy(&out.stderr).contains("no drivable items in the queue"));
     cmd.env("GIT_CONFIG_PARAMETERS", "'url.x.insteadOf=0'");
     refuses(clean(&mut cmd, home, home), "injected Git config key");
+
+    cmd.env_remove("GIT_CONFIG_PARAMETERS")
+        .env("GIT_CEILING_DIRECTORIES", &source);
+    let ceiling = clean(&mut cmd, home, home);
+    fs::write(source.join(".git/config"), "[broken\n").unwrap();
+    cmd.env_remove("GIT_CEILING_DIRECTORIES").envs([
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "gc.auto"),
+        ("GIT_CONFIG_VALUE_0", "0"),
+    ]);
+    let harmless = clean(&mut cmd, &source, home);
+    let [ceiling, harmless] = [&ceiling, &harmless].map(|out| String::from_utf8_lossy(&out.stderr));
+    assert!(
+        [&ceiling, &harmless]
+            .iter()
+            .all(|err| err.contains("no drivable items in the queue")),
+        "neutral ceiling: {ceiling}\nbroken config with gc.auto: {harmless}"
+    );
+    cmd.env("GIT_CONFIG_KEY_0", "url.x.insteadOf");
+    refuses(clean(&mut cmd, &source, home), "injected Git config key");
 }
 
 #[test]
