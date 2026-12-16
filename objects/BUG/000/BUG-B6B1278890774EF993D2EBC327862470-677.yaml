@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:28:50.568272040Z
+modified_at: 2026-12-16T09:30:42.869734860Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -67,6 +67,18 @@ comments:
   created_at: 2026-12-16T09:28:51.245447072Z
   modified_at: 2026-12-16T09:28:51.245447072Z
   session_id: 01a27e2c3858
+- id: 01a27e30-9667-78e2-8d9d-f4bbb43e5603
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 02:35 MST on PR 6177 (BUG-2950) at e9694ad3fb4. The one blocking finding is RIGHT: tests in cache.rs set AIDA_CACHE_RETRY_COUNT=0 for the whole process; running in parallel, the retry ladder is empty, the recorded wait is zero and the new test is flaky. One fix round, codex, same branch bug-2950-bounded-refresh-wait, base integration, one commit on top, at most 12 changed lines, only this test.
+
+    DO: in `bug_1956_bounded_refresh_never_serves_a_pending_migration` (aida-core/src/db/cached_git_backend.rs), as its first statement, take the guard that `bug_1956_unbudgeted_refresh_outlasts_a_four_second_writer` uses:
+    `let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CACHE_RETRY_COUNT", None), ("AIDA_CACHE_RETRY_MS", None)]);`
+    with one short comment that says why, held to the end of the test. Both wait assertions and everything else in the test stay. If the test already holds the same env lock, join the two into one guard and do not take it twice.
+  created_at: 2026-12-16T09:30:42.869734860Z
+  modified_at: 2026-12-16T09:30:42.869734860Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
