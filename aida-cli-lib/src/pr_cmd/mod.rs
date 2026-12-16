@@ -390,6 +390,18 @@ pub(crate) fn pr_ship_with_method(
     )
 }
 
+// trace:TASK-4013 | ai:codex
+pub(crate) fn return_to_draft(root: &std::path::Path, pr_number: u64) {
+    if let Ok(mut child) = std::process::Command::new("gh")
+        .current_dir(root)
+        .args(["pr", "ready", &pr_number.to_string(), "--undo"])
+        .spawn()
+    {
+        crate::forge_calls::record();
+        let _ = child.wait();
+    }
+}
+
 // trace:STORY-1917 | ai:agy
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
@@ -979,15 +991,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // Convert the PR back to a draft (no-op/harmless if already one or if
         // the forge doesn't support drafts — the load-bearing effect is the
         // bail before merge below).
-        // trace:TASK-4013 | ai:codex
-        if let Ok(mut child) = std::process::Command::new("gh")
-            .current_dir(&project_root)
-            .args(["pr", "ready", &pr_number.to_string(), "--undo"])
-            .spawn()
-        {
-            crate::forge_calls::record();
-            let _ = child.wait();
-        }
+        return_to_draft(&project_root, pr_number);
         eprintln!(
             "{} PR-{} left as a DRAFT — {} tagged `{}`. A human must review + merge; \
              `aida pr ship` will not auto-merge it.",

@@ -437,3 +437,53 @@ fn task4013_a_merge_attempt_the_guard_refuses_is_not_recorded() {
     assert_eq!(std::fs::read(root.join("launches")).unwrap(), b"launched\n");
     assert_eq!(callers(), ["cli"]);
 }
+
+// trace:TASK-4013 | ai:codex
+#[test]
+fn task4013_slice5_shared_runner_counts_only_gh() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let alias = root.join("fixture-forge");
+    let _env = EnvVarsGuard::set(&[
+        ("PATH", root.to_str().unwrap()),
+        ("AIDA_TEST_GH_BINARY", alias.to_str().unwrap()),
+    ]);
+    for name in ["git", "aida", "gh", "fixture-forge"] {
+        crate::test_exec::write_executable(&root.join(name), "#!/bin/sh\nexit 0\n");
+    }
+    let run = |command| {
+        assert!(
+            crate::command_output_with_timeout(command, Duration::from_secs(5))
+                .unwrap()
+                .status
+                .success()
+        );
+    };
+    run(std::process::Command::new("git"));
+    run(std::process::Command::new("aida"));
+    crate::forge_calls::flush_for_tests();
+    assert!(!log_path().exists(), "git and aida must not be recorded");
+
+    run(std::process::Command::new("gh"));
+    assert_eq!(callers(), ["cli"]);
+    run(std::process::Command::new(&alias));
+    assert_eq!(callers(), ["cli", "cli"]);
+}
+
+#[test]
+fn task4013_slice5_draft_reset_records_only_successful_spawns() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    crate::pr_cmd::return_to_draft(&root, 42);
+    crate::forge_calls::flush_for_tests();
+    assert!(!log_path().exists(), "gh could not start");
+
+    crate::test_exec::write_executable(&root.join("gh"), "#!/bin/sh\nexit 1\n");
+    crate::pr_cmd::return_to_draft(&root, 42);
+    assert_eq!(callers(), ["cli"]);
+}
