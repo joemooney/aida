@@ -480,14 +480,16 @@ class ShardsTest(unittest.TestCase):
         nextest = tomllib.loads((ROOT / '.config/nextest.toml').read_text())
         self.assertEqual(nextest['test-groups']['serial'], {'max-threads': 1})
         self.assertTrue(config['overrides'])
-        # Exactly two ungrouped overrides are allowed, both pinned in full so a
-        # third or a changed one fails here:
+        # Exactly three ungrouped overrides are allowed, all pinned in full so a
+        # fourth or a changed one fails here:
         # - relay_override, the three-SHA AIDA-sized contract: CPU-heavy, so it
         #   reserves the pool and may exceed the ordinary kill.
         # - retention_override, story_1843_c2_session_end_retention: it scans all
         #   writers on the machine, so writers of other tests would invalidate its
         #   positive control. It reserves the pool but keeps the ordinary timeout.
-        # trace:TASK-3232 BUG-2927 | ai:claude
+        # - two_node_override, the two-node ship, watch and train test: it runs
+        #   close to the ordinary kill, so it gets 300 s and shares the pool.
+        # trace:TASK-3232 BUG-2927 BUG-2977 | ai:claude
         relay_test = 'aida_sized_relay_native_statuses_reach_required_pr_and_train_gates'
         relay_override = {
             'filter': f'test({relay_test})',
@@ -498,19 +500,27 @@ class ShardsTest(unittest.TestCase):
             'filter': 'package(aida-cli) & binary(story_1843_c2_session_end_retention)',
             'threads-required': 'num-test-threads',
         }
+        two_node_test = ('gate::review_publication::entry_tests::'
+                         'two_node_ship_watch_rework_and_train_entry_points')
+        two_node_override = {
+            'filter': f'package(aida-cli-lib) & test(={two_node_test})',
+            'slow-timeout': {'period': '10s', 'terminate-after': 30},
+        }
         self.assertEqual([o for o in config['overrides'] if o.get('test-group') != 'serial'],
-                         [retention_override, relay_override])
+                         [retention_override, relay_override, two_node_override])
         # No budget entry may outlast nextest's kill: it would never be reached.
         kill = 10 * config['slow-timeout']['terminate-after']
         budgets = tomllib.loads((ROOT / 'scripts/test-time-budget.toml').read_text())['budget']
         self.assertTrue(budgets)
         relay_key = f'aida-cli-lib forge::commit_ci::tests::{relay_test}'
         self.assertEqual(budgets[relay_key], 480)
+        two_node_key = f'aida-cli-lib {two_node_test}'
+        self.assertEqual(budgets[two_node_key], 280)
+        kills = {key: 10 * override['slow-timeout']['terminate-after']
+                 for key, override in ((relay_key, relay_override), (two_node_key, two_node_override))}
         for name, budget in budgets.items():
             with self.subTest(budget=name):
-                test_kill = (10 * relay_override['slow-timeout']['terminate-after']
-                             if name == relay_key else kill)
-                self.assertLessEqual(budget, test_kill)
+                self.assertLessEqual(budget, kills.get(name, kill))
 
     # trace:TASK-4308 | ai:codex
     @ANY_BINARY
