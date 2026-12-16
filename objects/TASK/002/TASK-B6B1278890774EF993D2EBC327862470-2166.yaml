@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T05:25:51.786225868Z
+modified_at: 2026-12-16T06:07:46.404231591Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -784,6 +784,24 @@ comments:
   modified_at: 2026-12-16T05:15:08.008208786Z
   session_id: 01a27d18-dde4-7293-9743-372be452ef5f
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d76-c945-7c30-82ef-03d22535d0b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6675a72e6779763d841f7fce7f9b7c2725f945d1 and the pending native-seat diff for PR 6162. The pending diff SHA-256 is 9ec1574717652a5d5f70849bc67af8491755336ff38605cbc034fbb35a969022. This is a partial implementation (Refs TASK-4369).
+
+    - AC1: [evidence: behavioral-test] For the portion brought into this repair, the exact ref probe and strict config readers share the existing repository-scoped builder (trusted_config.rs:119, :129, :304, :418). The review-watch dispatcher still supplies inherited repository selectors and must reach the queue barrier (task_1993_review_watch_tests.rs:947–976, :1018). The existing replacement-ref test exercises that builder's replacement policy (story_home_1053_trusted_agy_consent_tests.rs:138). The remaining builders and object-store diagnostics are deferred to slice 2.
+    - AC2: [evidence: behavioral-test] The exact-ref test covers an absent conventional ref with a broken descendant and refuses a malformed, missing-object, or dangling exact ref (trusted_config.rs:523).
+    - AC3: [evidence: behavioral-test] The admission test distinguishes proven absence from an unreadable config or commit (admission_tests.rs:1216). The Codex refusal test covers broken and unborn repositories with both root selectors and all stamp cases (task_2708_codex_fail_closed_tests.rs:676). The two repaired launch fixtures now initialize real unborn repositories (bug_2398_codex_tool_env_tests.rs:1180, :2288) and assert the same launch behavior.
+
+    Deep-pass findings: The round uses the same exact ref spelling and parsing throughout and keeps the same probe exit-status, stderr, and UTF-8 checks. The selected tests cover zero or multiple candidate refs, invalid exact ref contents, inherited Git selectors, and object replacement. The admission and Codex checks still propagate unreadable trusted evidence; the unborn fixtures change setup only. No additional actionable finding in the repair scope. Independent delta review and full CI remain pending host publication.
+
+    Validation on the pending diff: targeted repair tests 5/5; production check and formatting passed; ratchet manifest matched 428 tests; both CI guard suites passed (57 and 81 tests); FAST passed all 51 gates. The final command executed 525 tests. The three repaired tests and the default-branch regression passed. The sole failure was `bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording`, whose requested-seat preflight refused with `ForeignNamespace` in the lane sandbox. The brief allows publication with this lane-only exception. FULL CI remains pending.
+  created_at: 2026-12-16T06:07:46.404231591Z
+  modified_at: 2026-12-16T06:07:46.404231591Z
+  session_id: 01a27d502cc8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
