@@ -1,0 +1,36 @@
+id: 01a27f9a-8f5b-7052-9cea-56375e94515f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-701
+agreed_id: BUG-2974
+title: 'GitLab: a refused merge is reported as merged, because glab api exits 0 on an HTTP error'
+description: |
+  With glab 1.36.0, `glab api` exits 0 when GitLab answers with an HTTP error. AIDA's GitLab code takes exit 0 as success, so a merge that GitLab refuses is reported as merged.
+
+  **Observed** (read-only calls, 2026-12-16, glab 1.36.0, a self-managed GitLab 18.8): a 404 on a merge request, on its notes and on an unknown project each gave exit code 0. The JSON error object was on stdout and a line like "glab: 404 Not found (HTTP 404)" on stderr. With `--include`, the HTTP status line comes first on stdout, also for an error.
+
+  **Inferred, not observed**: the refused merge itself. It would be a write, so it was not tried. It follows from the 404 reads and from the code: `GitLabForge::merge_change_guarded` (aida-cli-lib/src/forge.rs) returns `merged: true` as soon as the PUT exits 0, and the stale-head, retry and rejection branches come after that. The rebase call has the same check. Some errors do exit non-zero: BUG-2612 recorded status 1 for an expired token.
+
+  **Second half of the same defect**: those branches read GitLab's JSON error from stderr, but glab prints it on stdout. So they would not recognise the error even after a correct failure check.
+
+  **Effect**: the merge gate reads `detailed_merge_status` first, so it needs a refusal between that read and the PUT (the head moved, 405, 409, a missing right). Then an open merge request counts as landed.
+
+  ## Acceptance criteria
+  AC1: One function reads the answer of a `glab api` call by its HTTP status line (`--include`); `glab_api_get` and `glab_api_put` both use it. A missing or unreadable status line is an error.
+  AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
+  AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
+  AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T16:06:05.403690612Z
+modified_at: 2026-12-16T16:06:05.403690612Z
+req_type: Bug
+filed_at:
+  code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fb183a217ac
+  vendor: claude
+  session: 01a27f6c-c108-7182-823e-72d2e2aa4785
+  harness_version: 2.1.348 (Claude Code)
