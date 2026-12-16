@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T09:25:23.333114696Z
+modified_at: 2026-12-16T09:58:41.366474491Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1915,6 +1915,21 @@ comments:
     - Cut clean Advisor-compliant branch bench/multihop-v1-clean (f49e6f6095a, GitLab only, 25/25 tests green) for Product Seat's 13-head clean rerun.
   created_at: 2026-12-16T09:25:23.333114696Z
   modified_at: 2026-12-16T09:25:23.333114696Z
+- id: 01a27e4a-31d6-76c1-8ca1-6a83387c7d02
+  author: joe
+  content: |-
+    2026-12-16 (work4 FINAL — bench/post-ensemble-multihop-v1 db4a5ca916d on test25 Balanced, AIDA_NO_SECOND_LENS=1, strict case-only bwrap judge):
+    - Combined 25/25 (21 initial strict, 1 strict judge-only retry on mega-PR case 2, 3 labeled diagnostics; 0 unchallenged, 0 failures):
+    - NEW ALL-TIME test25 HIGH F1 & H+M F1 RECORDS:
+      * High Grounded F1: NEW ALL-TIME RECORD 87.10% (27/35 = 77.1% R, 24/24 = 100.0% PERFECT PRECISION! +1.85 pp vs bb42 85.25%, +3.77 pp vs v2 83.33%!)
+      * Overlap vs bb42 (26/35): 26 shared, +1 db4a-only, 0 bb42-only (ZERO LOST!). Overlap vs v2 (25/35): 25 shared, +2 db4a-only, 0 v2-only (ZERO LOST!).
+      * H+M Grounded F1: NEW ALL-TIME RECORD 81.12% (112/163 R, 98/99 = 99.0% P! +3.41 pp vs v2 77.71%).
+      * Overall AugP 90.73%, traps 20.
+      * Multi-hop receipts (25/25): 93 ranges, 146 greps, 487.4 KiB screened read-only evidence, 1 refuted, 35/36 (97.2%) novel findings Challenger-confirmed, 0 failures!
+      * Dedup: 1,262 -> 896 (-29.0%, 36 chunks, 0 downgrades, rejected_guard=3 caught unsafe pairs).
+    - Product Seat Batch 7b (arm J1) has started on clean Advisor-compliant f49e6f6095a (bench/multihop-v1-clean) on the same 13 heads for 4-way blind judging alongside I1, main, and existing reviewer.
+  created_at: 2026-12-16T09:58:41.366474491Z
+  modified_at: 2026-12-16T09:58:41.366474491Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
