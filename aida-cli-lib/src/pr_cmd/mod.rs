@@ -979,10 +979,15 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // Convert the PR back to a draft (no-op/harmless if already one or if
         // the forge doesn't support drafts — the load-bearing effect is the
         // bail before merge below).
-        let _ = std::process::Command::new("gh")
+        // trace:TASK-4013 | ai:codex
+        if let Ok(mut child) = std::process::Command::new("gh")
             .current_dir(&project_root)
             .args(["pr", "ready", &pr_number.to_string(), "--undo"])
-            .status();
+            .spawn()
+        {
+            crate::forge_calls::record();
+            let _ = child.wait();
+        }
         eprintln!(
             "{} PR-{} left as a DRAFT — {} tagged `{}`. A human must review + merge; \
              `aida pr ship` will not auto-merge it.",

@@ -763,6 +763,7 @@ pub(crate) fn repo_has_ci_workflows(project_root: &std::path::Path) -> bool {
 /// (GitHub impl) driven by `ci_gate::wait_for_checks_to_register`; this keeps
 /// the fake-`gh` tests over the shared classifier so the two cannot drift.
 #[cfg(test)]
+// trace:TASK-4013 | ai:codex
 pub(crate) fn wait_for_pr_checks_to_register_with_gh(
     project_root: &std::path::Path,
     pr_number: u64,
@@ -779,7 +780,8 @@ pub(crate) fn wait_for_pr_checks_to_register_with_gh(
         command
             .current_dir(project_root)
             .args(["pr", "checks", &pr]);
-        let out = crate::process_retry::command_output_retrying_etxtbsy(&mut command)
+        let out = command
+            .output_at_launch(crate::forge_calls::record)
             .with_context(|| format!("could not invoke `gh pr checks {pr_number}`"))?;
         if pr_ship::classify_gh_pr_checks_registration(
             pr_number,

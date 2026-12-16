@@ -23,6 +23,7 @@ use super::types::{
     Holder, HostFacts, Ownership, Phase, Role, TreeReading, Witness, WitnessReading, WorkKey,
 };
 use crate::gate::canon::SpecKey;
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::{bail, Result};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -537,7 +538,8 @@ pub(crate) fn apply(store: &OwnershipStore, plan: &MigrationPlan) -> Result<Appl
 
 /// The open PRs on origin, by head branch. `Err` when the forge did not
 /// answer; the migration then plans without PR facts and says so.
-fn open_prs(main: &Path) -> std::result::Result<BTreeMap<String, OpenPr>, String> {
+// trace:TASK-4013 | ai:codex
+pub(crate) fn open_prs(main: &Path) -> std::result::Result<BTreeMap<String, OpenPr>, String> {
     let out = std::process::Command::new("gh")
         .current_dir(main)
         .args([
@@ -550,7 +552,7 @@ fn open_prs(main: &Path) -> std::result::Result<BTreeMap<String, OpenPr>, String
             "--json",
             "number,headRefName,headRefOid",
         ])
-        .output()
+        .output_at_launch(crate::forge_calls::record)
         .map_err(|e| format!("gh could not run: {e}"))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
