@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T04:37:00.148985534Z
+modified_at: 2026-12-16T04:49:45.025406758Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -696,6 +696,31 @@ comments:
   created_at: 2026-12-16T04:37:00.148985534Z
   modified_at: 2026-12-16T04:37:00.148985534Z
   session_id: 01a27d18-dde4-7293-9743-372be452ef5f
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d2f-59ab-7963-9626-85ff517a4b68
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 21:55 MST on #6162 (TASK-4369 slice 1) at 29b11503772: approved, but full CI is red in lib-0 (job 153155702071). Three tests fail, all from this PR. This is a CI repair round, not a second review round; there is only this one.
+
+    CAUSE
+    - review_watch::tests::task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_heads: A FAULT IN THE CODE. Its dispatcher inherits GIT_DIR="unrelated-parent-context", so Git exits 128 and Hub::load, which now reports read errors, refuses. Before, the same failed read counted as "no hub". An inherited variable must not stop the watcher of a healthy project. The order of my slices was wrong: the builder that removes these variables was planned for slice 2.
+    - codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat and bug_2440_wrapped_codex_prepares_with_explicit_command_separator: FIXTURES. Their root has an empty `.git` directory. has_repository takes it for a repository, Git exits 128, Codex refuses. The refusal is right for a damaged repository and stays.
+
+    DO, codex, same branch task-4369-s1-exact-probe, one commit on top, at most 25 changed lines in this round:
+    1. trusted_config.rs: `plain_git` returns `consent_git(project_root)`, and `probe_ref` builds its command with `plain_git` (its GIT_TRACES setting stays). Nothing else in production code. The renaming, the merge of the "_in" functions, read_config_at_sha, config_present_at_sha and the object-store text stay in slice 2.
+    2. The two Codex tests: replace the empty `.git` directory by a real `git init` (crate::test_git), without a commit. A repository without commits follows the stamp rule, so no expectation changes. Correct the comment in bug_2440 that calls its root no git repo.
+    3. The review-watch test stays exactly as it is: it is the must-fail of point 1. Show it red before and green after in the PR body.
+    4. PR body: add that an inherited GIT_DIR and the like no longer reaches these reads, and that refs/replace/* no longer substitutes trusted objects for them, also with no variable set.
+    If any other test expects an answer from an inherited repository, STOP and name it.
+
+    TEST LAST, one command, rc=0: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task4369_ task_2159 task_2161 task_4201 story2492_admission task_2708 task_2162 trusted_config story_home_1053 landing_policy codex_tool_env review_watch`. Before it: `make check-ci-fast`. Never force-push. Title and subjects keep (Refs TASK-4369).
+
+    AFTERWARDS: a delta review of the new head, which must be clean, and full CI. If either fails for a right reason, the PR is closed and the branch kept.
+
+    SLICE 2 (brief signed 21:40): the product seat adapts it to the new code of this PR: `plain_git` is then only a second name for the builder and goes as planned, probe_ref no longer has a bare Command::new("git"), and the final test command gets `codex_tool_env review_watch` too. The two sentences for the PR body that now belong to slice 1 stay, marked as landed with #6162. The signature stays valid; no new one is needed.
+  created_at: 2026-12-16T04:49:44.875506466Z
+  modified_at: 2026-12-16T04:49:44.875506466Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
