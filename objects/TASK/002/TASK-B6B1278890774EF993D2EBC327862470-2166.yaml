@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T07:23:08.947673046Z
+modified_at: 2026-12-16T07:45:32.605216186Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -829,6 +829,22 @@ comments:
     A reference merge (commit ac49276ad481, `(Refs TASK-4369)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T07:19:09.248678460Z
   modified_at: 2026-12-16T07:19:09.248678460Z
+- id: 01a27dd0-4c1b-78f1-9bca-5d80bfaf157e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ac49276ad481ca583c72700613387aca0ba3951e (origin/main base). Reviewed the native seat's pending diff, SHA-256 b7f9628492efa8522eb60bfc84abc0b14d1e42b20a15ce3037880d34b8752ed9. The host will create the completing commit.
+
+    - AC1 [evidence: behavioral-test] The sole Git builder and both migrated readers are in `aida-cli-lib/src/trusted_config.rs` at lines 122, 409 and 474. The object-store note at line 226 is added to error results. The real Codex caller's regression tables in `aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs` cover repository isolation, missing commits and a missing config blob, plus controls for healthy local objects and unset variables. All three mutations failed with rc=101 and row diagnostics.
+    - AC2 [evidence: behavioral-test] PR 6162 landed exact ref probing. The patch preserves the probe's ref arguments, trace controls and absence handling.
+    - AC3 [evidence: behavioral-test] PR 6162 landed admission-hub error propagation. The patch uses the same read results and appends diagnostic context to errors.
+
+    Checked the two object-store names against the builder list. The helper handles zero, one and two nonempty names without decoding the values and reports names without paths. Exact ref parsing and the strict consent UTF-8 check are preserved. Default-branch and config read errors still refuse Codex admission despite a non-AIDA launch stamp, as the mutated diagnostics run confirms. The optional content reader still yields None for an unreadable config and the presence reader still tests the tree entry. Existing consent and replacement tests are unmodified. The configured origin lookup and its forge fallback remain the residual behavior documented in the PR body.
+  created_at: 2026-12-16T07:45:32.605216186Z
+  modified_at: 2026-12-16T07:45:32.605216186Z
+  session_id: 01a27dbb9051
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
