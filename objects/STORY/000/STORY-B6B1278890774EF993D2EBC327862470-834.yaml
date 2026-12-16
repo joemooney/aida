@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-15T19:29:01.121944619Z
+modified_at: 2026-12-16T20:33:40.946509467Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -743,6 +743,13 @@ comments:
   modified_at: 2026-12-15T18:30:03.642725513Z
   session_id: 01a27aca-9e00-7262-ad53-c66db338292a
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2808f-8d26-7870-b623-0e394c97d75d
+  author: joe
+  content: 'Advisor 2026-12-16: for the next slice. gate/mandate_ship.rs (spec.shipped, TASK-2314) uses has_shipped_commit_on_default_branch, which counts any commit that only mentions the spec. A Completed spec with a bare mention therefore expires a trace-derived operator-only exclusion. Pre-existing on main, seen while reading #6201 (BUG-2954), which leaves it unchanged on purpose. Wanted: require a landing commit (trailing ID group) there. No separate spec and no lane for it now.'
+  created_at: 2026-12-16T20:33:40.946509467Z
+  modified_at: 2026-12-16T20:33:40.946509467Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
