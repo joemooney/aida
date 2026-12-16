@@ -8538,9 +8538,7 @@ pub(crate) mod emergency_land {
                     .stderr(stderr.try_clone()?);
                 ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
                 let mut child = command.spawn()?;
-                if kind == ForgeKind::GitHub {
-                    crate::forge_calls::record();
-                }
+                crate::forge_calls::record_command(&command);
                 let status = (|| loop {
                     ensure!(!stop.load(Ordering::Relaxed), "live read stopped");
                     if let Some(status) = child.try_wait()? {
