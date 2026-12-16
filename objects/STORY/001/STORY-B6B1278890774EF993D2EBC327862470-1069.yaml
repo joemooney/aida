@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T05:04:08.630501011Z
+modified_at: 2026-12-16T05:04:40.733074199Z
 req_type: Story
 tags:
 - core-boundary
@@ -2223,6 +2223,13 @@ comments:
     A reference merge (commit 56cafa703ed1, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T05:04:08.630495505Z
   modified_at: 2026-12-16T05:04:08.630495505Z
+- id: 01a27d3d-0489-7131-9520-4f645a3fd68f
+  author: joe
+  content: 'Advisor ruling: P2b lane: the whole task is the signed brief .aida/tmp/brief-STORY-4170-p2b.md, sha256 8af9b6c99820 (signed 2026-12-15 17:54 MST), cap 420 changed lines. P2a is on main since 56cafa703ed. Codex, base main, NEW branch story-4170-p2b-comments-publish, (Refs STORY-4170). The two deferred findings of PR 6161 are accepted and not part of this slice.'
+  created_at: 2026-12-16T05:04:40.585285244Z
+  modified_at: 2026-12-16T05:04:40.585285244Z
+  session_id: 01a27d18-dde4-7293-9743-372be452ef5f
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
