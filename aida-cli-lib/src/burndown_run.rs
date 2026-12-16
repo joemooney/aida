@@ -1520,10 +1520,10 @@ pub(crate) fn merge_wave_pr(
             // when the referencing commit lands on main. Its own step, never
             // chained, so a grumble in the merge cleanup can't drop it.
             let aida = aida_exe_path();
-            let pulled = std::process::Command::new(aida)
-                .current_dir(project_root)
-                .arg("pull")
-                .status_retrying_etxtbsy();
+            let mut pull = std::process::Command::new(aida);
+            pull.current_dir(project_root).arg("pull");
+            crate::landing_preflight::prepare_pull(&mut pull);
+            let pulled = pull.status_retrying_etxtbsy();
             if !matches!(&pulled, Ok(s) if s.success()) {
                 eprintln!(
                     "    {} `aida pull` did not succeed after merging PR-{} — the spec may still \
