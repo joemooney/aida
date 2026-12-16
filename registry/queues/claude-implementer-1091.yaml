@@ -22,3 +22,11 @@
   added_at: 2026-12-16T01:38:03.779493491Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-implementer-1091
+  requirement_id: 01a27d2c-3b52-7733-b67d-3ce77d66ff77
+  position: 12000
+  added_by: claude-implementer-1091
+  note: auto-queued by `aida pr` (01a1d5e4); covers 1 spec
+  added_at: 2026-12-16T04:46:43.415578381Z
+  for_role: reviewer
+  added_by_machine: imac
