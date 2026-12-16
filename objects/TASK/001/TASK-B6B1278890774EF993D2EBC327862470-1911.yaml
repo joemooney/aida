@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T02:12:49.990116891Z
+modified_at: 2026-12-16T02:13:11.500237200Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -467,6 +467,24 @@ comments:
   created_at: 2026-12-16T01:44:55.623759879Z
   modified_at: 2026-12-16T01:44:55.623759879Z
   session_id: 01a27c827f75
+- id: 01a27ca0-052b-7a03-85f4-19719b3ac8b0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `7fc2ec4914552fbc8a9df68e891bb2d7919d6605` and the pending native-seat diff on `task-4013-s5-close` (patch SHA-256 `9fa6ba27d721d72216c01deee1aac93047525ae52108fc60809429904be847f0`).
+
+    - AC1: [evidence: behavioral-test] `gate/ledger/migrate.rs:921` records after a successful spawn. `task3682_forge_command_allowlist` detected the added raw launch in `harvest.rs` (measured 2, allowed 1). The remaining allowances cover two Git launches and one AIDA launch.
+    - AC2: [evidence: behavioral-test] `forge.rs:6540` is reachable in production through the GitHub Actions job-log path. The live read at `forge.rs:8438` records only for the parsed GitHub forge kind. The shared runner test covers the Git and AIDA negative cases and the named and configured GitHub CLI cases.
+    - Draft reset: [evidence: behavioral-test] `pr_cmd/mod.rs:394` records a launch that exits 1 and skips recording when the executable is absent. The mutation that removed the record failed the new test.
+
+    The exact program-name, Unicode path and version-probe comparisons retain their existing behavior. The draft refusal remains in the shipping handler and the migration retains its existing error and JSON handling. No authority predicates changed. The mutation files were restored byte for byte before clean validation.
+
+    Publication is blocked. `make check-ci-fast` exited 2 because STORY-2538's exact-site environment ratchet rejects the required new read at `forge_calls.rs:71`. The identical expressions already inventoried at `ci_failures.rs:322` and `ci_failures.rs:384` are outside the brief's permitted files. Formatting, the 430-test ratchet manifest, the 11 structural fixture tests and the 57 CI guard tests passed. The final targeted test was not submitted after the fast gate refused. The patch is 113 changed lines.
+  created_at: 2026-12-16T02:13:11.500237200Z
+  modified_at: 2026-12-16T02:13:11.500237200Z
+  session_id: 01a27c8c8830
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
