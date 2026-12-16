@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:31:11.879790033Z
+modified_at: 2026-12-16T03:31:21.521654872Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -645,6 +645,30 @@ comments:
   created_at: 2026-12-16T03:30:30.622024243Z
   modified_at: 2026-12-16T03:30:30.622024243Z
   session_id: 01a27ce3a609
+- id: 01a27ce7-9494-77a2-b781-a9f3760aef8d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 20:36 MST on #6159 (TASK-4013 slice 5) at b549aaf0b9f, after the first review. The one fix round.
+
+    DO, codex, same branch task-4013-s5-close, one commit on top, at most 70 changed lines in this round (the PR then has at most 170). Title and every subject keep the completing "(TASK-4013)".
+
+    1. THE RATCHET FINDING IS RIGHT, and the cause is points 3 and 6 of my brief. Take both back:
+       - forge.rs, the emergency live read: back to `crate::forge_calls::record_command(&command);` exactly as on integration.
+       - story_2401_forge_read_ratchet_tests.rs: the pattern `attributed` back to exactly the text on integration. The new negative assertion about `kind == ForgeKind::GitHub` goes away with it. The shorter allowlist with its three comments stays. If the count of any file changes by this, STOP and say which.
+    2. THE MISSING MIGRATION TEST IS RIGHT. Add one test to aida-cli-lib/src/gate/ledger/migrate_tests.rs for the private `open_prs`. My limit "gate/ may not change further" is lifted for this one test file only. Scratch run and fake `gh` as in tests/task_3684_forge_caller_tests.rs:
+       - `gh` prints [{"number":7},{"number":8}]: the answer is exactly 7 and 8, and one call is recorded;
+       - `gh` exits 1 with a text on stderr: an error with that text, and one call is recorded;
+       - no `gh` on PATH: an error, and nothing is recorded.
+       Must-fail first: put `.output()` back in open_prs; the test goes red on the record. Output in the PR body, then restored exactly.
+    3. "AC1 AND AC2 UNMET": the reviewer read the old text of the spec. I reduced both criteria by rulings at 17:02 and 18:28 and had not changed the spec itself. Its description now carries the reduced criteria. No work for the lane; the completing title is right.
+
+    LAPSED, no work and no follow-up spec: the test for the job-log launch, and the test for the emergency read (its change is taken back).
+    Nothing else. `make check-ci-fast`, then the final targeted command of the brief LAST, with `ledger::migrate` in the filter. Never force-push.
+    If the next review blocks for a right reason, the PR is closed and the branch kept.
+  created_at: 2026-12-16T03:31:21.364155842Z
+  modified_at: 2026-12-16T03:31:21.364155842Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
