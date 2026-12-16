@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T05:05:08.050853540Z
+modified_at: 2026-12-16T05:05:21.052995571Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -865,6 +865,27 @@ comments:
   content: 'Advisor ruling: slice 6 (the last slice): the whole task is the signed brief .aida/tmp/brief-TASK-4013-s6.md, sha256 7dc9f0d27723 (signed 2026-12-15 22:03 MST), cap 150 changed lines. Codex, base integration, NEW branch task-4013-s6-last-launches, completing title (TASK-4013).'
   created_at: 2026-12-16T05:05:07.895534408Z
   modified_at: 2026-12-16T05:05:07.895534408Z
+  session_id: 01a27d18-dde4-7293-9743-372be452ef5f
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d3d-a1be-7be1-b812-6c4c8a9b1888
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4013):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9c5f9f0bfade
+    Recorded: 2026-12-16T04:52:56.334238457+00:00
+    Findings:
+    1. TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” A GitHub reviewer preflight or PR-scoped session can run gh pr view through query_pr_metadata and query_pr_source_branch in aida-cli-lib/src/session_start.rs:233 and :331. Both call output_retrying_etxtbsy(), which starts gh and waits without recording. A started process should contribute one record even if it exits nonzero. Record both paths with launch-time coverage for GitHub, GitLab and failed starts.
+    2. TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” On GitHub, merge-hold label discovery and FULL-tier label operations use run_forge_cli_stdout_bounded_with, whose raw spawn is at aida-cli-lib/src/merge_hold.rs:454. Label provisioning and hold-label synchronization also call run_forge_cli, whose retrying output at :1477 has no recorder. Both launch successfully without contributing to the report. Attach attribution at the successful start in both helpers. The separate read helper at :1495 already passes through deadline_output.
+    3. TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” Automatic rework-hold release on GitHub posts its audit comment through with_live_io in aida-cli-lib/src/gate/rework_hold_release.rs:1110–1128. The GitHub arm selects gh pr comment and invokes bare output(), producing zero attribution for a started child. Add launch attribution and distinguish GitHub, GitLab and failed starts in coverage.
+    4. TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” In the hosted TUI, choose View PR from the quick-action overlay. aida-tui/src/actions.rs:112 constructs gh pr view and run_argv uses bare output() at :176. The child starts and the activity log displays its result, but the forge-call record is missing. Use the TUI recorder for the captured launch.
+    5. TASK-4013 AC1 requires “no production gh launch is left without a record at launch.” In the TUI launcher, open a PR row. aida-tui/src/launcher.rs:251 constructs a gh pr view intent, and the launcher calls dispatch::run_child at :386. The raw status() at aida-tui/src/dispatch.rs:96 starts gh without recording it. Use the TUI recorder for this inherited-terminal launch.
+    6. TASK-4013 AC1 says the TASK-3682 test “fails when a new raw gh launch is added.” The changed allowlist assertion at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:292 still counts launches only inside functions matching its GitHub constructor pattern. A new function assigning gh to a local program variable and using Command::new(program).output() adds zero to the measured total. The existing session and TUI paths demonstrate that blind spot in production. Extend the guard to cover these launch forms and add a negative control that causes the allowlist assertion to fail.
+    7. TASK-4013 AC2 says “git and aida launches are never recorded.” Set AIDA_TEST_GH_BINARY to the exact program of a generic invocation of git or aida, then launch that program through command_output_with_timeout. The alias branch in aida-cli-lib/src/forge_calls.rs:65–73 matches it and the runner records it. The doc comment is the only change in that file versus pinned main, and the new fixture uses a separate alias without exercising this overlap. Keep the accepted gh fixture override and test that git and aida stay excluded even when the override matches their command.
+    8. PR #6165’s title ends in (TASK-4013), and its sole commit headline uses the same completing reference before the squash suffix (#6159). AC1 remains unmet. Use (Refs TASK-4013) in both publication subjects for a partial landing, or meet the criterion before retaining the completing reference.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T05:05:20.830678106Z
+  modified_at: 2026-12-16T05:05:20.830678106Z
   session_id: 01a27d18-dde4-7293-9743-372be452ef5f
   harness_version: 2.1.348 (Claude Code)
 history:
