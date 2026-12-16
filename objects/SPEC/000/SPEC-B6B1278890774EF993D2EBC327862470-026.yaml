@@ -1,14 +1,14 @@
 id: 01a1cef2-8ef8-7a91-8bf5-8c355f47fe38
 spec_id: SPEC-b6b1278890774ef993d2ebc327862470-026
 agreed_id: TASK-3098
-title: Define archive-aware gate-ledger retention before automatic closed-change rotation
+title: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
 description: 'BUG-2531 partial implementation scopes aggregate selection payloads to relevant change ledgers and adds a 50% capacity warning. Automatic closed/merged rotation is not implemented: checked selection refuses by-spec references to missing active ledgers; direct change, audit, carry-over, legacy import and append readers all assume the active path. Simply moving files and pruning indexes can hide older refusals and make reopened-change history disappear. Decide an archive-aware read/write and revival contract (including missing/stale index discovery, concurrency under the ledger-wide lock and retention/forge-closure evidence), then implement rotation with regressions. Current discovery still strictly inspects all active files under independent per-file caps; this slice isolates aggregate byte exhaustion, not discovery I/O growth.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T00:39:11.013844153Z
+modified_at: 2026-12-16T00:39:34.724006711Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -315,6 +315,24 @@ history:
   session_id: 01a27c26a6ef
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a27c4a-380b-7fb0-8152-b544809be789
+  author: joe
+  timestamp: 2026-12-16T00:39:28.523695784Z
+  session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a27c4a-5043-70e2-92ac-f722262e732f
+  author: joe
+  timestamp: 2026-12-16T00:39:34.723986071Z
+  session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: Define archive-aware gate-ledger retention before automatic closed-change rotation
+    new_value: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
