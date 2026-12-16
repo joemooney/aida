@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T00:39:34.724006711Z
+modified_at: 2026-12-16T01:16:43.263429508Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -221,6 +221,28 @@ comments:
   created_at: 2026-12-16T00:39:11.013844153Z
   modified_at: 2026-12-16T00:39:11.013844153Z
   session_id: 01a27c37-6f12-7581-bced-6f6152c69b99
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c6c-507b-7c22-9084-6f7d0b83aa2b
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR SIGNATURE 2026-12-15 18:15 MST: brief .aida/tmp/brief-TASK-3098-v2.md, sha 7082c99ee31c, is SIGNED and is the whole task (codex, main, at most 80 changed lines, title ends (TASK-3098)). It replaces the sketch brief. gate/ledger/checked.rs is limited to the two constants and the comment. The sketch of PR 6150 is not adopted. The design ruling it rests on:
+
+    ADVISOR DESIGN RULING 2026-12-15 17:40 MST on the archive sketch (#6150 at 7c466b243fc, review approved): the archive design is NOT signed off. No slice of it is to be built.
+
+    WHY. The sketch is sound as analysis, and its own inventory is the argument against it: 17 slices through every ledger reader and writer, a new lock generation and a host-wide cutover, to move files that cost little where they are. Measured on the iMac primary today: 2169 change ledgers, 183 MB. Normal gate decisions read only the changes of the spec in question, so the size of the folder does not slow or refuse them. Two limits do touch the whole folder:
+    1. `aida land metrics` charges all changes to one shared 64 MiB budget and refuses for every window (measured on TASK-3817).
+    2. The full scan that recovers a lost binding refuses above 4096 change ledgers (checked.rs MAX_CHANGE_LEDGERS). At about 65 new files a day since mid-November (estimate from 2169 files) that is reached in roughly a month.
+
+    NEW SCOPE of TASK-3098, one PR, at most 80 changed lines with tests:
+    1. land_metrics.rs: each change gets its own selection budget, so one report no longer adds up the whole history. The per-change limits stay. If the 128 MiB discovery scope then refuses in its place, stop and report; do not raise it.
+    2. checked.rs: MAX_CHANGE_LEDGERS 4096 -> 16384 and MAX_LEDGER_ENTRIES 16384 -> 65536. The byte and event ceilings of the scan stay and remain the real bound on work.
+    3. Tests: metrics over ledgers that together exceed 64 MiB (or a test-sized budget) give a report, and fail with the shared budget; a single change over its own limit still refuses.
+    PR title ends (TASK-3098): this completes the spec.
+
+    NOT NOW: moving, archiving or deleting ledgers. Reopen the question only if a normal gate decision is measured slow or refused because of folder size. The four deferred findings on the sketch lapse with it. #6150 is closed and its branch kept; the sketch stays readable there.
+  created_at: 2026-12-16T01:16:43.003049879Z
+  modified_at: 2026-12-16T01:16:43.003049879Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
