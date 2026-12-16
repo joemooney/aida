@@ -18,7 +18,7 @@ description: |
   AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
   AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
   AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -532,6 +532,12 @@ comments:
   created_at: 2026-12-16T22:39:33.168252169Z
   modified_at: 2026-12-16T22:39:33.168252169Z
   session_id: 01a281001f35
+- id: 01a28103-0da1-7073-a2b2-548c2aff445e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-16T22:39:50.689282701Z
+  modified_at: 2026-12-16T22:39:50.689282701Z
+  session_id: 01a281001f35
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
@@ -694,6 +700,14 @@ history:
   timestamp: 2026-12-16T22:35:22.404664288Z
   session_id: 01a280cbf0f1
   changes: []
+- id: 01a28103-0da1-7073-a2b2-547f01e40a09
+  author: aida-orchestrator
+  timestamp: 2026-12-16T22:39:50.689276974Z
+  session_id: 01a281001f35
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
@@ -704,3 +718,22 @@ filed_at:
   vendor: claude
   session: 01a27f6c-c108-7182-823e-72d2e2aa4785
   harness_version: 2.1.348 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for PR #6204 at 73a6e7854b16752ea6983a3244e725f9ec0efb9a. Reviewed the entire 16-file landed diff from protected main cb3844507b2cd9c366be08460bf56f4d86cb56f0 to tree c53cda067bd928ff0a3c13111b25dcb786fcd00d and checked the merge-base diff. The head is one commit behind. That commit changes shipped-linkage code and documentation. No finding depends on a file changed by that commit. CI fast gates and fast compile were pending. The implementer reports six focused tests passing against tree 56b58cfe20b773146301b4d88259f9e51b1dbfdf, which matches the original head tree. This review used source and existing evidence.
+
+    BUG-2974 bug protocol (the PR touches at least one test file) met. The landed diff changes aida-cli-lib/src/tests/forge_tests_inline_tests.rs and other test files.
+
+    Acceptance worksheet for BUG-2974 (origin BUG-b6b1278890774ef993d2ebc327862470-701), using the supplied untraced criteria:
+    AC1 unverified — GET and PUT share read_glab_api_response, and the parser, branch-lookup and listing tests cover rejected envelopes. The registration path still converts an unreadable envelope into NotYet on exit zero. The new pipeline test asserts that behavior.
+    AC2 unverified — the PUT table verifies the non-2xx refusal paths and ambiguous merge-body rejection. The changed rebase acknowledgement accepts false and can continue to a merge PUT without evidence of a successful rebase request.
+    AC3 verified by source inspection and the reported `cargo test --profile agent -p aida-cli-lib --lib -- bug_2974` run. The fake covers terminal 404/rebase 403, six 405 attempts and immediate stale-head 409. It asserts the numeric status and JSON message. The ambiguous 408 stops after one write and retains both in its unknown-result diagnostic.
+    AC4 unverified — the changed test table uses local fake glab and exercises exit-zero 404, 405 and 409. The reported mutation does not establish independent failures for each status without the original status handling. The earlier fixture's missing-flag fallback exits 99. No real GitLab writes were used in the PR verification described by the author.
+
+    Request changes because the exact-head title and commit claim completion with AC1 and AC2 still unmet. BUG-2974 is Done. If publishing a partial fix, the advisor should move it to In Progress before landing a Refs-only head because BUG-2696 can reconcile a Done spec to Completed from a Refs commit.
+  recovery_hint: address the review findings, move BUG-2974 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-16T22:39:50.405456901Z
