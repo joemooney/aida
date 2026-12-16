@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T02:11:09.423524407Z
+modified_at: 2026-12-16T02:11:40.393698192Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -280,6 +280,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3098-metrics-budget` at head `80d05eb7b823891bb119751dd81c155b4f7d3fcc`.'
   created_at: 2026-12-16T02:11:09.423520740Z
   modified_at: 2026-12-16T02:11:09.423520740Z
+  session_id: 01a27c71c1e7
+- id: 01a27c9e-a0e9-77f3-8907-6244c1ee9e6c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3098-metrics-budget` at head `unavailable`.'
+  created_at: 2026-12-16T02:11:40.393694683Z
+  modified_at: 2026-12-16T02:11:40.393694683Z
   session_id: 01a27c71c1e7
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
