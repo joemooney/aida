@@ -11,12 +11,12 @@ description: |
   AC1: When the lock holder is not in state D, or is not visible, the message reports high IO pressure and its percentage. It does not say the disk is saturated. It still says the wait is not a stale lock. When the holder is in state D, the message may keep naming the disk. A unit test covers both texts through describe(). The existing cache_lock.rs test that matches "disk is saturated (IO pressure 85%" is updated to the case it actually builds.
 
   Scope: message text and its tests only. The saturation threshold, the healer decision and every lock behaviour stay as they are.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-16T08:43:10.199556507Z
+modified_at: 2026-12-16T08:43:13.668325293Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -27,7 +27,6 @@ tags:
 - deferred-comment:finding-hash:b76a65eb
 - deferred-comment:finding-hash:f9cfc991
 - integration-feeder
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -240,6 +239,24 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a27e05-1a86-78d2-9a63-04a16e417577
+  author: joe
+  timestamp: 2026-12-16T08:43:13.414727540Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+- id: 01a27e05-1b84-76f3-b305-1166bbb7d8f0
+  author: joe
+  timestamp: 2026-12-16T08:43:13.668304074Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: agent-ergonomics, deferred-comment:finding-hash:2278cc27, deferred-comment:finding-hash:493e691f, deferred-comment:finding-hash:527f0184, deferred-comment:finding-hash:aaf353e3, deferred-comment:finding-hash:b76a65eb, deferred-comment:finding-hash:f9cfc991, integration-feeder, track:integration
+    new_value: agent-ergonomics, deferred-comment:finding-hash:2278cc27, deferred-comment:finding-hash:493e691f, deferred-comment:finding-hash:527f0184, deferred-comment:finding-hash:aaf353e3, deferred-comment:finding-hash:b76a65eb, deferred-comment:finding-hash:f9cfc991, integration-feeder
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
@@ -250,3 +267,6 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-16T08:43:13.267330710Z
