@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T12:00:16.129442253Z
+modified_at: 2026-12-16T12:21:44.341882792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -161,6 +161,20 @@ comments:
   modified_at: 2026-12-16T11:56:19.058428147Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ecd-2974-7ef1-bf2c-8e0b6c025093
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `aa06420c3ab8e8786c2cde97f09626cb7423ef77` and the pending `review_prepare.rs` blob `5b1f163a3203cd29912a22205c86059f9fedae09` against `origin/main` and the integration base.
+
+    - AC1 [evidence: behavioral-test] `bug_2973_bug2949_linked_spec_resolution` exercises missing and unreadable stores, explicit refusals, Markdown and terminal notes, and original-to-agreed ID enrichment. With the original ID alone, criteria under `TASK-99` produce no note. With an additional unknown `TASK-404`, the note lists only `TASK-404`. The old implementation failed this assertion and the focused test passed with the correction.
+    - AC2 [evidence: behavioral-test] The missing-store fixture checks both the store path and its lock before any enrichment fixture is created. It also verifies the unknown-ID report.
+    - Deep pass checked case-insensitive canonical comparisons, recognized trailer forms, no/one/two IDs, native item identity, and both budget exits before clearing the lookup key. The fix round's diff is confined to `review_prepare.rs`. The production check and remaining suites run before the final targeted test.
+  created_at: 2026-12-16T12:21:44.341882792Z
+  modified_at: 2026-12-16T12:21:44.341882792Z
+  session_id: 01a27eb92f66
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
