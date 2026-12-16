@@ -18,12 +18,12 @@ description: |
   AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
   AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
   AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T21:28:33.357192519Z
+modified_at: 2026-12-16T21:29:31.129773002Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -534,6 +534,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a280c2-ab59-7722-ae15-62504839479b
+  author: dirtlab
+  timestamp: 2026-12-16T21:29:31.225945105Z
+  session_id: 01a280c1855f
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
@@ -544,3 +553,8 @@ filed_at:
   vendor: claude
   session: 01a27f6c-c108-7182-823e-72d2e2aa4785
   harness_version: 2.1.348 (Claude Code)
+attention_reason:
+  category: ambiguous-spec
+  detail: The signed brief requires glab_api_get to reject an unreadable HTTP envelope and requires the final story_2903 test suite to pass, but permits only the PUT fixture line to change under gate/. On base 92b4027bf43, the same fake in aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:636 emits bare JSON for both GET responses. GitLabForge::merge_change_guarded uses glab_api_get for that pre-merge read at forge.rs:5051. The change would stop the test before it exercises the guard or reaches the permitted PUT line. Please authorize adding a conditional 200 envelope to the GET fixture arm as well as the specified PUT body.
+  raised_by: implementer
+  raised_at: 2026-12-16T21:29:31.129773002Z
