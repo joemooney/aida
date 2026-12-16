@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T08:41:39.877409992Z
+modified_at: 2026-12-16T08:45:10.551246453Z
 req_type: Bug
 comments:
 - id: 01a27e03-a205-7700-929e-ff0d60ade2f4
@@ -17,6 +17,13 @@ comments:
   created_at: 2026-12-16T08:41:36.821656186Z
   modified_at: 2026-12-16T08:41:36.821656186Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e06-e383-7f83-9a3f-3bcec45a1b33
+  author: joe
+  content: 'Advisor ruling: Signed brief (advisor 2026-12-16 01:52 MST): the whole task is .aida/tmp/brief-BUG-2950.md, sha256 71b97334a385. Codex, base integration, NEW branch bug-2950-bounded-refresh-wait, test only, one commit, at most 30 changed lines, completing (BUG-2950).'
+  created_at: 2026-12-16T08:45:10.403179004Z
+  modified_at: 2026-12-16T08:45:10.403179004Z
+  session_id: 01a27df9-c268-7c50-bbd2-4dab04b9e12e
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
