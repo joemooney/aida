@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T01:17:00.184069308Z
+modified_at: 2026-12-16T01:32:09.543784343Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -431,6 +431,19 @@ comments:
     A reference merge (commit ab6c224a5ead, `(Refs TASK-4013)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T01:17:00.184060945Z
   modified_at: 2026-12-16T01:17:00.184060945Z
+- id: 01a27c7a-751b-7192-9c8b-e767d4770628
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-15 18:28 MST on TASK-4013, for its last slice (written on the spec by product at the advisor's request):
+    1. gate/ledger/migrate.rs `open_prs`: yes, exactly that one line; no other line of gate/.
+    2. AC1 is met when no production gh launch is left without a record. The allowlist may keep the four entries that start git or aida, each with one line that names what it starts. The test must still fail when somebody adds a new raw gh launch, also in one of these four files; if the list works by file, it counts the launches of that file.
+    3. AC2 is reduced: the two forge.rs sites say that they are GitHub, the shared runner reads only AIDA_TEST_GH_BINARY and keeps the name check, and a test proves that git and aida launches are never counted. Reason: no wrong count was ever reported, and an explicit mark would go through more than 30 callers, several in gate/.
+    4. The draft-reset test (28dc03be) goes in.
+    Base: integration after promotion 187 has been built. Codex, at most 120 changed lines, completing title.
+  created_at: 2026-12-16T01:32:09.543784343Z
+  modified_at: 2026-12-16T01:32:09.543784343Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
