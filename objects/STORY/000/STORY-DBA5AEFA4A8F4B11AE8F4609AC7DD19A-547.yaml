@@ -1,5 +1,6 @@
 id: 01a27d7e-62e9-71a0-82d1-4804d3d7e48d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-547
+agreed_id: STORY-4288
 title: 'Review PR-6168: [AI:codex] fix(forge): the last seven GitHub launches are counted for the call budget (TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27d45`) for branch `task-4013-s6-last-launches`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T06:16:17.481572628Z
   session_id: 01a27d458af1
+  changes: []
+- id: 01a27d82-c638-7290-a7d5-fcbe8594ec53
+  author: joe
+  timestamp: 2026-12-16T06:20:52.152909153Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: 56cafa703ed156e220c361951d1ec33594eb76dc
