@@ -36,6 +36,7 @@ const CHECK_BUILD: &str = "fixture-build";
 #[cfg(not(test))]
 const CHECK_BUILD: &str = crate::BUILD_GIT_SHA;
 
+// trace:TASK-3798 | ai:claude
 fn object_check_key(store: &Path, check: &str) -> Option<String> {
     if matches!(CHECK_BUILD, "" | "unknown") {
         return None;
@@ -52,7 +53,7 @@ fn object_check_key(store: &Path, check: &str) -> Option<String> {
         "status",
         "--porcelain=v1",
         "--untracked-files=all",
-        "--ignore-submodules=none",
+        "--ignore-submodules=all",
         "--no-renames",
     ];
     let dirty = !git(&status)?.is_empty()

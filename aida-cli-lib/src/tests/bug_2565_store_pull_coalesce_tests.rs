@@ -60,6 +60,28 @@ fn project() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     (tmp, root, store)
 }
 
+#[test]
+fn object_check_refuses_gitlink_without_opening_nested_config() {
+    use rustix::fs::inotify::{add_watch, init, CreateFlags as Flags, WatchFlags};
+    use std::io::{ErrorKind, Read};
+    let (_tmp, _, store) = project();
+    assert!(object_check_key(&store, COLLISION_SCAN_STATE).is_some());
+    let nested = store.join("objects/nested");
+    init_repo(&nested, "main");
+    commit(&nested, "tracked");
+    git(&nested, &["config", "core.excludesFile", "tracked"]);
+    git(&store, &["add", "objects/nested"]);
+    git(&store, &["commit", "-qm", "gitlink fixture"]);
+    let excludes = nested.join("tracked");
+    let mut events = std::fs::File::from(init(Flags::NONBLOCK | Flags::CLOEXEC).unwrap());
+    add_watch(&events, &excludes, WatchFlags::OPEN).unwrap();
+    let mut buffer = [0; 256];
+    assert!(object_check_key(&store, COLLISION_SCAN_STATE).is_none());
+    assert!(matches!(events.read(&mut buffer), Err(e) if e.kind() == ErrorKind::WouldBlock));
+    std::fs::File::open(excludes).unwrap();
+    assert!(events.read(&mut buffer).unwrap() > 0);
+}
+
 /// Acceptance (3): with 1000+ gate-ledger spec dirs in the checkout, the
 /// second pull with nothing new upstream runs no code-derived reconcile and
 /// finishes well inside the no-op budget; a new commit runs it again.
