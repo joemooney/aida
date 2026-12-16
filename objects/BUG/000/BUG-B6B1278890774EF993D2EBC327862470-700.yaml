@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:32:40.474159447Z
+modified_at: 2026-12-16T15:32:51.015125673Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -390,6 +390,13 @@ comments:
     NOT ASKED FOR: any other change. A wrong or missing note in a case that neither loses work nor hides a missing AIDA requirement does not block after this round.
   created_at: 2026-12-16T15:32:40.474159447Z
   modified_at: 2026-12-16T15:32:40.474159447Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27f7c-2028-7a43-8e33-753961a9176a
+  author: joe
+  content: 'Advisor ruling: PR 6189 fix round r1, the only one: .aida/tmp/brief-BUG-2973-final-r1.md, as ruled by the advisor on 2026-12-16 08:36 MST; at most 45 changed lines.'
+  created_at: 2026-12-16T15:32:50.856367282Z
+  modified_at: 2026-12-16T15:32:50.856367282Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
 history:
