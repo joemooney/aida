@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T06:23:40.531819753Z
+modified_at: 2026-12-16T06:25:59.577037487Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2569,6 +2569,32 @@ comments:
   created_at: 2026-12-16T06:23:40.891243620Z
   modified_at: 2026-12-16T06:23:40.891243620Z
   session_id: 01a27d821afc
+- id: 01a27d87-767b-7490-9f28-3c547ba8a263
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 23:25 MST on #6169 (TASK-4367 S3, last slice) at 806de58bd01. Three findings are accepted, two are not. This is the only fix round: afterwards the PR lands, or it is closed and the branch kept.
+
+    DO, codex, same branch task-4367-s3-other-routes, no new PR, one commit on top, at most 70 changed lines in this round:
+    1. ACCEPTED, a regression: `drain start --project P` from a folder outside any checkout exits 78 when only harmless Git config is injected. For the new routes (Route::Unarmed): if NO selector is set and no project root is found from the current folder, run check_config in the current folder (git config --list works outside a repository; a refused key still refuses) and then go on as today, unarmed, environment unchanged. With a selector set and no project root it refuses as now.
+       Test, real Git: from a neutral folder with only gc.auto injected, `drain start --project TARGET` gets as far as in task_4367_drain_child ("no drivable items in the queue"); the same with a refused key (for example url.x.insteadOf) exits 78. Must-fail: take the new branch out.
+    2. ACCEPTED, the budget: the wait for the recorder belongs to the 10 s. Split the body of flush_on_exit into a function with a time limit that returns bool; flush_on_exit calls it with 5 s and returns nothing again, so the existing callers are exactly as on main. The preflight waits for at most the time left until its deadline, and never clears the variables after the deadline.
+    3. ACCEPTED, the missing test: make "flush, then remove" one small function that returns a Result and is called at the end of the verification closure, so that a failed flush takes the existing refusal path with exit 78. Its test runs in an isolated child process: a job that blocks the recorder is sent first (a small #[cfg(test)] helper in forge_calls.rs is allowed), the time limit is short, the function returns an error, and GIT_DIR and GIT_INDEX_FILE are still set. Then, with a free recorder, it succeeds and both are gone. Must-fail: ignore the result of the flush.
+
+    NOT ACCEPTED, no change in the code:
+    4. `burndown run --asciinema`: the inner run starts without the variables and unarmed. That is exactly the state of a normal burndown run with no variable set, which is the supported case: nothing is left that could lead a Git command to another repository. The check that is lost (refusing a store_path that changes during the run) exists only to protect a run that still carries a selector. Say this in one sentence in the PR body.
+    5. The forge-call log written before a refusal: it happens only with AIDA_TEST_GH_BINARY=git, a test override that makes every Git call count as a GitHub call. EXPLICIT RULING, as the finding asks for: criterion 1 speaks of the repositories, the store and the forge. The call log in the user's home is excluded.
+
+    TITLES: with points 1 to 3 done the criteria are met and the completing "(TASK-4367)" in the title and in both commits is right. Both findings about it fall away. The spec status is handled by this queue entry.
+    NO STOP RULE: publish; a doubt goes into the PR body. Must-fail runs are shown there and restored exactly. Never force-push.
+    New commit subject: `[AI:codex] fix(landing): the recorder wait stays within the check's budget, and an explicit project works outside a checkout (TASK-4367)`.
+    The exemption in scripts/check-exec-context.py stays at exactly one call; adapt its function name if the call moves. Raise no baseline.
+    Before the last test: `make check-ci-fast`, rc=0.
+    TEST LAST: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_4367 landing_preflight bug2406 forge_calls && AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli --test landing_repository_preflight`, rc=0 for both.
+    AFTERWARDS: a delta review of the new head and full CI.
+  created_at: 2026-12-16T06:25:59.419362274Z
+  modified_at: 2026-12-16T06:25:59.419362274Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
