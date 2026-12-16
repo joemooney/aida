@@ -16,4 +16,19 @@ pub enum ReviewCommentsCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Check which workbench comments are on a pull request.
+    #[command(
+        long_about = "Check which workbench comments are on a pull request (GitHub only for now). Only comments from the signed-in account count. Deleted comments and comments edited to remove their marker count as absent.\n\nIf publish returned an unknown result and status now says absent, the comment is not there now. You can run publish again with the same input.\n\nExit codes: 0 done (including absent comments), 1 error, 2 invalid arguments."
+    )]
+    Status {
+        /// Pull request number.
+        #[arg(long, value_name = "N", value_parser = clap::value_parser!(u64).range(1..))]
+        pr: u64,
+        /// Check this fingerprint. Repeat to check several.
+        #[arg(long, value_name = "FP")]
+        fingerprint: Vec<String>,
+        /// Emit the result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
 }

@@ -3,6 +3,7 @@
 
 use crate::forge;
 use crate::forge::{ChangeMetadata, ChangeRef, Forge, ForgeKind, InlineComment, InlinePostFailure};
+use crate::orchestrator_leases::strip_control_text as clean;
 use crate::review_comments_args::ReviewCommentsCommand as Command;
 use crate::review_prepare::{LinkedSpecAcceptance, COMMENT_CAP};
 use crate::review_work_items as wi;
@@ -307,6 +308,24 @@ pub(crate) struct Batch<'a> {
     pub(crate) dry_run: bool,
 }
 
+// Each fingerprint maps to its first position in the sorted listing and its copy count.
+// trace:STORY-4170 | ai:codex
+fn posted_comments<'a>(
+    listed: &'a mut [forge::ForgeComment],
+    login: &str,
+) -> BTreeMap<&'a str, (usize, &'a forge::ForgeComment, usize)> {
+    listed.sort_by_key(|comment| comment.id.parse::<u64>().unwrap_or(u64::MAX));
+    let mut posted = BTreeMap::new();
+    for (index, comment) in listed.iter().enumerate() {
+        if comment.author.eq_ignore_ascii_case(login) {
+            if let Some(fp) = body_fingerprint(&comment.body) {
+                posted.entry(fp).or_insert((index, comment, 0)).2 += 1;
+            }
+        }
+    }
+    posted
+}
+
 pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
     let kind = b.forge.kind();
     let mut out = PublishOutput {
@@ -372,19 +391,11 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
     };
     let login = b.forge.comment_author_login()?;
     let mut listed = b.forge.list_change_comments(&change)?;
-    listed.sort_by_key(|fc| fc.id.parse::<u64>().unwrap_or(u64::MAX));
-    let mut posted = BTreeMap::new();
-    for fc in &listed {
-        if fc.author.eq_ignore_ascii_case(&login) {
-            if let Some(fp) = body_fingerprint(&fc.body) {
-                posted.entry(fp).or_insert(fc);
-            }
-        }
-    }
+    let posted = posted_comments(&mut listed, &login);
     let mut stopped = false;
     let mut first = true;
     for c in &input.comments {
-        if let Some(fc) = posted.get(c.fingerprint.as_str()) {
+        if let Some(&(_, fc, _)) = posted.get(c.fingerprint.as_str()) {
             let location = (fc.id.clone(), fc.url.clone());
             out.push(c, "skipped_duplicate", Some(location), None);
             continue;
@@ -490,12 +501,30 @@ fn publication_metadata(forge: &dyn Forge, pr: u64) -> Result<ChangeMetadata> {
 }
 
 pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
-    use crate::orchestrator_leases::strip_control_text as clean;
-    let Command::Publish {
-        input,
-        dry_run,
-        json,
-    } = args;
+    let (input, dry_run, json) = match args {
+        Command::Publish {
+            input,
+            dry_run,
+            json,
+        } => (input, dry_run, json),
+        Command::Status {
+            pr,
+            fingerprint,
+            json,
+        } => {
+            let (pr, json) = (*pr, *json || crate::output_format_is_json());
+            if fingerprint.iter().any(|fp| !valid_fingerprint(fp)) {
+                return Err(ReviewCommentsExit(2, "invalid fingerprint".into()).into());
+            }
+            let run = || -> Result<()> {
+                let forge = publication_forge(&crate::find_project_root()?)?;
+                crate::forge_lookup::with_forge_lookup_deadline(PUBLISH_DEADLINE, || {
+                    status(forge.as_ref(), pr, fingerprint, json, writer)
+                })
+            };
+            return run().map_err(|err| ReviewCommentsExit(1, clean(&format!("{err:#}"))).into());
+        }
+    };
     let input = match if input.as_os_str() == "-" {
         read_input(io::stdin().lock())
     } else {
@@ -528,8 +557,71 @@ pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
     Ok(())
 }
 
+fn status(
+    forge: &dyn Forge,
+    pr: u64,
+    requested: &[String],
+    json: bool,
+    mut writer: impl Write,
+) -> Result<()> {
+    use serde_json::json;
+    ensure!(forge.kind() == ForgeKind::GitHub, "GitHub is required");
+    let metadata = publication_metadata(forge, pr)?;
+    let change = ChangeRef {
+        id: pr,
+        url: String::new(),
+        branch: metadata.head_ref,
+        base: metadata.base_ref,
+        title: Some(metadata.title),
+    };
+    let head_sha = metadata.head_sha;
+    let login = forge.comment_author_login()?;
+    let mut listed = forge.list_change_comments(&change)?;
+    let posted = posted_comments(&mut listed, &login);
+    let fingerprints: Vec<&str> = if requested.is_empty() {
+        let mut ordered: Vec<_> = posted.iter().collect();
+        ordered.sort_by_key(|(_, (index, _, _))| *index);
+        ordered.into_iter().map(|(&fp, _)| fp).collect()
+    } else {
+        let mut seen = BTreeSet::new();
+        requested
+            .iter()
+            .map(String::as_str)
+            .filter(|fp| seen.insert(*fp))
+            .collect()
+    };
+    let mut comments = Vec::new();
+    if !json && fingerprints.is_empty() {
+        writeln!(writer, "No workbench comments found.")?;
+    }
+    for fp in fingerprints {
+        match (json, posted.get(fp)) {
+            (true, Some(&(_, c, copies))) => {
+                comments.push(json!({"fingerprint":fp,"state":"posted","kind":c.kind,
+                    "id":c.id,"url":c.url,"copies":copies}));
+            }
+            (true, None) => comments.push(json!({"fingerprint":fp,"state":"absent"})),
+            (false, Some(&(_, c, copies))) => {
+                let (fp, kind, url) = (clean(fp), clean(c.kind), clean(&c.url));
+                write!(writer, "{fp} posted {kind} {url}")?;
+                if copies > 1 {
+                    write!(writer, " ({copies} copies)")?;
+                }
+                writeln!(writer)?;
+            }
+            (false, None) => writeln!(writer, "{} absent", clean(fp))?,
+        }
+    }
+    if json {
+        let output = json!({"schema":"aida.review.comments.status/v1","forge":"github",
+            "pr":pr,"head_sha":head_sha,"comments":comments});
+        writeln!(writer, "{output}")?;
+    }
+    writer.flush()?;
+    Ok(())
+}
+
 fn write_output(out: &PublishOutput, json: bool, mut writer: impl Write) -> Result<()> {
-    use crate::orchestrator_leases::strip_control_text as clean;
     let mut write = || -> Result<()> {
         if json {
             writeln!(writer, "{}", serde_json::to_string(out)?)?;
