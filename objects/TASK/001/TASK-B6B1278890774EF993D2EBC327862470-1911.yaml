@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T01:32:09.543784343Z
+modified_at: 2026-12-16T01:42:59.707033932Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -443,6 +443,16 @@ comments:
   created_at: 2026-12-16T01:32:09.543784343Z
   modified_at: 2026-12-16T01:32:09.543784343Z
   session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c84-5e6c-75d2-ab23-53e8e2ee2f7f
+  author: joe
+  content: |-
+    Advisor ruling: SIGNED (advisor, 2026-12-15 18:35 MST): slice 5, the last slice of TASK-4013. Brief brief-TASK-4013-s5.md, sha 399c0eab612e, is the whole task. Codex lane, base integration, NEW branch task-4013-s5-close, one commit, at most 120 changed lines with tests. It completes the spec: title and commit subject end with "(TASK-4013)", without Refs.
+    The advisor's ruling of 18:28 on this spec holds: (1) in gate/ledger/migrate.rs only the one launch line in open_prs changes, plus a `use` line if it does not compile without it; (2) AC1 is met when no production gh launch is left without a record, and the allowlist may keep entries that start git or aida, each with one line naming what it starts; (3) AC2 is reduced: the two forge.rs sites say that they are GitHub, the shared runner reads only AIDA_TEST_GH_BINARY and keeps the name check, and a test proves that git and aida launches are never counted; (4) the deferred draft-reset test goes in.
+    #6154 (promotion 187, promote/integration-187) is an open promotion of the earlier slices. Do not push to it or change it.
+  created_at: 2026-12-16T01:42:59.436550530Z
+  modified_at: 2026-12-16T01:42:59.436550530Z
+  session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
