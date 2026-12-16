@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T06:05:16.807886852Z
+modified_at: 2026-12-16T06:06:15.962749213Z
 req_type: Story
 tags:
 - core-boundary
@@ -2281,6 +2281,34 @@ comments:
   created_at: 2026-12-16T06:05:16.807882362Z
   modified_at: 2026-12-16T06:05:16.807882362Z
   session_id: 01a27d716c40
+- id: 01a27d75-66f9-7372-905e-b89ac134a699
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 23:06 MST on #6167 (STORY-4170 P2b) at 55aaac5fc3a. One finding is accepted, one is deferred. This is the only fix round: afterwards the PR lands, or it is closed and the branch kept.
+
+    F1 ACCEPTED, the guard G3 has a gap. A key inside Markdown emphasis (`__PAY-900__`, `_PAY-900_`) is not found, because the shared scanner takes "_" as part of the token. A key behind another hyphenated word (`fix-PAY-900`) is missed in the same way.
+    DO, one commit on top, at most 45 changed lines, only in review_comments.rs and story_4170_comments_publish_tests.rs:
+    1. `private_key` refuses a body if ANY of these finds a private key:
+       a. the scan of today, unchanged;
+       b. the same scan and the same classification on the body with every "_" replaced by a space;
+       c. for every configured Jira project P: P, "-", then a digit 1 to 9, found without regard to case anywhere in the body where the character before P is not an ASCII letter or digit. Plain string code, no new crate.
+       A refusal too many is acceptable here, a key that gets out is not. The classification stays: AIDA spec IDs and issue numbers of the same forge are not private.
+    2. Do NOT change extract_work_item_keys or classify_hyphenated_token in review_work_items.rs: other commands use them.
+    3. Test, table-driven, RecordingForge of a public GitHub change, PAY configured. Refused as private_work_item_key, exit 43, zero posts of that comment, and an innocent comment in the same batch is posted: `PAY-900`, `__PAY-900__`, `_PAY-900_`, `**PAY-900**`, `fix-PAY-900`, `pay-900`. With no project configured, `__PAY-900__` is refused too. Not refused: `STORY-4170`, `__TASK-4013__`, `#12`, `UTF-8`, `PAYLOAD-9` written as `payload-9`.
+       Must-fail: take out b and c, show the red run in the PR body, restore.
+    4. The PR body names what the guard does not see: a key split by markup or written with other characters on purpose.
+
+    F2 DEFERRED to P3 (a gh start error other than NotFound and PermissionDenied is reported as an unknown outcome). It is on main already, and it errs on the safe side: the batch stops and nothing is posted twice. No change here.
+    Also deferred to P3, the slice with the first caller, and no finding here: items 7 and 8 of the P2b brief, the test of body_too_large, the exit code when the login or the listing fails.
+
+    NO STOP RULE: if you have a doubt, publish and write it in the PR body.
+    Same branch story-4170-p2b-comments-publish, no new PR, never force-push. Title and subjects keep (Refs STORY-4170).
+    TEST LAST, one command, rc=0: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- story_4170 forge::`. Before it: `make check-ci-fast`.
+    AFTERWARDS: a delta review of the new head and full CI.
+  created_at: 2026-12-16T06:06:15.801023751Z
+  modified_at: 2026-12-16T06:06:15.801023751Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
