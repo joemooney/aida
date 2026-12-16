@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T04:30:37.580067509Z
+modified_at: 2026-12-16T05:32:09.340402291Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1848,6 +1848,18 @@ comments:
     - Next-gen lanes now active: work3 (Large 8, Case 1 passed 1/1 High & 24/24 AugP!) and work2 (Showcase-26, smoke passed) running patched v3b f6587a98c95; work4 building patched multihop-v1 db4a5ca916d (test25).
   created_at: 2026-12-16T04:30:37.580067509Z
   modified_at: 2026-12-16T04:30:37.580067509Z
+- id: 01a27d56-2cfc-7752-8079-d7242db97a61
+  author: joe
+  content: |-
+    2026-12-15 (STORY-3183 Batch 6 BREAKTHROUGH on f6587a98c95 bench/post-ensemble-3arm-v3b + Batch 7 multihop-v1 db4a5ca916d queued):
+    - STORY-3183 Batch 6 (14 fresh unseen AIDA PR heads, all rc=0, 2 independent blind judges, f6587a98c95 H1 vs main engine vs existing interactive reviewer):
+      * Valid & new (both judges): 18 / 9 / 21 (2.0x main, 86% of existing reviewer!)
+      * Wrong findings (Judge 1 / Judge 2): 0 / 2 vs main 2 / 5 vs existing reviewer 0 / 1 — FIRST ENGINE TO MATCH EXISTING REVIEWER ON FALSE-POSITIVE RATE (0-7.7% FP, down from Batch 4 67% -> Batch 5 30% -> Batch 6 0-7.7%!).
+      * 12 of H1's 18 valid findings were unique extras beyond the existing reviewer's 21; both found the blocking defect (#6148); one missed real bug was an unguarded second caller of a changed function.
+    - Remote progress on f6587a98c95 (v3b): work2 Showcase-26 10/26 at 100.0% High F1 (5/5 R, 5/5 P, 92.65% Overall AugP); work3 Large 8 7/8 complete (Part 2 93.33% High F1 & new record 39/103 overall golden, final case 8/8 running).
+    - Remote progress on db4a5ca916d (multihop-v1): work4 passed all synthetic probes + real smoke (22.9 KiB host-served evidence, 1/1 Challenger-confirmed novel finding), running full test25; db4a5ca916d now pinned as Batch 7 candidate for Product Seat and queued on work3 Large 8 behind f6587a98c95.
+  created_at: 2026-12-16T05:32:09.340402291Z
+  modified_at: 2026-12-16T05:32:09.340402291Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
