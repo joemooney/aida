@@ -151,13 +151,12 @@ pub fn fetch_mission() -> MissionData {
 /// returns `None`, which renders as "unavailable" rather than an error.
 /// trace:TASK-255 | ai:claude
 fn count_open_prs(timeout: Duration) -> Option<usize> {
-    let mut child = Command::new("gh")
-        .args(["pr", "list", "--state", "open", "--json", "number"])
+    let mut cmd = Command::new("gh");
+    cmd.args(["pr", "list", "--state", "open", "--json", "number"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .stdin(Stdio::null())
-        .spawn()
-        .ok()?;
+        .stdin(Stdio::null());
+    let mut child = crate::forge_calls::launch(&mut cmd).ok()?;
 
     let start = Instant::now();
     loop {
