@@ -15,11 +15,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T12:57:42.872159256Z
+modified_at: 2026-12-16T13:24:15.459340391Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
+- deferred-comment:finding-hash:a54c07cd
+- deferred-comment:finding-hash:a7e8e331
 - deferred-comment:finding-hash:a85ae0f8
+- deferred-comment:finding-hash:cd2bf8e6
 - deferred-comment:finding-hash:e1ae0392
 relationships:
 - rel_type: References
@@ -238,6 +241,42 @@ comments:
   modified_at: 2026-12-16T12:57:42.872153272Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27f06-64bd-7992-9cda-65d7c221efee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a7e8e331
+
+    from-review:PR-6185
+    Reviewed sha: 8858cd5b46355c066fa8e739ac0ac940e475cba3
+
+    Deferred follow-up for BUG-2973 AC1. The criterion says that when “a discovered ID can’t be resolved in [the AIDA store], review prepare says so in its report and names the IDs.” Review a commit ending in (TASK-42) with work-item enrichment enabled, a store that lacks the linked AIDA TASK-42, and an operator-configured tracker that returns a different ticket as provider custom with ID TASK-42. The direct lookup leaves TASK-42 unread. The native-only cleanup at aida-cli-lib/src/review_prepare.rs:8210 correctly leaves it unread, but unread_note at lines 8073–8075 discards it based solely on the displayed ID of the external row. Neither renderer names the missing AIDA requirement. Require a native row when matching a displayed ID in unread_note, and cover a same-ID external row. Pinned main d932f4722a11656578564629ca8cece493d1bd60 also omits the warning in this scenario. PR #6185 explicitly defers this case.
+  created_at: 2026-12-16T13:24:15.165660247Z
+  modified_at: 2026-12-16T13:24:15.165660247Z
+  session_id: 01a27f02fea7
+- id: 01a27f06-6550-7643-83d8-c092656c1a1b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd2bf8e6
+
+    from-review:PR-6185
+    Reviewed sha: 8858cd5b46355c066fa8e739ac0ac940e475cba3
+
+    Deferred follow-up for BUG-2973 AC1. The criterion says that when “the AIDA store can’t be loaded, or a discovered ID can’t be resolved in it,” the report names the IDs. With a commit ending in (CR-7), a missing checkout store and no work-item enrichment, linked_spec_ids discovers CR-7 and resolve_linked_specs returns it as unread. CR is the built-in ChangeRequest prefix in aida-core/src/models.rs:970, but unread_note at aida-cli-lib/src/review_prepare.rs:8075 filters against the external work-item lookup’s narrower prefix list at review_work_items.rs:666. The report should name CR-7 and instead omits the note. DOC and FAQ are other built-in examples. Recognize the built-in AIDA prefixes for this report while retaining the foreign-key exclusion and add an omitted-prefix fixture alongside PROJ-123. Pinned main d932f4722a11656578564629ca8cece493d1bd60 omits the warning for this input too.
+  created_at: 2026-12-16T13:24:15.312409738Z
+  modified_at: 2026-12-16T13:24:15.312409738Z
+  session_id: 01a27f02fea7
+- id: 01a27f06-65e3-7bd3-89bd-10301bb11b69
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a54c07cd
+
+    from-review:PR-6185
+    Reviewed sha: 8858cd5b46355c066fa8e739ac0ac940e475cba3
+
+    Deferred follow-up for BUG-2973 AC1. The criterion says that when “the AIDA store can’t be loaded,” the report says so and names the IDs. If a selected store is present but a parent directory becomes unsearchable to the reviewer before lookup, metadata returns PermissionDenied. For a commit naming TASK-42, Path::exists at aida-cli-lib/src/review_prepare.rs:8020 maps that error to false, and the new report at line 8027 tells the reviewer there is no store. Preserve the no-creation guard by distinguishing a confirmed missing path from a failed metadata lookup and use the existing unreadable-store explanation for the latter. Pinned main d932f4722a11656578564629ca8cece493d1bd60 silently omits the warning for this input.
+  created_at: 2026-12-16T13:24:15.459336446Z
+  modified_at: 2026-12-16T13:24:15.459336446Z
+  session_id: 01a27f02fea7
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
