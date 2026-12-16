@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:56:39.292378725Z
+modified_at: 2026-12-16T05:01:13.735326146Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -852,6 +852,13 @@ comments:
   created_at: 2026-12-16T04:56:39.292378725Z
   modified_at: 2026-12-16T04:56:39.292378725Z
   session_id: 01a27ce9-42c4-71f3-8152-1114c1be7cdb
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d39-dd77-7880-b879-8d208a702934
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-15 22:02 MST: slice 6 (the last one), brief brief-TASK-4013-s6.md, sha256 7dc9f0d27723, SIGNED without a change. Ruling on the audit comment: its launch is tested through the shared helper (row five), not the closure; taking the closure apart in gate/rework_hold_release.rs is not wanted. The PR body says so. Checked in the code: output_at_launch gives gh a null stdin as .output() does. codex, integration, at most 150 lines, completing title, one fix round; it may start now.'
+  created_at: 2026-12-16T05:01:13.735326146Z
+  modified_at: 2026-12-16T05:01:13.735326146Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
