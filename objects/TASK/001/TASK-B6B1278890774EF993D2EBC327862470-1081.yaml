@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-16T05:53:54.049045391Z
+modified_at: 2026-12-16T07:19:33.864913750Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -728,6 +728,16 @@ comments:
   created_at: 2026-12-16T05:53:54.049045391Z
   modified_at: 2026-12-16T05:53:54.049045391Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27db8-83c7-75e0-957f-3d1a247ac3cf
+  author: joe
+  content: |-
+    Criterion 2, sample 3 of 3 (advisor, 2026-12-16 00:20 MST): post-train pull after train #6170 (#6162), deputy job 01a27d9b-e525, AIDA_PULL_TIMING=1: total 37.062 s. Phases: store preparation/lock 13.083 s (fetch/merge 5.095 s, collision scan/gate 6.661 s), completion scan 16.859 s, mirror push 5.691 s.
+    RESULT: three consecutive post-train pulls took 37.6, 56.2 and 37.1 s, each under 60 s: criterion 2 is MET as the 2026-12-15 20:31 ruling words it. Criterion 1 is met only as changed there (idle under 20 s, measured 14.9 to 16.9 s); the first target of 10 s was given up, not reached.
+    Limits of the evidence: the landings of samples 2 and 3 were reference merges that complete no spec, and the train driver runs its own completion pass before the pull, outside these totals (about 65 s in sample 1, at least 16 s in sample 3). Completed by the advisor's hand on that ruling.
+  created_at: 2026-12-16T07:19:33.864913750Z
+  modified_at: 2026-12-16T07:19:33.864913750Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
