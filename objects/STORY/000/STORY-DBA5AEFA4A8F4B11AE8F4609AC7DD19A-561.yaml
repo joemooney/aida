@@ -1,5 +1,6 @@
 id: 01a28047-9f24-7251-b2ba-effc824b22a3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-561
+agreed_id: STORY-4307
 title: 'Review PR-6198: [AI:codex] fix(forge): a GitLab merge or rebase counts as done only with a 2xx answer, so a refused merge is never reported as merged (Refs BUG-2974)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28019`) for branch `bug-2974-put-status`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T19:15:26.137143217Z
   session_id: 01a28019a765
+  changes: []
+- id: 01a2804e-5147-7a33-9c09-e9f0e79f5b05
+  author: joe
+  timestamp: 2026-12-16T19:22:25.991160552Z
+  session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
+  harness_version: 2.1.349 (Claude Code)
   changes: []
 filed_at:
   code_sha: d91bb815dff029828d923c55c294b330ca8a4038
