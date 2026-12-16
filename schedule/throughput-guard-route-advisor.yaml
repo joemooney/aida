@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-16T04:26:53.611246963Z
+last_run: 2026-12-16T04:56:09.851952027Z
 last_by:
   seat: advisor
   session: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6157 is approved at f7f5508a and has not landed for 58 min (approved at f7f5508af498) -> land #6157 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6161 is approved at c114d01f and has not landed for 77 min (approved at c114d01fc9a8) -> land #6161 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE-RED] #6162 is approved at 29b11503 but its CI is red (Build (ubuntu-latest) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-0) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 25 min; failing tests: codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat, codex_tool_env::tests::bug_2440_wrapped_codex_prepares_with_explicit_command_separator, review_watch::tests::task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_heads; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/codex_tool_env.rs`, which failing test `codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat` of `CI (lib-0)` covers (matched by module path) -> route rework of #6162 for the failing tests'
-due_since: 2026-12-16T04:53:49.953518393Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-16T04:53:49Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6157 is approved at f7f5508a and has not landed for 58 min (approved at f7f5508af498) -> land #6157 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6161 is approved at c114d01f and has not landed for 77 min (approved at c114d01fc9a8) -> land #6161 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE-RED] #6162 is approved at 29b11503 but its CI is red (Build (ubuntu-latest) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-0) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 25 min; failing tests: codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat, codex_tool_env::tests::bug_2440_wrapped_codex_prepares_with_explicit_command_separator, review_watch::tests::task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_heads; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/codex_tool_env.rs`, which failing test `codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat` of `CI (lib-0)` covers (matched by module path) -> route rework of #6162 for the failing tests'
