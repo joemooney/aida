@@ -83,6 +83,28 @@ fn story_4170_private_key_and_visible_marker() {
     assert_eq!(out.comments[0].reason, Some("private_work_item_key"));
     assert_eq!(out.comments[1].reason, Some("marker_not_hidden"));
     assert_eq!(out.counts.posted, 1);
+
+    let private = "PAY-900 __PAY-900__ _PAY-900_ **PAY-900** fix-PAY-900 pay-900";
+    let public = "STORY-4170 __TASK-4013__ #12 UTF-8 payload-9 GH-12 xpay-900";
+    let empty = BTreeSet::new();
+    for (bodies, projects, refused) in [
+        (private, &*JIRA, true),
+        ("__PAY-900__", &empty, true),
+        (public, &*JIRA, false),
+    ] {
+        for body in bodies.split_whitespace() {
+            let forge = RecordingForge::new();
+            let mut b = batch(&forge);
+            b.jira_projects = projects;
+            let out = publish(&b, &fixture(&[body, "ok"])).unwrap();
+            assert_eq!(exit_code(&out), if refused { 43 } else { 0 }, "{body}");
+            let reason = refused.then_some("private_work_item_key");
+            assert_eq!(out.comments[0].reason, reason, "{body}");
+            let posts = forge.inline_posts.lock().unwrap();
+            assert_eq!(posts.len(), if refused { 1 } else { 2 }, "{body}");
+            assert_eq!(posts.last().unwrap().1.line, 2);
+        }
+    }
 }
 
 #[test]

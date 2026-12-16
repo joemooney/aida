@@ -263,13 +263,27 @@ fn forge_name(kind: ForgeKind) -> &'static str {
 }
 
 /// A work-item key in `body` that belongs to neither AIDA nor this forge.
+// trace:STORY-4170 | ai:codex
 fn private_key(body: &str, kind: ForgeKind, jira: &BTreeSet<String>) -> bool {
-    wi::extract_work_item_keys(body, jira).into_iter().any(|k| {
-        match wi::parse_forge_issue_key(&k) {
+    let bytes = body.as_bytes();
+    let configured = jira.iter().filter_map(|project| {
+        let len = project.len();
+        let found = bytes.windows(len + 2).enumerate().any(|(i, key)| {
+            (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+                && key[..len].eq_ignore_ascii_case(project.as_bytes())
+                && matches!(key[len..], [b'-', b'1'..=b'9'])
+        });
+        // The issue number does not affect classification.
+        found.then(|| format!("{project}-1"))
+    });
+    let raw = wi::extract_work_item_keys(body, jira).into_iter();
+    let emphasis = wi::extract_work_item_keys(&body.replace('_', " "), jira);
+    raw.chain(emphasis)
+        .chain(configured)
+        .any(|k| match wi::parse_forge_issue_key(&k) {
             Some((forge, _)) => forge.is_some_and(|f| f != kind),
             None => !wi::is_aida_key(&k),
-        }
-    })
+        })
 }
 
 pub(crate) struct Batch<'a> {
