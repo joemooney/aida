@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T06:26:08.506249439Z
+modified_at: 2026-12-16T06:26:11.956678301Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2600,6 +2600,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR 6169 at 806de58bd018231b2718372f23b408e97cc325af. Reviewed the complete pinned diff for landed tree 09d9d749e5559b1470ccf4a858baff5ff1afef8a on protected main 55f9000959c57a6afbdadb51a768b178304b6086, and attributed findings against merge base 56cafa703ed156e220c361951d1ec33594eb76dc. The original head is one commit behind. The intervening edit in forge_calls.rs changes a doc comment only, and no finding depends on it. CI fast gates and fast compile were pending at the exact head. Source review used the PR''s reported test results and existing CI evidence; no local builds or tests were run.. No triage reason was given.'
   created_at: 2026-12-16T06:26:08.506246604Z
   modified_at: 2026-12-16T06:26:08.506246604Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d87-a678-78a1-aa5c-0104a4a398bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4367):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 806de58bd018
+    Recorded: 2026-12-16T06:23:17.160621+00:00
+    Findings:
+    1. Burndown loses its verified store under --asciinema. The signed brief requires that 'burndown run also drops the selectors after its verification and STAYS armed'. On a real TTY with asciinema available, use burndown run --asciinema with a sole, accepted GIT_DIR selector. landing_preflight.rs:218-228 clears it and arms only the wrapper process. cli_entry.rs:606-609 and cast_recording.rs:36-42 launch a fresh AIDA that sees no trigger and returns at landing_preflight.rs:113-116. If the coordinator changes store_path during the run, residual_store uses and refreshes the new store (burndown_run.rs:766-769). On pinned main 55f9000959c57a6afbdadb51a768b178304b6086 the wrapped child inherits the selector, arms its own scope and refuses that switch. Preserve preflight inputs for the recording trampoline so its inner command can verify and clear them before launching operational children. Extend the existing store-switch fixture through the recording path.
+    2. Harmless config breaks drain start --project from outside a checkout. The signed brief requires 'With only harmless injected Git config set ... every s3 route goes on as today.' From a neutral directory with only GIT_CONFIG_COUNT=1, GIT_CONFIG_KEY_0=gc.auto and GIT_CONFIG_VALUE_0=0, invoke drain start --project /path/to/an/initialized/project. New S3 preflight unconditionally uses find_project_root at landing_preflight.rs:127-133 and exits 78 before using --project. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 skips this hook for drain start and resolves the explicit project at drain_cmd.rs:577 and autoprogress.rs:100-113. Account for this explicit-project entry path in the preflight and add a neutral-cwd config-only control.
+    3. AC1 requires refusal 'before its first fetch and before anything is written'. For a new covered route such as land mode reconcile, set a foreign GIT_DIR and the supported test forge override AIDA_TEST_GH_BINARY=git in a disposable home. The newly reached non-clean probe at landing_preflight.rs:198-202,359-370 is recorded by bounded_process.rs:372, and forge_calls.rs:104-107,160-195 writes the log and lock before the refusal may exit. The earlier landed-route reproduction is recorded in TASK-4367 comment 194. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 does not run this preflight on land mode reconcile. The foreign-selector fixture leaves the override unset. Keep identity/config probes out of forge-launch accounting and cover the log and lock in the refusal snapshot, or obtain an explicit ruling that excludes those writes.
+    4. The signed S3 brief requires the 'same 10 s budget'. With an accepted selector, identity probes that finish just under 10 s, and a busy recorder, landing_preflight.rs:212-224 checks the deadline before calling flush_on_exit. forge_calls.rs:127-130 starts a separate five-second wait, so the invocation can dispatch after the deadline or refuse after almost 15 s. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 has no such extra preflight wait on Burndown. Bound the recorder wait by the remaining preflight time and reject expiry before clearing selectors. Keep the ordinary exit-flush budget for existing callers.
+    5. The new safety gate for process-wide selector mutation lacks a failed-flush test. Every new positive fixture uses the recorder-absent path, and the foreign fixtures refuse before the flush branch. The existing forge exit-flush tests do not drive this landing hook. Pinned main 55f9000959c57a6afbdadb51a768b178304b6086 has no flush-dependent environment mutation. Exercise a failed recorder acknowledgement through the startup hook and assert exit 78, selectors intact, and zero dispatch effects. The test should fail if the flush result is ignored.
+    6. PR title claims completion with (TASK-4367) while AC1 remains unmet. If publishing a partial revision, the title must end in (Refs TASK-4367), as required by the signed S3 brief and the reviewer calibration ruling. Verify the replacement title at its resulting head.
+    7. The sole reviewed commit, 806de58bd018231b2718372f23b408e97cc325af, claims completion with (TASK-4367) while AC1 remains unmet. If publishing a partial revision, its replacement subject must end in (Refs TASK-4367). The signed brief requires the trailer on each subject and a later commit does not repair a completing subject.
+    8. Deferred follow-up for the advisor. If a partial Refs revision is to land, return TASK-4367 from Done to In Progress before landing. The spec is Done at this review and BUG-2696 allows a Refs merge to complete a Done spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T06:26:11.704153077Z
+  modified_at: 2026-12-16T06:26:11.704153077Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
