@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T14:58:14.108899787Z
+modified_at: 2026-12-16T15:28:51.475223565Z
 req_type: Doc
 tags:
 - benchmarks
@@ -2010,6 +2010,17 @@ comments:
     - Dispatched work3 (reusing verified c07de1f58fd binary) to sample and score the next fresh 100% unseen High-bearing accessible cohort (target 12-16 PRs disjoint from all prior 144 scored + 6 blocked PRs).
   created_at: 2026-12-16T14:58:14.108899787Z
   modified_at: 2026-12-16T14:58:14.108899787Z
+- id: 01a27f78-7913-73d2-9b1e-eceb4bf616a3
+  author: joe
+  content: |-
+    Logged 2026-12-16 08:30 MST:
+    1. bench/multihop-v2-caller-depth (c07de1f58fd) Showcase-26 interim (20/26, 0 incomplete, 0 unchallenged):
+       - High Grounded F1: 84.44% (19/26 R, 16/16 = 100.0% P), High AugP 85.87%, H+M F1 79.94% (66/98 R, 59/60 = 98.33% P — pacing ahead of all-time H+M record 79.34%), Overall AugP 91.85%, dedup 502 -> 349 (-30.5%, 0 guard rejections), multihop 20/20 status=ok (24/24 novel Challenger-confirmed, 2 refuted), caller_impact fired (files=1, prod=2). Final 6 PRs running.
+    2. Corpus provenance audit (work3 #1764-#1765, zero golden text read):
+       - Under conservative exclusions (6 named panels + historical blind/diagnostic/holdout exposures + prior 14 frozen unseen PRs), 0 unexposed High-bearing PRs remain in the 219-PR ReviewBench corpus.
+       - Dispatched work3 (reusing verified c07de1f58fd binary, zero compile) onto frozen unseen25_even (25 PRs, Balanced high/high, strict case-only confined bwrap judges, Active/Inactive CodeGraph split) to measure our modern 3-arm + guarded dedup + caller-depth multihop engine on a 25-PR panel previously only tested on older engines.
+  created_at: 2026-12-16T15:28:51.475223565Z
+  modified_at: 2026-12-16T15:28:51.475223565Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
