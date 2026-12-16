@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:54:14.272990330Z
+modified_at: 2026-12-16T11:54:38.517045011Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -108,6 +108,22 @@ comments:
   created_at: 2026-12-16T11:54:14.546571099Z
   modified_at: 2026-12-16T11:54:14.546571099Z
   session_id: 01a27eb09643
+- id: 01a27eb4-5b02-7a33-82de-c39416b1b514
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 05:00 MST on PR 6183 (BUG-2973) at 6c39748e774, after the first review. The only fix round: afterwards the PR lands, or it is closed and the branch kept. codex, same branch bug-2973-unread-requirements-note, base integration, one commit on top, at most 45 changed lines in this round.
+
+    FINDING 1 IS RIGHT: the work-item lookup can find a requirement by its original ID or an alias and return it under its agreed ID. The note compares only the returned ID and then says the criteria were missing although they are in the report.
+    DO:
+    1. `enrich_linked_specs_with_work_items` gets the unread IDs as `&mut Vec<String>`. When a looked-up key is found AND its criteria are in `linked_specs` afterwards (it was pushed now, or the same item was there already), that key is removed from the unread IDs, compared without case. A key that was left out because of the size or time budget stays in: its criteria are really missing.
+    2. `unread_note` then needs no comparison with `linked_specs` for this; keep one only if it still has a use.
+    3. TEST `bug_2973_` through `enrich_linked_specs_with_work_items` and `unread_note`, with a real small `.aida-store` in a temporary folder that holds one requirement whose original ID and agreed ID differ: the original ID is in the commit, the store that `resolve_linked_specs` reads does not hold it, work items are enabled. Result: criteria present, no note. A second unknown ID in the same commit is still named. MUST FAIL FIRST: today's comparison with the returned ID only; output in the PR body.
+    FINDINGS 2 AND 3 (the completing title, the status Done) are settled by this fix. The title stays "(BUG-2973)".
+    NOT ASKED FOR: a test of "and N more", any other change.
+  created_at: 2026-12-16T11:54:38.517045011Z
+  modified_at: 2026-12-16T11:54:38.517045011Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
