@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T14:26:55.635728322Z
+modified_at: 2026-12-16T14:27:04.072361962Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -301,6 +301,13 @@ comments:
     A reference merge (commit be2bc48eb9cf, `(Refs BUG-2973)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T14:26:55.635720032Z
   modified_at: 2026-12-16T14:26:55.635720032Z
+- id: 01a27f3f-e639-7433-8e8d-2a7c85643f23
+  author: joe
+  content: 'Advisor ruling: ADVISOR SIGNED 2026-12-16 06:27: the last slice, brief-BUG-2973-final.md, sha256 829208141b5f, with amendment A. Integration, codex, drain, NEW branch bug-2973-note-gaps, at most 80 changed lines, completing title (BUG-2973). Launched now that promotion 191 is on main. The brief is the whole task.'
+  created_at: 2026-12-16T14:27:03.865875831Z
+  modified_at: 2026-12-16T14:27:03.865875831Z
+  session_id: 01a27eb1-9f68-7233-b7c7-6fb8aac8a77e
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
