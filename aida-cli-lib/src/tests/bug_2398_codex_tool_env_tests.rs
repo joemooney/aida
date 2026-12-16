@@ -1179,7 +1179,12 @@ fn bug_2398_final_spawn_boundary_ratchet() {
 #[test]
 fn bug_2398_coordinator_codex_launch_keeps_delegated_seat() {
     let root = tempfile::tempdir().unwrap();
-    std::fs::create_dir(root.path().join(".git")).unwrap();
+    assert!(crate::test_git::git_command()
+        .current_dir(root.path())
+        .args(["init", "-q"])
+        .status()
+        .unwrap()
+        .success());
     let fake = root.path().join("codex");
     let log = root.path().join("argv.log");
     let refuse = root.path().join("refuse");
@@ -2287,8 +2292,13 @@ fn bug_2440_wrapped_codex_prepares_with_explicit_command_separator() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("project");
     let bin = tmp.path().join("bin");
-    std::fs::create_dir_all(root.join(".git")).unwrap();
     std::fs::create_dir_all(root.join(".aida")).unwrap();
+    assert!(crate::test_git::git_command()
+        .current_dir(&root)
+        .args(["init", "-q"])
+        .status()
+        .unwrap()
+        .success());
     std::fs::create_dir_all(&bin).unwrap();
     // Stub only the host namespace availability probe: no model or real
     // sandbox launch is needed to verify argv construction and adaptation.
@@ -2327,8 +2337,8 @@ fn bug_2440_wrapped_codex_prepares_with_explicit_command_separator() {
                     .args(&wrapped)
                     .current_dir(&root)
                     // The launcher stamps the posture it resolved. This
-                    // fixture root is no git repo, so without the stamp the
-                    // TASK-2708 fail-closed check would (rightly) refuse.
+                    // fixture repository has no commits, so the stamp
+                    // supplies the non-AIDA posture.
                     // trace:TASK-2708 | ai:claude
                     .env("AIDA_CONTAINMENT_POSTURE", "native")
                     .env("AIDA_SESSION_GRANT", "")
