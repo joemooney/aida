@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:18:46.030739735Z
+modified_at: 2026-12-16T04:23:25.238629223Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2400,6 +2400,21 @@ comments:
   created_at: 2026-12-16T04:18:46.030737067Z
   modified_at: 2026-12-16T04:18:46.030737067Z
   session_id: 01a27d0b793b
+- id: 01a27d17-4006-7100-8fb4-587c0c0ac81e
+  author: joe
+  content: |-
+    ADVISOR RULING AND SIGNATURE 2026-12-15 21:25 MST on TASK-4367 S3, the thread sentence in point 2 of DO (the lane punted on it at 21:19, before any code).
+
+    SIGNED: the change in brief sha256 0fbfecb7ffb5 (the pipe threads of the probes are allowed). Checked by reading main: drain's readers and its stdin writer (transport_process.rs) and the stdout/stderr readers in bounded_process.rs only move bytes; at the size limit the latter call killpg, which starts no process. No test was run for this.
+
+    ONE EDIT, word for word. In point 2, after "never read or change the environment.", add:
+    `The recorder thread of forge_calls.rs (appends) does read the environment, but it starts only at the first recorded gh launch, and nothing before the hook launches gh on these routes: it is not alive there, and its existence in the code is no reason to stop. STOP if you find a gh launch before the hook.`
+
+    Nothing else changes: design, limit of 200 lines, tests and contract v3 stay signed. Put the new sha of the brief on the spec; no further signature is needed. Then Approved, codex, dell1, main, drive, in the next free slot; STORY-4170 P2b goes first if both are ready.
+  created_at: 2026-12-16T04:23:25.238629223Z
+  modified_at: 2026-12-16T04:23:25.238629223Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
