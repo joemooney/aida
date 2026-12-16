@@ -1,0 +1,169 @@
+use super::*;
+use crate::forge::{fake::RecordingForge, ForgeComment};
+use serde_json::{json, Value};
+
+const HEAD: &str = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
+static JIRA: std::sync::LazyLock<BTreeSet<String>> =
+    std::sync::LazyLock::new(|| BTreeSet::from(["PAY".into()]));
+
+fn fixture(bodies: &[&str]) -> Input {
+    let comments: Vec<_> = bodies.iter().enumerate().map(|(i, body)| {
+        json!({"fingerprint": i.to_string(), "path": "file", "line": i + 1, "side": "RIGHT", "body": body})
+    }).collect();
+    let data = json!({"schema": INPUT_SCHEMA, "forge": "github", "pr": 7, "head_sha": HEAD,
+        "external_work_items": [], "comments": comments});
+    parse_input(&data.to_string()).unwrap()
+}
+
+fn batch(forge: &RecordingForge) -> Batch<'_> {
+    Batch {
+        forge,
+        current_head: HEAD,
+        linked: &|| Ok(vec![]),
+        jira_projects: &JIRA,
+        dry_run: false,
+    }
+}
+
+fn refusal(batch: &Batch<'_>, input: &Input) -> &'static str {
+    let out = publish(batch, input).unwrap();
+    assert_eq!(exit_code(&out), 42);
+    let value = serde_json::to_value(&out.batch_refusal).unwrap();
+    assert_eq!(keys(&value), "detail reason");
+    out.batch_refusal.unwrap().reason
+}
+
+#[test]
+fn story_4170_batch_order() {
+    let forge = RecordingForge::new();
+    let mut b = batch(&forge);
+    b.current_head = "";
+    b.linked = &|| panic!("early refusal must precede lookup");
+    let mut i = fixture(&["text"]);
+    i.external_work_items.push("PAY-1".into());
+    i.forge = "gitlab".into();
+    assert_eq!(refusal(&b, &i), "forge_mismatch");
+    i.forge = "github".into();
+    for dry_run in [false, true] {
+        b.dry_run = dry_run;
+        assert_eq!(refusal(&b, &i), "external_work_item_context");
+    }
+    i.external_work_items.clear();
+    assert_eq!(refusal(&b, &i), "head_moved");
+    assert!(forge.comment_listings.lock().unwrap().is_empty());
+    assert!(forge.inline_posts.lock().unwrap().is_empty());
+    let uppercase = HEAD.to_uppercase();
+    b.current_head = &uppercase;
+    b.linked = &|| Ok(vec![]);
+    assert_eq!(publish(&b, &i).unwrap().counts.would_post, 1);
+}
+
+#[test]
+fn story_4170_linked_context() {
+    let forge = RecordingForge::new();
+    let mut b = batch(&forge);
+    let i = fixture(&["text"]);
+    b.linked = &|| {
+        Ok(vec![serde_json::from_value(json!({
+            "spec_id": "PAY-1", "title": "", "status": "", "acceptance_markdown": "", "external_provider": "jira"
+        }))?])
+    };
+    assert_eq!(refusal(&b, &i), "external_work_item_context");
+    b.linked = &|| anyhow::bail!("unreadable context");
+    b.dry_run = true;
+    assert_eq!(refusal(&b, &i), "context_unavailable");
+    assert!(forge.comment_listings.lock().unwrap().is_empty());
+}
+
+#[test]
+fn story_4170_private_key_and_visible_marker() {
+    let forge = RecordingForge::new();
+    let out = publish(&batch(&forge), &fixture(&["PAY-900", "```\ntext", "ok"])).unwrap();
+    assert_eq!(exit_code(&out), 43);
+    assert_eq!(out.comments[0].reason, Some("private_work_item_key"));
+    assert_eq!(out.comments[1].reason, Some("marker_not_hidden"));
+    assert_eq!(out.counts.posted, 1);
+}
+
+#[test]
+fn story_4170_dedup_and_dry_run() {
+    let forge = RecordingForge::new();
+    let mut b = batch(&forge);
+    let comments = [
+        ("30", "codex-bot", "0"),
+        ("9", "CODEX-BOT", "0"),
+        ("1", "other", "1"),
+    ];
+    forge
+        .change_comments
+        .lock()
+        .unwrap()
+        .extend(comments.map(|(id, author, fp)| ForgeComment {
+            id: id.into(),
+            url: id.into(),
+            author: author.into(),
+            body: marker(fp),
+            kind: "review_thread",
+        }));
+    let i = fixture(&["x", "y", "aida-fingerprint:"]);
+    b.dry_run = true;
+    let out = publish(&b, &i).unwrap();
+    assert_eq!(out.comments[0].id.as_deref(), Some("9"));
+    assert_eq!(states(&out), ["skipped_duplicate", "would_post", "refused"]);
+    assert!(forge.inline_posts.lock().unwrap().is_empty());
+    b.dry_run = false;
+    assert_eq!(publish(&b, &i).unwrap().counts.posted, 1);
+    assert_eq!(publish(&b, &i).unwrap().counts.skipped_duplicate, 2);
+    assert_eq!(forge.inline_posts.lock().unwrap().len(), 1);
+}
+
+fn keys(v: &Value) -> String {
+    let mut keys: Vec<_> = v.as_object().unwrap().keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    keys.join(" ")
+}
+
+fn states(out: &PublishOutput) -> Vec<&'static str> {
+    out.comments.iter().map(|c| c.state).collect()
+}
+
+#[test]
+fn story_4170_post_failures_and_contract() {
+    let mut forge = RecordingForge::new();
+    forge.reject_line = Some(1);
+    forge.unknown_line = Some(3);
+    let i = fixture(&["reject", "ok", "unknown", "later"]);
+    let out = publish(&batch(&forge), &i).unwrap();
+    assert_eq!(exit_code(&out), 43);
+    assert_eq!(states(&out), ["refused", "posted", "unknown", "refused"]);
+    let value = serde_json::to_value(out).unwrap();
+    assert_eq!(
+        keys(&value),
+        "batch_refusal comments counts dry_run forge head_sha pr schema"
+    );
+    let counts = json!({"posted":1,"refused":2,"skipped_duplicate":0,"unknown":1,"would_post":0});
+    assert_eq!(value["counts"], counts);
+    let refused = "fingerprint line path reason side state";
+    let posted = "fingerprint id line path side state url";
+    for (c, expected) in value["comments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip([refused, posted, refused])
+    {
+        assert_eq!(keys(c), expected);
+    }
+    assert_eq!(value["comments"][0]["reason"], "forge_rejected");
+    assert_eq!(value["comments"][2]["reason"], "outcome_unknown");
+    assert_eq!(value["comments"][3]["reason"], "not_attempted");
+    let next = publish(&batch(&forge), &i).unwrap();
+    assert_eq!((next.counts.skipped_duplicate, next.counts.posted), (2, 1));
+    forge.reject_line = None;
+    forge.fail_start_line = Some(2);
+    forge.change_comments.lock().unwrap().clear();
+    let out = publish(&batch(&forge), &fixture(&["ok", "start", "later"])).unwrap();
+    assert_eq!(states(&out), ["posted", "refused", "refused"]);
+    for comment in &out.comments[1..] {
+        assert_eq!(comment.reason, Some("not_attempted"));
+    }
+}
