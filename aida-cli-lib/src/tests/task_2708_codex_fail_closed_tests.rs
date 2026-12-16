@@ -778,3 +778,158 @@ fn task_2708_unresolved_root_refuses_unless_stamp_proves_non_aida() {
         }
     }
 }
+
+#[test]
+fn task4369_inherited_repository_cannot_answer_for_codex() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let aida = tempfile::tempdir().unwrap();
+    let native = tempfile::tempdir().unwrap();
+    trusted_policy(aida.path(), "aida");
+    trusted_policy(native.path(), "native");
+    let mut wrong = Vec::new();
+    let keys = ["GIT_DIR", "GIT_COMMON_DIR"];
+    let mut env = crate::test_env::EnvVarsGuard::apply(&keys.map(|key| (key, None)));
+    for key in keys {
+        for (root, inherited, expected) in [(&aida, &native, true), (&native, &aida, false)] {
+            env.set_key(key, inherited.path().join(".git"));
+            let result = task4369_launch(root.path(), Some("native"));
+            if !match &result {
+                Err(error) => expected && error.to_string().contains("the trusted policy sets"),
+                Ok(()) => !expected,
+            } {
+                wrong.push(format!("{key}, expect refusal={expected}: {result:?}"));
+            }
+        }
+        env.unset_key(key);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// trace:TASK-4369 | ai:codex
+#[test]
+fn task4369_optional_readers_use_their_own_repository() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::gate::kernel_deps::review_blocking::{effective_with_config, Policy, Source};
+    use crate::trusted_config::{
+        config_present_at_sha, read_config_at_sha, trusted_default_branch_sha,
+    };
+
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let root = a.path();
+    trusted_policy(root, "aida");
+    trusted_policy(b.path(), "native");
+    let sha = trusted_default_branch_sha(root).unwrap();
+    assert_ne!(sha, trusted_default_branch_sha(b.path()).unwrap());
+    let hash = crate::test_git::submodule::git(root, &["rev-parse", "HEAD:.aida/config.toml"]);
+    let (fanout, filename) = hash.split_at(2);
+    let blob = root.join(".git/objects").join(fanout).join(filename);
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[("GIT_DIR", None)]);
+    env.set_key("GIT_DIR", b.path().join(".git"));
+
+    let mut wrong = Vec::new();
+    for (phase, expected) in [
+        ("readable", Some("[contained.vendors]\ncodex = \"aida\"\n")),
+        ("missing blob", None),
+    ] {
+        if expected.is_none() {
+            std::fs::remove_file(&blob).unwrap();
+        }
+        let body = read_config_at_sha(root, &sha);
+        if body.as_deref() != expected {
+            wrong.push(format!(
+                "{phase}: read_config_at_sha = {body:?}, expected {expected:?}"
+            ));
+        }
+        let present = config_present_at_sha(root, &sha);
+        if present != Some(true) {
+            wrong.push(format!(
+                "{phase}: config_present_at_sha = {present:?}, expected Some(true)"
+            ));
+        }
+    }
+    let (effective, _) = effective_with_config(root);
+    if effective.source != Source::Unavailable || effective.policy != Policy::AllBlock {
+        wrong.push(format!(
+            "missing blob: review blocking policy = {effective:?}"
+        ));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+fn task4369_launch(root: &Path, stamp: Option<&str>) -> anyhow::Result<()> {
+    let mut cmd = Command::new("codex");
+    cmd.env("AIDA_PROJECT_ROOT", root)
+        .envs(stamp.map(|value| ("AIDA_CONTAINMENT_POSTURE", value)));
+    refuse_unwired_aida_posture(&cmd)
+}
+
+#[test]
+fn task4369_codex_names_an_ignored_object_store() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use std::fs::{create_dir_all, rename};
+    let root = tempfile::tempdir().unwrap();
+    trusted_policy(root.path(), "native");
+    let hash =
+        crate::test_git::submodule::git(root.path(), &["rev-parse", "HEAD:.aida/config.toml"]);
+    let (fanout, filename) = hash.split_at(2);
+    let blob = Path::new(fanout).join(filename);
+    let objects = root.path().join(".git/objects");
+    let external = root.path().join("external");
+    rename(&objects, &external).unwrap();
+    for dir in ["info", "pack"] {
+        create_dir_all(objects.join(dir)).unwrap();
+    }
+    let keys = ["GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
+    let mut env = crate::test_env::EnvVarsGuard::apply(&keys.map(|key| (key, None)));
+    let mut wrong = Vec::new();
+    let mut check = |stamp, expected: Option<&str>, names: &[&str]| {
+        let result = task4369_launch(root.path(), stamp);
+        let matches = match (&result, expected) {
+            (Ok(()), None) => true,
+            (Err(error), Some(expected)) => {
+                let message = error.to_string();
+                message.contains(expected)
+                    && keys
+                        .iter()
+                        .all(|key| message.contains(key) == names.contains(key))
+            }
+            _ => false,
+        };
+        if !matches {
+            wrong.push(format!("{stamp:?}, {expected:?}, {names:?}: {result:?}"));
+        }
+    };
+    for names in [&keys[..1], &keys[1..], &[]] {
+        for key in names {
+            env.set_key(key, &external);
+        }
+        for stamp in [Some("none"), Some("native"), None] {
+            check(
+                stamp,
+                Some("the trusted default branch could not be read"),
+                names,
+            );
+        }
+        for key in names {
+            env.unset_key(key);
+        }
+    }
+    rename(&objects, root.path().join("empty")).unwrap();
+    rename(&external, &objects).unwrap();
+    create_dir_all(external.join(fanout)).unwrap();
+    for key in keys {
+        env.set_key(key, &external);
+    }
+    check(Some("native"), None, &keys);
+    rename(objects.join(&blob), external.join(&blob)).unwrap();
+    env.unset_key(keys[0]);
+    check(Some("native"), Some("git show failed"), &keys[1..]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
