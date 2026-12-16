@@ -80,7 +80,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T15:59:54.744826Z
-modified_at: 2026-12-14T22:39:29.231443684Z
+modified_at: 2026-12-16T01:08:32.500816414Z
 req_type: Doc
 tags:
 - architecture
@@ -276,6 +276,11 @@ comments:
   created_at: 2026-12-14T21:10:27.388588117Z
   modified_at: 2026-12-14T21:10:27.388588117Z
   session_id: 01a276543e79
+- id: 01a27c64-d474-71d0-8e06-7aad8e82775f
+  author: joe
+  content: '2026-12-15 companion doc & benchmark refresh: Added DOC-HOME-012 (''Two-Tier Code Review Architecture: Zero-Tool review prepare, Interactive Reviewers, and Bounded Multi-Hop Investigation'') capturing the STORY-3183 blind audit findings, OS-confinement vs. tool-access separation (Option A Rust-served read-only multi-hop lookup), the Round-1 pre-screen -> Implementer fix loop -> Round-2 deep reviewer workflow (with >=80-85% High precision promotion guardrail), and the latest DOC-209 breakthrough numbers (86.25% pooled High Grounded F1 across 59 High-bearing PRs on uniform Balanced 3-Arm bb42a6122d9 at ~98.3% precision; 88.89% Showcase-26 at 100% precision / Panel 2 93.33% on c7f67b8860e).'
+  created_at: 2026-12-16T01:08:32.500816414Z
+  modified_at: 2026-12-16T01:08:32.500816414Z
 history:
 - id: 01a27556-7c53-7ce3-a43f-89cb26d2740d
   author: joe
