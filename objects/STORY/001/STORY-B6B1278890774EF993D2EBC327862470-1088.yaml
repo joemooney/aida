@@ -1,5 +1,6 @@
 id: 01a27f34-93a5-7242-a8ac-abf2c580d3bd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1088
+agreed_id: STORY-4299
 title: 'Review engine: Whole-scan external SARIF 2.1.0 advisory challenger and StaticGraphProvider contract'
 description: |
   Add a read-only whole-scan external SARIF 2.1.0 advisory Challenger and define the `StaticGraphProvider` contract so `aida review` can pair deterministic static/CPG analyzer outputs with AIDA's confined adversarial verification.
@@ -54,6 +55,12 @@ history:
 - id: 01a27f35-5bca-7623-b8d7-342f54799cae
   author: joe
   timestamp: 2026-12-16T14:15:33.066125515Z
+  changes: []
+- id: 01a27f36-71ad-76b1-a7c0-dde1580919ee
+  author: joe
+  timestamp: 2026-12-16T14:16:44.205982097Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: eeb9e2403e240165e3a7cdeaf8111282984ccdee
