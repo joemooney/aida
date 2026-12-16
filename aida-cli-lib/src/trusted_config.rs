@@ -66,21 +66,21 @@ fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
 // trace:STORY-4076 | ai:claude
 /// With `ask_origin` false (diagnostics), only local refs are read.
 pub(crate) fn consent_default_branch_sha(project_root: &Path, ask_origin: bool) -> Option<String> {
-    let mut remote = consent_git(project_root);
+    let mut remote = repo_git(project_root);
     remote.args(["remote", "get-url", "origin"]);
     let url = scoped_output(remote).filter(|out| out.status.success())?;
     if url.stdout.trim_ascii().is_empty() {
         return None;
     }
-    if let Some(head) = origin_head_ref_in(consent_git, project_root) {
+    if let Some(head) = origin_head_ref(project_root) {
         let branch = branch_name(&head)?;
         let tracking = format!("refs/remotes/origin/{branch}");
-        return exact_commit_in(consent_git, project_root, &tracking);
+        return exact_commit(project_root, &tracking);
     }
     if !ask_origin {
         return None;
     }
-    let mut cmd = consent_git(project_root);
+    let mut cmd = repo_git(project_root);
     cmd.env("GIT_TERMINAL_PROMPT", "0");
     cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
     let budget = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT);
@@ -97,8 +97,7 @@ pub(crate) fn consent_default_branch_sha(project_root: &Path, ask_origin: bool) 
     });
     let oid = oids.next().filter(|_| oids.next().is_none())?;
     let hex = matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit());
-    rev_parse_commit_in(consent_git, project_root, hex.then_some(oid)?)
-        .filter(|sha| sha.eq_ignore_ascii_case(oid))
+    rev_parse_commit(project_root, hex.then_some(oid)?).filter(|sha| sha.eq_ignore_ascii_case(oid))
 }
 
 /// The consent config at `sha`, decoded as strict UTF-8: a malformed byte is
@@ -108,25 +107,19 @@ pub(crate) fn consent_config_at_sha(
     project_root: &Path,
     sha: &str,
 ) -> Result<Option<String>, String> {
-    let body = config_bytes_at_sha(consent_git, project_root, sha)?;
+    let body = config_bytes_at_sha(project_root, sha)?;
     let utf8 = body.map(String::from_utf8).transpose();
     utf8.map_err(|e| format!("{CONFIG_RELPATH} at {sha} is not valid UTF-8: {e}"))
-}
-
-type Git = fn(&Path) -> Command;
-
-// trace:TASK-4369 | ai:codex
-fn plain_git(project_root: &Path) -> Command {
-    consent_git(project_root)
 }
 
 /// A git command that only this repository answers, from its own refs and
 /// object store: no inherited repository selector, no `refs/replace/*`
 /// substitution (environment and command-line config both, so repository
 /// config cannot re-enable it). Config variables such as GIT_CONFIG_GLOBAL
-/// stay, so `safe.directory` still applies.
+/// stay, so `safe.directory` still applies. Every Git command here uses this builder.
+// trace:TASK-4369 | ai:codex
 // trace:STORY-HOME-1053 | ai:claude
-fn consent_git(project_root: &Path) -> Command {
+fn repo_git(project_root: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
     // trace:STORY-4076 | ai:claude
@@ -158,11 +151,7 @@ fn scoped_output(cmd: Command) -> Option<std::process::Output> {
 /// `git rev-parse --verify --quiet <refname>^{commit}` → the resolved SHA, or
 /// `None` if the ref doesn't exist / doesn't point at a commit.
 pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<String> {
-    rev_parse_commit_in(plain_git, project_root, refname)
-}
-
-fn rev_parse_commit_in(git: Git, project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = git(project_root);
+    let mut cmd = repo_git(project_root);
     cmd.args([
         "rev-parse",
         "--verify",
@@ -234,10 +223,30 @@ const CONVENTIONAL_DEFAULT_REFS: [&str; 4] = [
     "refs/heads/master",
 ];
 
+fn ignored_object_store_note() -> String {
+    let env = aida_core::exec_context::Environment::capture();
+    let variables: Vec<_> = ["GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"]
+        .into_iter()
+        .filter(|key| env.get(key).is_some_and(|value| !value.is_empty()))
+        .collect();
+    if variables.is_empty() {
+        return String::new();
+    }
+    format!(
+        "; trusted reads ignore {} and use only the project's own object store",
+        variables.join(", ")
+    )
+}
+
 /// Pin local default-branch evidence for delivery. An absent default selects
 /// the built-in sweep route. Broken refs and failed probes leave delivery pending.
 // trace:TASK-4201 | ai:codex
 pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result<Option<String>> {
+    find_default_branch_sha(project_root)
+        .map_err(|error| anyhow::anyhow!("{error}{}", ignored_object_store_note()))
+}
+
+fn find_default_branch_sha(project_root: &Path) -> anyhow::Result<Option<String>> {
     use anyhow::Context;
 
     let origin_head = "refs/remotes/origin/HEAD";
@@ -269,6 +278,11 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
 /// Pin a default branch for the final merge and live promotion checks.
 // trace:TASK-HOME-2161 | ai:codex
 pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<String>, String> {
+    resolve_merge_default_branch_sha(project_root)
+        .map_err(|error| error + &ignored_object_store_note())
+}
+
+fn resolve_merge_default_branch_sha(project_root: &Path) -> Result<Option<String>, String> {
     if let Some(target) = origin_head_ref(project_root) {
         return match exact_commit(project_root, &target) {
             Some(sha) => Ok(Some(sha)),
@@ -303,7 +317,7 @@ enum RefProbe {
 // trace:TASK-4369 | ai:codex
 fn probe_ref(project_root: &Path, reference: &str) -> Result<RefProbe, String> {
     let run = |args: &[&str]| {
-        let mut cmd = plain_git(project_root);
+        let mut cmd = repo_git(project_root);
         cmd.args(args).arg(reference);
         cmd.envs(GIT_TRACES.map(|key| (key, "0")));
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
@@ -363,11 +377,7 @@ pub(crate) const GIT_TRACES: [&str; 7] = [
 ];
 
 fn origin_head_ref(project_root: &Path) -> Option<String> {
-    origin_head_ref_in(plain_git, project_root)
-}
-
-fn origin_head_ref_in(git: Git, project_root: &Path) -> Option<String> {
-    let mut cmd = git(project_root);
+    let mut cmd = repo_git(project_root);
     cmd.args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     let target = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
@@ -387,15 +397,11 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
 fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
-    exact_commit_in(plain_git, project_root, refname)
-}
-
-fn exact_commit_in(git: Git, project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = git(project_root);
+    let mut cmd = repo_git(project_root);
     cmd.args(["show-ref", "--verify", "--hash", refname]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     let sha = std::str::from_utf8(&out.stdout).ok()?.trim();
-    rev_parse_commit_in(git, project_root, sha)
+    rev_parse_commit(project_root, sha)
 }
 
 /// `git show <sha>:.aida/config.toml`. `None` on any non-zero exit (file
@@ -403,8 +409,8 @@ fn exact_commit_in(git: Git, project_root: &Path, refname: &str) -> Option<Strin
 // trace:TASK-2705 | ai:codex — shared pinned policy snapshot for the closed tracer.
 pub(crate) fn read_config_at_sha(project_root: &Path, sha: &str) -> Option<String> {
     let spec = format!("{sha}:{CONFIG_RELPATH}");
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(project_root).args(["show", &spec]);
+    let mut cmd = repo_git(project_root);
+    cmd.args(["show", &spec]);
     let out = scoped_output(cmd)?;
     if out.status.success() {
         Some(String::from_utf8_lossy(&out.stdout).to_string())
@@ -419,17 +425,13 @@ pub(crate) fn read_config_at_sha_for_merge(
     project_root: &Path,
     sha: &str,
 ) -> Result<Option<String>, String> {
-    let body = config_bytes_at_sha(plain_git, project_root, sha)?;
+    let body = config_bytes_at_sha(project_root, sha)?;
     Ok(body.map(|body| String::from_utf8_lossy(&body).into_owned()))
 }
 
-fn config_bytes_at_sha(
-    git: Git,
-    project_root: &Path,
-    sha: &str,
-) -> Result<Option<Vec<u8>>, String> {
+fn config_bytes_at_sha(project_root: &Path, sha: &str) -> Result<Option<Vec<u8>>, String> {
     let git = |args: &[&str]| {
-        let mut cmd = git(project_root);
+        let mut cmd = repo_git(project_root);
         cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
@@ -463,6 +465,7 @@ fn config_bytes_at_sha(
             "{why}\nCould not establish config presence: {probe}"
         )),
     }
+    .map_err(|error| error + &ignored_object_store_note())
 }
 
 /// Whether the commit `sha` has a `.aida/config.toml` entry: `Some(false)`
@@ -470,10 +473,8 @@ fn config_bytes_at_sha(
 /// absent config from one that exists but could not be read.
 // trace:STORY-2913 | ai:claude
 pub(crate) fn config_present_at_sha(project_root: &Path, sha: &str) -> Option<bool> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["ls-tree", "--name-only", sha, "--", CONFIG_RELPATH]);
+    let mut cmd = repo_git(project_root);
+    cmd.args(["ls-tree", "--name-only", sha, "--", CONFIG_RELPATH]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     Some(!out.stdout.iter().all(u8::is_ascii_whitespace))
 }
