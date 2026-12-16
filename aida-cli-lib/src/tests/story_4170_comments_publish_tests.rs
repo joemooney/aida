@@ -372,3 +372,60 @@ fn story_4170_body_cap_includes_marker() {
     let err = write_output(&out, true, &mut [][..]).unwrap_err();
     assert!(err.to_string().contains("comments may have been posted"));
 }
+
+fn status_json(forge: &RecordingForge, fps: &[&str]) -> Value {
+    let fps = fps.iter().map(|fp| fp.to_string()).collect::<Vec<_>>();
+    let mut bytes = Vec::new();
+    status(forge, 7, &fps, true, &mut bytes).unwrap();
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+#[test]
+fn story_4170_p4_status_contract() {
+    let mut forge = RecordingForge::new();
+    forge.metadata_head = HEAD.into();
+    for (id, author, body) in [
+        ("10", "codex-bot", marker("found")),
+        ("9", "CODEX-BOT", marker("found")),
+        ("1", "other", marker("foreign")),
+        ("2", "codex-bot", "edited".into()),
+    ] {
+        let comment = ForgeComment {
+            id: id.into(),
+            url: format!("https://example.test/{id}"),
+            author: author.into(),
+            body,
+            kind: "review_thread",
+        };
+        forge.change_comments.lock().unwrap().push((7, comment));
+    }
+    let all = status_json(&forge, &[]);
+    assert_eq!(keys(&all), "comments forge head_sha pr schema");
+    assert_eq!(all["schema"], "aida.review.comments.status/v1");
+    assert_eq!(all["head_sha"], HEAD);
+    let posted = json!({"fingerprint":"found","state":"posted","kind":"review_thread",
+        "id":"9","url":"https://example.test/9","copies":2});
+    assert_eq!(all["comments"], json!([posted]));
+    let selected = status_json(&forge, &["found", "unknown", "found"]);
+    assert_eq!(
+        selected["comments"],
+        json!([posted, {"fingerprint":"unknown","state":"absent"}])
+    );
+    assert!(forge.inline_posts.lock().unwrap().is_empty());
+}
+
+#[test]
+fn story_4170_p4_publish_agrees_with_status() {
+    let mut forge = RecordingForge::new();
+    forge.metadata_head = HEAD.into();
+    let out = publish(&batch(&forge), &fixture(&["one", "two"])).unwrap();
+    let status = status_json(&forge, &["0", "1"]);
+    assert_eq!(out.counts.posted, 2);
+    for (i, result) in out.comments.iter().enumerate() {
+        let row = &status["comments"][i];
+        assert_eq!(row["fingerprint"], result.fingerprint);
+        assert_eq!(row["state"], result.state);
+        assert_eq!(row["id"], json!(result.id));
+        assert_eq!(row["url"], json!(result.url));
+    }
+}
