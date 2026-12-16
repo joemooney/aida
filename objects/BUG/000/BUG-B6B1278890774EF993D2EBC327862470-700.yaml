@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T14:27:04.072361962Z
+modified_at: 2026-12-16T14:27:19.042295955Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -306,6 +306,22 @@ comments:
   content: 'Advisor ruling: ADVISOR SIGNED 2026-12-16 06:27: the last slice, brief-BUG-2973-final.md, sha256 829208141b5f, with amendment A. Integration, codex, drain, NEW branch bug-2973-note-gaps, at most 80 changed lines, completing title (BUG-2973). Launched now that promotion 191 is on main. The brief is the whole task.'
   created_at: 2026-12-16T14:27:03.865875831Z
   modified_at: 2026-12-16T14:27:03.865875831Z
+  session_id: 01a27eb1-9f68-7233-b7c7-6fb8aac8a77e
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27f40-2099-7210-9bd2-52867ac350e8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2973):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c26a4739a5be
+    Recorded: 2026-12-16T12:56:34.451171913+00:00
+    Findings:
+    1. BUG-2973 AC1 says that when “a discovered ID can’t be resolved in [the AIDA store], review prepare says so in its report and names the IDs.” Review a commit ending in (TASK-42) with work-item enrichment enabled, a store that lacks the linked AIDA TASK-42, and an operator-configured tracker that returns a different ticket as provider custom with ID TASK-42. The direct lookup leaves TASK-42 unread. The native-only cleanup at aida-cli-lib/src/review_prepare.rs:8177 correctly leaves it unread, but unread_note at lines 8038–8041 discards it based solely on the displayed ID of the external row. Markdown shows an external ticket with private details omitted, and neither renderer tells the reviewer the AIDA requirement was missing. Require a native row when matching a displayed ID in unread_note, and cover a same-ID external row. On trusted main d932f4722a11656578564629ca8cece493d1bd60 the collision already lacked an AIDA warning, so this is an unmet claimed criterion.
+    2. The PR title and both topic commits (6c39748e774b and c26a4739a5be) use the completing (BUG-2973) trailer while AC1 is partial in the same-ID external tracker case. Satisfy AC1 or give the PR title and every topic commit the (Refs BUG-2973) trailer before a partial landing. This is the separate p1 completion-metadata finding required by review policy.
+    3. Deferred follow-up for the advisor. BUG-2973 is Done from publication. If a (Refs BUG-2973) partial slice will land while AC1 is unmet, set the spec to In Progress first so BUG-2696 reconciliation does not treat the earlier Done status as completion evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T14:27:18.809120008Z
+  modified_at: 2026-12-16T14:27:18.809120008Z
   session_id: 01a27eb1-9f68-7233-b7c7-6fb8aac8a77e
   harness_version: 2.1.348 (Claude Code)
 history:
