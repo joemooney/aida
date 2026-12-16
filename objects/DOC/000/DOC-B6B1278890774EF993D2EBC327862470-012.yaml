@@ -1,0 +1,104 @@
+id: 01a27c64-58c6-73b1-8e32-54664b0cdd3d
+spec_id: DOC-b6b1278890774ef993d2ebc327862470-012
+title: 'Two-Tier Code Review Architecture: Zero-Tool review prepare, Interactive Reviewers, and Bounded Multi-Hop Investigation'
+description: |
+  # Two-Tier Code Review Architecture: Zero-Tool `review prepare`, Interactive Reviewers, and Bounded Multi-Hop Investigation
+
+  This document captures the empirical design lessons from running `aida review prepare` across both standardized external benchmarks (`DOC-209`) and blind head-to-head audits on real AIDA pull requests (`STORY-3183`).
+
+  ---
+
+  ## 1. Why Zero-Tool `review prepare` and Interactive Reviewers Find Different Bugs
+
+  Blind multi-judge audits on AIDA PRs (`STORY-3183`) showed a sharp, repeatable complementarity between `aida review prepare` and AIDA's existing interactive reviewer (`aida queue work PR-N --role reviewer` / `aida review watch`):
+
+  | Dimension | `aida review prepare` (Zero-Tool `bwrap`) | Existing Interactive Reviewer (Tool-Using Agent) |
+  |---|---|---|
+  | **Execution model** | Deterministic Rust context assembly + confined single-turn Finder/Challenger/Synthesis LLM calls | Live interactive coding-agent session in a contained/native worktree or clone |
+  | **Core strength** | **Exhaustive breadth, speed (`~1.5–2.5 min`), and untrusted-PR safety:** forces 100% file-by-file coverage across orthogonal passes, catching real bugs interactive reviewers skim past | **Interactive depth:** runs `rg`/`git grep` across unmodified callers/callees, opens full test files, checks spec comments and `git log`, and verifies edge cases on demand |
+  | **Core blind spot** | Cannot fetch unmodified callees, callers, or full test files beyond what was deterministically pre-packed into the prompt | Slower, higher variance in file coverage; can anchor on one area and miss defects in another file or subtle list omissions |
+
+  **Key takeaway:** There is no hidden prompt "magic" in the interactive reviewer. Its advantage on real repo audits came almost entirely from **interactive read-only lookup**:
+  - Roughly half of the behavior bugs `review prepare` missed required reading an unmodified callee body or confirming whether any caller still read a removed field.
+  - Most missed test-gap findings required inspecting surrounding test files to detect tautological tests or no-op assertions.
+  - Half of `review prepare`'s false positives on real PRs came from missing repository/workflow context (partial-slice `Refs` scope declarations and newer spec rulings).
+
+  ---
+
+  ## 2. Separating Two Independent Knobs: OS Confinement vs. Tool Access
+
+  When evaluating how to close the real-repo recall and precision gap, **OS sandboxing** and **codebase lookup capability** must be kept distinct:
+
+  1. **OS Confinement (`bwrap`):** Protects the host from untrusted PR contents and rogue CLI execution (fail-closed in `review prepare` by default, and required for `--post-comment`). For trusted internal environments or standalone extraction, an explicit, loud opt-in `--unconfined` mode can be offered with truthful provenance — *but disabling `bwrap` alone does not give a prompt-only runner codebase search*.
+  2. **Codebase Lookup Capability (What Actually Closes the Gap):** Two clean designs exist:
+     - **Option A — Rust-Served Bounded Read-Only Multi-Hop Investigator (Preferred Default):** Keep the model CLI 100% zero-tool inside `bwrap` (zero shell access, zero direct filesystem writes/reads). After Pass 1, allow a structured JSON request for up to *N* bounded read-only lookups (`grep_callers`, `read_symbol`, `read_lines`), which **AIDA's Rust engine** fulfills from the screened `git show <rev>:` snapshot under strict byte and hop caps and feeds into a verification/investigation turn. This captures most of the interactive reviewer's depth **without weakening the `bwrap` security boundary**.
+     - **Option B — Opt-In Read-Only Agentic Round (`--deep-agent` / read-only worktree mount):** For trusted internal repos or merge gates, allow a second interactive read-only pass (or hand off to the existing reviewer).
+
+  ---
+
+  ## 3. Recommended Two-Stage Review Workflow (and Its Promotion Guardrail)
+
+  Rather than treating `review prepare` as an immediate all-or-nothing replacement for the interactive reviewer, the highest-leverage production workflow is a **two-stage funnel**:
+
+  1. **Round 1 — Fast Confined Pre-Screen (`aida review prepare`, ~2 min):**
+     - Runs automatically on PR open/update with deterministic checks (CodeGraph, lockfiles, repo paths, contract deltas, linked specs/rulings, declared `Refs` scope, and optional external SARIF/static-graph feeds).
+     - **Clear, anchored defects** return directly to the **Implementer** to fix *before* spending an expensive Round-2 Reviewer seat.
+     - **Only genuine spec/scope ambiguities** escalate to the **Advisor** (keep the Advisor out of routine bug triage).
+  2. **Round 2 — Deep Interactive Reviewer Gate:**
+     - Runs once Round 1 is clean (or the Implementer resolves/disputes its findings).
+     - Receives a concise digest of Round 1's checks and any disputed items so Round 2 focuses its interactive tool loop on multi-hop invariants, caller contracts, and test adequacy.
+
+  ### Mandatory Promotion Guardrail
+  Do **not** wire Round 1 to automatically bounce Implementers or page Advisors while High-severity false positives on real PRs remain high (for example, `~50%` wrong Highs in early blind audits). Enable automatic Round-1 bounce-back only once blind real-repo audits (`STORY-3183`) demonstrate **`>= 80–85%` High precision** alongside strong recall — expected after combining scope-fencing, spec rulings, guarded dedup, and Option A (Rust-served multi-hop lookup).
+
+  ---
+
+  ## 4. Three Structural Limits & Engineering Disciplines
+
+  1. **Benchmark vs. Real-Repo Context Gap:** Standardized benchmarks (`DOC-209`, where uniform `Balanced` 3-arm reaches `86–89%` High Grounded F1 at `98–100%` precision) heavily reward diff-local + intra-PR bug hunting, whereas mature repositories with partial-slice workflows (`Refs`), evolving specs, and dense test suites require historical/workflow context and unmodified callee inspection. Both signals must be tracked together.
+  2. **Stochastic Variance & Post-Processing Knife-Edge:** On 17–35 High-defect panels, stochastic run-to-run variance is `±3–4 pp`. Unconstrained post-merge dedup or default severity downgrading can simultaneously improve one panel while over-dropping real Highs on another. Post-processing passes must therefore enforce **hard structural guards in Rust** (same-file + bounded line proximity, per-chunk `shown_ids` enforcement, opt-in downgrades) and **honest replay hygiene** (e.g., cutting off spec comments newer than the reviewed commit timestamp when replaying historical heads so later verdicts cannot leak into prompts).
+  3. **Diminishing Returns on Pure Multi-Arm Prompting:** Moving from 1 arm to 2–3 orthogonal arms delivered massive recall gains (`+22.5 pp`, then `+3–12 pp` on large PRs), but further blind passes over the same diff face steep token/latency diminishing returns. Future step-changes come from **richer deterministic substrates** — 1-hop unmodified callee pre-fetching, Rust-served read-only multi-hop lookup, and pluggable external static-analysis graphs/SARIF overlays (e.g., compiler-enriched CPG/unsafe analyzers fed into the Challenger for contextual triage).
+
+  ---
+
+  ## See Also
+  - `DOC-211` — Executive & Architecture Brief (deterministic layer + focused LLM layer + 6-layer prompt tailoring)
+  - `DOC-209` — Full ReviewBench experiment ledger
+  - `STORY-3183` — Blind shadow trial comparing `aida review prepare` against the existing interactive reviewer
+  - `STORY-3120` — `aida review prepare` engine roadmap
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T01:08:00.838346676Z
+modified_at: 2026-12-16T01:08:00.838346676Z
+req_type: Doc
+tags:
+- architecture
+- code-review
+- confinement
+- multi-hop
+- workflow
+relationships:
+- rel_type: References
+  target_id: 01a21871-c944-74d1-9eb6-e7ae2055843d
+  created_at: 2026-12-16T01:08:00.838387778Z
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-12-16T01:08:00.838387778Z
+- rel_type: References
+  target_id: 01a27548-2f78-7171-bdd2-41c7f7ac7c73
+  created_at: 2026-12-16T01:08:00.838387778Z
+- rel_type: References
+  target_id: 01a2676c-f004-7023-9097-f1d12833666d
+  created_at: 2026-12-16T01:08:00.838387778Z
+filed_at:
+  code_sha: 35a31b71bdac99d0e6e665fd084a637a849bc770
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 74b9e4644c6
+  vendor: antigravity
+custom_fields:
+  audience: developer,user,agent
+  scenario: review-workflow-architecture
