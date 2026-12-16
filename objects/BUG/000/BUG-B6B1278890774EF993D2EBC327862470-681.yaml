@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:48:00.818458921Z
+modified_at: 2026-12-16T21:48:17.352830936Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:050bfd55
@@ -428,6 +428,11 @@ history:
       4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
       5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a group that starts with neither an ID nor Refs ends the walk. (Corrected by the advisor on 2026-12-16 after review round 2: a group that starts with Refs but holds no ID, such as "(Refs pending)", is passed over, as on main before this change. The earlier wording "a last group without an ID" contradicted the signed brief; main has one such line among 16186 with a trailing group, and that line names no other ID.) A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
 
+- id: 01a280d3-db5e-7bf3-b4f0-e46ef97fadec
+  author: joe
+  timestamp: 2026-12-16T21:48:17.630039173Z
+  session_id: 01a280d04b19
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
@@ -443,15 +448,19 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Round 2 review of BUG-2954. Reviewed original head 464219830b54f7075efb87e87d43bc3a8210e029 as landed in tree 639b1f5772fc29c0c4c024e62c254ccb1d66011c on protected main 92b4027bf43f84e37cea7772f93652927db7c27b. The original head is two commits behind. Neither newer base commit changes the linkage scanner or the code the findings depend on.
+    Round 3 full sweep of the completing BUG-2954 PR. Reviewed the entire landed diff from protected main 92b4027bf43f84e37cea7772f93652927db7c27b to tree 639b1f5772fc29c0c4c024e62c254ccb1d66011c and attest original head 464219830b54f7075efb87e87d43bc3a8210e029. The PR is two commits behind main. Neither intervening base commit changes the linkage or trailer paths behind these findings. The generated worksheet omitted the canonical description's five numbered acceptance points, so the walk uses the current BUG-2954 description, including the advisor's December 16 correction about a Refs group with no ID. The product-seat comparison on 199 specs at this head found no landing loss in that sample. Fast compile and fast gates passed. Full CI was pending with no reported failure at review time. The verdict is based on source review and does not depend on CI settlement.
 
-    - AC1 PARTIAL. Subject and body list extraction handles the ordinary trailing groups and ignores standalone prose. A terminal Refs group with no ID still lets the parser credit an earlier group.
-    - AC2 PARTIAL. The promotion fixture demonstrates the expected unknown result with no PR for ordinary mentions. In the no-ID terminal Refs case, the classifier still emits shipped=true and attributes the promotion's PR.
-    - AC3 PASS. The source fixtures cover TASK-1 stays open and a positive trailing (Refs TASK-1) case.
-    - AC4 PASS. The doctor's wide message rule and the default-branch commit predicate still admit the same messages. The completion warning still treats a mention as corroboration. The updated docs explain the broader JSON view.
-    - AC5 PARTIAL. Consecutive valid groups, mixed claim/Refs groups, numeric PR and promotion suffixes, local landings after remote mentions, and existing candidate selection are preserved. The walk fails to stop at a Refs-led group with no ID.
+    Acceptance walk
+    AC1 (landing IDs come from terminal groups in subjects or body list items, with other IDs treated as mentions) — unverified. The source and regression fixtures establish the normal subject, bullet, and prose cases. A supported Ref/Refs group loses a spec ID followed by punctuation such as a semicolon. See finding 1.
+    AC2 (promotion subject and listed commits follow the rule, and mention-only results have no PR number) — unverified. The promotion and newer-mention fixtures establish the ordinary paths. The trailer regression in finding 1 also affects promotion list items, where a landed ID is instead reported as only mentioned.
+    AC3 (test a promotion prose mention and a subject with a Refs trailer) — verified by source inspection of the Git fixtures in `cargo test -p aida-cli-lib bug_2954_`. The promotion-body case asserts the entire mention-only result with no PR and the landing cases assert the Refs subject's PR and commit. Local tests were not run.
+    AC4 (completion warning, doctor, and wide-match landing predicates keep their answers) — verified by the unchanged doctor filter and authoritative-ref predicate, the first-mention fallback in the warning scanner, and source inspection of `cargo test -p aida-cli-lib bug_2954_wide_corroboration_includes_mentions` and `cargo test -p aida-cli-lib warning_and_doctor_scan_agree_on_same_fixture`.
+    AC5 (consecutive groups, mixed Refs groups, suffix skipping, group boundaries, an ahead local main, and unchanged candidate admission) — unverified. Source and fixtures cover the consecutive and mixed cases, remote mention/local landing, and the ordinary prose-group stop. The corrected acceptance explicitly allows walking past `(Refs pending)`, and the wide candidate filter is unchanged. The Ref/Refs punctuation regression in finding 1 still loses IDs within an accepted group.
 
-    The PR title and both work commit subjects retain completing (BUG-2954) trailers despite the unmet criterion. BUG-2954 is Done. If converted to a partial Refs landing, the advisor should restore In Progress before it lands because BUG-2696 reconciliation can complete an already-Done spec from a Refs landing. CI was pending at review time, with no failed job observed. Review used source, fixtures, and existing validation evidence. No local build or tests were run.
+    Findings
+    1. Preserve both IDs in an accepted Ref/Refs trailer when a supported spec-ID boundary touches punctuation. AC1 says a commit counts when the ID is in the group at the end of the subject or a body list line, and AC5 says every consecutive group and the portion after Refs count. With the sole commit 'ship (Refs TASK-1; TASK-2) (#42)' and no trace, TASK-1 should show shipped=true shipped_pr=42. The same applies to a promotion whose sole matching body line is '* ship (Refs TASK-1; TASK-2)'. Landed shipped_linkage.rs:542–549 uses claim_group_tokens and then looks_like_spec_id, so TASK-1; fails while TASK-2 still lands. The unchanged doctor regex admits TASK-1, leaving a complete scan that outputs shipped=unknown reason=only-mentioned and omits #42 for TASK-1. Pinned main 92b4027bf43f84e37cea7772f93652927db7c27b reports shipped=true with #42. Previous reviewed head 2805d4818399dc0736b37e757b7970913da5a66f: no, the scenario worked there. Its lands_spec calls extract_authorship_spec_ids_from_subject, which uses refs_group_spec_ids and extract_spec_ids_from_text. Their word-boundary rule recognizes the ID before the semicolon. Preserve that recognition inside an accepted group while keeping the new stop rule, and cover both the subject and promotion-list paths.
+    2. The forge title and both change commits 2805d4818399 and 464219830b54 use the completing (BUG-2954) trailer while finding 1 leaves claimed acceptance unmet. Fix the acceptance gap or use (Refs BUG-2954) on the partial publication, including its PR title and resulting head commit. Previous reviewed head 2805d4818399dc0736b37e757b7970913da5a66f: yes, it independently had a completion mismatch. Its completing title and commit coexisted with the consecutive-group and remote-mention/local-landing failures documented in the round-one review. The current punctuation case itself worked at that head. The current spec status is Needs Attention, so the conditional Done-to-In-Progress follow-up does not apply.
+    3. Deferred follow-up. Update the found_on and scan_default_branch_linkage comments at shipped_linkage.rs:69 and :428 to describe the new ref preference. A mention on origin/main corroborates the spec for the wide warning rule, but the changed scan can return main when main has a landing or a trace. The existing comments describe the first corroborating ref and say the scan stops there.
   recovery_hint: address the review findings, move BUG-2954 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-16T21:32:54.291100852Z
+  shelved_at: 2026-12-16T21:48:17.352830936Z
