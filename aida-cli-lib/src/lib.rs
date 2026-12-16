@@ -340,6 +340,8 @@ pub mod advisor_handshake;
 mod remote_cmd;
 pub mod requirements_cli;
 mod review_cmd;
+#[cfg_attr(not(test), allow(dead_code))] // first caller is P3
+mod review_comments;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 pub mod review_lockfile;
