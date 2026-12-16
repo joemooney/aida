@@ -3,12 +3,12 @@ spec_id: SPEC-b6b1278890774ef993d2ebc327862470-026
 agreed_id: TASK-3098
 title: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
 description: 'BUG-2531 partial implementation scopes aggregate selection payloads to relevant change ledgers and adds a 50% capacity warning. Automatic closed/merged rotation is not implemented: checked selection refuses by-spec references to missing active ledgers; direct change, audit, carry-over, legacy import and append readers all assume the active path. Simply moving files and pruning indexes can hide older refusals and make reopened-change history disappear. Decide an archive-aware read/write and revival contract (including missing/stale index discovery, concurrency under the ledger-wide lock and retention/forge-closure evidence), then implement rotation with regressions. Current discovery still strictly inspects all active files under independent per-file caps; this slice isolates aggregate byte exhaustion, not discovery I/O growth.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T01:16:43.263429508Z
+modified_at: 2026-12-16T01:22:53.196654444Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -355,6 +355,13 @@ history:
   - field_name: title
     old_value: Define archive-aware gate-ledger retention before automatic closed-change rotation
     new_value: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
+- id: 01a27c71-f68c-7b51-8469-ad686fd62925
+  author: aida-session-start
+  timestamp: 2026-12-16T01:22:53.196653835Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
