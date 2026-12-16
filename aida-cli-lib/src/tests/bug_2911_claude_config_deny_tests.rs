@@ -618,3 +618,65 @@ fn bug_2911_hook_entry_with_args_or_a_non_bash_shell_refuses_launch() {
         assert!(error.is_none_or(|e| e.contains(why)), "{entry}");
     }
 }
+
+#[test]
+fn bug_2976_empty_settings_files_launch_and_stay_denied() {
+    let names = [".claude/settings.json", ".claude/settings.local.json"];
+    let (_tmp, main) = fixture(|m| {
+        std::fs::write(m.join(names[0]), "").unwrap();
+        std::fs::write(m.join(names[1]), "").unwrap();
+    });
+    let settings = launch(&main).0.unwrap();
+    names.map(|n| assert_denied(&settings, &main, &main.join(n), &main.join(n)));
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2976_settings_link_to_an_empty_file_launches_with_both_denied() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::write(main.join("empty.json"), "").unwrap();
+        std::os::unix::fs::symlink("../empty.json", main.join(".claude/settings.local.json"))
+            .unwrap();
+    });
+    let settings = launch(&main).0.unwrap();
+    [".claude/settings.local.json", "empty.json"]
+        .map(|n| assert_denied(&settings, &main, &main.join(n), &main.join(n)));
+}
+
+#[test]
+fn bug_2976_whitespace_or_partial_settings_still_refuse() {
+    for text in [" ", "\n", "{"] {
+        let file = |m: &Path| m.join(".claude/settings.json");
+        let (_tmp, main) = fixture(|m| std::fs::write(file(m), text).unwrap());
+        let error = format!("{:#}", launch(&main).0.unwrap_err());
+        let shown = format!("refused: {}: EOF", file(&main).display());
+        assert!(error.contains(&shown), "{text:?}: {error}");
+    }
+}
+
+/// An empty settings.json ends only its own check: settings.local.json is
+/// still read, its hooks denied and its malformed text refused.
+/// trace:BUG-2976 | ai:claude
+#[test]
+fn bug_2976_empty_first_file_does_not_hide_the_local_one() {
+    let (_tmp, main) = fixture(|m| {
+        std::fs::write(m.join(".claude/settings.json"), "").unwrap();
+        std::fs::create_dir(m.join("tools")).unwrap();
+        std::fs::write(m.join("tools/local.sh"), "").unwrap();
+        write_hooks_in(
+            m,
+            "settings.local.json",
+            &["$CLAUDE_PROJECT_DIR/tools/local.sh"],
+        );
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/local.sh"));
+    let local = |m: &Path| m.join(".claude/settings.local.json");
+    let (_tmp, main) = fixture(|m| {
+        std::fs::write(m.join(".claude/settings.json"), "").unwrap();
+        std::fs::write(local(m), "{").unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let shown = format!("refused: {}: EOF", local(&main).display());
+    assert!(error.contains(&shown), "{error}");
+}
