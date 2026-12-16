@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "spec": "SPEC-B6B1278890774EF993D2EBC327862470-026",
+  "publishes": [
+    {
+      "at": "2026-12-16T05:03:26.266887088Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-13T05:31:32.372356609Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T00:42:42.504402499Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T00:42:42.533701470Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-15T23:28:15.220329866Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-16T00:39:35.918702023Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T02:27:05.243045047Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T02:36:45.791065909Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T05:03:25.901575886Z",
+      "spec": "SPEC-b6b1278890774ef993d2ebc327862470-026",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d08c8767ac09c27f8146e01a211eaa7a23fa0f2c",
+        "pr": 6157,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
