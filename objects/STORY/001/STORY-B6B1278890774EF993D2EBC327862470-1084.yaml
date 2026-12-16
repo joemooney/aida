@@ -1,5 +1,6 @@
 id: 01a27d2c-3b52-7733-b67d-3ce77d66ff77
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1084
+agreed_id: STORY-4286
 title: 'Review PR-6165: [AI:claude] chore(promote): integration 188, every GitHub launch is counted for the call budget, and only those (TASK-4013)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-188`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-16T04:46:37.776100443Z
   session_id: 01a27ce9-42c4-71f3-8152-1114c1be7cdb
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a27d2f-b9be-7dc0-8e16-d969ddd9d312
+  author: joe
+  timestamp: 2026-12-16T04:50:09.470248677Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
   harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
