@@ -883,6 +883,30 @@ comments:
   created_at: 2026-12-16T08:32:02.732197976Z
   modified_at: 2026-12-16T08:32:02.732197976Z
   session_id: 01a27df80922
+- id: 01a27dfb-8eb4-7f82-9589-faf10defc9c7
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 01:45 MST on #6175 (TASK-4369 slice 2) at 35bb6d1298c, after the first review. F1 is accepted: the code is right, a test is missing. This is the only fix round, and it is TEST ONLY: no change to trusted_config.rs or any other product code.
+
+    DO, codex, same branch task-4369-s2-one-git-builder, one commit on top, at most 60 changed lines (inventory lines included):
+    ONE new test `task4369_optional_readers_use_their_own_repository`, in aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs, beside the other two. It starts with `if crate::test_env::run_path_isolated_test() { return; }`, builds its repositories with `trusted_policy` BEFORE it sets a variable, sets variables only through `crate::test_env::EnvVarsGuard`, and reports every wrong row at the end.
+    1. Project A ("aida") and project B ("native"), so their trusted commits differ. With GIT_DIR set to B's .git, and for the commit of A: `read_config_at_sha(A, sha)` gives A's text, and `config_present_at_sha(A, sha)` gives Some(true). Two separate rows, so that each call site is red alone.
+    2. Remove the config blob of A from its object store (the file under .git/objects; commit and trees stay), GIT_DIR still set to B: `read_config_at_sha` gives None and `config_present_at_sha` gives Some(true). Then through one real gate caller: `landing_lane::decide` gives the reason "the default branch's config cannot be read", OR `effective_with_config` in gate/kernel_deps.rs gives Source::Unavailable and all classes blocking. Take the one that the test can call WITHOUT a change under gate/ and without a wider visibility. If neither can be called that way, leave out this one assertion and say so in the PR body; that is no reason for Refs or for a draft.
+    MUST FAIL FIRST, two separate runs, then restored exactly, output in the PR body: (i) only `read_config_at_sha` back to main's bare `Command::new("git")` with `-C`; (ii) only `config_present_at_sha` back to it.
+    Add the test to scripts/ci-structural-exclusions.json and any other inventory that a check names. Raise no baseline.
+
+    SIZE: the 196 lines of the first commit are accepted.
+    PR BODY: correct the launcher's sentence about the failed test at the top: `bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording` with "ForeignNamespace" is the lane sandbox, and full CI decides it.
+    TITLES: the completing "(TASK-4369)" is right in the title and in both commits.
+    New commit subject: `[AI:codex] test(config): the optional trusted readers answer only from their own repository (TASK-4369)`.
+    NO STOP RULE: publish; a doubt goes into the PR body. Never force-push.
+    Before the last test: `cargo fmt --all -- --check`, `python3 -m unittest tests/test_ci_structural_guards.py`, `make check-ci-fast`, rc=0.
+    TEST LAST: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task4369_ trusted_config landing_lane`, rc=0. (Without the filter task_2708, so that the sandbox-only red does not mark the round as untested.)
+    AFTERWARDS: a delta review of the new head and full CI.
+  created_at: 2026-12-16T08:32:47.591230773Z
+  modified_at: 2026-12-16T08:32:47.591230773Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
