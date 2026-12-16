@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-05T10:33:10.206870940Z
+modified_at: 2026-12-16T07:19:54.088922196Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -470,6 +470,13 @@ comments:
   modified_at: 2026-12-05T10:33:10.206870940Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27db8-d2b3-7f91-b118-a1bca4ab61a2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 00:22 MST: completed on the TASK-3798 evidence. Idle pull on the primary: 60 s at filing (about 160 s at the worst later measurement on 12-15), now 14.9 to 16.9 s. Post-train pull: 278 s at filing, now 37.6, 56.2 and 37.1 s in three consecutive trains. The idle target was changed from 10 s to 20 s by the 2026-12-15 20:31 ruling on TASK-3798; 10 s was not reached. The deferred S2 design (#4923, skip the completion scan) did NOT land: it was a means to this speed and is no longer needed for it. Its PR stays the reference if pulls get slow again.'
+  created_at: 2026-12-16T07:19:54.088922196Z
+  modified_at: 2026-12-16T07:19:54.088922196Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
