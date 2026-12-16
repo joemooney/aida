@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T00:37:32.139704819Z
+modified_at: 2026-12-16T01:07:20.214153102Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2236,6 +2236,12 @@ comments:
   modified_at: 2026-12-16T00:37:32.139704819Z
   session_id: 01a27c2c741c
   harness_version: codex-cli 0.167.0
+- id: 01a27c63-ba16-7b30-a440-027f187254a6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4367-s1b3-clear-routing` at head `5c990e9ab4396ed2ce8757d87e3452e5e7df63e1`.'
+  created_at: 2026-12-16T01:07:20.214149461Z
+  modified_at: 2026-12-16T01:07:20.214149461Z
+  session_id: 01a27c2c741c
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
