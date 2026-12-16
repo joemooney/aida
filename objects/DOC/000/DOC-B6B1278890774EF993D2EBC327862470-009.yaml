@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T11:22:59.792556288Z
+modified_at: 2026-12-16T12:03:59.384688715Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1942,6 +1942,17 @@ comments:
     - work3 unseen High-bearing audit partial (4/14 active-CodeGraph genuinely-unseen PRs, 9 golden Highs, strictly disjoint from all 129 named-panel + 14 prior work3 PRs): 80.00% High F1 (6/9 R, 6/6 = 100.0% P), 75.00% H+M F1, 90.9% High AugP, 94.6% Overall AugP, 2/2 multihop novel confirmed, 0 refuted, 594s. Unblocked work3 to run the 4 additional inactive-CodeGraph unseen cases with explicit provenance.
   created_at: 2026-12-16T11:22:59.792556288Z
   modified_at: 2026-12-16T11:22:59.792556288Z
+- id: 01a27ebc-e918-7e23-9290-409a6b0e92c4
+  author: joe
+  content: |-
+    2026-12-16 (work3 FINAL ACCESSIBLE SUBSET — db4a5ca916d multihop-v1 on genuinely-unseen High-bearing PRs + c07de1f58fd multihop-v2-caller-depth launched):
+    - Unseen High-bearing audit (work3 #1734, 8/14 accessible PRs with 16 golden Highs; 6 blocked upstream/auth-gated preserved with 0 substitutions; 100% disjoint from all 129 named-panel + 14 prior work3 PRs):
+      * Active-CodeGraph stratum (4 cases, 9 Highs): 80.00% High Grounded F1 (6/9 R, 6/6 = 100.0% P), 75.00% H+M F1, 90.9% High AugP (10/11), 94.6% Overall AugP (35/37), 2/2 multihop novel confirmed, 594s.
+      * Inactive-CodeGraph stratum (4 cases, 7 Highs — 0 reviewable symbols indexed): 50.00% High F1 (3/7 R, 3/5 P), 86.4% Overall AugP (19/22), 2/3 multihop novel confirmed, 461s.
+      * Pooled 8 accessible unseen High-bearing PRs: 66.67% High F1 (9/16 R, 9/11 P), 91.53% Overall AugP (54/59), dedup 81 -> 55 (-32.1%), multihop 130.6 KiB evidence, 0 refuted, 4/5 novel confirmed, 1,055s (2.2 min/PR). Total unique ReviewBench PRs scored now 144/219 (65.8%)!
+    - bench/multihop-v2-caller-depth (c07de1f58fd, private GitLab only): built & passed all fake-only probes on work3 (#1737: prod+test caller-impact verified, BUG-2973 JSON+md note verified, >512KiB prefix safe, Challenger gate verified); Large 8 Balanced running now; queued on work2 behind db4a5ca916d Showcase-26; pinned for Product Seat Batch 8.
+  created_at: 2026-12-16T12:03:59.384688715Z
+  modified_at: 2026-12-16T12:03:59.384688715Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
