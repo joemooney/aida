@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T09:26:47.242990786Z
+modified_at: 2026-12-16T09:27:10.499903898Z
 req_type: Story
 tags:
 - core-boundary
@@ -2475,6 +2475,30 @@ comments:
   created_at: 2026-12-16T09:26:47.242986587Z
   modified_at: 2026-12-16T09:26:47.242986587Z
   session_id: 01a27e29b8a3
+- id: 01a27e2d-595c-7881-aee0-797b524ad7ae
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 02:40 MST on #6176 (STORY-4170 P3a) at a566c2a1fdf, after the first review and the product seat's check. The only fix round: afterwards the PR lands, or it is closed and the branch kept. codex, same branch story-4170-p3a-offline-work-items, one commit on top, at most 90 changed lines in this round; the whole PR may grow to 460.
+
+    DO:
+    1. GIT_ALLOW_PROTOCOL="" GOES AWAY in all four places: review_prepare.rs git_command, launch/review_tuning.rs git, trusted_config.rs plain_git, review_work_items.rs collect_traced_files_readonly. Existing callers stay exactly as on main. It is NOT moved to a publication path either: "no tracker call" means no gh, glab, Jira or work_item_cmd. Git fetching a missing object from origin is not one; if that fails, the read is an error and gives context_unavailable. trusted_config.rs is then not in the diff at all.
+    2. THE NOTICE COMES BACK: load_user_work_item_config prints "note: ignoring the work-item config: {err}" once, exact text, only when the operator file resolves into the project. All other cases stay silent for existing callers.
+    3. OPERATOR FILE: after resolve_outside_project, check type, owner and write bits again on the resolved path, as main does, before it is read. One small helper for both checks.
+    4. SHALLOW HISTORY: if `git rev-parse --is-shallow-repository` says true, publication_work_items gives an error (context_unavailable: "the local history is shallow, so commit subjects may be missing"). Only with the lookup enabled. No analysis of which boundary matters.
+    5. STORE PATH: in the strict case "present" means that the path entry exists (symlink_metadata), so a dangling .aida-store link is an error, not "no store". Only NotFound is absent.
+    6. GITHUB ROW: `user` is null, absent or an object; anything else fails the listing.
+    NOT ACCEPTED: a FIFO as an object in the store. It is the user's own store, read by the same readers everywhere in aida; a process that can put a FIFO there can do worse. No work.
+    ACCEPTED AS THEY ARE: the summary of the must-fail runs, RUST_TEST_THREADS=1, the copied /bin/sh fixture. Item 8 and b55f8ee0 get their own small PR before P3b.
+    TESTS, rows in the existing tables: a shallow clone with the lookup enabled (error) and disabled (no items); a dangling store link; `user` as a string. One test that the notice is printed for a file inside the project, if the Once allows it; otherwise say so. MUST FAIL FIRST for the shallow, link and user rows, output in the PR body. The existing forge_head_and_shallow_parent stays unchanged and green.
+    If it gets tight: 1 to 3 first.
+    TITLES: "(Refs STORY-4170)" everywhere. New commit subject: `[AI:codex] fix(review): publishing refuses on incomplete history or an unreadable store, and prepare stays as it was (Refs STORY-4170)`.
+    NO STOP RULE: publish; a doubt goes into the PR body. Never force-push.
+    TEST LAST: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- story_4170 forge:: review_work_items review_prepare review_tuning trusted_config`, rc=0.
+    AFTERWARDS: a delta review of the new head and full CI.
+  created_at: 2026-12-16T09:27:10.499903898Z
+  modified_at: 2026-12-16T09:27:10.499903898Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
