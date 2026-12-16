@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T22:04:34.812432488Z
+modified_at: 2026-12-16T23:36:51.106997891Z
 req_type: Doc
 tags:
 - benchmarks
@@ -2070,6 +2070,19 @@ comments:
     - Key diagnostic bottleneck exposed: 33 modified source files skipped via not_reviewable_by_batch (exit 6) across 9/13 high-density PRs — inspecting engine batch-budget / large-file windowing next.
   created_at: 2026-12-16T22:04:34.812432488Z
   modified_at: 2026-12-16T22:04:34.812432488Z
+- id: 01a28137-3ea3-7201-a923-df2d1c4878d5
+  author: joe
+  content: |-
+    Logged 2026-12-16 16:37 MST — SAME-BINARY EFFORT A/B FINAL (c07de1f58fd Showcase-26 xhigh/xhigh vs high/high, work2 #1805):
+    - Showcase-26 xhigh/xhigh FINAL (26/26 strictly scored = 25 initial + 1 labeled judge-only retry after malformed matcher JSON, no review rerun, 0 unchallenged):
+      - High Grounded F1: 86.79% (23/30 R, 22/22 = 100.0% P — EXACT TIE with same-binary high/high 86.79% [23/30 R, 20/20 = 100.0% P]! Paired High overlap: 21 kept, 2 xhigh-only, 2 high-only; union 25/30 @ 100% P!).
+      - H+M F1: 77.66% (84/129 R, 76/79 P) vs high/high 79.89% (-2.23 pp). Overall AugP: 92.13% (562/610) vs high/high 92.36% (-0.23 pp).
+      - Panel 1 (16/16): 86.79% High (23/30, 22/22 P), 79.22% H+M, 91.55% AugP. Panel 2 (8/8): 93.33% High (14/16, 13/13 P, +7.62 pp vs high/high 85.71%), 82.35% H+M (+3.56 pp).
+      - Dedup: 802 -> 588 (-26.7%, 214 dropped, 0 downgraded, 1 guard-rejected). Multihop: 26/26 ok, 99 ranges, 153 greps, 652.1 KiB, 3 refuted, 29/29 (100%) novel confirmed. Caller-impact: 4 files, 6 prod callers.
+      - Review wall: 18,370.1s vs high/high 10,452.3s (+75.8% slower; initial total wall 22,701.3s vs 14,754.3s).
+    - Key takeaway: On the modern 3-arm caller-depth multihop engine (c07de1f58fd), Balanced (high/high) matches xhigh/xhigh identically on Showcase-26 High F1 (86.79% @ 100.0% P — 42/42 combined zero High FPs across both runs), leads on H+M (+2.23 pp) and Overall AugP (+0.23 pp), and finishes 43% faster. Awaiting work4 test25 xhigh/xhigh FINAL to complete the 51-PR paired effort study.
+  created_at: 2026-12-16T23:36:51.106997891Z
+  modified_at: 2026-12-16T23:36:51.106997891Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
