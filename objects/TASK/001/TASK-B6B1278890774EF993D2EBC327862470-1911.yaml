@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T05:52:51.916492016Z
+modified_at: 2026-12-16T06:07:17.030445895Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -902,6 +902,26 @@ comments:
     A reference merge (commit 55f9000959c5, `(Refs TASK-4013)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T05:52:51.916471001Z
   modified_at: 2026-12-16T05:52:51.916471001Z
+- id: 01a27d76-57a9-71d1-855b-b82d73e12bc5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: f309af8a06b78e4e9e2747515c3346dd84cc2b0a and the pending native-seat diff, SHA-256 5952bcbf4d1fd06fff31ad4f5f1b562e889e1223170b2a3fbcf3303f20aec8ca.
+
+    AC1: [evidence: behavioral-test] The capture helper records at launch in aida-cli-lib/src/forge_calls.rs:67. Both session queries, label writes, and the rework audit comment call it. The bounded label query records immediately after spawn at aida-cli-lib/src/merge_hold.rs:458. The TUI capture and inherited-terminal paths use the TUI launcher at aida-tui/src/actions.rs:180 and aida-tui/src/dispatch.rs:94. The CLI mutation reported all five rows and the TUI mutation reported both paths.
+
+    AC2: [evidence: behavioral-test] The isolated CLI table covers missing gh, gh exit 1, and glab exit 0 at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:492. The TUI test at aida-tui/src/forge_calls.rs:33 covers gh exit 0, gh exit 1, another basename, and missing gh through both callers.
+
+    The probe sweep checked basename matching, preserved argv and output handling, and the record count for missing, single, and repeated launches. The audit closure retains its existing admission and status handling. The new helper records only after spawn succeeds and lets the child run to completion without a read deadline. The report remains a lower bound because the ratchet misses launches whose program name comes through a variable.
+
+    The gate-path guard identified crate::forge_calls::output as a new audit leaf. I added that exact path to the rework_hold_release.rs entry at aida-cli-lib/src/gate/orchestrator_leaves.rs:298. The launch wrapper records a successful spawn within the existing audit authorization.
+
+    The final CLI run passed 63 tests, including the recorder-text ratchet and bug_2214_the_rework_release_path_never_accepts_a_cleared_hold. The TUI passed all 570 tests. The production compile, all 51 FAST gates, 57 CI guard tests, and 81 gate-path and command-registry tests passed on the final tree.
+  created_at: 2026-12-16T06:07:17.030445895Z
+  modified_at: 2026-12-16T06:07:17.030445895Z
+  session_id: 01a27d458af1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
