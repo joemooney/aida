@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T09:58:41.366474491Z
+modified_at: 2026-12-16T11:22:59.792556288Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1930,6 +1930,18 @@ comments:
     - Product Seat Batch 7b (arm J1) has started on clean Advisor-compliant f49e6f6095a (bench/multihop-v1-clean) on the same 13 heads for 4-way blind judging alongside I1, main, and existing reviewer.
   created_at: 2026-12-16T09:58:41.366474491Z
   modified_at: 2026-12-16T09:58:41.366474491Z
+- id: 01a27e97-6150-7200-a978-4a88e71df06d
+  author: joe
+  content: |-
+    2026-12-16 (STORY-3183 Batch 7b scored on clean f49e6f6095a + Advisor 3-point PR bar + work3 unseen High-bearing partial):
+    - Batch 7b (arm J1 = f49e6f6095a bench/multihop-v1-clean vs I1 db4a5ca916d vs main vs existing reviewer, 4-way blind judging by 2 new judges on 13 heads):
+      * Valid & new (both judges): J1 21 / I1 24 / main 13 / existing 10.
+      * Real or blocking (both judges): J1 3 / I1 4 / main 3 / existing 5.
+      * Wrong claims: J1 4 / I1 3 / main 3 / existing 3-4.
+      * Advisor ruling: J1 does not become a PR yet. Bar for next candidate on ~12 fresh unseen heads: (1) find >=1 real/blocking defect main misses, (2) lose 0 real/blocking defects main finds, (3) <= wrong claims vs main. Key depth targets: follow behavior-changed functions to untouched callers now receiving errors instead of defaults, and to untouched existing test fixtures broken by new checks, while trimming minor missing-test noise.
+    - work3 unseen High-bearing audit partial (4/14 active-CodeGraph genuinely-unseen PRs, 9 golden Highs, strictly disjoint from all 129 named-panel + 14 prior work3 PRs): 80.00% High F1 (6/9 R, 6/6 = 100.0% P), 75.00% H+M F1, 90.9% High AugP, 94.6% Overall AugP, 2/2 multihop novel confirmed, 0 refuted, 594s. Unblocked work3 to run the 4 additional inactive-CodeGraph unseen cases with explicit provenance.
+  created_at: 2026-12-16T11:22:59.792556288Z
+  modified_at: 2026-12-16T11:22:59.792556288Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
