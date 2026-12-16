@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-16T14:14:41.829516746Z
-modified_at: 2026-12-16T14:21:09.064435109Z
+modified_at: 2026-12-16T19:20:21.328383907Z
 req_type: Story
 tags:
 - architecture
@@ -88,6 +88,17 @@ comments:
     - Always report **record accounting**, **confirmed defects**, and **machine runtime / workload** as three separate sections.
   created_at: 2026-12-16T14:21:09.064435109Z
   modified_at: 2026-12-16T14:21:09.064435109Z
+- id: 01a2804c-6a50-7d11-a559-4db3515bccfe
+  author: joe
+  content: |-
+    Additional generic exchange-contract requirements (from real upstream SARIF validation):
+    1. Revision/context-bound cache_key: Static fingerprints (e.g., structuralHash/v1) remain identical across fixed vs. buggy revisions of the same function; verdict reuse MUST hash (schema, subject crate_id/revision/source_digest, producer revision/query_digest/mode/scope/analysis_digest, report digest, full context inventory/flags, model-call provenance, result_index, fingerprint) — never fingerprint alone.
+    2. Fail-closed envelope validation: Reject duplicate JSON keys, unsafe/non-canonical paths, altered SARIF/metadata digests, auto_suppressed=true, advisory_only=false, and any substantive verdict when context is truncated or required_missing is non-empty (requiring unevaluated).
+    3. Scoped vs. whole-scan accounting: Support scope_policy (whole-scan | focus-subset) with explicit outside-scope status/reason distinct from context-failure unevaluated so partial trials preserve 100% observation accounting without conflating scope limits with missing context.
+    4. Multi-batch provenance & line-auditable citations: Support runs[] + per-assessment run_id (for batched whole-scan runs over large SARIF reports), structured cited_spans (path, start_line, end_line, role) beyond file-only cited_paths, mandatory non-empty assumptions on likely-safe-invariant-upheld, and producer-emitted query_digest/crate_id in metadata JSON.
+    5. Host-side enforcement boundary: Schema validators verify declarations/bytes only; AIDA's native host layer must enforce zero-tool confinement, pinned-commit snapshot extraction/hashing, SARIF immutability checks, and verbatim prompt/response archival.
+  created_at: 2026-12-16T19:20:21.328383907Z
+  modified_at: 2026-12-16T19:20:21.328383907Z
 history:
 - id: 01a27f35-45a6-7b91-848d-cadbb9b9ad15
   author: joe
