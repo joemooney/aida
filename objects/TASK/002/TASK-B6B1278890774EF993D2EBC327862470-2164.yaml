@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T01:34:40.601826609Z
+modified_at: 2026-12-16T01:43:16.926318511Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2287,6 +2287,22 @@ comments:
   modified_at: 2026-12-16T01:29:53.999446863Z
   session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c84-a31d-78e0-a149-a1b534bec8dc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2662985e645 (launcher merge of main into the PR 6153 branch), its merge-base diff against origin/main, and the pending 14-line fix-round diff. The pending diff is in aida-cli/tests/landing_repository_preflight.rs:608.
+
+    - AC1 [evidence: behavioral-test] PASS for this slice. The real-Git fixture asserts exit 78, the store-configuration read diagnostic, no release script marker, and equality with a snapshot taken after writing the invalid bytes.
+    - AC2 [evidence: behavioral-test] PASS for this fixture. The absolute selector points to the fixture’s canonical checkout and the mutated run reaches the script, ruling out a prior identity refusal.
+    - AC3 [evidence: behavioral-test] PASS for this slice. The fixture creates Git repositories with real Git. The mock release script creates a marker if invoked.
+
+    Cross-reference and format probes checked the diagnostic, canonical path and invalid UTF-8 input. The fixture isolates the config-read refusal from the existing two command forms and the unresolved configured-store case. The fail-open mutation reached release.sh and exited 1, which failed the exit-78 assertion. The production source was restored byte for byte. The rest of TASK-4367 remains open under the Refs slice. Independent review is assigned by the advisor after publication.
+  created_at: 2026-12-16T01:43:16.926318511Z
+  modified_at: 2026-12-16T01:43:16.926318511Z
+  session_id: 01a27c7c802c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
