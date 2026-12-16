@@ -3,12 +3,12 @@ spec_id: SPEC-b6b1278890774ef993d2ebc327862470-026
 agreed_id: TASK-3098
 title: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
 description: 'BUG-2531 partial implementation scopes aggregate selection payloads to relevant change ledgers and adds a 50% capacity warning. Automatic closed/merged rotation is not implemented: checked selection refuses by-spec references to missing active ledgers; direct change, audit, carry-over, legacy import and append readers all assume the active path. Simply moving files and pruning indexes can hide older refusals and make reopened-change history disappear. Decide an archive-aware read/write and revival contract (including missing/stale index discovery, concurrency under the ledger-wide lock and retention/forge-closure evidence), then implement rotation with regressions. Current discovery still strictly inspects all active files under independent per-file caps; this slice isolates aggregate byte exhaustion, not discovery I/O growth.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T04:01:13.279974226Z
+modified_at: 2026-12-16T05:03:05.959427140Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -19,7 +19,6 @@ tags:
 - from-implementer:BUG-2531
 - kind:design-choice
 - severity:major
-- track:main
 relationships:
 - rel_type: BlockedBy
   target_id: 01a1cee5-ebd6-7ff3-944c-0748e54f0d84
@@ -582,7 +581,27 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27d3b-92c8-7ee1-a7ff-80721745d22d
+  author: aida-auto-bump
+  timestamp: 2026-12-16T05:03:05.928754873Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27d3b-92e7-7093-9b22-a8d401d811b9
+  timestamp: 2026-12-16T05:03:05.959422991Z
+  agent: aida
+  commit_sha: d08c8767ac09c27f8146e01a211eaa7a23fa0f2c
+  summary: 'Round 2 review of TASK-3098 at f7f5508af498c6b5c2dc65fde0f705eb40335354 against protected main 7d37a5efc82620af3a02f020ddb5f20578106dd2. The merge base matches the protected base and the PR head tree matches the supplied landed tree 398852472f8b2f154e7e017ecdb8cf5964deaa3b. Reviewed all three changed files against the signed v2 brief (7082c99ee31c) and the 19:18 MST rework ruling. PASS — Landing metrics uses a fresh selection budget per PR within the same pinned Discovery. The 70 MiB fixture calls the real report, and the PR supplies the shared-budget failure at PR-5 and passing targeted evidence after restoration. A single oversized ledger still refuses with the file name and cap diagnostic. The ownership budget and per-file caps remain in force. PASS — Recovery accepts the increased inventory under the existing byte and event ceilings. The production gate diff changes the two count limits and the explanatory comment. The new binding test passes through checked discovery above both former caps, removes the real review''s binding, then verifies that selection returns the recorded verdict and that the full read answered. The same fixture checks the small-budget ownership refusal and invalidates the full-read snapshot by making PR-2 malformed, which then refuses selection. Existing scan tests directly cover aggregate bytes, event attempts and torn retries. PR evidence shows the new test fails when either old constant is restored alone and passes after restoration. This resolves round-one F2 and supplies the ADR-76 behavioral evidence. The round adds 53 test lines and the total diff is 115 changed lines, within the revised authorization. PASS — The title and both non-merge subjects end in (TASK-3098), as specified for completion of the revised scope. The signed scope supersedes the historical archive proposal. Round-one F1 remains a deferred reporting follow-up under the advisor''s explicit disposition. The report can retain more decoded history than protected main, which stopped at the shared input budget. No real report crossing the advisor''s 1 GiB measurement threshold was established in this review. Existing exact-head evidence: FAST gates, FAST compile and Build (ubuntu-latest) passed. The merge-hold-gate status was pending at review time. The PR reports 130 targeted library tests passed and one existing benchmark ignored on the exact head. No local tests or builds were run in the reviewer seat.'
+  punted:
+  - 'punted: Round 1 full sweep of TASK-3098 at 80d05eb7b823891bb119751dd81c155b4f7d3fcc, reviewed as landing tree 18508f4004e231ace6458a38cf52da1ae80bb6f5 on protected main ab6c224a5ead6e473d4d54f263e499832c6b56c4. The generated worksheet has no formal Acceptance or Verify section. Applied the superseding signed v2 brief and TASK-3098 advisor ruling. Reviewed both files and all 62 changed lines. - Metrics allocates a fresh 64 MiB and 200,000-event selection budget per change — verified by the budget placement in land_metrics.rs:554–569 and the reported targeted run `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- land_metrics gate::ledger`. - The 16 MiB file cap and separate 128 MiB discovery byte and 200,000-event ceilings remain in effect — verified by unchanged checked reader and discovery code, and the reported named oversized-file refusal test through `run`. - Full recovery permits 16,384 change ledgers and 65,536 directory entries while retaining the shared scan byte and event budgets, including retries — verified by source inspection of `list_pinned`, `scan_bindings`, `read_change` and caller-supplied `MAX_BOOTSTRAP_*` budgets. End-to-end recovery at the expanded cardinalities remains unverified (F2). - The real metrics report succeeds on a 70 MiB fixture and the same test fails with the old shared budget — verified by the reported targeted command `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- land_metrics gate::ledger` and the mutation output on the PR showing refusal at PR-5.jsonl with 8 MiB remaining. - A single oversized ledger refuses and names the file — verified by the reported `land_metrics_names_a_change_over_its_per_file_cap` test in the same targeted run, with assertions for PR-9.jsonl and the per-file diagnostic. - Publication scope and product evidence — verified by one commit, 62 changed lines, the completing (TASK-3098) trailer in both the actual PR title and commit subject, the adjacent trace, exactly the three allowed gate lines, and the PR body recording Product''s 24h, 7d and 30d measurements (6–8 seconds at 2,173 ledgers / 188 MB). - Archive rotation, revival and retention — not-applicable-because the signed v2 ruling replaced the archive work. Request changes for F1 (loss of bounded report memory) and F2 (new recovery range has no behavioral gate coverage). CI was pending at review time on the exact head. FAST compile and FAST gates were running without a reported failure, and merge-hold-gate was green. No local tests were run in the reviewer lane.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: 296d1dd2958
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-16T05:03:05.928747913Z
+  completion_sha: d08c8767ac09c27f8146e01a211eaa7a23fa0f2c
