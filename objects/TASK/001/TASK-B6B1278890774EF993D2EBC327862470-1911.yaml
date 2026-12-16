@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:37:39.297302377Z
+modified_at: 2026-12-16T04:08:07.868883362Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -697,6 +697,24 @@ comments:
   modified_at: 2026-12-16T03:31:32.495054810Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d09-401b-7ff3-9fcd-ad1ebc45b96d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD d366cacfbe4 (the launcher merge of integration) and the native seat's pending diff, SHA-256 dcf8274af9a8b440aeaeb2a930cc0d145986cf5148ea375cba4ffd7773812467. Reviewed the merge-base diff against origin/main, the integration PR diff, and the pending diff. There were no untracked additions.
+
+    - AC1 [evidence: behavioral-test]. The launch ratchet in aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:254 retains the integration matcher and the three documented git or aida launch entries. The per-file counts agree before and after the two restorations. The emergency read uses integration's recorder at aida-cli-lib/src/forge.rs:8541. The migration fixture at aida-cli-lib/src/gate/ledger/migrate_tests.rs:15 covers successful start and parsing, a started process returning a diagnostic and exit 1, and a missing executable. The plain-output mutation fails at the first record assertion with zero records.
+    - AC2 [evidence: behavioral-test]. The pinned name/alias behavior remains in aida-cli-lib/src/forge_calls.rs and the fixture at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:443 exercises git and aida launches with no attribution.
+    - AC3 [evidence: behavioral-test]. The category fixtures starting at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:322 cover check, registration, and watch attribution. The merge fixture at line 413 verifies a record for the started attempt and zero records when the guard refuses the launch.
+
+    The migration listing's current working directory, argv, parsing, and error precedence match the branch. A zero-row result still yields an empty set, multiple rows remain a set, and unavailable or malformed output returns an error. The migration gate consumes that error as refusal when unresolved labels may affect open changes. No authority path changed in this round. The brief lapses the job-log and emergency-read fixtures.
+
+    The exact final targeted job j20261216T040440787-2-0-3a84b2d8a3b4 passed with 169 passed, zero failed, and one ignored. The isolated fixture, production build, format check, 430-test ratchet manifest, 11 structural checks, 57 CI guard tests, 81 CLI guard tests, and 51 fast gates all passed. No tracked files changed after the final test was submitted.
+  created_at: 2026-12-16T04:08:07.868883362Z
+  modified_at: 2026-12-16T04:08:07.868883362Z
+  session_id: 01a27ced17ef
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
