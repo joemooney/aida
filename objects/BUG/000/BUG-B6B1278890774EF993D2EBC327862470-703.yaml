@@ -1,0 +1,40 @@
+id: 01a27ff0-5e56-7202-9550-c89c621cd3cc
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-703
+agreed_id: BUG-2976
+title: 'The second contained seat of a fresh project refuses to start: an empty settings.local.json left by the sandbox is read as broken JSON'
+description: |
+  In a project without `.claude/settings.local.json`, the first contained seat starts, and the second contained launch can refuse with:
+
+  `contained launch refused: <project>/.claude/settings.local.json: EOF while parsing a value at line 1 column 0`
+
+  **Reported by the operator** on 2026-12-16 from a fresh trial project: the advisor seat started, then the product seat was refused. The file did not exist before the first launch. After it there was a read-only file of 0 bytes with that name.
+
+  **Cause:** the sandbox leaves an empty placeholder on the host for a protected path that does not exist. `claude_config_deny_paths` (aida-cli-lib/src/contained_boundary.rs, added for BUG-2911) then reads that file as JSON and refuses, because an empty text is not valid JSON.
+
+  **What is confirmed:** the refusal of an empty file is confirmed in the code. The launch itself was not reproduced by us.
+
+  **Workaround:** write `{}` into the empty file.
+
+  **Why this is filed now:** it stops a fresh project at its second seat. It is an exception to "no new core work" (advisor ruling, 2026-12-16).
+
+  ## Acceptance Criteria
+  - AC1: A settings file of exactly 0 bytes counts as a file without hooks, and the launch goes on. This is decided on the text read from the opened handle, not by a separate size check.
+  - AC2: The path of an empty file and its canonical target stay in the deny list, also when the path is a symlink to an empty file.
+  - AC3: Text that is only whitespace, broken JSON, a special file and every other read error still refuse, with today's messages.
+  - AC4: The pull request says what a first contained launch leaves on the host for `.claude/hooks`, `.mcp.json` and other `settings*.json` files, and whether the second launch then refuses.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T17:39:48.950105410Z
+modified_at: 2026-12-16T17:39:48.950105410Z
+req_type: Bug
+filed_at:
+  code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fb183a217ac
+  vendor: claude
+  session: 01a27fdb-981f-7da3-9a18-66854efabb91
+  harness_version: 2.1.348 (Claude Code)
