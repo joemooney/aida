@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T20:42:42.763288159Z
+modified_at: 2026-12-16T21:20:27.604177589Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0de7450b
@@ -163,6 +163,30 @@ comments:
   modified_at: 2026-12-16T20:37:49.800442140Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a280ba-602f-7502-9783-ad318771d2aa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 90c7ea60da8bcb79a0eec2618a6d21006d0ce7d1 and the pending round diff with SHA-256 d05c6c490123bb82f038cd035f1acab0251fb840a32967736e7ceba6bb77800b.
+
+    AC1: [evidence: behavioral-test] `bug_2954_trailing_groups` covers subject and promotion list trailers, including prose-group termination. `bug_2954_misleading_list_items_and_prose` covers IDs in prose and non-trailing list text.
+
+    AC2: [evidence: behavioral-test] The same trailer cases run through promotion list items. The mention fixture checks the unknown result with no attributed PR.
+
+    AC3: [evidence: behavioral-test] `bug_2954_promotion_body_mention` covers the TOON mention-only line, PR attribution for the actual landing, and trace corroboration. `bug_2954_landing_subjects_and_list_items` also covers a leading Refs group.
+
+    AC4: [evidence: behavioral-test] `bug_2954_wide_corroboration_includes_mentions` exercises the warning and default-branch predicate. The diff retains the doctor’s candidate rule and the commit-only predicate.
+
+    AC5: [evidence: behavioral-test] All six subject/body landing cases and the discussion-tail case reproduced on the reviewed scanner. The two-ref fixture reproduced the remote masking the local landing and checks the remote mention fallback with an unrelated local commit.
+
+    Probe sweep. The token helpers handle whitespace, separators and case consistently. Numeric suffixes are peeled one at a time. A final prose group stops the walk. The first mention-only result stays available until a positive ref supplies that ref’s evidence. An incomplete scan contributes to the mention fallback’s timeout, and an available positive ref supplies its own completeness state. The existing numeric candidate filter and broader JSON view are the documented scope boundaries. The diff has no authority or state-transition changes.
+
+    Validation: the final targeted run passed 155 tests. All 17 integration tests and all required guards passed. The rebuilt TOON view attributed TASK-2808 to PR 3343 and TASK-4274 to PR 5587.
+  created_at: 2026-12-16T21:20:27.604177589Z
+  modified_at: 2026-12-16T21:20:27.604177589Z
+  session_id: 01a28097926a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
