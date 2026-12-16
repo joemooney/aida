@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T06:33:34.692236874Z
+modified_at: 2026-12-16T08:05:45.681966275Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1876,6 +1876,19 @@ comments:
     - work3 has fetched db4a5ca916d (bench/post-ensemble-multihop-v1) from private GitLab and is compiling now; work4 is running db4a5ca916d on test25 (Case 2 saved for judge-only retry after first pass); work2 is finishing f6587a98c95 Showcase-26 then queued onto db4a5ca916d.
   created_at: 2026-12-16T06:33:34.692236874Z
   modified_at: 2026-12-16T06:33:34.692236874Z
+- id: 01a27de2-ce54-7881-83c1-06818e7a8ac6
+  author: joe
+  content: |-
+    2026-12-16 (work2 FINAL — bench/post-ensemble-3arm-v3b f6587a98c95 on Showcase-26 Balanced, strict case-only bwrap judge):
+    - 26/26 strict, 0 incomplete — NEW ALL-TIME SHOWCASE-26 & PANEL-1 RECORDS:
+      * Showcase-26 Pooled High Grounded F1: NEW RECORD 89.07% (25/30 = 83.3% High Recall, 22/23 = 95.65% P — +2.02 pp vs bb42 87.05%, +0.18 pp vs c7f 88.89%, +2.28 pp vs v2 86.79%!)
+      * Panel 1 (16/16): BROKE 90%! NEW ALL-TIME RECORD 90.91% High Grounded F1 (25/30 R, 22/22 = 100.0% PERFECT PRECISION!), 79.88% H+M F1, 91.13% Overall AugP.
+      * Panel 2 (8/8): TIED ALL-TIME RECORD 93.33% High Grounded F1 (14/16 R, 12/12 = 100.0% P), 82.35% H+M F1.
+      * Pooled H+M F1 77.79% (85/129 R, 75/79 = 94.9% P), Overall AugP 91.50% (581 TP / 54 FP), 0 unchallenged.
+      * Dedup: 851 -> 640 (-24.8%, 30 chunks, 0 downgrades, rejected_guard=2 caught unsafe pairs cleanly), 25 runs + 1 no-same-file-pairs skip. Review-time sum 9,242.1s.
+    - Multihop-v1 (db4a5ca916d) now running across ALL FOUR lanes: work2 moving onto Showcase-26, work3 finished Part 2 (5/5, 85.71% 6/8 100% P, 107.7 KiB evidence, 0 refutations, 2/3 novel confirmed) & running Part 1, work4 running test25, Product Seat Batch 7 started on 13 fresh unseen AIDA PR heads.
+  created_at: 2026-12-16T08:05:45.681966275Z
+  modified_at: 2026-12-16T08:05:45.681966275Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
