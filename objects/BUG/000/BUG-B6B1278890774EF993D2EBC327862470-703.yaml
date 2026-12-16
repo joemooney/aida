@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T18:45:19.672905890Z
+modified_at: 2026-12-16T19:23:34.247472796Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -83,6 +83,19 @@ comments:
   modified_at: 2026-12-16T18:40:30.559100664Z
   session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
   harness_version: 2.1.349 (Claude Code)
+- id: 01a2804f-5be7-7981-9b31-5cba75d138e4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bc3ac02e790 (round 1, tests only). This round's diff is the new test bug_2976_empty_first_file_does_not_hide_the_local_one plus one entry in ci-structural-exclusions.json, 28 lines. contained_boundary.rs is unchanged vs 73015df538a.
+    Acceptance evidence: (a) a hook declared only in settings.local.json behind an empty settings.json gets its exact Edit and denyWrite denies. (b) Malformed settings.local.json behind an empty settings.json refuses, and the message names the local file with EOF.
+    Must-fail: each part fails under break (a: the assert_exact_denies panic; b: unwrap_err on Ok). Both pass again with continue restored.
+    Probes: refusal path tested by (b). No existing test was weakened. Exclusions JSON keeps its sorted order.
+    Residual risk: the lane's bug_2381 sandbox failure was skipped locally; CI runs it.
+  created_at: 2026-12-16T19:23:34.247472796Z
+  modified_at: 2026-12-16T19:23:34.247472796Z
+  session_id: 01a2802b7b31
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
   author: joe
