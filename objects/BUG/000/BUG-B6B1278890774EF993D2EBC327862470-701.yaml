@@ -24,7 +24,7 @@ description: |
   - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
   - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
   - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -556,6 +556,13 @@ comments:
   modified_at: 2026-12-16T22:41:26.854018167Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28104-ab1a-7133-a68d-43c03a1a01b7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #6204 at 73a6e7854b16752ea6983a3244e725f9ec0efb9a. Reviewed the entire 16-file landed diff from protected main cb3844507b2cd9c366be08460bf56f4d86cb56f0 to tree c53cda067bd928ff0a3c13111b25dcb786fcd00d and checked the merge-base diff. The head is one commit behind. That commit changes shipped-linkage code and documentation. No finding depends on a file changed by that commit. CI fast gates and fast compile were pending. The implementer reports six focused tests passing against tree 56b58cfe20b773146301b4d88259f9e51b1dbfdf, which matches the original head tree. This review used source and existing evidence.. No triage reason was given.'
+  created_at: 2026-12-16T22:41:36.538475750Z
+  modified_at: 2026-12-16T22:41:36.538475750Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
@@ -771,6 +778,15 @@ history:
       - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
       - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
       - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
+- id: 01a28104-ab1a-7133-a68d-43bfcc4e3035
+  author: joe
+  timestamp: 2026-12-16T22:41:36.538466930Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
@@ -781,22 +797,3 @@ filed_at:
   vendor: claude
   session: 01a27f6c-c108-7182-823e-72d2e2aa4785
   harness_version: 2.1.348 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR #6204 at 73a6e7854b16752ea6983a3244e725f9ec0efb9a. Reviewed the entire 16-file landed diff from protected main cb3844507b2cd9c366be08460bf56f4d86cb56f0 to tree c53cda067bd928ff0a3c13111b25dcb786fcd00d and checked the merge-base diff. The head is one commit behind. That commit changes shipped-linkage code and documentation. No finding depends on a file changed by that commit. CI fast gates and fast compile were pending. The implementer reports six focused tests passing against tree 56b58cfe20b773146301b4d88259f9e51b1dbfdf, which matches the original head tree. This review used source and existing evidence.
-
-    BUG-2974 bug protocol (the PR touches at least one test file) met. The landed diff changes aida-cli-lib/src/tests/forge_tests_inline_tests.rs and other test files.
-
-    Acceptance worksheet for BUG-2974 (origin BUG-b6b1278890774ef993d2ebc327862470-701), using the supplied untraced criteria:
-    AC1 unverified — GET and PUT share read_glab_api_response, and the parser, branch-lookup and listing tests cover rejected envelopes. The registration path still converts an unreadable envelope into NotYet on exit zero. The new pipeline test asserts that behavior.
-    AC2 unverified — the PUT table verifies the non-2xx refusal paths and ambiguous merge-body rejection. The changed rebase acknowledgement accepts false and can continue to a merge PUT without evidence of a successful rebase request.
-    AC3 verified by source inspection and the reported `cargo test --profile agent -p aida-cli-lib --lib -- bug_2974` run. The fake covers terminal 404/rebase 403, six 405 attempts and immediate stale-head 409. It asserts the numeric status and JSON message. The ambiguous 408 stops after one write and retains both in its unknown-result diagnostic.
-    AC4 unverified — the changed test table uses local fake glab and exercises exit-zero 404, 405 and 409. The reported mutation does not establish independent failures for each status without the original status handling. The earlier fixture's missing-flag fallback exits 99. No real GitLab writes were used in the PR verification described by the author.
-
-    Request changes because the exact-head title and commit claim completion with AC1 and AC2 still unmet. BUG-2974 is Done. If publishing a partial fix, the advisor should move it to In Progress before landing a Refs-only head because BUG-2696 can reconcile a Done spec to Completed from a Refs commit.
-  recovery_hint: address the review findings, move BUG-2974 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-16T22:39:50.405456901Z
