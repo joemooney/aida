@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T10:18:28.367181955Z
+modified_at: 2026-12-16T10:20:19.927643953Z
 req_type: Story
 tags:
 - core-boundary
@@ -124,6 +124,7 @@ tags:
 - deferred-comment:finding-hash:c9c99a2a
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
+- deferred-comment:finding-hash:cf97fe23
 - deferred-comment:finding-hash:d57b6119
 - deferred-comment:finding-hash:d89b38a1
 - deferred-comment:finding-hash:da0f5618
@@ -2550,6 +2551,18 @@ comments:
   created_at: 2026-12-16T10:16:50.886232348Z
   modified_at: 2026-12-16T10:16:50.886232348Z
   session_id: 01a27e324744
+- id: 01a27e5e-0257-7ab0-80bc-6ab58b6e5027
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cf97fe23
+
+    from-review:PR-6176
+    Reviewed sha: 39f9b4374a09049363f6a54b5fe59f4c85b1eec8
+
+    STORY-4170 P3a, strict store read. The signed brief requires context_unavailable for an unreadable store. With lookup enabled, a readable .aida-store/objects tree and a metadata.yaml symlink whose target is inaccessible, publication_work_items can return no tracker items for a title and history with no work-item keys. The strict branch at aida-cli-lib/src/review_work_items.rs:1087 calls GitBackend::read_metadata_only, whose load_metadata at aida-core/src/db/git_backend.rs:1321 uses Path::exists and substitutes default metadata when the existence probe fails. Expected context_unavailable in both live and dry mode, as for the malformed-metadata control. Preserve metadata lookup errors on the strict path and add the inaccessible-metadata case alongside a genuinely absent control.
+  created_at: 2026-12-16T10:20:19.927640400Z
+  modified_at: 2026-12-16T10:20:19.927640400Z
+  session_id: 01a27e5b92b8
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
