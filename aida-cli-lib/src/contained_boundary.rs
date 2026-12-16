@@ -211,6 +211,13 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                          file of at most 1 MiB ({e})"
                     )
                 })?;
+            // 0 bytes read (the sandbox's placeholder for a missing path) has no
+            // hooks. Safe: the path and its target are denied above, so nobody
+            // inside the boundary can fill it later. Whitespace still refuses.
+            // trace:BUG-2976 | ai:claude
+            if text.is_empty() {
+                continue;
+            }
             let settings: HookSettings = serde_json::from_str(&text)
                 .map_err(|e| anyhow::anyhow!("contained launch refused: {shown}: {e}"))?;
             for hook in settings.hooks.into_values().flatten().flat_map(|m| m.hooks) {

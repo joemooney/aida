@@ -618,3 +618,42 @@ fn bug_2911_hook_entry_with_args_or_a_non_bash_shell_refuses_launch() {
         assert!(error.is_none_or(|e| e.contains(why)), "{entry}");
     }
 }
+
+/// BUG-2976: an empty settings file (the sandbox's placeholder) has no hooks.
+#[test]
+fn bug_2976_empty_settings_files_launch_and_stay_denied() {
+    let (_tmp, main) = fixture(|main| {
+        for name in ["settings.json", "settings.local.json"] {
+            std::fs::write(main.join(".claude").join(name), "").unwrap();
+        }
+    });
+    let settings = launch(&main).0.unwrap();
+    for name in [".claude/settings.json", ".claude/settings.local.json"] {
+        assert_denied(&settings, &main, &main.join(name), &main.join(name));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2976_settings_link_to_an_empty_file_launches_with_both_denied() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::write(main.join("empty.json"), "").unwrap();
+        let link = main.join(".claude/settings.local.json");
+        std::os::unix::fs::symlink("../empty.json", link).unwrap();
+    });
+    let settings = launch(&main).0.unwrap();
+    for name in [".claude/settings.local.json", "empty.json"] {
+        assert_denied(&settings, &main, &main.join(name), &main.join(name));
+    }
+}
+
+#[test]
+fn bug_2976_whitespace_or_partial_settings_still_refuse() {
+    for text in [" ", "\n", "{"] {
+        let (_tmp, main) =
+            fixture(|main| std::fs::write(main.join(".claude/settings.json"), text).unwrap());
+        let error = format!("{:#}", launch(&main).0.unwrap_err());
+        let shown = format!("refused: {}: EOF", main.join(".claude/settings.json").display());
+        assert!(error.contains(&shown), "{text:?}: {error}");
+    }
+}
