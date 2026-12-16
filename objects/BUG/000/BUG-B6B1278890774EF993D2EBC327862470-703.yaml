@@ -22,12 +22,12 @@ description: |
   - AC2: The path of an empty file and its canonical target stay in the deny list, also when the path is a symlink to an empty file.
   - AC3: Text that is only whitespace, broken JSON, a special file and every other read error still refuse, with today's messages.
   - AC4: The pull request says what a first contained launch leaves on the host for `.claude/hooks`, `.mcp.json` and other `settings*.json` files, and whether the second launch then refuses.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T18:28:12.953158292Z
+modified_at: 2026-12-16T18:32:12.048981718Z
 req_type: Bug
 comments:
 - id: 01a2801c-ae19-7563-8d09-d7b97c5e6e0c
@@ -42,6 +42,12 @@ comments:
   modified_at: 2026-12-16T18:28:12.953158292Z
   session_id: 01a27ff5d04e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28020-560e-7120-8c5d-6f3bc51231b9
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-16T18:32:12.558193784Z
+  modified_at: 2026-12-16T18:32:12.558193784Z
+  session_id: 01a2801dfbc7
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
   author: joe
@@ -65,6 +71,14 @@ history:
   session_id: 01a27ff5d04e
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a28020-560e-7120-8c5d-6f28032199d3
+  author: aida-orchestrator
+  timestamp: 2026-12-16T18:32:12.558190657Z
+  session_id: 01a2801dfbc7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
@@ -75,3 +89,21 @@ filed_at:
   vendor: claude
   session: 01a27fdb-981f-7da3-9a18-66854efabb91
   harness_version: 2.1.348 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for completing BUG-2976. Reviewed the entire three-file landed diff from protected main d91bb815dff029828d923c55c294b330ca8a4038 to 11a510ea9832ce63a4670f3da444c8f4211ee7e6 and attested original PR head 73015df538a609bdd2ab192e4674c74598ace01a. The one intervening main commit changes review_prepare.rs. The merge-base and landed diffs match, and the finding is independent of that base change.
+
+    BUG-b6b1278890774ef993d2ebc327862470-703.AC1 verified by the new bug_2976_empty_settings_files_launch_and_stay_denied case and contained_boundary.rs:207–219, which checks the text returned by the bounded opened-handle read.
+    BUG-b6b1278890774ef993d2ebc327862470-703.AC2 verified by the new direct-file and symlink bug_2976 tests, which assert the alias and target in both deny layers, and the deny insertion at contained_boundary.rs:191–195.
+    BUG-b6b1278890774ef993d2ebc327862470-703.AC3 verified by the new whitespace and partial-JSON cases, the existing wrong-kind and oversized-file cases, and source comparison against pinned main. Special files still hit the fixed-name kind refusal. Open, read and decoding errors still propagate before the empty-text branch with the same diagnostic. The newly reachable continuation after an empty first file has the blocking test gap below.
+    BUG-b6b1278890774ef993d2ebc327862470-703.AC4 verified by the host-residue table in the PR description. It reports an empty .mcp.json passing its kind check, an empty file at .claude/hooks still causing refusal, and no new placeholders for other settings*.json names discovered only when present. The hooks-placeholder refusal is a pre-existing behavior documented by the existing wrong-kind fixture. The implementer based the table on source and sandbox observation, without a reproduced two-launch host run.
+
+    Type protocol BUG-2976 (bug protocol): the PR touches at least one test file — met. It adds three tests to aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs and adds the corresponding FULL-tier structural exclusions. The supplied untraced list is addressed by these diff tests for AC1–AC3 and direct PR-body evidence for the documentation criterion AC4. The PR title has no explicit trailer, the branch and all three commit subjects identify BUG-2976, and the spec is in-progress. The production acceptance walk found no failing criterion that requires a Refs title.
+
+    Request changes under ADR-76 for the mixed-file containment test gap. Existing runnable test filter: `cargo test -p aida-cli-lib --lib bug_2976`. The PR reports that all three pass in its focused run. Its larger author run passed 113 tests with the named BUG-2381 cwd test skipped after that test failed in the author's seat. CI was pending at review time with no observed failures at the attested head. Review used source and existing evidence.
+  recovery_hint: address the review findings, move BUG-2976 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-16T18:32:12.048981718Z
