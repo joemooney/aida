@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-14T02:52:11.272904446Z
+modified_at: 2026-12-16T04:04:26.074889174Z
 req_type: Task
 tags:
 - adopter-experience
@@ -477,6 +477,13 @@ comments:
     A reference merge (commit 907eb35e8f65, `(Refs TASK-4396)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T02:52:11.272897678Z
   modified_at: 2026-12-14T02:52:11.272897678Z
+- id: 01a27d05-de24-71b3-9960-6100b623223a
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-15 21:16 MST, for the slice that wires launch/worktree_git.rs into a launch: it sets GIT_ALTERNATE_OBJECT_DIRECTORIES and GIT_OBJECT_DIRECTORY in the lane. landing_preflight refuses any landing command with GIT_ALTERNATE_OBJECT_DIRECTORIES set (exit 78), and TASK-4367 S3 extends that to ship, pr ship, queue work, integrate, solo, do, drain start and dispatch. So a wired lane could not run aida ship itself. The wiring slice must decide this: publish from the host, or let the preflight accept exactly this overlay of the same repository.'
+  created_at: 2026-12-16T04:04:26.074889174Z
+  modified_at: 2026-12-16T04:04:26.074889174Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
