@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:38:44.358287379Z
+modified_at: 2026-12-16T15:54:25.300535901Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -420,6 +420,22 @@ comments:
   modified_at: 2026-12-16T15:33:02.302720192Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27f8f-e0f1-7571-b391-7eac512c9bea
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 543ba93d36b3 and the pending 33-line round patch (review_prepare.rs blob 5b48895a9418c153ddbaa4d3198c47a142e7bd13). Reviewed the merge-base diff against origin/main and the native seat's pending diff. The seat had no untracked additions.
+
+    AC1 [evidence: behavioral-test] The existing BUG-2973 regression checks missing and unreadable stores, unresolved IDs, and both report renderers. The new cases exercise commit discovery, enrichment, and the note together. Both include the returned KB-27 row and its criteria. Only TASK-42 is named in the note. The original condition failed on the DOC-8 warning. With the correction the focused test passed.
+
+    AC2 [evidence: behavioral-test] The existing fixture checks that the missing store and lock paths stay absent, and exercises an unknown ID alongside a known ID. Explicit spec lookup still refuses a missing or unreadable store.
+
+    The patch keeps the existing case-insensitive ID comparison and canonicalization. The row check handles an empty list, a newly included row, and an already included row. An outside row cannot stand in for a missing native requirement. The deadline and byte-budget paths exit before the lookup can clear its requested key. The moved-key fixture uses the custom-command provider with a synthetic reply.
+  created_at: 2026-12-16T15:54:25.300535901Z
+  modified_at: 2026-12-16T15:54:25.300535901Z
+  session_id: 01a27f814011
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
