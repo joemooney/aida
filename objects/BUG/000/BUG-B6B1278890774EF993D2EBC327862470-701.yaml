@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T19:26:30.905567326Z
+modified_at: 2026-12-16T19:57:06.242000245Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -347,6 +347,25 @@ comments:
   modified_at: 2026-12-16T19:22:07.495567370Z
   session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
   harness_version: 2.1.349 (Claude Code)
+- id: 01a2806e-0fad-7493-a211-fdb7f86e866e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5e4441bdfcc1adc1e24e6ec468237a9041adee38 and the pending native-seat patch (SHA-256 af77257e9e689198b0b1ac591a563edc43c91482492a6a8f499a86a8fc924d94). The round is a Refs-only slice.
+
+    - AC1: [evidence: behavioral-test] The slice's PUT reader accepts opaque reason-phrase bytes. `aida-cli-lib/src/tests/forge_tests_inline_tests.rs:2203` checks raw 200 and 404 lines, exact body bytes, and process success. It failed first on the reviewed parser with invalid UTF-8. The GET adapter is outside this slice.
+    - AC2: [evidence: behavioral-test] The same rows verify successful exit for the 200 and a failed exit for the 404 even when the child exits 0. The existing fixture exercises the merge and rebase outcomes. Redirect confirmation is outside this slice.
+    - AC3: [evidence: behavioral-test] The existing fake PUT fixture covers 404 rejection, 405 retry, and 409 stale head at `aida-cli-lib/src/tests/forge_tests_inline_tests.rs:2225`.
+    - AC4: [evidence: behavioral-test] With main's merge code and a temporary fake returning bare JSON and exit 0, each independent 404, 405, and 409 baseline assertion failed with `merged: true`. The temporary changes were restored. Validation used local fakes.
+
+    The status reader at `aida-cli-lib/src/forge.rs:5977` still matches the allowable protocol tokens exactly, requires three ASCII digits within the status range, and requires a header terminator. Invalid bytes in protocol or status tokens produce a replacement character that fails the existing token checks. CRLF and LF cases, the missing terminator, and body text resembling headers are exercised by the existing rows. Raw-byte offsets still delimit the body. No authority code was added in the round.
+
+    The focused reader test passed on the pending patch. Production cargo check, formatting, the ratchet manifest check, structural guards, and all 51 fast gates passed. The existing pre-write merge guard remains in place before both PUT calls. The scoped review found no additional actionable issue.
+  created_at: 2026-12-16T19:57:06.242000245Z
+  modified_at: 2026-12-16T19:57:06.242000245Z
+  session_id: 01a28051d06f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe

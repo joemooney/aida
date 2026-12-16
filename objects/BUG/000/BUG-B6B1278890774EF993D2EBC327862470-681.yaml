@@ -17,8 +17,26 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T19:44:03.693125319Z
+modified_at: 2026-12-16T19:59:20.961778719Z
 req_type: Bug
+comments:
+- id: 01a28070-1de3-7460-bf27-b2f14ab6b741
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 84021243444e4e1ef9fa7b1b6bd8d5ac071ed94e, with the pending native-seat diff.
+
+    - AC1: [evidence: behavioral-test] `lands_spec` uses the existing trailing-group parser for the subject and eligible body lines. `bug_2954_landing_subjects_and_list_items` and `bug_2954_misleading_list_items_and_prose` exercise Refs, grouped IDs, batch entries, and prose.
+    - AC2: [evidence: behavioral-test] `bug_2954_promotion_body_mention` asserts the complete TOON scalar for a mention, the promotion PR for its landed spec, and corroboration from a tracked trace. `bug_2954_landing_subjects_and_list_items` checks that a newer mention supplies neither the displayed SHA nor the displayed PR.
+    - AC3: [evidence: behavioral-test] The unmodified scanner failed the promotion assertion and attributed the newer mention's PR to the spec. The regression tests exercise both cases.
+    - AC4: [evidence: behavioral-test] `bug_2954_wide_corroboration_includes_mentions` passed on the baseline. The existing wide filter still controls ref selection and the default-branch commit predicate.
+    - Docs: [evidence: documentation-inspection] The getting-started TOON paragraph describes trailing groups and `reason=only-mentioned`.
+
+    Checked parser reuse with multiple IDs and PR suffixes, Git subject/body boundaries, zero and multiple matches, and the effect of mentions when a scan is incomplete. The formatter uses the existing timeout shape for incomplete mention-only evidence. The implementation keeps the existing plan and bookkeeping exclusions and ref stopping rule. Final gate execution is tracked in the publication evidence.
+  created_at: 2026-12-16T19:59:20.961778719Z
+  modified_at: 2026-12-16T19:59:20.961778719Z
+  session_id: 01a2806166a1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
