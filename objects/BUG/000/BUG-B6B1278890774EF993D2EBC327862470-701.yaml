@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:14:39.660492663Z
+modified_at: 2026-12-16T17:16:28.858731566Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:38e7f68a
@@ -152,6 +152,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-16T17:14:39.452577322Z
   modified_at: 2026-12-16T17:14:39.452577322Z
+  session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27fdb-00a4-7e50-afcb-df8021988bee
+  author: joe
+  content: 'Advisor ruling: Replaces the ruling of 10:15: fix round r1 of PR 6192 follows brief-BUG-2974-r1.md, sha , only. Same three points, cap 60 lines. The sha ae0168fa174e is withdrawn.'
+  created_at: 2026-12-16T17:16:28.708816170Z
+  modified_at: 2026-12-16T17:16:28.708816170Z
   session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
   harness_version: 2.1.348 (Claude Code)
 history:
