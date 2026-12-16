@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T14:27:33.019886057Z
+modified_at: 2026-12-16T14:58:14.108899787Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1998,6 +1998,18 @@ comments:
        - Dispatched work3 (reusing exact c07de1f58fd binary) onto paired unseen 8-PR High-bearing subset (#1734) vs db4a5ca916d (66.67% pooled / 80.0% active / 50.0% inactive).
   created_at: 2026-12-16T14:27:33.019886057Z
   modified_at: 2026-12-16T14:27:33.019886057Z
+- id: 01a27f5c-6fdc-7880-a455-fbc430a87a47
+  author: joe
+  content: |-
+    Logged 2026-12-16 07:59 MST — UNSEEN GENERALIZATION GAIN (+4.76 pp pooled / +11.54 pp Inactive CodeGraph):
+    - bench/multihop-v2-caller-depth (c07de1f58fd) vs multihop-v1 (db4a5ca916d) — FINAL Paired Unseen Accessible 8-PR Subset (16 golden Highs, 100% disjoint from all named panels, 4 Active / 4 Inactive CodeGraph, Balanced high/high, calibration unset, strict case-only confined bwrap judges, 8/8 exits 0, 0 unaccounted, 0 unchallenged):
+      - Pooled: High Grounded F1 71.43% vs 66.67% (+4.76 pp; R 10/16 vs 9/16, P 10/12 vs 9/11), H+M F1 64.62% vs 62.50% (+2.12 pp), High AugP 88.9% (16/18) vs 82.4% (14/17, +6.5 pp), Overall AugP 90.9% (50/55) vs 91.5% (54/59), overall golden 28/99 vs 26/99, wall 1,158s vs 1,055s. Pooled High overlap: 8 kept, 2 gained, 1 lost.
+      - Active CodeGraph (4 PRs, 9 Highs): 80.00% vs 80.00% (R 6/9, P 6/6 = 100.0% both), High AugP 100.0% (9/9) vs 90.9% (10/11), Overall AugP 93.5% (29/31), H+M 75.00% both, overall golden 16/53 both.
+      - Inactive CodeGraph (4 PRs, 7 Highs): 61.54% vs 50.00% (+11.54 pp; R 4/7 vs 3/7, P 4/6 vs 3/5), H+M 54.55% vs 50.00%, High AugP 77.8% (7/9) vs 66.7% (4/6, +11.1 pp), Overall AugP 87.5% (21/24) vs 86.4% (19/22), overall golden 12/46 vs 10/46, faster wall 430s vs 461s.
+      - Multihop: 8/8 status=ok, 22 ranges, 46 greps, 161.9 KiB evidence, 0 refuted, 3/3 novel Challenger-confirmed.
+    - Dispatched work3 (reusing verified c07de1f58fd binary) to sample and score the next fresh 100% unseen High-bearing accessible cohort (target 12-16 PRs disjoint from all prior 144 scored + 6 blocked PRs).
+  created_at: 2026-12-16T14:58:14.108899787Z
+  modified_at: 2026-12-16T14:58:14.108899787Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
