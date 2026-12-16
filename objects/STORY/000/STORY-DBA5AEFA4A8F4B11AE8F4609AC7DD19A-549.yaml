@@ -2,55 +2,76 @@ id: 01a27dec-9515-7d13-9c97-d5411ab7d74f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-549
 agreed_id: STORY-4291
 title: 'Review PR-6174: [AI:codex] fix(landing): every landing command refuses a foreign Git selection, then works without inherited selectors (TASK-4367)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27dc6`) for branch `task-4367-s3-selectors`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27dc6`) for branch `task-4367-s3-selectors`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/6174>
+
   - Branch: `task-4367-s3-selectors` → `main`
+
 
   ## Covers
 
+
   - TASK-4367
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 6174` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 6174` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-16T08:16:26.389662248Z
-modified_at: 2026-12-16T10:16:37.499814452Z
+created_at: 2026-12-16 08:16:26.389662+00:00
+modified_at: 2026-12-16 10:16:37.499814+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
-  created_at: 2026-12-16T08:16:35.543884167Z
+  created_at: 2026-12-16 08:16:35.543884+00:00
   created_by: dirtlab
 comments:
 - id: 01a27e5a-9d7b-7fa1-b468-27895aef18a5
   author: aida-auto-bump
   content: 'Auto-completed: PR #6174 merged without a reviewer session (the review story was never queued past Draft).'
-  created_at: 2026-12-16T10:16:37.499813350Z
-  modified_at: 2026-12-16T10:16:37.499813350Z
+  created_at: 2026-12-16 10:16:37.499813+00:00
+  modified_at: 2026-12-16 10:16:37.499813+00:00
+- id: 01a27e5b-0378-7990-8342-1e355c7a062e
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6174 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-16 10:17:03.608084+00:00
+  modified_at: 2026-12-16 10:17:03.608084+00:00
 history:
 - id: 01a27dec-c46a-7242-8d13-652ec5873501
   author: dirtlab
-  timestamp: 2026-12-16T08:16:38.506448502Z
+  timestamp: 2026-12-16 08:16:38.506448+00:00
   session_id: 01a27dc63f9e
   changes: []
 - id: 01a27df3-dc57-7520-8be9-11337161069b
   author: joe
-  timestamp: 2026-12-16T08:24:23.383533870Z
+  timestamp: 2026-12-16 08:24:23.383533+00:00
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
   changes: []
 - id: 01a27e5a-9d7b-7fa1-b468-277e3d16def0
   author: aida-auto-bump
-  timestamp: 2026-12-16T10:16:37.499797496Z
+  timestamp: 2026-12-16 10:16:37.499797+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a27e5b-0378-7990-8342-1e430f922a73
+  author: aida-auto-bump
+  timestamp: 2026-12-16 10:17:03.608088+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -64,5 +85,5 @@ filed_at:
   session: 01a27dc63f9e
 implementation_info:
   implemented: false
-  completed_at: 2026-12-16T10:16:37.499792083Z
+  completed_at: 2026-12-16 10:16:37.499792+00:00
   completion_sha: 7eb7b0a24fef22f645f362abe4efa31c322012b4
