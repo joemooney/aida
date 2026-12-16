@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T09:13:00.698592282Z
+modified_at: 2026-12-16T09:22:42.082906564Z
 req_type: Story
 tags:
 - core-boundary
@@ -2411,6 +2411,12 @@ comments:
   modified_at: 2026-12-16T09:13:00.698592282Z
   session_id: 01a27dd8b4ff
   harness_version: codex-cli 0.167.0
+- id: 01a27e29-3f22-7c21-84b7-45ae28dd14a3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4170-p3a-offline-work-items` at head `a566c2a1fdf4bd99dbe25d404fbcea54131a20f2`.'
+  created_at: 2026-12-16T09:22:42.082902017Z
+  modified_at: 2026-12-16T09:22:42.082902017Z
+  session_id: 01a27dd8b4ff
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
