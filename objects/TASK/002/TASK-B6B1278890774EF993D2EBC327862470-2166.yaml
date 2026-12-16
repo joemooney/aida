@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T03:36:09.399184316Z
+modified_at: 2026-12-16T03:39:33.720914012Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -28,6 +28,8 @@ tags:
 - deferred-comment:finding-hash:4dd86f05
 - deferred-comment:finding-hash:7466b895
 - deferred-comment:finding-hash:abf7cce7
+- deferred-comment:finding-hash:ac1bb714
+- deferred-comment:finding-hash:dd7739d4
 - deferred-comment:finding-hash:e542204b
 - deferred-comment:finding-hash:ef94fd40
 relationships:
@@ -585,6 +587,30 @@ comments:
   created_at: 2026-12-16T03:36:09.399181117Z
   modified_at: 2026-12-16T03:36:09.399181117Z
   session_id: 01a27cb06cb3
+- id: 01a27cef-1704-7960-87bc-4f6aa2ca56b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dd7739d4
+
+    from-review:PR-6162
+    Reviewed sha: e26750aee46cd7969dda84629d7803b32b674179
+
+    Admission can still accept an unreadable default selection as no hub. The claimed behavior is that the watcher stops reservation when its trusted default branch cannot be read, including a corrupt ref. With an invalid origin/HEAD and a readable conventional branch whose config has no hub, Hub::load calls local_config_or_error, whose merge_default_branch_sha returns the conventional SHA before checking the invalid origin/HEAD. The expected result is an error from Hub::load and reserve. The source path instead allows Hub::load to return Ok(None) and reserve to return Ok(true) on a node without publication config. Pinned main 7d37a5efc82620af3a02f020ddb5f20578106dd2 also accepts this case through its optional reader. Preserve invalid origin/HEAD as a distinct outcome before conventional fallback, while keeping the intended positive controls for proven absence.
+  created_at: 2026-12-16T03:39:33.508070999Z
+  modified_at: 2026-12-16T03:39:33.508070999Z
+  session_id: 01a27cebb540
+- id: 01a27cef-17d8-7332-b1e7-a0b7d4991ac4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac1bb714
+
+    from-review:PR-6162
+    Reviewed sha: e26750aee46cd7969dda84629d7803b32b674179
+
+    Codex can still accept an unreadable remote default. The PR claims that a Codex resume refuses an unreadable default branch even with a none or native stamp. If the remote default ref exists but its commit cannot be read and the same-named local branch resolves to a commit with a native policy, trusted_default_branch_sha returns the local SHA. The new branch in refuse_unwired_aida_posture_with never runs, and the guard accepts that local policy. Expected behavior is refusal on the unreadable configured remote default. Pinned main 7d37a5efc82620af3a02f020ddb5f20578106dd2 has the same fallback. In the guard, distinguish a proven-absent remote ref from a failed commit read before considering local bootstrap policy.
+  created_at: 2026-12-16T03:39:33.720909282Z
+  modified_at: 2026-12-16T03:39:33.720909282Z
+  session_id: 01a27cebb540
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
