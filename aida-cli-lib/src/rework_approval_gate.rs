@@ -255,7 +255,7 @@ pub(crate) fn check_rework(
     for_role: Option<&str>,
     despite: Option<&str>,
     has_ruling: bool,
-) -> Result<Option<Option<String>>> {
+) -> Result<Option<String>> {
     if for_role.is_some_and(|r| r.eq_ignore_ascii_case("reviewer")) {
         return Ok(None);
     }
@@ -295,12 +295,12 @@ pub(crate) fn check_rework(
                  Otherwise run `aida queue rework {id} --ruling \"<what the next round must do>\"`."
             );
         }
-        return Ok(Some(None));
+        return Ok(None);
     };
     let gate = evaluate(&root, &change, &ids, &req.comments, || {
         forge_head(&root, &change)
     });
-    apply(storage, req, &display, gate, despite).map(|()| Some(Some(change)))
+    apply(storage, req, &display, gate, despite).map(|()| Some(change))
 }
 
 /// `aida queue work` on an open rework PR: the launch-time check. Only an

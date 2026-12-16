@@ -228,11 +228,6 @@ pub(crate) fn handle_rework_entry(
             flags.despite_approval,
             flags.ruling.is_some(),
         )?;
-        // The ruling is recorded first so a chained `--work` launch reads it
-        // into its pickup prompt. trace:BUG-B6B1278890774EF993D2EBC327862470-021 | ai:claude
-        if let Some(ruling) = flags.ruling {
-            record_rework_ruling(storage, id, ruling)?;
-        }
         return handle_queue_rework(
             storage,
             id,
@@ -248,7 +243,7 @@ pub(crate) fn handle_rework_entry(
             flags.no_pull,
             flags.user,
             open_change,
-            flags.ruling.is_some(),
+            flags.ruling,
         );
     }
     let scoped = flags.spec_scoped();
@@ -562,7 +557,7 @@ pub(crate) fn handle_rework(
 ) -> Result<()> {
     handle_queue_rework(
         storage, id, work, for_role, tail, status_override, reason, resume,
-        force, steal, permission_mode, no_pull, user, None, false,
+        force, steal, permission_mode, no_pull, user, None, None,
     )
 }
 
@@ -581,8 +576,8 @@ pub(crate) fn handle_queue_rework(
     permission_mode: Option<&str>,
     no_pull: bool,
     user: Option<&str>,
-    known_change: Option<Option<String>>, // Some(None) means the lookup found no open change.
-    has_ruling: bool,
+    known_change: Option<String>,
+    ruling: Option<&str>,
 ) -> Result<()> {
     refuse_retired_steal(steal)?;
     // `--resume` chains through to `aida queue work --resume` (TASK-112,
@@ -782,14 +777,14 @@ pub(crate) fn handle_queue_rework(
     // rework pickup. Persist it onto the spec before queueing so every later
     // pickup surface sees the same blocking context. trace:BUG-814 | ai:codex
     let mut pending_findings = None;
-    if let Ok(root) = find_project_root() {
+    let review = if let Ok(root) = find_project_root() {
         // BUG-2430: a review keyed by the spec's open PR counts too.
         // trace:BUG-2430 | ai:claude
         let open_change = crate::forge_lookup::with_forge_lookup_deadline(
             std::time::Duration::from_secs(15),
             || {
-                if let Some(change) = known_change {
-                    return Ok(change);
+                if known_change.is_some() {
+                    return Ok(known_change);
                 }
                 let change = spec_open_change_key(&root, &[display_id.as_str(), spec_id.as_str()]);
                 anyhow::ensure!(
@@ -819,7 +814,7 @@ pub(crate) fn handle_queue_rework(
                 eprintln!(
                     "Skipped earlier review findings for {id} because no open pull request could \
                      be found.{}",
-                    if has_ruling { "" } else { &hint }
+                    if ruling.is_some() { "" } else { &hint }
                 );
                 None
             }
@@ -839,6 +834,15 @@ pub(crate) fn handle_queue_rework(
                 None
             }
         };
+        Some((root, findings))
+    } else {
+        None
+    };
+    // trace:BUG-2799 | ai:codex
+    if let Some(ruling) = ruling {
+        record_rework_ruling(storage, id, ruling)?;
+    }
+    if let Some((root, findings)) = review {
         if let Some(block) = findings {
             // Decide from existing evidence without recording a round before
             // the status transition succeeds. trace:TASK-3777 | ai:codex

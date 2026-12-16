@@ -2420,7 +2420,7 @@ mod queue_rework_other_track_tests;
 
 // trace:STORY-2690 | ai:codex
 #[test]
-fn story_2690_queue_rework_times_out_before_mutating_done_work() {
+fn bug_2799_queue_rework_times_out_before_mutating_done_work() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -2434,7 +2434,8 @@ fn story_2690_queue_rework_times_out_before_mutating_done_work() {
     )
     .unwrap();
     let gh = tmp.path().join("gh");
-    crate::test_exec::write_executable(&gh, "#!/bin/sh\nexec /bin/sleep 40\n");
+    let script = "#!/bin/sh\n[ -e lookup-started ] || { touch lookup-started; exit 1; }\nexec /bin/sleep 40\n";
+    crate::test_exec::write_executable(&gh, script);
     let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
         tmp.path(),
         "advisor",
@@ -2442,14 +2443,18 @@ fn story_2690_queue_rework_times_out_before_mutating_done_work() {
         &[("AIDA_TEST_GH_BINARY", gh.to_str())],
     );
     let before = storage.load().unwrap().requirements;
-    let error = crate::forge_lookup::with_forge_lookup_deadline(
-        std::time::Duration::from_millis(500),
-        || rework_as(&storage, "STORY-2821", Some("retry"), false),
-    )
-    .unwrap_err();
-    assert!(
-        error.to_string().contains("open-change lookup timed out"),
-        "{error:#}"
+    let flags = crate::queue_cmd::ReworkFlags {
+        user: Some("codex"),
+        ..Default::default()
+    };
+    let error =
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(1), || {
+            crate::queue_cmd::handle_rework_entry(&storage, Some("STORY-2821"), &flags)
+        })
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "STORY-2821: open-change lookup timed out; retry queue rework"
     );
     assert_eq!(
         serde_json::to_value(&storage.load().unwrap().requirements).unwrap(),
@@ -2628,7 +2633,7 @@ fn story_2690_rework_refuses_all_human_parking_before_mutation() {
 }
 
 // trace:BUG-2799 | ai:codex
-fn bug_2799_rework_case(
+fn rework_case(
     forge: bool,
     change_state: Option<&str>,
     verdict: Option<&str>,
@@ -2640,13 +2645,17 @@ fn bug_2799_rework_case(
     let (tmp, storage) = story_1429_fixture(vec![req_for_test(ID, RequirementStatus::Done)]);
     let root = tmp.path();
     let gh = root.join("gh");
+    let waiting = verdict == Some("Waiting");
     let rows = if change_state == Some("OPEN") {
         r#"[{"number":42,"title":"Work (Refs BUG-2799)","body":"","headRefName":"bug-2799","state":"OPEN"}]"#
     } else {
         "[]"
     };
-    let one_lookup = r#"printf x >> open-lookups; [ "$(cat open-lookups)" = x ] || exit 1"#;
-    let guard = if rows != "[]" { one_lookup } else { "" };
+    let successful_attempt = if waiting { "xx" } else { "x" };
+    let guard = format!(
+        r#"printf x >> open-lookups; [ "$(cat open-lookups)" = {successful_attempt} ] || exit 1"#
+    );
+    let guard = if rows == "[]" { "" } else { &guard };
     let script = format!("#!/bin/sh\n{guard}\nprintf '%s\\n' '{rows}'\n");
     crate::test_exec::write_executable(&gh, script);
     let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
@@ -2664,10 +2673,10 @@ fn bug_2799_rework_case(
     }
     if let Some(verdict) = verdict {
         let closed = change_state == Some("CLOSED");
-        let label = if closed { "PR-42" } else { ID };
+        let label = if closed || waiting { "PR-42" } else { ID };
         let path = crate::gate::review_verdict::verdict_path(root, label);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let findings = if verdict == "Approved" {
+        let findings = if verdict == "Approved" || waiting {
             Vec::new()
         } else {
             vec!["fix A"]
@@ -2704,7 +2713,12 @@ fn bug_2799_rework_case(
     let queue = storage.queue_list("codex", true).unwrap();
     if refuse {
         let err = result.expect_err("earlier review must refuse rework");
-        assert!(err.to_string().contains("--ruling"), "{err:#}");
+        let expected = if waiting {
+            "WAITING — fix A. Resume with a fresh review at the current head; no implementer rework is queued."
+        } else {
+            "--ruling"
+        };
+        assert!(err.to_string().contains(expected), "{err:#}");
         assert_eq!(before, serde_json::to_value(&store.requirements).unwrap());
         assert!(queue.is_empty());
     } else {
@@ -2730,53 +2744,25 @@ fn bug_2799_rework_case(
 }
 
 #[test]
-fn bug_2799_spec_review_without_open_change_refuses() {
+fn bug_2799_rework_refuses_earlier_findings_or_waiting_review() {
     if !crate::test_env::run_path_isolated_test() {
-        bug_2799_rework_case(true, None, Some("RequestChanges"), None, true, false);
-    }
-}
-
-#[test]
-fn bug_2799_ruling_skips_earlier_findings() {
-    if !crate::test_env::run_path_isolated_test() {
-        bug_2799_rework_case(
-            true,
-            None,
-            Some("RequestChanges"),
-            Some("start fresh"),
-            false,
-            false,
-        );
-    }
-}
-
-#[test]
-fn bug_2799_closed_change_review_refuses() {
-    if !crate::test_env::run_path_isolated_test() {
-        bug_2799_rework_case(
-            true,
-            Some("CLOSED"),
-            Some("RequestChanges"),
-            None,
-            true,
-            false,
-        );
+        let changes = Some("RequestChanges");
+        rework_case(true, None, changes, None, true, false);
+        rework_case(true, Some("CLOSED"), changes, None, true, false);
+        rework_case(true, None, changes, Some("start fresh"), false, false);
+        for ruling in [None, Some("start fresh")] {
+            rework_case(true, Some("OPEN"), Some("Waiting"), ruling, true, false);
+        }
     }
 }
 
 #[test]
 fn bug_2799_preserves_review_import_and_plain_reset() {
     if !crate::test_env::run_path_isolated_test() {
-        bug_2799_rework_case(false, None, Some("RequestChanges"), None, false, true);
-        bug_2799_rework_case(
-            true,
-            Some("OPEN"),
-            Some("RequestChanges"),
-            None,
-            false,
-            true,
-        );
-        bug_2799_rework_case(true, None, Some("Approved"), None, false, false);
-        bug_2799_rework_case(true, None, None, None, false, false);
+        let changes = Some("RequestChanges");
+        rework_case(false, None, changes, None, false, true);
+        rework_case(true, Some("OPEN"), changes, None, false, true);
+        rework_case(true, None, Some("Approved"), None, false, false);
+        rework_case(true, None, None, None, false, false);
     }
 }
