@@ -1,0 +1,18 @@
+{
+  "id": "f1a8bfc0-15a4-4d9d-a697-b76f9c6d68e1",
+  "thread_id": "f1a8bfc0-15a4-4d9d-a697-b76f9c6d68e1",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797396829953,
+  "body": "- [STUCK-MERGE-RED] #6162 is approved at 29b11503 but its CI is red (Build (ubuntu-latest) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-0) run 49718383974 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 25 min; failing tests: codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat, codex_tool_env::tests::bug_2440_wrapped_codex_prepares_with_explicit_command_separator, review_watch::tests::task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_heads; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/codex_tool_env.rs`, which failing test `codex_tool_env::tests::bug_2398_coordinator_codex_launch_keeps_delegated_seat` of `CI (lib-0)` covers (matched by module path)\n  -> route rework of #6162 for the failing tests\n\n3 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
