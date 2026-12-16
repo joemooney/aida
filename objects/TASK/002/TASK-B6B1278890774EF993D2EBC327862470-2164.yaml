@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T06:33:46.256228213Z
+modified_at: 2026-12-16T07:12:32.740304747Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2630,6 +2630,26 @@ comments:
   modified_at: 2026-12-16T06:30:19.594581413Z
   session_id: 01a27d7b-885c-7313-8e51-5bd4a5d307ae
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27db2-1642-7211-9de4-bcb1110f68f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `f25699bde8ccc261e2d2cfcc32f8afe0e663f353` plus pending patch SHA-256 `1779ec849f7d925d37b2cce9ebbad8be6e7838c0cbdf24a76403809b54322e86`. I walked the diff from the merge base and the native seat's pending changes. The host assigns the new commit SHA after this session exits.
+
+    AC1: [evidence: behavioral-test] The foreign-selector cases in `landing_repository_preflight.rs:103` refuse before dispatch and compare repository fixtures before and after. The new refused-config row at line 216 reaches exit 78 from a neutral directory. The recorder fixture at `landing_preflight.rs:248` preserves both selectors when the recorder stalls. The advisor's ruling excludes the home forge-call log.
+
+    AC2: [evidence: behavioral-test] The existing identity tests exercise canonical relative and linked paths. The no-checkout fallback at `landing_preflight.rs:133` only accepts config-only invocations and uses the same config parser as the checkout path. The recorder waits against the verification deadline at `forge_calls.rs:121` and removal checks the deadline again at `landing_preflight.rs:235`.
+
+    AC3: [evidence: behavioral-test] `task_4367_drain_child` starts the real CLI with real Git and an explicit target. The source-checkout case and neutral-directory harmless config reach empty-queue exhaustion. The separate forbidden key is refused.
+
+    The review checked Git key normalization and both config injection forms, the zero-selector fallback and two-selector removal, empty and foreign selectors, and the timeout refusal. The checkout and store identity probes retain their original paths. The approved single-call selector-removal exemption still applies. The recording trampoline and user-home call log follow the binding ruling.
+
+    Both mutations produced the expected test failures. After restoration, the production check, formatting, ratchet checks, 51 FAST gates, both CI guard runs and 133 selected library tests passed.
+  created_at: 2026-12-16T07:12:32.740304747Z
+  modified_at: 2026-12-16T07:12:32.740304747Z
+  session_id: 01a27d8e5d48
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
