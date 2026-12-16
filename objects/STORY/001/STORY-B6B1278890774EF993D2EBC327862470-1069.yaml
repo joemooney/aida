@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T15:14:00.359232593Z
+modified_at: 2026-12-16T15:35:10.451022969Z
 req_type: Story
 tags:
 - core-boundary
@@ -2761,6 +2761,27 @@ comments:
   modified_at: 2026-12-16T15:09:09.875066304Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27f7e-41d5-7602-8c68-31316b6be278
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `82ab0a926d9bd7c69409c0a72c85545f6979ecc9` plus the pending native-seat patch. I reviewed `origin/main...HEAD`, `git diff HEAD`, and the untracked-file listing.
+
+    - AC1 [evidence: behavioral-test] `story_4170_publish_command` exercises posting and checks the literal v1 schema for each JSON response. `story_4170_publish_command_origin` checks that port-qualified and SSH-alias origins fail before any fake `gh` call, including dry runs.
+    - AC2 [evidence: behavioral-test] The handler's second invocation finds the hidden fingerprint and makes zero POST calls. I traced fingerprint matching from listing through duplicate suppression for one-comment and mixed batches.
+    - AC3 [evidence: behavioral-test] The handler tests a moved head and an incomplete second read separately. Both avoid a POST and return their distinct exit statuses. Both metadata reads use the same validation helper.
+    - AC4 [evidence: behavioral-test] Missing and numeric titles fail before listing, so an incomplete response cannot reach work-item detection. The existing mixed batch still exercises refusal of the `PAY-1` body.
+    - AC6 [evidence: behavioral-test] Both dry-run fixtures exercise fake reads. The pure-git case verifies the config bytes are preserved.
+    - AC7 [evidence: behavioral-test] The handler checks exit classes and the schema. The invalid path with an escape sequence makes no fake `gh` call and asserts that the diagnostic contains no ESC.
+
+    I checked origin normalization against the existing literal `api_repo` validation, whitespace and typed metadata handling against the permissive shared parser, and duplicate and mixed-batch behavior against the handler tests. The change reuses the existing repo pin and adds publication-only checks. The command still documents that simultaneous publishers can both post. Status and GitLab publication are outside P3b.
+
+    The two handler tests passed in the launcher with rc=0. Both original-handler baselines failed with rc=101 and reproduced the three required defects.
+  created_at: 2026-12-16T15:35:10.451022969Z
+  modified_at: 2026-12-16T15:35:10.451022969Z
+  session_id: 01a27f6aa117
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
