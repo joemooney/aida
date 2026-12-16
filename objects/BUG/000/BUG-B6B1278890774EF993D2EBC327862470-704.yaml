@@ -18,9 +18,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T21:54:52.831261670Z
-modified_at: 2026-12-16T22:24:40.971201050Z
+modified_at: 2026-12-16T22:30:01.039030796Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:9cf5436e
 - track:integration
 relationships:
 - rel_type:
@@ -36,6 +37,18 @@ comments:
   modified_at: 2026-12-16T22:24:40.971196072Z
   session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
   harness_version: 2.1.348 (Claude Code)
+- id: 01a280fa-0e4f-7512-bdfc-971281098452
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9cf5436e
+
+    from-review:BUG-2977
+    Reviewed sha: 2939a53012cc9db2f5713a49c563780704930afc
+
+    BUG-2977.acfc44fa says the test “pins the list of overrides and the kill time per budget entry” and that “a changed or a fourth one still fails.” At tests/test_ci_test_shards.py:509–523, insert an earlier nextest override with the new exact two-node filter, test-group = "serial", and slow-timeout = { period = "10s", terminate-after = 18 }. The expected gate failure is absent by source inspection. The list check discards the entry and the budget check still compares 280 s against the hard-coded 300 s. Nextest applies the earlier matching 180 s setting, so the very timeout this PR addresses can return while the guard passes. Pin the full ordered profile override list, including the existing serial entry. The serial exclusion predates this PR on trusted main cb3844507b2cd9c366be08460bf56f4d86cb56f0. This finding concerns the newly claimed protection for the two-node override, not a regression in existing behavior. Nextest precedence: https://nexte.st/docs/configuration/per-test-overrides/#override-precedence
+  created_at: 2026-12-16T22:30:01.039027302Z
+  modified_at: 2026-12-16T22:30:01.039027302Z
+  session_id: 01a280f7bcde
 history:
 - id: 01a280dc-0b00-7d32-b780-4fe6f8749ef0
   author: aida-session-start
