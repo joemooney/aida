@@ -1,6 +1,7 @@
 //! Shared PR operations used by command handlers and other CLI modules.
 // trace:TASK-3786 | ai:codex
 
+use crate::process_retry::RetryEtxtbsy;
 use crate::{
     active_lease_for_cwd, extract_spec_ids_from_commit, find_main_worktree_root,
     load_store_for_lookup, main_worktree_root_from, network_retry, orchestrator, pr_rebase,
@@ -114,6 +115,7 @@ pub(crate) fn fetch_change_info_via_resolved_forge(
 /// out of `pr_rebase_handler` so the side-effecting call is isolated
 /// (parse rules are pinned by `pr_rebase::parse_pr_info` tests).
 // trace:TASK-308 | ai:claude
+// trace:TASK-4013 | ai:codex
 pub(crate) fn fetch_pr_info_via_gh_bin(
     project_root: &std::path::Path,
     n: u64,
@@ -129,13 +131,15 @@ pub(crate) fn fetch_pr_info_via_gh_bin(
         "baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft",
     ]);
     // trace:BUG-1689 | ai:codex
-    let out = crate::process_retry::command_output_retrying_etxtbsy(&mut command).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
-            anyhow::anyhow!("`gh` not on PATH — install from https://cli.github.com/")
-        } else {
-            anyhow::anyhow!("`gh pr view {}` failed to spawn: {}", n, e)
-        }
-    })?;
+    let out = command
+        .output_at_launch(crate::forge_calls::record)
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                anyhow::anyhow!("`gh` not on PATH — install from https://cli.github.com/")
+            } else {
+                anyhow::anyhow!("`gh pr view {}` failed to spawn: {}", n, e)
+            }
+        })?;
     if !out.status.success() {
         anyhow::bail!(
             "`gh pr view {}` exited {} — {}",
@@ -310,6 +314,7 @@ pub(crate) fn pr_ship_target_branch(pr: u64) -> String {
 /// or the field comes back empty; callers decide the fallback and whether
 /// to say so.
 // trace:TASK-1416 | ai:claude
+// trace:TASK-4013 | ai:codex
 pub(crate) fn finish_ceremony_pr_base(pr: u64) -> Option<String> {
     let mut command = std::process::Command::new("gh");
     command.args([
@@ -321,7 +326,8 @@ pub(crate) fn finish_ceremony_pr_base(pr: u64) -> Option<String> {
         "-q",
         ".baseRefName",
     ]);
-    crate::process_retry::command_output_retrying_etxtbsy(&mut command)
+    command
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
