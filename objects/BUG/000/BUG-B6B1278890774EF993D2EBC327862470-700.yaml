@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T12:56:58.448423571Z
+modified_at: 2026-12-16T12:57:39.234123749Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -219,6 +219,18 @@ comments:
   created_at: 2026-12-16T12:56:58.740158322Z
   modified_at: 2026-12-16T12:56:58.740158322Z
   session_id: 01a27eeafee8
+- id: 01a27eee-0b7e-7660-9302-c9bd84065acd
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 (PR 6183 at c26a4739a5b, after the second review). No further round. This head lands in integration ON THIS RULING, NOT ON AN APPROVAL: the recorded verdict at this head is request-changes.
+    Basis: operator rulings 2026-12-06 (one fix round; a PR that leaves a criterion unmet says "(Refs SPEC)") and 2026-12-07 (the advisor may clear a hold when the findings left are minor). No deletion, permission or credential code is touched.
+    Finding 1 (reviewer: minor, deferred) is CORRECT and stays open in this head: if the AIDA store lacks an ID and an outside tracker returns a different ticket with the same ID, the note leaves that ID out. Checked in the code by the advisor and the integration seat (read, not run). Main gives no warning in that case either, so nothing gets worse. Correction for the next change that touches unread_note: count only rows with external_provider none as resolved, plus one test row.
+    Finding 2 (blocking: completing title) is settled: the PR title is now "(Refs BUG-2973)", and the squash subject must be the same, with no completing trailer in the body.
+    Finding 3 (status) is settled: the spec must not be Done while the slice lands.
+  created_at: 2026-12-16T12:57:39.234123749Z
+  modified_at: 2026-12-16T12:57:39.234123749Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
