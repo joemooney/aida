@@ -1,5 +1,6 @@
 id: 01a27eeb-bdf1-7842-8371-8fa3e79df760
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-554
+agreed_id: STORY-4297
 title: 'Review PR-6184: [AI:codex] fix(review): a comment post whose gh never started is an ordinary error, not an unknown outcome (Refs STORY-4170)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27ebf`) for branch `story-4170-p3a2-start-errors`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T12:55:32.846161201Z
   session_id: 01a27ebf7676
+  changes: []
+- id: 01a27eee-d6a2-7e21-9c89-4b96c3a8ffb9
+  author: joe
+  timestamp: 2026-12-16T12:58:31.458864687Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: d932f4722a11656578564629ca8cece493d1bd60
