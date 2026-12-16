@@ -1,5 +1,6 @@
 id: 01a2811d-bf6a-7963-9489-21aaaf742562
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1091
+agreed_id: STORY-4311
 title: 'Review PR-6205: [AI:claude] chore(promote): integration 193, the two-node ship, watch and train test gets a 300 s limit (BUG-2977)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-193`.
@@ -33,6 +34,12 @@ history:
 - id: 01a2811e-0456-7e50-940a-a17446a0cd20
   author: joe
   timestamp: 2026-12-16T23:09:17.782906732Z
+  session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a2811e-8505-7d11-97cd-d3e54d0abd4f
+  author: joe
+  timestamp: 2026-12-16T23:09:50.725714464Z
   session_id: 01a27ffb-ac06-7330-9e4b-617068a2333c
   harness_version: 2.1.348 (Claude Code)
   changes: []
