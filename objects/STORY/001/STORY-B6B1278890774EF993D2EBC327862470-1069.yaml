@@ -2,7 +2,52 @@ id: 01a272d8-63ec-7ff1-b010-371612d14561
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1069
 agreed_id: STORY-4170
 title: 'Core posts the Review Workbench''s inline PR/MR comments: aida review comments publish and status (idempotent by fingerprint, head-pinned, private-tracker guard)'
-description: |
+description: |+
+  ## Current contract v1 (includes rulings up to 2026-12-15 18:01 MST)
+  A later comment wins over this section. The older description below and all comments stay as evidence.
+
+  **Goal** Core posts the Review Workbench's inline PR/MR comments with its own forge sign-in and private-tracker guard: `aida review comments publish` and `status`. Design: the sketch docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md, as changed by sketch v2 (12-15 09:58) and the rulings below. There is no seal.
+
+  **Open criteria** All open: main has no `review comments` command, only forge methods.
+  1. AC1 publish, AC2 idempotent, AC3 head pin, AC4 tracker guard, AC6 dry run, AC7 exit codes and contract test: P2a, P2b, P3 (GitHub).
+  2. AC5 status: P4 (GitHub). AC1 and AC5 for GitLab: P5, which completes the spec.
+
+  **Rulings in force** (MST; 12-15 unless dated)
+  - 09:58, v2 "REPLACES the seal gate" and leaves the rest of the signed sketch: "commands, schemas, marker, head pin, exit codes, GitHub reading". "NOT in this design: seals, digests, MACs, records outside the checkout, migration."
+  - 09:58, the gate:
+    - G1: the input has a REQUIRED field `external_work_items`, "the list of keys from a tracker other than this AIDA store whose text was given to the reviewer; [] means none". Missing: exit 2. Not empty: batch refused, `external_work_item_context`, exit 42.
+    - G2: core resolves the PR's linked items itself and applies `ensure_no_external_work_items_for_post`. "A lookup that fails or is unavailable refuses in every mode; it never counts as "no items"." Reason `context_unavailable`, exit 42, "in a dry run too" (14:08).
+    - G3: a body naming a private work-item key is refused, that comment only; exit 43.
+  - 09:58, accepted limit, to be documented in the help: "a caller that declares [] although it used private text is not detected". "a finding that needs a lying local caller is out of scope."
+  - 12-13 23:18: refuse on any forge, "no visibility read". "only comments authored by the signed-in account count as duplicates". 42 and 43 are named codes in EXIT_CODES. A `forge_rejected` comment does not stop the batch (exit 43).
+  - 14:08: `marker_not_hidden` refuses a comment whose marker would show, checked with pulldown-cmark. The signed P2a brief counts a marker only as the last line.
+  - 14:08, errors: "Once gh has started, anything that is not a clear rejection is `unknown`, because the comment may exist." An ordinary error in mid-batch stops the batch and the report is still printed; "`not_attempted` is only for the case where gh did not start". An error before the first post "stays an ordinary error with nothing posted". 13:46: the caller "must not resend on its own in either case".
+  - 14:08: two publishes at the same moment can both post: "accepted for now, documented in the help in P3".
+  - 14:30, login and post: "THE HOST IS EXACT OR THERE IS NO CALL." Only `https://HOST/OWNER/REPO` without a port, or an SSH origin on exactly `github.com`; anything else is refused before any gh call. "`Rejected` only if that code is 4xx", read from the response's status line, never from stderr.
+  - 15:34: "aida names the host of the origin to gh, always and exactly. How gh reaches the API of that named host is the user's gh configuration. This sentence is now part of the contract."
+  - 15:54: CLICOLOR_FORCE and GH_FORCE_TTY are removed in "the two builders `gh` and `gh_stdin_cmd` only".
+  - 17:55, on the listing: a row whose body, URL or login has the wrong type fails the listing, null stays legal; RecordingForge stores the change number (both: "DO in P2b"). One deadline "around the listing and the posts": "DO in P3". A comment hidden by a deletion between two pages: "ACCEPTED".
+  - 09:58, slices: one at a time, main, drive, "(Refs STORY-4170) until the last one". At most 300 changed lines, tests included, generated help excluded (P2b: 420). "One fix round per slice; after that close and re-slice." Review: "clean approval at the exact head, because the code uses forge credentials". P2a and P2b: codex, with a codex review in another session (14:08).
+
+  **Landed** (on main)
+  - #6007 sketch. #6125 P0: the seal of #6049 is removed; nothing writes or reads one. Seal files on disk are left alone.
+  - #6134 P1 part 1: `post_inline_comment`, `comment_author_login`, `InlinePostFailure` for GitHub. No caller yet.
+  - Approved, not on main at the time of writing: #6152 P1 part 2: `list_change_comments` (one call per page, page 101 must be empty), the RecordingForge methods, colour and login fixes.
+  - Closed, branches kept: #6021 (story-4170-s1a-github-publish, 66c4d229254), the code to reuse in P2 and P3. #6035, #6062, #6071: seal work, not part of this design.
+
+  **Next step**
+  1. P2a, brief `.aida/tmp/brief-STORY-4170-p2a.md` (36a524f4def3): input and marker. Signed, not started.
+  2. P2b, brief `.aida/tmp/brief-STORY-4170-p2b.md` (8af9b6c99820): decide, post, report. After #6152 and P2a are on main.
+  3. P3, the command: args, exit codes, live G2 lookup ("must-fail: provider unavailable still refuses"), contract test, help, docs, the deadline. Then P4, P5. No briefs yet.
+
+  **Answers of 12-15 18:01**
+  1. P3 to P5: "codex first, by Joe's order of 12-15 14:02. Claude only if codex's content filter refuses the work or codex is at its limit. The review stays in another session."
+  2. G2 in P3: "A key that was found but not looked up (over the key limit, past the deadline or the byte budget) refuses the batch with `context_unavailable`, in a dry run too. Only a lookup that was answered counts: the item exists, or the provider says 404 (then the key is not an item). Every other answer refuses: 5xx, 400, 405, 401, 403, a redirect, an unreadable reply. If no tracker is configured, there is nothing to look up and the key counts as no item. This strict reading is for `review comments publish` only; other callers of the lookup keep today's behaviour."
+  3. Row check and change number (17:55): "What does not fit" under the P2b cap "goes to P3".
+  4. Sketch findings: "333aedc2 (read the head again just before the first post) in P3, with a test that a head moved after the listing posts nothing; abe3591f (GitLab positions) in P5; 273b7683 (contract test for status) in P4."
+
+  ---
+
   Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
 
   WHY ENGINE (ADR-602 point 7): it uses core's forge credentials (gh/glab) and core's private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
@@ -15,12 +60,13 @@ description: |
   AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
+
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T00:47:20.046892731Z
+modified_at: 2026-12-16T01:00:04.725271572Z
 req_type: Story
 tags:
 - core-boundary
@@ -2365,6 +2411,85 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27c5d-14f5-78f3-8d81-1f4f04c04c0a
+  author: joe
+  timestamp: 2026-12-16T01:00:04.725251172Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
+
+      WHY ENGINE (ADR-602 point 7): it uses core's forge credentials (gh/glab) and core's private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
+
+      ## Acceptance criteria
+      AC1: `aida review comments publish --input <comments.json> [--dry-run] --format json` reads {schema, forge, pr, head_sha, comments:[{path, line, side, body, fingerprint}]}, refuses an unknown field, and posts each comment with core's own gh/glab credentials. Output: one versioned JSON object with a per-comment state: posted (with URL or id), skipped_duplicate, or refused (with reason).
+      AC2: Idempotent with no store write: each posted body carries a hidden fingerprint marker. A fingerprint already present on that PR is skipped_duplicate. Running the same input twice posts nothing the second time.
+      AC3: Refuses the whole batch, posting nothing, when the PR's current head is not head_sha.
+      AC4: The private-tracker guard applies exactly as on the `--post-comment` path: text that would leak tracker or work-item prose to a public forge is redacted or refused, never posted. A test sends a private work-item key in a body to a public-forge fixture.
+      AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
+      AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
+      AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
+    new_value: |+
+      ## Current contract v1 (includes rulings up to 2026-12-15 18:01 MST)
+      A later comment wins over this section. The older description below and all comments stay as evidence.
+
+      **Goal** Core posts the Review Workbench's inline PR/MR comments with its own forge sign-in and private-tracker guard: `aida review comments publish` and `status`. Design: the sketch docs/plans/2026-12-13-story-home-1069-comments-publish-sketch.md, as changed by sketch v2 (12-15 09:58) and the rulings below. There is no seal.
+
+      **Open criteria** All open: main has no `review comments` command, only forge methods.
+      1. AC1 publish, AC2 idempotent, AC3 head pin, AC4 tracker guard, AC6 dry run, AC7 exit codes and contract test: P2a, P2b, P3 (GitHub).
+      2. AC5 status: P4 (GitHub). AC1 and AC5 for GitLab: P5, which completes the spec.
+
+      **Rulings in force** (MST; 12-15 unless dated)
+      - 09:58, v2 "REPLACES the seal gate" and leaves the rest of the signed sketch: "commands, schemas, marker, head pin, exit codes, GitHub reading". "NOT in this design: seals, digests, MACs, records outside the checkout, migration."
+      - 09:58, the gate:
+        - G1: the input has a REQUIRED field `external_work_items`, "the list of keys from a tracker other than this AIDA store whose text was given to the reviewer; [] means none". Missing: exit 2. Not empty: batch refused, `external_work_item_context`, exit 42.
+        - G2: core resolves the PR's linked items itself and applies `ensure_no_external_work_items_for_post`. "A lookup that fails or is unavailable refuses in every mode; it never counts as "no items"." Reason `context_unavailable`, exit 42, "in a dry run too" (14:08).
+        - G3: a body naming a private work-item key is refused, that comment only; exit 43.
+      - 09:58, accepted limit, to be documented in the help: "a caller that declares [] although it used private text is not detected". "a finding that needs a lying local caller is out of scope."
+      - 12-13 23:18: refuse on any forge, "no visibility read". "only comments authored by the signed-in account count as duplicates". 42 and 43 are named codes in EXIT_CODES. A `forge_rejected` comment does not stop the batch (exit 43).
+      - 14:08: `marker_not_hidden` refuses a comment whose marker would show, checked with pulldown-cmark. The signed P2a brief counts a marker only as the last line.
+      - 14:08, errors: "Once gh has started, anything that is not a clear rejection is `unknown`, because the comment may exist." An ordinary error in mid-batch stops the batch and the report is still printed; "`not_attempted` is only for the case where gh did not start". An error before the first post "stays an ordinary error with nothing posted". 13:46: the caller "must not resend on its own in either case".
+      - 14:08: two publishes at the same moment can both post: "accepted for now, documented in the help in P3".
+      - 14:30, login and post: "THE HOST IS EXACT OR THERE IS NO CALL." Only `https://HOST/OWNER/REPO` without a port, or an SSH origin on exactly `github.com`; anything else is refused before any gh call. "`Rejected` only if that code is 4xx", read from the response's status line, never from stderr.
+      - 15:34: "aida names the host of the origin to gh, always and exactly. How gh reaches the API of that named host is the user's gh configuration. This sentence is now part of the contract."
+      - 15:54: CLICOLOR_FORCE and GH_FORCE_TTY are removed in "the two builders `gh` and `gh_stdin_cmd` only".
+      - 17:55, on the listing: a row whose body, URL or login has the wrong type fails the listing, null stays legal; RecordingForge stores the change number (both: "DO in P2b"). One deadline "around the listing and the posts": "DO in P3". A comment hidden by a deletion between two pages: "ACCEPTED".
+      - 09:58, slices: one at a time, main, drive, "(Refs STORY-4170) until the last one". At most 300 changed lines, tests included, generated help excluded (P2b: 420). "One fix round per slice; after that close and re-slice." Review: "clean approval at the exact head, because the code uses forge credentials". P2a and P2b: codex, with a codex review in another session (14:08).
+
+      **Landed** (on main)
+      - #6007 sketch. #6125 P0: the seal of #6049 is removed; nothing writes or reads one. Seal files on disk are left alone.
+      - #6134 P1 part 1: `post_inline_comment`, `comment_author_login`, `InlinePostFailure` for GitHub. No caller yet.
+      - Approved, not on main at the time of writing: #6152 P1 part 2: `list_change_comments` (one call per page, page 101 must be empty), the RecordingForge methods, colour and login fixes.
+      - Closed, branches kept: #6021 (story-4170-s1a-github-publish, 66c4d229254), the code to reuse in P2 and P3. #6035, #6062, #6071: seal work, not part of this design.
+
+      **Next step**
+      1. P2a, brief `.aida/tmp/brief-STORY-4170-p2a.md` (36a524f4def3): input and marker. Signed, not started.
+      2. P2b, brief `.aida/tmp/brief-STORY-4170-p2b.md` (8af9b6c99820): decide, post, report. After #6152 and P2a are on main.
+      3. P3, the command: args, exit codes, live G2 lookup ("must-fail: provider unavailable still refuses"), contract test, help, docs, the deadline. Then P4, P5. No briefs yet.
+
+      **Answers of 12-15 18:01**
+      1. P3 to P5: "codex first, by Joe's order of 12-15 14:02. Claude only if codex's content filter refuses the work or codex is at its limit. The review stays in another session."
+      2. G2 in P3: "A key that was found but not looked up (over the key limit, past the deadline or the byte budget) refuses the batch with `context_unavailable`, in a dry run too. Only a lookup that was answered counts: the item exists, or the provider says 404 (then the key is not an item). Every other answer refuses: 5xx, 400, 405, 401, 403, a redirect, an unreadable reply. If no tracker is configured, there is nothing to look up and the key counts as no item. This strict reading is for `review comments publish` only; other callers of the lookup keep today's behaviour."
+      3. Row check and change number (17:55): "What does not fit" under the P2b cap "goes to P3".
+      4. Sketch findings: "333aedc2 (read the head again just before the first post) in P3, with a test that a head moved after the listing posts nothing; abe3591f (GitLab positions) in P5; 273b7683 (contract test for status) in P4."
+
+      ---
+
+      Requested by the Review Workbench owner (2026-12-13). Today the workbench builds inline PR/MR comments (read-only /api/pr-comment-preview: path, line, side, body, finding fingerprint) and the user copies them out by hand. Under ADR-602 the workbench runs `aida` and holds no forge credentials, so core posts.
+
+      WHY ENGINE (ADR-602 point 7): it uses core's forge credentials (gh/glab) and core's private-tracker guard, which keeps external tracker and work-item text off a public forge. A second copy of that guard in the workbench is what ADR-602 forbids. Core already posts through `aida review prepare --post-comment`; this exposes that path as its own command and changes nothing else.
+
+      ## Acceptance criteria
+      AC1: `aida review comments publish --input <comments.json> [--dry-run] --format json` reads {schema, forge, pr, head_sha, comments:[{path, line, side, body, fingerprint}]}, refuses an unknown field, and posts each comment with core's own gh/glab credentials. Output: one versioned JSON object with a per-comment state: posted (with URL or id), skipped_duplicate, or refused (with reason).
+      AC2: Idempotent with no store write: each posted body carries a hidden fingerprint marker. A fingerprint already present on that PR is skipped_duplicate. Running the same input twice posts nothing the second time.
+      AC3: Refuses the whole batch, posting nothing, when the PR's current head is not head_sha.
+      AC4: The private-tracker guard applies exactly as on the `--post-comment` path: text that would leak tracker or work-item prose to a public forge is redacted or refused, never posted. A test sends a private work-item key in a body to a public-forge fixture.
+      AC5: `aida review comments status --pr N --format json` is read-only and returns each fingerprint's state on that PR (posted with URL, or absent), read from the forge's comments.
+      AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
+      AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
+
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
