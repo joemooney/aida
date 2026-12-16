@@ -1,6 +1,26 @@
 // trace:TASK-3428 | ai:codex
 use crate::RetryEtxtbsy;
 
+// trace:STORY-4170 | ai:codex
+#[derive(Debug)]
+struct PostSpawnError(std::io::Error);
+
+impl std::fmt::Display for PostSpawnError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::error::Error for PostSpawnError {}
+
+fn mark_post_spawn(error: std::io::Error) -> std::io::Error {
+    std::io::Error::new(error.kind(), PostSpawnError(error))
+}
+
+pub(crate) fn is_post_spawn_error(error: &std::io::Error) -> bool {
+    matches!(error.get_ref(), Some(cause) if cause.is::<PostSpawnError>())
+}
+
 /// BUG-1288: the wall-clock ceiling a single forge-CLI subprocess (`gh`/`glab`)
 /// may run before [`command_output_with_timeout`] gives up on it. Measured
 /// cause of this spec's `aida status --full` / `aida awaiting --json` stall:
@@ -359,6 +379,7 @@ pub(super) fn run_bounded_inner(
     #[cfg(not(unix))]
     let _ = forward;
 
+    // Every returned error after a successful spawn must carry the post-spawn mark.
     let mut child = cmd
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -414,7 +435,8 @@ pub(super) fn run_bounded_inner(
                 let _ = stdout_tx.send(bytes);
             }
         })
-        .inspect_err(|_| stop_child(&mut child))?;
+        .inspect_err(|_| stop_child(&mut child))
+        .map_err(mark_post_spawn)?;
     // A detached descendant can keep stderr open after the kill. Keep a
     // bounded snapshot while reading so the scheduled child can still report
     // its progress if the reader never reaches EOF.
@@ -458,11 +480,11 @@ pub(super) fn run_bounded_inner(
         }
     };
     #[cfg(all(unix, test))]
-    let fail_stderr = [("log", b'l'), ("grep", b'g')]
+    let fail_stderr = [("log", b'l'), ("grep", b'g'), ("POST", b'p')]
         .into_iter()
         .any(|(name, code)| {
             use std::sync::atomic::Ordering::Relaxed;
-            cmd.get_program() == "git"
+            (name == "POST" || cmd.get_program() == "git")
                 && cmd.get_args().nth(2).is_some_and(|arg| arg == name)
                 && test_hooks::FAIL_STDERR_SPAWN
                     .compare_exchange(code, 0, Relaxed, Relaxed)
@@ -484,7 +506,7 @@ pub(super) fn run_bounded_inner(
         if stdout_rx.recv_timeout(grace).is_ok() {
             let _ = stdout_reader.join();
         }
-        return Err(err);
+        return Err(mark_post_spawn(err));
     }
     // BUG-1993: back off from 1 ms to 20 ms. A flat 20 ms poll added up to
     // 20 ms to every short bounded call (most git probes finish in ~10 ms),
@@ -612,7 +634,8 @@ pub(super) fn run_bounded_inner(
         let _ = reader.join();
     }
     if require_complete && status.is_some() && (stdout.is_none() || stderr.is_none()) {
-        return Err(std::io::Error::other("incomplete subprocess output"));
+        let error = std::io::Error::other("incomplete subprocess output");
+        return Err(mark_post_spawn(error));
     }
     let stdout = stdout.unwrap_or_default();
     let stderr = stderr.unwrap_or_else(|| {

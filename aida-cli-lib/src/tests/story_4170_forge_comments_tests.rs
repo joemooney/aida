@@ -157,6 +157,35 @@ fn story_4170_post_sends_the_body_on_stdin_and_types_its_failures() {
 }
 
 #[test]
+fn story_4170_p3a2_post_start_error_preserves_errno() {
+    fixture(|root, forge| {
+        let gh = root.join("gh");
+        std::fs::remove_file(&gh).unwrap();
+        std::os::unix::fs::symlink("gh", &gh).unwrap();
+        let err = post(&forge, "x").unwrap_err();
+        assert!(!err.is::<InlinePostFailure>(), "{err:#}");
+        assert!(err.to_string().contains("could not invoke"), "{err:#}");
+        let cause = err.chain().nth(1).unwrap();
+        let cause = cause.downcast_ref::<std::io::Error>().unwrap();
+        assert_eq!(cause.raw_os_error(), Some(libc::ELOOP));
+    });
+}
+
+#[test]
+fn story_4170_p3a2_post_reader_error_is_unknown() {
+    use crate::bounded_process::test_hooks::FAIL_STDERR_SPAWN;
+    use std::sync::atomic::Ordering::Relaxed;
+
+    fixture(|_, forge| {
+        FAIL_STDERR_SPAWN.store(b'p', Relaxed);
+        let err = post(&forge, "x").unwrap_err();
+        assert_eq!(FAIL_STDERR_SPAWN.load(Relaxed), 0, "injection did not fire");
+        let failure = err.downcast::<InlinePostFailure>().unwrap();
+        assert!(matches!(failure, InlinePostFailure::OutcomeUnknown(_)));
+    });
+}
+
+#[test]
 fn story_4170_without_a_pin_every_comment_call_refuses_before_gh() {
     fixture(|root, _| {
         set(root, "post", "ok");
