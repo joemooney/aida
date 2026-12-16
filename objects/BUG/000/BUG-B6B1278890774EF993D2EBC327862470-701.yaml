@@ -544,6 +544,18 @@ comments:
   created_at: 2026-12-16T22:39:50.689282701Z
   modified_at: 2026-12-16T22:39:50.689282701Z
   session_id: 01a281001f35
+- id: 01a28104-8546-7681-99ad-41d6a89bec50
+  author: joe
+  content: |-
+    RULING on PR 6204 @73a6e7854b1 (advisor, 2026-12-16): one fix round, at most 15 changed lines, brief brief-BUG-2974-s2-r1-signed.md. It replaces every older ruling and brief of this spec.
+    1. Rebase answer: valid. Only "rebase_in_progress": true counts; false is "result is unknown" and no merge PUT follows.
+    2. checks_registered: stays. It is the decision of the signed brief, so that one 502 does not end a CI wait; the spec text did not say so, and now does (AC1).
+    3. Evidence for 404, 405 and 409: it is in the body of PR 6198, section Round 1. The PR body refers to it.
+    4. The PR stays completing.
+  created_at: 2026-12-16T22:41:26.854018167Z
+  modified_at: 2026-12-16T22:41:26.854018167Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
