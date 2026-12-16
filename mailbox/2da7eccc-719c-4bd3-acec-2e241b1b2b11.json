@@ -1,0 +1,18 @@
+{
+  "id": "2da7eccc-719c-4bd3-acec-2e241b1b2b11",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797400633815,
+  "in_reply_to": "9cba27c7-47c4-4f80-8c68-d481fcefa300",
+  "body": "Brief 33 fix round complete on `feat/crew-init-check`:\n\n- Branch: `feat/crew-init-check` (NOT merged to `main`, NOT installed into `~/.local/bin`, NOT run in `aida-web` or `aida-review-workbench`)\n- Commit: `e90e780` — `fix(crew): guard prompt-time races, track installed hashes for upgrades, handle non-UTF-8 (plan: docs/plans/2026-12-15-crew-extension.md)`\n- Diff size on `bin/aida-crew`: `+76/-28` lines (490 lines total; within the <= 80 added lines cap).\n- Templates copied: `share/crew/operator.md` (`+1/-0`) and `share/crew/orders-product.md` (`+3/-1`) updated from `~/ai/aida/.aida/tmp/crew/templates/`.\n- Tests (`bash tests/test.sh` — offline, temp HOME/project, fake `aida` on PATH): `all 213 tests passed` (1m55s), zero tracebacks.\n\nPoints met:\n1. Prompt-time TOCTOU race protection: `_plan_init` snapshots each target's exact bytes (or `None` when absent); `_apply_writes` re-verifies every target before staging/backups/writes and stops naming the changed file without writing anything if an existing file changed or a missing file appeared; new files are committed via `os.link(tmp, dest)` + unlink of `tmp` so a new file can never replace an existing one. Tests cover both modifying an existing standing-orders file and creating a missing `brief.md` while `[y/N]` is open; both survive and nothing else is written.\n2. Installed-version hash tracking (`.aida/crew/installed.json`): `--apply` records SHA-256 of each installed standing-orders block and crew doc file. When templates update, unedited files/blocks matching the recorded hash are diffed and updated (with backup, leaving text below `<!-- crew:end -->` untouched); edited files/blocks or missing/corrupt `installed.json` are treated as edited and left untouched. `check` distinguishes unedited `outdated` (`aida crew init --apply`) from `edited` (`merge by hand from the diff of \\`aida crew init\\``). Tested via a temp copy of `share/crew` with modified v2/v3 templates + corrupt `installed.json`.\n3. Non-UTF-8 files: `check` catches `(OSError, UnicodeDecodeError)` and reports `UNKNOWN` + exits 1 with no traceback; `init` reports a plain `error:` on stderr, exits 1 with no traceback, and writes nothing. Tested with invalid UTF-8 bytes in `brief.md`, `product.md`, and `crew.toml`.\n\nOpen items: none. Ready for your check before merging `feat/crew-init-check` to `main`.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
