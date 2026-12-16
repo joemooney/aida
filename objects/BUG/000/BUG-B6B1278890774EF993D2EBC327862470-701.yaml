@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T19:57:06.242000245Z
+modified_at: 2026-12-16T20:12:21.892887060Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -366,6 +366,12 @@ comments:
   modified_at: 2026-12-16T19:57:06.242000245Z
   session_id: 01a28051d06f
   harness_version: codex-cli 0.167.0
+- id: 01a2807c-0804-7cb3-a266-9d2b0f46bfd0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2974-put-status` at head `458253dc82470e1060d6308a819d29adc79e69e2`.'
+  created_at: 2026-12-16T20:12:21.892881756Z
+  modified_at: 2026-12-16T20:12:21.892881756Z
+  session_id: 01a28051d06f
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
