@@ -22,12 +22,12 @@ description: |
   - AC2: The path of an empty file and its canonical target stay in the deny list, also when the path is a symlink to an empty file.
   - AC3: Text that is only whitespace, broken JSON, a special file and every other read error still refuse, with today's messages.
   - AC4: The pull request says what a first contained launch leaves on the host for `.claude/hooks`, `.mcp.json` and other `settings*.json` files, and whether the second launch then refuses.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T19:23:34.247472796Z
+modified_at: 2026-12-16T19:30:56.723581375Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -96,6 +96,12 @@ comments:
   modified_at: 2026-12-16T19:23:34.247472796Z
   session_id: 01a2802b7b31
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28056-1c53-78e3-a10d-8ae117132655
+  author: aida-publication-done
+  content: Implementer push bc3ac02e790a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T19:30:56.723580856Z
+  modified_at: 2026-12-16T19:30:56.723580856Z
+  session_id: 01a2802b7b31
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
   author: joe
@@ -154,6 +160,14 @@ history:
   session_id: 01a2802b7b31
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a28056-1c53-78e3-a10d-8ad7e7840a17
+  author: aida-publication-done
+  timestamp: 2026-12-16T19:30:56.723577810Z
+  session_id: 01a2802b7b31
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
