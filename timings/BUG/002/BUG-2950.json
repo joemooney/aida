@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2950",
+  "publishes": [
+    {
+      "at": "2026-12-16T11:29:40.129157631Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T09:28:46.413819149Z",
+      "spec": "BUG-2950",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6177,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd"
+      }
+    },
+    {
+      "ts": "2026-12-16T09:28:52.420935104Z",
+      "spec": "BUG-2950",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for BUG-2950 at e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd. Reviewed the complete 13-line diff against integration 49f3478e9fe443d252d1e143bdef9c5c926877b5 and trusted main 22ffaa9bbb4f535150901cd9da52d317958a7a90, which have identical trees. The generated worksheet has no formal Acceptance or Verify section. The rows below cover the spec description and the signed brief (SHA-256 prefix 71b97334a385).\n\n- Replace the wall-clock budget with recorded SQLite ladder wait: verified by cached_git_backend.rs:4451–4465 and cache.rs:1264–1285. The latter records the requested capped delay, so scheduler oversleep does not inflate the measurement.\n- Sample a positive wait immediately after refresh while the scope is live and print the observed value: verified by cached_git_backend.rs:4451–4462 and the submitter's restored-tree test output under the default retry settings. The regression under retry overrides is in the finding below.\n- Cap the recorded wait at READ_LADDER_CAP and print the observed value: verified by cached_git_backend.rs:4463–4466 and cache.rs:749–765. CacheReadScope starts with a zero counter and the ladder clips each planned delay to the remaining allowance.\n- Preserve expect_err, the lock error and incompatible snapshot diagnostic checks, and ROLLBACK, with a short explanatory comment and BUG-2950 trace: verified by the complete inline-test hunk.\n- Keep changes in the one test, with no visibility, constants, other tests, or product changes: verified by both pinned-base diffs and the existing visibility of the counter and cap.\n- Remove the budget arm for the negative control and restore it: verified by the PR body's reported focused run failing with 0ns and exit 101, the submitter's AIDA self-review, and the restored production source matching both pinned bases.\n- End with a passing focused run on the restored tree and supply the build and guard outputs: verified by the PR body's reported 5 passing tests from AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-core --lib -- bug_1956 read_ladder, plus its reported successful package check, fmt, ratchet check, fast gate, CI guards, and CLI gate/registry tests. These are submitter-reported runs.\n- Publish one test-only commit with at most 30 changed lines, the prescribed branch and integration base, and completing title and subject: verified by forge metadata, the pinned commit subject, and the 9-addition/4-deletion diff. BUG-2950 is Done.\n- New-test and changed-command checks: not-applicable-because the patch edits an existing unit test and leaves CLI commands and flags alone.\n- Historical no-force-push condition: unverified.\n- BUG-2950 (bug protocol), the PR touches at least one test file: met. The only hunk is inside the existing Rust inline test module, which the protocol's inline-test classifier counts.\n\nRequest changes for one p1 regression. An ambient or concurrently set zero-retry configuration causes the new positive-wait assertion to fail after the expected fast lock refusal. GitHub FULL CI uses nextest process isolation, so sibling mutations do not race there, but supported cargo test runs share the process environment. FAST gates and compile were pending at the reviewed SHA. Source review and existing evidence only.",
+        "recovery_hint": "address the review findings, move BUG-2950 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T09:31:07.179916545Z",
+      "spec": "BUG-2950",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T10:11:46.161731379Z",
+      "spec": "BUG-2950",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6177,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b5676ed2aadb7ad1abf28f812a01a345d69df61e"
+      }
+    },
+    {
+      "ts": "2026-12-16T10:40:01.917113621Z",
+      "spec": "BUG-2950",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6180,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bc71118cc4ecf95d0c6b412d1d859a4896c076d1"
+      }
+    },
+    {
+      "ts": "2026-12-16T11:29:03.418064682Z",
+      "spec": "BUG-2950",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6180
+      }
+    },
+    {
+      "ts": "2026-12-16T11:29:39.801496628Z",
+      "spec": "BUG-2950",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ad8a1204f639dfa49699a1db3410cdeff29acf26",
+        "pr": 6180,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
