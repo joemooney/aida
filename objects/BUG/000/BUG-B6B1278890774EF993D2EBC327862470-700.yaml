@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T10:53:08.155660378Z
+modified_at: 2026-12-16T10:55:20.254807741Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -43,6 +43,13 @@ comments:
   created_at: 2026-12-16T10:53:05.036377066Z
   modified_at: 2026-12-16T10:53:05.036377066Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e7e-0e30-7ea2-81ce-e960b69f5cad
+  author: joe
+  content: 'Advisor ruling: Brief signed by the advisor 2026-12-16 03:54: .aida/tmp/brief-BUG-2973.md, sha256 78a6eb05c96a, base integration (88df08d8ac3 or newer), codex, drain, at most 95 changed lines, amendments A to C at the top of the brief.'
+  created_at: 2026-12-16T10:55:20.112824195Z
+  modified_at: 2026-12-16T10:55:20.112824195Z
+  session_id: 01a27e4a-a477-71c3-9f52-6eb427d6404a
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
