@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:47:56.788138243Z
+modified_at: 2026-12-16T04:55:01.672031943Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2427,6 +2427,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: S3 requires the landing preflight hook to be single-threaded before std::env::remove_var. Under with_forge_lookup_deadline_at, Burndown configured-store fallback calls store_hooks::probe_output, which runs transport_process::bounded_with_stderr. transport_process::drain spawns detached stdout and stderr pipe readers without joining them. Store discovery can absorb an early probe failure and continue, and even successful channel receipt does not join those readers. They can still be alive at the mutation point. The brief requires a stop here and excludes changes to transport code.. No triage reason was given.'
   created_at: 2026-12-16T04:25:10.634061927Z
   modified_at: 2026-12-16T04:25:10.634061927Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d34-2ff6-7551-99d8-55ba0e4f64f1
+  author: joe
+  content: |-
+    ADVISOR SIGNATURE 2026-12-15 21:57 MST on TASK-4367 S3, brief brief-TASK-4367-s3b.md, sha256 aa6c12f1ffca. It replaces a61acf74dff0.
+
+    SIGNED: the recorder thread of forge_calls.rs is allowed. My sentence of 21:25 ("not alive there") was wrong for AIDA_TEST_GH_BINARY=git. The thread reads the environment through std::env only, and the standard library locks those reads against remove_var. The stop rule of the new point 2 stands.
+    SIGNED: start from the draft (93ac7b0530b2). Read by me in full, not run: the removal comes after the verification and only when a selector was set; Unarmed routes do not arm VERIFIED; burndown run stays armed; check_config at the project checkout as well is right. The five lines in scripts/check-exec-context.py are accepted: they exempt this one call in this one function, and a second occurrence is reported again.
+    CAP: at most 220 changed lines instead of 200, also for contract v3. The extra lines are for the comment in remove_selectors and for what the gates ask, not for new behaviour.
+
+    Before publishing, from the brief and still open: the must-fail runs with their output, make check-ci-fast to its end, and the final targeted run last. If the lane finds another reason to stop that is not a fault in the behaviour, it publishes the PR as a draft and says so there, instead of punting.
+    No second signature is needed. codex, dell1, main, drive, next free slot.
+  created_at: 2026-12-16T04:55:01.672031943Z
+  modified_at: 2026-12-16T04:55:01.672031943Z
   session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
   harness_version: 2.1.348 (Claude Code)
 history:
