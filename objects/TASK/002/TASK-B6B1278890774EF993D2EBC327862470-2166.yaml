@@ -12,12 +12,12 @@ description: |-
 
   Accepted as they are on main, no work here: an unreadable origin/HEAD with a healthy conventional branch; an unreadable commit of the remote default with a healthy local branch of the same name; the forge fallback (gh repo view); landing routes without a preflight (TASK-4367).
   The rulings on this task and on BUG-2841 apply.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T09:27:46.487028532Z
+modified_at: 2026-12-16T10:50:21.543108272Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -1305,6 +1305,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27e79-7fca-72d3-be91-a7379f460f9b
+  author: aida-auto-bump
+  timestamp: 2026-12-16T10:50:21.514429947Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27e79-7fe7-7821-9d20-001c0fb4bd92
+  timestamp: 2026-12-16T10:50:21.543105070Z
+  agent: aida
+  commit_sha: 2d8d87850f0fdd18e274ff543a2b0ffdb0c8870e
+  summary: TASK-4369 AC1 passes against pinned main 22ffaa9bbb4f535150901cd9da52d317958a7a90. Both optional trusted config readers now use the shared repository-scoped Git builder. Error-returning reads name any nonempty inherited object-store selectors when the local trusted evidence is unreadable. The round-two regression distinguishes an unreadable blob from an absent config entry and verifies that all finding classes block. The PR reports a passing 28-test focused run and independent failures when either optional reader is reverted to main's bare Git command. AC2 and AC3 landed in PR 6162. Exact ref probing and admission-hub read error propagation are preserved. The PR title and both substantive commit subjects carry the completing TASK-4369 trailer. No findings. CI pending at review time with no failures reported for this head. No local tests or builds were run.
+  punted:
+  - 'punted: TASK-4369 acceptance review for PR #6175, completing head 35bb6d1298ca7876b596c3688f6be5afad8677ab. AC1 (shared repository-scoped Git builder, diagnostics, and optional reads) — verified by the full landed-diff source walk, the signed slice-2 brief, and the author-reported task4369_ Codex regression and mutation runs. Every production Git command in trusted_config.rs now uses repo_git, which preserves the configured transport and credential environment and disables replacements. The three specified error paths name ignored nonempty object-store variables, and the optional readers preserve their unavailable results. The new gate-reader regression coverage is incomplete (F1). AC2 (exact ref absence and healthy origin/master fallback) — verified by task4369_default_branch_lookups_probe_only_exact_refs from the slice on pinned main. The landed diff preserves the exact probes, including their arguments and error handling. AC3 (admission hub distinguishes unreadable config from no hub) — verified by task4369_admission_distinguishes_unreadable_policy from the slice on pinned main and by tracing Hub::load and reserve through the strict reader on the landed tree. The PR title and sole head commit use the completing (TASK-4369) trailer. All three criteria are implemented. F1 is an ADR-76 test gap in changed gate behavior. The Codex fixtures and their reported mutations cover the strict readers and diagnostic helper, while the optional reader call sites are distinct. Reviewed the complete landed diff from protected main 13602b5463a559a49f529dd059879f7b0e9e8eb2 to tree 7d1f8a999628573dff580c17129e1077b4769c6a. The PR is one commit behind main. Its merge base is ac49276ad481ca583c72700613387aca0ba3951e, and the three changed files are identical in the PR head and the landed tree. F1 does not depend on the intervening base commit. FAST and FULL CI were pending with no reported failures at review time. The author-reported final lane run had one ForeignNamespace failure in the native reviewer fixture, the exception named in the signed brief. Reviewer verification used source and existing evidence without running local tests.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -1315,3 +1331,7 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-16T10:50:21.514423710Z
+  completion_sha: 2d8d87850f0fdd18e274ff543a2b0ffdb0c8870e
