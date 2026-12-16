@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T01:28:36.701210108Z
+modified_at: 2026-12-16T01:39:14.024307553Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -493,6 +493,22 @@ comments:
   modified_at: 2026-12-16T01:19:37.973116810Z
   session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c80-ee4a-7133-83c7-ce3c9c0278b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `ab6c224a5ead6e473d4d54f263e499832c6b56c4` plus the pending design document (blob `bc20e5d61853abcbd440eb1529f5767f5498271e`). The native host will create the commit.
+
+    - AC1 [evidence: manual-inspection] Replayed main's command sequence in two scratch repositories. The marker changed from project to other with inherited GIT_DIR. Reviewed all production Git command sites in trusted_config.rs, including indirect origin discovery, and traced the existing landing preflight and missing S3 paths. The sketch proposes a closed three-variable allowlist and a named refusal before a mixed policy refresh with unverified routing.
+    - AC2 [evidence: manual-inspection] The exact probe reached origin/master on Git 2.43.0 with a corrupt descendant and both DWIM aliases. Exact corruption and a missing object remained indeterminate. Checked the directory-case floor in Git 2.15.0 source.
+    - AC3 [evidence: documentation-inspection] The sketch traces unreadable hub evidence through the failed-reservation and no-dispatch path, with controls for a missing key and both default-ref and config-blob failures. These criteria describe future implementation.
+
+    Checked 88 file-and-line references against main, the pinned ancestry, and the one-file 89-line scope. The scratch alternate-only object check exposed the stamped Codex resume regression if lookup fails after scrubbing. Proposed corrections include preserving the current refusal and gating mixed fetch/policy reads. Implementation requires advisor approval for the three listed gate files. No code or test changes are in this round.
+  created_at: 2026-12-16T01:39:14.024307553Z
+  modified_at: 2026-12-16T01:39:14.024307553Z
+  session_id: 01a27c76f932
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
