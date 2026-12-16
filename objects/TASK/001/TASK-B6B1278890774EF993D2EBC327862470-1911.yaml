@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T06:18:17.448032966Z
+modified_at: 2026-12-16T06:20:05.260939487Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -945,6 +945,13 @@ comments:
   created_at: 2026-12-16T06:18:17.448028886Z
   modified_at: 2026-12-16T06:18:17.448028886Z
   session_id: 01a27d458af1
+- id: 01a27d82-1007-73b2-843e-c45efe056abd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-15 23:20 MST on #6168 (slice 6): two more launches start gh without a record, found by the integration seat: gh repo create (init_bootstrap.rs, publish_remotes through run_in) and gh repo edit --default-branch (init_cmd.rs, set_default_branch_cmd). Both get the program name through a variable and run at most once per project init. AC1 accepts this kind; they stay uncounted and the spec can complete. The title says ''seven more'', not ''the last seven''. No code change.'
+  created_at: 2026-12-16T06:20:05.260939487Z
+  modified_at: 2026-12-16T06:20:05.260939487Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
