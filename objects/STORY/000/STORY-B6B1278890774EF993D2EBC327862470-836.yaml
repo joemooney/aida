@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-16T10:52:31.678475596Z
+modified_at: 2026-12-16T10:53:02.237927101Z
 req_type: Story
 tags:
 - batch:shift-20261216-0953
@@ -448,6 +448,13 @@ comments:
   created_at: 2026-12-16T10:52:31.678475596Z
   modified_at: 2026-12-16T10:52:31.678475596Z
   session_id: 01a27e4a-a477-71c3-9f52-6eb427d6404a
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e7b-f474-74e3-ab01-918dc89ebe77
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 03:58 MST on batch 7b: NO PR for J1 (f49e6f6095a). Measured on the same 13 heads it adds no real problem to main''s engine (its three are one problem, which main found too) and misses both blocking ones. What it adds is minor, for about 1.8 times the run time and a rewrite of about 400 lines in review_prepare.rs. Core shrinks; a change of this size has to earn its place with blocking or real findings. The branch is kept. The existing reviewer stays the gate. Bar for a next candidate, before any PR: on heads that were not used for tuning it, scored blind by two judges, it finds at least one blocking or real problem (both judges) that main''s engine misses, loses none that main finds, and has no more wrong claims than main. The 13 heads of batch 7 are now a tuning set and prove nothing for an engine built on their misses.'
+  created_at: 2026-12-16T10:53:02.237927101Z
+  modified_at: 2026-12-16T10:53:02.237927101Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
