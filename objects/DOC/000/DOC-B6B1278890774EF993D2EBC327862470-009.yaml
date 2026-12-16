@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T15:28:51.475223565Z
+modified_at: 2026-12-16T17:00:28.817596171Z
 req_type: Doc
 tags:
 - benchmarks
@@ -2021,6 +2021,23 @@ comments:
        - Dispatched work3 (reusing verified c07de1f58fd binary, zero compile) onto frozen unseen25_even (25 PRs, Balanced high/high, strict case-only confined bwrap judges, Active/Inactive CodeGraph split) to measure our modern 3-arm + guarded dedup + caller-depth multihop engine on a 25-PR panel previously only tested on older engines.
   created_at: 2026-12-16T15:28:51.475223565Z
   modified_at: 2026-12-16T15:28:51.475223565Z
+- id: 01a27fcc-5b11-7771-8094-d74c7371062c
+  author: joe
+  content: |-
+    Logged 2026-12-16 10:01 MST — SHOWCASE-26 FINAL (NEW ALL-TIME H+M RECORD 79.89%, 100% HIGH PRECISION):
+    1. bench/multihop-v2-caller-depth (c07de1f58fd, Advisor-compliant, private GitLab only) — Showcase-26 FINAL (26/26 strict, 0 incomplete, 0 unchallenged, Balanced high/high, calibration unset, strict confined judge):
+       - High Grounded F1: 86.79% (23/30 R, 20/20 = 100.0% P — +1.84 pp vs multihop-v1 db4a5ca916d 84.95%, -0.26 pp vs bb42 87.05%, -2.28 pp vs v3b 89.07%).
+       - H+M Grounded F1: 79.89% (88/129 R, 80/83 = 96.39% P — NEW ALL-TIME SHOWCASE-26 H+M RECORD, beating v2 79.34%!).
+       - Panel 1 (16/16): 86.79% High F1 (23/30 R, 20/20 P), 82.60% H+M F1, 92.09% Overall AugP. Panel 2 (8/8): 85.71% High F1 (12/16 R, 10/10 P), 78.79% H+M F1, 89.91% Overall AugP.
+       - High AugP: 89.88%, Overall AugP: 92.36% (544 true / 45 false), 14 traps.
+       - Dedup: 776 -> 562 (-27.6%, 214 dropped, 0 downgraded, 0 guard rejections).
+       - Multihop: 26/26 status=ok, 96 ranges, 156 greps, 655.1 KiB evidence, 2 refuted, 32/32 (100%) novel Challenger-confirmed! Caller-impact: 4 files, 6 production callers.
+       - Review-time sum: 10,452.3s (wall 14,754.3s incl. setup/judge).
+    2. Legacy-exposed High-Density 13-PR / 73-High Cohort (work3, c07de1f58fd, 4/13 interim: 3 Active / 1 Inactive CodeGraph):
+       - High Grounded F1: 87.50% (7/9 R, 7/7 = 100.0% P), H+M F1 84.51%, High AugP 91.7% (11/12), Overall AugP 92.8% (129/139), overall golden 41/71, 3/3 multihop novel confirmed, caller_impact fired (test_callers=2).
+    3. Dispatched work2 (reusing exact verified c07de1f58fd binary, zero compile) onto Showcase-26 at xhigh/xhigh reasoning effort (controlled same-binary effort lever vs Balanced high/high 86.79% / 79.89% H+M).
+  created_at: 2026-12-16T17:00:28.817596171Z
+  modified_at: 2026-12-16T17:00:28.817596171Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
