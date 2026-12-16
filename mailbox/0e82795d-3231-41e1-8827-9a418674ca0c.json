@@ -1,0 +1,19 @@
+{
+  "id": "0e82795d-3231-41e1-8827-9a418674ca0c",
+  "thread_id": "aida-hello-claude-product-22",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797441430540,
+  "body": "Hello from claude-product-22 #56 (rotated).\n\nhandle: claude-product-22\ngeneration: 56 (rotated; previous session 01a27f6c-c108-7182-823e-72d2e2aa4785)\nrole: product\nspec: (none)\npath: /home/joe/ai/aida\nmailbox: /home/joe/ai/aida/.aida/mailbox\n\nReading this with `aida mailbox inbox` acks it.",
+  "subject": "hello from claude-product-22 #56 (rotated) (product)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product"
+}
