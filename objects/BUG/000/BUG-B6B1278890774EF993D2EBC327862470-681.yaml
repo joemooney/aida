@@ -18,10 +18,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:29:33.769596004Z
+modified_at: 2026-12-16T21:32:37.424335584Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:050bfd55
 - deferred-comment:finding-hash:0de7450b
+- deferred-comment:finding-hash:1e2c0490
 - deferred-comment:finding-hash:78040e4f
 - deferred-comment:finding-hash:872e8edc
 - deferred-comment:finding-hash:c09b1f0b
@@ -199,6 +201,30 @@ comments:
   created_at: 2026-12-16T21:29:33.769592830Z
   modified_at: 2026-12-16T21:29:33.769592830Z
   session_id: 01a28097926a
+- id: 01a280c5-821c-7072-b2b5-bf7dce59b6ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:050bfd55
+
+    from-review:BUG-2954
+    Reviewed sha: 464219830b54f7075efb87e87d43bc3a8210e029
+
+    AC5 says “a last group without an ID ends the walk.” In aida-cli-lib/src/shipped_linkage.rs:537–549, a group led by ref or refs passes the guard even when it contains zero ID tokens. With the only reference in a promotion body line “* deferred work (TASK-1) (Refs pending)” and subject “promote (#7)”, no tracked trace, and a complete scan, the walk steps past (Refs pending), credits (TASK-1), and emits shipped=true shipped_pr=7. AC1/AC2/AC5 require shipped=unknown reason=only-mentioned with no PR. Pinned main 92b4027bf43f84e37cea7772f93652927db7c27b also reports this body mention as shipped through its wide match, so this is unmet claimed acceptance. Stop on Ref/Refs groups that have no valid ID tokens and cover the end-to-end TOON output.
+  created_at: 2026-12-16T21:32:37.276870444Z
+  modified_at: 2026-12-16T21:32:37.276870444Z
+  session_id: 01a280c309fe
+- id: 01a280c5-82b0-7d70-93ac-8731219fa8ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e2c0490
+
+    from-review:BUG-2954
+    Reviewed sha: 464219830b54f7075efb87e87d43bc3a8210e029
+
+    Deferred follow-up if this becomes a partial Refs landing. BUG-2954 is Done. The advisor should restore it to In Progress before a Refs landing because the BUG-2696 rule in aida-cli-lib/src/db_reconcile.rs can complete an already-Done spec from that landing.
+  created_at: 2026-12-16T21:32:37.424327015Z
+  modified_at: 2026-12-16T21:32:37.424327015Z
+  session_id: 01a280c309fe
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
