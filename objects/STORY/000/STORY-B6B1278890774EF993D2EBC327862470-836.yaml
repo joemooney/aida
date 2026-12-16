@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-16T01:38:26.770061294Z
+modified_at: 2026-12-16T05:22:24.471757813Z
 req_type: Story
 tags:
 - batch:shift-20261215-0952
@@ -382,6 +382,27 @@ comments:
   created_at: 2026-12-16T01:38:26.770061294Z
   modified_at: 2026-12-16T01:38:26.770061294Z
   session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d4d-412c-72b2-ac88-5cacd59bc211
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 6 (2026-12-15 22:25). Arm H1 = f6587a98c95 (bench/post-ensemble-3arm-v3b), 14 fresh heads, all runs rc=0. Two independent judges without labels, the same rules as batch 5; they agree on 71 of 78 for validity and on every duplicate.
+
+    | | findings | valid and new, both judges | of these real or blocking | wrong (judge 1 / judge 2) |
+    |---|---|---|---|---|
+    | H1 | 26 | 18 | 1 | 0 / 2 |
+    | main engine | 23 | 9 | 3 | 2 / 5 |
+    | existing reviewer | 29 | 21 | 1 (2 and 3 by single judge) | 0 / 1 |
+
+    Duplicates inside one arm count once. "New" = introduced by the change.
+    - The one blocking defect (#6148 at 66ee73719: a failed open-change lookup is cached as "none") was found by all three.
+    - 6 of the 18 H1 findings are also in the existing reviewer's 21, so 12 are extra; most of these are minor missing tests.
+    - Only the main engine found that the review menu reaches handle_rework without check_rework (#6148, rated real at both heads). H1 missed it.
+    - Batch 5 for comparison: G1 14, main 3, existing 22; wrong 6-7, 13-16, 7-11. H1 is the first arm with almost no wrong claims. The heads differ between batches, so the numbers are not a strict trend.
+    Conclusion: H1 is close to the existing reviewer in count and finds mostly other things. On severity one batch proves little: only 2 distinct new code defects were rated real or blocking by both judges. The existing reviewer stays the gate.
+  created_at: 2026-12-16T05:22:24.471757813Z
+  modified_at: 2026-12-16T05:22:24.471757813Z
+  session_id: 01a27d48-a9ad-78a3-87fb-4feb48f7cca1
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
