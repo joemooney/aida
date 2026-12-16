@@ -8,9 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T00:31:05.728389233Z
+modified_at: 2026-12-16T00:36:36.190582536Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:28c9ef84
+- deferred-comment:finding-hash:2cad69fa
+- deferred-comment:finding-hash:382c432d
+- deferred-comment:finding-hash:e0f6d35f
 - from-implementer:BUG-2531
 - kind:design-choice
 - severity:major
@@ -150,6 +154,54 @@ comments:
   created_at: 2026-12-16T00:31:05.728385926Z
   modified_at: 2026-12-16T00:31:05.728385926Z
   session_id: 01a27c26a6ef
+- id: 01a27c47-93a3-78a3-bfe3-733ad5ef6058
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28c9ef84
+
+    from-review:PR-6150
+    Reviewed sha: 7c466b243fcf8af7a9acc72e0b143c89108124bd
+
+    Deferred follow-up. F1. Sketch line 28, brief item 1 (“what each does then”). Clarify the indexed-missing case on pinned main 74b9e4644. With an existing by-spec hint naming PR-N and PR-N.jsonl already absent, effective.rs:756–759 calls spec_entries, and checked.rs:1220–1233 refuses that hint before the change_events empty-on-absence path at effective.rs:738–745,768. Specify where the direct empty-on-absence behavior actually applies so implementers do not treat the existing hinted-target refusal as missing functionality.
+  created_at: 2026-12-16T00:36:35.363315614Z
+  modified_at: 2026-12-16T00:36:35.363315614Z
+  session_id: 01a27c43d1cb
+- id: 01a27c47-94dc-7373-b6e7-edca7aecac56
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0f6d35f
+
+    from-review:PR-6150
+    Reviewed sha: 7c466b243fcf8af7a9acc72e0b143c89108124bd
+
+    Deferred follow-up. F2. Sketch inventory lines 24–40, brief item 2 (“every reader and writer of a change ledger”). Add the metadata-only reconciliation fingerprint. On pinned main 74b9e4644, store_pull_coalesce.rs:557–560,569–592,637–686 walks the gate-ledger tree without a ledger lock, hashes file identity/size/timestamps under a 200,000-entry budget, records root absence, and declines watermark reuse on a vanished child or invalid entry. The inventory already includes metadata-only consumers but omits this one. State whether the archive and move-intent namespace should participate and what coverage is expected after rotation.
+  created_at: 2026-12-16T00:36:35.676684902Z
+  modified_at: 2026-12-16T00:36:35.676684902Z
+  session_id: 01a27c43d1cb
+- id: 01a27c47-95da-72b1-b122-b009e6588399
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2cad69fa
+
+    from-review:PR-6150
+    Reviewed sha: 7c466b243fcf8af7a9acc72e0b143c89108124bd
+
+    Deferred follow-up. F3. Sketch line 61, brief item 9 (“migration and older binaries”). Specify the downgrade of the format-2 lock/fence state as well as full revival and the compatible marker. A downgrade that revives every payload and recertifies bindings but leaves the proposed fence at gate-ledger.v2.lock still refuses ordinary appends on pinned main 74b9e4644 (store.rs:248–253,288–317). Under quiescence, name which permanent lock and older-writer fence are restored, which marker format is republished, and when access is restored.
+  created_at: 2026-12-16T00:36:35.930930974Z
+  modified_at: 2026-12-16T00:36:35.930930974Z
+  session_id: 01a27c43d1cb
+- id: 01a27c47-96de-7573-80ed-d6cbd22bd83f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:382c432d
+
+    from-review:PR-6150
+    Reviewed sha: 7c466b243fcf8af7a9acc72e0b143c89108124bd
+
+    Deferred follow-up. F4. Sketch line 70, brief item 10 (“with the growth you can derive from the file dates”). The 82 MB and 175 MB totals give the stated rough two-point slope but provide no file-date cohorts. A read-only primary census during review found 2,169 canonical regular payloads totaling 183,129,451 bytes, including 681 files totaling 39,619,625 bytes last modified in the UTC week of Dec 7. Include comparable dated cohorts in the alternative comparison and retain the distinction between last-write dates, true growth and forge closure eligibility.
+  created_at: 2026-12-16T00:36:36.190578572Z
+  modified_at: 2026-12-16T00:36:36.190578572Z
+  session_id: 01a27c43d1cb
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
