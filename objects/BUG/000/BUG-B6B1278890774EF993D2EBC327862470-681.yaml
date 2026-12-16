@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:48:17.352830936Z
+modified_at: 2026-12-16T21:49:24.818636692Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:050bfd55
@@ -259,6 +259,23 @@ comments:
   created_at: 2026-12-16T21:48:00.818454282Z
   modified_at: 2026-12-16T21:48:00.818454282Z
   session_id: 01a280d04b19
+- id: 01a280d4-e2a2-7d20-b095-93712f9a2421
+  author: joe
+  content: |-
+    **Lands on an advisor ruling, not on a review approval** (advisor, 2026-12-16, under the operator's rules of 2026-12-06 and 12-07). The one fix round is used.
+
+    The last codex review (round 3, at 464219830b54f7075efb87e87d43bc3a8210e029) **requested changes**. Its findings:
+    1. In a group such as `(Refs TASK-1; TASK-2)` the first ID is not credited, because a character other than a comma, slash, colon or space touches it. The finding is correct, and main credits it. Counted on main's history: of 15468 trailing ID groups, 1 has an ID like that, `(SPEC-001, SPEC-002, SPEC-003...)` in 55697e80e0c, which is an example in a text and no landing. So no existing spec loses a landing. Known gap, recorded on the spec.
+    2. The PR completes the spec although finding 1 is open. Accepted for the same reason.
+    3. Two code comments (`found_on`, `scan_default_branch_linkage`) still describe the old choice of the ref. Recorded on the spec.
+
+    None is lost work, a security problem or a break of something in use. The change only prints the `linkage:` line of `aida show`; it deletes nothing and decides no permission, completion or landing.
+
+    What was checked, and by whom: three independent codex reviews; the product seat compared this head with the installed binary on 199 specs of main's history and found no lost landing in a trailing group; the advisor read both diffs. Lands only with full CI green at this head, which tested the merge with main 92b4027bf43.
+  created_at: 2026-12-16T21:49:24.818636692Z
+  modified_at: 2026-12-16T21:49:24.818636692Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
