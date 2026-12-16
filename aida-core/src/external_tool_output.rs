@@ -77,7 +77,7 @@ pub const GITLAB_STALE_HEAD_MESSAGES: &[&str] = &[
 /// GitLab REST v4 JSON `message` values for retryable mergeability races.
 pub const GITLAB_RETRYABLE_MERGE_MESSAGES: &[&str] = &["method not allowed", "cannot be merged"];
 /// GitLab REST v4 HTTP status values for retryable mergeability races.
-pub const GITLAB_RETRYABLE_MERGE_STATUSES: &[u64] = &[405, 409];
+pub const GITLAB_RETRYABLE_MERGE_STATUSES: &[u64] = &[405];
 /// Git 2.43.x: diagnostics identifying index-lock contention.
 pub const GIT_INDEX_LOCK: &[&str] = &[
     "index.lock",
