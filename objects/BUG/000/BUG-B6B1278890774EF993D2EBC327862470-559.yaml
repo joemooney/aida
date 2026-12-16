@@ -14,10 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-16T03:19:07.469801627Z
+modified_at: 2026-12-16T03:20:36.826019894Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d40226f
+- deferred-comment:finding-hash:cda8187d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -528,6 +529,18 @@ comments:
   created_at: 2026-12-16T03:17:06.411938879Z
   modified_at: 2026-12-16T03:17:06.411938879Z
   session_id: 01a27ca37f43
+- id: 01a27cdd-beda-7e53-a8eb-33d9bb173a3e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cda8187d
+
+    from-review:PR-6148
+    Reviewed sha: 161dbf9a585e3cbfa03827603dafb0ba5aa42d2e
+
+    Deferred follow-up for the advisor: the final fix brief capped the round at 25 changed lines. Commit 161dbf9a585e changes 136 lines including fixture regrouping. The PR body discloses the overage and the complete merge-base diff is 249 changed lines within the 250-line PR cap.
+  created_at: 2026-12-16T03:20:36.826016086Z
+  modified_at: 2026-12-16T03:20:36.826016086Z
+  session_id: 01a27cdae7cc
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
