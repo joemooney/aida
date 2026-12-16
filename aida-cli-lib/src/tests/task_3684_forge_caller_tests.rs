@@ -490,8 +490,8 @@ fn task4013_slice5_draft_reset_records_only_successful_spawns() {
 
 #[test]
 fn task4013_slice6_remaining_launches_are_recorded_once() {
+    use crate::gate::rework_hold_release::post_audit_comment;
     use crate::session_start::{self, ReviewForge};
-    use std::process::Command;
 
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
@@ -516,13 +516,14 @@ fn task4013_slice6_remaining_launches_are_recorded_once() {
                 Duration::from_secs(5),
             );
         }),
-        ("forge_calls::output", |forge, root| {
-            let _ = crate::forge_calls::output(Command::new(forge.cli_name()).current_dir(root));
+        ("post_audit_comment", |forge, root| {
+            let result = post_audit_comment(root, forge.forge_kind(), 42, "o/r", "audit log");
+            assert_eq!(result.is_ok(), forge == ReviewForge::GitLab, "{result:?}");
         }),
     ];
     let mut failures = Vec::new();
     let mut previous = 0;
-    let failure = "#!/bin/sh\nexit 1\n";
+    let failure = "#!/bin/sh\nprintf '%s\\0' \"$@\" > args\nexit 1\n";
     let success = "#!/bin/sh\nexit 0\n";
     for (case, forge, script, expected) in [
         ("missing gh", ReviewForge::GitHub, None, 0),
@@ -548,5 +549,6 @@ fn task4013_slice6_remaining_launches_are_recorded_once() {
             previous = current;
         }
     }
+    assert!(std::fs::read("args").unwrap() == b"pr\0comment\x0042\0-R\0o/r\0--body\0audit log\0");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

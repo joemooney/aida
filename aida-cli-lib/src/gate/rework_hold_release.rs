@@ -1107,32 +1107,7 @@ fn with_live_io<T>(
                     !read_only,
                 )
             },
-            comment: &|body| {
-                let (cli, args) = match kind {
-                    crate::forge::ForgeKind::GitHub => ("gh", vec!["pr", "comment"]),
-                    crate::forge::ForgeKind::GitLab => ("glab", vec!["mr", "note"]),
-                    _ => bail!("no forge audit comment support"),
-                };
-                let mut cmd = std::process::Command::new(cli);
-                cmd.current_dir(&root)
-                    .args(args)
-                    .arg(pr.to_string())
-                    .arg("-R")
-                    .arg(pin.repo_arg())
-                    .arg(if kind == crate::forge::ForgeKind::GitHub {
-                        "--body"
-                    } else {
-                        "--message"
-                    })
-                    .arg(body);
-                let output = crate::forge_calls::output(&mut cmd)?;
-                ensure!(
-                    output.status.success(),
-                    "audit comment failed: {}",
-                    String::from_utf8_lossy(&output.stderr)
-                );
-                Ok(())
-            },
+            comment: &|body| post_audit_comment(&root, kind, pr, &pin.repo_arg(), body),
             labels: &|| {
                 mh::sync_label(&root, pr, false).map_err(|e| auto_release_label_failure(pr, &e))
             },
@@ -1141,6 +1116,38 @@ fn with_live_io<T>(
     .map(Some)
 }
 
+pub(crate) fn post_audit_comment(
+    root: &Path,
+    kind: crate::forge::ForgeKind,
+    pr: u64,
+    repository: &str,
+    body: &str,
+) -> Result<()> {
+    let (cli, args) = match kind {
+        crate::forge::ForgeKind::GitHub => ("gh", vec!["pr", "comment"]),
+        crate::forge::ForgeKind::GitLab => ("glab", vec!["mr", "note"]),
+        _ => bail!("no forge audit comment support"),
+    };
+    let mut cmd = std::process::Command::new(cli);
+    cmd.current_dir(root)
+        .args(args)
+        .arg(pr.to_string())
+        .arg("-R")
+        .arg(repository)
+        .arg(if kind == crate::forge::ForgeKind::GitHub {
+            "--body"
+        } else {
+            "--message"
+        })
+        .arg(body);
+    let output = crate::forge_calls::output(&mut cmd)?; // trace:TASK-4013 | ai:codex
+    ensure!(
+        output.status.success(),
+        "audit comment failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(())
+}
 /// The auto-release label step failed. The marker is still armed (labels run
 /// before the marker is removed), so the retry is the auto-release itself,
 /// not `aida merge-hold clear`.

@@ -291,6 +291,7 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::events::EventKind::MergeHoldChanged",
             "crate::events::active_seat",
             "crate::events::emit",
+            "crate::forge::ForgeKind",
             "crate::forge::ForgeKind::GitHub",
             "crate::forge::ForgeKind::GitLab",
             "crate::forge::forge_for_kind",
