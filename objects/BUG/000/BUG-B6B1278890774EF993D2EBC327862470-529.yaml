@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-16T00:41:04.795043294Z
+modified_at: 2026-12-16T03:39:08.745678831Z
 req_type: Bug
 tags:
 - ci
@@ -226,6 +226,13 @@ comments:
     A reference merge (commit 35a31b71bdac, `(Refs BUG-2768)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T00:41:04.795033227Z
   modified_at: 2026-12-16T00:41:04.795033227Z
+- id: 01a27cee-b74d-7aa3-8f96-ee9d123f25f2
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-15 20:40 MST: CI (fast compile) on #6159 at b549aaf0b9f stopped for memory on a hosted runner during the ratchet-set test build (product''s reading: 371 MiB left, floor 768; no compile error). #6143 removed debug info only for the lib test shards. First case seen for the fast compile job: no work now. If it happens a second time, the next step is the same setting for that job.'
+  created_at: 2026-12-16T03:39:08.745678831Z
+  modified_at: 2026-12-16T03:39:08.745678831Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
   author: joe
