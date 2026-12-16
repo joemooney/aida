@@ -21,12 +21,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T07:41:37.493668689Z
+modified_at: 2026-12-16T07:45:58.754343769Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
 - deferred-comment:finding-hash:092763e5
 - deferred-comment:finding-hash:0beee637
+- deferred-comment:finding-hash:11f6ba62
 - deferred-comment:finding-hash:1d17e508
 - deferred-comment:finding-hash:209ff3b6
 - deferred-comment:finding-hash:25d91087
@@ -34,7 +35,9 @@ tags:
 - deferred-comment:finding-hash:28dc03be
 - deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
+- deferred-comment:finding-hash:713808a4
 - deferred-comment:finding-hash:74bf32cf
+- deferred-comment:finding-hash:78d3add9
 - deferred-comment:finding-hash:924c6f76
 - deferred-comment:finding-hash:aaf63e56
 - deferred-comment:finding-hash:ab017945
@@ -1070,6 +1073,42 @@ comments:
   created_at: 2026-12-16T07:13:21.713107478Z
   modified_at: 2026-12-16T07:13:21.713107478Z
   session_id: 01a27d897a2d
+- id: 01a27dd0-b0b9-7cf2-9764-44492aafb552
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11f6ba62
+
+    from-review:TASK-4013
+    Reviewed sha: 5b5c6b11d509864e38e22eb3defa8651798a660d
+
+    Deferred follow-up for TASK-4013 AC2. Extend the new aida-cli-lib/src/forge_calls.rs output helper’s behavioral coverage to exercise normal git/aida launches and an AIDA_TEST_GH_BINARY alias. The new CLI table covers gh and glab. The existing test for git, aida and the alias calls the separate timeout runner, so it would miss an override-specific regression confined to the new output helper.
+  created_at: 2026-12-16T07:45:58.457244927Z
+  modified_at: 2026-12-16T07:45:58.457244927Z
+  session_id: 01a27dcde5b7
+- id: 01a27dd0-b14d-7e93-89ec-49cb76d04150
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78d3add9
+
+    from-review:TASK-4013
+    Reviewed sha: 5b5c6b11d509864e38e22eb3defa8651798a660d
+
+    Deferred follow-up for TASK-4013 AC3. Add a report assertion for the new sites. The new CLI table only counts forge-call log lines and the TUI test only counts callback invocations. A fixture should assert that the new paths appear in describe_top_consumers under the expected caller labels. The check, merge, registration and watch category fixtures and the report aggregation fixture already exist on the pinned base.
+  created_at: 2026-12-16T07:45:58.605484326Z
+  modified_at: 2026-12-16T07:45:58.605484326Z
+  session_id: 01a27dcde5b7
+- id: 01a27dd0-b1e2-7500-a3bf-f574436aab30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:713808a4
+
+    from-review:TASK-4013
+    Reviewed sha: 5b5c6b11d509864e38e22eb3defa8651798a660d
+
+    Deferred follow-up for TASK-4013. Extend the existing TUI signal-shutdown follow-up to the newly instrumented View PR and launcher child paths in aida-tui/src/actions.rs and aida-tui/src/dispatch.rs. A SIGTERM during an outstanding recorder append can exit through aida-tui/src/term.rs before the CLI flush runs. Cover a queued record during orderly signal shutdown.
+  created_at: 2026-12-16T07:45:58.754339179Z
+  modified_at: 2026-12-16T07:45:58.754339179Z
+  session_id: 01a27dcde5b7
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
