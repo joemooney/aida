@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T02:23:23.845063493Z
+modified_at: 2026-12-16T02:23:46.176221258Z
 req_type: Story
 tags:
 - core-boundary
@@ -2126,6 +2126,34 @@ comments:
     A reference merge (commit 27ee06e6cb26, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T02:20:31.950091143Z
   modified_at: 2026-12-16T02:20:31.950091143Z
+- id: 01a27ca9-a0c8-7bc2-81fb-ed92e0abf62e
+  author: joe
+  content: |-
+    Advisor ruling: CURRENT BRIEFS for STORY-4170 P2 (posted by product; the advisor's signature below stays word for word, the current shas were signed by the advisor on 2026-12-15 17:54 MST; changed since 14:08: the start conditions, a `cargo check` gate in both, and in P2b items 7 and 8 with tests k and l and the sentence at the cap):
+    - P2a: brief-STORY-4170-p2a.md sha 36a524f4def3, cap 300.
+    - P2b: brief-STORY-4170-p2b.md sha 8af9b6c99820, cap 420, after #6152 and P2a are on main.
+
+    ADVISOR SIGNATURE 2026-12-15 14:08 MST, replaces 12:06; only the vendor changed, by Joe's order of 14:02 (STORY-4170 P2, two slices, for AFTER P1 has landed; not an instruction to any P1 lane).
+    SIGNED: brief-STORY-4170-p2a.md sha256 91b229261ed3 (at most 300 changed lines) and brief-STORY-4170-p2b.md sha256 e511bfe88b41 (at most 420 changed lines, tests included). Codex, main, drive, Refs, codex review in another session, one at a time: P1 part 1, P1 part 2, P2a, P2b.
+    1. Cap of 420 for P2b: yes, an exception for this slice. A third slice would cost another round and split one decision table.
+    2. `context_unavailable`, exit 42, when the G2 lookup fails: yes, in a dry run too.
+    3. `marker_not_hidden`, checked with pulldown-cmark: yes.
+    4. An ordinary error in mid-batch stops the batch and the report is still printed: yes, with one condition. `not_attempted` is only for the case where gh did not start. Once gh has started, anything that is not a clear rejection is `unknown`, because the comment may exist.
+    An error while listing comments or reading the account, before the first post, stays an ordinary error with nothing posted.
+    Two publishes at the same moment can both post (ff337fff): accepted for now, documented in the help in P3.
+
+    ADVISOR RULING 2026-12-15 17:55 MST on the four deferred findings of the review at 3443b35b891. None blocks: nothing calls the listing yet. They go to slice P2b, its first caller.
+    1. Malformed rows: DO in P2b. A listed row whose body, URL or login has the wrong type fails the listing. Null stays legal where GitHub sends it (an empty review body, a deleted user).
+    2. RecordingForge keeps comments without the change number: DO in P2b. Store the number, and one test with two PR numbers.
+    3. No time limit over the whole page walk: DO in P3, where the command sets one deadline around the listing and the posts.
+    4. A comment deleted between two pages can hide another one: ACCEPTED. The worst case is one duplicate comment on a PR, and that needs a deletion in the same second.
+
+    ADVISOR DECISION ON AN UNKNOWN OUTCOME (2026-12-15 09:57 MST), word for word from the P1 brief, because the P2b brief refers to it:
+    5. UNKNOWN OUTCOME (advisor decision 2026-12-15 09:57 MST, used by P2). `post_inline_comment` fails with one of two kinds that a caller can tell apart by type, not by text: a clear REJECTION (gh reports an HTTP 4xx status), or OUTCOME UNKNOWN (everything after gh was started that is not a clear rejection: timeout, lost connection, HTTP 5xx, or success with an unreadable reply or no id). In doubt it is unknown. No retry of the post. A gh that could not be started at all is an ordinary error. RecordingForge can do both: reject one line, and store the comment for one line and then report unknown.
+  created_at: 2026-12-16T02:23:41.256667345Z
+  modified_at: 2026-12-16T02:23:41.256667345Z
+  session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
