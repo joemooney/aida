@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4013",
+  "publishes": [
+    {
+      "at": "2026-12-16T04:37:01.978853739Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T04:37:01.807546537Z",
+      "spec": "TASK-4013",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7d37a5efc82620af3a02f020ddb5f20578106dd2",
+        "pr": 6154,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
