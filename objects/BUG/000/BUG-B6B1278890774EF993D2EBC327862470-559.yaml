@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-16T00:10:28.605675488Z
+modified_at: 2026-12-16T00:12:07.674117129Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d40226f
@@ -407,6 +407,24 @@ comments:
   created_at: 2026-12-16T00:10:28.605671703Z
   modified_at: 2026-12-16T00:10:28.605671703Z
   session_id: 01a27c2b63b5
+- id: 01a27c31-2f43-7293-b07e-b5d2cb90409a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 17:25 MST on #6148 (BUG-2799 slice 1) at 6bbc6df0bd6, after the round 1 review. ONE fix round, codex, same branch, one commit on top, at most 60 changed lines in this round, the whole PR at most 240.
+
+    DO:
+    1. COMPILE (finding 1 is right): queue_cmd/mod.rs exports `resolve_rework_review` without `#[cfg(test)]`; `resolve_rework_findings` stays under it. Prove it with `cargo check --profile agent -p aida-cli-lib` (no --tests), rc=0, output in the PR body.
+    2. ONE LOOKUP (finding 2 is right): for `aida queue rework <ID>` the approval check and the findings must use the same answer about the open change. `check_rework` returns the change it found (or none), and the explicit path hands that answer to the handler, which then does not look again. Suggested form: an inner function with one extra argument for the known answer; `handle_queue_rework` keeps its signature and calls it without one, so that the triage loop, review_commands.rs and the tests look up for themselves as today. Where `check_rework` did not look (--for reviewer, no project root), the handler looks up as today.
+       Test: a forge stub whose first lookup finds the open PR and whose later lookups fail; a request-changes review under the spec's label; no --ruling. The findings are imported and the stub was asked once for the open change. It must fail at 6bbc6df0bd6.
+    3. The printed line ends without the `--ruling` hint when a ruling was given.
+
+    ACCEPTED, no change: finding 3 (the refusal may first mark a closed change's waiting review as ended in the ledger). That note is true and permanent, main's own dispatch writes it in the same case, and the spec, its status, its comments and the queue are untouched. "Before any write" in the brief means those.
+
+    Unchanged: no gate/ file, no new flag, no setting, (Refs BUG-2799) everywhere, TEST LAST, never force-push. An independent review follows. If it blocks again for a right reason, the PR is closed and the branch kept.
+  created_at: 2026-12-16T00:12:07.674117129Z
+  modified_at: 2026-12-16T00:12:07.674117129Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
