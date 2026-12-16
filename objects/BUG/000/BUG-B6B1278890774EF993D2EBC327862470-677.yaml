@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-12T17:51:39.726289850Z
+modified_at: 2026-12-16T08:41:36.821656186Z
 req_type: Bug
+comments:
+- id: 01a27e03-a205-7700-929e-ff0d60ade2f4
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-16 01:52 MST: brief .aida/tmp/brief-BUG-2950.md, sha256 71b97334a385, APPROVED (codex, integration, drain, test only, completing title). Checked in the code: record_ladder_wait runs only while ReadLadderBudget is armed and adds the capped delay, so the recorded wait is at most READ_LADDER_CAP and is zero without the guard; the connection''s busy_timeout is zero, so no other lock wait is hidden by dropping the wall clock.'
+  created_at: 2026-12-16T08:41:36.821656186Z
+  modified_at: 2026-12-16T08:41:36.821656186Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
   branch: main
