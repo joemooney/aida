@@ -554,9 +554,10 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
     let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
     let mut discovery =
         crate::gate::ledger::checked::discover(&store).map_err(|e| anyhow::anyhow!("{}", e.0))?;
-    let mut budget = Default::default();
     let mut undated_verdicts = 0;
     for pr in prs {
+        // trace:TASK-3098 | ai:codex
+        let mut budget = Default::default();
         let records = if let Some(d) = &mut discovery {
             d.change_events(
                 crate::gate::ledger::ChangeKey {
@@ -652,6 +653,59 @@ pub(super) fn run(start: &Path, since: &str, until: Option<&str>, json_format: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn metrics_ledger_fixture() -> (tempfile::TempDir, std::path::PathBuf) {
+        use crate::gate::ledger::{bindings, ledger_dir, store};
+
+        let repo = tempfile::tempdir().unwrap();
+        crate::test_git::commit_fixture(repo.path());
+        let ledger = ledger_dir(repo.path());
+        std::fs::create_dir_all(&ledger).unwrap();
+        std::os::unix::fs::symlink(
+            store::WRITER_FENCE_TARGET,
+            store::legacy_lock_file(repo.path()),
+        )
+        .unwrap();
+        std::fs::write(
+            bindings::marker_file(repo.path()),
+            json!({"format": bindings::MARKER_FORMAT}).to_string(),
+        )
+        .unwrap();
+        (repo, ledger)
+    }
+
+    #[test]
+    fn land_metrics_gives_each_change_its_own_read_budget() {
+        let (repo, ledger) = metrics_ledger_fixture();
+        // Five 14 MiB ledgers exceed 64 MiB together. Each has two legal lines.
+        for pr in 1..=5 {
+            let mut body = Vec::new();
+            for seq in 1..=2 {
+                let event = json!({
+                    "v": 2, "seq": seq, "at": "2026-01-01T00:00:00Z",
+                    "change": format!("PR-{pr}"), "kind": "train-coverage", "proof": null,
+                });
+                body.extend_from_slice(event.to_string().as_bytes());
+                body.resize(seq * 7 * 1024 * 1024 - 1, b' ');
+                body.push(b'\n');
+            }
+            std::fs::write(ledger.join(format!("PR-{pr}.jsonl")), body).unwrap();
+        }
+        run(repo.path(), "1h", None, true).unwrap();
+    }
+
+    #[test]
+    fn land_metrics_names_a_change_over_its_per_file_cap() {
+        let (repo, ledger) = metrics_ledger_fixture();
+        std::fs::File::create(ledger.join("PR-9.jsonl"))
+            .unwrap()
+            .set_len(crate::gate::ledger::checked::MAX_LEDGER_BYTES + 1)
+            .unwrap();
+        let error = run(repo.path(), "1h", None, true).unwrap_err().to_string();
+        assert!(error.contains("PR-9.jsonl"), "{error}");
+        assert!(error.contains("per-file cap"), "{error}");
+    }
+
     fn at(h: i64) -> DateTime<Utc> {
         DateTime::from_timestamp(h * 3600, 0).unwrap()
     }

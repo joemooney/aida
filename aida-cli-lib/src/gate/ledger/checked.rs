@@ -271,9 +271,9 @@ fn parse_events(
 }
 
 /// Directory entries one discovery pass may list.
-pub(crate) const MAX_LEDGER_ENTRIES: usize = 16_384;
+pub(crate) const MAX_LEDGER_ENTRIES: usize = 65_536;
 /// Change ledgers one discovery pass may read.
-pub(crate) const MAX_CHANGE_LEDGERS: usize = 4_096;
+pub(crate) const MAX_CHANGE_LEDGERS: usize = 16_384;
 /// Re-reads of a ledger whose final line was torn by a concurrent append.
 const TORN_RETRIES: usize = 2;
 
@@ -533,7 +533,7 @@ pub(crate) fn scan_bindings(root: &Path, work: &mut Budget) -> Result<Option<Sca
             )));
         }
         // One budget for the entire scan, including retries. Never reset this
-        // per file: 4096 individually legal files can otherwise cost 64 GiB.
+        // per file: 16384 individually legal files can otherwise cost 256 GiB.
         let Some((events, _, stat)) = read_change(&ledger, &name, &key, work)
             .map_err(|e| discovery_refusal(root, &name, &e))?
         else {

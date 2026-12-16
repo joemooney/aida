@@ -98,6 +98,59 @@ fn bug_2531_fresh_writer_binds_and_certifies_an_empty_ledger() {
     assert_eq!(newest_verdict(&got[0].1).as_deref(), Some("approved"));
 }
 
+// trace:TASK-3098 | ai:claude
+#[test]
+fn task_3098_recovers_lost_binding_above_old_ledger_limits() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let review = record("request-changes", 0);
+    append(&root, ChangeKey::pr(1), "TASK-3098", &review);
+    let ledger = ledger_dir(&root);
+    // The folder's size is the point: 4097 change ledgers and 16385+ entries
+    // lie past both former discovery limits, so the lost-binding recovery
+    // below only answers where those limits were raised.
+    for n in 2..=4_097 {
+        std::fs::File::create(store::ledger_file(&root, ChangeKey::pr(n))).unwrap();
+    }
+    for n in 0..12_288 {
+        std::fs::File::create(ledger.join(format!("other-{n}"))).unwrap();
+    }
+    std::fs::remove_file(bindings_dir(&root).join("TASK-3098/PR-1")).unwrap();
+
+    let labels = ["TASK-3098".into()];
+    work::FULL_READ_ANSWERS.with(|n| n.set(0));
+    let mut discovery = checked::discover(&root).unwrap().unwrap();
+    let mut selected = discovery
+        .events_for(&labels, &mut Budget::default())
+        .unwrap();
+    assert_eq!(selected[0].1.len(), 1);
+    assert_eq!(selected[0].1[0].verdict_record(), Some(&review));
+    assert_eq!(work::FULL_READ_ANSWERS.with(Cell::get), 1);
+
+    let hint_bytes = std::fs::metadata(ledger.join("by-spec/TASK-3098.json"))
+        .unwrap()
+        .len();
+    let mut limited = checked::discover_with_budget(&root, Budget::with_limits(hint_bytes, 100))
+        .unwrap()
+        .unwrap();
+    let error = limited.filter_events(&mut selected[0].1).unwrap_err();
+    assert!(
+        error.0.contains("read budget is exhausted at PR-1.jsonl"),
+        "{error}"
+    );
+
+    std::fs::write(store::ledger_file(&root, ChangeKey::pr(2)), b"invalid\n").unwrap();
+    let error = checked::discover(&root)
+        .unwrap()
+        .unwrap()
+        .events_for(&labels, &mut Budget::default())
+        .unwrap_err();
+    assert!(
+        error.0.contains("PR-2.jsonl line 1: does not parse"),
+        "{error}"
+    );
+}
+
 /// (a) after bootstrap, a selection reads the marker, the label's index and
 /// its one bound ledger: unrelated history, however large, is not read or
 /// parsed, and a tiny work/selection budget suffices.
