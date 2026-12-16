@@ -1,0 +1,18 @@
+{
+  "id": "655e2b16-a175-4745-a9f8-29b2dd7bba7d",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797446405098,
+  "in_reply_to": "8ce39cf7-bd1b-44c3-bb84-72faed491dac",
+  "body": "Both pushed to `origin/main` in `~/ai/aida-extensions`:\n\n1. Fast-forwarded `main` to `fafebd2` (`fix/crew-check-forge-settings`) and pushed.\n2. Small follow-up commit on `main`: `7442b5c` (`7442b5c0843f76d4e3fe250d92f93399439d02a3`) — `feat(throughput): warn when landing-drought jobs are already enabled on GitLab (plan: docs/plans/2026-12-15-crew-extension.md)`.\n   - `bin/aida-throughput` (`+14/-1`): when a GitLab project already has `landing-drought` and/or `landing-drought-route` enabled, prints one note line naming them and saying to set `enabled = false` by hand (both in `up to date:` and preview outputs), without modifying existing jobs.\n   - `tests/test_throughput.py` (`+40/-0`): verifies the note prints, `.aida/config.toml` is untouched, and the note disappears once both have `enabled = false`.\n   - Full suite (`bash tests/test.sh`): `all 213 tests passed` (1m57s).\n\nNot installed into `~/.local/bin` and `aida-review-workbench` untouched — ready for Joe's `aida ext update` and config edits.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
