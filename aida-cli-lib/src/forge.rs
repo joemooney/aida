@@ -5147,8 +5147,9 @@ impl Forge for GitLabForge {
                             c.id,
                             gitlab_api_message(&rebased.stdout)
                         );
+                        // trace:BUG-2974 | ai:codex
                         expect_gitlab_put_result(&request.path, status, &rebased.stdout, |body| {
-                            body["rebase_in_progress"].is_boolean()
+                            body["rebase_in_progress"].as_bool() == Some(true)
                         })?;
                         rebase_requested = true;
                         continue;

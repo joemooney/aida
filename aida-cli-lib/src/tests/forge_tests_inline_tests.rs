@@ -2254,7 +2254,11 @@ esac
     ].into_iter().chain(
         ["<html>login</html>", "", "null", "[]", "{}", r#"{"state":"opened"}"#, r#"{"state":1}"#]
             .map(|body| ("200 OK", body, "result is unknown", vec!["merge"]))
-    ).chain(["<html>login</html>", "{}"].map(|body| ("200 OK", body, "result is unknown", vec!["rebase"]))) {
+    ).chain([
+        "<html>login</html>", "{}",
+        r#"{"rebase_in_progress":false}"#,
+        r#"{"rebase_in_progress":false,"merge_error":"Rebase failed"}"#,
+    ].map(|body| ("200 OK", body, "result is unknown", vec!["rebase"]))) {
         let body = if status.is_empty() { message.into() } else if status.starts_with('2') {
             format!("HTTP/2.0 {status}\n\n{message}")
         } else {
