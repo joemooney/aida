@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T17:12:24.856961757Z
+modified_at: 2026-12-16T17:55:22.044139569Z
 req_type: Story
 tags:
 - core-boundary
@@ -2822,6 +2822,21 @@ comments:
   modified_at: 2026-12-16T17:07:10.730884609Z
   session_id: 01a27f6c-c108-7182-823e-72d2e2aa4785
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ffe-9c71-7183-93c5-3d79688a8550
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: be9b9877f7fe436f887b4bdf54c616b6e8b3e922 (signed P3b on main) and the pending P4 diff.
+
+    - AC5: [evidence: behavioral-test] The handler validates fingerprints before forge lookup, checks the pinned GitHub origin and current PR metadata, and uses the same account and marker logic as publish. The fake-gh command test covers pagination, page failure, invalid input, invalid origin, incomplete metadata, GitLab refusal, zero POSTs and no store creation. The RecordingForge agreement test matches publish IDs and URLs.
+    - AC7: [evidence: behavioral-test] The versioned contract test pins every top-level and row key and verifies numeric duplicate selection, case-insensitive authorship, and first-request ordering. The generated help lists the exit codes and recovery guidance.
+    - Deep pass: checked marker/account matching, numeric versus string IDs and their ordering, missing or repeated filters, and refusal before any output on partial listing failure. Text output and errors strip control characters. The built CLI agreed under both JSON flag spellings in a repository with no AIDA store.
+    - Scope: 248 changed lines outside generated files. The two P3b publish writer-failure test rows are deferred under the brief's cap. GitLab comment support remains a later slice.
+  created_at: 2026-12-16T17:55:22.044139569Z
+  modified_at: 2026-12-16T17:55:22.044139569Z
+  session_id: 01a27fd716b3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
