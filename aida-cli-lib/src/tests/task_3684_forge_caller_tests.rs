@@ -317,6 +317,88 @@ fn task4013_slice2_docs_sweep_and_ci_launches_are_recorded_once() {
     );
 }
 
+// trace:TASK-4013 | ai:codex
+#[test]
+fn task4013_slice4_core_launches_are_recorded_once() {
+    use crate::forge::{CheckRegistration, Forge as _, GitHubForge};
+    use crate::forge_calls::scope;
+
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    let gh = root.join("gh");
+    let forge = GitHubForge::new(&root);
+    let call_each_site = || {
+        let _checks = scope("checks_registered");
+        let checks = forge.checks_registered(&change()).ok() == Some(CheckRegistration::Registered);
+        let _open = scope("open_prs");
+        let open = crate::ownership::migrate::open_prs(&root).is_ok_and(|prs| prs.is_empty());
+        let _wait = scope("wait_for_pr_checks_to_register_with_gh");
+        let wait = crate::pr_cmd::wait_for_pr_checks_to_register_with_gh(
+            &root,
+            9,
+            gh.as_os_str(),
+            Duration::from_millis(50),
+            Duration::from_millis(5),
+        )
+        .is_ok();
+        let _info = scope("fetch_pr_info_via_gh_bin");
+        let info = crate::pr_service::fetch_pr_info_via_gh_bin(&root, 9, gh.as_os_str()).is_ok();
+        let _base = scope("finish_ceremony_pr_base");
+        let base = crate::pr_service::finish_ceremony_pr_base(9).as_deref() == Some("integration");
+        let _api = scope("gh_api");
+        let api = crate::forge::gh_api(&root, &["fixture", "--input", "-"], Some("fixture body\n"))
+            .as_deref()
+            .is_ok_and(|out| out == "fixture body\n");
+        let _watch = scope("watch_ci");
+        let watch = matches!(
+            forge.watch_ci(&change()),
+            Ok(crate::gate::dispatch_types::CiState::Success)
+        );
+        [checks, open, wait, info, base, api, watch]
+    };
+    crate::test_exec::write_executable(&gh, "#!/nonexistent/interpreter\n");
+    assert_eq!(call_each_site(), [false; 7]);
+    crate::forge_calls::flush_for_tests();
+    assert!(!log_path().exists());
+
+    crate::test_exec::write_executable(
+        &gh,
+        r#"#!/bin/sh
+case "$*" in
+    'pr checks 9') echo 'build pass' ;;
+    'pr checks 9 --watch') exit 0 ;;
+    'pr list --state open --limit 1000 --json number,headRefName,headRefOid') echo '[]' ;;
+    'pr view 9 --json baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft') echo '{"baseRefName":"integration"}' ;;
+    'pr view 9 --json baseRefName -q .baseRefName') echo integration ;;
+    'api fixture --input -') IFS= read -r body && printf '%s\n' "$body" ;;
+    *) exit 1 ;;
+esac
+"#,
+    );
+    assert_eq!(call_each_site(), [true; 7]);
+    crate::forge_calls::flush_for_tests();
+    let actual = if log_path().exists() {
+        callers()
+    } else {
+        Vec::new()
+    };
+    assert_eq!(
+        actual,
+        [
+            "checks_registered",
+            "open_prs",
+            "wait_for_pr_checks_to_register_with_gh",
+            "fetch_pr_info_via_gh_bin",
+            "finish_ceremony_pr_base",
+            "gh_api",
+            "watch_ci",
+        ]
+    );
+}
+
 #[cfg(feature = "tui")]
 #[test]
 fn task4013_tui_callback_records_tui_once() {
