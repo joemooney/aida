@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:18:12.061688596Z
+modified_at: 2026-12-16T08:22:04.787911450Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -117,6 +117,7 @@ tags:
 - deferred-comment:finding-hash:f4dd8da2
 - deferred-comment:finding-hash:f6cf9644
 - deferred-comment:finding-hash:f81e06fd
+- deferred-comment:finding-hash:fbb3fa39
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -2765,6 +2766,18 @@ comments:
   created_at: 2026-12-16T08:18:12.061684962Z
   modified_at: 2026-12-16T08:18:12.061684962Z
   session_id: 01a27dc63f9e
+- id: 01a27df1-bef3-72c3-95db-e08707df29e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fbb3fa39
+
+    from-review:TASK-4367
+    Reviewed sha: 6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509
+
+    Deferred follow-up for the advisor. Return TASK-4367 from Done to In Progress before any partial Refs revision lands. aida show reports Done, and BUG-2696 can complete a Done spec from Refs merge evidence.
+  created_at: 2026-12-16T08:22:04.787907350Z
+  modified_at: 2026-12-16T08:22:04.787907350Z
+  session_id: 01a27dedf406
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
