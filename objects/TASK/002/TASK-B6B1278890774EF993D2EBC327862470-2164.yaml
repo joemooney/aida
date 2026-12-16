@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T07:27:47.986136276Z
+modified_at: 2026-12-16T07:29:32.596105590Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2681,6 +2681,17 @@ comments:
   created_at: 2026-12-16T07:27:48.282747587Z
   modified_at: 2026-12-16T07:27:48.282747587Z
   session_id: 01a27dbcac27
+- id: 01a27dc1-a67b-7a51-827e-01693775fc00
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 00:35 MST on #6169 (TASK-4367 S3) at 2240f0cf76c, after the delta review: CLOSED unmerged, branch task-4367-s3-other-routes kept.
+    Why: the finding is right. Reproduced with real Git (GIT_TEST_ASSUME_DIFFERENT_OWNER=1 and only safe.directory injected): `aida ship --dry-run TASK-1` prints its plan on live main 55f9000959c, rc 0; by the code the PR exits 78, because main_root drops the injected config. It fails safe and is rare, but it breaks something that works on main, the signed brief names safe.directory, this is landing code, and this spec asks for a clean review. So it does not land on a ruling, and the one fix round is used.
+    NEXT: one new, smaller PR from the same code, brief .aida/tmp/brief-TASK-4367-s3d.md, sha256 f0940f28d698, SIGNED (codex, main, drive, completing title, at most 250 changed lines). Routes of Route::Unarmed with no selector set look up no repository: they only check the injected config keys and go on. Points 4 and 5 of the 23:25 ruling stay in force.
+    This replaces the line of contract v3 that the s3 routes verify main and project checkouts in every case: they do so when a selector is set.
+  created_at: 2026-12-16T07:29:32.596105590Z
+  modified_at: 2026-12-16T07:29:32.596105590Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
