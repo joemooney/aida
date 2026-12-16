@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T02:14:21.770676377Z
+modified_at: 2026-12-16T02:15:20.048359270Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -293,6 +293,32 @@ comments:
   created_at: 2026-12-16T02:14:22.014115547Z
   modified_at: 2026-12-16T02:14:22.014115547Z
   session_id: 01a27c9e8a94
+- id: 01a27ca1-fa6d-7503-9e9a-f286e316b5ee
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 19:18 MST on #6157 (TASK-3098) at 80d05eb7b82, after the first review. The one fix round.
+
+    F2 IS RIGHT, FIX IT. The two larger limits admit inventories that were refused before, and no test recovers a lost binding in that range.
+    DO, codex, same branch, one commit on top, at most 90 changed lines in this round (the PR then has at most 155), tests only, no production change:
+    1. aida-cli-lib/src/gate/ledger/bindings_tests.rs: one test with the existing helpers (root, uncontained, append, record). Record a real review, then fill the ledger folder past BOTH old limits: more than 4096 canonical change ledgers and more than 16384 entries in total. Tiny files are enough (an empty or one-line change ledger, and names that are not change ledgers for the rest).
+       - Delete the binding of the recorded review so that its hint is the evidence of the loss. Select the label through the checked reader. Assert that the recovered verdict is the selected one and that the full read answered (work::FULL_READ_ANSWERS).
+       - In the same folder, a discovery with a small work budget (discover_with_budget) refuses, and after one change ledger is made malformed the selection refuses. Assert the refusal text of each.
+       - Do not assert the numbers of the constants. Leave a comment that says why the folder has this size.
+    2. Must-fail: put each old constant back alone (4096, then 16384); the test goes red each time. Output in the PR body, then restored exactly.
+    If the folder makes the test slower than 10 seconds, stop and report the time.
+
+    F1 IS ACCEPTED, NO CHANGE. The mechanism is described correctly: the report keeps decoded events of all changes until it ends. It does not block, because:
+    - `aida land metrics` is a read-only report that a person or a job starts. No gate, verdict or landing reads through this loop, so the worst case is one failed report, which is what every window gives on main today.
+    - Measured today on the primary: 2176 ledgers, 183 MB in total, largest 6.4 MB. The case in the finding needs 96 ledgers of 14 MB each.
+    - The limit of 16 MiB for each ledger stays.
+    Reopen it only if a real report is measured above 1 GiB of memory. Do not add a retention budget in this PR.
+
+    Nothing else. TEST LAST. Never force-push. Title and subject keep (TASK-3098).
+    The next review judges the F2 test. If it blocks again for a reason that is right, the PR is closed and the branch kept.
+  created_at: 2026-12-16T02:15:19.917135087Z
+  modified_at: 2026-12-16T02:15:19.917135087Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
