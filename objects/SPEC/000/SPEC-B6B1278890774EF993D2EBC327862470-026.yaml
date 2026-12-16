@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T02:15:37.086678111Z
+modified_at: 2026-12-16T02:15:40.343208875Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -324,6 +324,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of TASK-3098 at 80d05eb7b823891bb119751dd81c155b4f7d3fcc, reviewed as landing tree 18508f4004e231ace6458a38cf52da1ae80bb6f5 on protected main ab6c224a5ead6e473d4d54f263e499832c6b56c4. The generated worksheet has no formal Acceptance or Verify section. Applied the superseding signed v2 brief and TASK-3098 advisor ruling. Reviewed both files and all 62 changed lines.. No triage reason was given.'
   created_at: 2026-12-16T02:15:37.086676461Z
   modified_at: 2026-12-16T02:15:37.086676461Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27ca2-4983-7970-a568-7bed4d9a84ae
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3098):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 80d05eb7b823
+    Recorded: 2026-12-16T02:14:15.852799949+00:00
+    Findings:
+    1. F1. aida-cli-lib/src/land_metrics.rs:554–569 now resets the budget while reusing the same Discovery for the entire report. Discovery::load retains every decoded GateEvent in its cache (aida-cli-lib/src/gate/ledger/checked.rs:989–1019), including non-verdict payloads the metrics report never uses. The separate discovery budget does not charge these direct selections. On pinned main ab6c224a5ead6e473d4d54f263e499832c6b56c4, the 64 MiB cumulative budget cleanly refuses the fifth of five 14 MiB ledgers, bounding retained input. On this head, the same pattern with 96 legal ledgers containing two approximately 7 MiB TrainCoverage proof strings per ledger would accumulate around 1.3 GiB of decoded strings alone, exhausting a 1 GiB process limit instead of returning a controlled result. This is a source-derived comparison. The new 70 MiB fixture pads with whitespace, so it exercises cumulative input bytes with negligible retained events. Bound retained event payload independently of per-change read budgets, preserve strict reads and shared ownership accounting, and cover retained payloads in a regression test.
+    2. F2. aida-cli-lib/src/gate/ledger/checked.rs:274–276 admits previously refused inventories to lost-binding recovery. Pinned main ab6c224a5ead6e473d4d54f263e499832c6b56c4 refuses at 4,097 canonical change files or 16,385 directory entries. No cited gate test reaches either newly admitted range, and the five-file metrics fixture bypasses recovery with a completed bindings marker. The signed brief skips a test that only asserts the constants. ADR-76 still calls for behavioral evidence on the new path: recover a real missing binding through the checked gate reader in an inventory above both old caps, require the recovered verdict to participate in selection, and prove budget exhaustion or malformed evidence there still refuses. Such a test should fail against the former limits without asserting the numeric constants in isolation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T02:15:40.163531561Z
+  modified_at: 2026-12-16T02:15:40.163531561Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
 history:
