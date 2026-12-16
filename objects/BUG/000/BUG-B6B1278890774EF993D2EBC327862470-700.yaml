@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:32:59.110117674Z
+modified_at: 2026-12-16T15:33:02.525456057Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -404,6 +404,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of 543ba93d36b3a62ff6609e9bf6d3b88297428c93. Reviewed the complete one-file diff from the PR base and merge base 129a1d4218323c2c392b3ef5d532619ea32e23a7, and compared with trusted main fb183a217ac824bec0d6b02d04ca8affbcddce9b. The forge title and the sole topic commit both carry the completing (BUG-2973) trailer.. No triage reason was given.'
   created_at: 2026-12-16T15:32:59.110112261Z
   modified_at: 2026-12-16T15:32:59.110112261Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27f7c-4cde-7b60-947e-6c1bc63ebc2b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2973):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 543ba93d36b3
+    Recorded: 2026-12-16T15:31:51.134625895+00:00
+    Findings:
+    1. Preserve the requested key when an external lookup supplies criteria for a renamed Jira item (aida-cli-lib/src/review_prepare.rs:8084–8094 and :8213–8228). Review a commit ending in (DOC-8) in a checkout with no AIDA DOC-8, with work-item enrichment enabled and DOC allowed as a Jira project. If the successful Jira response to DOC-8 contains key KB-27 and acceptance criteria, review_work_items.rs:1669–1677 and :1732–1733 use KB-27 as the returned ID. Enrichment includes the KB-27 row and its criteria. HEAD's core-prefix filter nevertheless retains DOC-8 because the row carries the current key, so the report falsely says the review ran without the criteria. Pinned main fb183a217ac824bec0d6b02d04ca8affbcddce9b includes the same Jira row without that false warning because DOC is outside is_aida_key. Suppress the core-only warning for the requested key when its external lookup actually supplies an accepted row, while still warning for a missing AIDA-native key such as TASK-42. Add a fixture with a requested DOC key and a different returned key.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T15:33:02.302720192Z
+  modified_at: 2026-12-16T15:33:02.302720192Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
 history:
