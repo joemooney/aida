@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-16T02:07:45.659004258Z
+modified_at: 2026-12-16T02:07:55.646038592Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d40226f
@@ -487,6 +487,20 @@ comments:
     TEST LAST, `cargo check` without --tests, never force-push, (Refs BUG-2799). The whole PR may have up to 250 changed lines.
   created_at: 2026-12-16T02:07:45.506891549Z
   modified_at: 2026-12-16T02:07:45.506891549Z
+  session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c9b-3224-73f2-aa1b-b945482b0f94
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6148):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 66ee73719fdc
+    Recorded: 2026-12-16T02:05:17.464268986+00:00
+    Findings:
+    1. Preserve refusal when the reused open-change lookup is inconclusive. Run `aida queue rework <ID>` for a Done spec in a GitHub project with no recorded review, while `gh pr list` stays stalled past the lookup deadline. Pinned main ab6c224a5ead6e473d4d54f263e499832c6b56c4 checks the dispatch lookup deadline and returns `open-change lookup timed out; retry queue rework` before touching the spec or queue (queue_cmd/rework.rs:770–781). On 66ee73719fdc the preflight at rework_approval_gate.rs:278–298 collapses expiry into `Some(None)` and the new early return at queue_cmd/rework.rs:788–802 skips the deadline check, allowing the status reset and queue insertion. The same loss of lookup evidence violates the signed criterion ‘A WAITING review still refuses, with its present message, also with --ruling’: if the first lookup fails quickly and the next would return an open PR with an active WAITING verdict recorded only under its PR key and no spec binding, pinned main’s dispatch lookup finds the PR and refuses. The PR caches the failed first lookup as absence and the resolver never sees that WAITING verdict. Preserve one authoritative lookup result, distinguish expiry and unavailable evidence from confirmed absence, and cover the explicit `handle_rework_entry` path. The existing timeout test only invokes the compatibility wrapper, which still checks the deadline.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T02:07:55.428739213Z
+  modified_at: 2026-12-16T02:07:55.428739213Z
   session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
 history:
