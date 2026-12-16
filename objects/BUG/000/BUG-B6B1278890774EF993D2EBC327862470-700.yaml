@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:49:43.869968536Z
+modified_at: 2026-12-16T11:50:07.498753956Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2973-unread-requirements-note` at head `6c39748e774bf3bbe6f5fdefdbffb30a010c194c`.'
   created_at: 2026-12-16T11:49:43.869965165Z
   modified_at: 2026-12-16T11:49:43.869965165Z
+  session_id: 01a27e817369
+- id: 01a27eb0-378a-7b11-8a80-e985b8769bc3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2973-unread-requirements-note` at head `unavailable`.'
+  created_at: 2026-12-16T11:50:07.498750276Z
+  modified_at: 2026-12-16T11:50:07.498750276Z
   session_id: 01a27e817369
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
