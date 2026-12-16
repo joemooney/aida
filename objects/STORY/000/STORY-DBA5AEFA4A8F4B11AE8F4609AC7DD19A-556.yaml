@@ -1,0 +1,32 @@
+id: 01a27f76-bfaf-77a1-b017-f20f7ebb832d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-556
+title: 'Review PR-6189: [AI:codex] fix(review): the unread-requirements note covers same-ID tickets, every built-in type and a store that cannot be opened (BUG-2973)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27f45`) for branch `bug-2973-note-gaps`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6189>
+  - Branch: `bug-2973-note-gaps` → `integration`
+
+  ## Covers
+
+  - BUG-2973
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6189` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T15:26:58.479982959Z
+modified_at: 2026-12-16T15:26:58.479982959Z
+req_type: Story
+filed_at:
+  code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fb183a217ac
+  session: 01a27f4576a6
