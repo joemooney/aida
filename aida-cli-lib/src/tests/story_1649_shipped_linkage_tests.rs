@@ -369,3 +369,96 @@ fn spec_lookup_ids_include_agreed_and_origin_ids_once() {
     let plain = task("TASK-2");
     assert_eq!(spec_lookup_ids(&plain), vec!["TASK-2"]);
 }
+
+#[test]
+fn bug_2954_promotion_body_mention() {
+    let (_tmp, root) = init_repo();
+    let message = "promote (TASK-2) (#7)\n\nTASK-1 stays open";
+    commit(&root, "a", "x", message);
+    let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
+    assert_eq!(
+        toon_show_linkage_line(&root, &["TASK-1".into()]),
+        format!("linkage: shipped=unknown commits=0 files=0 mentions=1 mentioned_in={sha} reason=only-mentioned on=main detail=--format=json")
+    );
+    assert!(toon_show_linkage_line(&root, &["TASK-2".into()])
+        .starts_with("linkage: shipped=true shipped_pr=7 "));
+
+    commit(&root, "a.rs", "// trace:TASK-1\n", "record trace");
+    assert_eq!(
+        toon_show_linkage_line(&root, &["TASK-1".into()]),
+        "linkage: shipped=true commits=0 files=1 on=main"
+    );
+}
+
+#[test]
+fn bug_2954_misleading_list_items_and_prose() {
+    let (_tmp, root) = init_repo();
+    let mentions = "- TASK-1: still open\n* fix (TASK-1) later\nthe rest is (TASK-1)";
+    for body in mentions.lines() {
+        commit(&root, "a", body, &format!("promote\n\n{body}"));
+    }
+    let line = toon_show_linkage_line(&root, &["TASK-1".into()]);
+    assert!(line.contains("mentions=3 "), "{line}");
+}
+
+#[test]
+fn bug_2954_landing_subjects_and_list_items() {
+    let (_tmp, root) = init_repo();
+    let batch = "promote (#10)\n\n* [AI:claude] fix(x): y (TASK-1)";
+    for (message, pr) in [
+        ("work (Refs TASK-1) (#8)", 8),
+        ("work (TASK-1 TASK-3) (#9)", 9),
+        (batch, 10),
+    ] {
+        commit(&root, "a", message, message);
+        let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
+        commit(&root, "b", message, "other (#11)\n\nTASK-1 stays open");
+        let line = toon_show_linkage_line(&root, &["TASK-1".into()]);
+        let prefix = format!("linkage: shipped=true shipped_pr={pr} commit={sha} ");
+        assert!(line.starts_with(&prefix), "{line}");
+    }
+}
+
+#[test]
+fn bug_2954_wide_corroboration_includes_mentions() {
+    let (_tmp, root) = init_repo();
+    commit(&root, "a", "x", "TASK-1 stays open");
+    assert_eq!(completion_linkage_warning(&root, &task("TASK-1")), None);
+    let ids = ["TASK-1".into()];
+    assert!(has_shipped_commit_on_default_branch(&root, &ids));
+    let _origin = add_bare_origin(&root);
+    commit(&root, "b", "x", "unrelated");
+    let line = toon_show_linkage_line(&root, &ids);
+    assert!(
+        line.contains("reason=only-mentioned on=origin/main "),
+        "{line}"
+    );
+    commit(&root, "c", "x", "ship (TASK-1) (#42)");
+    let line = toon_show_linkage_line(&root, &ids);
+    assert!(
+        line.starts_with("linkage: shipped=true shipped_pr=42 "),
+        "{line}"
+    );
+    assert!(line.ends_with(" on=main"), "{line}");
+}
+
+#[test]
+fn bug_2954_trailing_groups() {
+    let groups = "promote (TASK-1) (TASK-2) (TASK-3) (#7)";
+    let mixed = "promote (TASK-2 Refs TASK-1) (#8)";
+    let mut failures = vec![];
+    for (line, id) in [(groups, "TASK-1"), (groups, "TASK-2"), (mixed, "TASK-1")] {
+        let wanted = HashSet::from([id.into()]);
+        let body = format!("promote\n\n* {line}");
+        for (subject, message) in [(line, line), ("promote", body.as_str())] {
+            if !lands_spec(subject, message, &wanted) {
+                failures.push(format!("{id} should land in {message:?}"));
+            }
+        }
+    }
+    let mention = "promote\n\n* deferred work (Refs TASK-1) (discussion only)";
+    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])) {
+        failures.push(format!("{mention:?} should only mention TASK-1"));
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
