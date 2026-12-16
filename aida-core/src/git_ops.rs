@@ -7358,6 +7358,13 @@ pub fn is_global_id_format(spec_id: &str) -> bool {
 pub fn collect_taken_short_ids(
     files: &[(String, std::path::PathBuf)],
 ) -> std::collections::HashSet<String> {
+    collect_taken_short_ids_with_read_status(files).0
+}
+
+fn collect_taken_short_ids_with_read_status(
+    files: &[(String, std::path::PathBuf)],
+) -> (std::collections::HashSet<String>, bool) {
+    let mut all_read = true;
     let mut taken = std::collections::HashSet::new();
     for (stem, path) in files {
         let stem = stem.trim();
@@ -7367,6 +7374,7 @@ pub fn collect_taken_short_ids(
             taken.insert(crate::id_identity::id_key(stem));
         }
         let Ok(existing) = crate::object_store::read_object_from_path(path) else {
+            all_read = false;
             continue;
         };
         for id in [existing.spec_id.as_deref(), existing.agreed_id.as_deref()]
@@ -7379,7 +7387,7 @@ pub fn collect_taken_short_ids(
             }
         }
     }
-    taken
+    (taken, all_read)
 }
 
 /// Hooks git can run while an AIDA command holds the store write lock:
@@ -8479,12 +8487,19 @@ fn validate_store_index_paths(repo: &Path, paths: Option<&[&str]>) -> Result<()>
 /// it nests on the same lock.
 // trace:TASK-1717 | ai:claude
 pub fn merge_gate(store_path: &Path) -> Result<Vec<(String, String)>> {
+    Ok(crate::git_ops::merge_gate_with_read_status(store_path)?.0)
+}
+
+/// Assignments and whether every listed object parsed in both passes.
+pub type MergeGateReport = (Vec<(String, String)>, bool);
+
+pub fn merge_gate_with_read_status(store_path: &Path) -> Result<MergeGateReport> {
     // trace:BUG-2017 | ai:codex — protect the core entry, not only CLI callers.
     crate::allocation_authority::require_global(store_path)?;
     crate::db::with_store_write_lock(store_path, || merge_gate_locked(store_path))
 }
 
-fn merge_gate_locked(store_path: &Path) -> Result<Vec<(String, String)>> {
+fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     // trace:BUG-2017 | ai:codex — check authority again at the write boundary.
     crate::allocation_authority::require_global(store_path)?;
     use crate::node::AgreedCounters;
@@ -8528,12 +8543,13 @@ fn merge_gate_locked(store_path: &Path) -> Result<Vec<(String, String)>> {
     // reserved and could be handed out as someone else's agreed_id; seven
     // such collisions (BUG-34, STORY-41/42, TASK-31..34) reached the live
     // store. trace:BUG-1535 | ai:claude
-    let mut taken_short_ids = collect_taken_short_ids(&files);
+    let (mut taken_short_ids, mut all_read) = collect_taken_short_ids_with_read_status(&files);
 
     for (_spec_id, path) in &files {
-        let mut req = match object_store::read_object_from_path(path) {
-            Ok(r) => r,
-            Err(_) => continue,
+        let Ok(mut req) =
+            object_store::read_object_from_path(path).inspect_err(|_| all_read = false)
+        else {
+            continue;
         };
 
         if req.agreed_id.is_some() {
@@ -8671,7 +8687,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<Vec<(String, String)>> {
         commit(store_path, &msg)?;
     }
 
-    Ok(assignments)
+    Ok((assignments, all_read))
 }
 
 /// Commit pending `objects/` and `metadata.yaml` changes and publish them.
