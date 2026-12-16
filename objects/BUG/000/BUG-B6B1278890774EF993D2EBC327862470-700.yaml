@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:54:57.038998571Z
+modified_at: 2026-12-16T11:55:00.252335052Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -136,6 +136,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep covered all three files in the integration merge-base diff (88df08d8ac3341b182770d1f2db1133626f25923). The signed 95-line cap is met (82 insertions and 13 deletions). The PR title and its sole topic commit both claim completion with (BUG-2973). The head is two commits behind integration 6734517674d9ff9b567e64d35256a2392e3444d4. Neither that base advance nor trusted default main 586ebb52397f7f38ab3cd4095034526abaf415ef changed the resolution or rendering code implicated here.. No triage reason was given.'
   created_at: 2026-12-16T11:54:57.038996230Z
   modified_at: 2026-12-16T11:54:57.038996230Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27eb4-ae45-7490-9b41-0c0e75b84bfe
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2973):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6c39748e774b
+    Recorded: 2026-12-16T11:53:50.990962129+00:00
+    Findings:
+    1. Lines 818–827 and 8037–8045 falsely report missing criteria after successful enrichment under an agreed ID. The criterion says the report names a discovered ID when it cannot be resolved, and signed amendment B requires the note to account for enrichment. For example, review a commit that names an original node-local TASK ID with work-item enrichment enabled. Let the selected requirements file lack the ID while the repository .aida-store contains that original spec_id with agreed_id TASK-99. resolve_aida_work_item matches the original spec_id and returns TASK-99 through display_id(), and enrich_linked_specs_with_work_items appends its criteria. unread_note compares the original ID only with the returned TASK-99 string and says the review ran without those criteria. Trusted default main 586ebb52397f7f38ab3cd4095034526abaf415ef supplies the criteria without the false warning. Track the lookup key for successfully included native AIDA work items and test the full enrichment-to-report path with different original and agreed IDs.
+    2. The PR title and sole topic commit 6c39748e774bf3bbe6f5fdefdbffb30a010c194c both end in the completing (BUG-2973) trailer while AC aced3940 remains unmet in the resolved-alias scenario. Fix the scenario before claiming completion, or change both to (Refs BUG-2973) for a partial slice.
+    3. Deferred follow-up for the advisor if this lands as a partial Refs slice. aida show BUG-2973 reports done from publication. Set it back to in-progress before a (Refs BUG-2973) landing while AC aced3940 remains unmet, because BUG-2696 reconciliation can complete a previously Done spec from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T11:55:00.037824130Z
+  modified_at: 2026-12-16T11:55:00.037824130Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
