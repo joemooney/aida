@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T02:31:21.294834898Z
+modified_at: 2026-12-16T02:55:27.817102633Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -553,6 +553,24 @@ comments:
   modified_at: 2026-12-16T02:08:11.151878729Z
   session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27cc6-ba21-74b2-ae01-63459347633d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 27ee06e6cb268acca553035165ba4ef0bde8caf0 with the pending native-seat diff (SHA-256 88fb99e50ab99a37de2540ffa917db965e828182c56d4207955d6a6a680ca157).
+
+    - AC1: [evidence: behavioral-test] Both default-branch lookups resolve the healthy fallback despite the corrupt descendant and full-name aliases. Both refuse an exact corrupt, dangling, or missing-commit ref. The restored regression passed and the listing mutation failed.
+    - AC2: [evidence: behavioral-test] Hub load and reservation refuse missing commit and blob objects. A commit without config, a dangling origin/HEAD target, and a projectless directory keep the existing admission result. The old optional-reader mutation failed. The publisher check remains in the admission gate.
+    - AC3: [evidence: behavioral-test] The temporary Codex matrix passed for env and cwd roots with unset, none, and native stamps, including the empty-repo control. The removed-refusal mutation failed. The existing non-repository regression passed. The matrix is excluded from the final diff to fit the 200-line cap.
+
+    Cross-reference and format checks covered exact full refs, aliases, symbolic targets, stderr, and the two allowed probe exit codes. Conventional-ref precedence and the distinct origin/HEAD handling follow the brief. The Git 2.43 spot check confirmed that a corrupt descendant produces listing diagnostics even when both exact probes say absent. Admission read errors propagate before reservation, and the Codex read error precedes the stamp exception. Existing test expectations were preserved.
+
+    The single Git builder and object-storage refusal remain in slice 2. No reviewer verdict recorded.
+  created_at: 2026-12-16T02:55:27.817102633Z
+  modified_at: 2026-12-16T02:55:27.817102633Z
+  session_id: 01a27cb06cb3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
