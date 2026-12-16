@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T13:55:14.463190999Z
+modified_at: 2026-12-16T14:53:51.722148338Z
 req_type: Story
 tags:
 - core-boundary
@@ -2640,6 +2640,26 @@ comments:
     A reference merge (commit eeb9e2403e24, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T13:50:27.477379537Z
   modified_at: 2026-12-16T13:50:27.477379537Z
+- id: 01a27f58-6f49-7e63-9aba-2818abf995c2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eeb9e2403e240165e3a7cdeaf8111282984ccdee; reviewed the pending working-tree diff and new clap args against origin/main.
+
+    - AC1: [evidence: behavioral-test] The isolated built CLI and real GitHubForge with fake gh exercised stdin, file input, exit mapping and a checkout without an AIDA store. Dispatch is at aida-cli-lib/src/review_cmd.rs:132 and the handler at aida-cli-lib/src/review_comments.rs:471.
+    - AC2: [evidence: behavioral-test] The publish fixture at aida-cli-lib/src/tests/story_4170_forge_comments_tests.rs exercises existing-account fingerprint replay. Dropping the duplicate lookup caused the replay case to fail.
+    - AC3: [evidence: behavioral-test] Second-head movement after listing, including a leading duplicate, refuses the full batch with zero posts. A failed read exits 1 with empty stdout. Dry and duplicate-only cases use one metadata read.
+    - AC4: [evidence: behavioral-test] The offline context fixtures at aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:232 refuse unreadable operator configuration and preserve Jira body checks with lookup disabled.
+    - AC6: [evidence: behavioral-test] Dry run reports would_post and produces zero posts through the handler and the standalone CLI.
+    - AC7: [evidence: behavioral-test] The existing schema field contract passed, and removing the named exit rows caused the 42 and 43 cases to become exit 1. Text sanitization and closed output pipes were exercised.
+    - AC5 and GitLab posting are outside P3b.
+
+    Checked empty, single and multiple-result paths, input parsing before forge calls, malformed/unavailable configuration, case-insensitive head and account matching, terminal escape handling and failed output after publication. Corrected the fake-forge fixture to use one environment guard after the targeted run caught nested locking. The command help documents concurrent publication and local work-item context limits. Dedicated deadline-inspection test e was omitted under the line cap.
+  created_at: 2026-12-16T14:53:51.722148338Z
+  modified_at: 2026-12-16T14:53:51.722148338Z
+  session_id: 01a27f228c58
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
