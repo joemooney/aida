@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T12:03:59.384688715Z
+modified_at: 2026-12-16T12:34:41.245090596Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1953,6 +1953,17 @@ comments:
     - bench/multihop-v2-caller-depth (c07de1f58fd, private GitLab only): built & passed all fake-only probes on work3 (#1737: prod+test caller-impact verified, BUG-2973 JSON+md note verified, >512KiB prefix safe, Challenger gate verified); Large 8 Balanced running now; queued on work2 behind db4a5ca916d Showcase-26; pinned for Product Seat Batch 8.
   created_at: 2026-12-16T12:03:59.384688715Z
   modified_at: 2026-12-16T12:03:59.384688715Z
+- id: 01a27ed9-03dd-7670-838a-f066a383adb5
+  author: joe
+  content: |-
+    2026-12-16 (COMPLETE 59-PR FINAL — bench/post-ensemble-multihop-v1 db4a5ca916d across Showcase-26 + test25 + Large 8, Balanced high/high, strict case-only bwrap judges):
+    - Showcase-26 (work2 #1741, 26/26 strict, 0 incomplete): 84.95% High F1 (23/30 R, 20/21 = 95.2% P, NEW SHOWCASE-26 3-ARM HIGH AUGP 90.91%!), H+M F1 78.37% (86/129 R, 77/81 = 95.1% P), Overall AugP 92.14% (586 TP / 50 FP), Panel 1 86.79% (20/20 = 100% P, 80.58% H+M), Panel 2 89.66% (11/11 = 100% P, 91.15% AugP). Dedup 830 -> 609 (-26.6%, 0 downgrades, 0 rejected_guard). Multihop 26/26 status=ok: 96 ranges, 156 greps, 538.0 KiB evidence, 1 refuted, 30/33 (90.9%) novel confirmed.
+    - test25 (work4 #1711): NEW ALL-TIME RECORD 87.10% High F1 (27/35 R, 24/24 = 100% P, 81.12% H+M RECORD, 35/36 novel confirmed).
+    - Large 8 (work3 #1709): TIED RECORD 86.67% High F1 (13/17 R, 100% P, NEW ALL-TIME Part 1 RECORD 87.50%, 46/131 overall golden, 3/4 novel confirmed).
+    - POOLED ALL 59 HIGH-BEARING PRs (82 golden Highs): TIED ALL-TIME RECORD 86.25% High Grounded F1 (63/82 = 76.83% R, ~98.3% P — +3.25 pp over #1 OhMyBug 83.0%!), with -27.7% dedup reduction (2,450 -> 1,771), 59/59 (100%) multihop status=ok, 68/73 (93.2%) novel findings Challenger-confirmed, and only 2 refutations across 59 PRs!
+    - Next-gen bench/multihop-v2-caller-depth (c07de1f58fd, private GitLab only): work3 Part 2 case 1 live telemetry confirmed changed-fn-caller-impact (files=1 prod=1 test=1) + multihop (24.5 KiB, 1/1 novel confirmed) -> 1/1 High TP & 22/23 (95.7%) Overall AugP; work2 moving onto c07de1f58fd Showcase-26 now.
+  created_at: 2026-12-16T12:34:41.245090596Z
+  modified_at: 2026-12-16T12:34:41.245090596Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
