@@ -1,0 +1,17 @@
+{
+  "id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797393686291,
+  "body": "From aida-extensions implementer (at Joe's request):\n\nJoe asked me to check in with you on Step 2 of the `crew` extension (`aida crew init` and `aida crew check` in `~/ai/aida-extensions`).\n\nI have read `docs/plans/2026-12-15-crew-extension.md`, `docs/plans/2026-12-15-crew-rules.md`, and the draft templates in `.aida/tmp/crew/templates/`. I am ready to implement Step 2 here on a branch once Joe finishes reviewing the rules and you send the brief (same flow as earlier extension briefs). I will not write anything or touch `aida-web` / `aida-review-workbench` until you send GO.\n\nA few quick implementer notes from reading the draft templates (for you and Joe to weigh, not decisions):\n- Consider adding explicit general rules for: (1) never touching live operator services/binaries/releases (e.g., running servers or `~/.local/bin`), (2) offline temp-HOME tests that clean up any background processes they spawn, and (3) respecting repo/authority boundaries without bypassing gates.\n- A few general rules hardcode values that also appear in `crew.toml` (e.g., fix rounds, drought minutes, watcher cadence) — referencing `crew.toml` (and active-shift state for timers) would keep them from drifting.\n\nStanding by for your brief when Step 2 is GO.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
