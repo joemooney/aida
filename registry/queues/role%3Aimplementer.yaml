@@ -48,58 +48,10 @@
   added_at: 2026-12-15T22:20:22.846081538Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1da74-8319-78e1-9777-b50890435f90
-  position: -2401000
-  added_by: role:implementer
-  added_at: 2026-12-15T13:59:08.730721990Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a250f6-adc4-7463-bca8-3107e01d0c49
-  position: -2400000
-  added_by: role:implementer
-  added_at: 2026-12-15T13:34:52.719185041Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a247d2-9054-7c41-901d-dbe8d46df084
-  position: -2398000
-  added_by: role:implementer
-  added_at: 2026-12-15T13:16:29.555646339Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1ee23-569e-76f1-b521-debaa3ac009e
-  position: -2394000
-  added_by: role:implementer
-  added_at: 2026-12-15T11:37:01.394057092Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270e1-ffcc-7513-b0e2-df7a4987cc7d
-  position: -2393000
-  added_by: role:implementer
-  added_at: 2026-12-15T10:31:51.006439704Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24e9f-d50d-7bc2-9989-5c5f1f9be345
-  position: -2392000
-  added_by: role:implementer
-  added_at: 2026-12-15T10:27:03.986173272Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1e6d2-9f92-7222-8fce-e7212ca4b537
   position: -2387000
   added_by: role:implementer
   added_at: 2026-12-15T07:06:36.168338744Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24cb6-2a3c-7de0-bb85-ab4dadd4c735
-  position: -2386000
-  added_by: role:implementer
-  added_at: 2026-12-15T05:48:01.316264325Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24c2d-d27e-7810-9b73-eb341a1e71ca
-  position: -2385000
-  added_by: role:implementer
-  added_at: 2026-12-15T05:41:04.607044919Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a25563-8e12-70f0-9352-d30b2dd71f17
@@ -124,12 +76,6 @@
   position: -2376000
   added_by: role:implementer
   added_at: 2026-12-14T23:54:19.618294468Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a19691-251a-7503-85a6-9323aa409a91
-  position: -2367000
-  added_by: role:implementer
-  added_at: 2026-12-14T19:24:12.631666116Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a274cc-7139-7383-96f9-4cd4da5949c9
@@ -162,12 +108,6 @@
   added_at: 2026-12-14T14:20:33.502431142Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a27164-4041-71d3-8cdb-d893c6103f0a
-  position: -2350000
-  added_by: role:implementer
-  added_at: 2026-12-14T12:14:50.846877975Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1e59d-9cf2-74b2-bf32-2b2d912beb88
   position: -2349000
   added_by: role:implementer
@@ -175,29 +115,10 @@
   added_at: 2026-12-14T11:32:13.892758827Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
-  position: -2343000
-  added_by: role:implementer
-  added_at: 2026-12-14T08:36:53.206953166Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
-  position: -2330000
-  added_by: role:implementer
-  added_at: 2026-12-14T04:41:59.563935681Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a270c7-c2f1-7631-918e-20ff957fde0f
   position: -2326000
   added_by: role:implementer
   added_at: 2026-12-14T02:48:24.962760323Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270c6-66b5-7d00-a222-30be331d7a70
-  position: -2309000
-  added_by: role:implementer
-  note: 'r1 CR: discovery bypasses the guarded bounded git runner'
-  added_at: 2026-12-13T21:09:44.383851873Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a270db-4b56-7753-9724-9c9b3db5b69a
@@ -265,19 +186,6 @@
   added_at: 2026-12-11T05:33:11.751547640Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1d5c3-ff9b-7923-a95c-f281855a9b0a
-  position: -2209000
-  added_by: role:implementer
-  added_at: 2026-12-10T09:39:25.994864025Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24960-64d4-7270-9754-b2e8248ec041
-  position: -2166000
-  added_by: role:implementer
-  note: 'CR at 1d072bf9140: 2 fail-safe regressions'
-  added_at: 2026-12-09T16:54:51.431483523Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a250a7-d89a-76c1-9324-25662bc23112
   position: -2113000
   added_by: role:implementer
@@ -338,12 +246,6 @@
   added_at: 2026-12-07T00:28:11.076173148Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a20e45-d7f7-7aa0-81bb-272cc4c9cec6
-  position: -1984000
-  added_by: role:implementer
-  added_at: 2026-12-06T23:06:30.719874785Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a22d49-9078-7642-8ab2-2bf3a310d5e8
   position: -1979000
   added_by: role:implementer
@@ -354,12 +256,6 @@
   position: -1960000
   added_by: role:implementer
   added_at: 2026-12-06T20:28:48.263158068Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1e468-9ec1-7bf2-95cf-266f585c1c6d
-  position: -1958000
-  added_by: role:implementer
-  added_at: 2026-12-06T20:16:15.336693837Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24c1b-6d25-7420-9613-78ff3e1d0d6b
@@ -442,18 +338,6 @@
   added_at: 2026-11-26T11:22:06.703525420Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a215dc-fc11-79e3-8698-4fd1fc947461
-  position: -1324000
-  added_by: role:implementer
-  added_at: 2026-11-26T08:45:11.703320054Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1ec45-5343-7720-a3ac-34f995c661c4
-  position: -1250000
-  added_by: role:implementer
-  added_at: 2026-11-25T08:31:52.139956666Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a20c4a-51fd-7551-8c39-9d51a1e2961f
   position: -1159000
   added_by: role:implementer
@@ -473,23 +357,11 @@
   added_at: 2026-11-23T03:30:47.000940640Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1e1a3-1172-71b3-8580-880a91c7e553
-  position: -998000
-  added_by: role:implementer
-  added_at: 2026-11-23T01:44:07.634425371Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a1b10b-ae36-75f1-b87d-5279082346c1
   position: -839000
   added_by: role:implementer
   note: 'Advisor 18:46 hygiene re-dispatch (stale needs-attention note): resume the concrete remaining work per the 2026-11-18 Refs-landed sweep (.aida/tmp/refs-sweep-2026-11-18.md, group D) from current main. Lane: codex unless STRICT.'
   added_at: 2026-11-19T01:45:59.518655513Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1be07-877e-7093-8aab-d8b57ec2d8ba
-  position: -704000
-  added_by: role:implementer
-  added_at: 2026-11-12T18:07:46.233334637Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1b116-55e2-7f91-9816-80eb780d2780
