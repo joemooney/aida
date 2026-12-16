@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T12:01:26.855816774Z
+modified_at: 2026-12-16T12:02:04.341477736Z
 req_type: Story
 tags:
 - core-boundary
@@ -2577,6 +2577,13 @@ comments:
     A reference merge (commit d0aa0c4282c2, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T12:01:26.855809329Z
   modified_at: 2026-12-16T12:01:26.855809329Z
+- id: 01a27ebb-270b-77c2-b7a7-212d4dc7e362
+  author: joe
+  content: 'Advisor ruling: ADVISOR SIGNED 2026-12-16: P3a2, brief-STORY-4170-p3a2.md, sha256 5e5e842c8d54. Main, codex, drive, branch story-4170-p3a2-start-errors, at most 120 changed lines. Launched now that PR 6176 (P3a) is on main. The brief is the whole task; the spec stays open (Refs STORY-4170).'
+  created_at: 2026-12-16T12:02:04.171985067Z
+  modified_at: 2026-12-16T12:02:04.171985067Z
+  session_id: 01a27eb1-9f68-7233-b7c7-6fb8aac8a77e
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
