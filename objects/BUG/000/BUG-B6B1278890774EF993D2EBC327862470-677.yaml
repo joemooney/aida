@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-677
 agreed_id: BUG-2950
 title: 'Flaky under CI load: bug_1956_bounded_refresh_never_serves_a_pending_migration panics ''budgeted read waited 5.57s'' (rest shard, PR #5876 full run 49004043287, 2026-12-12)'
 description: aida-core/src/db/cached_git_backend.rs:4458 asserts a wall-clock budget on a bounded refresh. On a loaded runner (rest shard, 3311 tests) the read waited 5.57 s and the test failed on a PR that touches only aida-cli-lib review files. Make the budget assertion robust to scheduler load (measure lock wait, not wall clock) or widen it.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:30:55.936877133Z
+modified_at: 2026-12-16T09:31:05.706795392Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -86,6 +86,13 @@ comments:
   modified_at: 2026-12-16T09:30:55.600715282Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e30-ee6a-7e62-b47a-44fb3da76418
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for BUG-2950 at e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd. Reviewed the complete 13-line diff against integration 49f3478e9fe443d252d1e143bdef9c5c926877b5 and trusted main 22ffaa9bbb4f535150901cd9da52d317958a7a90, which have identical trees. The generated worksheet has no formal Acceptance or Verify section. The rows below cover the spec description and the signed brief (SHA-256 prefix 71b97334a385).. No triage reason was given.'
+  created_at: 2026-12-16T09:31:05.706793825Z
+  modified_at: 2026-12-16T09:31:05.706793825Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
@@ -124,6 +131,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a27e30-ee6a-7e62-b47a-44eb9791506f
+  author: joe
+  timestamp: 2026-12-16T09:31:05.706775802Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
@@ -134,26 +150,3 @@ filed_at:
   vendor: claude
   session: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for BUG-2950 at e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd. Reviewed the complete 13-line diff against integration 49f3478e9fe443d252d1e143bdef9c5c926877b5 and trusted main 22ffaa9bbb4f535150901cd9da52d317958a7a90, which have identical trees. The generated worksheet has no formal Acceptance or Verify section. The rows below cover the spec description and the signed brief (SHA-256 prefix 71b97334a385).
-
-    - Replace the wall-clock budget with recorded SQLite ladder wait: verified by cached_git_backend.rs:4451–4465 and cache.rs:1264–1285. The latter records the requested capped delay, so scheduler oversleep does not inflate the measurement.
-    - Sample a positive wait immediately after refresh while the scope is live and print the observed value: verified by cached_git_backend.rs:4451–4462 and the submitter's restored-tree test output under the default retry settings. The regression under retry overrides is in the finding below.
-    - Cap the recorded wait at READ_LADDER_CAP and print the observed value: verified by cached_git_backend.rs:4463–4466 and cache.rs:749–765. CacheReadScope starts with a zero counter and the ladder clips each planned delay to the remaining allowance.
-    - Preserve expect_err, the lock error and incompatible snapshot diagnostic checks, and ROLLBACK, with a short explanatory comment and BUG-2950 trace: verified by the complete inline-test hunk.
-    - Keep changes in the one test, with no visibility, constants, other tests, or product changes: verified by both pinned-base diffs and the existing visibility of the counter and cap.
-    - Remove the budget arm for the negative control and restore it: verified by the PR body's reported focused run failing with 0ns and exit 101, the submitter's AIDA self-review, and the restored production source matching both pinned bases.
-    - End with a passing focused run on the restored tree and supply the build and guard outputs: verified by the PR body's reported 5 passing tests from AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-core --lib -- bug_1956 read_ladder, plus its reported successful package check, fmt, ratchet check, fast gate, CI guards, and CLI gate/registry tests. These are submitter-reported runs.
-    - Publish one test-only commit with at most 30 changed lines, the prescribed branch and integration base, and completing title and subject: verified by forge metadata, the pinned commit subject, and the 9-addition/4-deletion diff. BUG-2950 is Done.
-    - New-test and changed-command checks: not-applicable-because the patch edits an existing unit test and leaves CLI commands and flags alone.
-    - Historical no-force-push condition: unverified.
-    - BUG-2950 (bug protocol), the PR touches at least one test file: met. The only hunk is inside the existing Rust inline test module, which the protocol's inline-test classifier counts.
-
-    Request changes for one p1 regression. An ambient or concurrently set zero-retry configuration causes the new positive-wait assertion to fail after the expected fast lock refusal. GitHub FULL CI uses nextest process isolation, so sibling mutations do not race there, but supported cargo test runs share the process environment. FAST gates and compile were pending at the reviewed SHA. Source review and existing evidence only.
-  recovery_hint: address the review findings, move BUG-2950 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-16T09:28:50.568272040Z
