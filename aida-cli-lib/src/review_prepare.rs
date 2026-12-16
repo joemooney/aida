@@ -318,7 +318,7 @@ pub struct ReviewPrepareArgs {
 }
 
 /// Linked AIDA spec or external work-item summary + acceptance criteria included in the bundle.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LinkedSpecAcceptance {
     pub spec_id: String,
     pub title: String,
@@ -2750,6 +2750,40 @@ fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)
     );
     let mb = git_merge_base(root, &base_ref, &resolved)?;
     Ok((resolved, mb))
+}
+
+// trace:STORY-4170 | ai:codex
+#[cfg_attr(not(test), allow(dead_code))] // wired by P3b
+pub(crate) fn publication_work_items(
+    root: &Path,
+    change: &crate::forge::ChangeMetadata,
+) -> Result<Vec<LinkedSpecAcceptance>> {
+    use crate::review_work_items as wi;
+    let cfg = wi::EffectiveWorkItemConfig::load_for_publication(root)?;
+    if !cfg.enabled {
+        return Ok(Vec::new());
+    }
+    anyhow::ensure!(
+        git_text(root, &["rev-parse", "--is-shallow-repository"])?.trim() != "true",
+        "the local history is shallow, so commit subjects may be missing"
+    );
+    let (head, base) = pr_comparison(root, &change.base_ref, &change.head_sha)
+        .context("Could not read the change head and merge base")?;
+    let range = format!("{base}..{head}");
+    let args = ["log", "--format=%s", &range, "--"];
+    let subjects = git_text(root, &args).context("Could not read change commit subjects")?;
+    let snapshot =
+        wi::AidaStoreSnapshot::read(root, true).context("Could not read the AIDA store")?;
+    let corpus = format!("{}\n{}\n{subjects}", change.title, change.head_ref);
+    Ok(wi::extract_work_item_keys(&corpus, &cfg.jira_projects)
+        .into_iter()
+        .filter(|key| wi::could_ask_tracker(root, key, &cfg, &snapshot))
+        .map(|spec_id| LinkedSpecAcceptance {
+            spec_id,
+            external_provider: Some("tracker".into()),
+            ..LinkedSpecAcceptance::default()
+        })
+        .collect())
 }
 
 /// Per-batch runner deadline for `--run-review`.
