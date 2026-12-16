@@ -479,6 +479,8 @@ pub struct ReviewPreparationBundle {
     pub batches: Vec<ReviewBatch>,
     pub playbooks: Vec<ResolvedPlaybook>,
     pub linked_specs: Vec<LinkedSpecAcceptance>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linked_specs_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codegraph_context: Option<CodegraphReviewContext>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -801,7 +803,7 @@ fn review_prepare(
 
     // 6. Resolve linked AIDA requirements and optional external work items
     //    (Jira, GitHub/GitLab Issues, custom user provider) for AC-aware review.
-    let mut linked_specs = resolve_linked_specs(
+    let (mut linked_specs, unread_ids, reason) = resolve_linked_specs(
         &project_root,
         storage,
         args,
@@ -822,6 +824,7 @@ fn review_prepare(
         pr_context.as_ref(),
         &mut linked_specs,
     )?;
+    let linked_specs_note = unread_note(unread_ids, reason, &linked_specs);
 
     let parent_env = Environment::capture().to_pairs();
     let (codegraph_db, codegraph_status) = if args.no_codegraph {
@@ -1506,6 +1509,7 @@ fn review_prepare(
         batches,
         playbooks,
         linked_specs,
+        linked_specs_note,
         codegraph_context,
         manifest_lockfile_checks,
         coverage_verification,
@@ -7967,14 +7971,14 @@ fn resolve_linked_specs(
     args: &ReviewPrepareArgs,
     merge_base: Option<&str>,
     head_ref: Option<&str>,
-) -> Result<Vec<LinkedSpecAcceptance>> {
+) -> Result<(Vec<LinkedSpecAcceptance>, Vec<String>, &'static str)> {
     let spec_ids = linked_spec_ids(project_root, args, merge_base, head_ref)?;
     // IDs resolve only through the loaded AIDA store, never a file of the
     // reviewed tree. Explicit `--specs` refuse a missing store or an unknown
     // ID instead of silently reviewing without criteria. trace:TASK-3869 | ai:claude
     let explicit = args.specs.is_some();
     if spec_ids.is_empty() && !explicit {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), spec_ids, ""));
     }
     // Avoid `storage.load()` when no store path exists: YAML storage creates an
     // empty store file and lock file as a side effect. trace:BUG-2949 | ai:antigravity
@@ -7985,15 +7989,20 @@ fn resolve_linked_specs(
                 storage.path().display()
             );
         }
-        return Ok(Vec::new());
+        return Ok((vec![], spec_ids, "there is no AIDA store in this checkout"));
     }
     let store = match storage.load() {
         Ok(store) => store,
         Err(e) if explicit => return Err(e.context("--specs needs the AIDA store")),
-        Err(_) => return Ok(Vec::new()),
+        Err(e) => {
+            let detail = aida_term::terminal_text::sanitize_terminal_text(&format!("{e:#}"), false);
+            eprintln!("The AIDA store could not be read: {detail}");
+            return Ok((Vec::new(), spec_ids, "the AIDA store could not be read"));
+        }
     };
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
+    let mut unread = Vec::new();
     for id in spec_ids {
         if !seen.insert(id.clone()) {
             continue;
@@ -8017,9 +8026,23 @@ fn resolve_linked_specs(
             });
         } else if explicit {
             anyhow::bail!("--specs names `{id}`, which is not in the AIDA store");
+        } else {
+            unread.push(id);
         }
     }
-    Ok(out)
+    Ok((out, unread, "not found in the AIDA store"))
+}
+
+// trace:BUG-2973 | ai:codex
+fn unread_note(mut ids: Vec<String>, why: &str, linked: &[LinkedSpecAcceptance]) -> Option<String> {
+    let resolved = |id: &str| linked.iter().any(|s| s.spec_id.eq_ignore_ascii_case(id));
+    ids.retain(|id| crate::review_work_items::is_aida_key(id) && !resolved(id));
+    let shown: Vec<_> = ids.iter().take(20).map(|id| code_span(id)).collect();
+    let mut names = shown.join(", ");
+    if ids.len() > 20 {
+        names.push_str(&format!(" and {} more", ids.len() - 20));
+    }
+    (!ids.is_empty()).then(|| format!("Could not read linked requirements {names} ({why}), so this review ran without their acceptance criteria."))
 }
 
 /// Resolve explicit `--work-item` keys (failing closed on invalid/unresolvable keys) or
@@ -8452,11 +8475,14 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
     }
 
-    if !bundle.linked_specs.is_empty() {
+    if !bundle.linked_specs.is_empty() || bundle.linked_specs_note.is_some() {
         push(
             "## Linked AIDA Requirement Acceptance Criteria\n\n".into(),
             Acceptance,
         );
+        if let Some(note) = &bundle.linked_specs_note {
+            push(format!("{note}\n\n"), Acceptance);
+        }
         for spec in &bundle.linked_specs {
             // Redact external private tracker prose from forge-publishable report comments
             // by default so `--post-comment` never leaks private Jira/Linear text onto a PR.
@@ -13121,7 +13147,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             };
             resolve_linked_specs(root, storage, &args, None, None)
         };
-        let found = resolve(Some("task-1"), &storage).unwrap();
+        let found = resolve(Some("task-1"), &storage).unwrap().0;
         assert_eq!(
             (found.len(), found[0].acceptance_markdown.as_str()),
             (1, "- ok")
@@ -13132,12 +13158,12 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         std::fs::write(root.join("broken.yaml"), "requirements: [unterminated").unwrap();
         let error = resolve(Some("TASK-1"), &broken).unwrap_err();
         assert!(format!("{error:#}").contains("--specs needs the AIDA store"));
-        assert!(resolve(None, &broken).unwrap().is_empty());
+        assert!(resolve(None, &broken).unwrap().0.is_empty());
     }
 
     // trace:BUG-2949 | ai:antigravity
     #[test]
-    fn bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses() {
+    fn bug_2973_bug2949_linked_spec_resolution() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         // trace:BUG-2960 | ai:codex
@@ -13174,8 +13200,16 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             Some("HEAD"),
         )
         .unwrap();
-        assert!(found.is_empty());
+        assert!(found.0.is_empty());
         assert!(!store_path.exists() && !lock_path.exists());
+
+        let mut bundle = crate::review_report::tests::sample_bundle();
+        bundle.linked_specs.clear();
+        bundle.linked_specs_note = unread_note(found.1, found.2, &found.0);
+        let note = bundle.linked_specs_note.as_ref().unwrap();
+        assert!(note.contains("`TASK-42`") && !note.contains('/'));
+        assert!(render_bundle_markdown(&bundle).contains(note));
+        assert!(crate::review_report::render_bundle_human_cards(&bundle, None).contains(note));
 
         let explicit = ReviewPrepareArgs {
             specs: Some("TASK-42".into()),
@@ -13188,6 +13222,32 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             "{err:#}"
         );
         assert!(!store_path.exists() && !lock_path.exists());
+
+        let broken = Storage::new(root.join("broken.yaml"));
+        std::fs::write(broken.path(), "requirements: [unterminated").unwrap();
+        let known = Storage::new(root.join("known.yaml"));
+        let mut req = aida_core::Requirement::new("Known".into(), "- ok".into());
+        req.spec_id = Some("TASK-42".into());
+        let mut store = aida_core::RequirementsStore::new();
+        store.requirements.push(req);
+        known.save(&store).unwrap();
+        let args = ReviewPrepareArgs::default();
+        for (subject, source, missing) in [
+            ("work (TASK-42)", &storage, Some("TASK-42")),
+            ("work (PROJ-123)", &storage, None),
+            ("work (TASK-42)", &broken, Some("TASK-42")),
+            ("work (TASK-42, TASK-99)", &known, Some("TASK-99")),
+            ("work without IDs", &broken, None),
+        ] {
+            commit(&["commit", "-q", "--allow-empty", "-m", subject]);
+            let (linked, mut unread, why) =
+                resolve_linked_specs(root, source, &args, Some("HEAD^"), Some("HEAD")).unwrap();
+            assert_eq!(linked.len(), usize::from(source.path() == known.path()));
+            unread.extend(linked.iter().map(|spec| spec.spec_id.to_ascii_lowercase()));
+            let note = unread_note(unread, why, &linked);
+            let named = note.iter().flat_map(|s| s.split('`').skip(1).step_by(2));
+            assert!(named.eq(missing) && note.is_some() == missing.is_some());
+        }
     }
 
     /// Pinned-root confinement: while another thread re-parents `d` onto a
@@ -14073,6 +14133,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 acceptance_markdown: format!("- @accept {hostile}"),
                 external_provider: None,
             }],
+            linked_specs_note: None,
             codegraph_context: None,
             manifest_lockfile_checks: vec![lk],
             coverage_verification: None,
@@ -14195,6 +14256,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             batches: Vec::new(),
             playbooks: Vec::new(),
             linked_specs: Vec::new(),
+            linked_specs_note: None,
             codegraph_context: None,
             manifest_lockfile_checks: Vec::new(),
             coverage_verification: None,
