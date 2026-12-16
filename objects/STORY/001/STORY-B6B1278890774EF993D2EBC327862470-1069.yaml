@@ -2257,6 +2257,17 @@ comments:
   created_at: 2026-12-16T06:02:38.279815784Z
   modified_at: 2026-12-16T06:02:38.279815784Z
   session_id: 01a27d429dab
+- id: 01a27d73-6c24-7a52-8479-a19cf8f63690
+  author: joe
+  content: |
+    P2b REMAINDER (product, 2026-12-15 23:06, from PR 6167 at 55aaac5fc3a). Delivered: the batch checks, the per-comment checks, posting, the stop after an unknown outcome, exit codes, with 11 must-fail runs. Left out because of the 420-line cap, as the brief allowed; both go first into the next slice:
+    1. MALFORMED ROWS (advisor 17:55): a listed row whose body, URL or login has the wrong type must fail the listing; null stays legal where GitHub sends it. Until then such a row counts as "no marker", so its comment could be posted twice.
+    2. RecordingForge keeps comments per change number and lists only those of the number asked for.
+    Also for that slice: one test for `body_too_large` (no test covers it in PR 6167).
+  created_at: 2026-12-16T06:04:05.787932933Z
+  modified_at: 2026-12-16T06:04:05.787932933Z
+  session_id: 01a27d48-a9ad-78a3-87fb-4feb48f7cca1
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
