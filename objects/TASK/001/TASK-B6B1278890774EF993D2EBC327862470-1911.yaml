@@ -16,12 +16,12 @@ description: |-
   - AC1 (advisor ruling 2026-12-15 22:00): the GitHub launches named under "Problem", and these seven, are recorded at launch: session_start.rs (query_pr_metadata, query_pr_source_branch), merge_hold.rs (run_forge_cli_stdout_bounded_with, run_forge_cli), gate/rework_hold_release.rs (audit comment), aida-tui actions.rs (View PR) and dispatch.rs (run_child). One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new literal raw gh launch is added. A launch that gets its program name through a variable is not found by that test; this is accepted, and the report is a lower bound.
   - AC2 (advisor ruling 2026-12-15 22:00): the generic process runner still recognises gh by the program name or by the test override AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are not recorded unless that override names them, and a test covers the normal case.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: Completed
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:53:58.232221137Z
+modified_at: 2026-12-16T04:55:06.542223315Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -1088,6 +1088,15 @@ history:
       - AC1 (advisor ruling 2026-12-15 22:00): the GitHub launches named under "Problem", and these seven, are recorded at launch: session_start.rs (query_pr_metadata, query_pr_source_branch), merge_hold.rs (run_forge_cli_stdout_bounded_with, run_forge_cli), gate/rework_hold_release.rs (audit comment), aida-tui actions.rs (View PR) and dispatch.rs (run_child). One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new literal raw gh launch is added. A launch that gets its program name through a variable is not found by that test; this is accepted, and the report is a lower bound.
       - AC2 (advisor ruling 2026-12-15 22:00): the generic process runner still recognises gh by the program name or by the test override AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are not recorded unless that override names them, and a test covers the normal case.
       - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
+- id: 01a27d34-422e-7ed0-9b99-09f896ae998a
+  author: joe
+  timestamp: 2026-12-16T04:55:06.542216222Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Completed
+    new_value: Approved
 processing_record:
 - id: 01a27d23-858e-73e0-b90a-73a90154c8c7
   timestamp: 2026-12-16T04:36:49.678160004Z
@@ -1106,5 +1115,5 @@ filed_at:
   harness_version: 2.1.333 (Claude Code)
 implementation_info:
   implemented: false
-  completed_at: 2026-12-16T04:36:49.668648141Z
   completion_sha: 7d37a5efc82620af3a02f020ddb5f20578106dd2
+  reopened_at_sha: 25b54895cb93549e10b139083703186ecb495ff3
