@@ -221,8 +221,9 @@ impl Repository {
                 .next()
                 .unwrap_or("");
             if let Some((host, port)) = authority.rsplit_once(':') {
-                let ssh_only = host.eq_ignore_ascii_case("ssh.github.com")
-                    || host.eq_ignore_ascii_case("altssh.gitlab.com");
+                let host_for_comparison = host.trim_end_matches('.');
+                let ssh_only = host_for_comparison.eq_ignore_ascii_case("ssh.github.com")
+                    || host_for_comparison.eq_ignore_ascii_case("altssh.gitlab.com");
                 anyhow::ensure!(
                     scheme == "ssh" && !host.contains(':') && port.bytes().all(|b| b.is_ascii_digit())
                         && port.parse::<u16>().is_ok_and(|p| p != 0 && (p == 22 || !ssh_only)),

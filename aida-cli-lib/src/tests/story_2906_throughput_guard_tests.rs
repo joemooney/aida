@@ -1959,7 +1959,10 @@ fn bug_2975_load_origin_ports() {
         (ssh, "2222", "g/repo", "gitlab"),
         (ssh, "2222", "g/sub/repo", "gitlab"),
         ("ssh://git@corp.github.com", "2222", "owner/repo", "github"),
+        (ssh, "1", "g/repo", "gitlab"),
         (ssh, "22", "g/repo", "gitlab"),
+        ("ssh://git@ssh.github.com", "22", "owner/repo", "github"),
+        ("ssh://git@altssh.gitlab.com", "22", "g/repo", "gitlab"),
         (ssh, "65535", "g/repo", "gitlab"),
         (ssh, "", "g/repo", ""),
         (ssh, "0", "g/repo", ""),
@@ -1972,6 +1975,7 @@ fn bug_2975_load_origin_ports() {
         ("git://gitlab.example.test", "2222", "g/repo", ""),
         ("ssh://git@SSH.GITHUB.COM", "443", "g/repo", ""),
         ("ssh://git@altssh.gitlab.com", "443", "g/repo", ""),
+        ("ssh://git@altssh.gitlab.com.", "443", "g/repo", ""),
     ] {
         let remote = format!("{prefix}:{port}/{project}.git");
         let config = format!("[remote \"origin\"]\nurl={remote}\n");
