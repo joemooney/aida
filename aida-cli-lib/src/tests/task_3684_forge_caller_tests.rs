@@ -317,6 +317,16 @@ fn task4013_slice2_docs_sweep_and_ci_launches_are_recorded_once() {
     );
 }
 
+#[cfg(feature = "tui")]
+#[test]
+fn task4013_tui_callback_records_tui_once() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    crate::tui_entry::record_tui_forge_call();
+    assert_eq!(callers(), ["tui"]);
+}
+
 #[test]
 fn task4013_a_merge_attempt_the_guard_refuses_is_not_recorded() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
