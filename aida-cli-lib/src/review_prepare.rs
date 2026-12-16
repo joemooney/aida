@@ -8228,9 +8228,10 @@ fn enrich_linked_specs_with_work_items(
                     linked_specs.push(spec);
                 }
                 // trace:BUG-2973 | ai:codex
-                if item.provider == "aida"
+                let is_native = item.provider == "aida";
+                if (is_native || !crate::review_work_items::is_aida_key(&key))
                     && linked_specs.iter().any(|spec| {
-                        spec.external_provider.is_none()
+                        spec.external_provider.is_none() == is_native
                             && spec.spec_id.eq_ignore_ascii_case(&item.id)
                     })
                 {
@@ -13387,6 +13388,34 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             let named = note.iter().flat_map(|s| s.split('`').skip(1).step_by(2));
             assert!(named.eq(missing), "{note:?}");
             assert_eq!(note.is_some(), missing.is_some());
+        }
+
+        let bin = tempfile::tempdir().unwrap();
+        let tool = bin.path().join("work-item");
+        crate::test_exec::write_executable(
+            &tool,
+            "#!/bin/sh\nprintf '%s\\n' '{\"id\":\"KB-27\",\"provider\":\"custom\",\"title\":\"Moved ticket\",\"acceptance_criteria\":[\"Keep criteria\"]}'\n",
+        );
+        let cfg = crate::review_work_items::EffectiveWorkItemConfig {
+            jira_projects: ["DOC".into(), "TASK".into()].into(),
+            work_item_cmd: Some(vec![tool.to_str().unwrap().into()]),
+            ..cfg
+        };
+        for (key, missing) in [("TASK-42", Some("TASK-42")), ("DOC-8", None)] {
+            let subject = format!("work ({key})");
+            commit(&["commit", "-q", "--allow-empty", "-m", &subject]);
+            let (mut linked, mut ids, why) =
+                resolve_linked_specs(root, &storage, &args, base, head).unwrap();
+            enrich(root, &args, &cfg, base, head, None, &mut linked, &mut ids).unwrap();
+            assert_eq!(linked.len(), 1);
+            assert_eq!(linked[0].spec_id, "KB-27");
+            assert!(linked[0].acceptance_markdown.contains("Keep criteria"));
+            let note = unread_note(ids, why, &linked);
+            let named = note.iter().flat_map(|s| s.split('`').skip(1).step_by(2));
+            assert!(
+                named.eq(missing) && note.is_some() == missing.is_some(),
+                "{note:?}"
+            );
         }
     }
 
