@@ -13,12 +13,12 @@ description: |
   3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
   4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
   5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a last group without an ID ends the walk. A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:20:27.604177589Z
+modified_at: 2026-12-16T21:28:28.139502899Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0de7450b
@@ -187,6 +187,12 @@ comments:
   modified_at: 2026-12-16T21:20:27.604177589Z
   session_id: 01a28097926a
   harness_version: codex-cli 0.167.0
+- id: 01a280c1-b4eb-7921-bfbb-f85aac7245ce
+  author: aida-publication-done
+  content: Implementer push 464219830b54 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T21:28:28.139502416Z
+  modified_at: 2026-12-16T21:28:28.139502416Z
+  session_id: 01a28097926a
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
@@ -310,6 +316,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a280c1-b4eb-7921-bfbb-f84c1bdb15b3
+  author: aida-publication-done
+  timestamp: 2026-12-16T21:28:28.139501056Z
+  session_id: 01a28097926a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
