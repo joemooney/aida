@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T04:49:45.025406758Z
+modified_at: 2026-12-16T04:51:27.611399541Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -721,6 +721,13 @@ comments:
   created_at: 2026-12-16T04:49:44.875506466Z
   modified_at: 2026-12-16T04:49:44.875506466Z
   session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d30-ea6f-7ec2-81f5-229f5d80e480
+  author: joe
+  content: 'Advisor ruling: CI repair round on PR 6162. The whole task is the brief .aida/tmp/brief-TASK-4369-s1ci.md, sha256 ce641a20e878. It has the advisor ruling of 2026-12-15 21:55 MST (.aida/tmp/ruling-6162-ci.md, ced4b5c32583) word for word, plus the usual gates. Codex, branch task-4369-s1-exact-probe, one commit, at most 25 changed lines, Refs.'
+  created_at: 2026-12-16T04:51:27.471934790Z
+  modified_at: 2026-12-16T04:51:27.471934790Z
+  session_id: 01a27d18-dde4-7293-9743-372be452ef5f
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
