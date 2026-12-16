@@ -242,7 +242,12 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
     use anyhow::Context;
 
     let origin_head = "refs/remotes/origin/HEAD";
-    if let Some(target) = findings_symref(project_root, origin_head)? {
+    let target = match probe_ref(project_root, origin_head).map_err(anyhow::Error::msg)? {
+        RefProbe::Symbolic(target) => Some(target),
+        RefProbe::Direct => anyhow::bail!("origin/HEAD is not a symbolic ref"),
+        RefProbe::Absent => None,
+    };
+    if let Some(target) = target {
         anyhow::ensure!(
             target.starts_with("refs/remotes/origin/"),
             "invalid origin/HEAD target"
@@ -251,28 +256,9 @@ pub(crate) fn findings_default_branch_sha(project_root: &Path) -> anyhow::Result
             .map(Some)
             .context("could not resolve origin/HEAD to a commit");
     }
-
-    let mut refs = Command::new("git");
-    refs.arg("-C")
-        .arg(project_root)
-        .args(["for-each-ref", "--format=%(refname)", origin_head])
-        .args(CONVENTIONAL_DEFAULT_REFS);
-    let out = scoped_output(refs).context("could not list local default branch refs")?;
-    anyhow::ensure!(
-        out.status.success() && out.stderr.is_empty(),
-        "could not list local default branch refs: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    let names = std::str::from_utf8(&out.stdout)?;
-    anyhow::ensure!(
-        !names.lines().any(|name| name == origin_head),
-        "origin/HEAD is not a symbolic ref"
-    );
     for candidate in CONVENTIONAL_DEFAULT_REFS {
-        // for-each-ref omits dangling symbolic refs without a warning.
-        if names.lines().any(|name| name == candidate)
-            || findings_symref(project_root, candidate)?.is_some()
-        {
+        let probe = probe_ref(project_root, candidate).map_err(anyhow::Error::msg)?;
+        if !matches!(probe, RefProbe::Absent) {
             return exact_commit(project_root, candidate)
                 .map(Some)
                 .with_context(|| format!("could not resolve {candidate} to a commit"));
@@ -287,7 +273,7 @@ pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<Str
     if let Some(target) = origin_head_ref(project_root) {
         return match exact_commit(project_root, &target) {
             Some(sha) => Ok(Some(sha)),
-            None if ref_is_absent(project_root, &target) => Ok(None),
+            None if matches!(probe_ref(project_root, &target), Ok(RefProbe::Absent)) => Ok(None),
             None => Err(format!(
                 "could not resolve origin/HEAD target {target} to a commit"
             )),
@@ -297,35 +283,73 @@ pub(crate) fn merge_default_branch_sha(project_root: &Path) -> Result<Option<Str
         if let Some(sha) = exact_commit(project_root, reference) {
             return Ok(Some(sha));
         }
-        if !ref_is_absent(project_root, reference) {
+        if !matches!(probe_ref(project_root, reference), Ok(RefProbe::Absent)) {
             return Err(format!("could not resolve {reference} to a commit"));
         }
     }
     // An unusable origin/HEAD can hide a default branch with another name.
     let origin_head = "refs/remotes/origin/HEAD";
-    if !ref_is_absent(project_root, origin_head) {
+    if !matches!(probe_ref(project_root, origin_head), Ok(RefProbe::Absent)) {
         return Err(format!("{origin_head} names no usable default branch"));
     }
     Ok(None)
 }
 
-/// A broken ref (reported on stderr) or a failed Git call is no proof of absence.
-/// Tracing is off: `0` also overrides `trace2.*` in the user's Git config.
-fn ref_is_absent(project_root: &Path, reference: &str) -> bool {
+enum RefProbe {
+    Symbolic(String),
+    Direct,
+    Absent,
+}
+
+// trace:TASK-4369 | ai:codex
+fn probe_ref(project_root: &Path, reference: &str) -> Result<RefProbe, String> {
     let run = |args: &[&str]| {
         let mut cmd = Command::new("git");
         cmd.arg("-C").arg(project_root).args(args).arg(reference);
         cmd.envs(GIT_TRACES.map(|key| (key, "0")));
-        scoped_output(cmd).filter(|out| out.stderr.is_empty())
+        let out = crate::forge_lookup::deadline_output(cmd, Command::output)
+            .map_err(|err| format!("could not read {reference}: {err}"))?;
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let status = out.status;
+        if !stderr.is_empty() || !matches!(status.code(), Some(0 | 1)) {
+            return Err(format!("could not read {reference}: {status} {stderr}"));
+        }
+        let stdout = String::from_utf8(out.stdout)
+            .map_err(|err| format!("could not read {reference}: {err}"))?;
+        Ok((out.status.success(), stdout))
     };
-    // The pattern also lists branches below the name, such as `trunk/next`.
-    run(&["for-each-ref", "--format=%(refname)"]).is_some_and(|out| {
-        out.status.success()
-            && !out
-                .stdout
-                .split(|b| *b == b'\n')
-                .any(|name| name == reference.as_bytes())
-    }) && run(&["symbolic-ref", "--quiet"]).is_some_and(|out| out.status.code() == Some(1))
+    let (symbolic, target) = run(&["symbolic-ref", "--quiet"])?;
+    if symbolic {
+        return target
+            .strip_suffix('\n')
+            .map(|target| RefProbe::Symbolic(target.to_owned()))
+            .ok_or_else(|| format!("invalid symbolic-ref output for {reference}"));
+    }
+    match run(&["show-ref", "--verify", "--quiet", "--"])? {
+        (true, _) => Ok(RefProbe::Direct),
+        (false, _) => Ok(RefProbe::Absent),
+    }
+}
+
+pub(crate) fn has_repository(root: &Path) -> bool {
+    let canonical = root.canonicalize();
+    canonical.as_deref().unwrap_or(root).ancestors().any(|path| {
+        !matches!(path.join(".git").symlink_metadata(), Err(err) if err.kind() == std::io::ErrorKind::NotFound)
+    })
+}
+
+pub(crate) fn local_config_or_error(root: &Path) -> anyhow::Result<Option<String>> {
+    if !has_repository(root) {
+        return Ok(None);
+    }
+    let read = || match merge_default_branch_sha(root)? {
+        Some(sha) => read_config_at_sha_for_merge(root, &sha),
+        None => Ok(None),
+    };
+    read().map_err(|why| {
+        anyhow::Error::msg(why)
+            .context("the trusted config of the default branch could not be read")
+    })
 }
 
 /// Every trace that Git can write to stderr while it reads refs.
@@ -338,32 +362,6 @@ pub(crate) const GIT_TRACES: [&str; 7] = [
     "GIT_TRACE2_EVENT",
     "GIT_TRACE2_PERF",
 ];
-
-// Unlike the display probe, an unexpected Git exit cannot mean "absent".
-fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Option<String>> {
-    use anyhow::Context;
-
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "--quiet", reference]);
-    let out = scoped_output(cmd).with_context(|| format!("could not read {reference}"))?;
-    anyhow::ensure!(
-        out.stderr.is_empty(),
-        "could not read {reference}: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    match out.status.code() {
-        Some(0) => Ok(Some(
-            std::str::from_utf8(&out.stdout)?
-                .strip_suffix('\n')
-                .context("invalid symbolic-ref output")?
-                .to_owned(),
-        )),
-        Some(1) => Ok(None),
-        _ => anyhow::bail!("could not read {reference}: {}", out.status),
-    }
-}
 
 fn origin_head_ref(project_root: &Path) -> Option<String> {
     origin_head_ref_in(plain_git, project_root)
@@ -519,6 +517,32 @@ mod tests {
             let aida = self.path().join(".aida");
             std::fs::create_dir_all(&aida).unwrap();
             std::fs::write(aida.join("config.toml"), body).unwrap();
+        }
+    }
+
+    #[test]
+    fn task4369_default_branch_lookups_probe_only_exact_refs() {
+        let r = Repo::new();
+        r.git(&["commit", "--allow-empty", "-qm", "fixture"]);
+        let name = CONVENTIONAL_DEFAULT_REFS[0];
+        r.git(&["update-ref", "refs/remotes/origin/master", "HEAD"]);
+        r.git(&["branch", name]);
+        r.git(&["tag", name]);
+        let master = exact_commit(r.path(), "refs/remotes/origin/master").unwrap();
+        let main = r.path().join(".git").join(name);
+        std::fs::create_dir(&main).unwrap();
+        std::fs::write(main.join("next"), "broken").unwrap();
+        let check = || {
+            [
+                merge_default_branch_sha(r.path()).ok(),
+                findings_default_branch_sha(r.path()).ok(),
+            ]
+        };
+        assert_eq!(check(), [Some(Some(master.clone())), Some(Some(master))]);
+        std::fs::remove_dir_all(&main).unwrap();
+        for body in ["broken", &"1".repeat(40), "ref: refs/remotes/origin/gone\n"] {
+            std::fs::write(&main, body).unwrap();
+            assert_eq!(check(), [None, None], "{body}");
         }
     }
 
