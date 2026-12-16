@@ -9,12 +9,12 @@ description: |
   - AC1: confirm or refute the memory cause from the evidence (e.g. a lib-1 run with `/usr/bin/time -v` or memory sampling around the build, or the hosted runner diagnostics), recorded on the spec.
   - AC2: if memory: bound lib-1's peak (e.g. CARGO_BUILD_JOBS for that shard, codegen-units/debuginfo trimming for the test profile, or split lib-1 further by module) so lib-1 completes under the hosted limits in 3 consecutive runs.
   - AC3: a clear, early failure in place of the silent shutdown: if the shard approaches its memory budget or the deadline, fail with a message naming the shard and the cause.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-15T23:17:30.985546951Z
+modified_at: 2026-12-16T00:39:29.429504386Z
 req_type: Bug
 tags:
 - ci
@@ -207,6 +207,11 @@ comments:
   modified_at: 2026-12-15T23:17:30.985546951Z
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27c4a-3b95-7cd0-9bb5-2e6e2314f0a9
+  author: lane-recovery
+  content: Reference merge `75f0887fb6598afb0ab4fc1b780ceb0956f82f71` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-16T00:39:29.429493322Z
+  modified_at: 2026-12-16T00:39:29.429493322Z
 history:
 - id: 01a2160c-52af-7011-8abf-6c6497fc6b7c
   author: joe
@@ -277,6 +282,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27c4a-3b95-7cd0-9bb5-2e7b9553a3bd
+  author: lane-recovery
+  timestamp: 2026-12-16T00:39:29.429504262Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 processing_record:
 - id: 01a216b3-f805-71d1-9712-acfd2266c302
   timestamp: 2026-11-26T07:13:42.917921006Z
