@@ -1,7 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-16T08:25:33.646685564Z
+last_run: 2026-12-16T14:21:06.487291151Z
 last_by:
   seat: advisor
-  session: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  session: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   vendor: claude
 result: done
