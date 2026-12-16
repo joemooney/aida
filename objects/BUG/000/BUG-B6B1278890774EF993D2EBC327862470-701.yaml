@@ -24,12 +24,12 @@ description: |
   - AC1, one exception: `checks_registered` answers "not yet" when glab exits 0 and GitLab's answer is an HTTP error or unreadable, as on main. Its callers wait and read again within a time limit; as an error, one 502 would end the CI wait of ship and train. The read itself (`glab_api_get`) is an error for every other caller.
   - AC2: a rebase request counts as accepted only with a 2xx answer whose body says `"rebase_in_progress": true`, and a merge only with a body that says `"state": "merged"`. How a rebase job ends after GitLab accepted it is read from the merge request as before; that is out of scope here.
   - AC4: "each fails without the change" is shown for 404, 405 and 409 in the body of PR 6198, section "Round 1".
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T23:15:52.310145104Z
+modified_at: 2026-12-16T23:24:07.886377523Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -603,6 +603,12 @@ comments:
   modified_at: 2026-12-16T23:15:52.310145104Z
   session_id: 01a281097f3e
   harness_version: codex-cli 0.167.0
+- id: 01a2812b-994e-7272-a9e5-243f57ddc7f1
+  author: aida-publication-done
+  content: Implementer push 8bdbecdf13e9 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T23:24:07.886377009Z
+  modified_at: 2026-12-16T23:24:07.886377009Z
+  session_id: 01a281097f3e
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
@@ -834,6 +840,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2812b-994e-7272-a9e5-242defe0b907
+  author: aida-publication-done
+  timestamp: 2026-12-16T23:24:07.886375435Z
+  session_id: 01a281097f3e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
