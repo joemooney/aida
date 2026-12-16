@@ -1,5 +1,6 @@
 id: 01a27eae-d2ed-7e03-9fda-7f0fdcc0b3f7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-553
+agreed_id: STORY-4296
 title: 'Review PR-6183: [AI:codex] fix(review): prepare names the linked requirements it could not read, instead of dropping them silently (BUG-2973)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27e81`) for branch `bug-2973-unread-requirements-note`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T11:48:46.810891060Z
   session_id: 01a27e817369
+  changes: []
+- id: 01a27eb4-e7e1-7f51-88b6-49925d60c5b8
+  author: joe
+  timestamp: 2026-12-16T11:55:14.785543690Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: b04da41987f4303559ec519083e89ed967b8b1b9
