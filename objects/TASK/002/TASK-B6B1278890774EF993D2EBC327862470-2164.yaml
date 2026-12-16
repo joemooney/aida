@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T07:34:47.597188030Z
+modified_at: 2026-12-16T08:07:44.072970712Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2722,6 +2722,26 @@ comments:
   modified_at: 2026-12-16T07:30:01.045343987Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27de4-9d51-7870-a825-e8fa35036086
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ac49276ad481ca583c72700613387aca0ba3951e (origin/main). Native publication will commit the reviewed pending diff on task-4367-s3-selectors. Pending binary diff SHA-256: afcbd9d53e03dc8d5bc9ba8d888b6aad94202362ec29a786e02559a2b2f65213.
+
+    AC1: [evidence: behavioral-test] PASS. landing_repository_preflight.rs:103 runs selected routes against the foreign fixture, checks exit 78, checks both repositories for changes and checks that no forge or vendor shim ran. landing_preflight.rs:125 handles config-only startup before repository resolution, with the no-environment return still before the deadline and probe. The neutral-folder drain rows at landing_repository_preflight.rs:192 retain harmless config and reject URL rewriting.
+
+    AC2: [evidence: behavioral-test] PASS. landing_preflight.rs:410 compares canonical identities for selector runs. The foreign-route fixture proves refusal. landing_repository_preflight.rs:164 proves that a checkout relying on an injected safe.directory is usable with only command config while the clean real-Git control fails on ownership. The selector plus environment-only safe.directory case retains the approved refusal if the sanitized identity probe fails.
+
+    AC3: [evidence: behavioral-test] PASS. landing_repository_preflight.rs:130 delegates the shim to real Git and verifies that Git status sees gc.auto after dispatch. The probe count is zero with no selector and one for the selector row. The safe.directory regression reproduced exit 78 with the reviewed implementation (job j20261216T073542092-2-0-4da05ebe246c, Cargo exit 101).
+
+    Deep pass: checked nested route matching, command-scope key normalization, path canonicalization, zero and multiple selector variables, and the malformed or refused input path. The startup path grants no lease. A selector requires successful bounded config/identity checks and recorder acknowledgement before mutation. Recorder timeout preserves both selectors in the test beside landing_preflight.rs:231. forge_calls.rs:121 uses the remaining deadline. scripts/check-exec-context.py:347 matches the single selector-removal site added by the reviewed patch. No actionable finding. The settled asciinema inner run and user-home forge-call record are documented in the publication body.
+
+    Validation on the reviewed pending diff: production cargo check, formatting, 430-test ratchet inventory, 11 structural guard tests, 51 fast gates, 57 CI guard tests, and 81 gate/registry tests passed. The final targeted jobs ran 133 library tests (j20261216T074309474-2-0-4ee424ffbda8) and 15 integration tests (j20261216T080352908-2-0-31dfa781fa56), both exit 0.
+  created_at: 2026-12-16T08:07:44.072970712Z
+  modified_at: 2026-12-16T08:07:44.072970712Z
+  session_id: 01a27dc63f9e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
