@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a27e5a-38b8-74a2-bc6f-f223099965b4",
+  "thread_id": "deputy-01a27e5a-38b8-74a2-bc6f-f223099965b4",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-126"
+  },
+  "timestamp": 1797418330056,
+  "body": "Script deputy \"product\" finished script job 01a27e5a-38b8-74a2-bc6f-f223099965b4: rc 0 (ok).\nScript: #!/bin/bash\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a27e5a-38b8-74a2-bc6f-f223099965b4/transcript.log\nRead it with `aida deputy shell log 01a27e5a-38b8-74a2-bc6f-f223099965b4 --name product`.\n",
+  "subject": "deputy script job 01a27e5a done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
