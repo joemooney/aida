@@ -1,5 +1,6 @@
 id: 01a27c9c-fda7-7e82-94a0-f365a7995e36
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-542
+agreed_id: STORY-4282
 title: 'Review PR-6157: [AI:codex] fix(land): landing metrics give each change its own read budget (TASK-3098)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27c71`) for branch `task-3098-metrics-budget`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T02:10:12.119872203Z
   session_id: 01a27c71c1e7
+  changes: []
+- id: 01a27ca2-a87b-7740-b1f9-90fe138e0007
+  author: joe
+  timestamp: 2026-12-16T02:16:04.475304518Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: ab6c224a5ead6e473d4d54f263e499832c6b56c4
