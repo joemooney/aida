@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T15:01:02.706316086Z
+modified_at: 2026-12-16T15:02:10.326181196Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -331,6 +331,21 @@ comments:
     A reference merge (commit fb183a217ac8, `(Refs BUG-2973)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T15:01:02.706305338Z
   modified_at: 2026-12-16T15:01:02.706305338Z
+- id: 01a27f60-0af2-7390-8bbb-46e6f7f0916f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 129a1d4218323c2c392b3ef5d532619ea32e23a7 and the pending native-seat diff. The only changed file is `aida-cli-lib/src/review_prepare.rs` (+71, −8). Its SHA-256 is `e504ae4d5a5f90f44b2c4bda1d537f3cb0182d13b451ec5b5d5feaf13d32e696`. The merge-base diff from origin/main contains no prior topic changes.
+
+    - AC1 [evidence: behavioral-test] The existing regression at line 13233 checks a same-ID outside and native row, the Jira DOC exception, three built-in prefixes, the foreign-key exclusion, and the automatic unreadable-store reason and explicit refusal. Every requested mutation reached the corresponding failed assertion and was restored.
+    - AC2 [evidence: behavioral-test] The existing absent-store assertions retain their checks for the store and lock file. The new symlink-loop case compares the directory listing before and after both automatic and explicit resolution.
+
+    The case-insensitive matching in `unread_note` covers display-ID aliases and accepts any qualifying row when several rows share an ID. The prefix check uses the core type list and preserves the historical work-item keys. The symlink-loop case exercises an inaccessible path without relying on modes or the invoking user. Store lookup and storage-load errors share the existing sanitized diagnostic. The warning uses a fixed reason. No actionable defect surfaced in the pending diff.
+  created_at: 2026-12-16T15:02:10.326181196Z
+  modified_at: 2026-12-16T15:02:10.326181196Z
+  session_id: 01a27f4576a6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
