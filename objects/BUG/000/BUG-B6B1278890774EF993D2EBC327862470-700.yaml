@@ -10,12 +10,12 @@ description: |-
   2. Tests cover the missing store and the unknown ID, and show that no store or lock file is created (BUG-2949).
 
   Out of scope, dropped: resolving the main checkout's store from a linked worktree. That decides which store a review trusts and would need its own design.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T11:53:58.008456513Z
+modified_at: 2026-12-16T11:54:14.272990330Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a85ae0f8
@@ -102,6 +102,12 @@ comments:
   created_at: 2026-12-16T11:53:58.008448993Z
   modified_at: 2026-12-16T11:53:58.008448993Z
   session_id: 01a27eb09643
+- id: 01a27eb3-fc92-7a82-a0f7-f3bd991c063e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-16T11:54:14.546571099Z
+  modified_at: 2026-12-16T11:54:14.546571099Z
+  session_id: 01a27eb09643
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
@@ -180,6 +186,14 @@ history:
   timestamp: 2026-12-16T11:48:51.816802561Z
   session_id: 01a27e817369
   changes: []
+- id: 01a27eb3-fc92-7a82-a0f7-f3a35a06d91f
+  author: aida-orchestrator
+  timestamp: 2026-12-16T11:54:14.546569563Z
+  session_id: 01a27eb09643
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: f8b239eb975458b1d65c78c0c7ce0e61e3e89896
@@ -188,3 +202,20 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: f8b239eb975
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep covered all three files in the integration merge-base diff (88df08d8ac3341b182770d1f2db1133626f25923). The signed 95-line cap is met (82 insertions and 13 deletions). The PR title and its sole topic commit both claim completion with (BUG-2973). The head is two commits behind integration 6734517674d9ff9b567e64d35256a2392e3444d4. Neither that base advance nor trusted default main 586ebb52397f7f38ab3cd4095034526abaf415ef changed the resolution or rendering code implicated here.
+
+    Acceptance worksheet (BUG-b6b1278890774ef993d2ebc327862470-700)
+    - BUG-b6b1278890774ef993d2ebc327862470-700.aced3940 — unverified. The focused test covers the missing and unreadable store, unknown ID alongside a known ID, no-ID case, foreign trailer, and both renderers. Source inspection confirms the three explicit --specs refusals remain. In the real work-item enrichment path, a resolved original ID can still be reported as missing because the result carries its agreed ID.
+    - BUG-b6b1278890774ef993d2ebc327862470-700.ac66a571 — verified by the assertions at aida-cli-lib/src/review_prepare.rs:13166–13250 and the implementer's reported passing targeted run, `cargo test --profile agent -p aida-cli-lib --lib -- bug_2973 bug2949 t3869 review_prepare review_report`. The fixture covers an unknown ID in a populated store and checks that both the missing store and its derived lock path remain absent after automatic lookup and explicit refusal. The launch's untraced list names both criteria. The changed fixture supplies behavioral coverage for both and misses the actual resolved-alias integration case above.
+    - BUG-2973 (bug protocol), the PR touches at least one test file — met via the change to inline #[cfg(test)] code in aida-cli-lib/src/review_prepare.rs, which protocol_gate::bug_test_item explicitly accepts.
+    - Resolving the main checkout's store from a linked worktree as part of primary resolution — not-applicable-because the advisor explicitly removed it from the worksheet.
+
+    The existing work-item path can supply the criteria for an origin ID under an agreed ID. The new report falsely says the criteria were absent. Fix that path with a regression test before completing BUG-2973, or use (Refs BUG-2973) in the title and topic commit for a partial slice. BUG-2973 is currently done. If the PR becomes Refs-only while acceptance remains unmet, the advisor must return it to in-progress before landing so BUG-2696 reconciliation cannot complete it from the earlier Done state. CI was pending at review time. FAST gates and FAST compile were running, and the merge-hold gate passed. The judgment is based on source and existing evidence. No local test or build was run.
+  recovery_hint: address the review findings, move BUG-2973 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-16T11:54:14.272990330Z
