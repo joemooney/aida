@@ -4088,7 +4088,6 @@ impl Forge for GitHubForge {
         comment: &InlineComment,
     ) -> Result<PostedComment> {
         use crate::bounded_process::BoundedCommandOutput as Bounded;
-        use std::io::ErrorKind::{NotFound, PermissionDenied};
         use InlinePostFailure::{OutcomeUnknown, Rejected};
         let (host, repo) = self.api_repo()?;
         let path = format!("repos/{repo}/pulls/{}/comments", c.id);
@@ -4103,10 +4102,10 @@ impl Forge for GitHubForge {
             Ok(Bounded::Completed(out)) => out,
             Ok(Bounded::TimedOut) => return Err(unknown("`gh` timed out".into())),
             Ok(Bounded::SpawnFailed) => anyhow::bail!("could not invoke `gh`"),
-            Err(e) if matches!(e.kind(), NotFound | PermissionDenied) => {
-                Err(e).context("could not invoke `gh`")?
+            Err(e) if crate::bounded_process::is_post_spawn_error(&e) => {
+                return Err(unknown(e.to_string()))
             }
-            Err(e) => return Err(unknown(e.to_string())),
+            Err(e) => return Err(e).context("could not invoke `gh`"),
         };
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         if !out.status.success() {
@@ -7348,7 +7347,7 @@ pub(crate) mod fake {
         pub(crate) between_attempts: Option<Arc<dyn Fn() + Send + Sync>>,
         /// Every transport attempt `merge_change_guarded` sent.
         pub(crate) attempts: Arc<Mutex<u32>>,
-        pub(crate) change_comments: Arc<Mutex<Vec<ForgeComment>>>,
+        pub(crate) change_comments: Arc<Mutex<Vec<(u64, ForgeComment)>>>,
         pub(crate) comment_listings: Arc<Mutex<Vec<u64>>>,
         pub(crate) fail_start_line: Option<u32>,
         pub(crate) inline_posts: Arc<Mutex<Vec<(String, InlineComment)>>>,
@@ -7598,7 +7597,7 @@ pub(crate) mod fake {
         // trace:STORY-4170 | ai:codex
         fn post_inline_comment(
             &self,
-            _: &ChangeRef,
+            c: &ChangeRef,
             head: &str,
             comment: &InlineComment,
         ) -> Result<PostedComment> {
@@ -7612,13 +7611,14 @@ pub(crate) mod fake {
             posts.push((head.into(), comment.clone()));
             let id = (1000 + all.len()).to_string();
             let url = format!("https://forge.test/c/{id}");
-            all.push(ForgeComment {
+            let stored = ForgeComment {
                 id: id.clone(),
                 url: url.clone(),
                 author: self.comment_author_login()?,
                 body: comment.body.clone(),
                 kind: "review_thread",
-            });
+            };
+            all.push((c.id, stored));
             if self.unknown_line == line {
                 return Err(InlinePostFailure::OutcomeUnknown("connection lost".into()).into());
             }
@@ -7626,7 +7626,9 @@ pub(crate) mod fake {
         }
         fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
             self.comment_listings.lock().unwrap().push(c.id);
-            Ok(self.change_comments.lock().unwrap().clone())
+            let comments = self.change_comments.lock().unwrap();
+            let matching = comments.iter().filter(|(id, _)| *id == c.id);
+            Ok(matching.map(|(_, comment)| comment.clone()).collect())
         }
         fn comment_author_login(&self) -> Result<String> {
             Ok("codex-bot".into())
