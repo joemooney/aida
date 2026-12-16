@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T06:07:33.720709095Z
+modified_at: 2026-12-16T06:09:52.256884513Z
 req_type: Story
 tags:
 - core-boundary
@@ -2341,6 +2341,13 @@ comments:
        P3a starts when #6167 is on main. P3b starts when P3a is on main. Both briefs come to me for signature.
   created_at: 2026-12-16T06:07:33.720709095Z
   modified_at: 2026-12-16T06:07:33.720709095Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d78-b54c-7fe0-9dae-3ce385e3c0a7
+  author: joe
+  content: 'ADVISOR SIGNATURE 2026-12-15 23:09 MST: P3a brief .aida/tmp/brief-STORY-4170-p3a.md, sha256 c4dfb6f229f6 (the product seat''s 271fe0a7b846 with two corrections by the advisor: test i uses a symlink loop, and enabled = false in the operator file is decided before the rules are read). The four choices of the product seat are approved. Codex, main, drive, at most 400 changed lines, Refs. It starts when #6167 is on main. If #6162 has landed by then, the lane uses the trusted_config function names that are on main.'
+  created_at: 2026-12-16T06:09:52.256884513Z
+  modified_at: 2026-12-16T06:09:52.256884513Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
