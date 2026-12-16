@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T19:30:28.470006808Z
+modified_at: 2026-12-16T19:31:42.149996729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:66f5324d
@@ -178,6 +178,12 @@ comments:
   content: Implementer push 9a9387c65102 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-16T19:30:28.470006232Z
   modified_at: 2026-12-16T19:30:28.470006232Z
+  session_id: 01a2802f34d0
+- id: 01a28056-cdc5-7ca3-b473-e7ebeb2a4fc0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2975-ssh-origin-port` at head `9a9387c6510263485ec22dd19ecfa65616ab5ed0`.'
+  created_at: 2026-12-16T19:31:42.149992709Z
+  modified_at: 2026-12-16T19:31:42.149992709Z
   session_id: 01a2802f34d0
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
