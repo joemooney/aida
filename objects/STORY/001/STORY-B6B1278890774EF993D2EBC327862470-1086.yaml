@@ -1,5 +1,6 @@
 id: 01a27e6c-8a22-76a3-8cea-33974254a182
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1086
+agreed_id: STORY-4295
 title: 'Review PR-6180: [AI:claude] chore(promote): integration 190, the bounded-refresh test checks the recorded lock wait, not the wall clock (BUG-2950)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-190`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-16T10:36:40.420948969Z
   session_id: 01a27e54-bcad-7b40-a9d4-ba0c9620d849
   harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a27e7a-3cfe-7843-b347-80f311c58804
+  author: joe
+  timestamp: 2026-12-16T10:51:09.950561852Z
   changes: []
 filed_at:
   code_sha: e203e1ac14c56584c87c25f5ef39dd14e6c98e61
