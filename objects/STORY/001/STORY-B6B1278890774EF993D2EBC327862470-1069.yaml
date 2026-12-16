@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T07:50:19.504161763Z
+modified_at: 2026-12-16T07:50:41.869513465Z
 req_type: Story
 tags:
 - core-boundary
@@ -2384,6 +2384,13 @@ comments:
     A reference merge (commit 13602b5463a5, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T07:50:19.504156572Z
   modified_at: 2026-12-16T07:50:19.504156572Z
+- id: 01a27dd5-0336-7892-87ea-3b04c310f8e9
+  author: joe
+  content: 'Advisor ruling: P3a: the whole task is the signed brief .aida/tmp/brief-STORY-4170-p3a.md, sha256 c4dfb6f229f6 (signed by the advisor 2026-12-15 23:11 MST), at most 400 changed lines. P2b is on main since 13602b5463a. Codex, base main, NEW branch story-4170-p3a-offline-work-items, (Refs STORY-4170). The P3b part of the advisor''s P3 ruling is not for this lane.'
+  created_at: 2026-12-16T07:50:41.718359401Z
+  modified_at: 2026-12-16T07:50:41.718359401Z
+  session_id: 01a27d7b-885c-7313-8e51-5bd4a5d307ae
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
