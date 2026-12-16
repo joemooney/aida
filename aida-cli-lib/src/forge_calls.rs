@@ -113,11 +113,11 @@ pub(crate) fn record() {
 }
 
 // trace:BUG-2812 | ai:codex
-pub(crate) fn flush_on_exit() {
+pub(crate) fn flush_on_exit() -> bool {
     #[cfg(test)]
     EXIT_FLUSH_STARTED.get_or_init(|| ());
     let Some(appends) = APPENDS.get() else {
-        return;
+        return true;
     };
     let (done, wait) = mpsc::channel();
     // The worker acknowledges only after finishing the preceding append jobs.
@@ -133,7 +133,9 @@ pub(crate) fn flush_on_exit() {
             "Error flushing forge-call records: {error} ({} undelivered)",
             PENDING.load(Ordering::Relaxed)
         );
+        return false;
     }
+    true
 }
 
 #[cfg(test)]

@@ -33,7 +33,6 @@ struct Verified {
 }
 
 thread_local! {
-    // Explicit CLI routes arm this scope. S3 covers in-process landing routes.
     static VERIFIED: RefCell<Option<Verified>> = const { RefCell::new(None) };
 }
 
@@ -44,6 +43,7 @@ enum Route {
     TrainPreview,
     Check(Duration),
     Burndown,
+    Unarmed,
     // A release or dev release; true when it goes on to pull the store.
     Release(bool),
 }
@@ -57,6 +57,17 @@ fn route(name: &str, top: &clap::ArgMatches) -> Option<Route> {
         ("land", "run") => false,
         ("pr", "train") => true,
         ("burndown", "run") => return Some(Route::Burndown),
+        ("advisor", "loops") if args.subcommand_name() == Some("train-worker") => {
+            return Some(Route::Unarmed);
+        }
+        ("land", "mode") if matches!(args.subcommand_name(), Some("set" | "reconcile")) => {
+            return Some(Route::Unarmed);
+        }
+        ("dispatch", "run" | "serve" | "tick")
+        | ("drain", "start" | "resume")
+        | ("pr", "ship" | "ship-batch" | "emergency-land" | "review")
+        | ("queue", "integrate" | "work")
+        | ("do" | "integrate" | "ship" | "solo", _) => return Some(Route::Unarmed),
         _ => return None,
     };
     if train
@@ -129,6 +140,9 @@ pub(crate) fn run(command: &crate::Command) {
         }
         let mut roots = vec![main.clone()];
         if route != Route::Land && project != main {
+            if route == Route::Unarmed && config.is_some() {
+                probe.check_config(&project)?;
+            }
             roots.push(project.clone());
         }
         // trace:TASK-4367 | ai:codex
@@ -201,12 +215,34 @@ pub(crate) fn run(command: &crate::Command) {
             "Git did not answer within {} seconds while checking which repository {trigger} selects.",
             budget.as_secs()
         ),
-        Ok(verified) => return VERIFIED.set(Some(verified)),
+        Ok(verified) => {
+            let clear = selector.is_some() && matches!(route, Route::Unarmed | Route::Burndown);
+            if clear && !crate::forge_calls::flush_on_exit() {
+                format!("Cannot verify the landing repository with {trigger}: forge-call recorder did not flush.")
+            } else {
+                if clear {
+                    remove_selectors();
+                }
+                if route != Route::Unarmed {
+                    VERIFIED.set(Some(verified));
+                }
+                return;
+            }
+        }
         Err(error) => format!("Cannot verify the landing repository with {trigger}: {error:#}."),
     };
     eprintln!("{reason} Nothing was fetched or written. Unset {trigger}, or try again.");
     // Exit 78 classifies a Git environment refusal before any CLI effects.
     std::process::exit(REFUSED);
+}
+
+// trace:TASK-4367 | ai:codex
+fn remove_selectors() {
+    // Safe before dispatch: the forge-call recorder has been flushed and is idle.
+    // Probe pipe workers only move bytes and never touch the environment.
+    for key in SELECTORS {
+        std::env::remove_var(key);
+    }
 }
 
 pub(crate) fn require(root: &Path) -> Result<()> {
@@ -447,6 +483,10 @@ fn task_4367_burndown_require_precedes_startup_pull() {
     std::fs::create_dir(project.join(".aida")).unwrap();
     std::fs::write(project.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
     std::env::set_current_dir(&project).unwrap();
+    let cli = crate::TEST_CLI.try_parse_from(["aida", "burndown", "run"]);
+    let _selector = aida_testkit::test_env::EnvVarGuard::set("GIT_DIR", ".git");
+    run(&cli.unwrap().command);
+    assert!(require(&origin).is_err());
     // The store was verified but the main checkout was not.
     let (main, roots, check_deadline) = (project.clone(), vec![store.clone()], None);
     VERIFIED.set(Some(Verified {
@@ -513,7 +553,11 @@ fn task_4367_every_landing_command_has_a_row() {
     use crate::command_registry::REGISTRY;
 
     let covered = "land run|pr train 1|pr train --check 1|burndown run|release|release check|\
-release --after-pr 1|dev release|dev release patch|dev patch"
+release --after-pr 1|dev release|dev release patch|dev patch|advisor loops train-worker|\
+dispatch run 00000000-0000-0000-0000-000000000001|dispatch serve|dispatch tick|do TASK-1|drain resume TASK-1|drain start|\
+integrate|integrate --run|integrate --watch|land mode reconcile|land mode set ci-gated|\
+pr emergency-land 1|pr review 1|pr ship 1|pr ship-batch 1|queue integrate|queue work TASK-1|\
+ship|solo run|solo --watch"
         .split('|');
     for shape in covered.clone() {
         let args = std::iter::once("aida").chain(shape.split_whitespace());
@@ -525,19 +569,11 @@ release --after-pr 1|dev release|dev release patch|dev patch"
         );
     }
 
-    // S1b-3: train and burndown post-landing and reconcile roots.
-    // S3: other landing routes from the audit, including the train worker.
-    let s3 = "advisor loops train-worker | dispatch run | dispatch serve | dispatch tick |
-do | drain resume | drain start | integrate --run | integrate --watch | land mode reconcile |
-land mode set | pr emergency-land | pr review | pr ship | pr ship-batch | queue integrate |
-queue work | ship | solo run | solo --watch";
-
     // The registry's golden help test pins nested shapes, including new subcommands.
     let paths = include_str!("tests/golden/cli_help_snapshot.txt")
         .lines()
         .filter_map(|line| line.strip_prefix("===== aida "));
-    let landing = covered.into_iter().chain(s3.split('|').map(str::trim));
-    let families: Vec<_> = landing
+    let families: Vec<_> = covered
         .map(|shape| shape.split_whitespace().next().unwrap())
         .collect();
     for reg in REGISTRY {

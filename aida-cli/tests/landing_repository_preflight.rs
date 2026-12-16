@@ -1,5 +1,6 @@
 #![cfg(target_os = "linux")]
 // trace:TASK-4367 | ai:codex
+mod support;
 #[path = "support/test_git.rs"]
 mod test_git;
 
@@ -7,6 +8,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
@@ -81,6 +83,132 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
 fn refuses(out: Output, reason: &str) {
     assert_eq!(out.status.code(), Some(78), "{out:?}");
     assert!(String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).contains(reason));
+}
+
+fn real_git() -> PathBuf {
+    let env = aida_core::exec_context::Environment::capture();
+    std::env::split_paths(env.get("PATH").unwrap())
+        .map(|dir| dir.join("git"))
+        .find(|path| path.is_file())
+        .and_then(|path| path.canonicalize().ok())
+        .unwrap()
+}
+
+fn shell_shim(path: &Path, body: &str) {
+    fs::write(path, format!("#!/bin/sh\n{body}")).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
+fn task_4367_s3_foreign() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let (project, other) = (home.join("project"), home.join("other"));
+    repo(&project);
+    repo(&other);
+    let fail = r#"echo called > "$HOME/called"; exit 1"#;
+    for name in ["gh", "claude", "codex"] {
+        shell_shim(&home.join(name), fail);
+    }
+    symlink(real_git(), home.join("git")).unwrap();
+    let before = snapshot(home);
+    let routes = "pr ship 1|ship|queue work TASK-1|drain start|dispatch tick|\
+                  land mode reconcile|advisor loops train-worker";
+    for route in routes.split('|') {
+        let mut cmd = aida();
+        cmd.env("PATH", home).env("GIT_DIR", other.join(".git"));
+        let out = clean(cmd.args(route.split_whitespace()), &project, home);
+        refuses(
+            out,
+            "Nothing was fetched or written. Unset GIT_DIR, or try again.",
+        );
+        assert!(!home.join("called").exists(), "{route} launched a tool");
+        assert!(snapshot(home) == before, "{route} modified the fixture");
+    }
+}
+
+fn check_ship_git_child_environment(rows: &[&[(&str, &str)]]) {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    repo(home);
+    git(home, &["checkout", "-qb", "task-1-feature"]);
+    let calls = home.join("git-calls");
+    fs::create_dir(home.join("real")).unwrap();
+    symlink(real_git(), home.join("real/git")).unwrap();
+    shell_shim(
+        &home.join("git"),
+        r#"printf '%s|%s|%s|%s|%s|%s\n' "$*" "${GIT_DIR-unset}" "${GIT_INDEX_FILE-unset}" \
+            "${GIT_CONFIG_COUNT-unset}" "${GIT_CONFIG_KEY_0-unset}" "${GIT_CONFIG_VALUE_0-unset}" >> "$HOME/git-calls"
+        exec "$HOME/real/git" "$@""#,
+    );
+    for &env in rows {
+        let mut cmd = aida();
+        cmd.env("PATH", home)
+            .envs(env.iter().copied())
+            .args(["ship", "--dry-run", "TASK-1"]);
+        fs::write(&calls, []).unwrap();
+        let out = clean(&mut cmd, home, home);
+        assert!(out.status.success(), "{out:?}");
+        let log = fs::read_to_string(&calls).unwrap();
+        let probes = log.matches("worktree list --porcelain -z|").count();
+        assert_eq!(probes, usize::from(!env.is_empty()), "{log}");
+        let config = if env.is_empty() {
+            "unset|unset|unset"
+        } else {
+            "1|gc.auto|0"
+        };
+        let status = format!("status --porcelain --untracked-files=no|unset|unset|{config}");
+        assert!(log.lines().any(|line| line.ends_with(&status)), "{log}");
+    }
+}
+
+#[test]
+fn task_4367_s3_git_child_environment() {
+    let config = [
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "gc.auto"),
+        ("GIT_CONFIG_VALUE_0", "0"),
+    ];
+    let selectors = [("GIT_DIR", ".git"), ("GIT_INDEX_FILE", ".git/index")];
+    check_ship_git_child_environment(&[&config, &[&config[..], &selectors].concat()]);
+}
+
+#[test]
+fn task_4367_s3_without_git_environment_skips_probes() {
+    check_ship_git_child_environment(&[&[]]);
+}
+
+#[test]
+fn task_4367_drain_child() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let (source, target) = (home.join("source"), home.join("target"));
+    repo(&source);
+    repo(&target);
+    let init = "init --no-skills --no-hooks --no-roles --no-post-hooks";
+    let out = clean(aida().args(init.split_whitespace()), &target, home);
+    assert!(out.status.success(), "{out:?}");
+    let grant = support::ensure_seat_for(home, &target, "t", "advisor", &[]).unwrap();
+    let receipt = home.join("session.json");
+    let out = clean(
+        aida()
+            .args(["drain", "start", "--project"])
+            .arg(&target)
+            .env("GIT_DIR", source.join(".git"))
+            .env("AIDA_USER", "t")
+            .env("AIDA_SESSION_GRANT", grant)
+            .env("AIDA_CONTAINED", "1")
+            .env("AIDA_NO_HUMAN_ACKNOWLEDGED", "1")
+            .env("AIDA_ORCHESTRATED_LEASE_RECEIPT", &receipt),
+        &source,
+        home,
+    );
+    // The child reaches normal empty-queue exhaustion before any pickup.
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("no drivable items in the queue"),
+        "{out:?}"
+    );
+    assert!(!receipt.with_extension("refusal.txt").exists());
 }
 
 #[test]
@@ -296,6 +424,8 @@ const WAVE: &str = r##"use std::fs;
     let args = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
     if exe.ends_with("claude") {
         if home.join("change-store").exists() {
+            let selector = std::env::var("GIT_DIR").unwrap_or_else(|_| "unset".into());
+            fs::write(home.join("coordinator-selector"), selector).unwrap();
             fs::write(".aida/config.toml", "store_path = 'alternate'\n").unwrap();
         }
         fs::copy(home.join("next"), home.join("origin.git/refs/heads/aida-store")).unwrap();
@@ -399,8 +529,19 @@ fn task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store() {
 
     let armed = [("GIT_CONFIG_COUNT", OsStr::new("0"))];
     fs::write(home.join("change-store"), []).unwrap();
-    let out = text(&run(&[], &armed));
+    // The fixture override lets the coordinator inherit the real process env.
+    let out = text(&run(
+        &[],
+        &[
+            ("GIT_DIR", OsStr::new(".git")),
+            ("AIDA_AGENT_CMD", home.join("claude").as_os_str()),
+        ],
+    ));
     assert!(out.contains("alternate. Nothing was refreshed."), "{out}");
+    assert_eq!(
+        fs::read_to_string(home.join("coordinator-selector")).unwrap(),
+        "unset"
+    );
     let held = || {
         fs::read_to_string(&object)
             .unwrap()
