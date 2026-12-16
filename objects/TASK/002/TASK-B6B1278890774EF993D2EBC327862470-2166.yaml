@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T01:19:20.392600149Z
+modified_at: 2026-12-16T01:19:40.960305485Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -486,6 +486,13 @@ comments:
   created_at: 2026-12-09T12:37:14.138567971Z
   modified_at: 2026-12-09T12:37:14.138567971Z
   session_id: 01a25aa561f8
+- id: 01a27c6e-fbf5-7363-8fd1-775bd646aa99
+  author: joe
+  content: 'Advisor ruling: ADVISOR SIGNATURE 2026-12-15 18:17 MST: the 12-09 05:40 condition is met (TASK-4367 S1 and S2 are on main). Brief .aida/tmp/brief-TASK-4369-sketch.md, sha d81c777abf5d, is SIGNED and is the whole task: a design sketch only, docs only, one file, at most 100 lines, codex, main, (Refs TASK-4369). Limits of the advisor (18:15): at most two slices of 250 changed lines each, and if it needs more, the sketch says so and recommends what to drop; it first shows on today''s main which inherited variable still misleads a trusted read, and recommends closing the task if none does; it answers F1 to F3, and F4 with a closed list of kept variables (starting position: no test-only variable on the production list); Git older than 2.43 must keep working. No code before the sketch is signed off. If codex''s content filter stops the lane, it is relaunched on Claude with only the vendor lines changed. This replaces the briefs cbb62d1e4ba4 and a8dfcc1f55d1.'
+  created_at: 2026-12-16T01:19:37.973116810Z
+  modified_at: 2026-12-16T01:19:37.973116810Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
