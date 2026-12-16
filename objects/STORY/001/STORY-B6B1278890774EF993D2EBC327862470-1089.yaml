@@ -1,5 +1,6 @@
 id: 01a27fbd-215c-7723-a052-39c762f426e0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1089
+agreed_id: STORY-4302
 title: 'Review PR-6191: [AI:claude] chore(promote): integration 192, the unread-requirements note covers same-ID tickets, every built-in type and a store that cannot be opened (BUG-2973)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-192`.
@@ -33,6 +34,12 @@ history:
 - id: 01a27fbd-8a88-7350-853e-f87d854c688d
   author: joe
   timestamp: 2026-12-16T16:44:17.928918395Z
+  session_id: 01a27e54-bcad-7b40-a9d4-ba0c9620d849
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a27fbe-1c97-71c0-a49d-4d4a5aa1082f
+  author: joe
+  timestamp: 2026-12-16T16:44:55.319042880Z
   session_id: 01a27e54-bcad-7b40-a9d4-ba0c9620d849
   harness_version: 2.1.348 (Claude Code)
   changes: []
