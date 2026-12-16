@@ -4436,6 +4436,12 @@ mod tests {
     // trace:BUG-1956 | ai:claude
     #[test]
     fn bug_1956_bounded_refresh_never_serves_a_pending_migration() {
+        // Clear retry overrides from parallel tests to exercise the default ladder.
+        // trace:BUG-2950 | ai:codex
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_CACHE_RETRY_COUNT", None),
+            ("AIDA_CACHE_RETRY_MS", None),
+        ]);
         use super::super::cache_refresh::{CacheReadScope, ReadBudget};
         let root = tempdir().unwrap();
         let (store_root, cache_path) = bug_1956_migration_pending_fixture(root.path());
@@ -4450,14 +4456,19 @@ mod tests {
 
         let scope = CacheReadScope::new();
         scope.configure(false, Some(ReadBudget(std::time::Duration::ZERO)));
-        let started = std::time::Instant::now();
         let err = backend
             .bounded_inline_refresh()
             .expect_err("an incompatible snapshot must not be served as WriterBusy");
-        let elapsed = started.elapsed();
+        // Wall-clock time includes unrelated work and scheduler delays.
+        // trace:BUG-2950 | ai:codex
+        let waited = super::super::cache_refresh::ladder_waited();
         assert!(
-            elapsed < std::time::Duration::from_secs(5),
-            "budgeted read waited {elapsed:?}"
+            waited > std::time::Duration::ZERO,
+            "expected a positive lock wait, recorded {waited:?}"
+        );
+        assert!(
+            waited <= super::super::cache::READ_LADDER_CAP,
+            "recorded lock wait {waited:?} exceeds the read ladder cap"
         );
         assert!(is_cache_lock_error(&err), "{err:#}");
         assert!(
