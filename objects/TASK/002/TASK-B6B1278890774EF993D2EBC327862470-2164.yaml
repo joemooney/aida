@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T05:13:33.928270951Z
+modified_at: 2026-12-16T05:13:45.827022694Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2477,6 +2477,13 @@ comments:
   modified_at: 2026-12-16T05:13:33.753006657Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d45-5663-7630-b172-49485efee01e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Signed S3 brief point 2 stop condition: the forge_calls APPENDS recorder thread can run during selector removal. AIDA_TEST_GH_BINARY=git makes the bounded preflight record probe launches. If AIDA_HOME, HOME and USERPROFILE are absent or empty, the worker path record → log_path → aida_home_dir → home_dir → etcetera::home_dir → std::env::home_dir leaves Rust ENV_LOCK before invoking libc::getpwuid_r. A passwd lookup reaching the systemd NSS backend calls C secure_getenv without ENV_LOCK. Confirmed both the Rust 1.92 source path and secure_getenv calls in the host libnss_systemd.so.2 _nss_systemd_getpwuid_r disassembly. This is the recorder thread, not a probe pipe worker. The private clone is clean and the supplied draft is preserved. Publication would require resolving this pre-dispatch concurrency path.. No triage reason was given.'
+  created_at: 2026-12-16T05:13:45.827019909Z
+  modified_at: 2026-12-16T05:13:45.827019909Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -3265,6 +3272,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a27d45-5663-7630-b172-49328c2fd071
+  author: joe
+  timestamp: 2026-12-16T05:13:45.827011222Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -3275,8 +3291,3 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Signed S3 brief point 2 stop condition: the forge_calls APPENDS recorder thread can run during selector removal. AIDA_TEST_GH_BINARY=git makes the bounded preflight record probe launches. If AIDA_HOME, HOME and USERPROFILE are absent or empty, the worker path record → log_path → aida_home_dir → home_dir → etcetera::home_dir → std::env::home_dir leaves Rust ENV_LOCK before invoking libc::getpwuid_r. A passwd lookup reaching the systemd NSS backend calls C secure_getenv without ENV_LOCK. Confirmed both the Rust 1.92 source path and secure_getenv calls in the host libnss_systemd.so.2 _nss_systemd_getpwuid_r disassembly. This is the recorder thread, not a probe pipe worker. The private clone is clean and the supplied draft is preserved. Publication would require resolving this pre-dispatch concurrency path.'
-  raised_by: implementer
-  raised_at: 2026-12-16T05:06:29.312777765Z
