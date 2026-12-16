@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T08:56:00.042034211Z
+modified_at: 2026-12-16T09:06:39.475900468Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -942,6 +942,23 @@ comments:
   modified_at: 2026-12-16T08:56:00.042034211Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e1a-8f52-7872-889d-353e8be93d6e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fb78ce7e89f (includes the reviewed 35bb6d1298ca implementation and the launcher's merge of main), plus the pending native-seat diff.
+
+    - AC1: [evidence: behavioral-test] PASS. The application patch uses the same repository-scoped builder in both optional readers. The new test in aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs verifies the exact A config while GIT_DIR points at B, verifies that A's tree still contains the config after its loose blob is removed, and exercises the real review-blocking policy. The resulting source is Unavailable and the policy is AllBlock.
+    - AC2 and AC3: Prior slice in PR 6162. The current round changes only the regression and its structural inventory.
+
+    Cross-reference and format probes checked exact pinned commits, the repository-root config path, exact TOML text, and the distinction between a missing blob and a missing tree entry. The fixture checks both readers before and after deleting the blob and reports all mismatches together. Existing tests are intact. The authority probe traced the unreadable config through effective_with_config and checked that all finding classes still block. The Git config, remote transport and forge fallback behavior accepted in the prior round remains outside this test.
+
+    The body-reader mutation failed its readable-body row (rc=101). The presence-reader mutation failed its readable and missing-blob presence rows (rc=101). Both call sites are restored byte-for-byte. Formatting, structural tests, the ratchet inventory, and the non-test aida-cli-lib build passed. The forge's full CI supplies coverage for the prior ForeignNamespace lane failure. Advisor action after the host publishes the new PR head is to dispatch the delta review and run full CI on that head.
+  created_at: 2026-12-16T09:06:39.475900468Z
+  modified_at: 2026-12-16T09:06:39.475900468Z
+  session_id: 01a27e00daea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
