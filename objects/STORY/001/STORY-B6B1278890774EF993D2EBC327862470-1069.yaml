@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T02:28:22.353741756Z
+modified_at: 2026-12-16T03:04:47.281398376Z
 req_type: Story
 tags:
 - core-boundary
@@ -2154,6 +2154,23 @@ comments:
   modified_at: 2026-12-16T02:23:41.256667345Z
   session_id: 01a27c7e-8a47-76a0-b243-db501acbb8f9
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ccf-439d-7210-b52b-9b0cf5da4364
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 27ee06e6cb268acca553035165ba4ef0bde8caf0 (main base), plus the complete pending native-seat tree. The host will assign the publication commit SHA.
+
+    - AC1 (P2a input): [evidence: behavioral-test] `review_comments.rs:98` bounds the reader and distinguishes I/O failure from refusal. Tests at `story_4170_comments_input_tests.rs:25` and `:67` cover malformed fields, comment and tracker bounds, invalid UTF-8, and the exact byte boundary. Command and posting are deferred.
+    - AC2 (P2a marker): [evidence: behavioral-test] `review_comments.rs:51` and `:62` cover extraction and Markdown classification. Tests at `story_4170_comments_input_tests.rs:92` and `:108` exercise CRLF, trailing blank lines, later prose, and closed and unclosed fences. Forge deduplication is deferred.
+    - AC4 (G1 field): [evidence: behavioral-test] `review_comments.rs:23` and `:136` require the tracker list and enforce its static limits. The input test accepts a declared external key. Batch refusal and the remaining checks are deferred.
+    - AC7 (P2a error contract): [evidence: behavioral-test] `review_comments.rs:80` returns distinct error variants. The I/O mutation failed when the read error became a refusal. Exit-code mapping is deferred.
+
+    Adversarial pass: checked matching marker grammar and whitespace, byte-length versus Unicode character count, empty/maximum multiplicities and duplicate fingerprints, and raw HTML that can emit a marker line without parsing a separate comment. The raw HTML regression is covered by the unfinished `<pre>` fixture. The registration is private and the slice introduces no authority or forge call.
+  created_at: 2026-12-16T03:04:47.281398376Z
+  modified_at: 2026-12-16T03:04:47.281398376Z
+  session_id: 01a27cadb169
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe

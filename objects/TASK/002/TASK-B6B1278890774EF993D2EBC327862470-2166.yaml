@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T02:55:27.817102633Z
+modified_at: 2026-12-16T03:05:06.544676149Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -558,7 +558,7 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 27ee06e6cb268acca553035165ba4ef0bde8caf0 with the pending native-seat diff (SHA-256 88fb99e50ab99a37de2540ffa917db965e828182c56d4207955d6a6a680ca157).
+    Reviewed HEAD: 27ee06e6cb268acca553035165ba4ef0bde8caf0 with the pending native-seat diff (SHA-256 495c61f8a434162b41384c4b417002f7276e587731b95abcc92d34beac977092).
 
     - AC1: [evidence: behavioral-test] Both default-branch lookups resolve the healthy fallback despite the corrupt descendant and full-name aliases. Both refuse an exact corrupt, dangling, or missing-commit ref. The restored regression passed and the listing mutation failed.
     - AC2: [evidence: behavioral-test] Hub load and reservation refuse missing commit and blob objects. A commit without config, a dangling origin/HEAD target, and a projectless directory keep the existing admission result. The old optional-reader mutation failed. The publisher check remains in the admission gate.
@@ -567,8 +567,10 @@ comments:
     Cross-reference and format checks covered exact full refs, aliases, symbolic targets, stderr, and the two allowed probe exit codes. Conventional-ref precedence and the distinct origin/HEAD handling follow the brief. The Git 2.43 spot check confirmed that a corrupt descendant produces listing diagnostics even when both exact probes say absent. Admission read errors propagate before reservation, and the Codex read error precedes the stamp exception. Existing test expectations were preserved.
 
     The single Git builder and object-storage refusal remain in slice 2. No reviewer verdict recorded.
+
+    FAST identified an additional hard-coded default ref in the test fixture and stale doctor counts inherited from main. The fixture now uses the existing exact ref constant. Only the three reported doctor inventory counts were lowered. The focused origin-main guard passed.
   created_at: 2026-12-16T02:55:27.817102633Z
-  modified_at: 2026-12-16T02:55:27.817102633Z
+  modified_at: 2026-12-16T03:05:06.544676053Z
   session_id: 01a27cb06cb3
   harness_version: codex-cli 0.167.0
 history:
@@ -750,6 +752,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27ccf-93e9-7f40-b9b2-8e657d36a0b1
+  author: dirtlab
+  timestamp: 2026-12-16T03:05:08.329396357Z
+  session_id: 01a27cb06cb3
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
