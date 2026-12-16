@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-677
 agreed_id: BUG-2950
 title: 'Flaky under CI load: bug_1956_bounded_refresh_never_serves_a_pending_migration panics ''budgeted read waited 5.57s'' (rest shard, PR #5876 full run 49004043287, 2026-12-12)'
 description: aida-core/src/db/cached_git_backend.rs:4458 asserts a wall-clock budget on a bounded refresh. On a loaded runner (rest shard, 3311 tests) the read waited 5.57 s and the test failed on a PR that touches only aida-cli-lib review files. Make the budget assertion robust to scheduler load (measure lock wait, not wall clock) or widen it.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:45:31.046882695Z
+modified_at: 2026-12-16T10:07:05.514648304Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -122,6 +122,12 @@ comments:
   modified_at: 2026-12-16T09:45:31.046882695Z
   session_id: 01a27e36e38b
   harness_version: codex-cli 0.167.0
+- id: 01a27e51-e32a-7801-8fde-ff7ea2006c09
+  author: aida-publication-done
+  content: Implementer push b5676ed2aadb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T10:07:05.514647746Z
+  modified_at: 2026-12-16T10:07:05.514647746Z
+  session_id: 01a27e36e38b
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
@@ -176,6 +182,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27e51-e32a-7801-8fde-ff6794bdcefb
+  author: aida-publication-done
+  timestamp: 2026-12-16T10:07:05.514645905Z
+  session_id: 01a27e36e38b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
