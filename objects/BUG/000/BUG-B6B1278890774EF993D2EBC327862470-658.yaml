@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T12:14:14.835620127Z
+modified_at: 2026-12-16T00:10:42.529518759Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -221,6 +221,13 @@ comments:
   created_at: 2026-12-11T11:13:07.094729310Z
   modified_at: 2026-12-11T11:13:07.094729310Z
   session_id: 01a2648291f0
+- id: 01a27c2f-e2b0-7c93-bc4f-727239471613
+  author: joe
+  content: 'CI note (advisor, 2026-12-15 17:15 MST): bug2931_finder_retry_recovers_once_records_reason_and_fails_closed failed once on a loaded hosted runner, in both attempts of the same job (train #6146, CI lib-0, job 153013721578, review_prepare.rs:17586): case bad 1 / None made 2 calls where 3 are expected, so the one transient retry did not run. It passed on the same change''s own PR run. Not a lane instruction; if it appears again, look at what can suppress that retry when the runner is slow.'
+  created_at: 2026-12-16T00:10:42.529518759Z
+  modified_at: 2026-12-16T00:10:42.529518759Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a263c0-d870-7f71-9746-0e63e28567d2
   author: joe
