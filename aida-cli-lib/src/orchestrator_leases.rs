@@ -3,6 +3,7 @@
 
 use crate::probe_branch_on_origin;
 use crate::process_retry::RetryEtxtbsy;
+use crate::review_comments::{BATCH_REFUSED_EXIT_CODE, COMMENT_REFUSED_EXIT_CODE};
 use crate::vendor_outage;
 use crate::BranchOriginProbe;
 use crate::{
@@ -990,6 +991,8 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         "pr train --status: orphaned journal",
     ),
     (crate::host_halt::EXIT_CODE, "launch refused: host halted"), // trace:STORY-3537 | ai:claude
+    (BATCH_REFUSED_EXIT_CODE, "review comments: batch refused"),
+    (COMMENT_REFUSED_EXIT_CODE, "review comments: incomplete"),
     (vendor_outage::LAUNCH_REFUSED_EXIT_CODE, "vendor outage"),
     (drain_signal::SIGTERM_EXIT_CODE, "terminated by SIGTERM"),
 ];
@@ -1027,6 +1030,9 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
     }
     // trace:STORY-2823 | ai:claude
     if let Some(exit) = err.downcast_ref::<crate::pr_train::TrainStatusExit>() {
+        return named_exit_code(exit.0);
+    }
+    if let Some(exit) = err.downcast_ref::<crate::review_comments::ReviewCommentsExit>() {
         return named_exit_code(exit.0);
     }
     // trace:STORY-3120 | ai:claude

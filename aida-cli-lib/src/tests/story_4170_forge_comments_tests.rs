@@ -10,13 +10,26 @@ json() {
     printf '%s\n' "$1" | sed "s/\(\"[^\"]*\"\|[0-9][0-9]*\)/${esc}[32m&${esc}[0m/g"
   else printf '%s\n' "$1"; fi
 }
+mode=$(cat "$D/mode" 2>/dev/null)
 case "$*" in
+"pr view 7 "*) h=0123456789abcdef0123456789abcdef01234567
+  if [ "$(grep -c '^pr view' "$D/argv")" = 2 ]; then
+    case "$mode" in moved*) h=0000000000000000000000000000000000000000 ;; head-error) exit 7 ;; esac
+  fi
+  printf '{"state":"OPEN","baseRefName":"main","headRefName":"topic","headRefOid":"%s"}\n' "$h" ;;
 "api user --jq "*) echo true ;;
 "api user --hostname ghe.example.com")
   if [ -f "$D/login" ]; then cat "$D/login"; else echo '{"login":"ghe-me"}'; fi ;;
-"api user --hostname github.com") echo '{"login":"default-me"}' ;;
+"api user --hostname github.com") if [ "$mode" = login ]; then exit 7; else echo '{"login":"default-me"}'; fi ;;
 "api repos/"*)
   k=$(printf %s "$2" | tr '/?&=' '____')
+  case "$mode:$k" in
+  list:*) exit 7 ;;
+  again:*pulls_7_comments*page_1|moved-duplicate:*pulls_7_comments*page_1)
+    grep -q 'aida-fingerprint:v1 f' "$D/stdin" || exit 7
+    printf '%s\n' '[{"id":1001,"user":{"login":"default-me"},"body":"finding\n\n<!-- aida-fingerprint:v1 f -->"}]'
+    exit ;;
+  esac
   if [ -f "$D/endless" ] && [ "$(wc -l < "$D/argv")" -le 150 ]; then json '[{"id":9}]'
   elif [ -f "$D/$k.fail" ]; then echo 'gh: Server Error (HTTP 500)' >&2; exit 1
   elif [ -f "$D/$k" ]; then json "$(cat "$D/$k")"; else json '[]'; fi ;;
@@ -42,7 +55,8 @@ fn fixture_at(origin: &str, test: impl FnOnce(&Path, GitHubForge)) {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
+    let root = &dir.path().join("project");
+    std::fs::create_dir(root).unwrap();
     for args in [&["init", "-q"][..], &["remote", "add", "origin", origin]] {
         let mut git = crate::test_git::git_command();
         assert!(git.current_dir(root).args(args).status().unwrap().success());
@@ -54,6 +68,7 @@ fn fixture_at(origin: &str, test: impl FnOnce(&Path, GitHubForge)) {
     let pins = [
         bin,
         ("GH_HOST", None),
+        ("XDG_CONFIG_HOME", dir.path().to_str()),
         repo,
         ("GH_DEBUG", Some("api")),
         ("CLICOLOR_FORCE", Some("1")),
@@ -315,5 +330,74 @@ fn story_4170_login_requires_a_nonblank_json_string() {
         assert!(forge.comment_author_login().is_err());
         set(root, "login", r#"{"login":"ghe-me"}"#);
         assert_eq!(forge.comment_author_login().unwrap(), "ghe-me");
+    });
+}
+
+#[test]
+fn story_4170_publish_command() {
+    use crate::review_comments::handle;
+    use crate::review_comments_args::ReviewCommentsCommand::Publish;
+    use serde_json::{json, Value};
+    fixture_at("https://github.com/acme/proj.git", |root, _| {
+        crate::test_git::commit_fixture(root);
+        let cfg = root.parent().unwrap();
+        std::fs::create_dir(cfg.join("aida")).unwrap();
+        set(cfg, "aida/review-work-items.toml", "enabled = false");
+        set(root, "post", "ok");
+        for (case, code, posts, heads, count) in [
+            ("invalid", 2, 0, 0, ""),
+            ("missing", 1, 0, 0, ""),
+            ("login", 1, 0, 1, ""),
+            ("list", 1, 0, 1, ""),
+            ("head-error", 1, 0, 2, ""),
+            ("moved", 42, 0, 2, "refused"),
+            ("first", 0, 1, 2, "posted"),
+            ("again", 0, 0, 1, "skipped_duplicate"),
+            ("moved-duplicate", 42, 0, 2, "refused"),
+            ("dry", 0, 0, 1, "would_post"),
+            ("private", 43, 1, 2, "posted"),
+        ] {
+            set(root, "mode", case);
+            set(root, "argv", "");
+            let comment = |fp, line, body| json!({"fingerprint":fp,"line":line,"body":body,"side":"RIGHT","path":"file"});
+            let mut comments = vec![comment("f", 1, "finding")];
+            match case {
+                "private" => comments.push(comment("g", 2, "PAY-1")),
+                "moved-duplicate" => comments.push(comment("g", 2, "finding")),
+                _ => {}
+            }
+            let data = json!({"schema":"aida.review.comments.input/v1","forge":"github","pr":7,"head_sha":HEAD,"external_work_items":[],"comments":comments});
+            let input = root.join("input");
+            match case {
+                "invalid" => set(root, "input", "!"),
+                "missing" => std::fs::remove_file(&input).unwrap(),
+                _ => set(root, "input", &data.to_string()),
+            }
+            let cmd = Publish {
+                input,
+                dry_run: case == "dry",
+                json: true,
+            };
+            let mut output = Vec::new();
+            let result = handle(&cmd, &mut output);
+            let exit = crate::orchestrator_leases::exit_code_for_error;
+            assert_eq!(result.as_ref().err().map_or(0, exit), code, "{case}");
+            let calls = argv(root).join("\n");
+            assert_eq!(calls.matches("pr view").count(), heads, "{case}");
+            assert_eq!(calls.matches("-X POST").count(), posts, "{case}");
+            if code == 1 && heads > 0 {
+                let err = result.unwrap_err().to_string();
+                assert!(err.starts_with("nothing was posted"), "{err}");
+            }
+            assert!(heads > 0 || calls.is_empty(), "{case}");
+            if count.is_empty() {
+                assert!(output.is_empty(), "{case}");
+            } else {
+                let out: Value = serde_json::from_slice(&output).unwrap();
+                let n = 1 + usize::from(case == "moved-duplicate");
+                assert_eq!(out["counts"][count], n, "{case}");
+            }
+        }
+        assert!(!root.join(".aida-store").exists());
     });
 }

@@ -2693,7 +2693,7 @@ fn resolve_comparison_endpoints_with_pr_context(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
@@ -2753,15 +2753,14 @@ fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)
 }
 
 // trace:STORY-4170 | ai:codex
-#[cfg_attr(not(test), allow(dead_code))] // wired by P3b
 pub(crate) fn publication_work_items(
     root: &Path,
     change: &crate::forge::ChangeMetadata,
-) -> Result<Vec<LinkedSpecAcceptance>> {
+) -> Result<crate::review_comments::WorkItemContext> {
     use crate::review_work_items as wi;
     let cfg = wi::EffectiveWorkItemConfig::load_for_publication(root)?;
     if !cfg.enabled {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), cfg.jira_projects));
     }
     anyhow::ensure!(
         git_text(root, &["rev-parse", "--is-shallow-repository"])?.trim() != "true",
@@ -2775,7 +2774,7 @@ pub(crate) fn publication_work_items(
     let snapshot =
         wi::AidaStoreSnapshot::read(root, true).context("Could not read the AIDA store")?;
     let corpus = format!("{}\n{}\n{subjects}", change.title, change.head_ref);
-    Ok(wi::extract_work_item_keys(&corpus, &cfg.jira_projects)
+    let linked = wi::extract_work_item_keys(&corpus, &cfg.jira_projects)
         .into_iter()
         .filter(|key| wi::could_ask_tracker(root, key, &cfg, &snapshot))
         .map(|spec_id| LinkedSpecAcceptance {
@@ -2783,7 +2782,8 @@ pub(crate) fn publication_work_items(
             external_provider: Some("tracker".into()),
             ..LinkedSpecAcceptance::default()
         })
-        .collect())
+        .collect();
+    Ok((linked, cfg.jira_projects))
 }
 
 /// Per-batch runner deadline for `--run-review`.

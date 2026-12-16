@@ -22564,6 +22564,7 @@ The `prompt` / `assemble` subcommands are the review-prompt helpers.
 Usage: aida review [OPTIONS] [SPEC] [COMMAND]
 
 Commands:
+  comments        Publish line comments from the Review Workbench
   publish         Publish validated local review evidence, optionally naming filed findings
   authorship      Publish author sessions for the change at the current checked-out head
   nodes           Manage explicitly trusted review publishers (operator only)
@@ -22624,6 +22625,74 @@ Options:
           (`.aida/mr-recovery/<spec>.json`) — use this to correct a stuck recovery, e.g. when a
           GitLab project's default branch became the feature branch itself because remote `main` was
           never pushed
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review comments
+Publish line comments from the Review Workbench
+
+Usage: aida review comments [OPTIONS] <COMMAND>
+
+Commands:
+  publish  Post line comments on a GitHub pull request
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review comments publish
+Post line comments on a GitHub pull request (GitHub only for now).
+
+Each comment carries a hidden fingerprint. Only comments from the signed-in account count as
+duplicates.
+
+Exit codes: 0 done, 1 error, 2 invalid input, 42 batch refused, 43 at least one comment refused or
+unknown. An unknown result means the comment may exist, so do not resend it blindly.
+
+Two publishes at the same moment can both post.
+An input declaring external_work_items: [] even though private text was used is not detected.
+The work-item check sees this machine's configuration and the current title, so work items given by
+hand, from another machine or from an older title are covered only by external_work_items.
+
+Usage: aida review comments publish [OPTIONS] --input <FILE>
+
+Options:
+      --input <FILE>
+          Read the comments JSON from FILE or use - for stdin
+
+      --dry-run
+          Show what would happen without posting
+
+      --json
+          Emit the result as JSON
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -57073,6 +57142,74 @@ Working on aida itself
         "name": "target-branch",
         "takes_value": true,
         "help": "Explicit base branch to target when AC-5 offers to open a change from a branch with no open PR/MR. Always wins over any base saved from a previous offer (`.aida/mr-recovery/<spec>.json`) — use this to correct a stuck recovery, e.g. when a GitLab project's default branch became the feature branch itself because remote `main` was never pushed"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "comments"
+    ],
+    "about": "Publish line comments from the Review Workbench",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "comments",
+      "publish"
+    ],
+    "about": "Post line comments on a GitHub pull request",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "dry-run",
+        "takes_value": false,
+        "help": "Show what would happen without posting"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "input",
+        "takes_value": true,
+        "help": "Read the comments JSON from FILE or use - for stdin"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit the result as JSON"
       }
     ],
     "hidden": false
