@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:30:42.869734860Z
+modified_at: 2026-12-16T09:30:55.936877133Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -77,6 +77,13 @@ comments:
     with one short comment that says why, held to the end of the test. Both wait assertions and everything else in the test stay. If the test already holds the same env lock, join the two into one guard and do not take it twice.
   created_at: 2026-12-16T09:30:42.869734860Z
   modified_at: 2026-12-16T09:30:42.869734860Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e30-c6f0-7bf2-a233-d996dcf72e6b
+  author: joe
+  content: 'Advisor ruling: PR 6177 fix round: clear AIDA_CACHE_RETRY_COUNT and AIDA_CACHE_RETRY_MS with EnvVarsGuard::apply as the first statement of bug_1956_bounded_refresh_never_serves_a_pending_migration, held to its end; both wait assertions stay. At most 12 changed lines. Full text: .aida/tmp/brief-BUG-2950-r1.md'
+  created_at: 2026-12-16T09:30:55.600715282Z
+  modified_at: 2026-12-16T09:30:55.600715282Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
