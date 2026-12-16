@@ -2,7 +2,7 @@ id: 01a26c86-e579-7480-a60f-0d01135420fc
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-681
 agreed_id: BUG-2954
 title: A spec shows as shipped when a promotion commit body only mentions its ID
-description: |
+description: |+
   `aida show` reports `linkage: shipped=true shipped_pr=N` for a spec when a commit on main only MENTIONS the spec ID, most often in an integration promotion's squash body ("the rest is SPEC-X", "SPEC-X stays open", a list of what remains). A reader takes that as proof that the spec's work landed.
 
   Observed 2026-12-12 in a product audit of the 129 Approved specs: 67 showed shipped=true. Five of them had NOTHING of their own on main (STORY-2805, BUG-2669, TASK-3224, TASK-3326, TASK-4369). Their linkage came from promotion bodies or another spec's slice naming them as remaining work. Two seats proposed already-delivered or not-delivered specs as next work on the strength of this field.
@@ -12,13 +12,14 @@ description: |
   2. The same rule holds for promotion commits: the IDs of their subject and of the commits they list. A spec that is only mentioned shows shipped=unknown with reason=only-mentioned and no PR number, not true and not false.
   3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
   4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
-  5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a last group without an ID ends the walk. A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
+  5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a group that starts with neither an ID nor Refs ends the walk. (Corrected by the advisor on 2026-12-16 after review round 2: a group that starts with Refs but holds no ID, such as "(Refs pending)", is passed over, as on main before this change. The earlier wording "a last group without an ID" contradicted the signed brief; main has one such line among 16186 with a trailing group, and that line names no other ID.) A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
+
 status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:32:54.291100852Z
+modified_at: 2026-12-16T21:33:45.572275484Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:050bfd55
@@ -370,6 +371,36 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a280c6-8ce4-7e90-abf8-9a0c22b3b6bf
+  author: joe
+  timestamp: 2026-12-16T21:33:45.572268317Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      `aida show` reports `linkage: shipped=true shipped_pr=N` for a spec when a commit on main only MENTIONS the spec ID, most often in an integration promotion's squash body ("the rest is SPEC-X", "SPEC-X stays open", a list of what remains). A reader takes that as proof that the spec's work landed.
+
+      Observed 2026-12-12 in a product audit of the 129 Approved specs: 67 showed shipped=true. Five of them had NOTHING of their own on main (STORY-2805, BUG-2669, TASK-3224, TASK-3326, TASK-4369). Their linkage came from promotion bodies or another spec's slice naming them as remaining work. Two seats proposed already-delivered or not-delivered specs as next work on the strength of this field.
+
+      Acceptance (points 1 and 2 changed by the advisor on 2026-12-16: about 456 completed specs landed in batch or promotion merges that list their commits in the body, and a subject-only rule would show them as not shipped):
+      1. A commit counts as landing a spec only when the spec ID is in the ID group at the end of the commit's subject, or in the ID group at the end of a list line ("* " or "- ") of its body. An ID anywhere else in the message is a mention.
+      2. The same rule holds for promotion commits: the IDs of their subject and of the commits they list. A spec that is only mentioned shows shipped=unknown with reason=only-mentioned and no PR number, not true and not false.
+      3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
+      4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
+      5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a last group without an ID ends the walk. A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
+    new_value: |+
+      `aida show` reports `linkage: shipped=true shipped_pr=N` for a spec when a commit on main only MENTIONS the spec ID, most often in an integration promotion's squash body ("the rest is SPEC-X", "SPEC-X stays open", a list of what remains). A reader takes that as proof that the spec's work landed.
+
+      Observed 2026-12-12 in a product audit of the 129 Approved specs: 67 showed shipped=true. Five of them had NOTHING of their own on main (STORY-2805, BUG-2669, TASK-3224, TASK-3326, TASK-4369). Their linkage came from promotion bodies or another spec's slice naming them as remaining work. Two seats proposed already-delivered or not-delivered specs as next work on the strength of this field.
+
+      Acceptance (points 1 and 2 changed by the advisor on 2026-12-16: about 456 completed specs landed in batch or promotion merges that list their commits in the body, and a subject-only rule would show them as not shipped):
+      1. A commit counts as landing a spec only when the spec ID is in the ID group at the end of the commit's subject, or in the ID group at the end of a list line ("* " or "- ") of its body. An ID anywhere else in the message is a mention.
+      2. The same rule holds for promotion commits: the IDs of their subject and of the commits they list. A spec that is only mentioned shows shipped=unknown with reason=only-mentioned and no PR number, not true and not false.
+      3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
+      4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
+      5. (Added by the advisor on 2026-12-16.) "The ID group at the end" means every consecutive trailing group, also the part after Refs in a mixed group such as "(TASK-2 Refs TASK-1)"; "(#N)" and "[promotion N]" are skipped, and a group that starts with neither an ID nor Refs ends the walk. (Corrected by the advisor on 2026-12-16 after review round 2: a group that starts with Refs but holds no ID, such as "(Refs pending)", is passed over, as on main before this change. The earlier wording "a last group without an ID" contradicted the signed brief; main has one such line among 16186 with a trailing group, and that line names no other ID.) A mention on origin/main does not hide a landing on a local main that is ahead. Which commits are read at all does not change: IDs that the doctor's message rule does not admit (long node-prefixed IDs) behave as before.
+
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
