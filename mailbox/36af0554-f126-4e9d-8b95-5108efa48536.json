@@ -1,0 +1,22 @@
+{
+  "id": "36af0554-f126-4e9d-8b95-5108efa48536",
+  "thread_id": "36af0554-f126-4e9d-8b95-5108efa48536",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797396489226,
+  "body": "pushed: #6165 @9c5f9f0bfade23c9df7c85859af2843fa60d6aaf = promotion 188, #6159 alone, title ends (TASK-4013). FLOOR (gate/ledger/migrate.rs + migrate_tests.rs). ci:full added, full run 49720990461. Review story STORY-B6B1278890774EF993D2EBC327862470-1084, store pushed. 51 gates passed on this head. Yours: review and landing by manual train.\n",
+  "subject": "pushed: #6165 @9c5f9f0bfad (promotion 188)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:fdbd43419d6c91e5ad3d6ee0ff662156821883c1d440d503bac824e59b5e76df",
+  "from_vendor": "claude"
+}
