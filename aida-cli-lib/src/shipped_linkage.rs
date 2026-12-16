@@ -68,9 +68,10 @@ pub(crate) struct DefaultBranchLinkage {
     pub(crate) scanned_refs: Vec<String>,
     /// The first ref that corroborated the spec (commit or trace comment).
     pub(crate) found_on: Option<String>,
-    /// `(short_sha, subject)` of the referencing commits on `found_on`,
-    /// newest first. Empty when nothing corroborated the spec.
+    /// `(short_sha, subject)` of the landing commits on `found_on`, newest first.
     pub(crate) commits: Vec<(String, String)>,
+    /// Short SHAs of commits on `found_on` that only mention the spec, newest first.
+    pub(crate) mentions: Vec<String>,
     /// Distinct tracked files at `found_on` carrying a `trace:SPEC-ID` comment.
     pub(crate) trace_files: usize,
     /// PR number parsed from the newest squash-merge subject (`(#NN)`).
@@ -249,7 +250,7 @@ fn trace_tokens(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// Referencing commits on `git_ref` — `(short_sha, subject)`, newest first —
+/// Referencing commits on `git_ref` — (short SHA, subject, message), newest first —
 /// by the doctor's message rule. The `-F --grep` is only a prefilter (it
 /// also matches `TASK-10` for `TASK-1`); every candidate message is then run
 /// through `referenced_spec_ids_from_messages`, which applies the exact-token
@@ -261,7 +262,7 @@ fn referencing_commits_on_ref(
     wanted: &HashSet<String>,
     deadline: std::time::Instant,
     strict: bool,
-) -> Result<Vec<(String, String)>, ScanTimedOut> {
+) -> Result<Commits, ScanTimedOut> {
     let mut args = vec!["log", git_ref, "-F"];
     // trace:BUG-2402 | ai:codex
     if strict {
@@ -282,7 +283,10 @@ fn referencing_commits_on_ref(
     let Some(log) = git_out_until(project_root, &args, deadline, strict)? else {
         return Ok(Vec::new());
     };
-    let matches = |body| !wanted.is_disjoint(&referenced_spec_ids_from_messages([body]));
+    let reference = |sha: &str, subject: &str, message: &str| {
+        (!wanted.is_disjoint(&referenced_spec_ids_from_messages([message])))
+            .then(|| (sha.to_string(), subject.to_string(), message.to_string()))
+    };
     // trace:BUG-2402 | ai:codex
     if strict && !log.is_empty() {
         let mut fields = log.strip_suffix('\0').ok_or(ScanTimedOut)?.split('\0');
@@ -292,9 +296,7 @@ fn referencing_commits_on_ref(
                 return Err(ScanTimedOut);
             }
             let subject = fields.next().ok_or(ScanTimedOut)?;
-            if matches(fields.next().ok_or(ScanTimedOut)?) {
-                commits.push((sha.to_string(), subject.to_string()));
-            }
+            commits.extend(reference(sha, subject, fields.next().ok_or(ScanTimedOut)?));
         }
         return Ok(commits);
     }
@@ -306,10 +308,7 @@ fn referencing_commits_on_ref(
                 return None;
             }
             let mut parts = record.splitn(3, '\u{1f}');
-            let short = parts.next()?.to_string();
-            let subject = parts.next()?.to_string();
-            let body = parts.next().unwrap_or("");
-            matches(body).then_some((short, subject))
+            reference(parts.next()?, parts.next()?, parts.next().unwrap_or(""))
         })
         .collect())
 }
@@ -512,7 +511,20 @@ pub(crate) fn scan_default_branch_linkage_until(
 }
 
 // trace:BUG-2402 | ai:codex
-type Commits = Vec<(String, String)>;
+type Commits = Vec<(String, String, String)>;
+
+// trace:BUG-2954 | ai:codex
+fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
+    let body_items = message
+        .lines()
+        .skip_while(|line| line.trim_ascii().is_empty())
+        .skip_while(|line| !line.trim_ascii().is_empty())
+        .filter_map(|line| line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")));
+    std::iter::once(subject)
+        .chain(body_items)
+        .flat_map(crate::pr_ship::extract_authorship_spec_ids_from_subject)
+        .any(|id| wanted.contains(&id))
+}
 
 #[derive(Default)]
 struct RefEvidence {
@@ -620,11 +632,16 @@ fn scan_refs_until(
             out.scan_incomplete |= incomplete;
             continue;
         }
-        out.scan_incomplete = incomplete;
-        out.shipped_pr = commits
-            .iter()
-            .find_map(|(_, subject)| parse_squash_pr_number(subject));
-        out.commits = commits;
+        for (short, subject, message) in commits {
+            if lands_spec(&subject, &message, &wanted) {
+                out.shipped_pr = out.shipped_pr.or_else(|| parse_squash_pr_number(&subject));
+                out.commits.push((short, subject));
+            } else {
+                out.mentions.push(short);
+            }
+        }
+        out.scan_incomplete =
+            incomplete || (out.scan_incomplete && out.commits.is_empty() && trace_files == 0);
         out.trace_files = trace_files;
         out.found_on = Some(git_ref);
         break;
@@ -658,7 +675,16 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
     }
     // BUG-1993: an incomplete scan that found nothing is unknown, not false.
     // trace:BUG-1993 | ai:claude
-    let shipped = if linkage.corroborated() {
+    let shipped_evidence = !linkage.commits.is_empty() || linkage.trace_files > 0;
+    if !shipped_evidence && !linkage.scan_incomplete {
+        if let (Some(short), Some(found)) = (linkage.mentions.first(), &linkage.found_on) {
+            return format!(
+                "shipped=unknown commits=0 files=0 mentions={} mentioned_in={short} reason=only-mentioned on={found} detail=--format=json",
+                linkage.mentions.len()
+            );
+        }
+    }
+    let shipped = if shipped_evidence {
         "true"
     } else if linkage.scan_incomplete {
         "unknown"
@@ -687,12 +713,12 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
     if linkage.scan_incomplete {
         parts.push("reason=scan-timeout".to_string());
     }
-    match linkage.found_on.as_deref() {
+    match linkage.found_on.as_deref().filter(|_| shipped_evidence) {
         Some(found) => parts.push(format!("on={found}")),
         None if linkage.scanned_refs.is_empty() => parts.push("checked=unknown".to_string()),
         None => parts.push(format!("checked={}", linkage.scanned_refs.join("+"))),
     }
-    if !linkage.corroborated() {
+    if !shipped_evidence {
         // BUG-1958: one whitespace-free token, so the line still splits on
         // whitespace. trace:BUG-1958 | ai:claude
         parts.push("detail=--format=json".to_string());
