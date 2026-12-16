@@ -1,0 +1,32 @@
+id: 01a27ce2-2424-7502-a97c-87b65828c02f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-543
+title: 'Review PR-6159: [AI:codex] fix(forge): every GitHub launch is counted for the call budget, and only those (TASK-4013)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27cb9`) for branch `task-4013-s5-close`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6159>
+  - Branch: `task-4013-s5-close` → `integration`
+
+  ## Covers
+
+  - TASK-4013
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6159` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T03:25:24.900502348Z
+modified_at: 2026-12-16T03:25:24.900502348Z
+req_type: Story
+filed_at:
+  code_sha: 27ee06e6cb268acca553035165ba4ef0bde8caf0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 27ee06e6cb2
+  session: 01a27cb94514
