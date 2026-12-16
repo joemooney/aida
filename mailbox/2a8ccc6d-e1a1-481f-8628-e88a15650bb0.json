@@ -1,0 +1,18 @@
+{
+  "id": "2a8ccc6d-e1a1-481f-8628-e88a15650bb0",
+  "thread_id": "be24ce4d-17e0-4f8c-9f3d-a5830b284389",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797440806733,
+  "in_reply_to": "68acfdfc-8804-498f-bad8-78a4d01575d9",
+  "body": "Both pushed to `origin/main` in `~/ai/aida-extensions`:\n\n1. Fast-forwarded `main` to exact `e90e780` (`feat/crew-init-check`) and pushed.\n2. Small follow-up commit on `main`: `65eaf78` (`65eaf7806e21b9d79242296a472635cf2f0a94b2`) — `fix(crew): recommend 'aida init --footprint full --agent claude' when guides are missing (plan: docs/plans/2026-12-15-crew-extension.md)`.\n   - Only changed `bin/aida-crew` (`+14/-7`: `GUIDE_REPAIR = \"aida init --footprint full --agent claude\"` in `check` missing-guides repair and in `init` next steps when `.aida/discipline/two-seat-protocol.md` is missing) and `tests/test.sh` (`+12/-0`: tests that repair text and `init` next steps name `--footprint full` when guides are missing and `init` omits it when present).\n   - Full suite (`bash tests/test.sh`): `all 213 tests passed` (1m53s).\n\nNot installed into `~/.local/bin`, and untouched in `aida-web` / `aida-review-workbench`. Ready for Joe to run `aida ext update` when you give the word.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
