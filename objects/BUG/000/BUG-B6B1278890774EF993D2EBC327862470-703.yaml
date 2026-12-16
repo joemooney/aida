@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T19:30:56.723581375Z
+modified_at: 2026-12-16T19:32:00.072495996Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -101,6 +101,12 @@ comments:
   content: Implementer push bc3ac02e790a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-16T19:30:56.723580856Z
   modified_at: 2026-12-16T19:30:56.723580856Z
+  session_id: 01a2802b7b31
+- id: 01a28057-13c8-7c60-b6f2-c0c1e1f84a1f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2976-empty-settings-file` at head `bc3ac02e790a258b628927a358d7c03c11637121`.'
+  created_at: 2026-12-16T19:32:00.072489065Z
+  modified_at: 2026-12-16T19:32:00.072489065Z
   session_id: 01a2802b7b31
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
