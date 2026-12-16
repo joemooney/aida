@@ -138,6 +138,7 @@ untouched_factor = 3
 "aida-cli-lib scaffold_refresh::tests::apply_writes_one_manifest_per_pack_and_reapply_respects_deletion" = 15  # max 1.257s, median 1.000s over 9 runs
 "aida-cli-lib task_1507_history_cache_tests::task_1507_id_queries_with_merge_ties" = 45  # max 21.494s, median 17.557s over 9 runs
 "aida-cli-lib task_1507_history_cache_tests::task_1507_nested_merge_ties" = 45  # max 21.669s, median 17.860s over 9 runs
+"aida-cli::landing_repository_preflight task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store" = 95  # 47.4s in run of 2026-12-16: six burndown runs, the last one lands a full wave; x2
 "aida-cli::bug_2190_list_focus_disclosure open_statuses_remain_visible_and_persistent_focus_is_never_silent" = 35  # max 16.026s, median 14.768s over 9 runs
 "aida-cli::bug_2201_outside_project_reviewer denied_reviewer_error_names_the_denied_calls" = 20  # max 8.924s, median 8.453s over 9 runs
 "aida-cli::story_1843_pr3_blackbox story_1843_pr3_claude_to_agy_next_turn" = 30  # max 14.032s, median 13.169s over 9 runs

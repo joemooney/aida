@@ -22,6 +22,7 @@ const SELECTORS: &[&str] = &[
 ];
 const OVERLAYS: &[&str] = &["GIT_NAMESPACE", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
 
+#[cfg_attr(test, derive(Default))]
 struct Verified {
     project: PathBuf,
     main: PathBuf,
@@ -130,11 +131,21 @@ pub(crate) fn run(command: &crate::Command) {
         if route != Route::Land && project != main {
             roots.push(project.clone());
         }
-        if let Some(store) = (route == Route::Release(true))
-            .then(|| crate::detect_store_path(&project))
-            .flatten()
-        {
-            roots.push(store.canonicalize()?);
+        // trace:TASK-4367 | ai:codex
+        if route == Route::Release(true) {
+            let config = crate::config_init::config_path_for_project(&project);
+            let body = match std::fs::read_to_string(&config) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound && !config.is_symlink() => {
+                    String::new()
+                }
+                result => result.context("cannot read release store configuration")?,
+            };
+            let store = crate::detect_store_path(&project);
+            ensure!(
+                store.is_some() || store_locate::store_path_candidates(&body).is_empty(),
+                "Git could not resolve the configured store"
+            );
+            roots.extend(store.map(|path| path.canonicalize()).transpose()?);
         }
         if matches!(route, Route::Train | Route::TrainPreview) && selector.is_some() {
             let attached = main.join(".aida-store");
@@ -213,6 +224,47 @@ pub(crate) fn require(root: &Path) -> Result<()> {
 
 pub(crate) fn armed() -> bool {
     VERIFIED.with_borrow(Option::is_some)
+}
+
+// trace:TASK-4367 | ai:codex
+pub(crate) fn prepare_pull(command: &mut Command) {
+    if armed() {
+        crate::review_watch::forge::clear_routing(command);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn arm_for_test() {
+    VERIFIED.set(Some(Verified::default()));
+}
+
+#[test]
+fn task_4367_pull_environment() {
+    let checkout = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(checkout.path());
+    crate::test_git::commit_fixture(other.path());
+    for armed in [false, true] {
+        let mut child = Command::new("sh");
+        child
+            .current_dir(checkout.path())
+            .args(["-c", r#"printf '%s\n' "$AIDA_STORE"; git rev-parse --absolute-git-dir; git config --get test.injected"#])
+            .env("GIT_DIR", other.path().join(".git"))
+            .env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", "test.injected")
+            .env("GIT_CONFIG_VALUE_0", "injected")
+            .env("AIDA_STORE", "chosen-store");
+        VERIFIED.set(armed.then(Verified::default));
+        prepare_pull(&mut child);
+        let out = child.output().unwrap();
+        let root = if armed { checkout.path() } else { other.path() };
+        let expected = format!(
+            "chosen-store\n{}\n{}",
+            root.join(".git").display(),
+            if armed { "" } else { "injected\n" }
+        );
+        assert_eq!(String::from_utf8(out.stdout).unwrap(), expected);
+    }
 }
 
 /// The store one burndown residual pass refreshes and reads: the store discovered
