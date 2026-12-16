@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T04:55:38.139944280Z
+modified_at: 2026-12-16T05:06:26.841842668Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -729,6 +729,12 @@ comments:
   modified_at: 2026-12-16T04:51:27.471934790Z
   session_id: 01a27d18-dde4-7293-9743-372be452ef5f
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d3e-a399-76f1-bb19-75e58ee44fee
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4369-s1-exact-probe` at head `2acd5cfb18e5a24a0ebc4afadf49aaf0be43eecb`.'
+  created_at: 2026-12-16T05:06:26.841838771Z
+  modified_at: 2026-12-16T05:06:26.841838771Z
+  session_id: 01a27d348726
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
