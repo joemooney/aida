@@ -4286,6 +4286,8 @@ pub struct GitLabForge {
     metadata_repo: Option<crate::merge_hold::PinnedRepo>,
 }
 
+const GLAB_UNREADABLE_HTTP: &str = "glab gave no readable HTTP answer";
+
 impl GitLabForge {
     pub fn new(project_root: &Path) -> Self {
         Self {
@@ -4326,6 +4328,7 @@ impl GitLabForge {
     /// `glab mr list … --output json` argv was never exercised against a real
     /// glab — only the pure parsers were unit-tested — so it shipped broken.
     // trace:BUG-639 | ai:claude
+    // trace:BUG-2974 | ai:codex
     fn glab_api_get(&self, path: &str, fields: &[(&str, &str)]) -> Result<std::process::Output> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
         if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
@@ -4350,9 +4353,17 @@ impl GitLabForge {
         let mut out = crate::forge_lookup_output(cmd)
             .context("could not invoke `glab` — is the GitLab CLI installed?")?
             .context(crate::FORGE_LOOKUP_TIMED_OUT)?;
-        if let Err(error) = read_glab_api_response(&mut out) {
-            anyhow::ensure!(!out.status.success(), error);
+        if read_glab_api_response(&mut out).is_err() {
+            use std::os::unix::process::ExitStatusExt as _;
+            if out.status.success() {
+                out.status = std::process::ExitStatus::from_raw(1 << 8);
+            }
             out.stdout.clear();
+            if !out.stderr.is_empty() && !out.stderr.ends_with(b"\n") {
+                out.stderr.push(b'\n');
+            }
+            out.stderr
+                .extend_from_slice(GLAB_UNREADABLE_HTTP.as_bytes());
         }
         Ok(out)
     }
@@ -4375,7 +4386,8 @@ impl GitLabForge {
             .with_context(unknown)?;
         let status = read_glab_api_response(&mut out).with_context(unknown)?;
         if !out.status.success() && (!(400..500).contains(&status) || status == 408) {
-            anyhow::bail!("{} (HTTP {status})", unknown());
+            let message = gitlab_api_message(&out.stdout);
+            anyhow::bail!("{} (HTTP {status}){message}", unknown());
         }
         Ok((out, status))
     }
@@ -5111,10 +5123,10 @@ impl Forge for GitLabForge {
                         // call, after each wait (promotion 23 review r3).
                         // trace:STORY-2903 | ai:claude
                         guard()?;
-                        let (rebased, _) = self.glab_api_put(&request.path, &[])?;
+                        let (rebased, status) = self.glab_api_put(&request.path, &[])?;
                         anyhow::ensure!(
                             rebased.status.success(),
-                            "GitLab rejected rebase of MR !{}{}",
+                            "GitLab rejected rebase of MR !{} (HTTP {status}){}",
                             c.id,
                             gitlab_api_message(&rebased.stdout)
                         );
@@ -5145,7 +5157,7 @@ impl Forge for GitLabForge {
                     }
                     if status == 409 || gitlab_merge_response_is_stale_head(&merged.stdout) {
                         anyhow::bail!(
-                            "GitLab MR !{} head changed after review; re-review the new head before merging{}",
+                            "GitLab MR !{} head changed after review; re-review the new head before merging (HTTP {status}){}",
                             c.id,
                             gitlab_api_message(&merged.stdout)
                         );
@@ -5157,7 +5169,7 @@ impl Forge for GitLabForge {
                         continue;
                     }
                     anyhow::bail!(
-                        "GitLab rejected merge of MR !{} while detailed_merge_status was `{}`{}",
+                        "GitLab rejected merge of MR !{} while detailed_merge_status was `{}` (HTTP {status}){}",
                         c.id,
                         snapshot.detailed_merge_status,
                         gitlab_api_message(&merged.stdout)
@@ -5741,6 +5753,7 @@ fn glab_spec_matches_page(
 /// (auth, not-found)? Mirrors the spirit of the gh-side BUG-257 classification.
 /// trace:STORY-509 trace:BUG-257 | ai:claude
 fn glab_stderr_is_transient(stderr: &str) -> bool {
+    let stderr = stderr.strip_suffix(GLAB_UNREADABLE_HTTP).unwrap_or(stderr);
     // external-prose-classifier: forge::glab_stderr_is_transient
     let stderr = stderr.trim().to_ascii_lowercase();
     let detail = if stderr.starts_with("get ") {

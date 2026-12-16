@@ -2224,9 +2224,27 @@ fn bug_2974_http_reader() {
         assert_eq!(out.status.success(), status < 300 && exit == 0);
     }
     assert!(read_glab_api_response(&mut fake_output(0, "HTTP/2.0 200 OK\nX: a\n", "")).is_err());
+
+    let dir = tempfile::tempdir().unwrap();
+    let glab = dir.path().join("glab");
+    let _env = crate::test_env::EnvVarGuard::set("AIDA_TEST_GLAB_BINARY", glab.to_str().unwrap());
+    let forge = GitLabForge::new(dir.path());
+    for (exit, body) in [(0, "[]"), (0, ""), (1, ""), (0, "HTTP/2.0 200 OK\nX: a\n")] {
+        let stderr = if exit == 0 { "" } else { "cli diagnostic\n" };
+        crate::test_exec::write_executable(
+            &glab,
+            format!("#!/bin/sh\nprintf '%s' '{body}'\nprintf '%s' '{stderr}' >&2\nexit {exit}\n"),
+        );
+        let why = format!("{stderr}glab gave no readable HTTP answer");
+        let lookup = forge.change_for_branch("topic").unwrap();
+        let probe = forge.ci_probe_evidence("topic").probe;
+        assert_eq!(lookup, ChangeLookup::CliFailed(why.clone()));
+        assert_eq!(probe, CiProbeResult::NoSignal(why));
+    }
 }
 
 #[test]
+#[rustfmt::skip]
 fn bug_2974_gitlab_api_outcomes() {
     let dir = tempfile::tempdir().unwrap();
     let glab = dir.path().join("glab");
@@ -2248,11 +2266,11 @@ esac
     let change = change_ref_from_glab_mr(&serde_json::json!({"iid":1}), "topic").unwrap();
     assert!(forge.change_metadata(1, sink).is_err());
     for (status, message, expected, writes) in [
-        ("404 Not Found", "MR not found", "GitLab rejected merge of MR !1 while detailed_merge_status was `mergeable`: MR not found", vec!["merge"]),
+        ("404 Not Found", "MR not found", "GitLab rejected merge of MR !1 while detailed_merge_status was `mergeable`", vec!["merge"]),
         ("405 Method Not Allowed", "Not allowed", "GitLab rejected merge", vec!["merge"; 6]),
         ("409 Conflict", "Conflict", "head changed after review", vec!["merge"]),
         ("409 Conflict", "SHA does not match HEAD of source branch", "head changed after review", vec!["merge"]),
-        ("403 Forbidden", "No rebase permission", "GitLab rejected rebase of MR !1: No rebase permission", vec!["rebase"]),
+        ("403 Forbidden", "No rebase permission", "GitLab rejected rebase of MR !1", vec!["rebase"]),
         ("408 Request Timeout", "Cannot be merged", "result is unknown", vec!["merge"]),
         ("", "raw body", "result is unknown", vec!["merge"]),
         ("", "", "result is unknown", vec!["merge"]),
@@ -2267,7 +2285,14 @@ esac
         let opts = MergeOptions { method, ..MergeOptions::squash() };
         match forge.merge_change_guarded(&change, &opts, sink, &mut || Ok(())) {
             Ok(result) => assert!(expected.is_empty() && result.merged, "{status}: {result:?}"),
-            Err(error) => assert!(!expected.is_empty() && error.to_string().contains(expected), "{status}: {error:#}"),
+            Err(error) => {
+                let diagnostic = error.to_string();
+                assert!(!expected.is_empty() && diagnostic.contains(expected), "{status}: {error:#}");
+                if let Some((code, _)) = status.split_once(' ') {
+                    assert!(diagnostic.contains(&format!("HTTP {code}")), "{status}: {error:#}");
+                    assert!(diagnostic.contains(message), "{status}: {error:#}");
+                }
+            }
         }
         let calls = std::fs::read_to_string(root.join("calls")).unwrap();
         assert_eq!(calls.lines().collect::<Vec<_>>(), writes);
