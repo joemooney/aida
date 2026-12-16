@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T10:20:19.927643953Z
+modified_at: 2026-12-16T10:26:44.136584704Z
 req_type: Story
 tags:
 - core-boundary
@@ -2563,6 +2563,13 @@ comments:
   created_at: 2026-12-16T10:20:19.927640400Z
   modified_at: 2026-12-16T10:20:19.927640400Z
   session_id: 01a27e5b92b8
+- id: 01a27e63-dff1-7a40-a073-e6ab35ff08a9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 03:30 MST on PR 6176 at 39f9b4374a0 (P3a): approved and cleared to land. The one deferred finding (metadata.yaml of the store that exists but cannot be reached is read as default metadata in GitBackend::load_metadata) is ACCEPTED AS IT IS, no follow-up: the objects are still read strictly, and a key that does not resolve in the store is treated by could_ask_tracker as one a tracker may be asked about, so the batch is refused and never wrongly let through. The reviewer''s own case has no work-item key at all, so there is nothing to refuse. A repeat of it does not block P3a2 or P3b.'
+  created_at: 2026-12-16T10:26:44.136584704Z
+  modified_at: 2026-12-16T10:26:44.136584704Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
