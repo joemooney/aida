@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T01:00:04.725271572Z
+modified_at: 2026-12-16T01:00:07.310948180Z
 req_type: Story
 tags:
 - core-boundary
@@ -2094,6 +2094,19 @@ comments:
   created_at: 2026-12-16T00:50:38.696631627Z
   modified_at: 2026-12-16T00:50:38.696631627Z
   session_id: 01a27c51565e
+- id: 01a27c5d-214d-73c0-a653-a08b7b23350a
+  author: joe
+  content: |
+    ADVISOR ANSWERS 2026-12-15 18:01 MST on the open points of "Current contract v1" of STORY-4170 (contract 562298d1627b, evidence cef92444252a):
+    1. Vendor P3 to P5: codex first, by Joe's order of 12-15 14:02. Claude only if codex's content filter refuses the work or codex is at its limit. The review stays in another session.
+    2. G2 in P3, skipped keys: YES, they refuse. A key that was found but not looked up (over the key limit, past the deadline or the byte budget) refuses the batch with `context_unavailable`, in a dry run too. Only a lookup that was answered counts: the item exists, or the provider says 404 (then the key is not an item). Every other answer refuses: 5xx, 400, 405, 401, 403, a redirect, an unreadable reply. If no tracker is configured, there is nothing to look up and the key counts as no item. This strict reading is for `review comments publish` only; other callers of the lookup keep today's behaviour.
+    3. Row check and change number: the cap sentence in the signed P2b brief (8af9b6c99820) settles it. What does not fit goes to P3.
+    4. Sketch findings: 333aedc2 (read the head again just before the first post) in P3, with a test that a head moved after the listing posts nothing; abe3591f (GitLab positions) in P5; 273b7683 (contract test for status) in P4.
+    SIGNED with these four answers written in and "Unclear" then empty. My 17:54 signature covers the P2b changes listed (items 7 and 8, tests k and l, the cap sentence, the cargo check gate).
+  created_at: 2026-12-16T01:00:07.310948180Z
+  modified_at: 2026-12-16T01:00:07.310948180Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
