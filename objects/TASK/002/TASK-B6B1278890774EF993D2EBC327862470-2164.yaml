@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:24:05.592721680Z
+modified_at: 2026-12-16T08:24:08.812574618Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2824,6 +2824,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR 6174 at 6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509. Reviewed the full four-file landed diff for tree 2741bac4cca4c9e11a2f779cadc98a66f52627e9 on protected main 13602b5463a559a49f529dd059879f7b0e9e8eb2. The merge base is ac49276ad481ca583c72700613387aca0ba3951e and its patch is byte-identical to the pinned review diff. The head is one commit behind. The intervening PR-comment changes do not affect either finding. Fast and full GitHub CI were pending at review time. The findings are source-derived. No local build or test was run.. No triage reason was given.'
   created_at: 2026-12-16T08:24:05.592720368Z
   modified_at: 2026-12-16T08:24:05.592720368Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27df3-a291-7833-a80d-51e8bfdd75da
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4367):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6fca77dd6b9b
+    Recorded: 2026-12-16T08:21:57.793145592+00:00
+    Findings:
+    1. Drain startup rejects an explicit project from a neutral directory when a benign selector is set. The signed contract calls for “one preflight per landing command, run against that command’s effective root.” In an otherwise passing empty-queue drain fixture, start outside every checkout, select an initialized target with drain start --project <target>, and set only GIT_CEILING_DIRECTORIES to an existing directory unrelated to that target. On pinned main 13602b5463a559a49f529dd059879f7b0e9e8eb2, neither drain start nor its queue work child has this preflight. drain_cmd.rs:577 and :638–645 resolve and start the child in the explicit target, where the ceiling cannot redirect Git. The landed landing_preflight.rs:66–70 and :125–141 instead require a checkout found from the caller’s cwd and exit 78 with “not inside a git repository” before consulting the target. Use the explicit project in the selector path when there is no source checkout, verify its canonical identity, and cover the neutral-cwd selector case through the real child. The current test at aida-cli/tests/landing_repository_preflight.rs:192–229 uses a checkout for its selector row and removes the selector for its neutral rows.
+    2. The config-only path still depends on an unrelated checkout’s local Git config. The signed contract says harmless injected Git config leaves S3 behavior unchanged and the re-slice requires no repository lookup on this path. From an unrelated checkout with a malformed direct .git/config, run drain start --project <healthy initialized target> with only harmless gc.auto=0 injected through GIT_CONFIG_COUNT/KEY_0/VALUE_0. On pinned main 13602b5463a559a49f529dd059879f7b0e9e8eb2, drain_cmd.rs:577 and :638–645 use the explicit target for project Git and the queue child. On the landed code, landing_preflight.rs:125–127 and :353–381 first run git config --no-includes --list in the launch checkout. Git still parses its direct local config and fails before the command-scope filter. The hook exits 78 without reaching the healthy target. Isolate command-scope validation from repository-local config and cover an unrelated broken checkout with both harmless and refused command-scope controls.
+    3. The PR title ends in (TASK-4367) while the signed effective-root and harmless-config requirements remain unmet. If a partial revision is to land, change the title to end in (Refs TASK-4367).
+    4. The sole implementation commit 6fca77dd6b9b9ccfef64aafbe0d4bec88b9a6509 ends in (TASK-4367) while the signed requirements remain unmet. If a partial revision is to land, its implementation subject must end in (Refs TASK-4367).
+    5. Deferred follow-up for the advisor. Return TASK-4367 from Done to In Progress before any partial Refs revision lands. aida show reports Done, and BUG-2696 can complete a Done spec from Refs merge evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T08:24:08.593025187Z
+  modified_at: 2026-12-16T08:24:08.593025187Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
 history:
