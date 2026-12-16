@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:39:48.950105410Z
-modified_at: 2026-12-16T18:32:12.048981718Z
+modified_at: 2026-12-16T18:37:15.382697446Z
 req_type: Bug
 comments:
 - id: 01a2801c-ae19-7563-8d09-d7b97c5e6e0c
@@ -48,6 +48,12 @@ comments:
   created_at: 2026-12-16T18:32:12.558193784Z
   modified_at: 2026-12-16T18:32:12.558193784Z
   session_id: 01a2801dfbc7
+- id: 01a28024-f4f6-7ef3-ac40-34e636bbdcaf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2976-empty-settings-file` at head `73015df538a609bdd2ab192e4674c74598ace01a`.'
+  created_at: 2026-12-16T18:37:15.382694Z
+  modified_at: 2026-12-16T18:37:15.382694Z
+  session_id: 01a27ff5d04e
 history:
 - id: 01a27ff1-756b-7f51-8b4e-520c7dc4ab1d
   author: joe
