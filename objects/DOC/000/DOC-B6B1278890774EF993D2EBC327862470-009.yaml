@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T02:23:40.682668537Z
+modified_at: 2026-12-16T02:54:45.004019400Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1821,6 +1821,22 @@ comments:
     - Built & pushed bench/post-ensemble-3arm-v3 (de52cb41f42, 12/12 unit tests pass): unmodified callee/re-export & early-return lookup (32-line windows with 5 leading lines), Challenger enclosing-function caller & UPPER_SNAKE guard/env verification, replay-safe spec comment cutoff, fail-closed missing-anchor dedup guard, exact rejected_guard telemetry, and tiered same-file dedup (<=25 high/critical, <=80 medium/low). Dispatched to Product Seat Batch 6 + queued on work3 behind 8fc94f10c5f.
   created_at: 2026-12-16T02:23:40.682668537Z
   modified_at: 2026-12-16T02:23:40.682668537Z
+- id: 01a27cc6-110c-79a1-9118-850b8b2a5c38
+  author: joe
+  content: |-
+    2026-12-15 (work3 FINAL — bench/post-ensemble-3arm-v2 8fc94f10c5f on Large 8 Balanced, strict case-only bwrap judge):
+    - 8/8 selected reviews & confined judges complete (2 transient first-attempt failures preserved & retried: Part 2 case 5 exit 141, Part 1 case 1 HTTP 429; all selected exits 0, 0 unaccounted, 0 unchallenged):
+    - FULL RECOVERY OF PEAK LARGE-8 RECALL WITH -22.7% DEDUP:
+      * Pooled High Grounded F1: 86.67% (13/17 R, 11/11 = 100.0% P — +3.91 pp vs c7f 82.76%, TIED bb42 champion 86.67%!)
+      * Part 1: 80.00% (6/9 R, 6/6 = 100% P; vs bb42 6/9, c7f 5/9); H+M 8/13 (vs bb42 7/13, c7f 6/13); overall 10/28 (vs 8/28, 8/28).
+      * Part 2: 93.33% (7/8 R, 5/5 = 100% P — 0 lost vs bb42/c7f); overall 35/103 (vs c7f 29/103).
+      * Pooled Overall Golden Covered: 45/131 (TIED bb42 45/131, +8 vs c7f 37/131); High AugP 79/95 (83.2%), Overall AugP 247/293 (84.3%).
+      * Dedup receipts: 379 input -> 86 dropped (-22.7%), 0 downgraded, 0 rejected_guard, 293 output (all status=ok).
+      * Selected review wall: 5,371s (-68s faster than bb42 5,439s).
+    - work2 Showcase-26 on 8fc94f10c5f at 20/26 (0 incomplete): 84.44% High F1 (19/26 R, 18/18 = 100.0% P), 79.20% H+M F1 (57/58 = 98.3% P), 93.30% Overall AugP (new high!), dedup 537 -> 389 (-27.6%).
+    - work3 has started queued bench/post-ensemble-3arm-v3 (de52cb41f42); Product Seat pinned de52cb41f42 for Batch 6 (waiting for 12 fresh unseen heads, 5/12 collected).
+  created_at: 2026-12-16T02:54:45.004019400Z
+  modified_at: 2026-12-16T02:54:45.004019400Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
