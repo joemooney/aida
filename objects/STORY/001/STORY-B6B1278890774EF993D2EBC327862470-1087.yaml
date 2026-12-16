@@ -1,5 +1,6 @@
 id: 01a27f01-a031-7802-b27e-5bca854001f6
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1087
+agreed_id: STORY-4298
 title: 'Review PR-6185: [AI:claude] chore(promote): integration 191, review prepare names the linked requirements it could not read (Refs BUG-2973)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-191`.
@@ -35,6 +36,12 @@ history:
 - id: 01a27f02-0834-7983-95a4-ae36dc93fd2d
   author: joe
   timestamp: 2026-12-16T13:19:29.332735368Z
+  session_id: 01a27e54-bcad-7b40-a9d4-ba0c9620d849
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
+- id: 01a27f02-8bb9-79b3-99a8-103a81f3d1c8
+  author: joe
+  timestamp: 2026-12-16T13:20:03.001542700Z
   session_id: 01a27e54-bcad-7b40-a9d4-ba0c9620d849
   harness_version: 2.1.348 (Claude Code)
   changes: []
