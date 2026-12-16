@@ -28,6 +28,79 @@ use fs2::FileExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+// trace:TASK-3798 | ai:codex
+pub(crate) const COLLISION_SCAN_STATE: &str = "aida-pull-collision-scan-v1";
+pub(crate) const AUTO_GATE_STATE: &str = "aida-pull-auto-gate-v1";
+#[cfg(test)]
+const CHECK_BUILD: &str = "fixture-build";
+#[cfg(not(test))]
+const CHECK_BUILD: &str = crate::BUILD_GIT_SHA;
+
+// trace:TASK-3798 | ai:claude
+fn object_check_key(store: &Path, check: &str) -> Option<String> {
+    if matches!(CHECK_BUILD, "" | "unknown") {
+        return None;
+    }
+    let git = |args: &[&str]| {
+        let mut cmd = aida_core::git_ops::host_git_command(store);
+        cmd.args(args).args(["--", "objects"]);
+        let out = cmd.output().ok()?;
+        out.status.success().then_some(out.stdout)
+    };
+    let tree = String::from_utf8(git(&["ls-tree", "-d", "HEAD"])?).ok()?;
+    let tree = tree.split_ascii_whitespace().nth(2)?;
+    let status = [
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+        "--ignore-submodules=all",
+        "--no-renames",
+    ];
+    let dirty = !git(&status)?.is_empty()
+        || !git(&["ls-files", "--others", "-z"])?.is_empty()
+        || !git(&["ls-files", "-v", "--stage", "-z"])?
+            .split_inclusive(|b| *b == 0)
+            .all(|entry| entry.starts_with(b"H 100644 ") || entry.starts_with(b"H 100755 "));
+    (!dirty).then(|| format!("{check} {CHECK_BUILD} {tree}"))
+}
+
+pub(crate) fn run_object_check<T>(
+    store: &Path,
+    check: &str,
+    run: impl FnOnce() -> (bool, T),
+) -> Option<T> {
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit as read_record;
+
+    let key = object_check_key(store, check);
+    if key.as_deref().is_some_and(|key| {
+        const MAX_RECORD_BYTES: u64 = 4096;
+        crate::store_push_pull::reconcile_state_path(store, check).is_some_and(|path| {
+            path.symlink_metadata()
+                .is_ok_and(|meta| meta.is_file() && meta.len() <= MAX_RECORD_BYTES)
+                && read_record(&path, MAX_RECORD_BYTES).is_ok_and(|body| body.trim() == key)
+        })
+    }) {
+        return None;
+    }
+    let (clean, result) = run();
+    match key {
+        Some(key) if clean && object_check_key(store, check).as_ref() == Some(&key) => {
+            crate::store_push_pull::write_reconcile_state(store, check, &key);
+        }
+        _ => crate::store_push_pull::clear_reconcile_state(store, check),
+    }
+    Some(result)
+}
+
+pub(crate) fn run_auto_gate(store: &Path) -> anyhow::Result<Vec<(String, String)>> {
+    self::run_object_check(store, AUTO_GATE_STATE, || {
+        let result = aida_core::git_ops::merge_gate_with_read_status(store);
+        let clean = matches!(&result, Ok((assignments, true)) if assignments.is_empty());
+        (clean, result.map(|(assignments, _)| assignments))
+    })
+    .unwrap_or_else(|| Ok(Vec::new()))
+}
+
 /// Maximum wait for an in-flight pull before running independently.
 // trace:BUG-2861 | ai:codex
 const WAIT_BUDGET: Duration = Duration::from_secs(30);

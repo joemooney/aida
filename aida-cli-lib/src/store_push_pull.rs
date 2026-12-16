@@ -2593,6 +2593,7 @@ pub(crate) fn pull_store_leg_locked(
     no_gate: bool,
     mailbox_published: usize,
 ) -> std::result::Result<(), String> {
+    use crate::store_pull_coalesce::COLLISION_SCAN_STATE;
     use aida_core::git_ops;
     // TASK-73: snapshot the orphan-store HEAD SHA before committing pending writes or pulling so we
     // can summarize what landed once it completes. None when the
@@ -2668,7 +2669,12 @@ pub(crate) fn pull_store_leg_locked(
         || git_ops::remote_branch_head_sha(store_path, "origin", &branch)
             != git_ops::head_sha(store_path).ok()
     {
-        if let Err(e) = ensure_no_spec_id_collisions_canonical(store_path) {
+        let scan =
+            crate::store_pull_coalesce::run_object_check(store_path, COLLISION_SCAN_STATE, || {
+                let result = ensure_no_spec_id_collisions_canonical(store_path);
+                (result.is_ok(), result)
+            });
+        if let Some(Err(e)) = scan {
             eprintln!("  {} {}", "Warning:".yellow().bold(), e);
             return Err(format!("store collision scan failed: {}", e));
         }
@@ -2693,7 +2699,7 @@ pub(crate) fn pull_store_leg_locked(
             .map_err(|e| e.to_string())?
             .authoritative
     {
-        match git_ops::merge_gate(store_path) {
+        match crate::store_pull_coalesce::run_auto_gate(store_path) {
             Ok(assignments) if assignments.is_empty() => {
                 // Stay silent when nothing was promoted — pull
                 // already printed its summary; an empty footer
@@ -2760,7 +2766,8 @@ pub(crate) fn handle_pull_command_coalesced(
             )
         },
         || {
-            let done = handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
+            let done =
+                self::handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
             pulled = matches!(done, Ok(true)) || matches!(&done, Err(e) if e.is::<CodeLegOnly>());
             done.map(|_| ())
         },
@@ -3173,7 +3180,9 @@ pub(crate) fn handle_pull_command(
                 .as_ref()
                 .map(|publication| publish_mailbox_snapshot(store_path, publication, "pull"))
                 .unwrap_or(0);
-            Ok(pull_store_leg_locked(store_path, quiet, no_gate, published))
+            Ok(self::pull_store_leg_locked(
+                store_path, quiet, no_gate, published,
+            ))
         });
         drop(store_phase);
         match window {
@@ -4417,7 +4426,7 @@ fn run_pull(
                         ));
                     }
                     // trace:BUG-2565 | ai:claude
-                    return crate::cmdkit::returned(handle_pull_command_coalesced(
+                    return crate::cmdkit::returned(self::handle_pull_command_coalesced(
                         store_path,
                         *code_only,
                         *store_only,
