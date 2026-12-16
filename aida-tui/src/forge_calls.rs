@@ -43,5 +43,33 @@ mod tests {
             child.wait().unwrap();
             assert_eq!(CALLS.get(), expected, "{name}");
         }
+
+        let mut failures = Vec::new();
+        for (case, name, target, expected) in [
+            ("missing gh", "gh", None, 0),
+            ("gh exits 0", "gh", Some("/bin/true"), 1),
+            ("gh exits 1", "gh", Some("/bin/false"), 1),
+            ("other program", "other", Some("/bin/true"), 0),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let program = dir.path().join(name);
+            if let Some(target) = target {
+                std::os::unix::fs::symlink(target, &program).unwrap();
+            }
+            let program = program.to_str().unwrap();
+            CALLS.set(0);
+            crate::actions::run_argv("test", &[program.to_owned()]);
+            let actions = CALLS.replace(0);
+            let _ = crate::dispatch::run_child(program, &[]);
+            for (path, actual) in [
+                ("actions::run_argv", actions),
+                ("dispatch::run_child", CALLS.get()),
+            ] {
+                if actual != expected {
+                    failures.push(format!("{path}, {case}: got {actual}, expected {expected}"));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

@@ -17,6 +17,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::process_retry::RetryEtxtbsy;
+
 // trace:TASK-3682 | ai:codex
 thread_local! {
     static CALLER: Cell<&'static str> = const { Cell::new("cli") };
@@ -59,6 +61,15 @@ pub(crate) fn log_path() -> Option<PathBuf> {
 pub(crate) fn record_command(cmd: &std::process::Command) {
     if tracks(cmd) {
         record();
+    }
+}
+
+// trace:TASK-4013 | ai:codex
+pub(crate) fn output(cmd: &mut std::process::Command) -> io::Result<std::process::Output> {
+    if tracks(cmd) {
+        cmd.output_at_launch(crate::forge_calls::record)
+    } else {
+        cmd.output_retrying_etxtbsy()
     }
 }
 

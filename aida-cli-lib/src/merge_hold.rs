@@ -454,6 +454,8 @@ pub(crate) fn run_forge_cli_stdout_bounded_with(
     let mut child = command
         .spawn()
         .map_err(|e| format!("could not run {cli}: {e}"))?;
+    // trace:TASK-4013 | ai:codex
+    crate::forge_calls::record_command(&command);
     let (sender, receiver) = std::sync::mpsc::channel();
     let stdout = child.stdout.take().expect("piped stdout");
     let stdout_sender = sender.clone();
@@ -1474,10 +1476,8 @@ pub(crate) fn run_forge_cli(
     // mutation attempt, including retries after a successful label probe.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("write hold labels").map_err(|e| format!("{e:#}"))?;
-    let out = std::process::Command::new(cli)
-        .current_dir(project_root)
-        .args(args)
-        .output_retrying_etxtbsy()
+    let mut cmd = std::process::Command::new(cli);
+    let out = crate::forge_calls::output(cmd.current_dir(project_root).args(args))
         .map_err(|e| format!("could not run {cli}: {e}"))?;
     Ok((
         out.status.success(),
