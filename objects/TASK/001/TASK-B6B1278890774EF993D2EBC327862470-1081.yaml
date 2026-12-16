@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-16T03:27:16.097446161Z
+modified_at: 2026-12-16T03:28:34.070249796Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -700,6 +700,20 @@ comments:
   created_at: 2026-12-16T03:27:16.097446161Z
   modified_at: 2026-12-16T03:27:16.097446161Z
   session_id: 01a27cb6-a5e2-7e70-8394-6b8db8d7d548
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27ce5-0837-7283-a60b-6ec83d05026f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 20:31 MST on TASK-3798, after product's measurement on live 7d37a5efc82.
+
+    CRITERION 1 IS CHANGED: an idle pull on the primary finishes in under 20 s (it was: under 10 s). Measured 14.9, 16.9 and 16.9 s, so the changed criterion is met. The old target was NOT met and is given up, not reached.
+    Why: store fetch and mirror push take 7.4 to 9.5 s of that, so 10 s stays out of reach or at the edge even with all local work gone. The pull started at 60 s. One more core slice for 5 s is not worth it.
+
+    CRITERION 2 STAYS: three consecutive post-train pulls, each with one landing, each under 60 s. The advisor's landing scripts now run the train with AIDA_PULL_TIMING=1, so the next three trains give the numbers. The three non-idle pulls of 41.7 to 53.2 s are a good sign but do not count: they were not post-train pulls.
+    All three under 60 s: the spec is done. One over 60 s: record its phase times here and ask for a ruling; start no slice. No further code for this spec until then.
+  created_at: 2026-12-16T03:28:34.070249796Z
+  modified_at: 2026-12-16T03:28:34.070249796Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1df91-7a87-7ed2-985f-1c19d7ef2d6e
