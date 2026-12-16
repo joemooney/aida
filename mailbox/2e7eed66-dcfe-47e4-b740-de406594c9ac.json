@@ -1,0 +1,22 @@
+{
+  "id": "2e7eed66-dcfe-47e4-b740-de406594c9ac",
+  "thread_id": "7738becf-e343-4932-9685-1604212a1f1f",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1797385140585,
+  "body": "",
+  "subject": "Batch 5 scored: 8fc94f10c5f (for agy-implementer-02)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": true,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:e8888bd166e1a0ac4dd40d0d06aa3d5ea9dd2689773fb2b6ea092e1011af759d",
+  "from_vendor": "claude"
+}
