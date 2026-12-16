@@ -5,13 +5,25 @@ use super::*;
 
 const FAKE_GH: &str = r#"#!/bin/sh
 D="$(dirname "$0")"; echo "$*" >> "$D/argv"
+json() {
+  if [ -n "${CLICOLOR_FORCE:-}${GH_FORCE_TTY:-}" ]; then esc=$(printf '\033')
+    printf '%s\n' "$1" | sed "s/\(\"[^\"]*\"\|[0-9][0-9]*\)/${esc}[32m&${esc}[0m/g"
+  else printf '%s\n' "$1"; fi
+}
 case "$*" in
-"api user --jq .login --hostname ghe.example.com") echo ghe-me ;;
-"api user"*) echo default-me ;;
+"api user --jq "*) echo true ;;
+"api user --hostname ghe.example.com")
+  if [ -f "$D/login" ]; then cat "$D/login"; else echo '{"login":"ghe-me"}'; fi ;;
+"api user --hostname github.com") echo '{"login":"default-me"}' ;;
+"api repos/"*)
+  k=$(printf %s "$2" | tr '/?&=' '____')
+  if [ -f "$D/endless" ] && [ "$(wc -l < "$D/argv")" -le 150 ]; then json '[{"id":9}]'
+  elif [ -f "$D/$k.fail" ]; then echo 'gh: Server Error (HTTP 500)' >&2; exit 1
+  elif [ -f "$D/$k" ]; then json "$(cat "$D/$k")"; else json '[]'; fi ;;
 "api -X POST "*) cat > "$D/stdin"; [ -n "${GH_DEBUG+x}" ] && touch "$D/debug"
   case "$(cat "$D/post")" in
   ok) case "$*" in *" --include "*) printf 'HTTP/2.0 201 Created\nContent-Type: application/json\r\n\r\n' ;; esac
-    echo '{"id":1001,"html_url":"https://x/1001"}' ;;
+    json '{"id":1001,"html_url":"https://x/1001"}' ;;
   502) printf 'HTTP/2.0 502 Bad Gateway\r\n\r\n'; echo 'gh: upstream reported HTTP 422' >&2; exit 1 ;;
   422) printf 'HTTP/2.0 422 Unprocessable Entity\n\n'; echo 'gh: Failed (HTTP 422)' >&2; exit 1 ;;
   garbled) touch "$D/stored"; printf 'HTTP/2.0 201 Created\n\n<html>\n' ;;
@@ -39,7 +51,14 @@ fn fixture_at(origin: &str, test: impl FnOnce(&Path, GitHubForge)) {
     let gh = root.join("gh");
     let bin = ("AIDA_TEST_GH_BINARY", gh.to_str());
     let repo = ("GH_REPO", Some("h.io/x/y"));
-    let pins = [bin, ("GH_HOST", None), repo, ("GH_DEBUG", Some("api"))];
+    let pins = [
+        bin,
+        ("GH_HOST", None),
+        repo,
+        ("GH_DEBUG", Some("api")),
+        ("CLICOLOR_FORCE", Some("1")),
+        ("GH_FORCE_TTY", Some("1")),
+    ];
     let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
     test(root, GitHubForge::for_review(root).unwrap());
 }
@@ -64,7 +83,7 @@ fn pr() -> ChangeRef {
     }
 }
 
-fn post(forge: &GitHubForge, body: &str) -> Result<PostedComment> {
+fn post(forge: &dyn Forge, body: &str) -> Result<PostedComment> {
     let (path, side) = ("src/a.rs".into(), "RIGHT".into());
     let comment = InlineComment {
         path,
@@ -76,13 +95,14 @@ fn post(forge: &GitHubForge, body: &str) -> Result<PostedComment> {
 }
 
 #[test]
-fn story_4170_login_and_post_use_the_pinned_host_and_repo() {
+fn story_4170_login_listing_and_post_use_the_pinned_host_and_repo() {
     fixture(|root, forge| {
         set(root, "post", "ok");
         assert_eq!(forge.comment_author_login().unwrap(), "ghe-me");
+        assert!(forge.list_change_comments(&pr()).unwrap().is_empty());
         post(&forge, "x").unwrap();
         let argv = argv(root);
-        assert_eq!(argv.len(), 2, "{argv:?}");
+        assert_eq!(argv.len(), 5, "{argv:?}");
         for l in &argv {
             assert!(l.ends_with("--hostname ghe.example.com"), "{l}");
             assert!(l.starts_with("api user") || l.contains(" repos/acme/proj/"));
@@ -109,6 +129,12 @@ fn story_4170_post_sends_the_body_on_stdin_and_types_its_failures() {
             serde_json::from_slice(&std::fs::read(root.join("stdin")).unwrap()).unwrap();
         assert_eq!(stdin["body"], "secret finding");
         assert_eq!(stdin["commit_id"], HEAD);
+        assert_eq!(stdin["path"], "src/a.rs");
+        assert_eq!(stdin["line"], 3);
+        assert_eq!(stdin["side"], "RIGHT");
+        let args = argv(root);
+        let endpoint = args[0].split_whitespace().nth(3).unwrap();
+        assert_eq!(endpoint, "repos/acme/proj/pulls/7/comments");
         assert!(argv(root).iter().all(|l| !l.contains("secret")));
         let failure = |mode: &str| {
             set(root, "post", mode);
@@ -136,6 +162,7 @@ fn story_4170_without_a_pin_every_comment_call_refuses_before_gh() {
         set(root, "post", "ok");
         let forge = GitHubForge::new(root);
         assert!(forge.comment_author_login().is_err());
+        assert!(forge.list_change_comments(&pr()).is_err());
         assert!(post(&forge, "x").is_err());
         assert!(argv(root).is_empty(), "{:?}", argv(root));
     });
@@ -152,8 +179,9 @@ fn story_4170_a_hostless_or_malformed_pin_refuses_before_gh() {
     ] {
         fixture_at(origin, |root, forge| {
             set(root, "post", "ok");
+            let list = forge.list_change_comments(&pr()).map(drop);
             let login = forge.comment_author_login().map(drop);
-            for result in [login, post(&forge, "x").map(drop)] {
+            for result in [login, post(&forge, "x").map(drop), list] {
                 let err = result.expect_err(origin);
                 if !origin.contains("{repo}") {
                     let remedy = "set origin to the https URL of the repository";
@@ -163,4 +191,93 @@ fn story_4170_a_hostless_or_malformed_pin_refuses_before_gh() {
             assert!(argv(root).is_empty(), "{origin}: {:?}", argv(root));
         });
     }
+}
+
+#[test]
+fn story_4170_listing_joins_pages_and_refuses_bad_pages() {
+    fixture(|root, forge| {
+        let page = |key: &str, body: &str| {
+            let key = format!("repos_acme_proj_{key}");
+            set(root, &key, body);
+            root.join(key)
+        };
+        let first = "pulls_7_comments_per_page_100_page_1";
+        let second = "pulls_7_comments_per_page_100_page_2";
+        let review = "pulls_7_reviews_per_page_100_page_1";
+        let issue = "issues_7_comments_per_page_100_page_1";
+        for (i, key) in [first, second, issue, review].into_iter().enumerate() {
+            let id = i + 1;
+            let body = format!(r#"[{{"id":{id},"user":{{"login":"me"}}}}]"#);
+            page(key, &body);
+        }
+        let all = forge.list_change_comments(&pr()).unwrap();
+        let kinds = [
+            "review_thread",
+            "review_thread",
+            "issue_comment",
+            "review_body",
+        ];
+        assert_eq!(all.len(), kinds.len());
+        for (i, (c, kind)) in all.iter().zip(kinds).enumerate() {
+            assert_eq!(c.id, (i + 1).to_string());
+            assert_eq!((c.kind, c.author.as_str()), (kind, "me"));
+        }
+        let failed = page(&format!("{second}.fail"), "");
+        let err = forge.list_change_comments(&pr()).unwrap_err();
+        assert!(format!("{err:#}").contains("page=2"), "{err:#}");
+        std::fs::remove_file(failed).unwrap();
+        for (body, reason) in [
+            ("not json", "unreadable listing"),
+            ("[{}]", "comment has no id"),
+        ] {
+            page(review, body);
+            let err = forge.list_change_comments(&pr()).unwrap_err();
+            assert!(format!("{err:#}").contains(reason), "{err:#}");
+        }
+    });
+}
+
+#[test]
+fn story_4170_listing_stops_at_page_101() {
+    fixture(|root, forge| {
+        set(root, "endless", "");
+        let err = forge.list_change_comments(&pr()).unwrap_err();
+        assert!(err.to_string().contains("more than 100 pages"), "{err:#}");
+        assert_eq!(argv(root).len(), 101);
+    });
+}
+
+#[test]
+fn story_4170_recording_forge_retains_only_stored_posts() {
+    let mut forge = fake::RecordingForge::new();
+    let posted = post(&forge, "normal").unwrap();
+    forge.reject_line = Some(3);
+    let err = post(&forge, "rejected").unwrap_err();
+    let failure = err.downcast::<InlinePostFailure>().unwrap();
+    assert!(matches!(failure, InlinePostFailure::Rejected(_)));
+    assert_eq!(forge.list_change_comments(&pr()).unwrap().len(), 1);
+    forge.reject_line = None;
+    forge.unknown_line = Some(3);
+    let err = post(&forge, "unknown").unwrap_err();
+    let failure = err.downcast::<InlinePostFailure>().unwrap();
+    assert!(matches!(failure, InlinePostFailure::OutcomeUnknown(_)));
+    let listed = forge.list_change_comments(&pr()).unwrap();
+    assert_eq!(listed.len(), 2);
+    assert_eq!(listed[0].id, posted.id);
+    assert_eq!(listed[1].body, "unknown");
+}
+
+#[test]
+fn story_4170_login_requires_a_nonblank_json_string() {
+    fixture(|root, forge| {
+        for login in ["true", r#""""#, r#""  ""#, "null", "garbled"] {
+            let reply = format!(r#"{{"login":{login}}}"#);
+            set(root, "login", &reply);
+            assert!(forge.comment_author_login().is_err(), "{reply}");
+        }
+        set(root, "login", "{}");
+        assert!(forge.comment_author_login().is_err());
+        set(root, "login", r#"{"login":"ghe-me"}"#);
+        assert_eq!(forge.comment_author_login().unwrap(), "ghe-me");
+    });
 }
