@@ -194,7 +194,7 @@ pub(crate) struct Counts {
 #[derive(Serialize, Debug)]
 pub(crate) struct BatchRefusal {
     reason: &'static str,
-    detail: &'static str,
+    detail: String,
 }
 
 #[derive(Serialize, Debug)]
@@ -306,25 +306,38 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         counts: Counts::default(),
         comments: Vec::new(),
     };
-    let external = (
-        "external_work_item_context",
-        "The review used external work items.",
+    let external = "external_work_item_context";
+    let wrong_forge = (
+        "forge_mismatch",
+        "The input and origin forges differ.".into(),
     );
-    let wrong_forge = ("forge_mismatch", "The input and origin forges differ.");
-    let moved = ("head_moved", "The input head is no longer current.");
-    let unavailable = ("context_unavailable", "Could not read linked work items.");
+    let moved = ("head_moved", "The input head is no longer current.".into());
     let refusal = if forge_name(kind) != input.forge {
         Some(wrong_forge)
     } else if !input.external_work_items.is_empty() {
-        Some(external)
+        let keys = input.external_work_items.join(", ");
+        let detail = format!("The review used external work items {keys}.");
+        Some((external, detail))
     } else if !b.current_head.eq_ignore_ascii_case(&input.head_sha) {
         Some(moved)
     } else {
         match (b.linked)() {
-            Ok(linked) => wi::ensure_no_external_work_items_for_post(&linked)
-                .err()
-                .map(|_| external),
-            Err(_) => Some(unavailable),
+            Ok(linked) => {
+                let keys = linked
+                    .iter()
+                    .filter_map(|s| {
+                        let p = s.external_provider.as_deref()?;
+                        (!p.trim().is_empty() && p != "aida").then_some(s.spec_id.as_str())
+                    })
+                    .collect::<Vec<_>>();
+                let names = keys.join(", ");
+                let detail = format!("The change names {names} with a tracker configured.");
+                (!keys.is_empty()).then_some((external, detail))
+            }
+            Err(err) => {
+                let detail = err.to_string().replace(['\r', '\n'], " ");
+                Some(("context_unavailable", detail))
+            }
         }
     };
     if let Some((reason, detail)) = refusal {
