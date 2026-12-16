@@ -16,12 +16,12 @@ description: |
   - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
   - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:31:32.705567591Z
+modified_at: 2026-12-16T03:37:39.297302377Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -876,6 +876,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a27ced-58e1-7c91-9563-93eac44783bf
+  author: aida-session-start
+  timestamp: 2026-12-16T03:37:39.297300537Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
