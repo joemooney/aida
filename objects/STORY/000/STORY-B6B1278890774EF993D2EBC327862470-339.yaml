@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-03T07:21:01.822528019Z
-modified_at: 2026-11-05T04:18:42.126823172Z
+modified_at: 2026-12-16T04:30:14.923601617Z
 req_type: Story
 tags:
 - area:deputy
@@ -193,6 +193,13 @@ comments:
   modified_at: 2026-11-05T03:41:56.288096635Z
   session_id: 01a1a99108e6
   harness_version: 2.1.318 (Claude Code)
+- id: 01a27d1d-809a-7151-b8c8-05994b276230
+  author: joe
+  content: 'ADVISOR 2026-12-15 21:31 MST, known race (CI flake, and a rare wrong refusal of a real job). ShellQueue accept() in aida-cli-lib/src/deputy_shell/mod.rs publishes a job by hard_link(tmp, dest) and then removes tmp. The runner can claim dest in between; read_claimed() in runner.rs then sees nlink 2 and refuses with ''hard-linked elsewhere'', rc 126. Seen in CI job 153144842588 (train of PR 6161, shard lib-0): deputy_shell::tests::submit_wait_and_wait_return_the_jobs_exit_code, left 126, right 7. The cause is read from the code and the test''s log; it was not reproduced. Possible correction: rename without replace (RENAME_NOREPLACE) instead of link and unlink, or a short re-read in read_claimed while the accept''s tmp name still exists. No new spec; pick it up with the next change of this file. Until then: rerun the shard, never blame the PR.'
+  created_at: 2026-12-16T04:30:14.923601617Z
+  modified_at: 2026-12-16T04:30:14.923601617Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a1a2a3-f27f-7463-9a97-0b8c7a670b77
   author: joe
