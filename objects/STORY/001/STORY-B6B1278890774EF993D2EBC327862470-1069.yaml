@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T15:08:59.867916233Z
+modified_at: 2026-12-16T15:09:10.091416509Z
 req_type: Story
 tags:
 - core-boundary
@@ -2741,6 +2741,24 @@ comments:
   content: 'Advisor ruling: PR 6188 fix round r1, the only one: .aida/tmp/brief-STORY-4170-p3b-r1.md. Findings 1 to 5 as ruled by the advisor on 2026-12-16 08:12 MST; at most 110 changed lines; clean approval needed.'
   created_at: 2026-12-16T15:08:59.711276857Z
   modified_at: 2026-12-16T15:08:59.711276857Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27f66-7173-7d12-8360-ca9efba482cb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6188):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 410182935ed2
+    Recorded: 2026-12-16T15:07:45.699148759+00:00
+    Findings:
+    1. F1 — The publish metadata read bypasses the exact-host preflight. The signed contract says 'THE HOST IS EXACT OR THERE IS NO CALL.' With GitHub origin https://github.com:8443/acme/proj.git and valid publish input, for_review accepts the origin and reduces the pin to github.com/acme/proj. The new handler calls change_metadata, which invokes authenticated gh pr view with the reduced -R value before comment_author_login reaches api_repo's port check. A hostless configured GitHub alias likewise permits a hostless metadata pin. Expected zero gh calls for both forms, including dry run. At fb183a217ac824bec0d6b02d04ca8affbcddce9b, the inline primitives reject these origins before invoking gh, and the publish CLI entry point is absent. The merge-base diff introduces the early metadata call in review_comments.rs:332–341, 488–494. Validate the literal publication origin before metadata and extend the command fixture to assert an empty gh log for a forbidden origin.
+    2. F2 — Malformed PR metadata opens a path around the private-context guard. AC4 requires refusal when private tracker material could reach the forge, and the signed G2 ruling requires collecting the title, branch and commit subjects. Supply a successful metadata reply with a matching head, valid base and branch, and a missing or non-string title when the actual title is the only place the configured tracker key appears. For a comment paraphrasing private text without the key in its body, the expected result is context_unavailable (42) before listing or posting. The generic parser silently substitutes an empty title, so the new publish callback proceeds to listing and POST. The same fallback on a missing second-read head produces head_moved (42) instead of the brief's ordinary read error (1). At fb183a217ac824bec0d6b02d04ca8affbcddce9b there is no publish entry point that uses this permissive metadata as inline disclosure authority. The merge-base diff wires it through review_comments.rs:339–360, 419–420, 490–494 and review_prepare.rs:2776, using forge.rs:3737–3739, 6134–6175. Validate the fields needed by publish before converting them to defaults, and cover incomplete successful responses in the command fixture.
+    3. F3 — Deferred follow-up. The signed dry-run contract says it 'makes read calls only.' With provider = "pure-git" in .aida/config.toml and a GitHub origin, the new publish handler calls pr_forge even for --dry-run (review_comments.rs:488–495). Its detect_forge_from_origin calls resolve_forge_kind, which rewrites the provider on disk (session_start.rs:391 and forge.rs:1970–2000). Expect the configuration bytes to stay unchanged. At fb183a217ac824bec0d6b02d04ca8affbcddce9b the generic repair behavior exists, but there is no publish dry-run that enters it. Use the existing read-only forge resolver for the publish path and assert unchanged config with fake gh.
+    4. F4 — Deferred follow-up. Text cleanup in review_comments.rs:507–523 is limited to batch/result output. Schema diagnostics such as an invalid relative path can echo embedded line breaks or terminal control characters through InputError::Refused, and the pre-post error string can echo forge stderr verbatim (review_comments.rs:154–157, 483–486, 497–498). The new entry point sends these strings through the top-level stderr renderer. Apply control cleanup at the diagnostic boundary and cover an invalid path containing a newline without changing JSON result fields.
+    5. F5 — Deferred follow-up. The signed sketch says the contract test pins the schema string as well as field sets. The inherited story_4170_post_failures_and_contract test checks that the schema key exists but never asserts its value (story_4170_comments_publish_tests.rs:199–215). A typo in PUBLISH_SCHEMA would pass this test and the new handler table. Add an assertion for the literal aida.review.comments.publish/v1 through the handler.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T15:09:09.875066304Z
+  modified_at: 2026-12-16T15:09:09.875066304Z
   session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
   harness_version: 2.1.348 (Claude Code)
 history:
