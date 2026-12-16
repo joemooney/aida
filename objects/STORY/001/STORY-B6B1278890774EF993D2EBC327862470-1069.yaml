@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T19:22:55.528916830Z
+modified_at: 2026-12-16T22:43:20.799106979Z
 req_type: Story
 tags:
 - core-boundary
@@ -2889,6 +2889,13 @@ comments:
     A reference merge (commit 84021243444e, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T19:22:55.528910954Z
   modified_at: 2026-12-16T19:22:55.528910954Z
+- id: 01a28106-433b-7333-9020-290fe7775358
+  author: joe
+  content: 'Advisor, 2026-12-16: P5a (status on GitLab), draft .aida/tmp/brief-STORY-4170-p5a-product-draft.md sha 8d4858b05c53: content accepted. Decided: an https origin with userinfo is accepted and never printed; notes are read in ascending order of creation; the comment link is built from host, project and number; an empty link is an error of status before any output. Signature and launch after PR 6204 is on main. Out of scope of P5a, and no finding against it: posting on GitLab and positions (P5b), publish on GitLab (stays refused), what GitHub accepts as an origin, other users of the GitLab client, GitLab web pages that are not at https://HOST/PATH, GitLab older than 18, a comment hidden by a deletion between two pages.'
+  created_at: 2026-12-16T22:43:20.799106979Z
+  modified_at: 2026-12-16T22:43:20.799106979Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
