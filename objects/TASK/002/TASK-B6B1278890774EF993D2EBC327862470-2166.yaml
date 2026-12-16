@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T03:45:06.222025554Z
+modified_at: 2026-12-16T04:03:58.104236303Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -649,6 +649,23 @@ comments:
   modified_at: 2026-12-16T03:40:24.487009743Z
   session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d05-7076-7c62-bc92-76598348e0a8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 639ed3901e9 (launcher merge), including the pending native-seat diff against that head and the merge-base diff against origin/main.
+
+    - Slice 1 exact ref lookup [evidence: behavioral-test]. `aida-cli-lib/src/trusted_config.rs:524` checks exact ref lookup against a malformed descendant and rejects bad exact refs.
+    - Slice 1 admission policy [evidence: behavioral-test]. `aida-cli-lib/src/gate/review_publication/tests/admission_tests.rs:1216` checks hub load and reservation across absent and unreadable policy fixtures.
+    - Slice 1 Codex refusal [evidence: behavioral-test]. `aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs:676` checks both explicit root selectors and all three stamps. The shared missing commit makes both same-named refs unreadable. The unborn repository checks the stamp rule independently. The existing non-repository test is unchanged.
+    - Adversarial probes. Ref names are exact and the tests cover malformed and dangling refs, a malformed descendant, no default commit, and both explicit root selectors across all stamp values in scope. The Codex test names the guarded error and distinguishes it from the unstamped fallback error. The fix round adds no authority path, and leaves the two existing fallbacks accepted in the ruling in place. Slice 2 remains open.
+
+    Validation at review: the mutation failed with exit 101 on the stamped damaged repository. With the block restored, three targeted tests passed and the production compile check exited 0.
+  created_at: 2026-12-16T04:03:58.104236303Z
+  modified_at: 2026-12-16T04:03:58.104236303Z
+  session_id: 01a27cf3e3c6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
