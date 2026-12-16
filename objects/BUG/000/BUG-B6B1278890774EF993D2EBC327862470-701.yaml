@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:21:35.982788361Z
+modified_at: 2026-12-16T17:41:39.976355849Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:38e7f68a
@@ -168,6 +168,26 @@ comments:
   modified_at: 2026-12-16T17:17:27.746446987Z
   session_id: 01a27f9a-3fb9-7af2-a843-71cdefe1935a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27ff2-1069-7a52-a8f5-a2d533f5f165
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1b225e6df25f595cbc4f2f6fba49da05025fdb3e with the pending round-1 patch.
+
+    AC1: [evidence: behavioral-test] `forge.rs:4332` and `forge.rs:5994` route unreadable status lines and incomplete headers to failed GET output. The fake in `forge_tests_inline_tests.rs:2212` exercises bare, empty, failed and unterminated replies through branch lookup and the CI probe. Reviewed stderr ordering and the transient matcher with the appended diagnostic.
+
+    AC2: [evidence: behavioral-test] `forge.rs:4371` and the PUT table in `forge_tests_inline_tests.rs:2248` require successful glab execution and a 2xx response for merge and rebase. The table checks the mutation calls after both refusals and successful rebase followed by merge.
+
+    AC3: [evidence: behavioral-test] The same table checks HTTP 403, 404, 405, 408 and 409 and each GitLab JSON message, including 408. Write counts check that 405 still retries and 408 and stale heads stop. Reviewed empty JSON messages and the stale-head check before retry.
+
+    AC4: [evidence: behavioral-test] The fake exits zero for the HTTP error fixtures. The reviewed GitLab implementation produced the expected two failures before the correction. The pinned-origin fake selected TASK-1 in Bash and Dash, and no other changed fake used the same suffix expansion.
+
+    Reviewed the merge-base and pending diffs. The prior gate-side change is test fixture output. Round 1 adds no grant, lease, mandate or gate changes. Validation used local fixtures. Independent review and hosted CI apply to the published head.
+  created_at: 2026-12-16T17:41:39.976355849Z
+  modified_at: 2026-12-16T17:41:39.976355849Z
+  session_id: 01a27fdf7166
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
