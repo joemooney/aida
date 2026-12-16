@@ -1,0 +1,32 @@
+id: 01a27eae-d2ed-7e03-9fda-7f0fdcc0b3f7
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-553
+title: 'Review PR-6183: [AI:codex] fix(review): prepare names the linked requirements it could not read, instead of dropping them silently (BUG-2973)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27e81`) for branch `bug-2973-unread-requirements-note`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6183>
+  - Branch: `bug-2973-unread-requirements-note` → `integration`
+
+  ## Covers
+
+  - BUG-2973
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6183` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T11:48:36.205714959Z
+modified_at: 2026-12-16T11:48:36.205714959Z
+req_type: Story
+filed_at:
+  code_sha: b04da41987f4303559ec519083e89ed967b8b1b9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b04da41987f
+  session: 01a27e817369
