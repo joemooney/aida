@@ -19,12 +19,12 @@ description: |
   - AC2: Still refused: an `http` or `https` origin with an explicit port, every other scheme with a port, an empty or non-numeric port, port 0, a port above 65535, a host part with another colon, and `ssh.github.com` or `altssh.gitlab.com` with a port other than 22.
   - AC3: The refusal names the port and says what is accepted. It never prints user info or a password from the address.
   - AC4: A real caller lists the open changes of a project with such an origin, and the forge CLI gets the host name without the port.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T19:22:20.615321004Z
+modified_at: 2026-12-16T19:30:28.470006808Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:66f5324d
@@ -173,6 +173,12 @@ comments:
   modified_at: 2026-12-16T19:22:20.615321004Z
   session_id: 01a2802f34d0
   harness_version: codex-cli 0.167.0
+- id: 01a28055-adf6-7fc1-83cc-01288de8bb63
+  author: aida-publication-done
+  content: Implementer push 9a9387c65102 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T19:30:28.470006232Z
+  modified_at: 2026-12-16T19:30:28.470006232Z
+  session_id: 01a2802f34d0
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
   author: joe
@@ -277,6 +283,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28055-adf6-7fc1-83cc-011cee0e3542
+  author: aida-publication-done
+  timestamp: 2026-12-16T19:30:28.470004680Z
+  session_id: 01a2802f34d0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
