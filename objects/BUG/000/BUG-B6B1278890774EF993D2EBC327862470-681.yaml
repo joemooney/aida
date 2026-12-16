@@ -142,6 +142,27 @@ comments:
   modified_at: 2026-12-16T20:37:46.815652442Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28093-5868-7402-8da6-71622627a13d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2954):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2805d4818399
+    Recorded: 2026-12-16T20:35:47.881551939+00:00
+    Findings:
+    1. Remote mentions hide valid local landings (scan_refs_until, lines 625–647). Put a prose-only TASK-1 mention on origin/main, advance local main with “ship (TASK-1) (#42)”, and give neither ref a trace. The ref-selection policy makes both refs eligible. Pinned main 23f02f01a80a0b1d40a21998b739c62634b2ef53 emits shipped=true. The landed code sees only the remote mention, breaks, and emits shipped=unknown reason=only-mentioned despite the local landing. Preserve the first wide hit for completion warnings and keep looking for actual landing or trace evidence on the eligible local ref. Add the remote-mention/local-positive regression.
+    2. AC1/AC2 “ID group at the end” includes the repository’s supported consecutive trailer groups. Pinned main 23f02f01a80a0b1d40a21998b739c62634b2ef53 finds TASK-2808 on b06c9da01c8 and attributes PR #3343. The subject and its matching promotion list items end in “(TASK-2807) (TASK-2808) (TASK-2811)”; these are consecutive trailing ID groups, supported by pr_lookup::push_paren_spec_ids_from_line. The new lands_spec delegates to a helper that takes only the final bare group and walks earlier groups solely for Refs. The commit becomes a mention for TASK-2808 and #3343 is lost. Preserve every consecutive valid trailer group in subjects and body list items.
+    3. AC1/AC2 require reading IDs in the trailing group of the promotion subject, and AC3 establishes that Refs counts for display. Pinned main 23f02f01a80a0b1d40a21998b739c62634b2ef53 attributes TASK-4274 to 1ad5393215f (#5587), whose trailing group is “(TASK-4355 Refs TASK-4274)”. The body names TASK-4274 in prose. lands_spec drops the Refs portion of this supported mixed group because the completion parser stops at Refs and refs_group_spec_ids requires Refs as the first token. This loses the actual #5587 landing evidence, leaving at most older attribution. Recognize both parts of supported mixed groups for display.
+    4. AC1 says “An ID anywhere else in the message is a mention.” For a promotion with only the body line “* deferred work (Refs TASK-1) (discussion only)”, lands_spec calls extract_authorship_spec_ids_from_subject, which walks past the terminal non-ID parenthetical and credits the earlier Refs group. Expected shipped=unknown reason=only-mentioned with no PR; source analysis yields shipped=true with the promotion PR. Pinned main has the same false positive. Stop at non-trailer suffixes and cover this case.
+    5. AC1/AC2 say to recognize a spec ID in a trailing group or as a mention, but the new lands_spec only receives commits admitted by the doctor’s numeric-only message regex. An exact canonical lookup for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011 can retrieve 3d9f16ddd08 (#5309) via git --grep, yet the postfilter discards the commit before its valid trailing ID can count. In a repository with only this trailer and no trace, the display remains shipped=false. This limitation is inherited from pinned main. Use candidate matching that accepts supported ID forms for show while preserving the legacy wide rule for its existing callers.
+    6. The updated TOON paragraph directs mention-only readers to --format=json for detail. For a default-branch squash “promote (#7)” whose body is only “the rest is (TASK-1)”, TOON now gives only-mentioned, while the documented JSON follow-through still treats the non-list trailing parenthetical as linked and emits git_linkage.shipped=true and shipped_pr=7. requirements_cli.rs:6865 uses the broader trace.rs:1339–1442 collector, as on pinned main. Follow up by aligning show’s JSON shipped attribution or documenting the differing evidence explicitly.
+    7. BUG-2954 has unmet claimed criteria, but both the PR title and head commit 2805d4818399 end in the completing (BUG-2954) trailer. Fix the remaining criteria before retaining completion, or use (Refs BUG-2954) in both the title and the resulting head commit for a partial slice.
+    8. If this lands as a partial Refs slice, the advisor should restore BUG-2954 to in-progress first. `aida show BUG-2954` reports Done following this head’s completion declaration, and BUG-2696 reconciliation can complete an already-Done spec from a Refs landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T20:37:49.800442140Z
+  modified_at: 2026-12-16T20:37:49.800442140Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
