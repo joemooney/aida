@@ -21,10 +21,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T03:27:17.062687684Z
+modified_at: 2026-12-16T03:30:15.266868276Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
+- deferred-comment:finding-hash:0beee637
+- deferred-comment:finding-hash:1d17e508
 - deferred-comment:finding-hash:28dc03be
 - deferred-comment:finding-hash:4788e859
 - deferred-comment:finding-hash:5750516e
@@ -33,10 +35,13 @@ tags:
 - deferred-comment:finding-hash:ab017945
 - deferred-comment:finding-hash:ba19ac13
 - deferred-comment:finding-hash:babfe074
+- deferred-comment:finding-hash:bc5dd1d6
 - deferred-comment:finding-hash:c04039a7
+- deferred-comment:finding-hash:c374942b
 - deferred-comment:finding-hash:caccd19d
 - deferred-comment:finding-hash:d72b4c28
 - deferred-comment:finding-hash:df865a3b
+- deferred-comment:finding-hash:e2f0630e
 relationships:
 - rel_type: References
   target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
@@ -574,6 +579,66 @@ comments:
   created_at: 2026-12-16T03:27:17.062683664Z
   modified_at: 2026-12-16T03:27:17.062683664Z
   session_id: 01a27cb94514
+- id: 01a27ce6-9026-74f0-ace1-163bb885c44f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c374942b
+
+    from-review:TASK-4013
+    Reviewed sha: b549aaf0b9f294e03f561bdae9a2409042213f4e
+
+    TASK-4013.AC1 requires “ONE forge launch boundary that records attribution at launch, with explicit GitHub context.” On this head, a draft reset in aida-cli-lib/src/pr_cmd/mod.rs:394 starts gh with a raw spawn and recorder, while aida-cli-lib/src/gate/ledger/migrate.rs:915 starts the PR listing through a generic output callback. The two changed forge.rs sites also implement their own spawn-and-record. Each starts and can record, but the operations do not pass through one explicit GitHub launch boundary. Route these and remaining variants, including the TUI boundary, through that boundary or retain Refs publication for the partial slice.
+  created_at: 2026-12-16T03:30:14.694680658Z
+  modified_at: 2026-12-16T03:30:14.694680658Z
+  session_id: 01a27ce3a609
+- id: 01a27ce6-90b5-7702-8efb-10573793c7f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc5dd1d6
+
+    from-review:TASK-4013
+    Reviewed sha: b549aaf0b9f294e03f561bdae9a2409042213f4e
+
+    TASK-4013.AC2 says the generic runner “no longer infers gh identity from basename or environment; a non-gh command is never tagged.” Run an ordinary fixture executable as generic work with its path in AIDA_TEST_GH_BINARY. Expected no GitHub attribution, but aida-cli-lib/src/bounded_process.rs:372 still calls record_command and aida-cli-lib/src/forge_calls.rs:59-73 classifies by basename or ambient alias. The new test at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:443 explicitly expects an entry from that fixture, whose body simply exits 0. This matches pinned main, so it is an unmet completion criterion rather than a new runtime regression. Pass explicit GitHub context and test that ordinary commands are never tagged, even with a matching basename or ambient alias.
+  created_at: 2026-12-16T03:30:14.837872643Z
+  modified_at: 2026-12-16T03:30:14.837872643Z
+  session_id: 01a27ce3a609
+- id: 01a27ce6-9144-7e11-baf5-559020d4e26e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e2f0630e
+
+    from-review:TASK-4013
+    Reviewed sha: b549aaf0b9f294e03f561bdae9a2409042213f4e
+
+    Deferred follow-up for the advisor: aida show TASK-4013 reports Done. If this lands as a partial Refs slice, return TASK-4013 to In Progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete a Done spec even when the landing uses Refs.
+  created_at: 2026-12-16T03:30:14.980787982Z
+  modified_at: 2026-12-16T03:30:14.980787982Z
+  session_id: 01a27ce3a609
+- id: 01a27ce6-91d3-7863-8ce9-ba58b5d335b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0beee637
+
+    from-review:TASK-4013
+    Reviewed sha: b549aaf0b9f294e03f561bdae9a2409042213f4e
+
+    Deferred follow-up: the changed GitHub job-log launch in aida-cli-lib/src/forge.rs:6536-6540 has no test asserting its new explicit attribution. Existing tail tests check output bounds and timeouts, so removing the recorder leaves their assertions intact. Add a job-log fixture with an executable whose basename is not gh and no ambient alias, and check that it records once after spawn and never on a failed start.
+  created_at: 2026-12-16T03:30:15.123598712Z
+  modified_at: 2026-12-16T03:30:15.123598712Z
+  session_id: 01a27ce3a609
+- id: 01a27ce6-9262-7e72-8f3d-fc12a49463f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1d17e508
+
+    from-review:TASK-4013
+    Reviewed sha: b549aaf0b9f294e03f561bdae9a2409042213f4e
+
+    Deferred follow-up: the changed emergency live-read attribution in aida-cli-lib/src/forge.rs:8429-8440 has no behavioral test for its ForgeKind condition. The live-adapter fixture returns from the fake adapter before the real spawn and recorder. Exercise the spawned read with a GitHub executable under an alternate name and with GitLab, asserting one GitHub record and zero GitLab records.
+  created_at: 2026-12-16T03:30:15.266864732Z
+  modified_at: 2026-12-16T03:30:15.266864732Z
+  session_id: 01a27ce3a609
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
