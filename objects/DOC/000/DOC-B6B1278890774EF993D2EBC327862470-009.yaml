@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T05:32:09.340402291Z
+modified_at: 2026-12-16T06:33:34.692236874Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1860,6 +1860,22 @@ comments:
     - Remote progress on db4a5ca916d (multihop-v1): work4 passed all synthetic probes + real smoke (22.9 KiB host-served evidence, 1/1 Challenger-confirmed novel finding), running full test25; db4a5ca916d now pinned as Batch 7 candidate for Product Seat and queued on work3 Large 8 behind f6587a98c95.
   created_at: 2026-12-16T05:32:09.340402291Z
   modified_at: 2026-12-16T05:32:09.340402291Z
+- id: 01a27d8e-68e4-7d52-8747-197b84c8b61b
+  author: joe
+  content: |-
+    2026-12-15 (work3 FINAL — bench/post-ensemble-3arm-v3b f6587a98c95 on Large 8 Balanced, AIDA_NO_SECOND_LENS=1, strict case-only bwrap judge):
+    - 8/8 selected reviews & confined judges complete (Part 1 case 3 first attempt exit 141 preserved, retry selected; 0 unaccounted, 0 unchallenged):
+    - NEW LARGE-8 PRECISION, OVERALL-COVERAGE & SPEED RECORDS:
+      * Overall Golden Covered: NEW RECORD 46/131 (beating bb42 45/131, v2 45/131, c7f 37/131)!
+      * High Augmented Precision: NEW RECORD 67/72 = 93.1% (+9.9 pp vs v2 83.2%, beating bb42 92.2%!)
+      * Overall Augmented Precision: NEW RECORD 255/281 = 90.75% (+6.45 pp vs v2 84.3%, beating bb42 88.7%!)
+      * Selected Review Wall: FASTEST 3-Arm at 5,288s (vs bb42 5,439s, v2 5,371s).
+      * Pooled High Grounded F1: 82.76% (12/17 R, 100% P; 12/0/1 overlap vs v2 13/17 on Part 1 case 2; Part 2 locked at 93.33% 7/8 & 39/103 overall golden).
+      * H+M Grounded F1: 66.47% (up +0.63 pp vs v2 65.84%).
+      * Dedup: 377 -> 281 (-25.5%, 0 downgrades, 0 rejected_guard).
+    - work3 has fetched db4a5ca916d (bench/post-ensemble-multihop-v1) from private GitLab and is compiling now; work4 is running db4a5ca916d on test25 (Case 2 saved for judge-only retry after first pass); work2 is finishing f6587a98c95 Showcase-26 then queued onto db4a5ca916d.
+  created_at: 2026-12-16T06:33:34.692236874Z
+  modified_at: 2026-12-16T06:33:34.692236874Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
