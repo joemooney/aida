@@ -80,9 +80,11 @@ untouched_factor = 3
 # trace:TASK-3232 | ai:codex
 "aida-cli-lib forge::commit_ci::tests::aida_sized_relay_native_statuses_reach_required_pr_and_train_gates" = 480
 # PR #3508 job 127977356781 measured 76.412s: two signed watcher rounds,
-# dispatcher/collector re-execs and real train landing. Max x2, rounded up to 5s.
-# trace:STORY-2492 | ai:codex
-"aida-cli-lib gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points" = 155
+# dispatcher/collector re-execs and real train landing. On 2026-12-16, 39 lib-0
+# runs took 102 to 167s and one was killed at 180s: 280, below this test's own
+# 300s kill in .config/nextest.toml.
+# trace:STORY-2492 BUG-2977 | ai:codex ai:claude
+"aida-cli-lib gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points" = 280
 # PR #5772 job 150055484029 measured 52.964s, 31.513s and 29.860s: each case builds
 # its own project with a store (about 9s); six, three and three of them. x2, rounded up to 5s.
 # trace:TASK-3870 | ai:claude
