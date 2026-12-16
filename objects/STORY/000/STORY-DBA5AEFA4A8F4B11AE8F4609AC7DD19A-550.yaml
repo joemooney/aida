@@ -1,0 +1,32 @@
+id: 01a27df6-ae2f-7e90-9d6a-f523eba2283d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-550
+title: 'Review PR-6175: [AI:codex] fix(config): inherited Git variables can''t make a trusted config read answer from another repository or object store (TASK-4369)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27dbb`) for branch `task-4369-s2-one-git-builder`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6175>
+  - Branch: `task-4369-s2-one-git-builder` → `main`
+
+  ## Covers
+
+  - TASK-4369
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6175` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T08:27:28.175034608Z
+modified_at: 2026-12-16T08:27:28.175034608Z
+req_type: Story
+filed_at:
+  code_sha: ac49276ad481ca583c72700613387aca0ba3951e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ac49276ad48
+  session: 01a27dbb9051
