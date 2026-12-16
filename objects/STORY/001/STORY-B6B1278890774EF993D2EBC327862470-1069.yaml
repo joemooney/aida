@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T15:05:48.534030879Z
+modified_at: 2026-12-16T15:07:53.680484028Z
 req_type: Story
 tags:
 - core-boundary
@@ -90,6 +90,7 @@ tags:
 - deferred-comment:finding-hash:37673909
 - deferred-comment:finding-hash:38fc6940
 - deferred-comment:finding-hash:3e82ffae
+- deferred-comment:finding-hash:423f0953
 - deferred-comment:finding-hash:42b67ac2
 - deferred-comment:finding-hash:43ad0197
 - deferred-comment:finding-hash:47b08071
@@ -112,10 +113,12 @@ tags:
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
 - deferred-comment:finding-hash:9b20509c
+- deferred-comment:finding-hash:9ca48268
 - deferred-comment:finding-hash:a5fea4c1
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
 - deferred-comment:finding-hash:b1b5c845
+- deferred-comment:finding-hash:b301e7bd
 - deferred-comment:finding-hash:b3dc2abc
 - deferred-comment:finding-hash:b55f8ee0
 - deferred-comment:finding-hash:ba912df1
@@ -2672,6 +2675,42 @@ comments:
   created_at: 2026-12-16T15:03:46.992805966Z
   modified_at: 2026-12-16T15:03:46.992805966Z
   session_id: 01a27f228c58
+- id: 01a27f65-46ab-7282-8c84-5670e44e4972
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:423f0953
+
+    from-review:PR-6188
+    Reviewed sha: 410182935ed28091bbd4b800ef486b40dfc64b3a
+
+    F3 — Deferred follow-up. The signed dry-run contract says it 'makes read calls only.' With provider = "pure-git" in .aida/config.toml and a GitHub origin, the new publish handler calls pr_forge even for --dry-run (review_comments.rs:488–495). Its detect_forge_from_origin calls resolve_forge_kind, which rewrites the provider on disk (session_start.rs:391 and forge.rs:1970–2000). Expect the configuration bytes to stay unchanged. At fb183a217ac824bec0d6b02d04ca8affbcddce9b the generic repair behavior exists, but there is no publish dry-run that enters it. Use the existing read-only forge resolver for the publish path and assert unchanged config with fake gh.
+  created_at: 2026-12-16T15:07:53.387560187Z
+  modified_at: 2026-12-16T15:07:53.387560187Z
+  session_id: 01a27f61e0e9
+- id: 01a27f65-473d-7d01-9d7d-92563c7fbe61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ca48268
+
+    from-review:PR-6188
+    Reviewed sha: 410182935ed28091bbd4b800ef486b40dfc64b3a
+
+    F4 — Deferred follow-up. Text cleanup in review_comments.rs:507–523 is limited to batch/result output. Schema diagnostics such as an invalid relative path can echo embedded line breaks or terminal control characters through InputError::Refused, and the pre-post error string can echo forge stderr verbatim (review_comments.rs:154–157, 483–486, 497–498). The new entry point sends these strings through the top-level stderr renderer. Apply control cleanup at the diagnostic boundary and cover an invalid path containing a newline without changing JSON result fields.
+  created_at: 2026-12-16T15:07:53.533883998Z
+  modified_at: 2026-12-16T15:07:53.533883998Z
+  session_id: 01a27f61e0e9
+- id: 01a27f65-47d0-7aa0-bddd-03babc8ac9bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b301e7bd
+
+    from-review:PR-6188
+    Reviewed sha: 410182935ed28091bbd4b800ef486b40dfc64b3a
+
+    F5 — Deferred follow-up. The signed sketch says the contract test pins the schema string as well as field sets. The inherited story_4170_post_failures_and_contract test checks that the schema key exists but never asserts its value (story_4170_comments_publish_tests.rs:199–215). A typo in PUBLISH_SCHEMA would pass this test and the new handler table. Add an assertion for the literal aida.review.comments.publish/v1 through the handler.
+  created_at: 2026-12-16T15:07:53.680480432Z
+  modified_at: 2026-12-16T15:07:53.680480432Z
+  session_id: 01a27f61e0e9
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
