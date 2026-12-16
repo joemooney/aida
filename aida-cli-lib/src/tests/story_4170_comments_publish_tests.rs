@@ -116,17 +116,18 @@ fn story_4170_dedup_and_dry_run() {
         ("9", "CODEX-BOT", "0"),
         ("1", "other", "1"),
     ];
+    let comments = comments.map(|(id, author, fp)| ForgeComment {
+        id: id.into(),
+        url: id.into(),
+        author: author.into(),
+        body: marker(fp),
+        kind: "review_thread",
+    });
     forge
         .change_comments
         .lock()
         .unwrap()
-        .extend(comments.map(|(id, author, fp)| ForgeComment {
-            id: id.into(),
-            url: id.into(),
-            author: author.into(),
-            body: marker(fp),
-            kind: "review_thread",
-        }));
+        .extend(comments.map(|comment| (7, comment)));
     let i = fixture(&["x", "y", "aida-fingerprint:"]);
     b.dry_run = true;
     let out = publish(&b, &i).unwrap();
@@ -137,6 +138,26 @@ fn story_4170_dedup_and_dry_run() {
     assert_eq!(publish(&b, &i).unwrap().counts.posted, 1);
     assert_eq!(publish(&b, &i).unwrap().counts.skipped_duplicate, 2);
     assert_eq!(forge.inline_posts.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn story_4170_p3a2_comment_dedup_is_scoped_to_the_change() {
+    let forge = RecordingForge::new();
+    let mut input = fixture(&["text"]);
+    let first = publish(&batch(&forge), &input).unwrap();
+    assert_eq!(first.counts.posted, 1);
+    input.pr = 8;
+    let change = ChangeRef {
+        id: 8,
+        url: String::new(),
+        branch: String::new(),
+        base: String::new(),
+        title: None,
+    };
+    assert!(forge.list_change_comments(&change).unwrap().is_empty());
+    let second = publish(&batch(&forge), &input).unwrap();
+    assert_eq!(forge.list_change_comments(&change).unwrap().len(), 1);
+    assert_ne!(first.comments[0].id, second.comments[0].id);
 }
 
 fn keys(v: &Value) -> String {
