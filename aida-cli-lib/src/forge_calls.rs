@@ -127,8 +127,11 @@ pub(crate) fn record() {
 pub(crate) fn flush_on_exit() {
     #[cfg(test)]
     EXIT_FLUSH_STARTED.get_or_init(|| ());
+    flush_until(Instant::now() + Duration::from_secs(5));
+}
+pub(crate) fn flush_until(deadline: Instant) -> bool {
     let Some(appends) = APPENDS.get() else {
-        return;
+        return true;
     };
     let (done, wait) = mpsc::channel();
     // The worker acknowledges only after finishing the preceding append jobs.
@@ -138,13 +141,15 @@ pub(crate) fn flush_on_exit() {
     let result = appends
         .send(Box::new(ack))
         .map_err(|_| mpsc::RecvTimeoutError::Disconnected)
-        .and_then(|()| wait.recv_timeout(std::time::Duration::from_secs(5)));
+        .and_then(|()| wait.recv_timeout(deadline.saturating_duration_since(Instant::now())));
     if let Err(error) = result {
         eprintln!(
             "Error flushing forge-call records: {error} ({} undelivered)",
             PENDING.load(Ordering::Relaxed)
         );
+        return false;
     }
+    true
 }
 
 #[cfg(test)]
