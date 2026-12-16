@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T06:23:28.444187058Z
+modified_at: 2026-12-16T06:23:37.958418818Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -1013,6 +1013,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. The production hold-release audit launch lacks attribution coverage required by ADR-76.. No triage reason was given.'
   created_at: 2026-12-16T06:23:28.444182253Z
   modified_at: 2026-12-16T06:23:28.444182253Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d85-3589-7fe3-bc9e-a84ba010aa89
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4013):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a189bde3f569
+    Recorded: 2026-12-16T06:21:07.798501943+00:00
+    Findings:
+    1. TASK-4013 AC1 requires the hold-release audit comment to be recorded at launch. Exercise the production comment callback at aida-cli-lib/src/gate/rework_hold_release.rs:1110–1134 with a stub gh, and assert one record for a started comment even on a nonzero exit, zero on spawn failure, and zero for glab. The added row at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:519 calls forge_calls::output directly with no comment arguments. It would still pass if the gate callback stopped using that helper. The other release tests inject their own comment callbacks. The gate dependency inventory checks allowed paths and does not exercise the launch or its outcome. Main 55f9000959c57a6afbdadb51a768b178304b6086 does not attribute this audit launch. The PR introduces this gate-path attribution without a test of the changed production path, which is an ADR-76 test gap.
+    2. Deferred follow-up. Remove the unused RetryEtxtbsy import at aida-cli-lib/src/session_start.rs:5. The two migrated queries were its last users. Main 55f9000959c57a6afbdadb51a768b178304b6086 still used the trait in both queries. At the reviewed head the trait methods are called inside forge_calls.rs, leaving an unused-import warning in session_start.rs.
+    3. Deferred follow-up. The existing TASK-3682 guard at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:255 only recognizes the ordinary quoted gh literal. A production addition such as Command::new(r"gh").status() has a literal program name and leaves its measured count unchanged. Extend the constructor matcher and add a negative fixture for raw string literals. The same matcher is present on main 55f9000959c57a6afbdadb51a768b178304b6086 and integration b94dca144d8d6cde73ef274757877b16036fc688, so this is existing ratchet hardening.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T06:23:31.721171249Z
+  modified_at: 2026-12-16T06:23:31.721171249Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
