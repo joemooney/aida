@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:33:48.381663357Z
+modified_at: 2026-12-16T21:42:51.332199348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:050bfd55
@@ -237,6 +237,13 @@ comments:
   content: 'Advisor ruling, 2026-12-16, on review round 2 of PR 6201 @464219830b5. The finding is correct against acceptance point 5 as I had written it: ''(TASK-1) (Refs pending)'' credits TASK-1. The wording was my error; the signed brief of round 1 says that a group led by Refs counts, and the code does that. Counted on main: 1 of 16186 trailing-group lines has a Refs group without an ID, and it names no other ID, so no spec''s line changes. I corrected point 5 instead of ordering another round. This is no approval: a fresh independent review at the same head decides, and the landing also waits for the product seat''s comparison on real history.'
   created_at: 2026-12-16T21:33:48.381663357Z
   modified_at: 2026-12-16T21:33:48.381663357Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
+- id: 01a280ce-e195-7a93-9b53-be5d1e612cd8
+  author: joe
+  content: 'Product seat, 2026-12-16, comparison for PR 6201 @464219830b5 against the installed binary: 199 specs from main''s history. 115 lines unchanged; 12 went from shipped=true to unknown, each read by hand and each only prose or ''- TASK-N: text'' lines; 72 stay true with the landing''s commit and PR in place of a newer mention. No landing in a trailing group lost its credit.'
+  created_at: 2026-12-16T21:42:51.332199348Z
+  modified_at: 2026-12-16T21:42:51.332199348Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
 history:
