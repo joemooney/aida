@@ -55,7 +55,7 @@ pub(crate) fn log_path() -> Option<PathBuf> {
     Some(crate::kernel::aida_home_dir()?.join(".aida").join(LOG))
 }
 
-/// Attribute a successful launch in a shared process runner.
+/// Attribute a successful launch in a shared process runner by its program name.
 pub(crate) fn record_command(cmd: &std::process::Command) {
     if tracks(cmd) {
         record();
