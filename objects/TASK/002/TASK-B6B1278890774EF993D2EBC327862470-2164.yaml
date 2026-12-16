@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:22:19.588282297Z
+modified_at: 2026-12-16T08:23:44.311430171Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2784,6 +2784,34 @@ comments:
   created_at: 2026-12-16T08:22:19.864111882Z
   modified_at: 2026-12-16T08:22:19.864111882Z
   session_id: 01a27dedf406
+- id: 01a27df3-44a2-7a33-91fc-4275ae39bf97
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 01:35 MST on #6174 (TASK-4367 S3) at 6fca77dd6b9, after its first review. Both code findings are accepted; they have one cause: the preflight looks at the folder aida was started in, although `drain start --project P` works in P. This is the only fix round of this PR: afterwards it lands, or it is closed and the branch kept.
+
+    DO, codex, same branch task-4367-s3-selectors, one commit on top, at most 45 changed lines in this round (the whole PR at most 290):
+    1. CONFIG ONLY, no selector (finding 2): `check_config(Path::new("."))` becomes `check_config(Path::new("/"))`. Keys of scope "command" are the same in every folder, and in "/" Git reads no repository config, so a broken .git/config in the starting folder no longer matters. Tried with real Git: exit 128 in a checkout with a malformed .git/config, exit 0 in "/". Say why in the comment.
+    2. SELECTOR SET (finding 1): the checked project is the one the command works in. `drain start` is the only command among these routes with `--project`. If it is given, `project` is that path (then canonicalize, main_root and the identity checks as today); otherwise `crate::find_project_root()?` as now. Read it from the matches of the subcommand, for example `try_get_one::<String>("project").ok().flatten()`. The folder aida was started in is then not looked at.
+       RULED CONSEQUENCE, intended: `drain start --project TARGET` with a GIT_DIR of ANOTHER repository now refuses with exit 78, also if that repository is the starting folder. That is the goal of the spec ("refuses if the Git environment selects another repository than the one it works in"); on main that GIT_DIR reaches the child in TARGET and misroutes it. This replaces, for `drain start --project` only, the sentence of the 23:25 ruling "With a selector set and no project root it refuses as now". Without `--project` and outside a checkout it still refuses.
+    3. TESTS, in task_4367_drain_child, real Git:
+       a. Selector row: started in `source` with GIT_DIR of `target`: the child gets to "no drivable items in the queue", and no refusal.txt is written (as the row does now, with the right GIT_DIR).
+       b. New: started in `source` with GIT_DIR of `source`: refuses with 78.
+       c. New: started in the neutral `home` with only GIT_CEILING_DIRECTORIES set to an existing unrelated folder: gets to "no drivable items in the queue".
+       d. New: started in a checkout whose .git/config is malformed, with only gc.auto injected: gets to "no drivable items in the queue"; the same with url.x.insteadOf refuses with "injected Git config key".
+       MUST FAIL FIRST: c and d on the code of 6fca77dd6b9. Show the red runs in the PR body.
+
+    PR BODY: one sentence each for points 1 and 2 and for the ruled consequence.
+    TITLES: with points 1 to 3 done the criteria are met, and the completing "(TASK-4367)" in the title and in both commits is right. The three findings about titles and status fall away.
+    New commit subject: `[AI:codex] fix(landing): the check looks at the project a drain works in, not at the starting folder (TASK-4367)`.
+    NOTHING ELSE: no change to check_identity, main_root, clear_routing, SELECTORS, OVERLAYS, no gate/ file, no new variable, no baseline raised. `land run`, `pr train`, `burndown run`, `release` and `dev` do not change.
+    NO STOP RULE: publish; a doubt goes into the PR body. Never force-push.
+    Before the last test: `cargo fmt --all -- --check` and `make check-ci-fast`, rc=0.
+    TEST LAST, as ONE command: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_4367 landing_preflight bug2406 forge_calls && AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli --test landing_repository_preflight`, rc=0 for both.
+    AFTERWARDS: a delta review of the new head and full CI.
+  created_at: 2026-12-16T08:23:44.311430171Z
+  modified_at: 2026-12-16T08:23:44.311430171Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
