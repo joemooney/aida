@@ -1,5 +1,6 @@
 id: 01a27c28-74f0-7b12-8796-40221b20feb5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-537
+agreed_id: STORY-4276
 title: 'Review PR-6148: [AI:codex] fix(queue): a rework with no open pull request refuses an old review''s findings (Refs BUG-2799)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27c00`) for branch `bug-2799-s1-rework-needs-open-change`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T00:02:47.385504578Z
   session_id: 01a27c008c54
+  changes: []
+- id: 01a27c30-2930-7d71-8dcb-a5c6d6316d11
+  author: joe
+  timestamp: 2026-12-16T00:11:00.784170959Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: b9dd5c643fefcf8f868cdf54d2644cf7ac39861d
