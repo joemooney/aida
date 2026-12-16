@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T03:39:33.720914012Z
+modified_at: 2026-12-16T03:40:14.445140774Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -611,6 +611,28 @@ comments:
   created_at: 2026-12-16T03:39:33.720909282Z
   modified_at: 2026-12-16T03:39:33.720909282Z
   session_id: 01a27cebb540
+- id: 01a27cef-b655-7000-8f33-659c3b7b1948
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 20:45 MST on #6162 (TASK-4369 slice 1) at e26750aee46, after the first review. The one fix round.
+
+    THE BLOCKING FINDING IS RIGHT and is what the advisor had asked for already: the new Codex refusal has no committed test.
+    DO, codex, same branch, one commit on top, at most 45 changed lines in this round (the PR then has at most 245), no production change:
+    1. Test c of the slice 1 brief, in tests/task_2708_codex_fail_closed_tests.rs, as one table test named `task4369_...`: a named root whose default commit is missing refuses for no stamp, `none` and `native`, named by env and by cwd, and the text says that the trusted default branch could not be read. Control: a repository without any commit keeps the stamp rule (`none` and `native` pass, no stamp refuses).
+       The fixture must reach the new branch: there is no healthy local branch with the name of the default branch, because `trusted_default_branch_sha` would answer from it.
+    2. Must-fail first: take the new `if has_repository(..)` block out of codex_tool_env.rs; the test goes red. Output in the PR body, then restored exactly.
+    3. Correct the PR body so that it claims no more than the code does. It names two cases that stay as they are on main:
+       - origin/HEAD is unreadable and a conventional branch such as origin/main is healthy: the conventional branch answers;
+       - the remote default's commit is unreadable and a local branch of the same name is healthy: Codex goes by the local branch.
+
+    BOTH DEFERRED FINDINGS ARE ACCEPTED, no work here, in slice 2 or in a new spec. They are today's behaviour on main, the slice makes neither worse, and both need a damaged repository. Whoever can damage these refs can also rewrite them, so refusing here would protect nothing more.
+    The three lowered entries in scripts/origin-main-baseline.json are accepted.
+    TEST LAST: the final run uses the wide filter of the brief (83 tests before, plus the new one), on the pushed tree. Never force-push. Title and subjects keep (Refs TASK-4369).
+    If the next review blocks for a right reason, the PR is closed and the branch kept.
+  created_at: 2026-12-16T03:40:14.293058140Z
+  modified_at: 2026-12-16T03:40:14.293058140Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
