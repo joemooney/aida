@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T18:01:37.211721024Z
+modified_at: 2026-12-16T22:04:34.812432488Z
 req_type: Doc
 tags:
 - benchmarks
@@ -2057,6 +2057,19 @@ comments:
     3. Dispatched work4 (#364, reusing exact verified c07de1f58fd binary, zero compile) onto frozen test25 at xhigh/xhigh reasoning effort — pairing with work2's Showcase-26 xhigh/xhigh run for a 51-PR (65 Highs) same-binary xhigh/xhigh vs high/high effort study.
   created_at: 2026-12-16T18:01:37.211721024Z
   modified_at: 2026-12-16T18:01:37.211721024Z
+- id: 01a280e2-c47c-7912-974d-6239da9e5d26
+  author: joe
+  content: |-
+    Logged 2026-12-16 15:05 MST — LEGACY-EXPOSED HIGH-DENSITY 13-PR (73 HIGHS) COHORT FINAL (work3 #1798, c07de1f58fd, Balanced high/high, strict case-only confined judges):
+    - Pooled 13 PRs (73 golden Highs; 9 Active / 4 Inactive CodeGraph; IMPORTANT: 9/13 reviews exited 6 with 33 files not_reviewable_by_batch and 258 unchallenged findings — incomplete coverage, legacy-exposed, not fresh unseen):
+      - High Grounded F1: 67.27% (R 37/73 = 50.68%, P 36/36 = 100.0% PERFECT HIGH PRECISION!), H+M F1 66.89%, High AugP 90.79% (276/304), Overall AugP 92.66% (1,022/1,103!), overall golden covered 127/310, review wall 12,163s.
+      - Active CodeGraph (9 PRs, 18 Highs; 7 exit 6, 22 files not_reviewable_by_batch, 0 unchallenged): High F1 75.86% (11/18 R, 11/11 = 100.0% P), H+M F1 71.51%, High AugP 86.8% (66/76), Overall AugP 92.0% (446/485).
+      - Inactive CodeGraph (4 PRs, 55 Highs; 2 exit 6, 11 files not_reviewable_by_batch, 258 unchallenged): High F1 64.20% (26/55 R, 25/25 = 100.0% P), H+M F1 61.76%, High AugP 92.1% (210/228), Overall AugP 93.2% (576/618).
+      - Dedup (11/13 emitted): 722 -> 538 (-25.5%, 184 dropped, 1 guard-rejected); Multihop (11/13 emitted): 44 ranges, 66 greps, 269.6 KiB, 1 refuted, 6/6 novel confirmed; Caller-impact: 3/13 (5 files, 2 prod, 5 test).
+    - Cumulative c07de1f58fd strict confined-judge scoreboard across 80 PRs / 171 of ReviewBench's ~175 golden Highs (Showcase-26 86.79% + test25 85.25% + Large 8 90.32% + Unseen 8 71.43% + High-Density 13 67.27%): 110/171 R, 100/102 = 98.04% Matched High Precision (100.0% on 4 of 5 cohorts!).
+    - Key diagnostic bottleneck exposed: 33 modified source files skipped via not_reviewable_by_batch (exit 6) across 9/13 high-density PRs — inspecting engine batch-budget / large-file windowing next.
+  created_at: 2026-12-16T22:04:34.812432488Z
+  modified_at: 2026-12-16T22:04:34.812432488Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
