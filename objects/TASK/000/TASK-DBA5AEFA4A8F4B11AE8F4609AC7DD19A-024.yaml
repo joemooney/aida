@@ -1,5 +1,6 @@
 id: 01a2801c-e37c-7552-ae50-5ba358a0cee3
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-024
+agreed_id: TASK-4401
 title: A missing .claude/hooks leaves an empty file, and the second contained launch refuses
 description: 'Found during BUG-2976 (PR 6195), from the code only. claude_config_deny_paths always denies .claude/hooks, even when it is missing. The sandbox mounts over a missing protected path by creating an empty regular file on the host. So in a project without a .claude/hooks directory, the second contained launch refuses: ''<proj>/.claude/hooks is a regular file, expected a directory''. This is the same second-seat failure BUG-2976 fixed for settings files. It was not changed here, because the brief kept the scope to the settings files.'
 status: Draft
@@ -13,6 +14,13 @@ tags:
 - from-advisor:general
 - kind:observation
 - severity:major
+history:
+- id: 01a28028-39f2-76b1-81eb-4463e375994b
+  author: joe
+  timestamp: 2026-12-16T18:40:49.650831117Z
+  session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
+  harness_version: 2.1.349 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 73015df538a609bdd2ab192e4674c74598ace01a
   branch: bug-2976-empty-settings-file

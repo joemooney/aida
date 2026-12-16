@@ -1,5 +1,6 @@
 id: 01a28023-3c78-7263-8fd2-9a3a86b4743b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-559
+agreed_id: STORY-4306
 title: 'Review PR-6196: [AI:codex] fix(review): an origin with a custom SSH port works with throughput, landing-drought, review watch and land run (BUG-2975)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27ff3`) for branch `bug-2975-ssh-origin-port`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T18:35:47.544977267Z
   session_id: 01a27ff301cb
+  changes: []
+- id: 01a28028-363a-70e3-a55f-5e81281be4df
+  author: joe
+  timestamp: 2026-12-16T18:40:48.698479231Z
+  session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
+  harness_version: 2.1.349 (Claude Code)
   changes: []
 filed_at:
   code_sha: d91bb815dff029828d923c55c294b330ca8a4038
