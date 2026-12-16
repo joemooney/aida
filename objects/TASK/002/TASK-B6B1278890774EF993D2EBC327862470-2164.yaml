@@ -56,7 +56,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T01:29:50.531524189Z
+modified_at: 2026-12-16T01:29:54.227930924Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2271,6 +2271,20 @@ comments:
   content: 'Advisor ruling: ADVISOR SIGNATURE 2026-12-15 18:28 MST: fix round 1 on PR 6153 (S1b-3), brief .aida/tmp/brief-TASK-4367-s1b3-r1.md, sha b424e1603e09, is SIGNED and is the whole task: one missing test, at most 20 changed lines, only aida-cli/tests/landing_repository_preflight.rs, no production change, codex, the same branch, one commit, (Refs TASK-4367). It says the same as the advisor ruling of 18:27 on this spec.'
   created_at: 2026-12-16T01:29:43.139100214Z
   modified_at: 2026-12-16T01:29:43.139100214Z
+  session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c78-624f-78a0-afe1-17be418dcae9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6153):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5c990e9ab439
+    Recorded: 2026-12-16T01:24:13.879173495+00:00
+    Findings:
+    1. TASK-4367 S1b-3, ADR-76 test gap in the pre-effect release repository check. aida-cli-lib/src/landing_preflight.rs:135-146 adds a distinct fail-closed branch for the signed rule “A config file that exists but cannot be read refuses too.” The new real-Git integration case in aida-cli/tests/landing_repository_preflight.rs:570-607 uses a readable config and verifies only the later unresolved-store refusal. A change that converts every config read error to an empty configuration would leave that fixture green and would let an armed release reach release.sh when the config cannot be read. Protected main ab6c224a5ead6e473d4d54f263e499832c6b56c4 had no dedicated config-read refusal, so this untested path belongs to #6153. Extend the fixture with an armed invocation and a deterministic read error, for example invalid UTF-8 in the existing config file. Assert exit 78, the config-read diagnostic, no release.sh marker and the unchanged filesystem snapshot.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T01:29:53.999446863Z
+  modified_at: 2026-12-16T01:29:53.999446863Z
   session_id: 01a27c56-e718-7b31-ab7a-299decfd4367
   harness_version: 2.1.348 (Claude Code)
 history:
