@@ -24,8 +24,30 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T17:43:28.528736900Z
+modified_at: 2026-12-16T18:18:41.622690219Z
 req_type: Bug
+comments:
+- id: 01a28013-f6bb-7dd2-8f53-5b8fb223321d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD be9b9877f7fe436f887b4bdf54c616b6e8b3e922 and the native lane working diff.
+
+    - AC1: [evidence: behavioral-test] `bug_2975_load_origin_ports` checks port 2222 against GitLab (including a nested group) and a recognized GitHub host, plus ports 22 and 65535. It compares the full remote and the exact stored identity, API host, and project.
+    - AC2: [evidence: behavioral-test] The same test rejects empty, signed, zero, overflow, text, extra host colon, non-SSH schemes, and the SSH-only aliases at 443.
+    - AC3: [evidence: behavioral-test] The table checks the port and allowed range in the refusal. The HTTPS fixture includes synthetic credentials and checks that both are absent from the refusal.
+    - AC4: [evidence: behavioral-test] `bug_2975_open_change_count_uses_api_hostname` checks that the landing caller returns two listed changes and that the fake glab sees the exact portless host.
+
+    The load check and API pin share the existing host parser. The port test runs after user info is removed and uses the last colon. A second colon in the host part, signed digits, and out-of-range numbers all refuse. The SSH-only alias comparisons ignore case. A portless origin skips the port check. The two changed files were reviewed against the brief. The PR body records the other origin-port handling found during inspection.
+
+    Sources reviewed: `review_watch_forge.rs:214`, `story_2906_throughput_guard_tests.rs:1952`, and `story_2906_throughput_guard_tests.rs:1994`. The tests use local Git fixtures and a fake glab. Live forge service behavior and independent review are outside this implementer evidence.
+
+    The two baseline probes failed with the original port error. Both passed on the reviewed patch. The production check, formatting check, manifest check, structural guard fixtures, and all 51 fast gates passed.
+  created_at: 2026-12-16T18:18:41.622690219Z
+  modified_at: 2026-12-16T18:18:41.622690219Z
+  session_id: 01a27ff301cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
   author: joe
