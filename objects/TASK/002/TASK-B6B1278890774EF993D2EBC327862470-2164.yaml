@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T05:27:39.067573479Z
+modified_at: 2026-12-16T06:09:59.609094533Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2484,6 +2484,23 @@ comments:
   modified_at: 2026-12-16T05:13:45.827019909Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d78-d191-7a70-816b-6141aceac51e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 56cafa703ed156e220c361951d1ec33594eb76dc (native seat base). Reviewed the pending diff against origin/main, SHA-256 73c8f91288771308ad42c9c7c51f6166eed75c9ab530103191d0381ca016e8a3, with four changed files and 214 changed lines.
+
+    Brief a [evidence: behavioral-test]. Seven foreign-selector routes exit 78 before fixture writes or agent launches. The safe main comparison exited 23 and 1.
+    Brief b and e [evidence: behavioral-test]. The Git child sees neither selector and retains gc.auto. The no-selector control saw zero probes on main and on the restored implementation.
+    Brief c [evidence: behavioral-test]. The queue work child in a separate checkout reaches empty-queue exhaustion without a refusal file. The removal bypass reproduces exit 78.
+    Brief d [evidence: behavioral-test]. The drain coordinator sees the selector removed and require refuses a root outside the verified set. The removal bypass exposes .git to the fixture coordinator.
+    Startup order [evidence: manual-inspection]. Reviewed command and nested-subcommand matching, config-only and multiple-selector behavior, and failure ordering. The existing identity checks precede the recorder flush. A failed flush exits 78 before the removal function runs. Only burndown retains its verified scope among these newly cleared routes. The ExecContext exception matches a single call with zero ledger growth.
+
+    Production check, formatting, manifest, structural checks, 51 fast gates, both guard suites and both final targeted suites passed. The launcher reported a stale build seed after the final test jobs, which ran to completion and returned exit 0. Independent review and final remote head verification follow native host publication.
+  created_at: 2026-12-16T06:09:59.609094533Z
+  modified_at: 2026-12-16T06:09:59.609094533Z
+  session_id: 01a27d51d5ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
