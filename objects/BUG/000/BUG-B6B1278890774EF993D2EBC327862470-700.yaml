@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T13:24:15.459340391Z
+modified_at: 2026-12-16T13:25:17.216789694Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b5298ff
@@ -277,6 +277,18 @@ comments:
   created_at: 2026-12-16T13:24:15.459336446Z
   modified_at: 2026-12-16T13:24:15.459336446Z
   session_id: 01a27f02fea7
+- id: 01a27f07-57e7-7cb3-9844-e141be591ead
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 06:26 MST: the rest of BUG-2973 after promotion 191. The review of PR 6185 (approved at 8858cd5b463) left three deferred gaps. All three are accepted as right; none is worse than main before it. They are done together in ONE last slice that completes this spec:
+    1. unread_note: only a row without an external provider counts as resolved (an outside ticket with the same ID does not hide the note).
+    2. unread_note recognises every built-in AIDA type prefix (CR, DOC and FAQ are missing today), from the one list in aida-core and not from a second copy. Foreign keys such as PROJ-123 stay out. The external work-item lookup itself does not change.
+    3. A store path whose lookup fails (for example permission denied) is reported as unreadable, not as missing. Nothing is created.
+    Each with one test row that fails first. At most 80 changed lines, base integration, drain, completing title "(BUG-2973)". It starts only after 191 is on main and integration has merged main. After this slice, further gaps of the note that main has too are accepted and do not reopen the spec.
+  created_at: 2026-12-16T13:25:17.216789694Z
+  modified_at: 2026-12-16T13:25:17.216789694Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a27ad7-f1b1-7d21-a80d-1b32bc38057f
   author: joe
