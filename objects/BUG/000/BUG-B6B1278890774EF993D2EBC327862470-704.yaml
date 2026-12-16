@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T21:54:52.831261670Z
-modified_at: 2026-12-16T22:30:17.910782348Z
+modified_at: 2026-12-16T22:30:54.262764020Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9cf5436e
@@ -55,6 +55,13 @@ comments:
   created_at: 2026-12-16T22:30:18.202654566Z
   modified_at: 2026-12-16T22:30:18.202654566Z
   session_id: 01a280f7bcde
+- id: 01a280fa-ddae-7ca2-8a3d-cd4edc18ccab
+  author: joe
+  content: 'RULING on PR 6203 @2939a53012c (advisor, 2026-12-16): one fix round, at most 15 changed lines, tests/test_ci_test_shards.py only. The finding is valid: the check leaves out overrides with test-group serial, so an earlier serial entry with the filter of the two-node test could bring back 180 s unseen. Compare the FULL ordered list of config[''overrides''], the existing serial entry (task_1283_protocol_cli) included, and correct the comment above it. Mutation that must fail: an extra serial override with the two-node filter and terminate-after 18. The PR stays completing; its title does not change.'
+  created_at: 2026-12-16T22:30:54.126671820Z
+  modified_at: 2026-12-16T22:30:54.126671820Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a280dc-0b00-7d32-b780-4fe6f8749ef0
   author: aida-session-start
