@@ -16,12 +16,12 @@ description: |
   - AC1 (reduced by advisor ruling 2026-12-15): no production gh launch is left without a record at launch. One shared launch function is not required. The TASK-3682 allowlist keeps only entries that start git or aida, each with a comment that names what it starts, and the test fails when a new raw gh launch is added.
   - AC2 (reduced by advisor ruling 2026-12-15): the generic process runner still recognises gh by the program name or by AIDA_TEST_GH_BINARY; that is accepted. git and aida launches are never recorded, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:17:35.102765587Z
+modified_at: 2026-12-16T04:36:49.678162013Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -921,6 +921,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a27d23-8584-78c2-8d50-2f933d373cd8
+  author: aida-auto-bump
+  timestamp: 2026-12-16T04:36:49.668654894Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a27d23-858e-73e0-b90a-73a90154c8c7
+  timestamp: 2026-12-16T04:36:49.678160004Z
+  agent: aida
+  commit_sha: 7d37a5efc82620af3a02f020ddb5f20578106dd2
+  summary: Completed via merge 7d37a5ef
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -931,3 +944,7 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-16T04:36:49.668648141Z
+  completion_sha: 7d37a5efc82620af3a02f020ddb5f20578106dd2
