@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T06:06:25.941931738Z
+modified_at: 2026-12-16T06:07:33.720709095Z
 req_type: Story
 tags:
 - core-boundary
@@ -2322,6 +2322,25 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-16T06:06:25.707066787Z
   modified_at: 2026-12-16T06:06:25.707066787Z
+  session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27d76-9829-79c3-ad0c-8090fe68f301
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 23:07 MST on STORY-4170 P3 (question of the product seat, 23:06).
+
+    1. OFFLINE RULE FOR G2: YES. publish makes no tracker call. It replaces answer 2 of 18:01 (a live lookup in which only "exists" or 404 counts). Reason: without the network there is no partial answer, no deadline and no error text to classify, and the only loss is a false refusal. The lookup of review prepare does not change.
+       The rule: collect the keys from the PR title, the branch and ALL commit subjects of merge base..head with the same extract_work_item_keys as prepare, without its limits of 5 keys and 32 subjects. The batch is refused with external_work_item_context (42) if prepare COULD have asked a tracker about one of them. The detail names the key.
+       Conditions:
+       a. "Could have asked" is one function beside resolve_work_item and follows its order: a key found in this project's AIDA store is fine; a Jira-shaped key outside a non-empty jira_projects list is never asked about, so it is fine; with work_item_cmd every other key is asked; #N, GH-N and GL-N are asked when the forge is GitHub or GitLab; a Jira-shaped key is asked when jira_base_url is set. This includes a key in AIDA form that is not in the store. A table test covers each of these rows, so that a later change of resolve_work_item is noticed.
+       b. context_unavailable (42) for an unreadable merge base, head, subject list or store, for an operator config file that exists but is refused or cannot be read, AND for project rules on the default branch that cannot be read: today all of these silently mean "off". A file that does not exist is simply "not configured".
+       c. Known limits, to be named in the help of P3b: the check sees the configuration of the machine that publishes, and the title as it is now. Work items given by hand (--work-item), from another machine or from an older title are covered only by the external_work_items declaration of the input (G1).
+    2. SPLIT P3a / P3b: YES.
+       P3a, no caller: the function above, items 7 and 8 of the P2b brief, the test of body_too_large, and b55f8ee0 (a start that fails with any error is "could not be started", never "unknown"; only an error after the start is unknown). At most 400 changed lines. If it does not fit, b55f8ee0 and item 8 go into a PR of their own, never into P3b.
+       P3b: the command as proposed. A failed login or listing ends with exit code 1, and the output says that nothing was posted. The head is read again directly before the first post.
+       P3a starts when #6167 is on main. P3b starts when P3a is on main. Both briefs come to me for signature.
+  created_at: 2026-12-16T06:07:33.720709095Z
+  modified_at: 2026-12-16T06:07:33.720709095Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
 history:
