@@ -12,12 +12,12 @@ description: |-
 
   Accepted as they are on main, no work here: an unreadable origin/HEAD with a healthy conventional branch; an unreadable commit of the remote default with a healthy local branch of the same name; the forge fallback (gh repo view); landing routes without a preflight (TASK-4367).
   The rulings on this task and on BUG-2841 apply.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T09:06:39.475900468Z
+modified_at: 2026-12-16T09:26:35.902182177Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -959,6 +959,12 @@ comments:
   modified_at: 2026-12-16T09:06:39.475900468Z
   session_id: 01a27e00daea
   harness_version: codex-cli 0.167.0
+- id: 01a27e2c-d07e-7350-a48b-9bfb04e84090
+  author: aida-publication-done
+  content: Implementer push 8c08468a3fca declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T09:26:35.902181701Z
+  modified_at: 2026-12-16T09:26:35.902181701Z
+  session_id: 01a27e00daea
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
@@ -1285,6 +1291,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27e2c-d07e-7350-a48b-9be5a8606008
+  author: aida-publication-done
+  timestamp: 2026-12-16T09:26:35.902179924Z
+  session_id: 01a27e00daea
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
