@@ -1,5 +1,6 @@
 id: 01a27e28-4446-7282-b88f-66026057a153
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-551
+agreed_id: STORY-4293
 title: 'Review PR-6176: [AI:codex] feat(review): a change that names an outside work item refuses publishing, without asking a tracker (Refs STORY-4170)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27dd8`) for branch `story-4170-p3a-offline-work-items`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-16T09:21:48.750939997Z
   session_id: 01a27dd8b4ff
+  changes: []
+- id: 01a27e2d-e899-77c3-b969-9745343785df
+  author: joe
+  timestamp: 2026-12-16T09:27:47.609453824Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
   changes: []
 filed_at:
   code_sha: 13602b5463a559a49f529dd059879f7b0e9e8eb2
