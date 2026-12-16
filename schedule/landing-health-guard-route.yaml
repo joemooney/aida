@@ -5,3 +5,9 @@ last_by:
   session: 01a27965-4f32-7c71-a1e4-c8dd72651fe0
   vendor: claude
 result: done
+due_since: 2026-12-16T10:10:10.551575378Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-16T10:05:55.136261049Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 94 minutes; 5 open PRs; #6178: awaiting review; #6177: merge hold; #6176: merge hold; #6175: awaiting review; #6174: awaiting review'
