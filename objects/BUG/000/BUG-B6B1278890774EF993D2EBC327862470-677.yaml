@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T08:54:07.614647745Z
+modified_at: 2026-12-16T09:00:03.698883025Z
 req_type: Bug
 comments:
 - id: 01a27e03-a205-7700-929e-ff0d60ade2f4
@@ -25,6 +25,18 @@ comments:
   modified_at: 2026-12-16T08:45:10.403179004Z
   session_id: 01a27df9-c268-7c50-bbd2-4dab04b9e12e
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e14-8566-7fc3-b599-06f164a51f31
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49f3478e9fe443d252d1e143bdef9c5c926877b5 and the native lane's pending patch (test file blob 4b536489fbaa3915553a5aa06001f03900d640b4). I inspected the main merge-base diff, the integration base, the pending diff, and untracked status.
+
+    The one edited test reads the existing per-scope ladder counter immediately after the refresh and verifies a positive wait at or below the existing cap (cached_git_backend.rs:4457). The lock error, diagnostic, and rollback checks are preserved. The counter and cap use the same Duration units and the scope stays live. Per-scope initialization and the immediate read prevent a prior backend from supplying the recorded wait. Removing the arm returned exit 101 at the positive-wait assertion with 0ns, and the production line was restored byte-for-byte. No parsing, iteration, or authority path changes. The test still exercises a real SQLite lock; a separate end-to-end latency assertion would measure other work and scheduler delays. No actionable findings.
+  created_at: 2026-12-16T09:00:03.698883025Z
+  modified_at: 2026-12-16T09:00:03.698883025Z
+  session_id: 01a27e0ed23c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
   author: joe
