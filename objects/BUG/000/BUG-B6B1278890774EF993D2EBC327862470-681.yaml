@@ -121,6 +121,20 @@ comments:
   created_at: 2026-12-16T20:36:12.470257768Z
   modified_at: 2026-12-16T20:36:12.470257768Z
   session_id: 01a2808e0478
+- id: 01a28093-2bb0-7c11-83cf-f3beedf2551d
+  author: joe
+  content: |-
+    RULING on PR 6201 @2805d481839 (advisor, 2026-12-16): one fix round, at most 75 changed lines, brief brief-BUG-2954-r1-signed.md.
+    1. Findings 1, 2 and 3 are valid and blocking: main shows these landings and the PR loses them. A mention on origin/main no longer hides a landing on local main; every consecutive trailer group counts, also the Refs part of a mixed group.
+    2. Finding 4 (a group before a last group without an ID) is corrected in the same walk.
+    3. Finding 5 (long node-prefixed IDs) is the same on main and is out of scope; acceptance point 5 of the spec now says so.
+    4. Finding 6: one sentence in the docs says that the JSON view uses a broader match. No code change there.
+    5. Finding 7: the PR stays completing, because this round meets the criteria.
+    6. Finding 8 does not apply: this is not a partial landing.
+  created_at: 2026-12-16T20:37:38.352667290Z
+  modified_at: 2026-12-16T20:37:38.352667290Z
+  session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
