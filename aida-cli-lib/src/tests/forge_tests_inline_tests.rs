@@ -2203,13 +2203,16 @@ echo '{"resources":{"core":{"remaining":19,"limit":100,"reset":3600}}}'
 fn bug_2974_http_reader() {
     let body = "trace\n\nHTTP/1.1 200\n";
     for (headers, status, exit) in [
-        ("HTTP/1.1 200 OK\r\nX: a\r\n\r\n", 200, 0),
-        ("HTTP/2.0 202 Accepted\nX: a\r\n\r\n", 202, 0),
-        ("HTTP/2.0 302 Found\n\n", 302, 0),
-        ("HTTP/1.1 500 Internal Server Error\nX: a\n\n", 500, 0),
-        ("HTTP/2.0 200 OK\n\n", 200, 1),
+        (&b"HTTP/1.1 200 OK\r\nX: a\r\n\r\n"[..], 200, 0),
+        (b"HTTP/2.0 202 Accepted\nX: a\r\n\r\n", 202, 0),
+        (b"HTTP/2.0 302 Found\n\n", 302, 0),
+        (b"HTTP/1.1 500 Internal Server Error\nX: a\n\n", 500, 0),
+        (b"HTTP/2.0 200 OK\n\n", 200, 1),
+        (b"HTTP/1.1 200 Succ\xe8s\n\n", 200, 0),
+        (b"HTTP/1.1 404 Introuv\xe8\n\n", 404, 0),
     ] {
-        let mut out = fake_output(exit, &format!("{headers}{body}"), "");
+        let mut out = fake_output(exit, "", "");
+        out.stdout = [headers, body.as_bytes()].concat();
         assert_eq!(read_glab_api_response(&mut out).unwrap(), status);
         assert_eq!(out.stdout, body.as_bytes());
         assert_eq!(out.status.success(), status < 300 && exit == 0);

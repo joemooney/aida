@@ -5979,7 +5979,8 @@ fn read_glab_api_response(out: &mut Output) -> Result<u64> {
 
     let mut lines = out.stdout.split_inclusive(|&byte| byte == b'\n');
     let status_line = lines.next().unwrap_or_default();
-    let mut fields = std::str::from_utf8(status_line)?.split_ascii_whitespace();
+    let status_text = String::from_utf8_lossy(status_line);
+    let mut fields = status_text.split_ascii_whitespace();
     let status = fields
         .next()
         .filter(|version| matches!(*version, "HTTP/1.0" | "HTTP/1.1" | "HTTP/2.0" | "HTTP/3.0"))
