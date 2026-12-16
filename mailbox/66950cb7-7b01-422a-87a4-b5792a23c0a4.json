@@ -1,0 +1,21 @@
+{
+  "id": "66950cb7-7b01-422a-87a4-b5792a23c0a4",
+  "thread_id": "66950cb7-7b01-422a-87a4-b5792a23c0a4",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797435077890,
+  "body": "pushed: #6189 @543ba93d36b3a62ff6609e9bf6d3b88297428c93 ready for review (BUG-2973, last slice, base integration, codex, completes the spec).\nProduct read the whole diff against brief 829208141b5f with amendment A: all three gaps and amendment test d are there, 79 changed lines (cap 80), one file, four must-fail runs in the PR body, last targeted run 161 passed, untested=false.\nNo open doubt from product. Fast CI was still pending at 08:31. The lane has ended and its lease is gone; the spec is Done.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:2fc9ddb89b2ba1d11abac1d94dae7fd35a4d08e4f00253f5e27c9fac196dab4a",
+  "from_vendor": "claude"
+}
