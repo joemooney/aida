@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "spec": "DOC-B6B1278890774EF993D2EBC327862470-012",
+  "publishes": [
+    {
+      "at": "2026-12-16T19:38:20.292740123Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T19:38:20.017235766Z",
+      "spec": "DOC-b6b1278890774ef993d2ebc327862470-012",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-16T19:38:20.047031197Z",
+      "spec": "DOC-b6b1278890774ef993d2ebc327862470-012",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
