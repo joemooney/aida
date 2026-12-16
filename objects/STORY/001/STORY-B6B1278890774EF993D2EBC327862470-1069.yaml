@@ -45,6 +45,7 @@ tags:
 - deferred-comment:finding-hash:42b67ac2
 - deferred-comment:finding-hash:43ad0197
 - deferred-comment:finding-hash:47b08071
+- deferred-comment:finding-hash:4e2c9aa4
 - deferred-comment:finding-hash:51ac9953
 - deferred-comment:finding-hash:5412b918
 - deferred-comment:finding-hash:5bded4ca
@@ -66,17 +67,20 @@ tags:
 - deferred-comment:finding-hash:a7e837ab
 - deferred-comment:finding-hash:abe3591f
 - deferred-comment:finding-hash:b1b5c845
+- deferred-comment:finding-hash:b3dc2abc
 - deferred-comment:finding-hash:ba912df1
 - deferred-comment:finding-hash:bae18a4c
 - deferred-comment:finding-hash:c2cb3673
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:d57b6119
+- deferred-comment:finding-hash:d89b38a1
 - deferred-comment:finding-hash:da0f5618
 - deferred-comment:finding-hash:ddd69eb9
 - deferred-comment:finding-hash:e10cb028
 - deferred-comment:finding-hash:e2f5f050
 - deferred-comment:finding-hash:e779340e
+- deferred-comment:finding-hash:ece87ef9
 - deferred-comment:finding-hash:ececb793
 - deferred-comment:finding-hash:f0823d6d
 - deferred-comment:finding-hash:f137a496
@@ -1996,6 +2000,54 @@ comments:
   created_at: 2026-12-16T00:47:20.046889640Z
   modified_at: 2026-12-16T00:47:20.046889640Z
   session_id: 01a27c1fb01c
+- id: 01a27c54-6eae-7730-a934-db76b92c396d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b3dc2abc
+
+    from-review:PR-6152
+    Reviewed sha: 3443b35b89110e9270cf4807b9206fc359f5c967
+
+    Preserve or refuse malformed comment evidence in GitHubForge::list_change_comments (aida-cli-lib/src/forge.rs:4149–4155). A successful page containing [{"id":9,"body":false,"html_url":42,"user":{"login":7}}] is accepted as a comment with an empty body, URL, and author. A caller can then report a fingerprint absent or return a posted result with no URL from corrupted evidence. Decode and validate each endpoint’s row shape, preserve legitimate nullability for review bodies and users where applicable, and add fixtures that check a nonempty marker body and URL survive plus an invalid field refuses the whole listing.
+  created_at: 2026-12-16T00:50:37.870108749Z
+  modified_at: 2026-12-16T00:50:37.870108749Z
+  session_id: 01a27c51565e
+- id: 01a27c54-6fab-71c0-bca9-ae5e0de0ba6e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ece87ef9
+
+    from-review:PR-6152
+    Reviewed sha: 3443b35b89110e9270cf4807b9206fc359f5c967
+
+    Scope RecordingForge comments and the post log by change ID (aida-cli-lib/src/forge.rs:7578–7606). After posting a marker to PR 7, listing PR 8 returns that marker because both methods discard ChangeRef. A future duplicate-detection test can then falsely skip a fresh PR or pass despite posting to the wrong PR. Retain the PR ID in both stores and verify isolation using two PR IDs.
+  created_at: 2026-12-16T00:50:38.123218328Z
+  modified_at: 2026-12-16T00:50:38.123218328Z
+  session_id: 01a27c51565e
+- id: 01a27c54-7114-7e33-8cb2-d2a7383a8bde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e2c9aa4
+
+    from-review:PR-6152
+    Reviewed sha: 3443b35b89110e9270cf4807b9206fc359f5c967
+
+    Bound elapsed time for the new GitHub page scan (aida-cli-lib/src/forge.rs:4135–4140). A direct list_change_comments call with no outer forge deadline runs through the unbounded branch of forge_lookup::deadline_output. A stalled gh on page 1 can therefore prevent a result indefinitely even with the page-count cap. Scope a shared deadline across the entire walk and check expiration on later pages.
+  created_at: 2026-12-16T00:50:38.484097799Z
+  modified_at: 2026-12-16T00:50:38.484097799Z
+  session_id: 01a27c51565e
+- id: 01a27c54-71e8-7482-bf6e-39e40eec35b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d89b38a1
+
+    from-review:PR-6152
+    Reviewed sha: 3443b35b89110e9270cf4807b9206fc359f5c967
+
+    Account for deletions shifting GitHub page offsets before treating a listing as complete (aida-cli-lib/src/forge.rs:4135–4147). For 101 comments in ID order, after page 1 returns the first 100, deleting any earlier comment moves the still-present 101st comment into page 1. Page 2 then returns empty and this function returns success with the marker on the 101st comment missing. Exercise that boundary and provide a consistency check or a bounded re-read before a downstream consumer acts on absence.
+  created_at: 2026-12-16T00:50:38.696631627Z
+  modified_at: 2026-12-16T00:50:38.696631627Z
+  session_id: 01a27c51565e
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
