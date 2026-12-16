@@ -487,3 +487,68 @@ fn task4013_slice5_draft_reset_records_only_successful_spawns() {
     crate::pr_cmd::return_to_draft(&root, 42);
     assert_eq!(callers(), ["cli"]);
 }
+
+#[test]
+fn task4013_slice6_remaining_launches_are_recorded_once() {
+    use crate::gate::rework_hold_release::post_audit_comment;
+    use crate::session_start::{self, ReviewForge};
+
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    let rows: [(&str, fn(ReviewForge, &Path)); 5] = [
+        ("query_pr_metadata", |forge, root| {
+            let _ = session_start::query_pr_metadata(forge, 42, root);
+        }),
+        ("query_pr_source_branch", |forge, root| {
+            let _ = session_start::query_pr_source_branch(forge, 42, root);
+        }),
+        ("run_forge_cli", |forge, root| {
+            let _ = crate::merge_hold::run_forge_cli(root, forge.cli_name(), &[]);
+        }),
+        ("run_forge_cli_stdout_bounded_with", |forge, root| {
+            let _ = crate::merge_hold::run_forge_cli_stdout_bounded_with(
+                root,
+                forge.cli_name(),
+                &[],
+                Duration::from_secs(5),
+            );
+        }),
+        ("post_audit_comment", |forge, root| {
+            let result = post_audit_comment(root, forge.forge_kind(), 42, "o/r", "audit log");
+            assert_eq!(result.is_ok(), forge == ReviewForge::GitLab, "{result:?}");
+        }),
+    ];
+    let mut failures = Vec::new();
+    let mut previous = 0;
+    let failure = "#!/bin/sh\nprintf '%s\\0' \"$@\" > args\nexit 1\n";
+    let success = "#!/bin/sh\nexit 0\n";
+    for (case, forge, script, expected) in [
+        ("missing gh", ReviewForge::GitHub, None, 0),
+        ("gh exits 1", ReviewForge::GitHub, Some(failure), 1),
+        ("glab exits 0", ReviewForge::GitLab, Some(success), 0),
+    ] {
+        if let Some(script) = script {
+            crate::test_exec::write_executable(&root.join(forge.cli_name()), script);
+        }
+        for (name, run) in rows {
+            run(forge, &root);
+            crate::forge_calls::flush_for_tests();
+            let current = match std::fs::read_to_string(log_path()) {
+                Ok(log) => log.lines().count(),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+                Err(error) => panic!("read forge log: {error}"),
+            };
+            if current != previous + expected {
+                failures.push(format!(
+                    "{name}, {case}: records {previous} -> {current}, expected +{expected}"
+                ));
+            }
+            previous = current;
+        }
+    }
+    assert!(std::fs::read("args").unwrap() == b"pr\0comment\x0042\0-R\0o/r\0--body\0audit log\0");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

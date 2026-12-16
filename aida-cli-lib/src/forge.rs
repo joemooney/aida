@@ -7340,6 +7340,8 @@ pub(crate) mod fake {
         /// Every transport attempt `merge_change_guarded` sent.
         pub(crate) attempts: Arc<Mutex<u32>>,
         pub(crate) change_comments: Arc<Mutex<Vec<ForgeComment>>>,
+        pub(crate) comment_listings: Arc<Mutex<Vec<u64>>>,
+        pub(crate) fail_start_line: Option<u32>,
         pub(crate) inline_posts: Arc<Mutex<Vec<(String, InlineComment)>>>,
         pub(crate) reject_line: Option<u32>,
         pub(crate) unknown_line: Option<u32>,
@@ -7377,6 +7379,8 @@ pub(crate) mod fake {
                 between_attempts: None,
                 attempts: Arc::new(Mutex::new(0)),
                 change_comments: Arc::default(),
+                comment_listings: Arc::default(),
+                fail_start_line: None,
                 inline_posts: Arc::default(),
                 reject_line: None,
                 unknown_line: None,
@@ -7590,6 +7594,7 @@ pub(crate) mod fake {
             comment: &InlineComment,
         ) -> Result<PostedComment> {
             let line = Some(comment.line);
+            anyhow::ensure!(self.fail_start_line != line, "could not start forge CLI");
             if self.reject_line == line {
                 return Err(InlinePostFailure::Rejected("line outside the diff".into()).into());
             }
@@ -7610,7 +7615,8 @@ pub(crate) mod fake {
             }
             Ok(PostedComment { id, url })
         }
-        fn list_change_comments(&self, _: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+            self.comment_listings.lock().unwrap().push(c.id);
             Ok(self.change_comments.lock().unwrap().clone())
         }
         fn comment_author_login(&self) -> Result<String> {
