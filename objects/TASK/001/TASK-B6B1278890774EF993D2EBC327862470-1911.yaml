@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T02:24:05.533262521Z
+modified_at: 2026-12-16T02:26:16.874427366Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -497,6 +497,21 @@ comments:
   created_at: 2026-12-16T02:24:05.533257839Z
   modified_at: 2026-12-16T02:24:05.533257839Z
   session_id: 01a27c8c8830
+- id: 01a27cac-0018-7850-8424-ce105070d8e7
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-15 19:27 MST on TASK-4013 slice 5 (integration track), after the lane stopped at brief point 4. The lane was right to stop: my brief ordered a direct environment read that the environment-read ratchet refuses.
+
+    CHANGED: the code change of brief point 4 is dropped. forge_calls::tracks keeps `aida_core::exec_context::Environment::capture().var("AIDA_TEST_GH_BINARY")`. Of point 4 only the doc comment of record_command changes, and it describes the code as it is. No baseline is raised and no ratchet entry is added.
+    The cost is accepted: one environment copy, only for a launch whose program is not named `gh`, because the name is checked first.
+
+    UNCHANGED: every other point of the brief (399c0eab612e), ruling 3, test a, the line cap and the completing title.
+
+    NEXT ROUND, codex: continue from the salvaged work of the stopped lane (branch task-4013-s5-close, base 7fc2ec49145, 7 changed files). Revert only that one hunk in forge_calls::tracks, then make check-ci-fast, then the targeted test LAST. The must-fail runs already done stay valid unless one of them touched that hunk; repeat such a one.
+  created_at: 2026-12-16T02:26:16.728932959Z
+  modified_at: 2026-12-16T02:26:16.728932959Z
+  session_id: 01a27c9b-1d6c-7b60-aec5-cb5c83fb77ba
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
