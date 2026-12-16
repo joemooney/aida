@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-16T14:14:41.829516746Z
-modified_at: 2026-12-16T14:15:30.868171976Z
+modified_at: 2026-12-16T14:20:18.759464266Z
 req_type: Story
 tags:
 - architecture
@@ -47,6 +47,15 @@ relationships:
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-12-16T14:15:30.868114623Z
   created_by: joe
+comments:
+- id: 01a27f39-b7c7-7d90-b991-4501e7534182
+  author: joe
+  content: |-
+    Open-source reference targets for the two open standard buses (zero vendor lock-in):
+    1. SARIF 2.1.0 Advisory Challenger (findings bus): CodeQL (OSS/Rust/multi-language), Joern (Apache-2.0 CPG), Semgrep (OSS), Clippy (clippy-sarif), and Rust MIR analyzers (RAPx / Rudra).
+    2. StaticGraphProvider (compiler-accurate graph bus supplementing tree-sitter CodeGraph): SCIP indexers — rust-analyzer scip (cross-crate Rust symbols, trait impls, macro expansions), scip-typescript, scip-python, scip-go, scip-java, scip-clang, scip-dotnet — as the first concrete open provider implementing the symbol-identity, revision/mode provenance, and missing-context contracts.
+  created_at: 2026-12-16T14:20:18.759464266Z
+  modified_at: 2026-12-16T14:20:18.759464266Z
 history:
 - id: 01a27f35-45a6-7b91-848d-cadbb9b9ad15
   author: joe
