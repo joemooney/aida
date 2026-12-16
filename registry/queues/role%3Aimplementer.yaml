@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a257c4-b927-79d2-ba08-f00b34ea5df3
+  position: -2415000
+  added_by: role:implementer
+  added_at: 2026-12-16T01:20:09.037467367Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a1cef2-8ef8-7a91-8bf5-8c355f47fe38
   position: -2414000
   added_by: role:implementer
@@ -264,12 +270,6 @@
   added_by: role:implementer
   note: 'CR at 1d072bf9140: 2 fail-safe regressions'
   added_at: 2026-12-09T16:54:51.431483523Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a257c4-b927-79d2-ba08-f00b34ea5df3
-  position: -2144000
-  added_by: role:implementer
-  added_at: 2026-12-09T11:48:23.909494970Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a250a7-d89a-76c1-9324-25662bc23112
