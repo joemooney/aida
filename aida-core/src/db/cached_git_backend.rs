@@ -4436,6 +4436,12 @@ mod tests {
     // trace:BUG-1956 | ai:claude
     #[test]
     fn bug_1956_bounded_refresh_never_serves_a_pending_migration() {
+        // Clear retry overrides from parallel tests to exercise the default ladder.
+        // trace:BUG-2950 | ai:codex
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_CACHE_RETRY_COUNT", None),
+            ("AIDA_CACHE_RETRY_MS", None),
+        ]);
         use super::super::cache_refresh::{CacheReadScope, ReadBudget};
         let root = tempdir().unwrap();
         let (store_root, cache_path) = bug_1956_migration_pending_fixture(root.path());
