@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T14:16:33.214769239Z
-modified_at: 2026-12-16T00:29:40.624193662Z
+modified_at: 2026-12-16T00:32:56.834092335Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ddb3599
@@ -637,6 +637,13 @@ comments:
   content: 'Advisor ruling: Last round on PR 6140, relaunched on Claude because codex''s content filter stopped the codex lane: the whole task is .aida/tmp/brief-TASK-3798-g3.md, sha256 a0c52b287e97 (advisor ruling 2026-12-15 16:58 MST, unchanged): one word in object_check_key plus one test, at most 25 changed lines, one commit on a1b3a5e3a78. Findings 2 and 3 are accepted or already corrected.'
   created_at: 2026-12-16T00:29:32.742122175Z
   modified_at: 2026-12-16T00:29:32.742122175Z
+  session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c44-3d6f-7162-9827-9051177f8cf5
+  author: joe
+  content: 'Advisor ruling: Last round on PR 6140, on Claude: the whole task is .aida/tmp/brief-TASK-3798-g3.md, sha256 112c42ff9407 (replaces a0c52b287e97; the advisor''s 17:32 condition is added: if the test is red with the new flag, find the Git call first, and if it is ls-files, stop and report). Advisor ruling 2026-12-15 16:58 MST unchanged: one word in object_check_key plus one test, at most 25 changed lines, one commit.'
+  created_at: 2026-12-16T00:32:56.687703992Z
+  modified_at: 2026-12-16T00:32:56.687703992Z
   session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
   harness_version: 2.1.348 (Claude Code)
 history:
