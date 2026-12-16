@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:23:56.218905148Z
+modified_at: 2026-12-16T04:25:10.634071856Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2422,6 +2422,13 @@ comments:
   modified_at: 2026-12-16T04:23:56.081171236Z
   session_id: 01a27cfb-149a-78f1-a74a-a8914d163b9a
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d18-daea-79d3-a0b2-4cabfafc609e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: S3 requires the landing preflight hook to be single-threaded before std::env::remove_var. Under with_forge_lookup_deadline_at, Burndown configured-store fallback calls store_hooks::probe_output, which runs transport_process::bounded_with_stderr. transport_process::drain spawns detached stdout and stderr pipe readers without joining them. Store discovery can absorb an early probe failure and continue, and even successful channel receipt does not join those readers. They can still be alive at the mutation point. The brief requires a stop here and excludes changes to transport code.. No triage reason was given.'
+  created_at: 2026-12-16T04:25:10.634061927Z
+  modified_at: 2026-12-16T04:25:10.634061927Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -3160,6 +3167,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a27d18-daea-79d3-a0b2-4c93e7aba998
+  author: joe
+  timestamp: 2026-12-16T04:25:10.634047417Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -3170,8 +3186,3 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: S3 requires the landing preflight hook to be single-threaded before std::env::remove_var. Under with_forge_lookup_deadline_at, Burndown configured-store fallback calls store_hooks::probe_output, which runs transport_process::bounded_with_stderr. transport_process::drain spawns detached stdout and stderr pipe readers without joining them. Store discovery can absorb an early probe failure and continue, and even successful channel receipt does not join those readers. They can still be alive at the mutation point. The brief requires a stop here and excludes changes to transport code.
-  raised_by: implementer
-  raised_at: 2026-12-16T04:18:12.055572026Z
