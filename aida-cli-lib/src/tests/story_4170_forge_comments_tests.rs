@@ -457,3 +457,53 @@ fn story_4170_publish_command_origin() {
         });
     }
 }
+
+#[test]
+fn story_4170_p4_status_command() {
+    use crate::review_comments_args::ReviewCommentsCommand::Status;
+    for (host, mode, fps, code, calls) in [
+        ("github.com", "", &[][..], 0, 7),
+        ("github.com", "failed-page", &[][..], 1, 4),
+        ("github.com", "failed-page", &["f"][..], 1, 4),
+        ("github.com", "", &["bad fp"][..], 2, 0),
+        ("github.com:8443", "", &[][..], 1, 0),
+        ("gitlab.com", "", &[][..], 1, 0),
+        ("github.com", "no-title", &[][..], 1, 1),
+    ] {
+        fixture_at(&format!("https://{host}/acme/proj.git"), |root, _| {
+            let page = "repos_acme_proj_pulls_7_comments_per_page_100_page_";
+            set(root, &format!("{page}1"), r#"[{"id":1}]"#);
+            set(
+                root,
+                &format!("{page}2"),
+                r#"[{"id":2,"body":"<!-- aida-fingerprint:v1 f -->","user":{"login":"default-me"}}]"#,
+            );
+            set(root, "mode", mode);
+            if mode == "failed-page" {
+                set(root, &format!("{page}2.fail"), "");
+            }
+            let cmd = Status {
+                pr: 7,
+                fingerprint: fps.iter().map(|fp| (*fp).into()).collect(),
+                json: true,
+            };
+            let mut out = Vec::new();
+            let err = crate::review_comments::handle(&cmd, &mut out).err();
+            let exit = crate::orchestrator_leases::exit_code_for_error;
+            assert_eq!(err.as_ref().map_or(0, exit), code, "{mode}: {err:?}");
+            let log = argv(root);
+            assert_eq!(log.len(), calls, "{log:?}");
+            assert!(!log.iter().any(|line| line.contains("-X POST")));
+            assert!(!root.join(".aida-store").exists());
+            if code == 0 {
+                let value: serde_json::Value = serde_json::from_slice(&out).unwrap();
+                assert_eq!(value["comments"][0]["fingerprint"], "f");
+            } else {
+                assert!(out.is_empty());
+            }
+            if mode == "failed-page" {
+                assert!(err.unwrap().to_string().contains("page=2"));
+            }
+        });
+    }
+}
