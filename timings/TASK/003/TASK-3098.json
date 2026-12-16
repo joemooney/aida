@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3098",
+  "publishes": [
+    {
+      "at": "2026-12-16T05:03:25.033957932Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-19T17:23:16.011717591Z",
+      "spec": "TASK-3098",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3098",
+        "branch": "origin/task-3098-ledger-retention",
+        "first_seen": "2026-11-19T17:23:16.011655480+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-16T02:14:18.502109562Z",
+      "spec": "TASK-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6157,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "80d05eb7b823891bb119751dd81c155b4f7d3fcc"
+      }
+    },
+    {
+      "ts": "2026-12-16T02:14:22.953726714Z",
+      "spec": "TASK-3098",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of TASK-3098 at 80d05eb7b823891bb119751dd81c155b4f7d3fcc, reviewed as landing tree 18508f4004e231ace6458a38cf52da1ae80bb6f5 on protected main ab6c224a5ead6e473d4d54f263e499832c6b56c4. The generated worksheet has no formal Acceptance or Verify section. Applied the superseding signed v2 brief and TASK-3098 advisor ruling. Reviewed both files and all 62 changed lines.\n\n- Metrics allocates a fresh 64 MiB and 200,000-event selection budget per change — verified by the budget placement in land_metrics.rs:554–569 and the reported targeted run `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- land_metrics gate::ledger`.\n- The 16 MiB file cap and separate 128 MiB discovery byte and 200,000-event ceilings remain in effect — verified by unchanged checked reader and discovery code, and the reported named oversized-file refusal test through `run`.\n- Full recovery permits 16,384 change ledgers and 65,536 directory entries while retaining the shared scan byte and event budgets, including retries — verified by source inspection of `list_pinned`, `scan_bindings`, `read_change` and caller-supplied `MAX_BOOTSTRAP_*` budgets. End-to-end recovery at the expanded cardinalities remains unverified (F2).\n- The real metrics report succeeds on a 70 MiB fixture and the same test fails with the old shared budget — verified by the reported targeted command `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- land_metrics gate::ledger` and the mutation output on the PR showing refusal at PR-5.jsonl with 8 MiB remaining.\n- A single oversized ledger refuses and names the file — verified by the reported `land_metrics_names_a_change_over_its_per_file_cap` test in the same targeted run, with assertions for PR-9.jsonl and the per-file diagnostic.\n- Publication scope and product evidence — verified by one commit, 62 changed lines, the completing (TASK-3098) trailer in both the actual PR title and commit subject, the adjacent trace, exactly the three allowed gate lines, and the PR body recording Product's 24h, 7d and 30d measurements (6–8 seconds at 2,173 ledgers / 188 MB).\n- Archive rotation, revival and retention — not-applicable-because the signed v2 ruling replaced the archive work.\n\nRequest changes for F1 (loss of bounded report memory) and F2 (new recovery range has no behavioral gate coverage). CI was pending at review time on the exact head. FAST compile and FAST gates were running without a reported failure, and merge-hold-gate was green. No local tests were run in the reviewer lane.",
+        "recovery_hint": "address the review findings, move TASK-3098 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T02:15:37.863064983Z",
+      "spec": "TASK-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T03:54:30.321661717Z",
+      "spec": "TASK-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6157,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f7f5508af498c6b5c2dc65fde0f705eb40335354"
+      }
+    },
+    {
+      "ts": "2026-12-16T05:02:30.682806234Z",
+      "spec": "TASK-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6157
+      }
+    },
+    {
+      "ts": "2026-12-16T05:03:24.683803338Z",
+      "spec": "TASK-3098",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d08c8767ac09c27f8146e01a211eaa7a23fa0f2c",
+        "pr": 6157,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
