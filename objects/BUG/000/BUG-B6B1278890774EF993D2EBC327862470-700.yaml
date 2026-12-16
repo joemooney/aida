@@ -10,12 +10,12 @@ description: |-
   2. Tests cover the missing store and the unknown ID, and show that no store or lock file is created (BUG-2949).
 
   Out of scope, dropped: resolving the main checkout's store from a linked worktree. That decides which store a review trusts and would need its own design.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-15T17:53:52.667920564Z
-modified_at: 2026-12-16T10:53:05.036377066Z
+modified_at: 2026-12-16T10:53:08.155660378Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -93,6 +93,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Draft
+- id: 01a27e7c-0abb-77f0-a054-0a423d0c0e90
+  author: joe
+  timestamp: 2026-12-16T10:53:08.155634170Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: f8b239eb975458b1d65c78c0c7ce0e61e3e89896
