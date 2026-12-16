@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T09:28:49.862263734Z
+modified_at: 2026-12-16T09:29:00.341076898Z
 req_type: Story
 tags:
 - core-boundary
@@ -2504,6 +2504,25 @@ comments:
   content: 'Advisor ruling: The only fix round of PR 6176: the whole task is .aida/tmp/brief-STORY-4170-p3ar1.md, sha256 e71e89921650 (advisor ruling 2026-12-16 02:40 MST), one commit on a566c2a1fdf, at most 90 changed lines.'
   created_at: 2026-12-16T09:28:49.688766602Z
   modified_at: 2026-12-16T09:28:49.688766602Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e2f-03ca-7be3-9b02-fed5aa5fb94b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6176):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a566c2a1fdf4
+    Recorded: 2026-12-16T09:26:37.820680529+00:00
+    Findings:
+    1. Scope the offline Git transport setting to publication. aida-cli-lib/src/review_prepare.rs:7221, aida-cli-lib/src/launch/review_tuning.rs:306 and aida-cli-lib/src/trusted_config.rs:121 force GIT_ALLOW_PROTOCOL empty in shared builders. At pinned main 22ffaa9bbb4f, existing review prepare with an authorized promisor remote can read a missing historical diff blob or committed review-rules blob, and the shared merge-config reader can read a promised config blob. With this PR those reads fail even if the configured remote could supply the object. The repository's bug_2841_partial_clone_respects_transport_allowlist fixture demonstrates the underlying permitted versus denied Git behavior. The trace-file collector likewise loses results on missing promised blobs. Preserve existing callers' transport behavior and apply the no-transport policy in the publication-specific context.
+    2. Validate operator config ownership and write bits on the opened file. The brief requires a present config that is not operator-owned or is writable by others to be refused. aida-cli-lib/src/review_work_items.rs:578-598 checks metadata before resolving the path, then reads with a helper that checks the opened file's type and size only. If the file identity changes during resolution, the new loader can accept a config from an unsafe owner or with unsafe write bits, including an enabled=false override that suppresses the publication check. This also affects the existing prepare loader. Pinned main 22ffaa9bbb4f repeats ownership and mode checks on the resolved pathname after resolution, so a replacement already present when resolution returns is refused there. Keep path validation and verify the opened object's ownership and permissions before parsing.
+    3. Refuse a truncated revision walk. The brief requires ALL commit subjects of merge base..head. aida-cli-lib/src/review_prepare.rs:2766-2770 trusts successful merge-base and log exits. A shallow boundary on a merged side branch can hide side-branch ancestors even when the mainline merge base exists locally. If a tracker key is present only in an omitted subject, the classifier can return an empty list instead of context_unavailable. Check that the selected range has no relevant shallow boundary before treating its subject list as complete. The current 40-subject test uses complete history.
+    4. Distinguish a broken store path from an absent store. The brief says an existing store that cannot be loaded must return context_unavailable. aida-cli-lib/src/review_work_items.rs:1116-1130 uses try_exists, which follows symbolic links. A configured .aida-store link whose target is temporarily missing is therefore treated as an absent store. With work-item lookup enabled, no other store and no tracker-shaped reference, publication_work_items returns an empty list rather than refusing. Check path-entry presence separately from target readability and test a dangling store link alongside the genuine absence control.
+    5. Fail promptly on nonregular store inputs. The brief requires unreadable store context to return context_unavailable. aida-cli-lib/src/review_work_items.rs:1068-1076 calls blocking text readers for aliases, retired IDs, metadata and inventoried YAML objects. For example an inventoried requirement path that is a FIFO without a writer blocks the new guard instead of returning a refusal in live or dry mode. Check the opened input type with a nonblocking regular-file read on this path and add a bounded adverse fixture.
+    6. Reject malformed GitHub user objects during listing. aida-cli-lib/src/forge.rs:4157 indexes directly through user; serde_json's indexing converts a scalar or array user into a null login, so the malformed row is accepted with an empty author. The brief allows a deleted/null user and rejects malformed login values; a non-object user can hide the author of an existing fingerprint and produce a duplicate post once wired. Validate the user container before examining login and retain the explicit null-user regression control.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T09:29:00.106731545Z
+  modified_at: 2026-12-16T09:29:00.106731545Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
 history:
