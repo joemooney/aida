@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T02:53:03.538673812Z
+modified_at: 2026-12-16T03:16:28.450888988Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:092763e5
@@ -533,6 +533,24 @@ comments:
     A reference merge (commit 7d37a5efc826, `(Refs TASK-4013)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-16T02:53:03.538663299Z
   modified_at: 2026-12-16T02:53:03.538663299Z
+- id: 01a27cd9-f509-7851-966a-4cf2ab712fa2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `7fc2ec4914552fbc8a9df68e891bb2d7919d6605` with the native seat's pending worktree diff `c2d1019e9fbf80664fbad5a6fae6cefc3c45b10ced638f41cc5789fb7473c794` (SHA-256 of `git diff --binary HEAD`). Reviewed both the main merge-base diff and the integration publication diff. The latter has seven files and 107 changed lines.
+
+    - AC1 [evidence: behavioral-test] Under the slice 5 ruling, `task3682_forge_command_allowlist` (`story_2401_forge_read_ratchet_tests.rs:254`) leaves only the three documented Git and AIDA launches. Mutation of `harvest.rs` made the test fail in the first start. `gate/ledger/migrate.rs:921` records immediately after the successful spawn through the existing callback boundary.
+    - AC2 [evidence: behavioral-test] The GitHub job-log call gets its CLI from `resolve_forge_cli(ForgeKind::GitHub)` and records at `forge.rs:6540`. The emergency read checks `ForgeKind::GitHub` at `forge.rs:8438`. The shared runner test at `task_3684_forge_caller_tests.rs:443` covers zero records for Git and AIDA, then one record each for `gh` and the configured test alias. Mutation a failed on the Git and AIDA assertion. The approved basename and `--version` checks and the `Environment::capture()` lookup at `forge_calls.rs:65` are preserved.
+    - AC3 [evidence: behavioral-test] The targeted suite includes the prior check, merge and timeline coverage at `task_3684_forge_caller_tests.rs:253`, the CI launch coverage at lines 275 and 322, and the draft reset check at line 476. The draft reset test verifies zero records after a failed spawn and one record after a successful spawn that exits 1. Removing the recorder made this test fail in the first start.
+
+    The new explicit classifications follow the existing GitHub CLI resolution or the typed forge kind. The runner still compares only the basename or the exact configured alias. No text format changed. Per launch the recorder is called once after success, and neither the migrated listing nor the draft extraction changes the existing refusal path. The listing's only gate edits are its import and launch call. The local evidence uses fixture processes and does not measure live forge budget totals.
+
+    Validation passed on the pending diff. FAST passed 51 gates, `aida-ci-guards` passed 57 tests, gate-path and command-registry coverage passed 81 tests, and the production `cargo check` passed. The final targeted run passed 164 tests with one existing ignored test. Formatting, the ratchet manifest, and the structural suite passed.
+  created_at: 2026-12-16T03:16:28.450888988Z
+  modified_at: 2026-12-16T03:16:28.450888988Z
+  session_id: 01a27cb94514
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
