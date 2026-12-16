@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-15T23:02:18.170923305Z
+modified_at: 2026-12-16T00:16:10.232779953Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1783,6 +1783,20 @@ comments:
        - Clean fix for next branch (`bench/post-ensemble-3arm-v2`): enforce strict same-file + <=25-line proximity guard + per-file chunking with strict per-chunk `shown_ids` validation + dedup-only default (move precision/scope calibration into Challenger via PR/commit scope + linked-spec newest advisor/human rulings + BUG-2973 worktree fallback).
   created_at: 2026-12-15T23:02:18.170923305Z
   modified_at: 2026-12-15T23:02:18.170923305Z
+- id: 01a27c34-e1f8-7422-9ba8-51f7e59b93c0
+  author: joe
+  content: |-
+    2026-12-15 (work4 FINAL — bench/post-ensemble-3arm-dedup c7f67b8860e on test25 Balanced, strict case-only bwrap judge):
+    - Combined 25/25 (21 initial strict, 1 strict judge-only retry on mega-PR case, 3 labeled diagnostics): High Grounded F1 77.19% (22/35 R, 19/19 = 100.0% P), H+M F1 76.80% (103/163 R, 92/94 P), Overall AugP 89.40%, traps 25, unchallenged 0.
+    - Head-to-head vs bb42a6122d9 (85.25%, 26/35 R, 24/24 = 100% P, H+M 110/163, Overall AugP 90.31%): 22 shared High, 4 baseline-only, 0 candidate-only (-8.06 pp).
+    - Post-dedup telemetry (24 receipts): input 1237, dropped 215, downgraded 7, output 1022; mega-PR case truncated single-shot 32 KiB prompt (input 366, dropped 6, downgraded 3, output 360).
+    - Confirms diagnosis alongside work3 Large 8 dip (86.67% -> 82.76%): unconstrained cross-file/far-line dedup + default downgrades + 32 KiB single-shot truncation over-dropped true Highs.
+
+    2026-12-15 (bench/post-ensemble-3arm-v2 8fc94f10c5f dispatched to work2/work3/work4 + Product Seat Batch 5):
+    - 9/9 unit tests green: hard same-file + <=25-line proximity + file-chunked shown_ids dedup (pure dedup default; downgrades opt-in via AIDA_POST_DEDUP_CALIBRATE=1), declared PR/commit scope fencing, linked-spec newest ruling comments + BUG-2973 linked-worktree .aida-store fallback, windowed mega-file synthesis (16 KiB per-file cap), medium-only mutation-survival test-gap guidance.
+    - Note from work3/work4 source inspection of 8fc94f10c5f (to harden in follow-up polish before main promotion): post_merge_dedup_pair_allowed currently returns true if either finding lacks an anchor line, and per-chunk unshown ID filtering discards before incrementing rejected_guard.
+  created_at: 2026-12-16T00:16:10.232779953Z
+  modified_at: 2026-12-16T00:16:10.232779953Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
