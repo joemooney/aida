@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T13:56:23.052196337Z
+modified_at: 2026-12-16T14:27:33.019886057Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1979,6 +1979,25 @@ comments:
        - Dispatched test25 Balanced (high/high, confined judge) on c07de1f58fd (#356) to complete the full 59-PR scoreboard.
   created_at: 2026-12-16T13:56:23.052196337Z
   modified_at: 2026-12-16T13:56:23.052196337Z
+- id: 01a27f40-581b-7830-a5f2-ec926200f56b
+  author: joe
+  content: |-
+    Logged 2026-12-16 07:27 MST — NEW ALL-TIME LARGE 8 RECORD (90.32%):
+    1. bench/multihop-v2-caller-depth (c07de1f58fd, Advisor-compliant, private GitLab only) — Large 8 FINAL (8/8, Balanced high/high, calibration unset, strict case-only confined bwrap judge, 0 retries, all exits 0, 0 unaccounted, 0 unchallenged):
+       - POOLED High Grounded F1: 90.32% (14/17 R, 100.0% P — NEW ALL-TIME RECORD! +3.65 pp vs bb42 86.67%, v2 86.67%, and multihop-v1 86.67%!)
+       - High overlap pooled: kept=13, gained=1, lost=0 against ALL THREE baselines (bb42, v2, multihop-v1)!
+       - Part 1: 87.50% High F1 (7/9), NEW ALL-TIME Part 1 H+M F1 81.82% (+11.82 pp vs bb42 70.00%, +5.63 pp vs v2/multihop-v1 76.19%), NEW ALL-TIME Part 1 overall golden 11/28.
+       - Part 2: 93.33% High F1 (7/8, +7.62 pp vs multihop-v1 85.71%), 60.99% H+M F1, 29/103 overall golden.
+       - Pooled H+M F1: 65.79%, overall golden 40/131, High AugP 91.89% (68/74), Overall AugP 89.09% (245/275).
+       - Dedup: 353 -> 273 (-22.7%, 80 dropped, 0 downgraded, 0 guard-rejected) + 2 Challenger-confirmed multihop novel = 275 final candidates.
+       - Caller-impact receipts emitted in 2/8 cases (files=2, prod_callers=4, test_callers=1); Multihop: 8/8 status=ok, 30 ranges, 48 greps, 196.7 KiB evidence, 0 refuted, 2/2 novel confirmed.
+       - Review wall: 5,905s (faster than multihop-v1 6,010s, with zero retries!).
+    2. In-flight c07de1f58fd runs:
+       - Showcase-26 (work2): running (10/26 interim was 100.0% High F1, 5/5 R, 5/5 P).
+       - test25 (work4): passed all dummy probes + real smoke 1/1 strict (dedup 15->12, multihop 1/1 novel confirmed), full 25/25 running now.
+       - Dispatched work3 (reusing exact c07de1f58fd binary) onto paired unseen 8-PR High-bearing subset (#1734) vs db4a5ca916d (66.67% pooled / 80.0% active / 50.0% inactive).
+  created_at: 2026-12-16T14:27:33.019886057Z
+  modified_at: 2026-12-16T14:27:33.019886057Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
