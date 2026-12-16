@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T09:07:49.838985521Z
+modified_at: 2026-12-16T09:25:23.333114696Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1901,6 +1901,20 @@ comments:
     - Next step per Advisor & Product Seat: cut clean ablation branch bench/multihop-v1-clean from db4a5ca916d removing store fallback & spec-ruling comments and adding BUG-2973 in-report note naming unresolved auto-discovered spec IDs (with BUG-2949 zero-side-effect tests) for apples-to-apples re-run on the same 13 heads.
   created_at: 2026-12-16T09:07:49.838985521Z
   modified_at: 2026-12-16T09:07:49.838985521Z
+- id: 01a27e2b-b505-78b1-9b54-34754177129a
+  author: joe
+  content: |-
+    2026-12-16 (work3 FINAL — bench/post-ensemble-multihop-v1 db4a5ca916d on Large 8 Balanced, AIDA_NO_SECOND_LENS=1, strict case-only bwrap judge):
+    - 8/8 selected reviews & confined judges complete (Part 1 case 1 initial HTTP 429 preserved, retry selected; 0 unaccounted, 0 unchallenged):
+    - NEW ALL-TIME PART 1 (HARDEST MEGA-PRs) RECORD:
+      * Part 1 High Grounded F1: NEW RECORD 87.50% (7/9 R, 100.0% P — +7.50 pp vs bb42 80.00% & v2 80.00%, +16.07 pp vs v3b 71.43%!), gaining a brand-new High on the 399-file mega-PR right where multihop-investigator confirmed novel_confirmed=1 (22.3 KiB evidence)! H+M 76.19%, overall 10/28.
+      * Part 2 High Grounded F1: 85.71% (6/8 R, 100% P; 1-High diff vs 7/8 on case 2), overall 36/103.
+      * Pooled Large 8: 86.67% High Grounded F1 (13/17 R, 100.0% P — TIED ALL-TIME RECORD!), TIED ALL-TIME OVERALL GOLDEN RECORD 46/131, H+M 67.80%, High AugP 67/77 (87.0%), Overall AugP 235/269 (87.4%).
+      * Dedup: 358 -> 266 (-25.7%, 0 downgrades, 0 rejected_guard); Investigator (8/8 status=ok): 30 ranges, 48 greps, 164.0 KiB evidence, 0 refuted, 3/4 novel confirmed -> 269 final candidates. Wall 6,010s.
+    - work2 Showcase-26 on db4a5ca916d at 10/26 (0 incomplete): 100.0% High F1 (5/5 R, 5/5 P, 95.45% High AugP), 82.30% H+M, 94.24% Overall AugP, 10/12 novel confirmed (193.1 KiB evidence, 0 refuted).
+    - Cut clean Advisor-compliant branch bench/multihop-v1-clean (f49e6f6095a, GitLab only, 25/25 tests green) for Product Seat's 13-head clean rerun.
+  created_at: 2026-12-16T09:25:23.333114696Z
+  modified_at: 2026-12-16T09:25:23.333114696Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
