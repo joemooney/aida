@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T04:53:04.225145265Z
+modified_at: 2026-12-16T04:53:18.578049234Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -822,6 +822,12 @@ comments:
     TASK-4013 AC2 says “git and aida launches are never recorded.” Set AIDA_TEST_GH_BINARY to the exact program of a generic invocation of git or aida, then launch that program through command_output_with_timeout. The alias branch in aida-cli-lib/src/forge_calls.rs:65–73 matches it and the runner records it. The doc comment is the only change in that file versus pinned main, and the new fixture uses a separate alias without exercising this overlap. Keep the accepted gh fixture override and test that git and aida stay excluded even when the override matches their command.
   created_at: 2026-12-16T04:53:04.225105575Z
   modified_at: 2026-12-16T04:53:04.225105575Z
+  session_id: 01a27d2e2249
+- id: 01a27d32-9c72-7b80-8c4c-613caa0d71a1
+  author: reviewer:16bd8b24-6f39-47cf-8e46-43a96aa5e653
+  content: CHANGES REQUESTED verdict recorded by reviewer:16bd8b24-6f39-47cf-8e46-43a96aa5e653; not shelved because the spec is already Completed (status left Completed).
+  created_at: 2026-12-16T04:53:18.578034757Z
+  modified_at: 2026-12-16T04:53:18.578034757Z
   session_id: 01a27d2e2249
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
