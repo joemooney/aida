@@ -115,10 +115,9 @@ pub(crate) fn consent_config_at_sha(
 
 type Git = fn(&Path) -> Command;
 
+// trace:TASK-4369 | ai:codex
 fn plain_git(project_root: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(project_root);
-    cmd
+    consent_git(project_root)
 }
 
 /// A git command that only this repository answers, from its own refs and
@@ -304,8 +303,8 @@ enum RefProbe {
 // trace:TASK-4369 | ai:codex
 fn probe_ref(project_root: &Path, reference: &str) -> Result<RefProbe, String> {
     let run = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(project_root).args(args).arg(reference);
+        let mut cmd = plain_git(project_root);
+        cmd.args(args).arg(reference);
         cmd.envs(GIT_TRACES.map(|key| (key, "0")));
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|err| format!("could not read {reference}: {err}"))?;
