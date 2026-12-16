@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T00:16:10.232779953Z
+modified_at: 2026-12-16T00:42:15.269058767Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1797,6 +1797,17 @@ comments:
     - Note from work3/work4 source inspection of 8fc94f10c5f (to harden in follow-up polish before main promotion): post_merge_dedup_pair_allowed currently returns true if either finding lacks an anchor line, and per-chunk unshown ID filtering discards before incrementing rejected_guard.
   created_at: 2026-12-16T00:16:10.232779953Z
   modified_at: 2026-12-16T00:16:10.232779953Z
+- id: 01a27c4c-c365-7671-80f7-1c306f91d3d3
+  author: joe
+  content: |-
+    2026-12-15 (work2 FINAL — bench/post-ensemble-3arm-dedup c7f67b8860e on Showcase-26 Balanced, strict case-only bwrap judge):
+    - 26/26 strict, 0 incomplete: NEW SHOWCASE-26 RECORD High Grounded F1 88.89% (24/30 R, 22/22 = 100.0% P, +1.84 pp vs bb42 87.05%), H+M F1 78.90% (87/129 R, 77/81 = 95.1% P), Overall AugP 91.05% (478 TP / 47 FP), 19 traps, 0 unchallenged.
+    - Panel 1 (16/16): 88.89% High F1 (24/30 R, 22/22 = 100% P), 80.05% H+M F1, 90.18% Overall AugP.
+    - Panel 2 (8/8): ALL-TIME RECORD 93.33% High F1 (14/16 R, 13/13 = 100% P), 77.34% H+M F1, 87.65% Overall AugP.
+    - Dedup across 26 runs: input 823 -> dropped 295 (-35.8%), downgraded 7, output 528. Summed review time 8,109.9s (5.2 min/PR), total wall 11,814.1s.
+    - All three workers (work2 Showcase-26, work3 Large 8, work4 test25) + Product Seat Batch 5 (12 unseen AIDA heads) are now executing/queuing on 8fc94f10c5f (bench/post-ensemble-3arm-v2).
+  created_at: 2026-12-16T00:42:15.269058767Z
+  modified_at: 2026-12-16T00:42:15.269058767Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
