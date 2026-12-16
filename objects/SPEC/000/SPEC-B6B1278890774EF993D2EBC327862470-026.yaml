@@ -3,12 +3,12 @@ spec_id: SPEC-b6b1278890774ef993d2ebc327862470-026
 agreed_id: TASK-3098
 title: Landing metrics reads each change under its own budget, and the recovery scan accepts more change ledgers
 description: 'BUG-2531 partial implementation scopes aggregate selection payloads to relevant change ledgers and adds a 50% capacity warning. Automatic closed/merged rotation is not implemented: checked selection refuses by-spec references to missing active ledgers; direct change, audit, carry-over, legacy import and append readers all assume the active path. Simply moving files and pruning indexes can hide older refusals and make reopened-change history disappear. Decide an archive-aware read/write and revival contract (including missing/stale index discovery, concurrency under the ledger-wide lock and retention/forge-closure evidence), then implement rotation with regressions. Current discovery still strictly inspects all active files under independent per-file caps; this slice isolates aggregate byte exhaustion, not discovery I/O growth.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T08:49:25.240326961Z
-modified_at: 2026-12-16T02:01:05.024961566Z
+modified_at: 2026-12-16T02:09:30.167545314Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:28c9ef84
@@ -264,6 +264,12 @@ comments:
   modified_at: 2026-12-16T02:01:05.024961566Z
   session_id: 01a27c71c1e7
   harness_version: codex-cli 0.167.0
+- id: 01a27c9c-a437-7943-91c1-84c2eb34a728
+  author: aida-publication-done
+  content: Implementer push 80d05eb7b823 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T02:09:30.167544780Z
+  modified_at: 2026-12-16T02:09:30.167544780Z
+  session_id: 01a27c71c1e7
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
@@ -382,6 +388,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27c9c-a437-7943-91c1-84b8f06408fb
+  author: aida-publication-done
+  timestamp: 2026-12-16T02:09:30.167543213Z
+  session_id: 01a27c71c1e7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
