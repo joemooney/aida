@@ -14,6 +14,7 @@ tags:
 - deferred-comment:finding-hash:28c9ef84
 - deferred-comment:finding-hash:2cad69fa
 - deferred-comment:finding-hash:382c432d
+- deferred-comment:finding-hash:d8cc9b65
 - deferred-comment:finding-hash:e0f6d35f
 - from-implementer:BUG-2531
 - kind:design-choice
@@ -362,6 +363,18 @@ comments:
   modified_at: 2026-12-16T03:52:42.443226381Z
   session_id: 01a27cdd3ca1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27cfc-b6da-7e02-92e7-0dda6b0b3d19
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8cc9b65
+
+    from-review:TASK-3098
+    Reviewed sha: f7f5508af498c6b5c2dc65fde0f705eb40335354
+
+    F1. The read-only land metrics report resets its selection budget at aida-cli-lib/src/land_metrics.rs:560–569 while Discovery::load keeps decoded events in its cache through the report. Compared with pinned main 7d37a5efc82620af3a02f020ddb5f20578106dd2, which refuses beyond the shared 64 MiB selection budget, a large valid history may consume more process memory before the report ends. The metrics regression exercises total bytes with whitespace padding and does not measure retained decoded payloads. Revisit cache retention if a real report exceeds 1 GiB of memory, as directed by the advisor.
+  created_at: 2026-12-16T03:54:26.394975421Z
+  modified_at: 2026-12-16T03:54:26.394975421Z
+  session_id: 01a27cfa6a9e
 history:
 - id: 01a1cef8-4538-71c2-a07d-81406a7925d4
   author: joe
