@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T03:33:06.805977735Z
+modified_at: 2026-12-16T03:36:04.000553286Z
 req_type: Story
 tags:
 - core-boundary
@@ -79,6 +79,7 @@ tags:
 - deferred-comment:finding-hash:1d18ab04
 - deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
+- deferred-comment:finding-hash:25db7388
 - deferred-comment:finding-hash:273b7683
 - deferred-comment:finding-hash:28772c5e
 - deferred-comment:finding-hash:2a6807d9
@@ -104,6 +105,7 @@ tags:
 - deferred-comment:finding-hash:6e9d3554
 - deferred-comment:finding-hash:73ce6a58
 - deferred-comment:finding-hash:76c315a2
+- deferred-comment:finding-hash:77fcc838
 - deferred-comment:finding-hash:7d92aa2a
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
@@ -2183,6 +2185,30 @@ comments:
   created_at: 2026-12-16T03:33:06.805973831Z
   modified_at: 2026-12-16T03:33:06.805973831Z
   session_id: 01a27cadb169
+- id: 01a27ceb-e411-79d0-bbe8-2c02e2b5feaf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77fcc838
+
+    from-review:PR-6161
+    Reviewed sha: c114d01fc9a832f36422f63dcbb70f1daa6d2470
+
+    Deferred follow-up for P2b readback. review_comments.rs:51–58 accepts a final whole marker line inside an unclosed fenced code example. An existing comment from the publishing account containing an opening triple-backtick line followed by a terminal marker for fingerprint A returns Some("A"), even though Markdown displays the line as code and this publisher would refuse that finished body. P2b plans to use this helper as duplicate evidence, which would skip the intended comment. Require the terminal line to parse as the standalone HTML marker before treating it as duplicate evidence, and cover a same-account fenced fixture. P2a implements the signed last-line rule, and pinned main 7d37a5efc82620af3a02f020ddb5f20578106dd2 has no inline publisher or readback to regress.
+  created_at: 2026-12-16T03:36:03.857835624Z
+  modified_at: 2026-12-16T03:36:03.857835624Z
+  session_id: 01a27ce913c3
+- id: 01a27ceb-e4a0-7cb2-9cdb-5f5169d3a087
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25db7388
+
+    from-review:PR-6161
+    Reviewed sha: c114d01fc9a832f36422f63dcbb70f1daa6d2470
+
+    Deferred follow-up for the bounded reader. The overflow fixture at story_4170_comments_input_tests.rs:67–79 ends at 16 MiB plus one byte. It passes even if the production Read::take is removed, because the post-read length check still rejects the input. Add a reader that can supply more data and asserts that read_input consumed no more than 16 MiB plus one byte before returning Refused. The bound is present at review_comments.rs:100–103 and verified by source inspection.
+  created_at: 2026-12-16T03:36:04.000549446Z
+  modified_at: 2026-12-16T03:36:04.000549446Z
+  session_id: 01a27ce913c3
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
