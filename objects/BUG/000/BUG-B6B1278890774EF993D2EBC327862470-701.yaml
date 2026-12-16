@@ -23,13 +23,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T19:18:54.273666940Z
+modified_at: 2026-12-16T19:20:40.652531914Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:079da86d
 - deferred-comment:finding-hash:38e7f68a
 - deferred-comment:finding-hash:3b6aa91a
 - deferred-comment:finding-hash:4898be48
 - deferred-comment:finding-hash:4b53cb3d
+- deferred-comment:finding-hash:4f3164e2
 - deferred-comment:finding-hash:96d8b188
 relationships:
 - rel_type:
@@ -294,6 +296,30 @@ comments:
   created_at: 2026-12-16T19:16:50.772591408Z
   modified_at: 2026-12-16T19:16:50.772591408Z
   session_id: 01a28019a765
+- id: 01a2804c-b53a-7a71-8948-eff6497625e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:079da86d
+
+    from-review:PR-6198
+    Reviewed sha: 397a65ed591cb67a6efbdb78e62c8979d2236716
+
+    Deferred follow-up. AC2 says a refused write is never reported as merged. When a GitLab gateway returns a 302 for a PUT and the redirect target returns an HTTP 200 login page to the resulting GET, glab v1.36 follows the redirect and emits only the final 200 envelope with exit zero. The changed success path at aida-cli-lib/src/forge.rs:4371 and :5134-5141 reports merged even though the PUT never succeeded. Pinned main d91bb815dff029828d923c55c294b330ca8a4038 already reports success in the same scenario. Require evidence that the successful response is from the requested merge operation, or confirm the MR state after an unrecognized successful response. Sources: https://github.com/gitlabhq/cli/blob/v1.36.0/api/client.go#L147-L163, https://github.com/gitlabhq/cli/blob/v1.36.0/commands/api/http.go#L77-L82, https://pkg.go.dev/net/http#Client.Do.
+  created_at: 2026-12-16T19:20:40.506593311Z
+  modified_at: 2026-12-16T19:20:40.506593311Z
+  session_id: 01a280497bfe
+- id: 01a2804c-b5cc-7da3-b4da-5db38b8f0d66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f3164e2
+
+    from-review:PR-6198
+    Reviewed sha: 397a65ed591cb67a6efbdb78e62c8979d2236716
+
+    Deferred follow-up for AC4 evidence. The baseline run on d91bb815dff029828d923c55c294b330ca8a4038 reported in the PR body does not exercise the old false-success behavior. The fake at aida-cli-lib/src/tests/forge_tests_inline_tests.rs:2228-2232 returns 99 for a PUT without --include, which is what pinned main sends. The first 404 row fails on diagnostic text and the loop never reaches 405 or 409. The current fixture still checks all those outcomes against the new code. Make the fake return the bare body and exit zero for PUT without --include, and report separate baseline results for 404, 405 and 409 so each failure demonstrates the original false success.
+  created_at: 2026-12-16T19:20:40.652528169Z
+  modified_at: 2026-12-16T19:20:40.652528169Z
+  session_id: 01a280497bfe
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
