@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T18:48:43.141336712Z
+modified_at: 2026-12-16T19:22:20.615321004Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:66f5324d
@@ -154,6 +154,25 @@ comments:
   modified_at: 2026-12-16T18:42:14.958230144Z
   session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
   harness_version: 2.1.349 (Claude Code)
+- id: 01a2804e-3ca8-7381-ad00-2a95684b27df
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a9e3836f07dacce9b6ae1cf28a469769a62a2929 plus the pending native-lane diff for PR 6196. Reviewed the merge-base diff from origin/main, the pending diff, and the untracked-file listing.
+
+    - AC1 [behavioral-test] `bug_2975_load_origin_ports` checks GitLab SSH ports 1, 22, 2222, and 65535, GitHub SSH routing, both aliases at port 22, and the exact identity, host, project, and remote. See `aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1952`.
+    - AC2 [behavioral-test] The table refuses unsupported explicit-port forms and both SSH-only aliases at port 443. The added dotted GitLab alias row failed before the loader change. The comparison now removes trailing dots at `aida-cli-lib/src/review_watch_forge.rs:224`.
+    - AC3 [behavioral-test] The refusal assertions check the quoted port, accepted range, and omission of user and password strings. See `aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1985`.
+    - AC4 [behavioral-test] `bug_2975_open_change_count_uses_api_hostname` exercises the open-change caller with a forge CLI fixture that returns rows only for the portless GitLab API host. See `aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1998`.
+
+    The case-insensitive alias match applies after trailing-dot removal. Project parsing, the pinned API hostname, and the Git remote continue to read from the original origin. A suffix after the alias, such as `altssh.gitlab.com.example`, remains a distinct host. Empty and malformed ports still fail numeric validation. Each test row rewrites the fixture origin before loading it, so an earlier row cannot supply its result. The GitHub alias with a terminal dot still stops at forge classification, as specified in the brief.
+
+    The pre-change regression exited 101 at the expected refusal assertion. The focused run passed both BUG-2975 tests. The final run passed 458 tests. The non-test build, formatting check, ratchet manifest, structural tests, 51 fast gates, 57 CI guard tests, and 81 CLI guard tests also passed. The remote head awaits the native launcher handoff.
+  created_at: 2026-12-16T19:22:20.615321004Z
+  modified_at: 2026-12-16T19:22:20.615321004Z
+  session_id: 01a2802f34d0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
   author: joe
