@@ -1,0 +1,18 @@
+{
+  "id": "e7185bad-b301-44e4-85ea-e8aaca80f5ed",
+  "thread_id": "e7185bad-b301-44e4-85ea-e8aaca80f5ed",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797447782720,
+  "body": "- [STUCK-MERGE] #6194 is approved at 2f51ec16 and has not landed for 40 min (approved at 2f51ec160626)\n  -> land #6194 (the reconciler shows READY: add to next train)\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
