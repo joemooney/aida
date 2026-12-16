@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-16T12:34:41.245090596Z
+modified_at: 2026-12-16T13:56:23.052196337Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1964,6 +1964,21 @@ comments:
     - Next-gen bench/multihop-v2-caller-depth (c07de1f58fd, private GitLab only): work3 Part 2 case 1 live telemetry confirmed changed-fn-caller-impact (files=1 prod=1 test=1) + multihop (24.5 KiB, 1/1 novel confirmed) -> 1/1 High TP & 22/23 (95.7%) Overall AugP; work2 moving onto c07de1f58fd Showcase-26 now.
   created_at: 2026-12-16T12:34:41.245090596Z
   modified_at: 2026-12-16T12:34:41.245090596Z
+- id: 01a27f23-cf8c-70a2-8690-78ccd5203596
+  author: joe
+  content: |-
+    Logged 2026-12-16 06:56 MST:
+    1. Same-binary causal ablation FINAL (db4a5ca916d, AIDA_NO_MULTIHOP=1, test25 25/25 = 22 strict + 3 labeled diagnostics, Balanced high/high, confined case-only bwrap judge, 0 judge retries, 0 investigator invocations):
+       - High Grounded F1: 88.89% (28/35 R, 24/24 = 100.0% P — NEW ALL-TIME test25 RECORD!)
+       - H+M F1: 81.12% (112/163 R, 100/101 = 99.0% P), Overall AugP: 90.05%, traps: 23, unchallenged: 0, dedup: 1,302 -> 919 (-29.4%, 383 dropped, 2 guard-rejected), wall: 12,355s (+263s diagnostics).
+       - Paired vs same-binary multihop ON (87.10% High F1, 27/35 R, 24/24 P, 112/163 H+M, 90.73% AugP, 20 traps): 27 Highs shared, 1 OFF-only, 0 ON-only (within +/-1 stochastic variance; multihop ON had +0.68 pp Overall AugP and 3 fewer traps). Paired vs bb42 (85.25%): 26 shared, 2 OFF-only, 0 bb42-only (+3.64 pp).
+       - Takeaway: The v3b dedup + bounded slice-window fixes drive the +3.64 pp test25 High F1 lift, while multihop remains neutral-to-positive on ReviewBench (+0.68 pp AugP / -3 traps on test25; +7.50 pp on Large 8 Part 1 to 87.50%) and strong on live AIDA PRs (STORY-3183 Batch 7).
+    2. In-flight bench/multihop-v2-caller-depth (c07de1f58fd, Advisor-compliant, private GitLab only):
+       - Showcase-26 interim (10/26): 100.0% High F1 (5/5 R, 5/5 P, 100.0% High AugP), 78.50% H+M F1 (21/22 P), 92.86% Overall AugP, 10/10 multihop ok, 10/10 novel confirmed (0 refuted), dedup 165 -> 116 (-29.7%).
+       - Large 8: 7/8 complete (11/14 High R, 9/9 = 100% P, 0 retries), on final case 8/8.
+       - Dispatched test25 Balanced (high/high, confined judge) on c07de1f58fd (#356) to complete the full 59-PR scoreboard.
+  created_at: 2026-12-16T13:56:23.052196337Z
+  modified_at: 2026-12-16T13:56:23.052196337Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
