@@ -91,9 +91,8 @@ pub fn plan(intent: &Intent) -> Result<Dispatch> {
 //
 // trace:STORY-681 | ai:claude
 pub fn run_child(program: &str, args: &[String]) -> Result<std::process::ExitStatus> {
-    Command::new(program)
-        .args(args)
-        .status()
+    crate::forge_calls::launch(Command::new(program).args(args))
+        .and_then(|mut child| child.wait())
         .with_context(|| format!("failed to spawn `{program}` (is it on PATH?)"))
 }
 
