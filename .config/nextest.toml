@@ -19,10 +19,9 @@ test-threads = "num-cpus"
 # period, so the log names each test over the 10 s default_limit of
 # scripts/test-time-budget.toml, whose per-test entries test-timings.py checks
 # against the JUnit report below. A test is killed after 18 periods (180 s), a
-# hang guard rather than a performance limit: the slowest test measured on
-# main (contained_boundary's bug_1985_host_status_guard) takes about 103 s,
-# and ordinary budget entries stay below that kill. The AIDA-sized relay
-# contract has the explicit bounded exception below.
+# hang guard rather than a performance limit, and ordinary budget entries stay
+# below that kill. The AIDA-sized relay contract and the two-node ship, watch
+# and train test have the explicit bounded exceptions below.
 slow-timeout = { period = "10s", terminate-after = 18 }
 # Show the output of failing tests at the end of the run, where the log is read.
 failure-output = "immediate-final"
@@ -71,3 +70,10 @@ threads-required = "num-test-threads"
 filter = 'test(aida_sized_relay_native_statuses_reach_required_pr_and_train_gates)'
 threads-required = "num-test-threads"
 slow-timeout = { period = "10s", terminate-after = 54 }
+
+# 39 lib-0 runs on 2026-12-16 took 102 to 167 s; run 49907843104 was killed at
+# 180 s and turned main red. Give this one test 300 s. It shares the runner.
+# trace:BUG-2977 | ai:claude
+[[profile.ci.overrides]]
+filter = 'package(aida-cli-lib) & test(=gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points)'
+slow-timeout = { period = "10s", terminate-after = 30 }
