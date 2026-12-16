@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T15:07:53.680484028Z
+modified_at: 2026-12-16T15:08:49.195487019Z
 req_type: Story
 tags:
 - core-boundary
@@ -2711,6 +2711,31 @@ comments:
   created_at: 2026-12-16T15:07:53.680480432Z
   modified_at: 2026-12-16T15:07:53.680480432Z
   session_id: 01a27f61e0e9
+- id: 01a27f66-2180-73b0-b154-d0e6ad97cfad
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 08:12 MST on PR 6188 (STORY-4170 P3b) at 410182935ed, after the first review. The only fix round: afterwards the PR lands with a clean approval, or it is closed and the branch kept. codex, same branch story-4170-p3b-publish-command, base main, one commit on top, at most 110 changed lines in this round, tests included. "(Refs STORY-4170)" stays in the title and in the new commit subject.
+
+    FINDING 1 IS RIGHT ("the host is exact or there is no call"): the handler reads the PR metadata before `api_repo` has checked the origin. FINDING 3 is in the same place and is done with it.
+    DO: a new `pub(crate) fn publication_forge(root)` beside the handler in review_comments.rs; the handler uses it instead of `pr_forge`, and `pr_forge` goes back to private and is not changed. It uses `forge::resolve_forge_kind_readonly` (never writes the configuration). GitHub: a client made by `GitHubForge::for_review` whose `api_repo()` check has passed (a small constructor `GitHubForge::for_publication` in forge.rs that calls both). GitLab: `forge_for_kind`, as today. No forge: the ordinary error of today. So an origin with a port, an SSH alias or any other shape is refused with exit 1 and "nothing was posted", with ZERO gh calls, in a dry run too. `for_review` and its other callers do not change.
+
+    FINDING 2 IS RIGHT: the metadata parser turns a missing or wrong-typed field into an empty text, and the tracker check would then miss a key in the title.
+    DO: one function in review_comments.rs reads the change for BOTH head reads: `change_metadata`, then title, base_ref and head_ref must not be blank and head_sha must be a full commit SHA (`is_full_commit_sha`). Otherwise it is an ordinary error, "the pull request data is incomplete": exit 1, nothing posted. This is the binding reading: an incomplete reply is a failed read (exit 1), not `context_unavailable`, and never `head_moved`. `parse_gh_change_metadata` does not change; it has other callers.
+
+    FINDING 4: pass the text of the refused input (exit 2) and of the "nothing was posted" error through `strip_control_text` before it becomes the error message. JSON output stays exact.
+    FINDING 5: the handler test asserts the literal `aida.review.comments.publish/v1` in the output of every case that prints one.
+
+    TESTS: extend the table of `story_4170_publish_command`; its fake `gh pr view` reply gets a title. New cases:
+     - no title in the first reply; a title that is a number: exit 1, one `pr view`, no listing, no post, empty stdout.
+     - no headRefOid in the second reply: exit 1, two `pr view`, no post, empty stdout.
+     - a path holding `..` and an ESC character: exit 2, zero gh calls, no ESC in the message.
+     A second small test for the origin: `https://github.com:8443/acme/proj.git` and `git@work:acme/proj.git` (with `[forge] provider = "github"`), each with and without dry run: exit 1, an EMPTY gh log. And provider "pure-git" with a normal GitHub origin in a dry run: exit 0, the bytes of .aida/config.toml unchanged.
+     MUST FAIL FIRST, each with its output in the PR body: without the api_repo check; without the field check; with `pr_forge` (configuration rewritten).
+    NOT ASKED FOR: a deadline test, the two missing rows of test f (they are in P4), any other change.
+  created_at: 2026-12-16T15:08:49.195487019Z
+  modified_at: 2026-12-16T15:08:49.195487019Z
+  session_id: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
