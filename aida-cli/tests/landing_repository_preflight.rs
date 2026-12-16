@@ -604,4 +604,18 @@ fn task_4367_dev_patch_and_dev_release_patch_refused_before_script() {
     assert!(!marker.exists(), "release.sh started: {out:?}");
     refuses(out, "configured store");
     assert_eq!(snapshot(&home), before);
+
+    // Invalid UTF-8 makes the existing store configuration unreadable. trace:TASK-4367 | ai:codex
+    fs::write(project.join(".aida/config.toml"), [0xff]).unwrap();
+    let before = snapshot(&home);
+    let out = clean(
+        aida()
+            .env("GIT_DIR", project.join(".git"))
+            .args(["dev", "patch"]),
+        &project,
+        &home,
+    );
+    refuses(out, "cannot read release store configuration");
+    assert!(!marker.exists(), "release.sh started");
+    assert_eq!(snapshot(&home), before);
 }
