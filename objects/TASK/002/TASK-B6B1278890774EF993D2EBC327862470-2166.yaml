@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-16T04:33:50.441739398Z
+modified_at: 2026-12-16T04:33:52.460950222Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -671,6 +671,25 @@ comments:
   created_at: 2026-12-16T04:25:40.289253713Z
   modified_at: 2026-12-16T04:25:40.289253713Z
   session_id: 01a27cf3e3c6
+- id: 01a27d20-d220-7660-b98a-0529d0ca1898
+  author: joe
+  content: |-
+    ADVISOR RULING AND SIGNATURE 2026-12-15 21:40 MST on TASK-4369, slice 2 (the last one). Brief brief-TASK-4369-s2.md, sha256 fc895caa702a, read against the ruling of 19:03 and the code of #6162 at 29b11503772.
+
+    POINT 1, CONFIRMED: the readers that return Option answer None when only an inherited store holds the commit. Point G covers it; point C's "never 'no policy'" is meant for the readers that return an error. No caller is named and there is no further slice. Reason: this opens no new way to lose a policy. Today an inherited GIT_OBJECT_DIRECTORY that names an empty store, or a GIT_DIR that names another repository, already makes the same readers answer None or with a foreign policy; after this slice neither can. What remains needs a project whose own store lacks the trusted commit.
+    POINT 2, CONFIRMED: refs/replace/* no longer substitutes trusted objects, also with no Git variable set. This amends the last sentence of the 19:03 ruling. Trusted policy must come from the commit itself. Keep the sentence in the PR body.
+    Contained lanes checked by reading launch/worktree_git.rs: the alternate store that it sets is the project's own objects directory, so trusted commits stay readable.
+
+    SIGNED WITH ONE EDIT. In TESTS, after the line of test b's config row, add:
+    `Both tables go through ALL their rows and report every wrong row at the end, so that the red runs show each variable red and not only the first one. If a row of test a is green with the nine env_remove calls taken out, the fixture does not reach the fault: correct the fixture, or say in the PR body which variable has no effect with this Git version.`
+
+    The spec's description now carries criterion 1 as reduced by point B of 19:03, so the completing title "(TASK-4369)" is right.
+    One fix round at most; if it blocks again for a right reason, the PR is closed and the branch kept.
+    EXECUTION: codex, dell1, main, drive, only after #6162 is on main, branch fresh from that main. Put the new sha of the brief on the spec; no second signature is needed.
+  created_at: 2026-12-16T04:33:52.460950222Z
+  modified_at: 2026-12-16T04:33:52.460950222Z
+  session_id: 01a27d0a-7e99-7ba2-979e-30074d7d09e6
+  harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
