@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:25:51.293504046Z
+modified_at: 2026-12-16T09:26:12.885863488Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -54,6 +54,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2950-bounded-refresh-wait` at head `e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd`.'
   created_at: 2026-12-16T09:25:51.293500378Z
   modified_at: 2026-12-16T09:25:51.293500378Z
+  session_id: 01a27e0ed23c
+- id: 01a27e2c-7695-7c90-88ec-4bbb601445c0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2950-bounded-refresh-wait` at head `unavailable`.'
+  created_at: 2026-12-16T09:26:12.885860360Z
+  modified_at: 2026-12-16T09:26:12.885860360Z
   session_id: 01a27e0ed23c
 history:
 - id: 01a27e03-ad25-71f3-b08c-e19007c71938
