@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-16T00:10:34.656365022Z
+modified_at: 2026-12-16T00:11:39.252986534Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:379166e3
@@ -835,6 +835,23 @@ comments:
   created_at: 2026-12-16T00:10:34.656365022Z
   modified_at: 2026-12-16T00:10:34.656365022Z
   session_id: 01a27c14-e3dd-75e1-b3c7-2bc259cc986a
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27c30-c039-7bf2-a650-29e00483016c
+  author: joe
+  content: |-
+    ADVISOR CLOSING 2026-12-15 17:20 MST: completed by hand, as ruled at 14:57. The live test passed: one `aida db sync --pull` with four Refs specs In Progress held the store lock for 11.7 s (target 15 s, 22.7 s before #6138; live binary 74b9e4644c6). It is one run. The whole command was not shown to be faster (51.3 s against 39.9 s, with different work).
+    Dropped from criterion 1, no follow-up spec: the ID check, the hypothesis check, the Git index and the oplog still run under the store lock on an add.
+    Dropped from the 12-06 16:12 list:
+    - Schema repair is not run when a single object is deleted.
+    - Cache deletes for a single object are not indexed.
+    - A tie in the cache refill is not settled; it can occur only on a store without commits.
+    - There is no guard against an older binary; it matters only on a store without commits.
+    - Reads on a read-only cache return no author_id.
+    - The text "disk is saturated" in the lock warning can be wrong: the cause is often AIDA's own work.
+    `aida pull` with real changes has no target. If a live pull holds the lock for more than 30 s again, report it as a new measurement. The idle pull belongs to TASK-3798.
+  created_at: 2026-12-16T00:11:39.252986534Z
+  modified_at: 2026-12-16T00:11:39.252986534Z
+  session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
