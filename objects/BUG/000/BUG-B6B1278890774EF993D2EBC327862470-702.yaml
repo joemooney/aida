@@ -19,12 +19,12 @@ description: |
   - AC2: Still refused: an `http` or `https` origin with an explicit port, every other scheme with a port, an empty or non-numeric port, port 0, a port above 65535, a host part with another colon, and `ssh.github.com` or `altssh.gitlab.com` with a port other than 22.
   - AC3: The refusal names the port and says what is accepted. It never prints user info or a password from the address.
   - AC4: A real caller lists the open changes of a project with such an origin, and the forge CLI gets the host name without the port.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T17:36:54.452533633Z
-modified_at: 2026-12-16T17:38:34.843587611Z
+modified_at: 2026-12-16T17:42:57.245381864Z
 req_type: Bug
 history:
 - id: 01a27fef-3cdb-7813-b31b-bd8f646a2f48
@@ -36,6 +36,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a27ff3-3ddd-7521-b723-4e16747f8e85
+  author: aida-session-start
+  timestamp: 2026-12-16T17:42:57.245380693Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: be9b9877f7fe436f887b4bdf54c616b6e8b3e922
