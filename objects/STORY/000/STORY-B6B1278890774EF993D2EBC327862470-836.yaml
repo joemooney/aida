@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-16T09:54:22.429822782Z
+modified_at: 2026-12-16T10:52:31.678475596Z
 req_type: Story
 tags:
 - batch:shift-20261216-0953
@@ -425,6 +425,29 @@ comments:
   created_at: 2026-12-16T09:01:53.595978700Z
   modified_at: 2026-12-16T09:01:53.595978700Z
   session_id: 01a27df9-c268-7c50-bbd2-4dab04b9e12e
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e7b-7d09-7792-bb45-c33e6e41b13b
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 7b (2026-12-16 03:55). Arm J1 = f49e6f6095a (bench/multihop-v1-clean: the batch 7 engine without spec comments in the prompt and without the store fallback, with the BUG-2973 correction). Same 13 heads of 7 PRs as batch 7, all runs rc=0, about 3 minutes per head (main: under 2). All four reviewers were judged together again by two new independent judges without labels; they agree on 142 of 143 for validity.
+
+    | | findings | valid and new, both judges | of these missing tests | real or blocking, both judges | wrong (judge 1 / judge 2) |
+    |---|---|---|---|---|---|
+    | J1 | 41 | 21 | 9 | 3 | 4 / 4 |
+    | I1 (batch 7) | 48 | 24 | 13 | 4 | 3 / 3 |
+    | main engine | 25 | 13 | 3 | 3 | 3 / 3 |
+    | existing reviewer | 29 | 10 | 3 | 5 | 3 / 4 |
+
+    Duplicates inside one head count once. "New" = introduced by the change.
+    - The three real ones of J1 are ONE problem seen at three heads of #6162 (the policy of a bare repository is no longer read). Main found it at the same three heads. So J1 adds no real problem to main's; everything it adds is minor.
+    - BLOCKING for both judges: two, both on #6162 at 2acd5cfb18e. The existing reviewer found both, I1 one (inherited GIT_DIR stops review admission), J1 and main none. Three more are blocking for one judge and real for the other (#6167 at 55aaac5fc3a, #6169 at 806de58bd01 and at 2240f0cf76c); only the existing reviewer found them.
+    - J1 and the existing reviewer share 1 valid and new problem of their 21 and 10.
+    - Without the spec comments the number of valid new findings hardly falls (24 to 21). The one blocking problem of I1 is gone. One run per head cannot say whether that is the missing comments or chance.
+    LIMITS: one run per engine and head; #6165 and #6172 are promotions with little new code; 13 heads are few, and the real problems sit in three PRs.
+    Conclusion: J1 finds more than main (21 against 13) at the same rate of wrong claims or lower, but the gain is minor findings, for about 1.8 times the run time. It does not find more of what must stop a PR. The existing reviewer stays the gate.
+  created_at: 2026-12-16T10:52:31.678475596Z
+  modified_at: 2026-12-16T10:52:31.678475596Z
+  session_id: 01a27e4a-a477-71c3-9f52-6eb427d6404a
   harness_version: 2.1.348 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
