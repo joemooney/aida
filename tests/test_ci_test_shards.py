@@ -479,9 +479,9 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(config['junit']['path'], 'junit.xml')
         nextest = tomllib.loads((ROOT / '.config/nextest.toml').read_text())
         self.assertEqual(nextest['test-groups']['serial'], {'max-threads': 1})
-        self.assertTrue(config['overrides'])
-        # Exactly three ungrouped overrides are allowed, all pinned in full so a
-        # fourth or a changed one fails here:
+        # The whole list is pinned in order: nextest takes a setting from the
+        # first override that matches, so an earlier one could undo a later one.
+        # - serial_override, task_1283_protocol_cli: one test at a time.
         # - relay_override, the three-SHA AIDA-sized contract: CPU-heavy, so it
         #   reserves the pool and may exceed the ordinary kill.
         # - retention_override, story_1843_c2_session_end_retention: it scans all
@@ -506,8 +506,12 @@ class ShardsTest(unittest.TestCase):
             'filter': f'package(aida-cli-lib) & test(={two_node_test})',
             'slow-timeout': {'period': '10s', 'terminate-after': 30},
         }
-        self.assertEqual([o for o in config['overrides'] if o.get('test-group') != 'serial'],
-                         [retention_override, relay_override, two_node_override])
+        serial_override = {
+            'filter': 'package(aida-cli) & binary(task_1283_protocol_cli)',
+            'test-group': 'serial',
+        }
+        self.assertEqual(config['overrides'],
+                         [serial_override, retention_override, relay_override, two_node_override])
         # No budget entry may outlast nextest's kill: it would never be reached.
         kill = 10 * config['slow-timeout']['terminate-after']
         budgets = tomllib.loads((ROOT / 'scripts/test-time-budget.toml').read_text())['budget']
