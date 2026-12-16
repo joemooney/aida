@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T04:10:47.137362679Z
+modified_at: 2026-12-16T04:18:12.055572026Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -3117,6 +3117,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27d12-7836-79f3-ab88-4ab2d0a96858
+  author: dirtlab
+  timestamp: 2026-12-16T04:18:12.150551095Z
+  session_id: 01a27d0b793b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -3127,3 +3136,8 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: S3 requires the landing preflight hook to be single-threaded before std::env::remove_var. Under with_forge_lookup_deadline_at, Burndown configured-store fallback calls store_hooks::probe_output, which runs transport_process::bounded_with_stderr. transport_process::drain spawns detached stdout and stderr pipe readers without joining them. Store discovery can absorb an early probe failure and continue, and even successful channel receipt does not join those readers. They can still be alive at the mutation point. The brief requires a stop here and excludes changes to transport code.
+  raised_by: implementer
+  raised_at: 2026-12-16T04:18:12.055572026Z
