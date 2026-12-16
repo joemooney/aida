@@ -18,12 +18,12 @@ description: |
   AC2: A merge or rebase counts as done only with a 2xx answer. A refused one is never reported as merged.
   AC3: On a 4xx answer the stale-head, retry and rejection branches are reached and see GitLab's status and message.
   AC4: Tests with a fake glab that exits 0 on 404, 405 and 409; each fails without the change. No test or lane writes to a real GitLab.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T22:04:16.926794146Z
+modified_at: 2026-12-16T22:34:38.925567973Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:079da86d
@@ -457,6 +457,12 @@ comments:
   modified_at: 2026-12-16T22:04:16.926794146Z
   session_id: 01a280cbf0f1
   harness_version: codex-cli 0.167.0
+- id: 01a280fe-4bcd-7b92-9ce5-2cde4dab7c19
+  author: aida-publication-done
+  content: Implementer push 73a6e7854b16 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T22:34:38.925567516Z
+  modified_at: 2026-12-16T22:34:38.925567516Z
+  session_id: 01a280cbf0f1
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
@@ -606,6 +612,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a280fe-4bcd-7b92-9ce5-2cc94f7191e2
+  author: aida-publication-done
+  timestamp: 2026-12-16T22:34:38.925565869Z
+  session_id: 01a280cbf0f1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: fb183a217ac824bec0d6b02d04ca8affbcddce9b
