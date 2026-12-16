@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T17:08:09.339131261Z
+modified_at: 2026-12-16T17:09:10.743976841Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -56,6 +56,12 @@ comments:
   content: Implementer push 301aca679dcb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-16T17:07:31.361111557Z
   modified_at: 2026-12-16T17:07:31.361111557Z
+  session_id: 01a27fa01001
+- id: 01a27fd4-51d7-75e3-864f-c66a2e52842c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2974-glab-status-line` at head `301aca679dcb6f8fb0a2828323f65a277f33bbed`.'
+  created_at: 2026-12-16T17:09:10.743973050Z
+  modified_at: 2026-12-16T17:09:10.743973050Z
   session_id: 01a27fa01001
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
