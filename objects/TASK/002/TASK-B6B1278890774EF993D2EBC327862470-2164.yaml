@@ -52,12 +52,12 @@ description: |
   3. Tests run with the real Git.
 
   The signed brief brief-BUG-2841-s5a.md (sha256 24c660941229, limit 360 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T06:23:24.777868400Z
+modified_at: 2026-12-16T06:23:40.531819753Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2563,6 +2563,12 @@ comments:
   created_at: 2026-12-16T06:23:24.777864342Z
   modified_at: 2026-12-16T06:23:24.777864342Z
   session_id: 01a27d821afc
+- id: 01a27d85-595b-7d30-bce2-e69b9e49376f
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-16T06:23:40.891243620Z
+  modified_at: 2026-12-16T06:23:40.891243620Z
+  session_id: 01a27d821afc
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
@@ -3380,6 +3386,14 @@ history:
   timestamp: 2026-12-16T06:20:09.153479998Z
   session_id: 01a27d51d5ce
   changes: []
+- id: 01a27d85-595b-7d30-bce2-e68e6c1b3f16
+  author: aida-orchestrator
+  timestamp: 2026-12-16T06:23:40.891241947Z
+  session_id: 01a27d821afc
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
@@ -3390,3 +3404,19 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for PR 6169 at 806de58bd018231b2718372f23b408e97cc325af. Reviewed the complete pinned diff for landed tree 09d9d749e5559b1470ccf4a858baff5ff1afef8a on protected main 55f9000959c57a6afbdadb51a768b178304b6086, and attributed findings against merge base 56cafa703ed156e220c361951d1ec33594eb76dc. The original head is one commit behind. The intervening edit in forge_calls.rs changes a doc comment only, and no finding depends on it. CI fast gates and fast compile were pending at the exact head. Source review used the PR's reported test results and existing CI evidence; no local builds or tests were run.
+
+    TASK-4367 acceptance walk
+    1. Refuse before the first fetch or write if the Git environment selects another repository — unverified. The reported real-Git foreign matrix covers ordinary refusal. The recorder write and wrapped Burndown scope loss leave the criterion unmet.
+    2. Compare canonical paths and refuse when Git cannot say which repository is selected — verified by Probe::git_path/check_identity source walk and the reported real-Git foreign, linked-checkout, and timeout fixtures. The additional recorder wait violates the separate 10-second startup contract.
+    3. Tests run with real Git — verified by the fixture's real Git binary and the PR's reported final cargo test --profile agent -p aida-cli --test landing_repository_preflight run (15 passed), with reported red controls. The new safety gate lacks recorder-failure coverage.
+
+    The generated worksheet omitted the acceptance rows, so I recovered them from aida show TASK-4367 --full and applied the signed S3c brief (ecc1ff9c25f7). Its route inventory, regular child-selector cleanup, config-only ship case, direct Burndown scope, no-variable control, 214-line size and reported mutation runs are covered by the diff and PR evidence. The blocking regressions are the recording wrapper losing Burndown's verified store and harmless config preventing explicit-project drain startup. The worksheet also records the refusal-time forge log, extra recorder wait, missing failed-flush coverage, and both completing trailers. The advisor status follow-up applies if a partial Refs revision will land while the task is Done.
+  recovery_hint: address the review findings, move TASK-4367 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-16T06:23:40.531819753Z
