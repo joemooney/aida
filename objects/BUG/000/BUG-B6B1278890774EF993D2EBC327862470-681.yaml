@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T21:42:51.332199348Z
+modified_at: 2026-12-16T21:48:00.818458921Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:050bfd55
@@ -28,6 +28,7 @@ tags:
 - deferred-comment:finding-hash:78040e4f
 - deferred-comment:finding-hash:872e8edc
 - deferred-comment:finding-hash:c09b1f0b
+- deferred-comment:finding-hash:f52a7d32
 relationships:
 - rel_type:
     custom: implemented-by
@@ -246,6 +247,18 @@ comments:
   modified_at: 2026-12-16T21:42:51.332199348Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a280d3-99b2-7f00-9367-63d3b07349a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f52a7d32
+
+    from-review:BUG-2954
+    Reviewed sha: 464219830b54f7075efb87e87d43bc3a8210e029
+
+    Deferred follow-up. Update the found_on and scan_default_branch_linkage comments at shipped_linkage.rs:69 and :428 to describe the new ref preference. A mention on origin/main corroborates the spec for the wide warning rule, but the changed scan can return main when main has a landing or a trace. The existing comments describe the first corroborating ref and say the scan stops there.
+  created_at: 2026-12-16T21:48:00.818454282Z
+  modified_at: 2026-12-16T21:48:00.818454282Z
+  session_id: 01a280d04b19
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
