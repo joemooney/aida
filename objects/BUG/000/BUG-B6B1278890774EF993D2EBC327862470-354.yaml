@@ -19,11 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-16T07:19:54.088922196Z
+modified_at: 2026-12-16T07:20:27.209976756Z
 req_type: Bug
 tags:
 - landing-emergency
-- operator-held
 - performance
 relationships:
 - rel_type: Parent
@@ -633,10 +632,12 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-03T16:10:31.129117706Z
-deferred_until: manual:advisor
-deferred_reason: Joe chose redesign; sketch first, dell1 lane
+- id: 01a27db9-5482-7503-bd7a-2f20ae8ae82b
+  author: joe
+  timestamp: 2026-12-16T07:20:27.522820838Z
+  session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
+  harness_version: 2.1.348 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 15d4cd06bdefaf0d327f22172a3eef55fceda595
