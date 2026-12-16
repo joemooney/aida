@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T06:12:04.931164887Z
+modified_at: 2026-12-16T06:29:41.414700358Z
 req_type: Story
 tags:
 - core-boundary
@@ -2350,6 +2350,20 @@ comments:
   modified_at: 2026-12-16T06:09:52.256884513Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d8a-da04-7d90-90cf-c1de784ef29f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed checkout HEAD `6ce7dd235749c5f94c05ed953431b8afcee642d7` and pending diff `920574f26805b8198d5dc6f6f7b955bb579b0641` for PR 6167 (Refs STORY-4170).
+
+    - G3 [evidence: behavioral-test] The original guard gave `__PAY-900__` no refusal reason in the red run of `story_4170_private_key_and_visible_marker` (exit 101). The restored guard checks the required emphasis, hyphen and case variants, including the uppercase emphasis case with zero configured projects. The test checks refusal, exit 43, exactly one forge write on the innocent line, and exit 0 with both writes for the allowed inputs.
+    - G3 [evidence: manual-inspection] `review_comments.rs::private_key` classifies all scan results through the original AIDA and forge rules. Byte windows preserve the ASCII boundary rule at the start of a body, after punctuation and beside UTF-8 bytes. The configured-project iterator accepts a hit from any project. `publish` checks the guard before the inline post.
+    - A key split by markup or deliberately written with different characters can evade G3. F2, the first CLI caller and the remaining P3 tests are deferred by the round ruling.
+  created_at: 2026-12-16T06:29:41.414700358Z
+  modified_at: 2026-12-16T06:29:41.414700358Z
+  session_id: 01a27d7a81a1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
