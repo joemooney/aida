@@ -12,12 +12,12 @@ description: |-
   2. The same rule holds for promotion commits: the IDs of their subject and of the commits they list. A spec that is only mentioned shows shipped=unknown with reason=only-mentioned and no PR number, not true and not false.
   3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
   4. The completion warning, `aida doctor` and the landing checks that use the wide match answer exactly as before.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:11:49.625983685Z
-modified_at: 2026-12-16T19:59:20.961778719Z
+modified_at: 2026-12-16T20:30:21.225203071Z
 req_type: Bug
 comments:
 - id: 01a28070-1de3-7460-bf27-b2f14ab6b741
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-16T19:59:20.961778719Z
   session_id: 01a2806166a1
   harness_version: codex-cli 0.167.0
+- id: 01a2808c-8029-7090-9fb4-2fe556f7cc67
+  author: aida-publication-done
+  content: Implementer push 2805d4818399 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-16T20:30:21.225202539Z
+  modified_at: 2026-12-16T20:30:21.225202539Z
+  session_id: 01a2806166a1
 history:
 - id: 01a2805c-fc4e-7940-8af2-9c100c41788d
   author: joe
@@ -95,6 +101,14 @@ history:
   session_id: 01a2806166a1
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2808c-8029-7090-9fb4-2fd257b8a86d
+  author: aida-publication-done
+  timestamp: 2026-12-16T20:30:21.225201037Z
+  session_id: 01a2806166a1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
