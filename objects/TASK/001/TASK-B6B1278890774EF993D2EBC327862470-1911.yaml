@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-16T06:20:05.260939487Z
+modified_at: 2026-12-16T06:21:15.779749994Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:006fd3b2
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:0beee637
 - deferred-comment:finding-hash:1d17e508
 - deferred-comment:finding-hash:209ff3b6
+- deferred-comment:finding-hash:25d91087
 - deferred-comment:finding-hash:2886dc26
 - deferred-comment:finding-hash:28dc03be
 - deferred-comment:finding-hash:4788e859
@@ -45,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:c374942b
 - deferred-comment:finding-hash:c39eb8b7
 - deferred-comment:finding-hash:caccd19d
+- deferred-comment:finding-hash:d1a10565
 - deferred-comment:finding-hash:d72b4c28
 - deferred-comment:finding-hash:df865a3b
 - deferred-comment:finding-hash:e2f0630e
@@ -952,6 +954,30 @@ comments:
   modified_at: 2026-12-16T06:20:05.260939487Z
   session_id: 01a27d3b-10eb-7911-9efc-2c0e855360fe
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27d83-21f1-71b3-b204-bb3a1fdecb9c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25d91087
+
+    from-review:TASK-4013
+    Reviewed sha: a189bde3f5690118c9670f320c1f3f133af16051
+
+    Deferred follow-up. Remove the unused RetryEtxtbsy import at aida-cli-lib/src/session_start.rs:5. The two migrated queries were its last users. Main 55f9000959c57a6afbdadb51a768b178304b6086 still used the trait in both queries. At the reviewed head the trait methods are called inside forge_calls.rs, leaving an unused-import warning in session_start.rs.
+  created_at: 2026-12-16T06:21:15.633464493Z
+  modified_at: 2026-12-16T06:21:15.633464493Z
+  session_id: 01a27d7fa94b
+- id: 01a27d83-2283-79e3-a30f-0c67470ede14
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1a10565
+
+    from-review:TASK-4013
+    Reviewed sha: a189bde3f5690118c9670f320c1f3f133af16051
+
+    Deferred follow-up. The existing TASK-3682 guard at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:255 only recognizes the ordinary quoted gh literal. A production addition such as Command::new(r"gh").status() has a literal program name and leaves its measured count unchanged. Extend the constructor matcher and add a negative fixture for raw string literals. The same matcher is present on main 55f9000959c57a6afbdadb51a768b178304b6086 and integration b94dca144d8d6cde73ef274757877b16036fc688, so this is existing ratchet hardening.
+  created_at: 2026-12-16T06:21:15.779746316Z
+  modified_at: 2026-12-16T06:21:15.779746316Z
+  session_id: 01a27d7fa94b
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
