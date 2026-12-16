@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T17:51:39.726289850Z
-modified_at: 2026-12-16T09:31:05.706795392Z
+modified_at: 2026-12-16T09:31:10.771541087Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -91,6 +91,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for BUG-2950 at e9694ad3fb48edcb3bc7b0d38b86e3ee460f43fd. Reviewed the complete 13-line diff against integration 49f3478e9fe443d252d1e143bdef9c5c926877b5 and trusted main 22ffaa9bbb4f535150901cd9da52d317958a7a90, which have identical trees. The generated worksheet has no formal Acceptance or Verify section. The rows below cover the spec description and the signed brief (SHA-256 prefix 71b97334a385).. No triage reason was given.'
   created_at: 2026-12-16T09:31:05.706793825Z
   modified_at: 2026-12-16T09:31:05.706793825Z
+  session_id: 01a27e2f-bf5c-7953-816e-16907739d640
+  harness_version: 2.1.348 (Claude Code)
+- id: 01a27e31-005a-7902-bfba-a825e050137f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2950):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e9694ad3fb48
+    Recorded: 2026-12-16T09:28:43.623794700+00:00
+    Findings:
+    1. BUG-2950 — aida-core/src/db/cached_git_backend.rs:4458–4462 introduces a test failure when AIDA_CACHE_RETRY_COUNT=0. cache.rs:1294–1323 reads the shared process environment and returns an empty ladder, so the live-writer fixture gets the expected incompatible-snapshot lock error with ladder_waited() == 0ns. On trusted main 22ffaa9bbb4f535150901cd9da52d317958a7a90 the same prompt lock refusal passes the original <5 s and error assertions. On e9694ad3fb48 the new >0 assertion fails. This can occur in the repository's supported make test-core/cargo test path even with a clean starting environment, because parallel cache.rs tests set the variable to 0 (e.g. cache_retry_count_zero_fails_fast_with_lock_holder_hint at line 6885), and the changed test does not take their env lock. Apply the existing test-only EnvVarsGuard::apply pattern from neighboring bug_1956_unbudgeted_refresh_outlasts_a_four_second_writer to clear AIDA_CACHE_RETRY_COUNT and AIDA_CACHE_RETRY_MS while holding the shared test env lock through the refresh. Keep the positive and bounded wait assertions.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-16T09:31:10.298699283Z
+  modified_at: 2026-12-16T09:31:10.298699283Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
 history:
