@@ -1,0 +1,32 @@
+id: 01a28025-2428-7db0-8f60-a37400332ce5
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-560
+title: 'Review PR-6195: [AI:claude] fix(containment): an empty Claude settings file counts as having no hooks, so a second contained seat can start (BUG-2976)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27ff5`) for branch `bug-2976-empty-settings-file`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6195>
+  - Branch: `bug-2976-empty-settings-file` → `main`
+
+  ## Covers
+
+  - BUG-2976
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6195` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T18:37:27.464089205Z
+modified_at: 2026-12-16T18:37:27.464089205Z
+req_type: Story
+filed_at:
+  code_sha: d91bb815dff029828d923c55c294b330ca8a4038
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d91bb815dff
+  session: 01a27ff5d04e
