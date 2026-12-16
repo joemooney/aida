@@ -23,8 +23,28 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-16T16:06:05.403690612Z
-modified_at: 2026-12-16T16:12:51.942901Z
+modified_at: 2026-12-16T16:42:32.977377212Z
 req_type: Bug
+comments:
+- id: 01a27fbb-f0ed-7f81-8f35-518f1c06f58c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fb183a217ac824bec0d6b02d04ca8affbcddce9b. The native seat's pending diff is based on that same origin/main commit.
+
+    - AC1: [evidence: behavioral-test] The shared reader in forge.rs handles CRLF, LF, mixed endings, missing separators, and a trace containing an empty line and status-like text. The metadata fixture refuses an HTTP 404 even when glab exits zero.
+    - AC2: [evidence: behavioral-test] Fake merge and rebase calls require 2xx. A 403 rebase refusal issues no merge PUT. A 202 rebase response reaches merge. Malformed, empty, and HTTP 408 merge responses return unknown after one PUT.
+    - AC3: [evidence: behavioral-test] The 404 case preserves GitLab's JSON message. A status-line 405 without a JSON status field follows the six-attempt limit. Both SHA and plain Conflict 409 cases stop after one PUT with stale-head diagnostics.
+    - AC4: [evidence: behavioral-test] The mutation run reached six independent assertions and exited 101 for the expected false successes. The suite uses fake glab responses.
+
+    The diff retains the guard immediately before each write. Missing evidence fails closed, and parsing stops at the first body boundary. The gate path contains two fixture output changes. The separate raw GitLab write paths are inventoried in the publication body.
+
+    Evidence locations are forge.rs:4322 and forge.rs:5974 for the reader and GET adapter, forge.rs:5109 for the guarded PUT outcomes, and forge_tests_inline_tests.rs:2212 and forge_tests_inline_tests.rs:2230 for the regressions. The focused run passed both tests. The non-test compile, fast CI, and both source-guard suites passed.
+  created_at: 2026-12-16T16:42:32.977377212Z
+  modified_at: 2026-12-16T16:42:32.977377212Z
+  session_id: 01a27fa01001
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27f9c-8d95-7941-b9e3-f7570b861b62
   author: joe
