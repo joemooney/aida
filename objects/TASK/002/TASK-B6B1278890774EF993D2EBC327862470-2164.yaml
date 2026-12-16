@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-16T08:28:47.273751865Z
+modified_at: 2026-12-16T08:49:09.016959362Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -2844,6 +2844,21 @@ comments:
   modified_at: 2026-12-16T08:24:08.593025187Z
   session_id: 01a27db5-d39a-7623-8424-0ca84f4c59ec
   harness_version: 2.1.348 (Claude Code)
+- id: 01a27e0a-8804-7280-bd12-d65665577fb4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 065672dd27c981ffb8ec537124f4b7941a021687 plus the pending native-seat diff (SHA-256 21b1fbe9c9a6bd44df94f4c136e476569daf90098ebdfcdd65cb4ce8ae9bb93f). Reviewed the merge-base diff and the pending edits. No untracked additions.
+
+    - AC1 [evidence: behavioral-test] The startup hook runs before command dispatch. The foreign selector fixture checks that tools were never called and the repository fixture was unchanged. The drain child fixture refuses a foreign GIT_DIR and the injected URL rewrite even with malformed launch-checkout config (aida-cli/tests/landing_repository_preflight.rs:103, :192).
+    - AC2 [evidence: behavioral-test] Explicit project paths use the same string parsed by drain start and enter the existing canonicalization and identity probes. Git errors still refuse. Without the explicit path, drain retains project discovery. Config-only probing reads command-scope entries in / (aida-cli-lib/src/landing_preflight.rs:125, :137, :145, :208).
+    - AC3 [evidence: behavioral-test] The real-Git drain child fixture covers both GIT_DIR controls, neutral cwd with a ceiling, and benign and refused command-scope config from a checkout with malformed local config. The ceiling and benign config rows reproduced both findings on the reviewed implementation before the edit.
+
+    Probes covered relative and canonical paths, absent and present --project, selector cleanup before dispatch, and command-scope key matching with both Git injection forms. The diff adds no authority-bearing inputs or grant path. The existing foreign-selector refusal and recorder-flush tests remain in place. No actionable issue found in the ruled scope. The advisor owns the independent delta review and full CI on the host-published head.
+  created_at: 2026-12-16T08:49:09.016959362Z
+  modified_at: 2026-12-16T08:49:09.016959362Z
+  session_id: 01a27df78567
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
