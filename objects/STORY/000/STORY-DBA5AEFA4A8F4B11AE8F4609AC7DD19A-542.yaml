@@ -1,0 +1,32 @@
+id: 01a27c9c-fda7-7e82-94a0-f365a7995e36
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-542
+title: 'Review PR-6157: [AI:codex] fix(land): landing metrics give each change its own read budget (TASK-3098)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27c71`) for branch `task-3098-metrics-budget`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6157>
+  - Branch: `task-3098-metrics-budget` → `main`
+
+  ## Covers
+
+  - TASK-3098
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6157` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-16T02:09:53.063817997Z
+modified_at: 2026-12-16T02:09:53.063817997Z
+req_type: Story
+filed_at:
+  code_sha: ab6c224a5ead6e473d4d54f263e499832c6b56c4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ab6c224a5ea
+  session: 01a27c71c1e7
