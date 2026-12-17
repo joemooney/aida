@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T22:45:22.974117490Z
+modified_at: 2026-12-17T22:45:33.350821649Z
 req_type: Story
 tags:
 - containment
@@ -340,6 +340,13 @@ comments:
   created_at: 2026-12-17T22:41:17.426230325Z
   modified_at: 2026-12-17T22:41:17.426230325Z
   session_id: 01a286280d2c
+- id: 01a2862e-a386-7320-b475-719d269ac2a8
+  author: joe
+  content: 'Advisor ruling 2026-12-17 15:52 MST on PR 6242 at 325d51fbf7b (STORY-3597 S1a): one LAST round, brief-STORY-3597-s1a-r5-signed.md, at most 50 added lines. (1) While the probe answer is not Blocked, apply returns at once: no read, no git call, so this slice adds no read to any launch. (2) The real read deadline (with_forge_lookup_deadline; the r4 brief named the wrong helper, the advisor''s error). (3) The executable fixture uses test_exec (FAST red). The local-only ref lookup becomes a condition of S1b. The PR body is replaced completely. A blocking finding after this round: the PR is closed with the branch kept and S1a is re-sliced. Clean independent review of the new head.'
+  created_at: 2026-12-17T22:45:33.190332765Z
+  modified_at: 2026-12-17T22:45:33.190332765Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
