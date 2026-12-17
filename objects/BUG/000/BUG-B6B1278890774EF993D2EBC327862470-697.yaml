@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T09:09:53.390317405Z
+modified_at: 2026-12-17T09:10:03.380580432Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -978,6 +978,23 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2970 C4a, shrink of PR 6216. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c4a-shrink-signed.md, sha256 b91440f42718. Same branch bug-2970-claim-record, one commit on 76869548dbb, codex, Refs. Lane recovery leaves the PR and follows as its own slice, where recovery and the session start use one shared rule for ''same spec'' (retired IDs included). The finding on folded reservations is accepted as a gap of main; the second reviewer confirmed the facts. After this step a fresh clean review is needed; otherwise the PR is closed.'
   created_at: 2026-12-17T09:09:53.238400621Z
   modified_at: 2026-12-17T09:09:53.238400621Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28344-069e-7602-ae60-8a4d2378cc07
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6216):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 76869548dbb5
+    Recorded: 2026-12-17T09:08:27.097548384+00:00
+    Findings:
+    1. F1. A dangling sessions-directory link is treated as an empty lease registry. C4a requires “An unreadable record or lease table = Err.” With an exact ended receipt and an unavailable target behind the existing .aida/sessions link, read_dir returns NotFound. leases.rs:2443–2448 returns an empty list without establishing whether the directory entry itself is missing, and claim_record.rs:154–160 accepts absence of local leases. This allows claim replacement and allows recovery to drop the hold while lease evidence is unavailable. Pinned main 78b7d1f7769ed832ea945dc499910f958e84d11d refuses the replacement because bound_holder_is_dead cannot read the exact lease and retains the shared claim in recovery. Previous head 73b746be53082e85609fd19e3f6a2fe4640a3331: yes. The dir.exists() branch there also reports an empty list for a dangling directory link, and its ended-record path consumes that empty result. Distinguish a missing registry entry from a broken link and cover this case through claim admission and recovery. The symlink-loop test exercises ELOOP, so it leaves this NotFound branch open.
+    2. F2. Recovery can return work to Approved while a local lease still names the same spec through a retired ID. C4a requires “no local lease of this clone is for the same spec, in any spelling.” Consider a matching ended receipt and shared claim under the current ID, plus a local lease on a different branch scoped to an old ID mapped to that same UUID in registry/retired_ids.toml. Admission resolves that ID in gate/canon.rs:271–282 and retains the claim. Recovery uses lane_recovery.rs:230–275,304–319, whose candidate keys contain only the requested, native and agreed IDs. A retired ID distinct from all three is filtered out before lookup. The subsequent local checks also miss it, so PR-less recovery can mark the spec Approved. Pinned main 78b7d1f7769ed832ea945dc499910f958e84d11d still counts the matching shared claim and leaves the spec In Progress. Previous head 73b746be53082e85609fd19e3f6a2fe4640a3331: yes. Its recovery closure and scope-key filter are identical. Honor the canonical retired-ID map when checking lease absence and add a real recovery case for that alias.
+    3. F3. Deferred follow-up. An unrelated GitLab MR review still vetoes a same-clone restart with an ended receipt. coordination.rs:1453–1460 excludes PR-N but treats unresolved MR-N as spec-shaped, although session_start.rs:353 recognizes both as review scopes. Use the existing review-scope parser and add a GitLab counterpart to the PR-1 row. The signed round specifically covers PR-N, and main already refuses the ended holder in this scenario.
+    4. F4. Deferred follow-up already noted on BUG-2970. With fold_ownership enabled, count lease.folded in recovery and in the local lease absence decision. The existing fold check still refuses a direct start before worktree creation and releases the newly acquired claim. The local reservation can exist without a shared claim on main, where recovery already misses its folded entries. The feature is disabled by default.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T09:10:03.166640084Z
+  modified_at: 2026-12-17T09:10:03.166640084Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
 history:
