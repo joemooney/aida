@@ -27,15 +27,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T17:33:45.892421446Z
+modified_at: 2026-12-17T17:38:53.590110372Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - crate-split
 - deferred-comment:finding-hash:7d691e6a
+- deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:c3791487
+- deferred-comment:finding-hash:f09d0162
+- deferred-comment:finding-hash:fe982677
 relationships:
 - rel_type: Child
   target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
@@ -509,6 +512,42 @@ comments:
   created_at: 2026-12-17T17:33:45.892418277Z
   modified_at: 2026-12-17T17:33:45.892418277Z
   session_id: 01a284e82d71
+- id: 01a28515-dbad-7d81-95df-1d04045daa61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f09d0162
+
+    from-review:PR-6237
+    Reviewed sha: 2e6291b59f4f7933cc7bda6d62fda81208002aef
+
+    Update the current AI documentation after deleting the background evaluator. The pinned base contains BackgroundEvaluator, but this diff removes it and AiClient::evaluate_requirement. Requirement.ai_evaluation still promises automatic background evaluation in aida-core/src/models.rs:4282 and the generated shared/types.ts:1234. The API table at docs/internal/api/aida-core.md:181 still describes AiClient as the evaluation client. Describe the stored record and server-requested evaluation, and regenerate the TypeScript comment. AiClient now handles spec drafting.
+  created_at: 2026-12-17T17:38:51.949984817Z
+  modified_at: 2026-12-17T17:38:51.949984817Z
+  session_id: 01a28511a7ce
+- id: 01a28515-df20-7431-b549-c23963ae09e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fe982677
+
+    from-review:PR-6237
+    Reviewed sha: 2e6291b59f4f7933cc7bda6d62fda81208002aef
+
+    Remove the AI helpers orphaned by this cleanup. At the pinned base the removed evaluator is the only caller of Requirement::needs_ai_evaluation, which in turn is the only caller of StoredAiEvaluation::is_stale. The removed prompt builders are the only callers of AiPromptConfig::get_type_improve_extra and get_type_generate_children_extra. The remaining definitions are in aida-core/src/models.rs:4835, :4929, and :4938 and aida-core/src/ai/responses.rs:61. Preserve content_hash, the cached evaluation fields, and the serialized prompt settings, which still have consumers.
+  created_at: 2026-12-17T17:38:52.832189370Z
+  modified_at: 2026-12-17T17:38:52.832189370Z
+  session_id: 01a28511a7ce
+- id: 01a28515-e216-7c02-85ac-54a53e59560a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:944074d9
+
+    from-review:PR-6237
+    Reviewed sha: 2e6291b59f4f7933cc7bda6d62fda81208002aef
+
+    Remove the GitLab helpers orphaned by this cleanup. At the pinned base add_note is the only use of the GitLabNote response type, and get_labels_for_requirement is the only caller of LabelConfig::get_type_label, get_priority_label, and get_status_label. The landed tree still has the response type and module export at aida-core/src/integrations/gitlab/models.rs:171 and mod.rs:48, and the three getters at config.rs:196–206. Keep the serialized label mappings and the GitLabIssue field types.
+  created_at: 2026-12-17T17:38:53.590105880Z
+  modified_at: 2026-12-17T17:38:53.590105880Z
+  session_id: 01a28511a7ce
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
