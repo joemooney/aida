@@ -1238,7 +1238,47 @@ pub(crate) fn reap_one(
     lease: &SessionLease,
     checked_tip: Option<&str>,
 ) -> String {
-    reap_one_with_clear_hooks(project_root, lease, checked_tip, || {}, || {})
+    let store = project_root.join(".aida-store");
+    let claim = review_claim_before_reap(project_root, &store, lease);
+    let outcome = reap_one_with_clear_hooks(project_root, lease, checked_tip, || {}, || {});
+    if let Some(claim) = claim.filter(|_| outcome.starts_with("reaped")) {
+        if let Err(e) = crate::coordination::release_claim_receipt(&store, &claim) {
+            eprintln!("Warning: claim release failed for {}: {e}", lease.scope);
+        }
+    }
+    outcome
+}
+
+// trace:BUG-2970 | ai:codex
+fn review_claim_before_reap(
+    project_root: &std::path::Path,
+    store: &std::path::Path,
+    lease: &SessionLease,
+) -> Option<crate::coordination::Claim> {
+    use crate::coordination::{canonical_clone_path, claim_path, hostname, read_claim};
+
+    if !lease.review_verb || !store.is_dir() || !aida_core::git_ops::has_remote(store, "origin") {
+        return None;
+    }
+    let claim = read_claim(&claim_path(store, &lease.scope))?;
+    let started_at = chrono::DateTime::parse_from_rfc3339(&claim.started_at).ok()?;
+    // Review start writes the claim before the lease. Another review of the
+    // same PR rewrites started_at, so a later timestamp identifies a successor.
+    if !claim.review_verb
+        || claim.scope != lease.scope
+        || claim.host.is_empty()
+        || claim.claim_id.is_none()
+        || claim.host != hostname()
+        || claim.clone_path != canonical_clone_path(project_root)
+        || started_at > lease.started_at
+    {
+        return None;
+    }
+    let others = leases::list_leases_strict_all(project_root).ok()?;
+    (!others
+        .iter()
+        .any(|other| other.id != lease.id && other.scope.eq_ignore_ascii_case(&lease.scope)))
+    .then_some(claim)
 }
 
 // trace:BUG-1694 | ai:claude
@@ -3088,6 +3128,10 @@ mod task_1179_chain_suggest_tests;
 #[cfg(test)]
 #[path = "tests/bug_1657_batched_reap_tests.rs"]
 mod bug_1657_batched_reap_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_2970_review_claim_tests.rs"]
+mod bug_2970_review_claim_tests;
 
 // Reap polish: scoped missing worktree removal and porcelain -z lock detection.
 // trace:TASK-1543 | ai:antigravity
