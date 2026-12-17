@@ -13,12 +13,12 @@ description: |
   - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
 
   Size <=300 changed lines. Vendor: codex.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T07:11:10.969958154Z
+modified_at: 2026-12-17T07:23:46.301493218Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -62,6 +62,12 @@ comments:
   modified_at: 2026-12-17T07:11:10.969958154Z
   session_id: 01a282b821a6
   harness_version: codex-cli 0.167.0
+- id: 01a282e2-b8fd-75a2-b1c9-867d2d2f5115
+  author: aida-publication-done
+  content: Implementer push aa4beacdf1c3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T07:23:46.301489670Z
+  modified_at: 2026-12-17T07:23:46.301489670Z
+  session_id: 01a282b821a6
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
@@ -89,6 +95,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a282e2-b8fd-75a2-b1c9-8668eb4c93fc
+  author: aida-publication-done
+  timestamp: 2026-12-17T07:23:46.301486528Z
+  session_id: 01a282b821a6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
