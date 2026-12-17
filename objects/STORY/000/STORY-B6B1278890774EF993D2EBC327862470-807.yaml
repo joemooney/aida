@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T21:12:51.022561073Z
+modified_at: 2026-12-17T21:14:18.924373423Z
 req_type: Story
 tags:
 - authority
@@ -300,6 +300,12 @@ comments:
   content: Implementer push ae45f43ebd3d declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T21:12:51.022559941Z
   modified_at: 2026-12-17T21:12:51.022559941Z
+  session_id: 01a285ae1f45
+- id: 01a285db-1bac-7220-bcb7-142335debc0b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2914-full-tier-at-merge` at head `ae45f43ebd3de9a6fbb6ab7000e7b7415371cfb9`.'
+  created_at: 2026-12-17T21:14:18.924368778Z
+  modified_at: 2026-12-17T21:14:18.924368778Z
   session_id: 01a285ae1f45
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
