@@ -9,12 +9,12 @@ description: |-
   - It was killed with SIGTERM, leaving 213 gated files uncommitted in .aida-store.
   - Impact: every other seat's store write (auto-queue-review, review record, aida add, launches) timed out for 90 min.
   Expected: the store phase finishes in seconds, or the lease scan is bounded, and the lock is not held across unbounded work.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T02:27:16.597538311Z
-modified_at: 2026-12-17T07:32:45.375974955Z
+modified_at: 2026-12-17T07:32:48.836168366Z
 req_type: Bug
 comments:
 - id: 01a261fc-b795-7bb0-b03a-797fd9486a61
@@ -31,6 +31,16 @@ comments:
   modified_at: 2026-12-17T07:32:45.375974955Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
+history:
+- id: 01a282eb-0044-7e02-bead-53bc24130a24
+  author: joe
+  timestamp: 2026-12-17T07:32:48.836162238Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: f313a2d76717e7a6e50793e23ed81bae61d52959
   branch: main
@@ -40,3 +50,6 @@ filed_at:
   vendor: claude
   session: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T07:32:48.689301794Z
