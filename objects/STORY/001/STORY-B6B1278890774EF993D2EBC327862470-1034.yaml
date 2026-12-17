@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T19:14:19.909262953Z
+modified_at: 2026-12-17T19:43:16.209927645Z
 req_type: Story
 tags:
 - architecture
@@ -574,6 +574,22 @@ comments:
     A reference merge (commit 25be74baa175, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-17T18:34:58.946243178Z
   modified_at: 2026-12-17T18:34:58.946243178Z
+- id: 01a28587-c172-7bb2-9d9f-b73d501dab90
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `25be74baa1750d5c722ea0a38d12baeb60f67b7d` and pending patch `0e5471edb88b11b978c3668c9c2a99d4f1382d61`.
+
+    The pending native-seat patch was reviewed against its merge base with origin/main. The working diff removes the status-line segment and the digest field, all text render calls, and the derived cache. Direct inspection verified that the removed JSON member had been omitted when absent, and the surrounding text separators and field order were preserved. The retained report uses the existing committed trial reader and renderer.
+
+    The binary probe caught adjacent digits in the first linked build. The final build delimits the embedded stamp with NUL bytes. The Rust accessor returns the interior of that stamp, preserving the version banner's timestamp parser and fallback. The negative build using the environment timestamp directly yielded grep exit 1.
+
+    The regenerated inventory removes the cache entries and lowers counts. No host cache cleanup, command registration edits, or completion metadata changes are in the patch. The host still needs to commit and publish the pending tree.
+  created_at: 2026-12-17T19:43:16.209927645Z
+  modified_at: 2026-12-17T19:43:16.209927645Z
+  session_id: 01a2856d0477
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
