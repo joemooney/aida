@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T13:07:00.466087276Z
+modified_at: 2026-12-17T13:07:20.565977011Z
 req_type: Bug
 tags:
 - data-loss
@@ -580,6 +580,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of PR-6223 at ea9fb8f2e150720e4c8d0098018d13e555b0db11. Reviewed the complete pinned diff against main 8f78757e604e52f59116428636b8b2ed89812026, landed tree 595d3bc9b97120702b412b7dd6df71e061760ed7. The head is one commit behind main. The intervening base commit does not change the code relied on by these findings.. No triage reason was given.'
   created_at: 2026-12-17T13:07:00.466079984Z
   modified_at: 2026-12-17T13:07:00.466079984Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2841d-1ff3-7b01-92c5-8b904f3c0eb3
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2760 r1, the only fix round of PR 6223. The whole task is the signed brief .aida/tmp/brief-BUG-2760-r1-signed.md, sha256 a281169c6b97. Same branch bug-2760-session-end-plain-removal, one commit on ea9fb8f2e15, codex, adds at most 100 lines, completes the spec. Accepted from the review: complete save, use check before the save, owner-only patch file, a test for the early check. Deferred: the claim assertion of T1 in a store without origin, and a row for the contained reader.'
+  created_at: 2026-12-17T13:07:10.963363316Z
+  modified_at: 2026-12-17T13:07:10.963363316Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
