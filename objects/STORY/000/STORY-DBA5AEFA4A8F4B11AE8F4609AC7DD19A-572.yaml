@@ -1,5 +1,6 @@
 id: 01a2837f-ef8e-7950-8d78-f5caaee91ac8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-572
+agreed_id: STORY-4322
 title: 'Review PR-6219: [AI:codex] fix(completion): a review story is proven by an already completed spec first (TASK-4271)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2833f`) for branch `task-4271-cover-final`.
@@ -51,6 +52,12 @@ history:
 - id: 01a28386-c68f-7df3-a557-a3a9bb1758d1
   author: joe
   timestamp: 2026-12-17T10:22:57.679963658Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+- id: 01a28387-3ec5-7ca1-833d-6b8d21f8da7c
+  author: joe
+  timestamp: 2026-12-17T10:23:28.453886490Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
   changes: []
