@@ -4,18 +4,17 @@ agreed_id: STORY-2538
 title: One injected ExecContext for production and tests (regroup R4)
 description: |
   Regroup R4: one injected ExecContext { env allowlist, home, tool paths, project root, clock } for production and tests, defined ONCE and shared with STORY-2326's env-clear allowlist. Ratchets: no std::env::var outside the context module, and no set_var in tests. Live-gate tests fail rather than skip when CI declares the capability. Evidence: BUG-2381, BUG-2209, TASK-2349/2345, TASK-2161, TASK-1973, BUG-1618 and 14 AIDA_TEST_* seams (TASK-1751 folds here). Trigger: STORY-2326 PR-B merged (the LaunchContext env type exists). Sketch-first.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T00:17:53.805850Z
-modified_at: 2026-12-17T06:23:10.982276542Z
+modified_at: 2026-12-17T06:23:13.096218932Z
 req_type: Story
 tags:
 - architecture
 - regroup
 - sketch-first
-- track:dell1
 relationships:
 - rel_type: BlockedBy
   target_id: 01a19db5-2e75-75f3-a290-1be07eaf1692
@@ -969,6 +968,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a282ab-4796-70f1-b119-50d46fe37e70
+  author: joe
+  timestamp: 2026-12-17T06:23:12.790952514Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+- id: 01a282ab-48c8-7803-a586-aa877c6c0ec1
+  author: joe
+  timestamp: 2026-12-17T06:23:13.096217639Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: architecture, regroup, sketch-first, track:dell1
+    new_value: architecture, regroup, sketch-first
 execution_mode: drain
 filed_at:
   code_sha: 71c43691a10a62c49185808eb45d25b209f987c2
@@ -978,3 +995,6 @@ filed_at:
   aida_build_sha: bdeb8f49978
   vendor: claude
   session: 688fbe55-f92b-4b09-a8d1-2ca064cb7e25
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T06:23:12.645065927Z
