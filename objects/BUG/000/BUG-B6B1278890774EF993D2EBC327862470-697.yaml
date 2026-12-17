@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T08:07:11.778286355Z
+modified_at: 2026-12-17T08:49:06.787978679Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -895,6 +895,24 @@ comments:
   modified_at: 2026-12-17T08:01:40.211074083Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28330-db42-7391-9855-507dab170bde
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `73b746be53082e85609fd19e3f6a2fe4640a3331` against `origin/main` and reviewed the uncommitted Round 1 diff separately. The round adds 198 lines.
+
+    - F1 and F5 [evidence: behavioral-test] The session-start fixture retains the exact origin claim blob for the padded ID, the lower-case origin ID, and an unresolved spec ID. It accepts the unrelated PR scope. The real recovery predicate retains the claim for the padded lease. Ambiguous snapshot resolution still propagates an error.
+    - F2 [evidence: behavioral-test] The directory loop and entry loop each return an error. Only NotFound from the respective filesystem operation establishes absence.
+    - F3 and F4 [evidence: behavioral-test] The shared reader checks format-independent metadata on the opened handle and caps reads at 64 KiB. The receipt matrix covers FIFO under a 30-second child alarm, symlink, hardlink, mode 0660, a large valid TOML receipt, and directory mode 0770. Real session starts exercise the refusals and report held and unparseable receipt reasons.
+    - Locality [evidence: behavioral-test] A receipt and holder with matching foreign host or clone path are refused. Removing both locality comparisons makes both fixtures accept the receipt.
+    - Scope [evidence: manual-inspection] Checked ID case and padding, an unrelated PR label, zero and multiple lease paths, malformed TOML, and invalid filesystem metadata. Receipt access assumes the existing trust boundary at `.aida`. The sole inventory deletion is the stale `create_dir_all` call replaced by mode-controlled directory creation. Session-start and teardown placement stayed in the original scope.
+
+    Final selected tests passed 479 of 479, including the four BUG-2970 tests. The Rust guard suites passed 57 and 81 tests. The production check, formatting, structural tests, ratchet set, and all 51 FAST gates passed. The final test receipt binds tree `1fa275cfef2696bac9f51caea0543597c52d2213`. Independent review follows host publication.
+  created_at: 2026-12-17T08:49:06.787978679Z
+  modified_at: 2026-12-17T08:49:06.787978679Z
+  session_id: 01a2830a393b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
