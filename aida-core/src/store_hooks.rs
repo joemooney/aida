@@ -16,6 +16,7 @@ const HOOKS: &[(&str, &str)] = &[
 pub(crate) fn probe_output(
     mut cmd: std::process::Command,
 ) -> std::io::Result<std::process::Output> {
+    crate::git_ops::configure_private_git_probe(&mut cmd);
     #[cfg(all(unix, feature = "native"))]
     if let Some(deadline) = crate::git_ops::CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
         if std::time::Instant::now() >= deadline {

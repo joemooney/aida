@@ -142,32 +142,133 @@ fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Res
 /// host. `aida-cli-lib`'s `bug_1929_store_git_guard` test enforces it.
 // trace:BUG-1929 | ai:claude
 pub fn host_git_command(cwd: impl AsRef<Path>) -> Command {
-    build_host_git_command(cwd.as_ref(), true)
+    prepare_host_git_command(cwd.as_ref(), true)
 }
 
 /// Build a fetch or read-only probe with store hooks disabled. Store writes
 /// must use the ordinary builder to establish the verified hooks profile.
 // trace:BUG-2750.AC1 | ai:codex
 pub fn host_fetch_git_command(cwd: &Path) -> Command {
-    let mut cmd = build_host_git_command(cwd, false);
+    let mut cmd = prepare_host_git_command(cwd, false);
     cmd.args(["-c", "core.hooksPath=/dev/null"]);
     cmd
 }
 
-fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
+// trace:BUG-2840 | ai:codex
+fn private_checkout_root(cwd: &Path) -> Result<Option<(PathBuf, PathBuf)>> {
+    use crate::seat_clone_detect::read_regular_file_result as read_pointer;
+    let absolute = lexically_normal(&std::path::absolute(cwd)?);
+    let roots = absolute.ancestors().zip(absolute.ancestors().skip(2));
+    for (checkout, pull) in roots.filter(|(_, p)| p.ends_with("aida-pull")) {
+        let gitdir = pull.parent().context("private checkout has no git dir")?;
+        if !std::fs::symlink_metadata(gitdir.join("HEAD")).is_ok_and(|m| m.is_file()) {
+            continue;
+        }
+        let live_git = match read_pointer(&gitdir.join("gitdir")) {
+            Ok(path) => {
+                let path = path.trim_end_matches(['\r', '\n']);
+                anyhow::ensure!(!path.is_empty(), "empty private checkout gitdir");
+                gitdir.join(path)
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound && gitdir.ends_with(".git") => {
+                gitdir.to_path_buf()
+            }
+            Err(err) => return Err(err).context("reading private checkout gitdir"),
+        };
+        let live = live_git
+            .parent()
+            .context("private checkout gitdir has no parent")?;
+        let dotgit = live.join(".git");
+        let target = if std::fs::symlink_metadata(&dotgit).is_ok_and(|m| m.is_dir()) {
+            dotgit
+        } else {
+            let text = read_pointer(&dotgit).context("reading private checkout gitdir backlink")?;
+            let target = text.trim_end_matches(['\r', '\n']).strip_prefix("gitdir: ");
+            live.join(target.context("invalid private checkout gitdir backlink")?)
+        };
+        anyhow::ensure!(
+            target.canonicalize().ok() == Some(gitdir.canonicalize()?),
+            "private checkout gitdir backlink does not point to {}",
+            gitdir.display()
+        );
+        return Ok(Some((live.to_path_buf(), checkout.to_path_buf())));
+    }
+    Ok(None)
+}
+
+fn clear_repo_overrides(cmd: &mut Command) {
+    cmd.env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_INDEX_FILE");
+}
+
+thread_local! {
+    static PRIVATE_GIT_PROBE: std::cell::RefCell<Option<(std::ffi::OsString, PathBuf)>> = const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn configure_private_git_probe(cmd: &mut Command) {
+    PRIVATE_GIT_PROBE.with(|slot| {
+        if let Some((path, checkout)) = slot.borrow().as_ref() {
+            cmd.env("PATH", path);
+            if cmd.get_current_dir() == Some(checkout) {
+                clear_repo_overrides(cmd);
+            }
+        }
+    });
+}
+
+fn prepare_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
     crate::mailbox_lifecycle::enter_lock_class("git");
+    use crate::{exec_context::Environment, seat_clone_detect as clone, store_hooks::safe_path};
+    let seat = clone::seat_clone_root(cwd);
+    let safe = |root| safe_path(root, Environment::capture().get("PATH").unwrap_or_default());
+    let (live, checkout) = match private_checkout_root(cwd) {
+        Ok(Some(roots)) => roots,
+        Ok(None) => return build_host_git_command(cwd, cwd, enable_store_hooks, seat, None),
+        Err(err) => {
+            let mut cmd = Command::new("/bin/sh");
+            cmd.current_dir(cwd)
+                .env("PATH", safe(cwd))
+                .args(["-c", "printf '%s\n' \"$1\" >&2; exit 1", "refused"])
+                .arg(format!("{err:#}"));
+            return cmd;
+        }
+    };
+    let path = safe_path(&live, &safe(&checkout));
+    let seat = clone::seat_clone_root(&live)
+        .filter(|root| seat.is_none() || !clone::contained_in_clone(root))
+        .or(seat);
+    let prior = PRIVATE_GIT_PROBE.replace(Some((path.clone(), checkout.clone())));
+    let cmd = std::panic::catch_unwind(|| {
+        build_host_git_command(cwd, &live, enable_store_hooks, seat, Some(&checkout))
+    });
+    PRIVATE_GIT_PROBE.set(prior);
+    let mut cmd = cmd.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    cmd.env("PATH", path);
+    clear_repo_overrides(&mut cmd);
+    cmd
+}
+
+fn build_host_git_command(
+    worktree: &Path,
+    cwd: &Path,
+    enable_store_hooks: bool,
+    seat: Option<PathBuf>,
+    private: Option<&Path>,
+) -> Command {
     // BUG-2169: a contained seat's private clone runs seat-written config and
     // hooks; host git never runs there. Same fixed refusal process as below.
     // trace:BUG-2169 | ai:claude
-    if let Some(clone_root) = crate::seat_clone_detect::seat_clone_root(cwd) {
+    if let Some(clone_root) = seat {
         // BUG-HOME-038: the seat itself, proven contained by capability in a
         // host-leased clone it alone can write (TASK-139), may run git there, with
         // hooks, fsmonitor and every config file but the clone's own off.
         // trace:BUG-HOME-038 | ai:claude
         if crate::seat_clone_detect::contained_in_clone(&clone_root) {
-            return contained_seat_git_command(cwd);
+            return contained_seat_git_command(worktree);
         }
         let mut refused = Command::new("sh");
         refused
@@ -189,7 +290,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         Some(Ok(None))
     };
     let mut cmd = Command::new("git");
-    cmd.current_dir(cwd)
+    cmd.current_dir(worktree)
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
@@ -233,7 +334,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             // trace:BUG-1929 | ai:claude
             let mut refused = Command::new("sh");
             refused
-                .current_dir(cwd)
+                .current_dir(worktree)
                 .env(
                     "PATH",
                     crate::store_hooks::safe_path(
@@ -261,9 +362,14 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // gets the fixed refusal process instead.
     // trace:BUG-1985 | ai:claude
     let store = is_store_tree(cwd);
-    if store || is_contained_writable_tree(cwd) {
+    if store || private.is_some() || is_contained_writable_tree(cwd) {
         let value = if store { "all" } else { "dirty" };
-        match gitmodules_submodule_names(cwd) {
+        match gitmodules_submodule_names(cwd).and_then(|mut names| {
+            if let Some(checkout) = private {
+                names.extend(gitmodules_submodule_names(checkout)?);
+            }
+            Ok(names)
+        }) {
             Ok(names) => {
                 for name in names {
                     cmd.arg("-c")
@@ -273,7 +379,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             Err(err) => {
                 let mut refused = Command::new("sh");
                 refused
-                    .current_dir(cwd)
+                    .current_dir(worktree)
                     .args([
                         "-c",
                         "printf '%s\n' \"$1\" >&2; exit 1",
@@ -13128,6 +13234,8 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 
     mod bug_2209_roster_sync_tests;
     mod bug_2501_pull_tests;
+    #[cfg(unix)]
+    mod bug_2840_private_checkout_tests;
     mod store_hook_tests;
 
     /// Only space and tab are blanks around a commit-config line: the
