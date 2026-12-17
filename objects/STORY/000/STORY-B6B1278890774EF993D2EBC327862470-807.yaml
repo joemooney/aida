@@ -23,6 +23,7 @@ req_type: Story
 tags:
 - authority
 - ci
+- deferred-comment:finding-hash:090702db
 - landing
 - process-knob
 - product-intake
@@ -151,6 +152,18 @@ comments:
   created_at: 2026-12-17T18:12:48.146312525Z
   modified_at: 2026-12-17T18:12:48.146312525Z
   session_id: 01a284ff16bf
+- id: 01a28537-6ed3-7140-b523-19eac8922611
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:090702db
+
+    from-review:STORY-2914
+    Reviewed sha: 6e03f4f9ae8d339bd5fd82d82305a685d728541f
+
+    F4. STORY-2914 is currently Done. If the PR becomes Refs-only, the advisor should return it to In Progress before landing. BUG-2696 can complete an already-Done spec from Refs merge evidence.
+  created_at: 2026-12-17T18:15:32.307878475Z
+  modified_at: 2026-12-17T18:15:32.307878475Z
+  session_id: 01a28534456d
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
