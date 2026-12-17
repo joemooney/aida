@@ -192,21 +192,6 @@ impl LabelConfig {
         map
     }
 
-    /// Get label for a requirement type
-    pub fn get_type_label(&self, req_type: &str) -> Option<String> {
-        self.types.get(req_type).cloned()
-    }
-
-    /// Get label for a priority
-    pub fn get_priority_label(&self, priority: &str) -> Option<String> {
-        self.priorities.get(priority).cloned()
-    }
-
-    /// Get label for a status
-    pub fn get_status_label(&self, status: &str) -> Option<String> {
-        self.statuses.get(status).cloned()
-    }
-
     /// Initialize with default mappings if empty
     pub fn with_defaults(mut self) -> Self {
         if self.types.is_empty() {

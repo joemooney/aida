@@ -1032,7 +1032,7 @@ impl Intake {
     /// A refused push (another writer won the race) re-synchronizes and builds a
     /// fresh commit on the new tip: accepted commits are never rewritten.
     // trace:TASK-3096 | ai:claude
-    pub(super) fn append(&self, path: &str, bytes: &[u8]) -> Result<()> {
+    pub(super) fn append(&self, path: &str, bytes: &[u8]) -> Result<usize> {
         for _ in 0..4 {
             self.sync()?;
             let tip = self.tip()?;
@@ -1058,7 +1058,7 @@ impl Intake {
                 // Materialize only validated files in the private checkout. No
                 // product checkout/index/ref is ever involved. Safely repeatable.
                 self.git(&["read-tree", "--reset", "-u", &commit], &[])?;
-                return Ok(());
+                return Ok(1);
             }
         }
         bail!("Intake publication lost the race to other writers repeatedly; the accepted local branch is unchanged. Retry the same command")
@@ -1154,16 +1154,41 @@ impl Intake {
     }
 
     /// Publish the accepted tip; a no-op when the remote already has it.
-    fn push(&self) -> Result<()> {
+    // trace:BUG-2883 | ai:codex
+    fn push(&self) -> Result<usize> {
         let Some(tip) = self.tip()? else {
-            return Ok(());
+            return Ok(0);
         };
-        self.history(&tip)?;
+        let files = self.history(&tip)?;
         let base = self.remote_tip()?;
+        if base.as_deref() == Some(tip.as_str()) {
+            return Ok(0);
+        }
+        let sent = if let Some(base) = &base {
+            self.git(
+                &[
+                    "diff-tree",
+                    "-r",
+                    "-z",
+                    "--name-only",
+                    "--no-renames",
+                    "--diff-filter=A",
+                    base,
+                    &tip,
+                    "--",
+                ],
+                &[],
+            )?
+            .iter()
+            .filter(|&&byte| byte == 0)
+            .count()
+        } else {
+            files.len()
+        };
         if !self.push_commit(&tip, base.as_deref())? {
             bail!("Intake push refused; the accepted local branch is unchanged. Retry; the tool never forces, merges or rebases");
         }
-        Ok(())
+        Ok(sent)
     }
 
     fn ancestor(&self, older: &str, newer: &str) -> Result<bool> {
@@ -1872,24 +1897,31 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
             if intake.profile.role == Some(IntakeRole::Processor) {
                 bail!("Only an enrolled producer may publish observations; processors use process");
             }
-            if let Some(file) = file {
+            let sent = if let Some(file) = file {
                 let bytes = envelope::read_bounded(file, ENVELOPE_LIMIT)?;
                 let (folder, checksum) = content_path(&bytes, &intake.profile.deny_patterns)?;
                 if !reviewed && folder != "review-verdicts" {
                     bail!("Publication requires explicit --reviewed confirmation");
                 }
-                intake.append(&format!("{folder}/{checksum}.json"), &bytes)?;
+                intake.append(&format!("{folder}/{checksum}.json"), &bytes).map_err(|error| {
+                    anyhow::anyhow!("{error:#}\nThis message is not saved here. Run the same command again with its --file; that is safe also if the message did arrive.")
+                })?
             } else {
                 intake.sync()?;
-                intake.push()?;
-            }
+                intake.push()?
+            };
             if json {
                 println!(
                     "{}",
-                    serde_json::json!({"published": true, "branch": intake.profile.output_branch()})
+                    serde_json::json!({"published": sent > 0 || file.is_some(), "sent": sent, "branch": intake.profile.output_branch()})
                 );
+            } else if sent > 0 {
+                let suffix = if sent == 1 { "" } else { "s" };
+                println!("Published {sent} intake record{suffix}.");
+            } else if file.is_some() {
+                println!("This message was already published; nothing was sent.");
             } else {
-                println!("Published intake observations and receipts.");
+                println!("Nothing to publish: the destination already has every accepted record. A message from a failed publish is not kept; publish it again with --file.");
             }
         }
         IntakeCommand::Pull { .. } => {
