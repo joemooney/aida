@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-17T05:58:32.273753317Z
+modified_at: 2026-12-17T05:58:45.854351818Z
 req_type: Bug
 tags:
 - batch:shift-20261217-0429
@@ -110,6 +110,13 @@ comments:
   modified_at: 2026-12-12T09:21:48.668617408Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a28294-e4c9-75b3-995e-2dafa833c475
+  author: joe
+  content: 'Advisor ruling, 2026-12-16: BUG-2847 part 1 (the members of a train are read again directly before its PR is created; completes the spec). The whole task is the signed brief .aida/tmp/brief-BUG-2847-p1-signed.md, sha256 722ef586c365. New branch bug-2847-riders-before-create from main 4370188fc04 or later, codex, at most 110 changed lines. It may change aida-cli-lib/src/gate/ledger/mod.rs and gate/ledger/tests.rs, no other gate/ file. Part 2 is landed. Earlier rulings for part 2, and "part 1 waits", are done and are not part of this task.'
+  created_at: 2026-12-17T05:58:45.705892310Z
+  modified_at: 2026-12-17T05:58:45.705892310Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
   author: joe
