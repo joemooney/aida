@@ -106,14 +106,11 @@ pub mod conflict;
 pub mod work_binding;
 // Explicit, data-only host constraint checks. trace:STORY-1673 | ai:codex
 pub mod constraints;
-#[cfg(all(unix, feature = "native"))]
-pub mod daemon;
 pub mod db;
 pub mod deps_sweep;
-pub mod dispatch_routing;
+// trace:STORY-3962 | ai:codex
 pub mod dispenser;
 // Driver registry + derived per-spec driver. trace:STORY-1653 | ai:claude
-pub mod docs_review;
 pub mod driver_registry;
 // trace:TASK-0417 | ai:claude
 pub mod ears_lint;
@@ -206,7 +203,6 @@ pub mod rebase;
 pub mod registry;
 #[cfg(feature = "native")]
 pub mod report;
-pub mod review_config;
 // trace:STORY-3076 | ai:antigravity
 pub mod review_engine;
 pub mod secret_screen;
