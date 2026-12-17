@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T08:09:52.830203309Z
+modified_at: 2026-12-17T08:19:09.571961204Z
 req_type: Bug
 tags:
 - data-loss
@@ -461,6 +461,13 @@ comments:
     AC1 and AC2 (quarantine rename, synchronised check, test inside the window) are dropped. The five deferred findings belong to the closed code and need no work. The slice completes the spec.
   created_at: 2026-12-17T08:09:49.484349569Z
   modified_at: 2026-12-17T08:09:49.484349569Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28315-6f66-7072-b5a7-2799b983f6ad
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 (amends the one of today): session end keeps the forced removal for the pushed-index case of BUG-2205, so that pickups do not stop, but only when the proof is repeated directly before the removal. Otherwise the removal is plain, and a refusal keeps the session, its lease and its claim. The clean-up of escalated leases and prune save a patch first; if saving fails, lease and tree stay. Reap, lifecycle GC and doctor''s merged heal are listed, not changed.'
+  created_at: 2026-12-17T08:19:09.571961204Z
+  modified_at: 2026-12-17T08:19:09.571961204Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
 history:
