@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T02:27:16.597538311Z
-modified_at: 2026-12-10T22:04:41.560762091Z
+modified_at: 2026-12-17T07:32:45.375974955Z
 req_type: Bug
 comments:
 - id: 01a261fc-b795-7bb0-b03a-797fd9486a61
@@ -24,6 +24,13 @@ comments:
   modified_at: 2026-12-10T22:04:41.560762091Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
   harness_version: 2.1.341 (Claude Code)
+- id: 01a282ea-f38c-7811-95b4-104f0ac96afb
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: completed. PR 5331 (7f35b922f24) removed the loop. Measured on the imac primary with live binary 4143f8d5c24: one aida pull took 49.5 s, with the store write lock held 17.3 s, under 56% IO pressure, with 2559 lease files (151 when the bug was seen) and 646 session entries. It is one run without a comparison with the old binary. The lock time is not a reason for a new spec; most of those files go with the old-claims cleanup after BUG-2970.'
+  created_at: 2026-12-17T07:32:45.375974955Z
+  modified_at: 2026-12-17T07:32:45.375974955Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 filed_at:
   code_sha: f313a2d76717e7a6e50793e23ed81bae61d52959
   branch: main
