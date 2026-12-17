@@ -9,12 +9,12 @@ description: |
   ## Acceptance
   - AC1: Live worktree removal SYNCHRONIZES the existence/index check with `git worktree remove`: quarantine-rename the checkout (STORY-3059 style), re-check existence + staged-index retention on the quarantined path, then remove; any change → restore and RETAIN. Preserve explicitly authorized dirty-worktree removal and the existing pushed-index exception.
   - AC2: A deterministic test injecting the index change + checkout disappearance inside the window → RETAINED; plus controls for authorized dirty removal and the pushed-index exception.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T13:07:30.644502679Z
+modified_at: 2026-12-17T13:11:58.531902528Z
 req_type: Bug
 tags:
 - data-loss
@@ -718,6 +718,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28421-8343-7231-943c-806d851d09b5
+  author: aida-session-start
+  timestamp: 2026-12-17T13:11:58.531900971Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
