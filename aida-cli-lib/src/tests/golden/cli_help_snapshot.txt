@@ -22649,7 +22649,7 @@ Usage: aida review comments [OPTIONS] <COMMAND>
 
 Commands:
   publish  Post line comments on a GitHub pull request
-  status   Check which workbench comments are on a pull request
+  status   Check workbench comments on a GitHub pull request or GitLab merge request
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -22712,9 +22712,12 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review comments status
-Check which workbench comments are on a pull request (GitHub only for now). Only comments from the
+Check workbench comments on a GitHub pull request or GitLab merge request. Only comments from the
 signed-in account count. Deleted comments and comments edited to remove their marker count as
 absent.
+
+On GitLab the host in origin is used as the API host, so an SSH alias that looks like a host name
+must not point to another machine.
 
 If publish returned an unknown result and status now says absent, the comment is not there now. You
 can run publish again with the same input.
@@ -22725,7 +22728,7 @@ Usage: aida review comments status [OPTIONS] --pr <N>
 
 Options:
       --pr <N>
-          Pull request number
+          Pull request or merge request number
 
       --fingerprint <FP>
           Check this fingerprint. Repeat to check several
@@ -57260,7 +57263,7 @@ Working on aida itself
       "comments",
       "status"
     ],
-    "about": "Check which workbench comments are on a pull request",
+    "about": "Check workbench comments on a GitHub pull request or GitLab merge request",
     "flags": [
       {
         "name": "canonical-ids",
@@ -57290,7 +57293,7 @@ Working on aida itself
       {
         "name": "pr",
         "takes_value": true,
-        "help": "Pull request number"
+        "help": "Pull request or merge request number"
       }
     ],
     "hidden": false
