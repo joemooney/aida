@@ -61,12 +61,12 @@ description: |+
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
 
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T07:13:03.935365547Z
+modified_at: 2026-12-17T07:13:33.210317893Z
 req_type: Story
 tags:
 - core-boundary
@@ -3768,6 +3768,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a282d9-5e0b-79d2-8b8e-402b90c50ab5
+  author: aida-auto-bump
+  timestamp: 2026-12-17T07:13:33.195933686Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a282d9-5e1a-7800-8c3f-3eed21c34ebb
+  timestamp: 2026-12-17T07:13:33.210315731Z
+  agent: aida
+  commit_sha: 4143f8d5c2405632ba90738c16ecd25f0f88da78
+  summary: Completed via merge 4143f8d5
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
@@ -3778,3 +3791,7 @@ filed_at:
   vendor: claude
   session: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T07:13:33.195919346Z
+  completion_sha: 4143f8d5c2405632ba90738c16ecd25f0f88da78
