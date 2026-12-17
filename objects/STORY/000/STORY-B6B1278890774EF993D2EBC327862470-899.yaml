@@ -8,17 +8,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T19:22:14.394217549Z
+modified_at: 2026-12-17T19:25:34.110574542Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
 - deferred-comment:finding-hash:2c32faa5
 - deferred-comment:finding-hash:4afe484c
+- deferred-comment:finding-hash:6b584d24
+- deferred-comment:finding-hash:6d560ee3
 - deferred-comment:finding-hash:89f51298
 - deferred-comment:finding-hash:be1879d8
 - deferred-comment:finding-hash:c76f1a1f
 - deferred-comment:finding-hash:c97ae2b2
+- deferred-comment:finding-hash:d743ded7
 - deferred-comment:finding-hash:dff309ef
+- deferred-comment:finding-hash:e76414d5
 - docs:impacted
 - memory-to-substrate
 relationships:
@@ -438,6 +442,54 @@ comments:
   created_at: 2026-12-17T19:22:14.394213914Z
   modified_at: 2026-12-17T19:22:14.394213914Z
   session_id: 01a285498232
+- id: 01a28577-8a5d-79e3-9c6f-0a130737ea38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d743ded7
+
+    from-review:STORY-3512
+    Reviewed sha: 327d3503883e14a14e2380cce8ebe5ba08207597
+
+    The signed brief requires a working cancellation command for any non-default deputy. At aida-cli-lib/src/pr_train_request.rs:163–169 and docs/cli/04-git-lifecycle.md:276, a request submitted with --name=-ops can queue, but a duplicate prints 'aida deputy cancel <id> --name -ops' and an equally invalid status command. The spool accepts leading hyphens (deputy/mod.rs:430–441); the shared status/cancel CLI parser rejects the separate '-ops' argument as an unexpected option. The read-only status probe confirmed that --name=-ops reaches the intended spool. Use the equals form in both hints and the docs, and cover a leading-hyphen name in the duplicate fixture. Main 377e777fe9b5 had no cancellation hint and already printed a default-spool status hint, so this is a missed new criterion.
+  created_at: 2026-12-17T19:25:33.661769627Z
+  modified_at: 2026-12-17T19:25:33.661769627Z
+  session_id: 01a285749e70
+- id: 01a28577-8af2-7013-90e8-1693ccf2736c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d560ee3
+
+    from-review:STORY-3512
+    Reviewed sha: 327d3503883e14a14e2380cce8ebe5ba08207597
+
+    If the PR lands as a Refs slice, the advisor should return STORY-3512 to In Progress first. Its current status is Done, and BUG-2696 reconciliation can complete a Done spec on a Refs landing.
+  created_at: 2026-12-17T19:25:33.810843859Z
+  modified_at: 2026-12-17T19:25:33.810843859Z
+  session_id: 01a285749e70
+- id: 01a28577-8b89-7942-a6da-25dd36fc07a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e76414d5
+
+    from-review:STORY-3512
+    Reviewed sha: 327d3503883e14a14e2380cce8ebe5ba08207597
+
+    At aida-cli-lib/src/pr_train_request.rs:163–169 the new message offers to 'drop' running jobs as well as queued jobs. For a train already in CI, following the hint makes deputy/worker.rs:991–994 kill the driver and can leave an open train for recovery. Main 377e777fe9b5 pointed the user to status only. Give queued jobs the drop hint and explicitly describe the effect of cancelling a running job.
+  created_at: 2026-12-17T19:25:33.961157295Z
+  modified_at: 2026-12-17T19:25:33.961157295Z
+  session_id: 01a285749e70
+- id: 01a28577-8c1e-7580-8bca-f7eacb4390c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b584d24
+
+    from-review:STORY-3512
+    Reviewed sha: 327d3503883e14a14e2380cce8ebe5ba08207597
+
+    The comment at aida-cli-lib/src/pr_train_request.rs:13 overstates the headroom of the signed four-hour budget. A project with a four-hour GitHub CI ceiling can spend part of the deputy's four hours on admission and setup first, so the worker can still kill the train before its CI deadline. The train takes its countdown from pr_train.rs:4413 and ci_idle_timeout.rs:151–182. Main 377e777fe9b5 killed the same run earlier at 30 minutes. Clarify the comment's coverage and track alignment with non-default CI ceilings separately.
+  created_at: 2026-12-17T19:25:34.110570603Z
+  modified_at: 2026-12-17T19:25:34.110570603Z
+  session_id: 01a285749e70
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
