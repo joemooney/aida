@@ -1,5 +1,6 @@
 id: 01a284d5-f3e2-77f3-8b6f-35ccfa719656
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1093
+agreed_id: STORY-4331
 title: 'Operator-only commands: a barrier outside the operator''s own account (hardware key or second user)'
 description: |
   Deferred at the operator's request (2026-12-17): recorded so that the decision is not lost. No work is planned.
@@ -45,6 +46,10 @@ history:
   timestamp: 2026-12-17T16:29:38.074616480Z
   session_id: 01a284b9-3c56-7d92-a163-a81872547035
   harness_version: 2.1.351 (Claude Code)
+  changes: []
+- id: 01a284da-99e8-72e1-be9c-daf5c412eccb
+  author: joe
+  timestamp: 2026-12-17T16:34:08.488828504Z
   changes: []
 deferred: true
 deferred_at: 2026-12-17T16:29:37.645253171Z
