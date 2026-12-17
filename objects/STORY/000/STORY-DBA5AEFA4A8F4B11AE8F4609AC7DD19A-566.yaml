@@ -1,5 +1,6 @@
 id: 01a282d4-313b-7161-9984-afcf845d16cf
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-566
+agreed_id: STORY-4316
 title: 'Review PR-6212: [AI:codex] fix(train): the members of a train are read again directly before its PR is created (BUG-2847)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2829a`) for branch `bug-2847-riders-before-create`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T07:08:05.870909685Z
   session_id: 01a2829aeb79
+  changes: []
+- id: 01a282de-8677-79f1-b709-47646e1aec47
+  author: joe
+  timestamp: 2026-12-17T07:19:11.223448090Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4143f8d5c2405632ba90738c16ecd25f0f88da78
