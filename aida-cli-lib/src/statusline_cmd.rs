@@ -501,14 +501,10 @@ pub(crate) fn handle_statusline_command(
     if let Some(marker) = presence::statusline_solo_marker(chrono::Utc::now()) {
         parts.push(marker.magenta().bold().to_string());
     }
-    // trace:TASK-1734 | ai:codex
     // trace:STORY-2336 | ai:codex — local cache only, no forge probe.
     let idle = crate::idle_eligible::collect(&project_root, None, chrono::Utc::now()).len();
     if idle > 0 {
         parts.push(format!("idle eligible:{idle}"));
-    }
-    if let Some(segment) = regeneration_statusline_segment(&project_root, chrono::Utc::now()) {
-        parts.push(segment);
     }
     // trace:TASK-2631 | ai:codex
     if let Some(segment) = native_containment_statusline_segment(&project_root, client) {
@@ -588,14 +584,6 @@ pub(crate) fn role_display_segment_text(
             (format!("{text} (default)"), mismatch)
         }
     }
-}
-
-// trace:TASK-1734 | ai:codex
-pub(crate) fn regeneration_statusline_segment(
-    project: &std::path::Path,
-    now: chrono::DateTime<chrono::Utc>,
-) -> Option<String> {
-    crate::regen::read_summary_for_project(project, now).map(|score| score.text())
 }
 
 pub(crate) fn draft_backlog_statusline_segment(depth: usize) -> Option<String> {

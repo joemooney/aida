@@ -33,17 +33,14 @@ pub struct EvaluationResponse {
     pub suggested_improvements: Option<SuggestedImprovement>,
 }
 
-/// Stored AI evaluation with metadata
-/// This struct wraps evaluation results with timestamps to track when
-/// evaluations need to be refreshed (when requirement changes).
+/// An AI evaluation with its timestamp and requirement content hash.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
 pub struct StoredAiEvaluation {
     /// The evaluation results from AI
     pub evaluation: EvaluationResponse,
     /// When the evaluation was performed
     pub evaluated_at: DateTime<Utc>,
-    /// Hash of the requirement content at time of evaluation
-    /// Used to detect if requirement has changed since evaluation
+    /// Hash of the requirement content at the time of evaluation.
     pub content_hash: String,
 }
 
@@ -55,11 +52,6 @@ impl StoredAiEvaluation {
             evaluated_at: Utc::now(),
             content_hash,
         }
-    }
-
-    /// Check if the evaluation is stale (content has changed)
-    pub fn is_stale(&self, current_hash: &str) -> bool {
-        self.content_hash != current_hash
     }
 }
 
