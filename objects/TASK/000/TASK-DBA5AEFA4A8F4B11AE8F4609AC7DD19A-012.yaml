@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:57:00.923365441Z
-modified_at: 2026-12-06T21:43:06.887987883Z
+modified_at: 2026-12-17T06:50:57.837876621Z
 req_type: Task
 tags:
 - decomposed
@@ -36,6 +36,13 @@ comments:
   modified_at: 2026-12-06T21:43:06.887987883Z
   session_id: 01a24d4b993c
   harness_version: codex-cli 0.167.0
+- id: 01a282c4-b089-7c82-8542-db2d1977951d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:58 MST: REJECTED. This slice only prepared BUG-2833 S4. S1 was closed without landing on 12-07, D2 was closed on 12-13, and neither S1 nor S4 is planned. If BUG-2833 is taken up again it starts from a new sketch (ruling 12-13 01:46 there).'
+  created_at: 2026-12-17T06:50:57.837876621Z
+  modified_at: 2026-12-17T06:50:57.837876621Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24c80-a81f-70a2-8998-cdb596764f77
   author: dirtlab
