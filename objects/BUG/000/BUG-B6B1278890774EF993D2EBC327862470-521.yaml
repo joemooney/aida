@@ -509,6 +509,18 @@ comments:
   created_at: 2026-12-17T12:58:54.363785203Z
   modified_at: 2026-12-17T12:58:54.363785203Z
   session_id: 01a283c22d8b
+- id: 01a28417-59e3-7902-a4c1-622732a177eb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2760-session-end-plain-removal` at head `ea9fb8f2e150720e4c8d0098018d13e555b0db11`.'
+  created_at: 2026-12-17T13:00:52.579828496Z
+  modified_at: 2026-12-17T13:00:52.579828496Z
+  session_id: 01a283c22d8b
+- id: 01a28417-b302-72a3-8098-c3513b474456
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2760-session-end-plain-removal` at head `unavailable`.'
+  created_at: 2026-12-17T13:01:15.394559080Z
+  modified_at: 2026-12-17T13:01:15.394559080Z
+  session_id: 01a283c22d8b
 - id: 01a2841b-b1e6-7800-9115-1fd80ef12859
   author: joe
   content: |-
