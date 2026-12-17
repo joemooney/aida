@@ -1148,7 +1148,7 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
 /// Read + parse a claim file, if present and well-formed. A missing file or a
 /// parse error both yield `None` — a corrupt claim must never wedge a lease
 /// (treated as "no claim", i.e. reclaimable). trace:STORY-637
-fn read_claim(path: &Path) -> Option<Claim> {
+pub(crate) fn read_claim(path: &Path) -> Option<Claim> {
     parse_claim(&std::fs::read(path).ok()?)
 }
 
@@ -1375,6 +1375,11 @@ pub(crate) fn acquire_claim_bound(
     };
     let our_host = ours.host.clone();
     let path = claim_path(store_root, scope);
+    let mut failed = crate::claim_record::FailedAcquisition {
+        root: clone_path,
+        store: store_root,
+        committed: None,
+    };
 
     for attempt in 0..MAX_CAS_RETRIES {
         let (outcome, committed, written, adopted, commit_sha) =
@@ -1615,6 +1620,9 @@ pub(crate) fn acquire_claim_bound(
                         return Err(error);
                     }
                 };
+                if committed || adopted {
+                    failed.committed = (!adopted).then(|| mine.clone());
+                }
                 let outcome = match outcome_note {
                     Some(reason) => AcquireOutcome::Reclaimed(reason),
                     None => AcquireOutcome::Acquired,
@@ -1629,6 +1637,7 @@ pub(crate) fn acquire_claim_bound(
             })?;
         let receipt = written.clone().filter(|_| !adopted);
         if !committed {
+            failed.committed = None;
             return Ok((outcome, receipt));
         }
         let written = written.context("missing written claim identity")?;
@@ -1638,6 +1647,7 @@ pub(crate) fn acquire_claim_bound(
             .context("missing claim commit identity")?;
         match aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch) {
             Ok(true) => {
+                failed.committed = None;
                 return Ok((outcome, receipt));
             }
             Ok(false) => {
@@ -1658,6 +1668,7 @@ pub(crate) fn acquire_claim_bound(
                 {
                     eprintln!("warning: the unpushed lease claim commit was kept: {rollback:#}");
                 }
+                failed.committed = None;
                 return Ok((
                     AcquireOutcome::Unavailable(format!("could not push lease claim ({e})")),
                     // The remote may have accepted before the connection failed.
