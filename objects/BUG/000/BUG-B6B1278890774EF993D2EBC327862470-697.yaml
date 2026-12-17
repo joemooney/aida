@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T17:53:17.113993361Z
+modified_at: 2026-12-17T17:53:31.711276979Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1348,6 +1348,25 @@ comments:
   content: 'Advisor ruling, 2026-12-17: C5x as ruled today, with the product seat''s better way to delete: one commit built on origin''s tip that deletes the expired review claims, pushed directly; nothing is deleted in the checkout. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c5x-signed.md, sha256 825e813178c0, new branch bug-2970-review-claim-expiry, codex, strict review, completes the spec, cap 230. Older findings and rulings on C1 to C5 are not part of it.'
   created_at: 2026-12-17T17:53:16.924945693Z
   modified_at: 2026-12-17T17:53:16.924945693Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28523-475b-7471-ab5a-a219b04d79bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a9b413b392d0
+    Recorded: 2026-12-17T17:47:10.352798011+00:00
+    Findings:
+    1. F1. Concurrent same-clone review starts can cause a finished review to delete a successor's claim. The signed brief promises that with overlap, the claim 'never goes too early.' Both starts can pass the existing-lease check before either publishes a lease (session_start.rs:2575–2594). A takes its claim, B refreshes that claim, A then writes its lease and finishes while B is still in setup before writing its lease. Claims are written at session_start.rs:2752, while lease timestamps and publication are at :3781 and :3849–3869. B's claim timestamp precedes A's lease timestamp, and A is the only visible lease. session_reap.rs:1263–1281 selects B's claim, and the exact compare at :1245 accepts it since it has not changed since selection. Base a4fe8c285b70e26e4c8617aa50453523a84d7e23 leaves B's claim on origin. Bind cleanup to evidence that identifies A's exact acquisition, and cover the overlap before B's lease publication.
+    2. F2. A failed lease unlink still authorizes shared deletion. session_reap.rs:1392 and :1696 call release_lease_files, whose :1815 unlink result is used for overlay handling but never returned. With a clean disposable review tree, a readable lease that cannot be unlinked, and a healthy store, the reap returns a 'reaped' outcome and :1244–1245 deletes its claim on origin while the lease still exists. Base a4fe8c285b70e26e4c8617aa50453523a84d7e23 keeps the shared claim in that same partial-teardown case. Gate release on confirmed removal of the exact lease and assert the retained origin blob when unlink fails.
+    3. F3. The new store check can use the source repository's origin. For a legacy directory-backed .aida-store with a retained claim file and no .git entry, Git invoked there discovers the enclosing code repository. coordination.rs:1347–1359 explicitly guards this layout during claim acquisition, but session_reap.rs:1260 only checks is_dir and has_remote. A matching retained claim can therefore drive release_claim_receipt, which reads the source branch and fetches and rebases it against the code origin before attempting the deletion (coordination.rs:1749–1755). On a clean code branch behind origin this can advance the checked-out code branch, whereas base a4fe8c285b70e26e4c8617aa50453523a84d7e23 only reaps the review resources. Verify that the store directory is the root of the attached Git worktree before the origin probe and refuse cleanup if that identity cannot be proven.
+    4. F4. Reaping can publish unrelated local store commits. For example, with a matching review claim on origin and a clean local store branch one ordinary spec-edit commit ahead, session_reap.rs:1245 calls release_claim_receipt. Its refresh preserves the ahead commit, then coordination.rs:1755–1763 commits the removal and pushes the local tip, including the spec edit. The reap at base a4fe8c285b70e26e4c8617aa50453523a84d7e23 does not publish it. The same issue applies when the matched claim itself was never published, a case already covered by main's bug_2902_claims_missing_on_origin_reviewer_removed_here_implementer_kept fixture. Make the shared mutation conditional on the pinned origin's exact claim and publish a deletion based on that tip, keeping unrelated commits local. Add origin-tip coverage for a clean but ahead store.
+    5. F5. An irregular claim file can stall the reaper before it reaches worktree teardown. session_reap.rs:1263 now calls coordination.rs:1151, which uses fs::read directly. If the corresponding local claim path is a FIFO without a writer, this read blocks instead of treating the claim as unavailable. Base a4fe8c285b70e26e4c8617aa50453523a84d7e23 does not open the store claim during reap and proceeds with normal cleanup. Use a bounded read of a verified regular file and cover refusal while the review teardown proceeds.
+    6. F6. The PR title and sole PR commit subject at a9b413b392d09924837aff968066a54a1fd940bc both end in (BUG-2970), while the signed C5 overlap requirement remains unmet in F1. Fulfill that requirement or use (Refs BUG-2970) in both the PR title and the PR commit subject. BUG-2970 currently reads in-progress.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T17:53:31.483185840Z
+  modified_at: 2026-12-17T17:53:31.483185840Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
 history:
