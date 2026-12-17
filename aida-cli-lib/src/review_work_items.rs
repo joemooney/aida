@@ -1,8 +1,8 @@
 //! Pluggable, read-only Work-Item provider layer for `aida review` (`STORY-HOME-910`).
 //!
 //! Bridges issue trackers (AIDA `.aida-store`, Jira Cloud/Data Center, GitHub Issues,
-//! GitLab Issues, and operator-configured custom CLI providers) with `aida review prepare`
-//! and `aida review ui` using **bottom-up discovery** from active PRs/MRs and branches.
+//! GitLab Issues, and operator-configured custom CLI providers) with `aida review prepare`.
+//! Review publication checks for external work-item context before posting.
 //!
 //! Security & trust boundaries:
 //! - Repo `[work_items]` config is read strictly from the trusted default branch
@@ -18,23 +18,22 @@
 //!   the host and go only to the Jira origin the operator configured.
 //! - External ticket text is capped (8 KiB/item, 32 KiB total), structurally framed
 //!   as untrusted data BEFORE any remote field in prompts, redacted from `--post-comment`
-//!   by default, and HTML-escaped with `http(s)://`-only links in the Workbench UI.
+//!   by default.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 
 use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
 use crate::forge::{resolve_forge_kind_readonly, ForgeKind};
 use crate::resolve_glab_binary;
-use crate::review_hub::{HomeBaseBranchItem, HomeBasePrItem};
 use crate::review_prepare::LinkedSpecAcceptance;
 use aida_core::node_alias::NodeAliasMap;
 use aida_core::review_engine::ProjectReviewRulesConfig;
 use aida_core::{RequirementsStore, Storage};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(10);
 const PROVIDER_OUTPUT_CAP: usize = 64 * 1024;
@@ -45,10 +44,6 @@ pub(crate) const MAX_ITEM_PROMPT_BYTES: usize = 8 * 1024;
 pub(crate) const MAX_TOTAL_WORK_ITEM_PROMPT_BYTES: usize = 32 * 1024;
 pub(crate) const MAX_EXPLICIT_WORK_ITEMS: usize = 10;
 pub(crate) const PREPARE_WORK_ITEM_DEADLINE: Duration = Duration::from_secs(20);
-const DEFAULT_MAX_HOME_BASE_ITEMS: usize = 25;
-const HARD_MAX_HOME_BASE_ITEMS: usize = 50;
-const HOME_BASE_REMOTE_BUDGET: Duration = Duration::from_secs(4);
-const MAX_AUTO_EXTERNAL_PER_HUB: usize = 6;
 const MAX_AIDA_TRACED_FILES: usize = 8;
 
 /// Optional AIDA-specific progressive-enhancement metadata attached when `.aida-store`
@@ -91,28 +86,6 @@ pub(crate) struct WorkItem {
     pub aida_delivery: Option<AidaDeliveryExtras>,
 }
 
-/// Home Base grouping of active PRs/MRs and local feature branches under one resolved
-/// work item (or the explicit `Unlinked` bucket when `is_unlinked == true`).
-// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct WorkItemGroup {
-    pub key: String,
-    #[serde(default)]
-    pub is_unlinked: bool,
-    /// Canonical filter category (`"aida" | "jira" | "github" | "gitlab" | "custom" | "unlinked"`),
-    /// derived by the backend from resolved provider identity and key/forge classification.
-    #[serde(default)]
-    pub provider_category: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub work_item: Option<WorkItem>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resolution_note: Option<String>,
-    pub prs: Vec<HomeBasePrItem>,
-    pub local_branches: Vec<HomeBaseBranchItem>,
-    pub total_findings: usize,
-    pub high_findings: usize,
-}
-
 /// Repo-level trusted-base `[work_items]` configuration inside `.aida/review-rules.toml`.
 /// Note: `work_item_cmd` is intentionally absent here and read ONLY from operator config.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
@@ -127,8 +100,8 @@ pub(crate) struct RepoWorkItemConfig {
     pub jira_projects: Vec<String>,
     #[serde(default)]
     pub jira_ac_field: Option<String>,
-    #[serde(default)]
-    pub max_items: Option<usize>,
+    #[serde(default, rename = "max_items")]
+    _max_items: Option<usize>,
 }
 
 /// Operator-scoped configuration from `~/.config/aida/review-work-items.toml`.
@@ -149,8 +122,8 @@ pub(crate) struct UserWorkItemConfig {
     /// Invoked isolated outside the checkout with the validated key as the final argument.
     #[serde(default)]
     pub work_item_cmd: Option<Vec<String>>,
-    #[serde(default)]
-    pub max_items: Option<usize>,
+    #[serde(default, rename = "max_items")]
+    _max_items: Option<usize>,
 }
 
 /// Effective merged work-item provider settings (trusted default base + operator config + host env).
@@ -163,274 +136,6 @@ pub(crate) struct EffectiveWorkItemConfig {
     pub jira_projects: BTreeSet<String>,
     pub jira_ac_field: Option<String>,
     pub work_item_cmd: Option<Vec<String>>,
-    pub max_items: usize,
-}
-
-/// Read-only diagnostic status for a work-item tracker provider displayed in Home Base.
-/// Never serializes secret values (API tokens, emails, auth headers, or raw CLI arguments).
-// trace:STORY-3567 | ai:antigravity
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct WorkItemProviderStatus {
-    pub id: String,
-    pub label: String,
-    /// `"ready"` | `"manual"` | `"setup"`
-    pub state: String,
-    pub detail: String,
-}
-
-/// Host capability probes used by `build_provider_statuses_with_probes`.
-// trace:STORY-3567 | ai:antigravity
-#[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct ProviderHostProbes {
-    pub has_aida_store: bool,
-    pub has_gh: bool,
-    pub has_glab: bool,
-    pub has_jira_token: bool,
-    pub custom_cmd_valid: bool,
-}
-
-/// Shared Jira credential-presence check matching `resolve_jira_issue` (`JIRA_API_TOKEN` only).
-// trace:STORY-3567 | ai:antigravity
-fn has_jira_credentials(has_env: &dyn Fn(&str) -> bool) -> bool {
-    has_env("JIRA_API_TOKEN")
-}
-
-/// Canonical Home Base provider filter category (`"aida" | "jira" | "github" | "gitlab" | "custom" | "unlinked"`).
-// trace:STORY-3567 | ai:antigravity
-pub(crate) fn canonical_work_item_provider_category(
-    key: &str,
-    is_unlinked: bool,
-    work_item: Option<&WorkItem>,
-    repo_forge: ForgeKind,
-) -> &'static str {
-    if is_unlinked {
-        return "unlinked";
-    }
-    if let Some(wi) = work_item {
-        return match wi.provider.trim().to_ascii_lowercase().as_str() {
-            "aida" => "aida",
-            "jira" => "jira",
-            "github" => "github",
-            "gitlab" => "gitlab",
-            _ => "custom",
-        };
-    }
-    if is_aida_key(key) {
-        return "aida";
-    }
-    if let Some((forced_forge, _)) = parse_forge_issue_key(key) {
-        return match forced_forge.unwrap_or(repo_forge) {
-            ForgeKind::GitHub => "github",
-            ForgeKind::GitLab => "gitlab",
-            ForgeKind::None => "custom",
-        };
-    }
-    if looks_like_jira_key(key) {
-        return "jira";
-    }
-    "custom"
-}
-
-fn validate_custom_cmd_probe(project_root: &Path, cfg: &EffectiveWorkItemConfig) -> bool {
-    let Some(argv) = cfg.work_item_cmd.as_deref() else {
-        return false;
-    };
-    let Some(first) = argv.first() else {
-        return false;
-    };
-    let exe = Path::new(first);
-    crate::launch::review_work_item_cmd::validate_operator_executable(exe).is_ok()
-        && crate::launch::review_work_item_cmd::resolve_outside_project(project_root, exe).is_ok()
-}
-
-/// Non-executing PATH probe checking whether an executable regular file named `name`
-/// exists in any directory of `path_env`. Never spawns child processes or `--version`.
-// trace:STORY-3567 | ai:antigravity
-fn has_executable_in_path(path_env: Option<&std::ffi::OsStr>, name: &str) -> bool {
-    let Some(path_var) = path_env else {
-        return false;
-    };
-    for dir in std::env::split_paths(path_var) {
-        if dir.as_os_str().is_empty() {
-            continue;
-        }
-        let cand = dir.join(name);
-        if let Ok(meta) = std::fs::metadata(&cand) {
-            if meta.is_file() {
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::PermissionsExt;
-                    if (meta.permissions().mode() & 0o111) != 0 {
-                        return true;
-                    }
-                }
-                #[cfg(not(unix))]
-                {
-                    return true;
-                }
-            }
-        }
-    }
-    false
-}
-
-/// Compute read-only provider availability diagnostics from `EffectiveWorkItemConfig`
-/// and host environment/tool availability (strictly non-executing boolean checks;
-/// never spawns forge CLIs or exposes secret values).
-// trace:STORY-3567 | ai:antigravity
-pub(crate) fn build_provider_statuses(
-    project_root: &Path,
-    forge_label: &str,
-    cfg: &EffectiveWorkItemConfig,
-) -> Vec<WorkItemProviderStatus> {
-    let env = aida_core::exec_context::Environment::capture();
-    let has_env = |k: &str| {
-        env.var(k)
-            .ok()
-            .map(str::trim)
-            .is_some_and(|v| !v.is_empty())
-    };
-    let path_os = env.var("PATH").ok().map(std::ffi::OsStr::new);
-    let probes = ProviderHostProbes {
-        has_aida_store: AidaStoreSnapshot::load_once(project_root).inner.is_some(),
-        has_gh: forge_label.eq_ignore_ascii_case("github") && has_executable_in_path(path_os, "gh"),
-        has_glab: forge_label.eq_ignore_ascii_case("gitlab")
-            && has_executable_in_path(path_os, "glab"),
-        has_jira_token: has_jira_credentials(&has_env),
-        custom_cmd_valid: validate_custom_cmd_probe(project_root, cfg),
-    };
-    build_provider_statuses_with_probes(forge_label, cfg, probes)
-}
-
-// trace:STORY-3567 | ai:antigravity
-pub(crate) fn build_provider_statuses_with_probes(
-    forge_label: &str,
-    cfg: &EffectiveWorkItemConfig,
-    probes: ProviderHostProbes,
-) -> Vec<WorkItemProviderStatus> {
-    let aida = WorkItemProviderStatus {
-        id: "aida".to_string(),
-        label: "AIDA".to_string(),
-        state: if probes.has_aida_store {
-            "ready"
-        } else {
-            "setup"
-        }
-        .to_string(),
-        detail: if probes.has_aida_store {
-            "Loadable local AIDA requirement store detected".to_string()
-        } else {
-            "No loadable .aida-store detected".to_string()
-        },
-    };
-
-    let is_github = forge_label.eq_ignore_ascii_case("github");
-    let is_gitlab = forge_label.eq_ignore_ascii_case("gitlab");
-    let forge_status = if is_gitlab {
-        let (state, detail) = if !probes.has_glab {
-            (
-                "setup",
-                "GitLab remote detected; install and authenticate glab CLI",
-            )
-        } else if !cfg.enabled {
-            (
-                "manual",
-                "GitLab remote and glab ready (auto-lookup disabled; click Fetch Details)",
-            )
-        } else {
-            ("ready", "GitLab remote detected (reads #N / GL-N via glab)")
-        };
-        WorkItemProviderStatus {
-            id: "gitlab".to_string(),
-            label: "GitLab".to_string(),
-            state: state.to_string(),
-            detail: detail.to_string(),
-        }
-    } else if is_github {
-        let (state, detail) = if !probes.has_gh {
-            (
-                "setup",
-                "GitHub remote detected; install and authenticate gh CLI",
-            )
-        } else if !cfg.enabled {
-            (
-                "manual",
-                "GitHub remote and gh ready (auto-lookup disabled; click Fetch Details)",
-            )
-        } else {
-            ("ready", "GitHub remote detected (reads #N / GH-N via gh)")
-        };
-        WorkItemProviderStatus {
-            id: "github".to_string(),
-            label: "GitHub".to_string(),
-            state: state.to_string(),
-            detail: detail.to_string(),
-        }
-    } else {
-        WorkItemProviderStatus {
-            id: "github".to_string(),
-            label: "GitHub".to_string(),
-            state: "setup".to_string(),
-            detail: "No GitHub/GitLab origin remote detected".to_string(),
-        }
-    };
-
-    let has_jira_url = cfg.jira_base_url.is_some();
-    let has_jira_auth = probes.has_jira_token;
-    let (jira_state, jira_detail) = match (has_jira_url, has_jira_auth, cfg.enabled) {
-        (true, true, true) => ("ready", "Jira host and JIRA_API_TOKEN configured"),
-        (true, true, false) => (
-            "manual",
-            "Jira host and JIRA_API_TOKEN ready (auto-lookup disabled; click Fetch Details)",
-        ),
-        (true, false, _) => (
-            "setup",
-            "Jira host configured; set JIRA_API_TOKEN (and JIRA_EMAIL for Cloud)",
-        ),
-        (false, true, _) => (
-            "setup",
-            "JIRA_API_TOKEN present; set JIRA_BASE_URL or ~/.config/aida/review-work-items.toml",
-        ),
-        (false, false, _) => (
-            "setup",
-            "Configure JIRA_BASE_URL + JIRA_API_TOKEN in operator config/env",
-        ),
-    };
-    let jira = WorkItemProviderStatus {
-        id: "jira".to_string(),
-        label: "Jira".to_string(),
-        state: jira_state.to_string(),
-        detail: jira_detail.to_string(),
-    };
-
-    let has_custom_cfg = cfg.work_item_cmd.is_some();
-    let (custom_state, custom_detail) = match (has_custom_cfg, probes.custom_cmd_valid, cfg.enabled)
-    {
-        (true, true, true) => (
-            "ready",
-            "Operator work_item_cmd validated in ~/.config/aida/review-work-items.toml",
-        ),
-        (true, true, false) => (
-            "manual",
-            "Operator work_item_cmd validated (auto-lookup disabled; click Fetch Details)",
-        ),
-        (true, false, _) => (
-            "setup",
-            "Configured work_item_cmd is missing, inside the repository, or fails permission checks",
-        ),
-        (false, _, _) => (
-            "setup",
-            "Optional work_item_cmd for Linear, Shortcut, or internal trackers",
-        ),
-    };
-    let custom = WorkItemProviderStatus {
-        id: "custom".to_string(),
-        label: "Custom CLI".to_string(),
-        state: custom_state.to_string(),
-        detail: custom_detail.to_string(),
-    };
-
-    vec![aida, forge_status, jira, custom]
 }
 
 impl EffectiveWorkItemConfig {
@@ -524,12 +229,6 @@ impl EffectiveWorkItemConfig {
             .work_item_cmd
             .filter(|argv| !argv.is_empty() && !argv[0].trim().is_empty());
 
-        let max_items = user
-            .max_items
-            .or(repo.max_items)
-            .unwrap_or(DEFAULT_MAX_HOME_BASE_ITEMS)
-            .clamp(1, HARD_MAX_HOME_BASE_ITEMS);
-
         let enabled = user
             .enabled
             .unwrap_or(repo.enabled || jira_base_url.is_some() || work_item_cmd.is_some());
@@ -540,7 +239,6 @@ impl EffectiveWorkItemConfig {
             jira_projects,
             jira_ac_field,
             work_item_cmd,
-            max_items,
         }
     }
 }
@@ -1798,185 +1496,6 @@ pub(crate) fn format_linked_spec_for_prompt(spec: &LinkedSpecAcceptance) -> Stri
     format!("## {id} — {}\n{}\n\n", spec.title, spec.acceptance_markdown)
 }
 
-/// Build bottom-up `WorkItemGroup`s for Home Base from active PRs/MRs and local feature branches.
-/// - Merges resolved provider aliases (e.g. `GH-42` + `#42` → one deduplicated card).
-/// - Includes an explicit `Unlinked` bucket when any PR or branch has no detected ticket key.
-/// - Bounds remote external lookups to a short aggregate budget (`HOME_BASE_REMOTE_BUDGET`)
-///   so Home Base never stalls.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-pub(crate) fn build_home_base_work_item_groups(
-    project_root: &Path,
-    prs: &[HomeBasePrItem],
-    local_branches: &[HomeBaseBranchItem],
-    cfg: &EffectiveWorkItemConfig,
-) -> Vec<WorkItemGroup> {
-    let mut pr_groups: BTreeMap<String, Vec<HomeBasePrItem>> = BTreeMap::new();
-    let mut branch_groups: BTreeMap<String, Vec<HomeBaseBranchItem>> = BTreeMap::new();
-    let mut unlinked_prs: Vec<HomeBasePrItem> = Vec::new();
-    let mut unlinked_branches: Vec<HomeBaseBranchItem> = Vec::new();
-    let mut key_order: Vec<String> = Vec::new();
-    let mut key_seen: BTreeSet<String> = BTreeSet::new();
-
-    for pr in prs {
-        let combined = format!("{} {}", pr.title, pr.head_branch);
-        let keys = extract_work_item_keys(&combined, &cfg.jira_projects);
-        if keys.is_empty() {
-            unlinked_prs.push(pr.clone());
-            continue;
-        }
-        for key in keys {
-            if key_seen.insert(key.clone()) {
-                key_order.push(key.clone());
-            }
-            pr_groups.entry(key).or_default().push(pr.clone());
-        }
-    }
-
-    for br in local_branches {
-        let keys = extract_work_item_keys(&br.branch, &cfg.jira_projects);
-        if keys.is_empty() {
-            unlinked_branches.push(br.clone());
-            continue;
-        }
-        for key in keys {
-            if key_seen.insert(key.clone()) {
-                key_order.push(key.clone());
-            }
-            branch_groups.entry(key).or_default().push(br.clone());
-        }
-    }
-
-    let aida_snapshot = AidaStoreSnapshot::load_once(project_root);
-    let repo_forge = resolve_forge_kind_readonly(project_root);
-    let started = Instant::now();
-    let mut external_attempts = 0usize;
-
-    let mut raw_groups: Vec<WorkItemGroup> = Vec::new();
-    for key in key_order.into_iter().take(cfg.max_items) {
-        let group_prs = pr_groups.remove(&key).unwrap_or_default();
-        let group_branches = branch_groups.remove(&key).unwrap_or_default();
-
-        let is_local_aida = is_aida_key(&key);
-        let allow_external_now = cfg.enabled
-            && !is_local_aida
-            && external_attempts < MAX_AUTO_EXTERNAL_PER_HUB
-            && started.elapsed() < HOME_BASE_REMOTE_BUDGET;
-        if allow_external_now {
-            external_attempts += 1;
-        }
-
-        let (work_item, resolution_note) = match resolve_work_item(
-            project_root,
-            &key,
-            cfg,
-            &aida_snapshot,
-            allow_external_now,
-        ) {
-            Ok(Some(item)) => (Some(item), None),
-            Ok(None) => {
-                let hint = if looks_like_jira_key(&key) && cfg.jira_base_url.is_none() {
-                    Some("Set JIRA_BASE_URL + JIRA_API_TOKEN (or ~/.config/aida/review-work-items.toml) to fetch Jira details".to_string())
-                } else if !allow_external_now && !is_local_aida {
-                    Some(
-                        "Click Fetch Details to load external ticket details on demand".to_string(),
-                    )
-                } else {
-                    None
-                };
-                (None, hint)
-            }
-            Err(e) => (None, Some(format!("lookup unavailable: {e}"))),
-        };
-
-        let provider_category =
-            canonical_work_item_provider_category(&key, false, work_item.as_ref(), repo_forge)
-                .to_string();
-
-        raw_groups.push(WorkItemGroup {
-            key,
-            is_unlinked: false,
-            provider_category,
-            work_item,
-            resolution_note,
-            prs: group_prs,
-            local_branches: group_branches,
-            total_findings: 0,
-            high_findings: 0,
-        });
-    }
-
-    // Merge resolved aliases sharing the same canonical `(provider, id)` (e.g. `GH-42` + `#42`)
-    // and deduplicate PRs and branches by scope.
-    let mut merged: Vec<WorkItemGroup> = Vec::new();
-    let mut canonical_idx: BTreeMap<(String, String), usize> = BTreeMap::new();
-    for g in raw_groups {
-        let canonical_key = g
-            .work_item
-            .as_ref()
-            .map(|wi| (wi.provider.to_ascii_lowercase(), wi.id.to_ascii_uppercase()));
-        if let Some(ck) = canonical_key {
-            if let Some(&idx) = canonical_idx.get(&ck) {
-                let existing = &mut merged[idx];
-                for pr in g.prs {
-                    if !existing.prs.iter().any(|p| p.scope == pr.scope) {
-                        existing.prs.push(pr);
-                    }
-                }
-                for br in g.local_branches {
-                    if !existing.local_branches.iter().any(|b| b.scope == br.scope) {
-                        existing.local_branches.push(br);
-                    }
-                }
-                continue;
-            }
-            canonical_idx.insert(ck, merged.len());
-        }
-        merged.push(g);
-    }
-
-    for g in &mut merged {
-        recompute_group_findings(g);
-    }
-
-    merged.sort_by(|a, b| {
-        a.prs
-            .is_empty()
-            .cmp(&b.prs.is_empty())
-            .then_with(|| b.work_item.is_some().cmp(&a.work_item.is_some()))
-            .then_with(|| a.key.cmp(&b.key))
-    });
-
-    if !unlinked_prs.is_empty() || !unlinked_branches.is_empty() {
-        let mut unlinked = WorkItemGroup {
-            key: "Unlinked".to_string(),
-            is_unlinked: true,
-            provider_category: "unlinked".to_string(),
-            work_item: None,
-            resolution_note: Some(
-                "PRs and branches without a detected ticket or AIDA spec key".to_string(),
-            ),
-            prs: unlinked_prs,
-            local_branches: unlinked_branches,
-            total_findings: 0,
-            high_findings: 0,
-        };
-        recompute_group_findings(&mut unlinked);
-        merged.push(unlinked);
-    }
-
-    merged
-}
-
-fn recompute_group_findings(g: &mut WorkItemGroup) {
-    g.total_findings = g.prs.iter().map(|p| p.confirmed_count).sum::<usize>()
-        + g.local_branches
-            .iter()
-            .map(|b| b.confirmed_count)
-            .sum::<usize>();
-    g.high_findings = g.prs.iter().map(|p| p.high_count).sum::<usize>()
-        + g.local_branches.iter().map(|b| b.high_count).sum::<usize>();
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2014,64 +1533,12 @@ mod tests {
                 jira_base_url: jira.then(|| "https://jira.example".into()),
                 jira_projects: allowed.split_whitespace().map(str::to_owned).collect(),
                 jira_ac_field: None,
-                max_items: 5,
             };
             let actual = could_ask_tracker(root, key, &cfg, &snapshot);
             assert_eq!(actual, expected, "{key} {origin}");
         }
     }
 
-    fn sample_pr(
-        scope: &str,
-        number: u64,
-        title: &str,
-        branch: &str,
-        findings: usize,
-    ) -> HomeBasePrItem {
-        HomeBasePrItem {
-            scope: scope.into(),
-            number,
-            kind: "PR".into(),
-            title: title.into(),
-            author: "alice".into(),
-            url: format!("https://github.com/org/repo/pull/{number}"),
-            head_branch: branch.into(),
-            base_branch: "main".into(),
-            head_sha: "abcdef123456".into(),
-            is_draft: false,
-            ci_status: "Passing".into(),
-            updated_at: String::new(),
-            review_status: "current".into(),
-            reviewed_sha: Some("abcdef123456".into()),
-            confirmed_count: findings,
-            high_count: usize::from(findings > 0),
-            approvals: 0,
-            thumbs_up: 0,
-            thumbs_down: 0,
-            comments: 0,
-        }
-    }
-
-    fn sample_branch(scope: &str, branch: &str, findings: usize) -> HomeBaseBranchItem {
-        HomeBaseBranchItem {
-            scope: scope.into(),
-            branch: branch.into(),
-            base_branch: "main".into(),
-            head_sha: "12345678abcd".into(),
-            commits_ahead: 2,
-            is_current: false,
-            review_status: "unreviewed".into(),
-            confirmed_count: findings,
-            high_count: 0,
-            approvals: 0,
-            thumbs_up: 0,
-            thumbs_down: 0,
-            comments: 0,
-            dirty_tracked_files: 0,
-        }
-    }
-
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
     #[test]
     fn story_home910_extract_keys_handles_aida_jira_github_gitlab_and_filters_noise() {
         let mut jira = BTreeSet::new();
@@ -2399,62 +1866,16 @@ esac
             std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
 
-        let cfg = EffectiveWorkItemConfig {
-            enabled: true,
-            jira_base_url: None,
-            jira_projects: BTreeSet::new(),
-            jira_ac_field: None,
-            work_item_cmd: Some(vec![helper.to_string_lossy().into_owned()]),
-            max_items: 10,
-        };
-
-        let prs = vec![
-            sample_pr(
-                "pr-99",
-                99,
-                "feat(pay): idempotency key (LIN-77)",
-                "feat/lin-77",
-                2,
-            ),
-            sample_pr("pr-100", 100, "fix: retries (#42)", "feat/retry-42", 1),
-            sample_pr("pr-101", 101, "chore: tidy README", "chore/readme", 0),
-        ];
-        let branches = vec![
-            sample_branch("branch-gh-42", "feature/gh-42-retries", 3),
-            sample_branch("branch-unlinked", "wip/scratch", 1),
-        ];
-
-        let groups = build_home_base_work_item_groups(root, &prs, &branches, &cfg);
-        // Should produce 3 groups: LIN-77, merged #42 (joining PR #100 + branch gh-42), and Unlinked.
-        assert_eq!(groups.len(), 3, "groups: {groups:?}");
-
-        let gh_group = groups
-            .iter()
-            .find(|g| g.work_item.as_ref().is_some_and(|w| w.id == "#42"))
-            .expect("merged #42 group");
-        assert_eq!(gh_group.prs.len(), 1);
-        assert_eq!(gh_group.local_branches.len(), 1);
-        assert_eq!(gh_group.total_findings, 4);
-
-        let lin_group = groups
-            .iter()
-            .find(|g| g.key == "LIN-77")
-            .expect("LIN-77 group");
-        let wi = lin_group
-            .work_item
-            .as_ref()
-            .expect("resolved via custom cmd");
+        let wi =
+            resolve_custom_cmd_work_item(root, &[helper.to_string_lossy().into_owned()], "LIN-77")
+                .unwrap()
+                .expect("resolved via custom cmd");
         assert_eq!(wi.provider, "linear");
         assert!(wi.url.is_none(), "javascript: URL must be stripped");
         assert_eq!(
             wi.acceptance_criteria,
             vec!["Reject duplicate keys with 409", "Persist key for 24h"]
         );
-
-        let unlinked = groups.last().expect("unlinked bucket at bottom");
-        assert!(unlinked.is_unlinked);
-        assert_eq!(unlinked.prs.len(), 1);
-        assert_eq!(unlinked.local_branches.len(), 1);
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
@@ -2611,69 +2032,6 @@ esac
 
     // trace:STORY-3567 | ai:antigravity
     #[test]
-    fn story3567_provider_status_never_leaks_env_secret_values() {
-        let cfg = EffectiveWorkItemConfig {
-            enabled: true,
-            jira_base_url: Some("https://acme.atlassian.net".into()),
-            jira_projects: BTreeSet::from(["PAY".to_string()]),
-            jira_ac_field: Some("customfield_10123".into()),
-            work_item_cmd: Some(vec![
-                "/usr/local/bin/linear-fetch".into(),
-                "--token=CANARY_CMD_SECRET_777".into(),
-            ]),
-            max_items: 25,
-        };
-
-        let secret_env = std::collections::BTreeMap::from([
-            ("JIRA_API_TOKEN", "CANARY_JIRA_TOKEN_999"),
-            ("JIRA_EMAIL", "secret-operator@acme.invalid"),
-            ("JIRA_PAT", "CANARY_JIRA_PAT_888"),
-        ]);
-        let probes = ProviderHostProbes {
-            has_aida_store: true,
-            has_gh: true,
-            has_glab: false,
-            has_jira_token: has_jira_credentials(&|k| {
-                secret_env.get(k).is_some_and(|v| !v.trim().is_empty())
-            }),
-            custom_cmd_valid: true,
-        };
-        let statuses = build_provider_statuses_with_probes("github", &cfg, probes);
-        assert_eq!(statuses.len(), 4);
-        assert!(statuses.iter().all(|s| s.state == "ready"), "{statuses:#?}");
-
-        let serialized = serde_json::to_string(&statuses).unwrap();
-        for canary in [
-            "CANARY_JIRA_TOKEN_999",
-            "secret-operator@acme.invalid",
-            "CANARY_JIRA_PAT_888",
-            "CANARY_CMD_SECRET_777",
-            "linear-fetch",
-            "acme.atlassian.net",
-        ] {
-            assert!(
-                !serialized.contains(canary),
-                "provider status leaked sensitive config/env value `{canary}`: {serialized}"
-            );
-        }
-
-        // Invalid custom helper must also never leak path/args in its setup reason.
-        let bad_probes = ProviderHostProbes {
-            custom_cmd_valid: false,
-            ..probes
-        };
-        let bad_statuses = build_provider_statuses_with_probes("github", &cfg, bad_probes);
-        let custom = bad_statuses.iter().find(|s| s.id == "custom").unwrap();
-        assert_eq!(custom.state, "setup");
-        assert!(
-            !custom.detail.contains("linear-fetch") && !custom.detail.contains("CANARY_CMD_SECRET"),
-            "invalid custom helper detail leaked path/args: {}",
-            custom.detail
-        );
-    }
-
-    // trace:STORY-3567 | ai:antigravity
-    #[test]
     fn story3567_provider_status_host_matrix_and_enabled_false() {
         let tmp = tempfile::tempdir().unwrap();
         // Bare empty .aida-store or legacy requirements.yaml is NOT loadable by AidaStoreSnapshot.
@@ -2682,101 +2040,6 @@ esac
         assert!(
             AidaStoreSnapshot::load_once(tmp.path()).inner.is_none(),
             "bare .aida-store without objects should not load as valid AIDA store"
-        );
-
-        let base_cfg = EffectiveWorkItemConfig {
-            enabled: true,
-            jira_base_url: Some("https://acme.atlassian.net".into()),
-            jira_projects: BTreeSet::new(),
-            jira_ac_field: None,
-            work_item_cmd: Some(vec!["/nonexistent/aida-missing-helper".into()]),
-            max_items: 25,
-        };
-        assert!(
-            !validate_custom_cmd_probe(tmp.path(), &base_cfg),
-            "missing work_item_cmd executable must fail probe"
-        );
-
-        // JIRA_PAT alone must NOT mark Jira ready (resolve_jira_issue reads JIRA_API_TOKEN only).
-        assert!(!has_jira_credentials(&|k| k == "JIRA_PAT"));
-        assert!(has_jira_credentials(&|k| k == "JIRA_API_TOKEN"));
-
-        // Missing gh/glab CLI marks forge provider as setup even when remote matches.
-        let no_cli = build_provider_statuses_with_probes(
-            "github",
-            &base_cfg,
-            ProviderHostProbes {
-                has_aida_store: false,
-                has_gh: false,
-                has_glab: false,
-                has_jira_token: false,
-                custom_cmd_valid: false,
-            },
-        );
-        assert_eq!(
-            no_cli.iter().find(|s| s.id == "aida").unwrap().state,
-            "setup"
-        );
-        assert_eq!(
-            no_cli.iter().find(|s| s.id == "github").unwrap().state,
-            "setup"
-        );
-        assert_eq!(
-            no_cli.iter().find(|s| s.id == "jira").unwrap().state,
-            "setup"
-        );
-        assert_eq!(
-            no_cli.iter().find(|s| s.id == "custom").unwrap().state,
-            "setup"
-        );
-
-        let no_glab = build_provider_statuses_with_probes(
-            "gitlab",
-            &base_cfg,
-            ProviderHostProbes {
-                has_aida_store: true,
-                has_gh: true,
-                has_glab: false,
-                has_jira_token: true,
-                custom_cmd_valid: true,
-            },
-        );
-        assert_eq!(
-            no_glab.iter().find(|s| s.id == "gitlab").unwrap().state,
-            "setup"
-        );
-
-        // enabled = false keeps local AIDA ready while marking external providers manual-only.
-        let manual_cfg = EffectiveWorkItemConfig {
-            enabled: false,
-            ..base_cfg.clone()
-        };
-        let manual = build_provider_statuses_with_probes(
-            "gitlab",
-            &manual_cfg,
-            ProviderHostProbes {
-                has_aida_store: true,
-                has_gh: true,
-                has_glab: true,
-                has_jira_token: true,
-                custom_cmd_valid: true,
-            },
-        );
-        assert_eq!(
-            manual.iter().find(|s| s.id == "aida").unwrap().state,
-            "ready"
-        );
-        assert_eq!(
-            manual.iter().find(|s| s.id == "gitlab").unwrap().state,
-            "manual"
-        );
-        assert_eq!(
-            manual.iter().find(|s| s.id == "jira").unwrap().state,
-            "manual"
-        );
-        assert_eq!(
-            manual.iter().find(|s| s.id == "custom").unwrap().state,
-            "manual"
         );
 
         // Linked git worktree without a local .aida-store inherits the shared main store.
@@ -2814,84 +2077,6 @@ esac
         assert!(
             AidaStoreSnapshot::load_once(&wt).inner.is_some(),
             "linked worktree must detect shared parent .aida-store"
-        );
-    }
-
-    // trace:STORY-3567 | ai:antigravity
-    #[test]
-    fn story3567_canonical_provider_category_matches_backend_classification() {
-        let linear = WorkItem {
-            id: "LIN-77".into(),
-            provider: "linear".into(),
-            title: "Linear issue".into(),
-            url: None,
-            status: None,
-            summary: String::new(),
-            acceptance_criteria: Vec::new(),
-            labels: Vec::new(),
-            aida_delivery: None,
-        };
-        assert_eq!(
-            canonical_work_item_provider_category(
-                "LIN-77",
-                false,
-                Some(&linear),
-                ForgeKind::GitHub
-            ),
-            "custom"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("NFR-123", false, None, ForgeKind::GitHub),
-            "aida"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("ADR-123", false, None, ForgeKind::GitHub),
-            "aida"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("#42", false, None, ForgeKind::GitLab),
-            "gitlab"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("#42", false, None, ForgeKind::GitHub),
-            "github"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("PAY-42", false, None, ForgeKind::GitLab),
-            "jira"
-        );
-        assert_eq!(
-            canonical_work_item_provider_category("Unlinked", true, None, ForgeKind::GitLab),
-            "unlinked"
-        );
-    }
-
-    // trace:STORY-3567 | ai:antigravity
-    #[test]
-    fn story3567_forge_cli_probe_never_executes_shim_and_requires_executable_bit() {
-        let tmp = tempfile::tempdir().unwrap();
-        let bin = tmp.path().join("bin");
-        std::fs::create_dir_all(&bin).unwrap();
-        let marker = tmp.path().join("ran-shim");
-        let gh_shim = bin.join("gh");
-        let body = format!("#!/bin/sh\ntouch '{}'\nsleep 30\n", marker.display());
-        std::fs::write(&gh_shim, &body).unwrap();
-
-        // Non-executable file on PATH must NOT count as ready.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&gh_shim, std::fs::Permissions::from_mode(0o644)).unwrap();
-            assert!(!has_executable_in_path(Some(bin.as_os_str()), "gh"));
-            std::fs::set_permissions(&gh_shim, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
-
-        // Executable shim is detected without ever spawning it (no sleep, no marker created).
-        assert!(has_executable_in_path(Some(bin.as_os_str()), "gh"));
-        assert!(!has_executable_in_path(Some(bin.as_os_str()), "glab"));
-        assert!(
-            !marker.exists(),
-            "provider status probe must never execute forge CLI binaries"
         );
     }
 
@@ -3011,36 +2196,12 @@ esac
 "###;
             crate::test_exec::write_executable(&helper, script);
 
-            let cfg = EffectiveWorkItemConfig {
-                enabled: true,
-                jira_base_url: None,
-                jira_projects: BTreeSet::new(),
-                jira_ac_field: None,
-                work_item_cmd: Some(vec![helper.to_string_lossy().into_owned()]),
-                max_items: 10,
+            let resolve = |key| {
+                resolve_custom_cmd_work_item(&root, &[helper.to_string_lossy().into_owned()], key)
             };
-            let prs = vec![
-                sample_pr("pr-1", 1, "feat: ALPHA-1 work", "feat/alpha-1", 1),
-                sample_pr("pr-2", 2, "feat: BETA-1 work", "feat/beta-1", 2),
-                sample_pr("pr-3", 3, "feat: SPACE-1 work", "feat/space-1", 3),
-                sample_pr("pr-4", 4, "feat: SPACE-2 work", "feat/space-2", 4),
-                sample_pr("pr-5", 5, "feat: REAL-1 work", "feat/real-1", 5),
-                sample_pr("pr-6", 6, "feat: SPOOF-1 work", "feat/spoof-1", 6),
-            ];
-            let groups = build_home_base_work_item_groups(&root, &prs, &[], &cfg);
-            // SPOOF-1 (reserved "  AIDA  ") is refused and stays separate from REAL-1 ("custom")
-            // even though both return provider-local ID `T-1`.
-            assert_eq!(
-                groups.len(),
-                6,
-                "distinct long/whitespace providers and refused reserved-aida items must not merge: {groups:#?}"
-            );
-            for grp in &groups {
-                assert_eq!(grp.prs.len(), 1);
-            }
-            let providers: BTreeSet<String> = groups
-                .iter()
-                .filter_map(|g| g.work_item.as_ref().map(|w| w.provider.clone()))
+            let providers: BTreeSet<String> = ["ALPHA-1", "BETA-1", "SPACE-1", "SPACE-2", "REAL-1"]
+                .into_iter()
+                .map(|key| resolve(key).unwrap().unwrap().provider)
                 .collect();
             assert!(providers.contains("enterprise-tracker-workspace-alpha-team-one"));
             assert!(providers.contains("enterprise-tracker-workspace-alpha-team-two"));
@@ -3048,22 +2209,11 @@ esac
             assert!(providers.contains("tracker-a "));
             assert!(providers.contains("custom"));
             assert!(!providers.contains("aida"));
-            let real_grp = groups
-                .iter()
-                .find(|g| g.key == "REAL-1")
-                .expect("REAL-1 group present");
             assert_eq!(
-                real_grp.work_item.as_ref().unwrap().title,
+                resolve("REAL-1").unwrap().unwrap().title,
                 "Genuine custom ticket"
             );
-            let spoof_grp = groups
-                .iter()
-                .find(|g| g.key == "SPOOF-1")
-                .expect("SPOOF-1 group stays separate");
-            assert!(
-                spoof_grp.work_item.is_none(),
-                "reserved-aida spoof must not resolve into a WorkItem"
-            );
+            assert!(resolve("SPOOF-1").is_err());
         }
     }
 

@@ -57,7 +57,6 @@
   "aida-cli-lib/src/review_git_evidence.rs": 4,
   "aida-cli-lib/src/review_launch.rs": 2,
   "aida-cli-lib/src/review_pre_pr.rs": 1,
-  "aida-cli-lib/src/review_ui.rs": 1,
   "aida-cli-lib/src/seat_clone.rs": 1,
   "aida-cli-lib/src/session_start.rs": 1,
   "aida-cli-lib/src/ship.rs": 2,

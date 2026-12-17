@@ -136,6 +136,12 @@ pub fn main_entry() {
     // trace:TASK-3223 | ai:codex
     let environment = aida_core::exec_context::Environment::capture();
     let argv: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    // Resolve the retired UI before project or process setup. Its trailing
+    // arguments are opaque, including non-UTF-8 paths. trace:TASK-4385 | ai:codex
+    if matches!(argv.as_slice(), [_, review, ui, ..] if review == "review" && ui == "ui") {
+        crate::command_registry::parse_from(&argv[..3]);
+        crate::review_cmd::review_ui_removed();
+    }
     let entry_cwd = std::env::current_dir().ok();
     if let Some(result) =
         crate::store_mutation_entry::entry(&environment, &argv, entry_cwd.as_deref())
@@ -498,6 +504,11 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         std::process::exit(code);
     }
     let mut cli = crate::command_registry::parse_from(after_alias_rewrites.clone());
+    // Handle the retired UI before project discovery and output format validation.
+    // trace:TASK-4385 | ai:codex
+    if cli.command.name() == "review" && cli.command.subcommand_name() == Some("ui") {
+        crate::review_cmd::review_ui_removed();
+    }
     aida_core::db::set_store_writer_operation(cli.command.name(), cli.command.subcommand_name());
     // Use the canonical parsed command, including aliases and global flags,
     // before any format, authority, storage or add validation can refuse.
