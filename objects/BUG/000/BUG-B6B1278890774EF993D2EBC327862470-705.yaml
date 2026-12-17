@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T12:25:16.556803390Z
+modified_at: 2026-12-17T13:00:25.207922036Z
 req_type: Bug
 tags:
 - containment
@@ -125,6 +125,19 @@ comments:
   created_at: 2026-12-17T12:25:16.813646192Z
   modified_at: 2026-12-17T12:25:16.813646192Z
   session_id: 01a283f413e5
+- id: 01a28416-eef7-7581-8704-08e6669b6781
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 961a412b264 (round 1, PR 6221; tests only, contained_boundary.rs unchanged, +15/-3).
+    Acceptance evidence: [evidence: behavioral-test] bug_1929_linked_worktree_grants_its_own_main_only now expects the folder entry (by decision of the advisor); bug_2911_every_write_root_spelling_denied_in_both_layers checks .claude/x.md and the .claude denyWrite entry for both the link and canonical roots; bug_2911_unexpressible_or_dangling_target_refuses_launch adds .claude -> d[1] (refused, express a deny) and a dangling .claude (refused, cannot resolve); the rename to bug_2978_settings_named_directory_denied_by_the_folder_rule is also in ci-structural-exclusions.json. Final targeted run: 147 passed, rc=0.
+    Probe findings: (1) a 'first root only' mutation passes, because the canonical target of link/.claude is proj/.claude; the 'last root only' mutation fails and is shown in the PR body. (2) The dangling .claude row is also refused by the earlier root-placement check, so it pins the refusal text, not the folder entry alone; the d[1] row isolates the folder entry (must-fail shown).
+    Strict probe: no test was weakened, deleted or ignored; only the deny-list expectation grew.
+    Residual risks: none new; the 64 KiB rule-limit item was accepted by the advisor.
+  created_at: 2026-12-17T13:00:25.207922036Z
+  modified_at: 2026-12-17T13:00:25.207922036Z
+  session_id: 01a283d12bb9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
