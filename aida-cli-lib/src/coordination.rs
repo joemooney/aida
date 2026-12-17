@@ -89,6 +89,8 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+pub(crate) mod review_expiry;
+
 /// Subdir (under the store worktree root) holding one file per leased scope.
 const LEASES_SUBDIR: &str = "coordination/leases";
 
@@ -2019,7 +2021,7 @@ pub(crate) fn release_stale_foreign_claim(
         }
     }
     let msg = format!("chore(coordination): release stale lease {scope} (BUG-2902)");
-    let commit = git::commit_without_path(store_root, &tip, &rel, &msg)?;
+    let commit = git::commit_without_paths(store_root, &tip, &[&rel], &msg)?;
     if !expected.review_verb && !exited_holder_is_dead(expected, Utc::now()) {
         return Ok(StaleClaim::Changed);
     }
@@ -2728,7 +2730,7 @@ mod tests {
     use super::*;
 
     // trace:BUG-2586 | ai:codex
-    fn bug2586_store(root: &Path) -> PathBuf {
+    pub(super) fn bug2586_store(root: &Path) -> PathBuf {
         let store = root.join("store");
         let remote = root.join("origin.git");
         let out = crate::test_git::git_command()
@@ -2768,14 +2770,14 @@ mod tests {
         (dir, store, holder)
     }
 
-    fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {
+    pub(super) fn bug_2902_git(root: &Path, args: &[&str]) -> Vec<u8> {
         let mut command = crate::test_git::git_command();
         let out = command.current_dir(root).args(args).output().unwrap();
         assert!(out.status.success(), "{args:?}: {out:?}");
         out.stdout
     }
 
-    fn bug_2902_seed(store: &Path, holder: &Claim) -> Vec<u8> {
+    pub(super) fn bug_2902_seed(store: &Path, holder: &Claim) -> Vec<u8> {
         let path = claim_path(store, &holder.scope);
         let bytes = toml::to_string(holder).unwrap().into_bytes();
         std::fs::write(path, &bytes).unwrap();
@@ -2785,7 +2787,7 @@ mod tests {
         bytes
     }
 
-    fn bug_2902_origin_tip(root: &Path, store: &Path) -> String {
+    pub(super) fn bug_2902_origin_tip(root: &Path, store: &Path) -> String {
         let branch = git::current_branch(store).unwrap();
         let bytes = bug_2902_git(&root.join("origin.git"), &["rev-parse", &branch]);
         String::from_utf8(bytes).unwrap().trim().into()

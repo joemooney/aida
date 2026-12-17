@@ -2246,7 +2246,7 @@ pub use remote_credentials::{
 };
 
 #[cfg(feature = "native")]
-pub use remove_path::commit_without_path;
+pub use remove_path::commit_without_paths;
 
 /// Pull with rebase from remote.
 ///

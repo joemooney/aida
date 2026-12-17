@@ -3,20 +3,21 @@ use super::{commit_redaction_args, git, git_with_env, read_public_identity};
 use anyhow::{ensure, Result};
 use std::{fs::Permissions, os::unix::fs::PermissionsExt, path::Path};
 
-/// Build a single-parent commit deleting exactly `rel`, without moving refs or
+/// Build a single-parent commit deleting exactly `rels`, without moving refs or
 /// using the repository's index or checkout.
-pub fn commit_without_path(repo: &Path, parent: &str, rel: &str, message: &str) -> Result<String> {
+pub fn commit_without_paths(repo: &Path, parent: &str, rels: &[&str], msg: &str) -> Result<String> {
     let (_, email) = read_public_identity();
-    commit_without_path_with_email(repo, parent, rel, message, email.as_deref())
+    commit_without_paths_with_email(repo, parent, rels, msg, email.as_deref())
 }
 
-fn commit_without_path_with_email(
+fn commit_without_paths_with_email(
     repo: &Path,
     parent: &str,
-    rel: &str,
+    rels: &[&str],
     message: &str,
     email: Option<&str>,
 ) -> Result<String> {
+    ensure!(!rels.is_empty(), "no paths to remove");
     let scratch = tempfile::Builder::new()
         .permissions(Permissions::from_mode(0o700))
         .tempdir_in("/tmp")?;
@@ -35,7 +36,7 @@ fn commit_without_path_with_email(
         Ok(result.stdout)
     };
     run(&["read-tree", parent])?;
-    run(&["update-index", "--force-remove", "--", rel])?;
+    run(&[&["update-index", "--force-remove", "--"][..], rels].concat())?;
     let tree = run(&["write-tree"])?;
 
     let signing = git(repo, &["config", "--type=bool", "--get", "commit.gpgsign"])?;
@@ -52,8 +53,13 @@ fn commit_without_path_with_email(
 
     let mut diff = vec!["diff-tree", "-r", "-z", "--no-renames", "--name-status"];
     diff.extend([parent, &commit]);
-    let expected = format!("D\0{rel}\0");
-    ensure!(run(&diff)? == expected, "expected only deletion of {rel}");
+    let mut sorted = rels.to_vec();
+    sorted.sort_unstable();
+    let expected: String = sorted.iter().map(|rel| format!("D\0{rel}\0")).collect();
+    ensure!(
+        run(&diff)? == expected,
+        "unexpected changes in removal commit"
+    );
     Ok(commit)
 }
 
@@ -75,7 +81,9 @@ mod tests {
         let path = "folder/claim";
         std::fs::create_dir(repo.join("folder")).unwrap();
         std::fs::write(repo.join(path), "claim").unwrap();
-        run(&["add", "--", path]);
+        std::fs::write(repo.join("another"), "another claim").unwrap();
+        let paths = &[path, "another"];
+        run(&[&["add", "--"][..], paths].concat());
         run(&["config", "commit.gpgsign", "false"]);
         run(&["commit", "-m", "seed"]);
         let parent = run(&["rev-parse", "HEAD"]);
@@ -83,11 +91,11 @@ mod tests {
         let before = std::fs::read(&index).unwrap();
         let email = "public@example.invalid";
         let commit =
-            commit_without_path_with_email(repo, &parent, path, "remove", Some(email)).unwrap();
+            commit_without_paths_with_email(repo, &parent, paths, "remove", Some(email)).unwrap();
         let author = run(&["show", "-s", "--format=%ae %ce %P", &commit]);
         assert_eq!(author, format!("{email} {email} {parent}"));
         assert!(run(&["ls-tree", &commit]).is_empty());
-        let missing = commit_without_path_with_email(repo, &parent, "missing", "remove", None);
+        let missing = commit_without_paths_with_email(repo, &parent, &["missing"], "remove", None);
         assert!(missing.is_err());
         assert_eq!(std::fs::read(index).unwrap(), before);
         assert_eq!(run(&["rev-parse", "HEAD"]), parent);

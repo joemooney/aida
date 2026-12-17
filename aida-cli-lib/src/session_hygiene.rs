@@ -13,7 +13,8 @@
 //!    act (BUG-2197).
 //! 2. **Agent gc**: dead-PID registry rows. A row in a pid namespace this
 //!    process cannot observe reads unknown, never dead, so it is kept.
-//! 3. **Reclaim** worktree `target/` caches idle for at least
+//! 3. **Expire** this host’s review claims older than 24 hours, up to 500 per run.
+//! 4. **Reclaim** worktree `target/` caches idle for at least
 //!    `--idle-hours` (default 24), with every `aida worktree reclaim` rail
 //!    on: no live lease, no open PR, no main checkout, no store, and no agent
 //!    scratch (job `tmp/` and session scratch are not regenerable).
@@ -31,7 +32,7 @@
 //! `session-hygiene-route` (`on = ["CronJobFailed:session-hygiene"]`).
 //!
 //! **Budget.** The scheduler kills a child at its timeout, and a killed run
-//! routes as "did not finish". Everything after the reap runs against
+//! routes as "did not finish". Claim expiry has a separate start deadline. Reclaim runs against
 //! [`SOFT_BUDGET`]: the reclaim step is skipped (noted, exit 0) once it is
 //! spent, and a reclaim that starts in time checks the deadline before every
 //! deletion, deferring the rest to the next hourly run instead of being
@@ -44,6 +45,7 @@ use std::{collections::HashSet, ffi::OsString};
 
 use anyhow::Result;
 
+use crate::coordination::review_expiry::expire_review_claims;
 use crate::dispatch_health_ps::{self, DispatchState};
 use crate::session_reap::{self, clone_cache_name};
 use crate::worktree_reclaim::{self, human_bytes, ReclaimOptions};
@@ -56,6 +58,8 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// The scheduler's kill budget for this job is
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
+// Leave 60s fetch + 5s lock + 60s push and local work before the 300s kill.
+const CLAIM_EXPIRY_START_LIMIT: Duration = Duration::from_secs(120);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
 const PIN_BUDGET: Duration = Duration::from_secs(30);
 pub(super) const CURSOR: &str = ".aida/hygiene-reap-cursor";
@@ -122,6 +126,7 @@ pub(crate) struct HygieneOutcome {
     pub scan_skipped: Vec<crate::session_reap::ReapRow>,
     /// Agent-registry rows removed, or why gc failed.
     pub agent_gc: Option<Result<usize, String>>,
+    pub expired_claims: Option<Result<usize, String>>,
     /// Caches deleted (or, on a dry run, that would be).
     pub reclaimed: Vec<(PathBuf, u64)>,
     pub reclaim_failed: Vec<(PathBuf, String)>,
@@ -262,6 +267,17 @@ pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String 
         )),
         Some(Err(e)) => out.push_str(&format!("agent gc  : FAILED — {e}\n")),
         None => out.push_str("agent gc  : not run\n"),
+    }
+    match &outcome.expired_claims {
+        Some(Ok(n)) if *n > 0 => out.push_str(&format!(
+            "claims    : {} {n} expired review claim(s)\n",
+            if dry_run { "would remove" } else { "removed" }
+        )),
+        Some(Err(e)) => out.push_str(&format!(
+            "claims    : not removed, the next run tries again: {}\n",
+            e.split_whitespace().collect::<Vec<_>>().join(" ")
+        )),
+        _ => {}
     }
     if let Some(why) = &outcome.reclaim_skipped {
         out.push_str(&format!("reclaim   : skipped — {why}\n"));
@@ -474,9 +490,15 @@ pub(super) fn finish_hygiene(
     mut outcome: HygieneOutcome,
 ) -> Result<()> {
     outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
+    if started.elapsed() < CLAIM_EXPIRY_START_LIMIT {
+        outcome.expired_claims = Some(
+            expire_review_claims(&root.join(".aida-store"), chrono::Utc::now(), opts.dry_run)
+                .map_err(|e| format!("{e:#}")),
+        );
+    }
     if started.elapsed() >= SOFT_BUDGET && outcome.visited.as_ref().is_none_or(|v| v.complete) {
         outcome.reclaim_skipped = Some(format!(
-            "the {}s budget was spent on reap; deferred to the next run",
+            "the {}s budget was spent; deferred to the next run",
             SOFT_BUDGET.as_secs()
         ));
     } else {
