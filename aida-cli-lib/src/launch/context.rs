@@ -265,7 +265,7 @@ impl LaunchContext {
         self.attended_terminal(terminal, background, role)
             && posture == Some("aida")
             && self.posture == ContainmentPosture::Aida
-            && matches!(self.vendor, LaunchVendor::Claude)
+            && super::display_checks::own_sandbox(self)
             && !self.wrapper_environment
             && !self.parent_contained
             && self

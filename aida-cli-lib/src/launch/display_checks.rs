@@ -50,6 +50,12 @@ impl Refusal {
     }
 }
 
+/// Posture "aida" for this vendor is its own sandbox, set by `--settings`.
+pub(crate) fn own_sandbox(ctx: &LaunchContext) -> bool {
+    use aida_core::vendors::{profile, SandboxSupport};
+    profile(ctx.vendor()).sandbox == SandboxSupport::LegacyAndShared
+}
+
 /// How the launch was started.
 pub(crate) struct Attended<'a> {
     pub(crate) binary: &'a Path,
