@@ -83,6 +83,17 @@ fn bug_2840_independent_repositories() {
     // First with the checkout as a plain subfolder of a repository above it.
     assert_independent_store(Path::new(&gitdir), "trial");
     assert_independent_store(Path::new(&gitdir), "trial/checkout");
+    // The text names a private checkout, the filesystem opens another store.
+    let trial = Path::new(&gitdir).join("aida-pull/linked");
+    let private = trial.join(".aida-store");
+    let path = private.to_str().unwrap();
+    run_git(&main, &["worktree", "add", "--detach", path]);
+    let (main, other) = bug_1929_main_with_store(&dir.path().join("other"));
+    std::os::unix::fs::symlink(main.join(".git"), trial.join("link")).unwrap();
+    let cwd = trial.join("link/../.aida-store");
+    let used = git(&cwd, &["config", "core.hooksPath"]).unwrap().stdout;
+    let hooks = resolve_store_hooks_dir(&other).unwrap().unwrap();
+    assert_eq!(used.trim(), hooks.to_str().unwrap());
 }
 
 #[cfg(target_os = "linux")]

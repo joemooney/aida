@@ -173,7 +173,11 @@ fn read_git_path(path: &Path, prefix: &[u8]) -> std::io::Result<PathBuf> {
 
 fn private_checkout_root(cwd: &Path) -> Result<Option<(PathBuf, PathBuf)>> {
     use std::io::ErrorKind::NotFound;
-    let absolute = lexically_normal(&std::path::absolute(cwd)?);
+    // Git opens the folder the filesystem resolves, not the one the text names.
+    let absolute = match cwd.canonicalize() {
+        Err(err) if err.kind() == NotFound => return Ok(None),
+        path => path.context("resolving the git folder")?,
+    };
     let roots = absolute.ancestors();
     let pairs = roots.clone().zip(roots.clone().skip(2));
     for (checkout, pull) in pairs.filter(|(_, p)| p.ends_with("aida-pull")) {
