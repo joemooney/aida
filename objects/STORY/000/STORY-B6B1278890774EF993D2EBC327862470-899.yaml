@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-15T03:59:25.183599411Z
+modified_at: 2026-12-17T18:22:12.836002919Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -383,6 +383,13 @@ comments:
   modified_at: 2026-12-15T03:59:25.183599411Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2853d-8c8b-7603-a5ba-0b7deff66a4b
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): only the job timeout is left: 30 minutes is shorter than a train''s CI (33 minutes seen). One small PR raises it and completes the story. Retries, status rows and S3 are dropped.'
+  created_at: 2026-12-17T18:22:12.836002919Z
+  modified_at: 2026-12-17T18:22:12.836002919Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
