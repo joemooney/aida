@@ -1120,18 +1120,6 @@ no values, shell expressions, executable mappings or argument mappings in the
 file. Gap rows share this parser: IDs are unique `[a-z0-9-]{1,64}`, categories
 are `interface|missing|behavior|other`, and notes are optional plain text.
 
-`aida statusline` and every `aida digest` format show the latest scored ordinary
-discriminating R1 percentage and age, with `!` for non-clean or flagged trials.
-Digest JSON includes an optional `regeneration` object. Missing scores or invalid
-committed records omit this optional display; reads use local committed evidence.
-A derived summary cache under `$XDG_CACHE_HOME/aida/regen-display` (default
-`~/.cache`) is keyed by store HEAD and CLI build. An unchanged HEAD uses no Git
-subprocesses; a miss reads trial blobs in one batch. Failed reads are not cached.
-Digest selection excludes trials after `--until`; text ages use compact days,
-hours, minutes or seconds. The cache grants no scoring or control authority;
-unusual Git discovery environments omit this optional segment.
-<!-- trace:TASK-1734 | ai:codex -->
-
 Before scoring each actual system, required installed `PREFIX/bin/<tool>` entries
 must be regular executables (links may resolve inside the private system/prefix),
 contain at least `[regen].min_bytes` non-whitespace bytes (default 64, positive),
