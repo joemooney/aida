@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T23:55:54.210700408Z
+modified_at: 2026-12-17T06:22:59.340889208Z
 req_type: Task
 tags:
 - adopter
@@ -179,6 +179,13 @@ comments:
   modified_at: 2026-12-13T23:55:54.210700408Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a282ab-13d6-7141-8925-8fff6dac5aba
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:30 MST: COMPLETED. The text is on main since 63204bdfbe1 (promotion PR 5985), whose title named this spec after Refs, so it did not complete by itself. The open finding (who runs the launch command) stays a wording note here: correct it with the next change of aida-role-context.sh, no lane of its own.'
+  created_at: 2026-12-17T06:22:59.340889208Z
+  modified_at: 2026-12-17T06:22:59.340889208Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
