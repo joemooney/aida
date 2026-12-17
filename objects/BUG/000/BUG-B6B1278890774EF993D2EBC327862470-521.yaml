@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T06:50:41.225463178Z
+modified_at: 2026-12-17T06:54:47.076740913Z
 req_type: Bug
 tags:
 - data-loss
@@ -351,6 +351,11 @@ comments:
   modified_at: 2026-12-17T06:50:41.064301775Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
+- id: 01a282c8-2f24-78d1-a0b1-09a5e37c81ff
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2760-s1-sync-removal` at head `2a7812e40dc3f80249f947a9009a2fb2533f462a`.'
+  created_at: 2026-12-17T06:54:47.076737345Z
+  modified_at: 2026-12-17T06:54:47.076737345Z
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
