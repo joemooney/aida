@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-4170",
+  "publishes": [
+    {
+      "at": "2026-12-17T07:13:42.585164844Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T07:13:42.319552435Z",
+      "spec": "STORY-4170",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4143f8d5c2405632ba90738c16ecd25f0f88da78",
+        "pr": 6210,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
