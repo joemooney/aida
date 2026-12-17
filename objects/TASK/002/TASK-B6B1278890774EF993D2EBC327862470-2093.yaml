@@ -18,13 +18,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T08:29:00.017087259Z
+modified_at: 2026-12-17T08:32:19.198989524Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
 - deferred-comment:finding-hash:370aa1d8
+- deferred-comment:finding-hash:58c2371b
+- deferred-comment:finding-hash:8c71bb19
 - deferred-comment:finding-hash:c8671079
 - deferred-comment:finding-hash:e4d24288
+- deferred-comment:finding-hash:fb6e0feb
 relationships:
 - rel_type: Child
   target_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
@@ -210,6 +213,42 @@ comments:
   created_at: 2026-12-17T08:29:00.017083760Z
   modified_at: 2026-12-17T08:29:00.017083760Z
   session_id: 01a282ef6bc3
+- id: 01a28321-79db-7983-be16-4faa6039d649
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58c2371b
+
+    from-review:TASK-4271
+    Reviewed sha: bddb8ea8215c5f3858daa73992e00c9967113030
+
+    Deferred follow-up for AC1 evidence. The TASK-9306 rebased-slice fixture stays Done because the subject filter rejects its module-extraction trailer before the completion seam. The PR body documents that outcome, and TASK-9305 does exercise the squash path. Pin a rebased-slice input that reaches the shared completion seam with an unchecked criterion and a completing positive control or a CompletionWithheld assertion. The existing subject-filter behavior on protected main is outside the regression finding.
+  created_at: 2026-12-17T08:32:18.907618904Z
+  modified_at: 2026-12-17T08:32:18.907618904Z
+  session_id: 01a2831ee528
+- id: 01a28321-7a6d-7c51-91bd-9de4c0d201ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb6e0feb
+
+    from-review:TASK-4271
+    Reviewed sha: bddb8ea8215c5f3858daa73992e00c9967113030
+
+    Deferred follow-up for round-one regression evidence. The PR body places the review story’s own retry row under open and unavailable lookups, same-pass completion from a released retry anchor, and the dry-run SHA assertion in a supplemental run on a different tree. The committed retry test checks that only the covered spec’s ordinary row survives a withheld cover proposal. Preserve the supplemental cases in the test suite so the published head directly pins those three decisions.
+  created_at: 2026-12-17T08:32:19.053473530Z
+  modified_at: 2026-12-17T08:32:19.053473530Z
+  session_id: 01a2831ee528
+- id: 01a28321-7afe-71c0-a81c-37401b97f3c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c71bb19
+
+    from-review:TASK-4271
+    Reviewed sha: bddb8ea8215c5f3858daa73992e00c9967113030
+
+    Deferred advisor follow-up for a partial revision. TASK-4271 is currently Done. Set it back to In Progress before a Refs-only revision lands, since BUG-2696 can complete a Done spec from a Refs trailer.
+  created_at: 2026-12-17T08:32:19.198985987Z
+  modified_at: 2026-12-17T08:32:19.198985987Z
+  session_id: 01a2831ee528
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
