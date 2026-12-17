@@ -386,6 +386,8 @@ fn bug_1929_linked_worktree_grants_its_own_main_only() {
             format!("/{}", main.join(".aida-store/.git").display()),
             format!("/{}", main.join(".git").display()),
             // BUG-2911: the worktree's Claude Code config. trace:BUG-2911 | ai:claude
+            // BUG-2978: the whole folder first. trace:BUG-2978 | ai:claude
+            cfg(".claude"),
             cfg(".claude/settings.json"),
             cfg(".claude/settings.local.json"),
             cfg(".claude/hooks"),

@@ -117,9 +117,16 @@ fn bug_2911_unexpressible_or_dangling_target_refuses_launch() {
     for (link, target, named, why) in [
         (".mcp.json", "c[1].json", "c[1].json", "express a deny"),
         (".mcp.json", "gone.json", ".mcp.json", "cannot resolve"),
+        // BUG-2978: `.claude` itself. trace:BUG-2978 | ai:claude
+        (".claude", "d[1]", "d[1]", "express a deny"),
+        (".claude", "gone", ".claude", "cannot resolve"),
     ] {
         let (_tmp, main) = fixture(|main| {
             std::fs::write(main.join("c[1].json"), "{}").unwrap();
+            std::fs::create_dir(main.join("d[1]")).unwrap();
+            if link == ".claude" {
+                std::fs::remove_dir_all(main.join(link)).unwrap();
+            }
             std::os::unix::fs::symlink(target, main.join(link)).unwrap();
         });
         // The launch fails: no settings, so no grant set, are produced.
@@ -146,13 +153,17 @@ fn bug_2911_every_write_root_spelling_denied_in_both_layers() {
         for name in names.into_iter().chain([".claude/hooks", ".mcp.json"]) {
             assert_denied(&settings, &main, &root.join(name), &root.join(name));
         }
+        // BUG-2978: the folder entry, by a file no named rule covers.
+        // trace:BUG-2978 | ai:claude
+        let file = root.join(".claude/x.md");
+        assert_denied(&settings, &main, &file, &root.join(".claude"));
     }
 }
 
 /// BUG-2978 reverses this BUG-2911 case: a settings-named directory is denied
 /// by the folder rule, and the launch is not refused. trace:BUG-2978 | ai:claude
 #[test]
-fn bug_2911_settings_named_directory_stays_writable_in_both_layers() {
+fn bug_2978_settings_named_directory_denied_by_the_folder_rule() {
     let fixtures = ".claude/settings.fixtures.json";
     let (_tmp, main) = fixture(|main| {
         std::fs::create_dir(main.join(fixtures)).unwrap();
