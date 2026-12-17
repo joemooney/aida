@@ -34,12 +34,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T19:26:26.287307544Z
+modified_at: 2026-12-17T20:02:12.210510546Z
 req_type: Story
 tags:
 - containment
 - deferred-comment:finding-hash:0e640a3c
 - deferred-comment:finding-hash:6b87ad0e
+- deferred-comment:finding-hash:cd5f09dc
 - launch
 - ux
 relationships:
@@ -210,6 +211,18 @@ comments:
   modified_at: 2026-12-17T19:17:29.387815012Z
   session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28599-1672-7882-9612-45f8f23ad1ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd5f09dc
+
+    from-review:PR-6242
+    Reviewed sha: 7863a32602d3d2725ccab86228bb6a04e76f26bb
+
+    Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body's Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.
+  created_at: 2026-12-17T20:02:12.210506879Z
+  modified_at: 2026-12-17T20:02:12.210506879Z
+  session_id: 01a285961e9f
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
