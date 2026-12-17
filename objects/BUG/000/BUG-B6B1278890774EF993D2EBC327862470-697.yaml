@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T15:57:56.067675149Z
+modified_at: 2026-12-17T16:02:28.450565404Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:05af69d9
 - deferred-comment:finding-hash:075fb64d
 - deferred-comment:finding-hash:109f9cfc
 - deferred-comment:finding-hash:14367d57
@@ -1251,6 +1252,18 @@ comments:
   created_at: 2026-12-17T15:57:56.067670901Z
   modified_at: 2026-12-17T15:57:56.067670901Z
   session_id: 01a284826ea2
+- id: 01a284bd-9be2-7b61-95eb-9030434f91b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:05af69d9
+
+    from-review:PR-6229
+    Reviewed sha: 3f4973c6c26483ecebb17d2142ad4562cd3c5703
+
+    Deferred follow-up. Add the round-one R8 and R9 mutation results and final targeted result for the reviewed tree to the PR evidence. The current PR body reports R1–R7 and targeted results from the earlier round. The fast-gate head marker is present. The added fixture assertions are visible in source.
+  created_at: 2026-12-17T16:02:28.450561836Z
+  modified_at: 2026-12-17T16:02:28.450561836Z
+  session_id: 01a284ba1c8d
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
