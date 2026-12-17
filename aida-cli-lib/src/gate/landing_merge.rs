@@ -254,13 +254,31 @@ fn full_ci(forge: &dyn Forge, root: &Path, attempt: &Attempt<'_>) -> Result<(), 
         return Err(refuse(format!("{why}; retry with a pinned head")));
     };
     let context = if !attempt.entry.policy.waits_for_ci() {
-        use super::mandate_gates::{load_human_gates, touches_gates};
+        use super::mandate_gates::{
+            committed_tip, human_gates_from_commit, load_human_gates, touches_gates,
+        };
         let base = &attempt.admitted_base;
         let hit = (|| {
             super::ci_freshness::fetch_refs(root, base, &attempt.change.branch).ok()?;
             let base_ref = format!("refs/remotes/origin/{base}");
             let paths = crate::land::changed_paths(root, &base_ref, head).ok()?;
-            let gates = load_human_gates(root).ok()?;
+            // The committed gates can live on a different branch than the PR base.
+            let tip = committed_tip(root).ok()?;
+            let gate_source = human_gates_from_commit(root, tip).ok()?;
+            let gate_branch = match gate_source.named_ref.as_deref() {
+                Some(reference) => reference.strip_prefix("origin/")?,
+                None => "main",
+            };
+            let gates = if gate_branch != base {
+                super::ci_freshness::fetch_refs(root, gate_branch, gate_branch).ok()?;
+                let refreshed = load_human_gates(root).ok()?;
+                if refreshed.named_ref != gate_source.named_ref {
+                    return None;
+                }
+                refreshed
+            } else {
+                gate_source
+            };
             Some(touches_gates(&paths, &gates.protected))
         })();
         match hit {

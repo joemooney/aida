@@ -9,6 +9,7 @@ fn story_2914_full_tier_at_merge() {
     const GATE: &str = ".aida/config.toml";
     const ADD: &str = "add the `ci:full` label to run it, then try again";
     const MISSING: &str = "no full-tier CI run exists";
+    const CUSTOM: &str = "custom.txt";
     #[rustfmt::skip]
     let scenarios = [
         (Drain, "", "empty", None, Some((MISSING, ADD))), (Drain, "", "other", Some(Passed), Some((MISSING, ADD))),
@@ -18,6 +19,9 @@ fn story_2914_full_tier_at_merge() {
         (Drain, "", "unpinned", None, Some(("its head is not pinned, so its CI cannot be judged", "retry with a pinned head"))),
         (Drain, GATE, "fast", Some(Passed), Some((GATE, ADD))), (Drain, GATE, "full", Some(Passed), None),
         (Drain, "notes.txt", "fast", Some(Passed), None), (Drain, "notes.txt", "unreadable", None, Some(("paths could not be read", ADD))),
+        (Drain, CUSTOM, "gate-added", Some(Passed), Some((CUSTOM, ADD))),
+        (Drain, CUSTOM, "gate-removed", Some(Passed), None),
+        (Drain, "", "unreadable-tiers", None, Some(("cannot read CI tiers", "try again"))),
         (Train, "", "fast", Some(Passed), None), (Drain, "", "untiered", None, None), (Drain, "", "gitlab", None, None),
         (Ship, "", "fast", Some(Passed), Some((MISSING, ADD))), (Ship, "", "full", Some(Passed), None),
         (Drain, "", "fast", Some(Passed), Some((MISSING, ADD))), (Drain, "", "full", Some(Passed), None),
@@ -33,26 +37,44 @@ fn story_2914_full_tier_at_merge() {
     };
     let mut failures = Vec::new();
     for (caller, path, scenario, outcome, refusal) in scenarios {
+        let mut change = change.clone();
         let repo = repo();
         let root = repo.path();
         let mut operator = AmbientGuard::hermetic(root, None);
         operator.set_terminal(true);
-        let write = |path, contents: &str| {
+        let write = |path, contents: &[u8]| {
             let file = root.join(path);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(file, contents).unwrap();
             git(root, &["add", path]);
         };
         let mode = if path.is_empty() { "ci" } else { "review" };
-        write(GATE, &format!("[landing]\nmode = '{mode}-gated'"));
+        let config = format!("[landing]\nmode = '{mode}-gated'");
+        let protected = format!("{config}\n[mandate.human_gates]\nprotected_paths = ['{CUSTOM}']");
+        let with_gate = |enabled| if enabled { &protected } else { &config };
+        write(GATE, with_gate(scenario == "gate-removed").as_bytes());
         let workflow = (scenario != "untiered")
             .then_some(FULL_MARKER)
             .unwrap_or("CI");
-        write(".github/workflows/ci.yml", &format!("name: '{workflow}'"));
+        let workflow = format!("name: '{workflow}'");
+        let workflow = if scenario == "unreadable-tiers" {
+            b"\xff"
+        } else {
+            workflow.as_bytes()
+        };
+        write(".github/workflows/ci.yml", workflow);
         let base = commit(root, "base");
+        if matches!(scenario, "gate-added" | "gate-removed") {
+            change.base = "maint".into();
+            git(root, &["branch", "maint", &base]);
+            git(root, &["update-ref", "refs/remotes/origin/main", &base]);
+            write(GATE, with_gate(scenario == "gate-added").as_bytes());
+            commit(root, "update gate on main");
+            git(root, &["switch", "maint"]);
+        }
         git(root, &["switch", "-qc", "feat"]);
         let changed = (!path.is_empty()).then_some(path).unwrap_or("notes.txt");
-        write(changed, "# change");
+        write(changed, b"# change");
         let head = commit(root, "head");
         let pinned = match scenario {
             "unreadable" => "0".repeat(40),
@@ -66,7 +88,7 @@ fn story_2914_full_tier_at_merge() {
         let read = Arc::new(move |sha: &str| {
             log.lock().unwrap().push(sha.to_owned());
             anyhow::ensure!(scenario != "offline", "offline");
-            let marker = if scenario == "fast" {
+            let marker = if matches!(scenario, "fast" | "gate-added" | "gate-removed") {
                 "ci-tier: fast"
             } else {
                 FULL_MARKER
@@ -99,6 +121,7 @@ fn story_2914_full_tier_at_merge() {
         };
         forge.merges = Some(Arc::default());
         forge.checks = Some((kind, read));
+        forge.metadata_base.clone_from(&change.base);
         forge.metadata_head = head;
         let opts = MergeOptions {
             match_head: (scenario != "unpinned").then(|| pinned.clone()),
@@ -117,8 +140,12 @@ fn story_2914_full_tier_at_merge() {
         );
         let merged_ids = forge.merges.unwrap().lock().unwrap().clone();
         let ordinary = path == "notes.txt" && scenario == "fast";
-        let skip =
-            caller == Train || ordinary || matches!(scenario, "untiered" | "gitlab" | "unpinned");
+        let skip = caller == Train
+            || ordinary
+            || matches!(
+                scenario,
+                "untiered" | "gitlab" | "unpinned" | "gate-removed" | "unreadable-tiers"
+            );
         let correct = match (refusal, &result) {
             (None, Ok(result)) => result.merged && merged_ids == [7],
             (Some((why, next)), Err(MergeError::Refused(ShipRefusal::CiRed, text))) => {
