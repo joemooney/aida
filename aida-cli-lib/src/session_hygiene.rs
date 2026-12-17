@@ -58,8 +58,10 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// The scheduler's kill budget for this job is
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
-// Leave 60s fetch + 5s lock + 60s push and local work before the 300s kill.
+// Start expiry before 120s and its push before 200s. The push ends before
+// 260s, leaving 40s for the summary.
 const CLAIM_EXPIRY_START_LIMIT: Duration = Duration::from_secs(120);
+const CLAIM_EXPIRY_PUSH_LIMIT: Duration = Duration::from_secs(200);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
 const PIN_BUDGET: Duration = Duration::from_secs(30);
 pub(super) const CURSOR: &str = ".aida/hygiene-reap-cursor";
@@ -268,13 +270,14 @@ pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String 
         Some(Err(e)) => out.push_str(&format!("agent gc  : FAILED — {e}\n")),
         None => out.push_str("agent gc  : not run\n"),
     }
+    let cap = dry_run.then_some(" (at most 500 per run)").unwrap_or("");
     match &outcome.expired_claims {
         Some(Ok(n)) if *n > 0 => out.push_str(&format!(
-            "claims    : {} {n} expired review claim(s)\n",
+            "claims    : {} {n} expired review claim(s){cap}\n",
             if dry_run { "would remove" } else { "removed" }
         )),
         Some(Err(e)) => out.push_str(&format!(
-            "claims    : not removed, the next run tries again: {}\n",
+            "claims    : removal not confirmed, the next run tries again: {}\n",
             e.split_whitespace().collect::<Vec<_>>().join(" ")
         )),
         _ => {}
@@ -491,8 +494,9 @@ pub(super) fn finish_hygiene(
 ) -> Result<()> {
     outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
     if started.elapsed() < CLAIM_EXPIRY_START_LIMIT {
+        let (store, push_by) = (root.join(".aida-store"), started + CLAIM_EXPIRY_PUSH_LIMIT);
         outcome.expired_claims = Some(
-            expire_review_claims(&root.join(".aida-store"), chrono::Utc::now(), opts.dry_run)
+            expire_review_claims(&store, chrono::Utc::now(), opts.dry_run, push_by)
                 .map_err(|e| format!("{e:#}")),
         );
     }

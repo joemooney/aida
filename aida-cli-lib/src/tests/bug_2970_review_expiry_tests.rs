@@ -1,13 +1,17 @@
 use super::*;
 use crate::coordination::tests::{
-    bug2586_store, bug_2902_git as run, bug_2902_origin_tip as tip, bug_2902_seed as seed,
+    bug2586_store, bug_2902_git as run, bug_2902_hook as reject_push, bug_2902_origin_tip as tip,
+    bug_2902_seed as seed, bug_2902_store_snapshot as snapshot,
 };
 
 fn fixture(count: usize) -> (tempfile::TempDir, PathBuf, Claim) {
     let dir = tempfile::tempdir().unwrap();
-    let store = bug2586_store(dir.path());
+    let store = dir.path().join(".aida-store");
+    fs::rename(bug2586_store(dir.path()), &store).unwrap();
     fs::create_dir_all(leases_dir(&store)).unwrap();
-    let mut claim = build_claim(&store, "PR-001", dir.path(), "test", true);
+    let mut claim = build_claim(&store, "PR-999", dir.path(), "test", true);
+    let young = toml::to_string(&claim).unwrap();
+    fs::write(claim_path(&store, "PR-999"), young).unwrap();
     claim.started_at = "2000-01-01T00:00:00Z".into();
     claim.heartbeat_at = claim.started_at.clone();
     for n in std::iter::once(0).chain((1..=count).rev()) {
@@ -20,12 +24,23 @@ fn fixture(count: usize) -> (tempfile::TempDir, PathBuf, Claim) {
     (dir, store, claim)
 }
 
+fn expire_review_claims(store: &Path, now: DateTime<Utc>, dry_run: bool) -> Result<usize> {
+    let push_by = Instant::now() + std::time::Duration::from_secs(60);
+    super::expire_review_claims(store, now, dry_run, push_by)
+}
+
 #[test]
 fn bug_2970_batch_and_dry_run() {
     for count in [3, 501] {
-        let (dir, store, _) = fixture(count);
+        let (dir, store, claim) = fixture(count);
+        assert_retention(&claim);
         let origin = dir.path().join("origin.git");
         let before = tip(dir.path(), &store);
+        let late = super::expire_review_claims(&store, Utc::now(), false, Instant::now());
+        assert_eq!(
+            late.unwrap_err().to_string(),
+            "no time left for the push in this run"
+        );
         let preview = expire_review_claims(&store, Utc::now(), true).unwrap();
         assert_eq!(preview, count);
         assert_eq!(tip(dir.path(), &store), before);
@@ -52,9 +67,17 @@ fn bug_2970_rescans_after_refresh() {
     run(dir.path(), &["clone", "-b", &branch, "origin.git", "other"]);
     let other = dir.path().join("other");
     git::configure_user(&other, "Test", "test@example.com").unwrap();
+    let path = claim_path(&store, &claim.scope);
+    let old = fs::read(&path).unwrap();
     claim.started_at = Utc::now().to_rfc3339();
+    claim.heartbeat_at = claim.started_at.clone();
     seed(&other, &claim);
     let before = tip(dir.path(), &store);
+    assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
+    assert_eq!(tip(dir.path(), &store), before);
+    let rel = path.to_str().unwrap();
+    run(&store, &["update-index", "--assume-unchanged", rel]);
+    fs::write(path, old).unwrap();
     assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
     assert_eq!(tip(dir.path(), &store), before);
 }
@@ -69,4 +92,88 @@ fn bug_2970_legacy_store_cannot_use_enclosing_origin() {
     assert_eq!(run(dir.path(), &["status", "--porcelain"]), status);
     assert_eq!(git::head_sha(dir.path()).unwrap(), before);
     assert_eq!(tip(dir.path(), dir.path()), before);
+}
+
+fn assert_retention(claim: &Claim) {
+    let now = Utc::now();
+    assert!(expired(claim, now, &claim.host));
+    let young = (now - chrono::TimeDelta::hours(23)).to_rfc3339();
+    let rows: [&dyn Fn(&mut Claim); 14] = [
+        &|c| (c.started_at, c.heartbeat_at) = (young.clone(), young.clone()),
+        &|c| c.started_at = young.clone(),
+        &|c| c.heartbeat_at = young.clone(),
+        &|c| c.started_at = (now + chrono::TimeDelta::hours(1)).to_rfc3339(),
+        &|c| c.started_at = "bad".into(),
+        &|c| c.host.push('x'),
+        &|c| c.host.clear(),
+        &|c| c.process_backed = true,
+        &|c| c.lease_id = Some("lease".into()),
+        &|c| c.review_verb = false,
+        &|c| c.scope = "MR-1".into(),
+        &|c| c.scope = "PR-".into(),
+        &|c| c.scope = "PR-1a".into(),
+        &|c| c.scope = "BUG-1".into(),
+    ];
+    for (i, change) in rows.into_iter().enumerate() {
+        let mut kept = claim.clone();
+        change(&mut kept);
+        assert!(!expired(&kept, now, &claim.host), "row {i}");
+    }
+}
+
+#[test]
+fn bug_2970_hygiene_refusals_preserve_routing_and_store() {
+    use crate::session_hygiene::{finish_hygiene, render_summary, HygieneOptions, HygieneOutcome};
+    let opts = HygieneOptions {
+        dry_run: false,
+        idle_hours: 24,
+    };
+    for case in ["dirty", "offline", "hook"] {
+        let (dir, store, claim) = fixture(1);
+        let root = dir.path();
+        let (origin, offline) = (root.join("origin.git"), root.join("offline.git"));
+        let before = tip(root, &store);
+        match case {
+            "dirty" => fs::write(store.join("objects/BUG/000/BUG-node-1.yaml"), "dirty").unwrap(),
+            "offline" => fs::rename(&origin, &offline).unwrap(),
+            _ => {
+                reject_push(root, "#!/bin/sh\nexit 1\n");
+            }
+        }
+        let finish = || {
+            let outcome = HygieneOutcome {
+                agent_gc: Some(Err("fixture".into())),
+                ..Default::default()
+            };
+            finish_hygiene(root, &opts, Instant::now(), outcome)
+                .unwrap_err()
+                .to_string()
+        };
+        let claim_file = claim_path(&store, &claim.scope);
+        let parked = root.join("claim");
+        fs::rename(&claim_file, &parked).unwrap();
+        if case == "offline" {
+            let link = leases_dir(&store).join("link.toml");
+            std::os::unix::fs::symlink(&parked, &link).unwrap();
+            fs::create_dir(leases_dir(&store).join("folder.toml")).unwrap();
+            assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
+            fs::remove_file(link).unwrap();
+        }
+        let baseline = finish();
+        fs::rename(parked, claim_file).unwrap();
+        with_store_write_lock_bounded(&store, || Ok(())).unwrap();
+        let state = snapshot(&store);
+        assert_eq!(finish(), baseline, "{case}");
+        assert_eq!(snapshot(&store), state, "{case}");
+        if case == "offline" {
+            fs::rename(offline, origin).unwrap();
+        }
+        assert_eq!(tip(root, &store), before);
+    }
+    let mut outcome = HygieneOutcome::default();
+    outcome.expired_claims = Some(Err("reason".into()));
+    let summary = render_summary(&outcome, false);
+    assert!(
+        summary.contains("claims    : removal not confirmed, the next run tries again: reason\n")
+    );
 }

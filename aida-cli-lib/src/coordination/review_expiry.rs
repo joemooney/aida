@@ -1,7 +1,7 @@
 // trace:BUG-2970 | ai:codex
 use super::*;
 use aida_core::{db::with_store_write_lock_bounded, git_ops as git, seat_clone_detect};
-use std::{collections::HashSet, fs};
+use std::{collections::HashMap, fs, time::Instant};
 
 fn expired(claim: &Claim, now: DateTime<Utc>, host: &str) -> bool {
     let old = |stamp: &str| {
@@ -19,7 +19,12 @@ fn expired(claim: &Claim, now: DateTime<Utc>, host: &str) -> bool {
         && old(&claim.heartbeat_at)
 }
 
-pub fn expire_review_claims(store: &Path, now: DateTime<Utc>, dry_run: bool) -> Result<usize> {
+pub fn expire_review_claims(
+    store: &Path,
+    now: DateTime<Utc>,
+    dry_run: bool,
+    push_by: Instant,
+) -> Result<usize> {
     if !store.is_dir()
         || !store.join(".git").try_exists()?
         || !git::probe_remote(store, "origin")?
@@ -54,17 +59,27 @@ pub fn expire_review_claims(store: &Path, now: DateTime<Utc>, dry_run: bool) -> 
         let prefix = "coordination/leases/";
         let read = |args: &[&str]| read_at_tip(store, &tip, args);
         let tree = read(&["ls-tree", "-z", &tip, "--", prefix])?;
-        let diff = ["diff", "-z", "--no-renames", "--name-only"];
-        let diff = read(&[diff.as_slice(), &[&tip, "--", prefix]].concat())?;
-        let changed: HashSet<_> = diff.split(|b| *b == 0).collect();
-        let regular: HashSet<_> = tree
+        let regular: HashMap<_, _> = tree
             .split(|b| *b == 0)
-            .filter(|row| row.starts_with(b"100644 blob ") || row.starts_with(b"100755 blob "))
-            .filter_map(|row| row.splitn(2, |b| *b == b'\t').nth(1))
+            .filter_map(|row| {
+                let entry = row
+                    .strip_prefix(b"100644 blob ")
+                    .or_else(|| row.strip_prefix(b"100755 blob "))?;
+                let tab = entry.iter().position(|b| *b == b'\t')?;
+                Some((&entry[tab + 1..], &entry[..tab]))
+            })
             .collect();
-        paths.retain(|p| regular.contains(p.as_bytes()) && !changed.contains(p.as_bytes()));
+        paths.retain(|p| regular.contains_key(p.as_bytes()));
         paths.sort_unstable();
-        Ok(paths.into_iter().take(500).collect::<Vec<_>>())
+        let mut paths: Vec<_> = paths.into_iter().take(500).collect();
+        let count = paths.len();
+        let mut args = vec!["hash-object", "--no-filters", "--"];
+        args.extend(paths.iter().map(String::as_str));
+        let hashes = read(&args)?;
+        let mut ids = std::str::from_utf8(&hashes)?.lines();
+        anyhow::ensure!(ids.clone().count() == count, "wrong hash-object line count");
+        paths.retain(|p| regular[p.as_bytes()] == ids.next().unwrap().as_bytes());
+        Ok(paths)
     })?;
     let n = paths.len();
     if n == 0 {
@@ -73,7 +88,11 @@ pub fn expire_review_claims(store: &Path, now: DateTime<Utc>, dry_run: bool) -> 
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let message = format!("chore(coordination): remove {n} expired review claims");
     let commit = git::commit_without_paths(store, &tip, &paths, &message)?;
-    match git::push_exact_outcome(store, "origin", &commit, &before.branch) {
+    let hub = git::store_pull_remote(store, "origin", &before.branch);
+    if Instant::now() >= push_by {
+        anyhow::bail!("no time left for the push in this run");
+    }
+    match git::push_exact_to_remote(store, &hub, &commit, &before.branch) {
         Ok(git::PushOutcome::Pushed) => Ok(n),
         other => Err(unreleased_claim_error(other)),
     }

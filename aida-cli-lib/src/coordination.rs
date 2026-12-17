@@ -2917,7 +2917,7 @@ mod tests {
         release_stale_foreign_claim(store, claim).unwrap()
     }
 
-    fn bug_2902_hook(root: &Path, script: &str) -> PathBuf {
+    pub(super) fn bug_2902_hook(root: &Path, script: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let hook = root.join("origin.git/hooks/pre-receive");
         std::fs::write(&hook, script).unwrap();
