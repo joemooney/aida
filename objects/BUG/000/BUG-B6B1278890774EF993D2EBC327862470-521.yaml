@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T11:28:11.584429952Z
+modified_at: 2026-12-17T12:26:45.176983638Z
 req_type: Bug
 tags:
 - data-loss
@@ -477,6 +477,23 @@ comments:
   modified_at: 2026-12-17T11:19:56.139837155Z
   session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
   harness_version: 2.1.351 (Claude Code)
+- id: 01a283f8-1c96-73d2-bbf6-5c0c7e80e264
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed checkout base: 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e, which includes PR 6216. The native seat has a working-tree diff and the host assigns its commit SHA.
+
+    - Signed replacement acceptance [evidence: behavioral-test]. The late-write hook covers untracked, unstaged and staged work, including untracked files hidden by user configuration, with and without mailbox retirement. A refused end stamps the lease, restores links and preserves claim-file bytes. The retained session can then retry normally after removing the dirt, or using explicit force.
+    - Pushed-index exception [evidence: behavioral-test]. A staged index already present in the branch's origin history still ends normally. An injected extra staged or untracked file invalidates the repeated proof.
+    - Escalated cleanup [evidence: behavioral-test]. Triage saves tracked and untracked changes in a patch. A blocked patch path retains the lease and worktree. Escalated prune calls the same helper.
+    - Diff inspection. The plain removal error returns before the existing claim, manifest and reconciliation tail. The pushed-index reader's failure and unexpected status rows cannot grant force. Runtime-link retention and missing-checkout Git registrations continue through their existing paths. The gap between the second proof and actual forced Git removal remains within the signed scope.
+
+    The reviewed working-tree diff against HEAD has SHA-256 bdb33103f07f278a83e3ea6997ebc1e070d3a1470b833cf9320621f71d2ff9d1. All four single-change mutations and the baseline run reached the expected failures after the fixture corrections.
+  created_at: 2026-12-17T12:26:45.176983638Z
+  modified_at: 2026-12-17T12:26:45.176983638Z
+  session_id: 01a283c22d8b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
