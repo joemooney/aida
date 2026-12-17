@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T23:25:45.768990005Z
+modified_at: 2026-12-17T23:33:08.581270989Z
 req_type: Story
 tags:
 - adopter
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-17T23:20:19.685560368Z
   modified_at: 2026-12-17T23:20:19.685560368Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2865a-3650-7ad3-837f-1ba7ee87fb19
+  author: joe
+  content: 'Advisor 2026-12-17 16:36 MST: S2b brief signed (.aida/tmp/brief-STORY-4150-s2b-signed.md, df47e7868371; product draft 37b904411570). Pure move of the report-rendering block to review_prepare/report.rs; 300-line exemption granted as for S2a (three proofs stand in for reading the moved text). Codex, Refs, drive. Launches only after PR 6253 (S2a) is on main; the advisor cuts branch story-4150-s2b-report-file at that main.'
+  created_at: 2026-12-17T23:33:08.581270989Z
+  modified_at: 2026-12-17T23:33:08.581270989Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
