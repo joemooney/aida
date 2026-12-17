@@ -15,7 +15,7 @@ use std::path::PathBuf;
 // trace:TASK-487 | ai:claude
 #[derive(Subcommand, Debug)]
 pub enum ReviewCommand {
-    /// Publish line comments from the Review Workbench.
+    /// Publish and check line comments on GitHub pull requests and GitLab merge requests.
     #[command(subcommand)]
     Comments(crate::review_comments_args::ReviewCommentsCommand),
     /// Publish validated local review evidence, optionally naming filed findings.

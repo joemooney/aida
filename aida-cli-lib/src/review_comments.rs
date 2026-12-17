@@ -354,7 +354,6 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         let detail = format!("The review used external work items {keys}.");
         Some((external, detail))
     } else {
-        ensure!(kind == ForgeKind::GitHub, "GitHub is required");
         let metadata = (b.current_head)()?;
         if !matches_head(&metadata) {
             return Ok(out.refuse(input, moved()));
@@ -405,6 +404,12 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
             Some("not_attempted")
         } else if c.body.contains("aida-fingerprint:") {
             Some("marker_in_body")
+        } else if kind == ForgeKind::GitLab
+            && c.body.split(['\r', '\n']).any(|line| {
+                matches!(line.trim_start().as_bytes(), [b'/', next, ..] if next.is_ascii_alphabetic())
+            })
+        {
+            Some("quick_action_in_body")
         } else if private_key(&c.body, kind, &jira_projects) {
             Some("private_work_item_key")
         } else if body.len() > COMMENT_CAP {

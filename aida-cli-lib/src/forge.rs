@@ -4099,7 +4099,6 @@ impl Forge for GitHubForge {
         head_sha: &str,
         comment: &InlineComment,
     ) -> Result<PostedComment> {
-        use crate::bounded_process::BoundedCommandOutput as Bounded;
         use InlinePostFailure::{OutcomeUnknown, Rejected};
         let (host, repo) = self.api_repo()?;
         let path = format!("repos/{repo}/pulls/{}/comments", c.id);
@@ -4110,15 +4109,7 @@ impl Forge for GitHubForge {
         let (mut cmd, timeout) = self.gh_stdin_cmd(&args, &payload.to_string())?;
         cmd.env_remove("GH_DEBUG").env_remove("DEBUG"); // keeps the body out of stderr
         let unknown = |why: String| anyhow::Error::new(OutcomeUnknown(why));
-        let out = match crate::bounded_process::command_output_with_timeout_io(cmd, timeout) {
-            Ok(Bounded::Completed(out)) => out,
-            Ok(Bounded::TimedOut) => return Err(unknown("`gh` timed out".into())),
-            Ok(Bounded::SpawnFailed) => anyhow::bail!("could not invoke `gh`"),
-            Err(e) if crate::bounded_process::is_post_spawn_error(&e) => {
-                return Err(unknown(e.to_string()))
-            }
-            Err(e) => return Err(e).context("could not invoke `gh`"),
-        };
+        let out = run_inline_post(cmd, timeout, "gh")?;
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         if !out.status.success() {
             return Err(match gh_response_rejected(&out.stdout) {
@@ -4289,6 +4280,7 @@ impl Forge for GitHubForge {
 pub struct GitLabForge {
     project_root: PathBuf,
     metadata_repo: Option<crate::merge_hold::PinnedRepo>,
+    mr_version: std::sync::Mutex<Option<((u64, String), serde_json::Value)>>,
 }
 
 const GLAB_UNREADABLE_HTTP: &str = "glab gave no readable HTTP answer";
@@ -4298,6 +4290,7 @@ impl GitLabForge {
         Self {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
+            mr_version: Default::default(),
         }
     }
 
@@ -4334,7 +4327,7 @@ impl GitLabForge {
             return Ok(None);
         }
         anyhow::ensure!(
-            kind == ForgeKind::GitLab && ORIGIN.is_match(&origin),
+            kind == ForgeKind::GitLab && ORIGIN.is_match(&origin) && !origin.ends_with("/.git"),
             "{REMEDY}"
         );
         let pin = crate::merge_hold::PinnedRepo::from_origin(kind, &origin).context(REMEDY)?;
@@ -4375,6 +4368,15 @@ impl GitLabForge {
     }
 
     fn glab_get_with_exit(&self, path: &str, fields: &[(&str, &str)]) -> Result<(Output, bool)> {
+        self.glab_get(path, fields, |_| {})
+    }
+
+    fn glab_get(
+        &self,
+        path: &str,
+        fields: &[(&str, &str)],
+        headers: impl FnOnce(&[u8]),
+    ) -> Result<(Output, bool)> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
         if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
             args.extend(["--hostname".into(), pin.host.clone()]);
@@ -4400,7 +4402,7 @@ impl GitLabForge {
             .context("could not invoke `glab` — is the GitLab CLI installed?")?
             .context(crate::FORGE_LOOKUP_TIMED_OUT)?;
         let process_succeeded = out.status.success();
-        match read_glab_api_response(&mut out) {
+        match read_glab_response(&mut out, headers) {
             Ok(status) if !(200..300).contains(&status) && out.stderr.is_empty() => {
                 out.stderr =
                     format!("HTTP {status}{}", gitlab_api_message(&out.stdout)).into_bytes();
@@ -4464,6 +4466,24 @@ impl GitLabForge {
     }
 }
 
+// trace:STORY-4170 | ai:codex
+fn run_inline_post(cmd: Command, timeout: std::time::Duration, cli: &str) -> Result<Output> {
+    use crate::bounded_process::BoundedCommandOutput as Bounded;
+    let unknown = |why| anyhow::Error::new(InlinePostFailure::OutcomeUnknown(why));
+    match crate::bounded_process::command_output_with_timeout_io(cmd, timeout) {
+        Ok(Bounded::Completed(out)) => Ok(out),
+        Ok(Bounded::TimedOut) => Err(unknown(format!("`{cli}` timed out"))),
+        Ok(Bounded::SpawnFailed) => anyhow::bail!("could not invoke `{cli}`"),
+        Err(e) if crate::bounded_process::is_post_spawn_error(&e) => Err(unknown(e.to_string())),
+        Err(e) => Err(e).with_context(|| format!("could not invoke `{cli}`")),
+    }
+}
+
+fn gitlab_note_url(pin: &crate::merge_hold::PinnedRepo, iid: u64, id: u64) -> String {
+    let (host, path) = (&pin.host, &pin.path);
+    format!("https://{host}/{path}/-/merge_requests/{iid}#note_{id}")
+}
+
 impl Forge for GitLabForge {
     // trace:STORY-4170 | ai:codex
     fn comment_author_login(&self) -> Result<String> {
@@ -4471,20 +4491,120 @@ impl Forge for GitLabForge {
     }
 
     // trace:STORY-4170 | ai:codex
+    fn post_inline_comment(
+        &self,
+        c: &ChangeRef,
+        head: &str,
+        comment: &InlineComment,
+    ) -> Result<PostedComment> {
+        use serde_json::{json, Value};
+        use InlinePostFailure::{OutcomeUnknown, Rejected};
+        let pin = self.metadata_repo.as_ref().context("missing pin")?;
+        let project = gitlab_encode_project_path(&pin.path);
+        let endpoint = format!("projects/{project}/merge_requests/{}", c.id);
+        let mut cached = self.mr_version.lock().ok().context("poisoned MR cache")?;
+        let key = (c.id, head.to_ascii_lowercase());
+        if cached.as_ref().map(|(key, _)| key) != Some(&key) {
+            let read = |path: String| -> Result<Value> {
+                let out = self.glab_api_get(&path, &[])?;
+                anyhow::ensure!(out.status.success(), "reading {path} failed");
+                Ok(serde_json::from_slice(&out.stdout)?)
+            };
+            let same_head = |v: &Value| {
+                let sha = v["head_commit_sha"].as_str().unwrap_or_default();
+                sha.eq_ignore_ascii_case(head)
+            };
+            let versions = read(format!("{endpoint}/versions?per_page=100"))?;
+            let rows = versions.as_array().context("invalid MR versions")?;
+            let version = rows
+                .iter()
+                .find(|v| same_head(v))
+                .context("no MR version for the review head")?;
+            let id = version["id"].as_u64().context("missing MR version id")?;
+            let detail = read(format!("{endpoint}/versions/{id}"))?;
+            let valid = |key: &str| detail[key].as_str().is_some_and(is_full_commit_sha);
+            anyhow::ensure!(
+                same_head(&detail) && valid("base_commit_sha") && valid("start_commit_sha"),
+                "invalid MR version commit SHAs"
+            );
+            *cached = Some((key, detail));
+        }
+        let (_, version) = cached.as_ref().unwrap();
+        let rejected = || Rejected("line is outside the MR diff".into());
+        let files = version["diffs"].as_array().ok_or_else(rejected)?;
+        let file = files
+            .iter()
+            .find(|f| f["new_path"].as_str() == Some(&comment.path))
+            .ok_or_else(rejected)?;
+        let diff = file["diff"].as_str().unwrap_or_default();
+        let line = Some(comment.line as usize);
+        let row = crate::review_ui::parse_unified_diff_rows(diff)
+            .into_iter()
+            .find(|r| match comment.side.as_str() {
+                "LEFT" => r.old_line == line,
+                "RIGHT" => r.new_line == line,
+                _ => false,
+            })
+            .ok_or_else(rejected)?;
+        let mut position = json!({"position_type":"text", "base_sha":version["base_commit_sha"],
+            "start_sha":version["start_commit_sha"], "head_sha":version["head_commit_sha"],
+            "old_path":file["old_path"].as_str().context("missing MR diff old path")?,
+            "new_path":comment.path});
+        for (key, line) in [("old_line", row.old_line), ("new_line", row.new_line)] {
+            if let Some(line) = line {
+                position[key] = json!(line);
+            }
+        }
+        let payload = json!({"body":comment.body,"position":position});
+        drop(cached);
+        let glab =
+            crate::resolve_forge_cli(ForgeKind::GitLab).context("could not invoke `glab`")?;
+        let mut cmd = Command::new(glab);
+        cmd.current_dir(&self.project_root)
+            .env_remove("DEBUG")
+            .env_remove("GLAB_DEBUG");
+        let path = format!("{endpoint}/discussions");
+        cmd.args(["api", "-X", "POST", &path, "--input", "-"]);
+        cmd.args(["-H", "Content-Type: application/json", "--include"]);
+        cmd.args(["--hostname", &pin.host]);
+        use std::io::{Seek, Write};
+        let mut body = tempfile::tempfile().context("stage `glab` stdin")?;
+        write!(body, "{payload}")
+            .and_then(|()| body.rewind())
+            .context("stage `glab` stdin")?;
+        cmd.stdin(body);
+        let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
+            .context("forge deadline expired before `glab` ran")?;
+        let mut out = run_inline_post(cmd, timeout, "glab")?;
+        let unknown = || OutcomeUnknown("no confirmation of the GitLab note".into());
+        let status = read_glab_api_response(&mut out).map_err(|_| unknown())?;
+        if (400..500).contains(&status) && status != 408 {
+            return Err(Rejected(format!("HTTP {status}")).into());
+        }
+        anyhow::ensure!((200..300).contains(&status), unknown());
+        let reply: Value = serde_json::from_slice(&out.stdout).map_err(|_| unknown())?;
+        let note = reply["notes"][0]["id"].as_u64().ok_or_else(unknown)?;
+        let id = note.to_string();
+        let url = gitlab_note_url(pin, c.id, note);
+        Ok(PostedComment { id, url })
+    }
+
+    // trace:STORY-4170 | ai:codex
     fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
         let pin = self.metadata_repo.as_ref().context("missing pin")?;
-        let (host, repo, iid) = (&pin.host, &pin.path, c.id);
-        let project = gitlab_encode_project_path(repo);
+        let iid = c.id;
+        let project = gitlab_encode_project_path(&pin.path);
         let endpoint = format!("projects/{project}/merge_requests/{iid}/notes");
         let mut all = Vec::new();
         for page in 1.. {
             let path = format!("{endpoint}?sort=asc&order_by=created_at&per_page=100&page={page}");
-            let out = self.glab_api_get(&path, &[])?;
+            let mut next = false;
+            let (out, _) = self.glab_get(&path, &[], |headers| next = gitlab_next_page(headers))?;
             let error = String::from_utf8_lossy(&out.stderr);
             anyhow::ensure!(out.status.success(), "listing {path} failed: {error}");
             let items: Vec<serde_json::Value> =
                 serde_json::from_slice(&out.stdout).context(path.clone())?;
-            if items.is_empty() {
+            if items.is_empty() && !next {
                 break;
             }
             anyhow::ensure!(page <= 100, "more than 100 pages at {path}");
@@ -4506,7 +4626,7 @@ impl Forge for GitLabForge {
                 };
                 all.push(ForgeComment {
                     id: id.to_string(),
-                    url: format!("https://{host}/{repo}/-/merge_requests/{iid}#note_{id}"),
+                    url: gitlab_note_url(pin, iid, id),
                     author: text(author["username"].clone())?,
                     body: text(v["body"].take())?,
                     kind,
@@ -6107,6 +6227,19 @@ fn parse_gitlab_merge_snapshot(body: &str) -> Result<GitLabMergeSnapshot> {
 
 // trace:BUG-2974 | ai:codex
 fn read_glab_api_response(out: &mut Output) -> Result<u64> {
+    read_glab_response(out, |_| {})
+}
+
+fn gitlab_next_page(headers: &[u8]) -> bool {
+    String::from_utf8_lossy(headers).lines().any(|line| {
+        let (name, value) = line.split_once(':').unwrap_or_default();
+        let next = |part: &str| part.trim_start().starts_with(r#"rel="next""#);
+        (name.eq_ignore_ascii_case("x-next-page") && !value.trim().is_empty())
+            || (name.eq_ignore_ascii_case("link") && value.split(';').skip(1).any(next))
+    })
+}
+
+fn read_glab_response(out: &mut Output, headers: impl FnOnce(&[u8])) -> Result<u64> {
     use std::os::unix::process::ExitStatusExt as _;
 
     let mut lines = out.stdout.split_inclusive(|&byte| byte == b'\n');
@@ -6127,6 +6260,7 @@ fn read_glab_api_response(out: &mut Output) -> Result<u64> {
         matches!(line, b"\n" | b"\r\n")
     });
     anyhow::ensure!(separated, "glab did not terminate the HTTP headers");
+    headers(&out.stdout[status_line.len()..body_start]);
     out.stdout.drain(..body_start);
     if out.status.success() && !(200..300).contains(&status) {
         out.status = std::process::ExitStatus::from_raw(1 << 8);
