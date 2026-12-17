@@ -17,10 +17,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T10:37:17.142735047Z
+modified_at: 2026-12-17T10:37:38.691106268Z
 req_type: Bug
 tags:
 - containment
+comments:
+- id: 01a28394-18bf-7d61-aae0-fb737ff9406a
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2978, first round. The whole task is the signed brief .aida/tmp/brief-BUG-2978-signed.md, sha256 49a687665b20. New branch bug-2978-claude-folder-deny, base main, Claude lane, completes the spec, cap 120 changed lines, strict review. Accepted effect: a contained seat in the primary checkout can no longer edit worktrees below its own .claude folder.'
+  created_at: 2026-12-17T10:37:30.687142231Z
+  modified_at: 2026-12-17T10:37:30.687142231Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
