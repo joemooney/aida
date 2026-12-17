@@ -1,5 +1,6 @@
 id: 01a282e3-219b-7bc1-89f1-06e5d51aff39
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-568
+agreed_id: STORY-4317
 title: 'Review PR-6214: [AI:codex] fix(completion): a review story completes only through a covered spec that really completed (TASK-4271)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a282b8`) for branch `task-4271-cover-anchor`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T07:24:25.359846663Z
   session_id: 01a282b821a6
+  changes: []
+- id: 01a282e8-e5d8-7b43-870d-636c3487bcf3
+  author: joe
+  timestamp: 2026-12-17T07:30:31.000950193Z
+  session_id: 01a282e7-f557-7cd1-941e-cc2b15cf0cc8
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4143f8d5c2405632ba90738c16ecd25f0f88da78
