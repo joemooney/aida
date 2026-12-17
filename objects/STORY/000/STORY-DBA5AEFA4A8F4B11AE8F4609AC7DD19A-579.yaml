@@ -1,5 +1,6 @@
 id: 01a284a4-e357-7382-881a-2d7702c578f4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-579
+agreed_id: STORY-4329
 title: 'Review PR-6231: [AI:codex] refactor(core): storage and model functions that nothing calls are deleted (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2847f`) for branch `story-3962-unused-core-functions`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T15:35:47.404575256Z
   session_id: 01a2847f7885
+  changes: []
+- id: 01a284a7-c49b-7ef2-8b71-624b8f62f00c
+  author: joe
+  timestamp: 2026-12-17T15:38:37.083559965Z
+  session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: a11ee92b4ee931e1694ba9866bdb8d5d9931df1a
