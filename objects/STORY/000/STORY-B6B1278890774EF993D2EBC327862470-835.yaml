@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-15T02:17:32.858665267Z
+modified_at: 2026-12-17T06:57:11.453991040Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1607,6 +1607,13 @@ comments:
   modified_at: 2026-12-15T02:17:59.823226945Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
+- id: 01a282ca-63f4-72e1-8ed6-2798a4558fb4
+  author: joe
+  content: 'Carried from BUG-2833 on 2026-12-17 (advisor; not a lane instruction): defect 2 is still open. A later train can close a train PR that is already green. PR 5935 was closed on 12-13 after its one fix round; branch kept. A new attempt starts with a sketch: ONE shared decision on retention and riders, used by the train, the --check preview and the pre-scan; riders come from the ownership records, not from the PR body; refusals are keyed to the train''s state. Details: ruling of 12-13 01:46 on BUG-2833. Look at it before auto_train_supervised_under_mandate is turned on.'
+  created_at: 2026-12-17T06:57:11.453991040Z
+  modified_at: 2026-12-17T06:57:11.453991040Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
