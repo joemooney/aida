@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T04:12:18.922953894Z
+modified_at: 2026-12-17T04:14:35.057770457Z
 req_type: Story
 tags:
 - core-boundary
@@ -3051,6 +3051,15 @@ comments:
   created_at: 2026-12-17T04:12:18.922946445Z
   modified_at: 2026-12-17T04:12:18.922946445Z
   session_id: 01a282306b2f
+- id: 01a28235-839b-74e3-8899-f4ef8dd70436
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-16: STORY-4170 P5b r1, the only fix round of PR 6210 at 5ce0bf243b2. All three findings of the review are accepted. The whole task is the signed brief .aida/tmp/brief-STORY-4170-p5b-r1-signed.md, sha256 6cf8cd218074: same branch story-4170-p5b-gitlab-publish, one commit, at most 70 changed lines.
+    Decided: (1) on GitLab the comment text is the input with every CR removed; all checks see this text and exactly this text is posted, so what GitLab stores is what was checked; the quick-action and private-key checks also run on the original text. (2) The merge request head is read again after the version reads and before the first post; a moved head is an ordinary error, exit 1, nothing posted. The short window after that read is accepted, as on GitHub. (3) The two test tables that P5b left out stay for the next slice, P5c, which completes the spec; the PR keeps "(Refs STORY-4170)". Their absence is no finding against PR 6210.
+  created_at: 2026-12-17T04:14:34.907460631Z
+  modified_at: 2026-12-17T04:14:34.907460631Z
+  session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
