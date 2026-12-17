@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T09:57:42.044490915Z
+modified_at: 2026-12-17T10:11:26.836688174Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:67c7f5a0
@@ -246,6 +246,23 @@ comments:
   modified_at: 2026-12-17T09:53:39.509777798Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2837c-3c6f-7a63-bca1-e4beea51f112
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 4fcb0a457bd12b2406011e10ebc12220e91bbb72 and the pending Round 1 tree against their merge base with main.
+
+    - AC1 [evidence: manual-inspection] Repeated `git grep` of declarations and callers in the four named review modules. The former UI loader, publisher, parser and merge paths are absent from the pending tree. The live sync functions and their ref and file formats remain unchanged. The test-only endpoint adapter is compiled under `cfg(test)`.
+    - AC2 [evidence: behavioral-test] The existing external-subcommand fixture covers the hidden redirect and companion dispatch. The signed brief accepts its argument matrix and the existing handling of a non-UTF-8 value following a global option.
+    - AC3 [evidence: behavioral-test] The live `handle_review_sync` push fixture compares the remote Workbench line-comments blob byte for byte. The linked-worktree and non-repository output cases run against `write_output`. With both Git metadata lookup errors ignored, the non-repository case fails its refusal assertion. The production lookup still propagates both errors.
+    - AC4 [evidence: documentation-inspection] Workbench v0.28.0, commit e4e85647b575, carries `dismissal_rebuttal_is_saved_only_with_the_reason_it_checked`, as pinned in the signed brief.
+
+    Probes checked shared-ref naming and byte preservation across clone pushes, canonical SARIF path deduplication and ordering, parser section resets, executable discovery parity, and symlink and missing-metadata output refusal. The UI-only URL, labels and delivery data are now ignored by the work-item input parser. Provider identity and external publication checks retain their live paths. The substantive Round 1 change is 119 added lines.
+  created_at: 2026-12-17T10:11:26.836688174Z
+  modified_at: 2026-12-17T10:11:26.836688174Z
+  session_id: 01a2836f6610
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
