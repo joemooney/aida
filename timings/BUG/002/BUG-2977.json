@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2977",
+  "publishes": [
+    {
+      "at": "2026-12-17T00:13:20.714282839Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T21:57:15.151910783Z",
+      "spec": "BUG-2977",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-16T22:30:04.287386251Z",
+      "spec": "BUG-2977",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6203,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2939a53012cc9db2f5713a49c563780704930afc"
+      }
+    },
+    {
+      "ts": "2026-12-16T22:30:19.264505223Z",
+      "spec": "BUG-2977",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, BUG-2977 — PARTIAL. Reviewed the full three-file merge-base diff at 2939a53012cc9db2f5713a49c563780704930afc. Request changes because the PR claims completion while the override guard leaves part of acfc44fa unmet.\n\n- ac43f6e8 — verified by the exact package and test filter and the full override assertion in tests/test_ci_test_shards.py:475–510. The target has a 300 s limit, inherits zero retries, and shares the runner. The merge-base diff preserves all other limits. The config records 102–167 s and the earlier 180 s timeout, which is corroborated by CI run 49907843104 attempt 1 (180.025 s).\n- ac6120f9 — verified by the 155-to-280 diff and updated measurement comment in scripts/test-time-budget.toml:82–87, and the exact 280 s assertion in tests/test_ci_test_shards.py:517–518.\n- acfc44fa — unverified. The full-entry assertion rejects edits to the new ungrouped entry and an additional ungrouped entry. The budget loop checks each nominal limit. An overlapping serial override escapes both checks and can make the effective kill time lower than the budget.\n\nFAST CI run 49917169681 passed at the reviewed head, including the STORY-1853 test-speed tooling gate. FAST skipped the Rust shards, so the two-node test has no runtime result under the new limit at this head. The overlap scenario was established by source inspection and Nextest precedence documentation. No local tests or builds ran.\n\nThe reviewed head is two commits behind origin/integration ffb09a9bae102c17e19ce767a48a6b37bcb94059. I used merge base ad808a497c8d02b6c6d88343b752ab51e0f8ee7f for attribution and trusted main cb3844507b2cd9c366be08460bf56f4d86cb56f0 for calibration. The intervening base changes do not touch the reviewed paths or affect either finding.\n\nFindings:\n- The CI guard ignores serial overrides that can shadow the new timeout.\n- The title and commit still claim completion for the partial spec.",
+        "recovery_hint": "address the review findings, move BUG-2977 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T22:31:53.487855159Z",
+      "spec": "BUG-2977",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-16T22:45:22.150614238Z",
+      "spec": "BUG-2977",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6203,
+        "verdict": "APPROVED",
+        "reviewed_sha": "532c690af2845677d791a1e94012b7a203823edd"
+      }
+    },
+    {
+      "ts": "2026-12-16T23:13:15.171435676Z",
+      "spec": "BUG-2977",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6205,
+        "verdict": "APPROVED",
+        "reviewed_sha": "05cdd85c20a7dca29fed0e79ed13ffa44a92f10d"
+      }
+    },
+    {
+      "ts": "2026-12-17T00:12:44.687855559Z",
+      "spec": "BUG-2977",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6205
+      }
+    },
+    {
+      "ts": "2026-12-17T00:13:20.366718425Z",
+      "spec": "BUG-2977",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c32bca8b4444ff6f6716578692430a8fafd30af8",
+        "pr": 6205,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
