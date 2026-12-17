@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T13:07:20.565977011Z
+modified_at: 2026-12-17T13:07:30.644502679Z
 req_type: Bug
 tags:
 - data-loss
@@ -587,6 +587,26 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2760 r1, the only fix round of PR 6223. The whole task is the signed brief .aida/tmp/brief-BUG-2760-r1-signed.md, sha256 a281169c6b97. Same branch bug-2760-session-end-plain-removal, one commit on ea9fb8f2e15, codex, adds at most 100 lines, completes the spec. Accepted from the review: complete save, use check before the save, owner-only patch file, a test for the early check. Deferred: the claim assertion of T1 in a store without origin, and a row for the contained reader.'
   created_at: 2026-12-17T13:07:10.963363316Z
   modified_at: 2026-12-17T13:07:10.963363316Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2841d-6bf2-70b0-9109-1d80b098aa4e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2760):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ea9fb8f2e150
+    Recorded: 2026-12-17T13:05:30.134458780+00:00
+    Findings:
+    1. Restrict automatic salvage patch access. In leases.rs:3882 the new triage/prune path exports untracked and tracked content to .aida/salvage. worktree_gc.rs:725–736 and :919 create the directory and patch with ordinary umask-derived permissions. In a project whose salvage directory is traversable by other users, an owner-only source file can be copied into a mode-0644 patch under umask 022. On main 8f78757e604e52f59116428636b8b2ed89812026, this entry point writes no patch and does not broaden access to the file. Make the persisted patch owner-only from creation and add permission coverage.
+    2. Preserve the existing refusal before touching occupied worktrees. leases.rs:3882–3898 runs salvage before force_cleanup_lease reaches its strict holder check at :3618. For an escalated dirty checkout with a live holder, main 8f78757e604e52f59116428636b8b2ed89812026 returns before changes on disk. The PR can write a durable patch of in-flight work and only then refuse to clean up. Match the doctor path by checking holders before salvage, keeping the final holder check, and covering an occupied or unverified checkout that must produce no patch.
+    3. Treat failed Git reads as failed escalation salvage. The signed brief says ‘if saving fails, keep lease and tree and say so’. In leases.rs:3882–3898 the new path accepts the lossy helper's Ok(Some(path)) as saved. For a non-ignored untracked file listed by Git whose content cannot be read, worktree_gc.rs:638–690 and :879–920 can write a name-only patch. An otherwise removable checkout is then force-removed, even though the file contents were never captured. Main 8f78757e604e52f59116428636b8b2ed89812026 also discards this work, so this is a failure of the replacement criterion, not a regression in removal. Use a capture path that propagates failed reads or retains when the content cannot be represented. Add a deterministic content-read failure case to the escalation fixture.
+    4. Keep BUG-2760 open while the claimed escalation-retention criterion is unmet. The PR title and sole commit subject at ea9fb8f2e150 both end in the completing (BUG-2760) trailer. Fix the criterion before keeping the completing trailer, or use (Refs BUG-2760) in both the title and commit subject for a partial landing.
+    5. BUG-2760 is currently done. If this is published as a partial (Refs BUG-2760) change, ask the advisor to return it to in-progress before landing. BUG-2696 in db_reconcile.rs can complete a Done spec even when the landing references it.
+    6. Make the T1 claim-retention assertion distinguish a skipped cleanup from a no-op claim release. story_1843_c2_refusal_tests.rs:905–908 writes TOML into a directory with no store origin. coordination.rs:1827 returns before reading or releasing the claim in that fixture. Use a releasable fixture with a local store origin and matching ownership, or observe the release call itself, so the claim bytes check fails if a refused end reaches cleanup.
+    7. Exercise the early status pin separately from the removal pin. The config-no row in story_1843_c2_refusal_tests.rs:914–929 creates the untracked file after the early check, so it still passes if either new early status pin is removed. Add coverage with pre-existing untracked work and status.showUntrackedFiles=no that checks the early diagnostic names the path, including coverage for the contained safety reader.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T13:07:30.418692741Z
+  modified_at: 2026-12-17T13:07:30.418692741Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
