@@ -56,6 +56,7 @@ fn launch(
     program: &str,
     args: Vec<String>,
     cwd: &Path,
+    host_main: Option<&Path>,
     env: &[(&str, &str)],
 ) -> LaunchContext {
     use aida_core::exec_context::{Environment, ExecContext, SystemClock};
@@ -63,7 +64,8 @@ fn launch(
     let clock = std::sync::Arc::<SystemClock>::default();
     let exec = ExecContext::new(env, None, "/".into(), "/".into(), Default::default(), clock);
     let (kind, posture, tail) = (LaunchKind::Fresh, ContainmentPosture::Aida, Vec::new());
-    let (program, cwd, set_cwd, host_main) = (program.into(), cwd.to_path_buf(), false, None);
+    let (program, cwd, set_cwd) = (program.into(), cwd.to_path_buf(), false);
+    let host_main = host_main.map(Path::to_path_buf);
     let req = LaunchRequest {
         vendor,
         kind,
@@ -79,7 +81,8 @@ fn launch(
 }
 
 fn ctx(s: &Seat, args: Vec<String>, env: &[(&str, &str)]) -> LaunchContext {
-    launch(LaunchVendor::Claude, "claude", args, &s.1[0], env)
+    let root = &s.1[0];
+    launch(LaunchVendor::Claude, "claude", args, root, Some(root), env)
 }
 
 fn how(role: Option<&'static str>, background: bool) -> Attended<'static> {
@@ -280,11 +283,12 @@ fn story_3597_paste_images_setting_can_only_be_turned_off_by_the_project() {
 fn story_3597_unattended_wrapped_and_other_vendor_seats_are_refused() {
     let s = seat();
     let args = || argv(&s.2);
+    let (d, h) = (&s.1[0], Some(s.1[0].as_path()));
     let mut seats = vec![
         (ctx(&s, args(), &DISPLAY), how(Some("reviewer"), false)),
         (ctx(&s, args(), &DISPLAY), how(None, true)),
         (
-            launch(LaunchVendor::Claude, "bwrap", args(), &s.1[0], &DISPLAY),
+            launch(LaunchVendor::Claude, "bwrap", args(), d, h, &DISPLAY),
             how(None, false),
         ),
         (
@@ -292,7 +296,7 @@ fn story_3597_unattended_wrapped_and_other_vendor_seats_are_refused() {
             how(None, false),
         ),
         (
-            launch(LaunchVendor::Codex, "claude", Vec::new(), &s.1[0], &DISPLAY),
+            launch(LaunchVendor::Codex, "claude", Vec::new(), d, h, &DISPLAY),
             how(None, false),
         ),
     ];
@@ -396,4 +400,45 @@ fn story_3597_a_home_setting_that_is_no_regular_file_is_off_without_waiting() {
         got.expect("the read of a FIFO must not wait"),
         (true, false)
     );
+}
+
+#[test]
+fn story_3597_the_project_setting_is_read_from_the_host_main_only() {
+    let s = seat();
+    let off = Some(&b"[agents]\npaste_images = false\n"[..]);
+    let missing = s.0[1].path().join("missing.toml");
+    let at = |cwd: &Path, host: Option<&Path>| {
+        launch(
+            LaunchVendor::Claude,
+            "claude",
+            argv(&s.2),
+            cwd,
+            host,
+            &DISPLAY,
+        )
+    };
+    let rows = [(off, None), (None, off)].map(|(host, seat)| {
+        let (host, seat) = (repo(host, None), repo(seat, None));
+        let mut seen = Vec::new();
+        let got = check(
+            &at(seat.path(), Some(host.path())),
+            &how(None, false),
+            seat.path(),
+            Probe::Blocked,
+            |p| {
+                seen.push(p.to_path_buf());
+                paste_images_at(Some(&missing), p)
+            },
+        );
+        (got, seen == [host.path()])
+    });
+    assert_eq!(rows, [(Err(Refusal::SettingOff), true), (Ok(()), true)]);
+    let got = check(
+        &at(&s.1[0], None),
+        &how(None, false),
+        &s.1[0],
+        Probe::Blocked,
+        |_| panic!("no host main, no read"),
+    );
+    assert_eq!(got, Err(Refusal::SettingOff));
 }

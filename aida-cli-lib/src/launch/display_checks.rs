@@ -92,8 +92,11 @@ pub(crate) fn check(
     if !ctx.attended_contained_claude(Some(terminal), how.background, how.role, attended) {
         return Err(Refusal::NotAttended);
     }
-    if !paste_images(worktree) {
-        return Err(Refusal::SettingOff);
+    // The project setting is read from the host's main checkout; none: off.
+    // trace:STORY-3597 | ai:claude
+    match ctx.host_main() {
+        Some(host_main) if paste_images(host_main) => {}
+        _ => return Err(Refusal::SettingOff),
     }
     let doc = settings(ctx.argv()).ok_or(Refusal::Settings)?;
     let roots = write_roots(&doc);
@@ -245,25 +248,25 @@ fn display_ok(display: Option<&std::ffi::OsStr>) -> bool {
 
 /// `[agents] paste_images`: `~/.aida/agents.toml`, default on; the project's
 /// trusted default-branch config can only turn it off. Unreadable or
-/// malformed means off.
-pub(crate) fn paste_images(worktree: &Path) -> bool {
+/// malformed means off. `host_main` is the host's main checkout.
+pub(crate) fn paste_images(host_main: &Path) -> bool {
     let home = crate::aida_home_dir().map(|home| home.join(".aida/agents.toml"));
-    paste_images_at(home.as_deref(), worktree)
+    paste_images_at(home.as_deref(), host_main)
 }
 
 /// As [`paste_images`] with the home file at `home`. The home file is read
 /// once, without blocking, and only when it is a regular file under the limit.
-pub(crate) fn paste_images_at(home: Option<&Path>, worktree: &Path) -> bool {
+pub(crate) fn paste_images_at(home: Option<&Path>, host_main: &Path) -> bool {
     let read = aida_core::seat_clone_detect::read_regular_file_result_with_limit;
     let home = match home.map(|path| read(path, HOOK_SETTINGS_MAX_READ)) {
         None => Err(()),
         Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Some(read) => read.map(Some).map_err(drop),
     };
-    let project = crate::trusted_config::local_trusted_default_branch_sha(worktree)
+    let project = crate::trusted_config::local_trusted_default_branch_sha(host_main)
         .ok_or(())
         .and_then(|sha| {
-            crate::trusted_config::read_config_at_sha_for_merge(worktree, &sha).map_err(drop)
+            crate::trusted_config::read_config_at_sha_for_merge(host_main, &sha).map_err(drop)
         });
     resolve_paste_images(home, project)
 }
