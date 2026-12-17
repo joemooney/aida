@@ -5333,6 +5333,7 @@ for arg in sys.argv[1:]:
 page = int(next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('page=')))
 with Path(__file__).with_suffix('.pages').open('a') as log:
     print(page, file=log)
+if '--include' in sys.argv: print('HTTP/2.0 200 OK\n')
 if page == 2 and {fail_second}:
     print('second page failed', file=sys.stderr)
     sys.exit(1)
@@ -5455,6 +5456,7 @@ fn bug_2516_gitlab_open_or_unreadable_changes_preserve() {
     std::fs::create_dir(&bin).unwrap();
     let _path = crate::test_env::EnvVarGuard::prepend_path(&bin);
     for response in [
+        "echo '[]'; exit 0",
         "exit 1",
         "printf ''",
         "echo garbage",
@@ -5462,7 +5464,9 @@ fn bug_2516_gitlab_open_or_unreadable_changes_preserve() {
         "echo '[{}]'",
         "echo '[{\"iid\":0}]'",
     ] {
-        crate::test_exec::write_executable(&bin.join("glab"), format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo glab-test; exit 0; fi\n{response}\n"));
+        let http = r#"case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac"#;
+        let envelope = if response.contains("exit") { "" } else { http };
+        crate::test_exec::write_executable(&bin.join("glab"), format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo glab-test; exit 0; fi\n{envelope}\n{response}\n"));
         assert_eq!(
             specs_with_open_prs(&root, ["BUG-2516".into()]),
             None,
@@ -5471,7 +5475,7 @@ fn bug_2516_gitlab_open_or_unreadable_changes_preserve() {
     }
     crate::test_exec::write_executable(
         &bin.join("glab"),
-        "#!/bin/sh\nif [ \"$1\" = --version ]; then echo glab-test; exit 0; fi\necho '[{\"iid\":2,\"title\":\"another deliverable (BUG-2516)\",\"description\":null,\"source_branch\":\"other\"}]'\n",
+        "#!/bin/sh\nif [ \"$1\" = --version ]; then echo glab-test; exit 0; fi\ncase \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\necho '[{\"iid\":2,\"title\":\"another deliverable (BUG-2516)\",\"description\":null,\"source_branch\":\"other\"}]'\n",
     );
     assert_eq!(
         specs_with_open_prs(&root, ["BUG-2516".into()]),

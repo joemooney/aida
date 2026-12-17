@@ -32,6 +32,7 @@ fn bug_2515_configured_gitlab_metadata_and_ci_use_glab() {
         r#"#!/bin/sh
 [ "$1" = --version ] && exit 0
 printf '%s\n' "$*" >> '{}'
+case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
 case "$*" in
   *merge_requests/2*) echo '{{"title":"Ship title","description":"aida: no-complete","state":"opened","detailed_merge_status":"conflict","source_branch":"topic","target_branch":"main","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' ;;
   *pipelines/1/jobs*) echo '[{{"id":5,"name":"build","status":"failed"}}]' ;;
