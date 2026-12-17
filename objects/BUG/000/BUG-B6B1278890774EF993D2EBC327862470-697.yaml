@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T08:01:30.638928857Z
+modified_at: 2026-12-17T08:01:40.406892764Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -874,6 +874,25 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2970 C4a, fix round 1 of PR 6216, the only one. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c4a-r1-signed.md, sha256 a9d055440d6a, branch bug-2970-claim-record, codex, Refs. F1, F2, F4 and F5 are accepted. F3 is accepted in this measure: the record must be a private file of our own user in a private folder, opened without following links; protection of .aida itself is not asked for, because who can write there can also write the lease files. F6 (size) is accepted as it is. The round adds at most 200 lines and needs a clean fresh review.'
   created_at: 2026-12-17T08:01:30.493219926Z
   modified_at: 2026-12-17T08:01:30.493219926Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28305-6b73-7131-a27b-3b9453eca07a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6216):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 73b746be5308
+    Recorded: 2026-12-17T07:59:49.254772927+00:00
+    Findings:
+    1. F1. Admission can replace the shared claim while a same-spec lease exists under a valid alternate spelling. C4a requires “no local lease of this clone is for the same spec, in any spelling.” With the ended receipt and shared holder for BUG-2970, a local lease scoped BUG-02970 and no separate shared holder for that spelling, coordination.rs:1450–1456 uses claim_identity for the lease comparison. Snapshot::resolve_one only case-folds and trims, so the padded lease resolves as unknown even though RequirementsStore::get_requirement_by_spec_id resolves it to BUG-2970. The new path then commits and pushes a fresh claim. The earlier same-scope re-entry and later live-lease check in session_start.rs compare spellings literally, and the latter runs after publication. Pinned main 4143f8d5c2405632ba90738c16ecd25f0f88da78 refuses replacement of the same old holder because it cannot prove death from its exact lease. Make the absence check recognize supported alternate spellings and retain on ambiguous ownership.
+    2. F2. The new receipt exception treats some unreadable lease registries as empty. C4a says “An unreadable record or lease table = Err.” For an exact ended receipt and a session registry whose path lookup fails with EACCES, claim_record.rs:130 calls list_leases_strict_all, whose leases.rs:2440–2443 Path::exists check returns false on that error. A listed lease entry can likewise disappear from the decision on a metadata error at leases.rs:2482–2493, including an entry whose symlink target cannot be traversed. The replacement predicate returns true and recovery may discard ownership evidence. Pinned main 4143f8d5c2405632ba90738c16ecd25f0f88da78 refuses replacement when the bound lease cannot be read and keeps the matching shared claim in recovery. Distinguish confirmed absence from lookup failures and cover both the directory and entry cases.
+    3. F3. The receipt reader accepts evidence without establishing that the host recorded it. claim_record.rs:29–42 follows links and accepts any file owner or mode, while the receipt directory is created with the ambient umask. In a group-shared checkout with a group-writable receipt directory, a different local uid can replace the directory entry even though the original file is 0600. A record with matching fields from the shared claim then passes ended_here and authorizes replacing a holder whose death is unproven. Pinned main 4143f8d5c2405632ba90738c16ecd25f0f88da78 ignores such files and refuses that replacement. Pin the private directory and require a host-owned, singly linked, mode-0600 regular receipt through a no-follow open, with equivalent protection for writes.
+    4. F4. An invalid receipt file can stall unrelated store writes. C4a requires unreadable record evidence to refuse admission and retain the claim in recovery. A FIFO at a receipt path makes claim_record.rs:29–35 block in read_to_string while admission, recovery, or mark_ended holds the shared store writer lock. Large regular files also have no read bound. Pinned main 4143f8d5c2405632ba90738c16ecd25f0f88da78 never opens that path and can finish the refusal or teardown and release the lock. Use a bounded nonblocking regular-file read and test that invalid file types fail promptly.
+    5. F5. The claimed alias refusal test does not exercise the authority decision used by admission or recovery. bug_2970_claim_record_tests.rs:208–219 replaces identity resolution with a predicate that returns true for the only test alias. The row passes even if production stops resolving every alternate spelling. Add a regression that goes through acquire_claim_bound or the real session start using actual store identity data and asserts the old origin claim remains. Cover recovery's real scope predicate as well.
+    6. F6. Deferred follow-up. The signed C4a brief capped the slice at 260 changed lines including tests and allowed publication with a remainder. The pinned landed diff contains 564 changed lines, and the PR body acknowledges the overage without identifying a remainder. Reduce the implementation and fixtures where practical while preserving the requested behavioral evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T08:01:40.211074083Z
+  modified_at: 2026-12-17T08:01:40.211074083Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
 history:
