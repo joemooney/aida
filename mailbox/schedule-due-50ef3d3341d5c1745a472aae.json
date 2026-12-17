@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-50ef3d3341d5c1745a472aae",
+  "thread_id": "schedule-due-eea5d91c62e6b2eb772bf461",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797473645925,
+  "body": "Route job: session-hygiene-route\nFailed job: session-hygiene\nTrip: session-hygiene@2026-12-17T01:54:39.821705660Z\nError: exit 1: Error: session hygiene kept 1 item(s) that need the advisor: salvageable work in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 (session 01a1abbf) untouched for 581h — dead process, uncommitted work in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 (branch task-2708-ac1, last commit \"[AI:claude] feat(containment): Claude headless on the shared contained wrapper, F-a amendments for M1 (Refs TASK-2708)\") — salvage-commit then rebrief: git -C /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 add -A && git -C /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658 commit -m \"wip: salvage task-2708-ac1\" — then: aida queue work TASK-2708\n\nThe hourly hygiene pass kept something it must not touch on its own. The routed trip evidence names each item and the act it needs: salvage or discard uncommitted work in a dead session's worktree, activate mail retention so a finished session can be reaped, or rerun a failed step by hand. Never force-reap or delete a dirty worktree to clear it.\n\nWhen handled: aida schedule done session-hygiene-route\n",
+  "subject": "Scheduled check failed: session-hygiene",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
