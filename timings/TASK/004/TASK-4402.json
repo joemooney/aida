@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4402",
+  "publishes": [
+    {
+      "at": "2026-12-17T19:02:20.488073192Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T17:41:11.028403060Z",
+      "spec": "TASK-4402",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6236,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7097c5120b417eb2381bbb0ecc97ba6925f23bca"
+      }
+    },
+    {
+      "ts": "2026-12-17T17:41:40.120796076Z",
+      "spec": "TASK-4402",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR 6236 at 7097c5120b417eb2381bbb0ecc97ba6925f23bca. Reviewed the full four-file landed diff from protected main a4fe8c285b70e26e4c8617aa50453523a84d7e23 to tree 2367956cd1addb3d4af8b96cb0258968b3b3e11d; the merge base is the same main SHA. TASK-4402 is a completing spec and is currently Done. The page loses the existing pre-expiry renewal instruction for operators without a renewable mandate and gives a deputy setup that refuses ordinary implementer pickups. It also presents a fixture-only launch message as live. Correct the documentation before completion, or use Refs in the PR title and commit subject and restore the spec to In Progress before a partial landing. Fast gates passed and fast compile was pending at review time. No local tests or builds were run.\n\nAcceptance walk (TASK-4402)\n- TASK-b6b1278890774ef993d2ebc327862470-2191.ac2a1028 — unverified. The 42-line opening follows the introduction and answers the handoff question first. The deputy recipe fails for an ordinary implementer pickup because the shown grant delegates no implementer seat.\n- TASK-b6b1278890774ef993d2ebc327862470-2191.acf4a96c — unverified. The everyday definitions and both deputy explanations are present, with the script deputy linked from the opening as specified in the signed brief. Three message fragments match live Rust formatters and the read-only message is attributed to Git or the system. The grant-expiry row omits a working recovery for operators without a renewable mandate, and the linked-worktree refusal is fixture-only.\n- TASK-b6b1278890774ef993d2ebc327862470-2191.ac916d0b — verified by inspection of the SVG and generated image reference. One overview with title and description and 11 short labels. Static text contrast is at least 4.72:1 in light and 8.15:1 in dark. Narrow-screen label size is a follow-up.\n- TASK-b6b1278890774ef993d2ebc327862470-2191.ac7702cf — verified by source and generated anchor inspection. The opening closes with a single sentence about mistakes and harmful software running under the same account, linked to the existing threat-model section.\n- TASK-b6b1278890774ef993d2ebc327862470-2191.ac25fd6a — verified by passing exact-head CI (fast gates), the author build record and the landed diff. CI run 50114226286 includes python3 docs/showcase/build.py --check via the fast source gate. The generated HTML and search entry reflect the source and the search digest matches it. The four files are documentation or showcase assets, with no CLI or command changes.",
+        "recovery_hint": "address the review findings, move TASK-4402 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T18:04:12.549136629Z",
+      "spec": "TASK-4402",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6236,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ff03ca0bf762cc85687ad69f242b04a70f455738"
+      }
+    },
+    {
+      "ts": "2026-12-17T18:04:28.455531773Z",
+      "spec": "TASK-4402",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR 6236 at ff03ca0bf762cc85687ad69f242b04a70f455738. Reviewed the entire four-file landed diff against pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 and landed tree 0199159bb2ba0dc22a226d4ab7e16e2ff6d1d0f5. The head is one commit behind. The intervening Claude containment rule change does not affect these findings.\n\nTASK-4402 acceptance walk\n- AC1 PARTIAL. The 49-line opening answers why commands come back and restores grant renewal without a mandate. The updated deputy instructions supply implementer delegation, but the default deputy still gives an interactive pickup no terminal.\n- AC2 PARTIAL. The five definitions, distinction between the deputies and remaining diagnostics agree with source; the fixture-only launch message is gone. The active-mandate recovery still unconditionally prescribes 24 hours even when a supported lower cap makes that command refuse.\n- AC3 PASS with a narrow-screen follow-up. The SVG defines light and dark palettes, contains separate mandate and badge end times, and the visible caption repeats all three.\n- AC4 PASS. The closing sentence explains the same-account limit and links to the existing threat-model section.\n- AC5 PASS on artifact inspection and reported build evidence. The generated HTML and indexed source hash match the Markdown changes, the asset and links have publication paths, and the PR reports a passing generator, drift check and showcase tests. The exact-head FULL run was still pending with no reported failures at review time, including the gates shard that independently runs the showcase check. No local tests or builds were run.\n\nThe PR title and both commits still claim completion. TASK-4402 is In Progress. The completion trailer blocks this partial landing under the project review policy.",
+        "recovery_hint": "address the review findings, move TASK-4402 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T18:30:55.522256027Z",
+      "spec": "TASK-4402",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6236,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3c6a5dba9ae82c68119c2f29913ef9f680449804"
+      }
+    },
+    {
+      "ts": "2026-12-17T19:01:47.768275119Z",
+      "spec": "TASK-4402",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6236
+      }
+    },
+    {
+      "ts": "2026-12-17T19:02:20.028184484Z",
+      "spec": "TASK-4402",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "533440749da43524866c0eac8e43b4c998e65311",
+        "pr": 6236,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
