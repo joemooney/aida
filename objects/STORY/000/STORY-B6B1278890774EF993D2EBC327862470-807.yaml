@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T20:25:41.364633619Z
+modified_at: 2026-12-17T21:04:34.351726382Z
 req_type: Story
 tags:
 - authority
@@ -279,6 +279,22 @@ comments:
   modified_at: 2026-12-17T19:28:02.404661859Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
+- id: 01a285d2-3437-7171-8a55-3f48d4ac3e85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d6791e97eacc094fddb9bcdaf02904b3f5796356, including the three pending files for native host publication. The launcher merge retains the gate code from a72b6d7eea4.
+
+    - AC1: [evidence: manual-inspection] `mandate_gates.rs:381` derives the branch using the private ref name constructed by `choose_gate_ref`, strips one exact `origin/` prefix, and uses `main` for the unnamed case. Branch strings remain literal arguments to the existing fetch path. Same-base cases use the first fetch, cross-base cases use both, and protected-path matching still uses the combined path set.
+    - AC2: [evidence: behavioral-test] The `gate-repaired` row at `story_2914_full_tier_at_merge_tests.rs:24` refused with `CiRed`, one check read, and zero merges before the correction. On the corrected path the fixture requires merge ID 7 and zero reads. The `gate-added`, `unreadable`, unpinned-head, and FAST-only rows retain their refusal assertions.
+    - AC3: [evidence: manual-inspection] `landing_merge.rs:258` uses the existing admitted base and pinned head. Fetch and read errors retain the FULL requirement. The ordinary-path decision only removes the CI requirement, and the pre-transport authority, hold, and base checks still run. The final gate read resolves the trusted operator branch again, so a concurrent operator change to that branch setting can select a different tracking ref after the fetch.
+
+    All requested checks exited 0. The final targeted run passed 344 tests, including `story_2914_full_tier_at_merge`, on frozen tree `7f55deef92c7aef14afb0a63230cec4d116993e7`. The patch adds 27 lines across the three files in the brief. The open PR body records the regression and final results.
+  created_at: 2026-12-17T21:04:34.351726382Z
+  modified_at: 2026-12-17T21:04:34.351726382Z
+  session_id: 01a285ae1f45
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
