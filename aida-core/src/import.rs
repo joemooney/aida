@@ -121,36 +121,11 @@ impl ImportValidation {
         !self.issues.is_empty()
     }
 
-    /// Returns issues grouped by record ID
-    pub fn issues_by_record(&self) -> HashMap<String, Vec<&ImportIssue>> {
-        let mut map: HashMap<String, Vec<&ImportIssue>> = HashMap::new();
-        for issue in &self.issues {
-            map.entry(issue.record_id.clone()).or_default().push(issue);
-        }
-        map
-    }
-
-    /// Returns issues of a specific type
-    pub fn issues_of_type(&self, issue_type: &ImportIssueType) -> Vec<&ImportIssue> {
-        self.issues
-            .iter()
-            .filter(|i| std::mem::discriminant(&i.issue_type) == std::mem::discriminant(issue_type))
-            .collect()
-    }
-
     /// Count of unknown type issues
     pub fn unknown_type_count(&self) -> usize {
         self.issues
             .iter()
             .filter(|i| matches!(i.issue_type, ImportIssueType::UnknownType(_)))
-            .count()
-    }
-
-    /// Count of unknown status issues
-    pub fn unknown_status_count(&self) -> usize {
-        self.issues
-            .iter()
-            .filter(|i| matches!(i.issue_type, ImportIssueType::UnknownStatus(_)))
             .count()
     }
 

@@ -128,27 +128,6 @@ impl YamlBackend {
             None
         }
     }
-
-    /// Lists git tags that match the baseline pattern
-    #[allow(dead_code)]
-    pub fn list_git_baseline_tags(&self) -> Vec<String> {
-        let Some(dir) = self.path.parent() else {
-            return Vec::new();
-        };
-
-        let output = crate::git_ops::host_git_command(dir)
-            .args(["tag", "-l", "baseline-*"])
-            .output()
-            .ok();
-
-        match output {
-            Some(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .map(|s| s.to_string())
-                .collect(),
-            _ => Vec::new(),
-        }
-    }
 }
 
 #[cfg(test)]
