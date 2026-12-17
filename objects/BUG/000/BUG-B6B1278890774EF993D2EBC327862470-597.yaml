@@ -8,9 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T14:12:43.626230611Z
+modified_at: 2026-12-17T14:18:28.360644450Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:03ced2e3
+- deferred-comment:finding-hash:9a32a73d
+- deferred-comment:finding-hash:eb571f4b
 - machinery
 - store
 relationships:
@@ -144,6 +147,42 @@ comments:
   created_at: 2026-12-17T14:12:43.626226812Z
   modified_at: 2026-12-17T14:12:43.626226812Z
   session_id: 01a28409f957
+- id: 01a2845e-6367-7ef2-8653-193cc867345e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a32a73d
+
+    from-review:PR-6226
+    Reviewed sha: 2850ad5ad1dc134779334292f720ebcbd551971a
+
+    BUG-2840 S1 claims cleanup covers interrupted worktree adds. If Git is killed after writing worktrees/<id>/locked with its initializing reason and before writing worktrees/<id>/gitdir, Git omits that entry from worktree list. private_rebase.rs:95–114 therefore removes the scratch entry and silently leaves the locked Git admin directory. The existing T8 fixture removes the checkout's .git from an already registered worktree, so it starts after this window. Bind the private worktree's admin entry to the invocation before cleanup can lose the association, or use creation that cannot leave this unidentifiable state. Retain the exact ownership checks for unrelated worktrees. [Git add ordering](https://github.com/git/git/blob/v2.43.0/builtin/worktree.c#L428-L465), [Git worktree enumeration](https://github.com/git/git/blob/v2.43.0/worktree.c#L72-L95)
+  created_at: 2026-12-17T14:18:28.071569280Z
+  modified_at: 2026-12-17T14:18:28.071569280Z
+  session_id: 01a28459434b
+- id: 01a2845e-63f8-7233-90a0-1568f557ae11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03ced2e3
+
+    from-review:PR-6226
+    Reviewed sha: 2850ad5ad1dc134779334292f720ebcbd551971a
+
+    Deferred follow-up for BUG-2840 S1 T2. The reported tests cover structural merge notes and upstream scalars, and source inspection confirms the private path selects the store hook profile. Add the signed brief's dedicated comparison of the resulting tree, commit author and subject against the same resolution using plain rebase. The PR body explicitly leaves that comparison open.
+  created_at: 2026-12-17T14:18:28.216784625Z
+  modified_at: 2026-12-17T14:18:28.216784625Z
+  session_id: 01a28459434b
+- id: 01a2845e-6488-7f10-8a6e-af6a370009ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb571f4b
+
+    from-review:PR-6226
+    Reviewed sha: 2850ad5ad1dc134779334292f720ebcbd551971a
+
+    Deferred follow-up on signed brief size. The two new Rust files alone add 342 lines, before unrelated-to-movement edits elsewhere. The PR body acknowledges the 300-line limit was exceeded. Keep the priority regressions when reducing the next revision to the requested slice size.
+  created_at: 2026-12-17T14:18:28.360640382Z
+  modified_at: 2026-12-17T14:18:28.360640382Z
+  session_id: 01a28459434b
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
