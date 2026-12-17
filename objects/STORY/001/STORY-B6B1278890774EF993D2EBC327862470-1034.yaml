@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T15:37:27.756092540Z
+modified_at: 2026-12-17T15:39:53.353919167Z
 req_type: Story
 tags:
 - architecture
@@ -428,6 +428,16 @@ comments:
   created_at: 2026-12-17T15:37:27.756088166Z
   modified_at: 2026-12-17T15:37:27.756088166Z
   session_id: 01a2847f7885
+- id: 01a284a8-ef8f-71a3-b825-82e61a35d5c8
+  author: joe
+  content: |-
+    Joe's decision, 2026-12-17 08:34 MST, in the product seat. The question was: "Regeneration summary: may the one-line regeneration summary in aida digest and the status line leave core?" His answer: "yes. if you want an extension written for that, we can ask the extensions agent".
+
+    Product and advisor agree that no extension is needed now: the store has no trial record, so the line shows nothing. `aida regen report` stays in core. The removal is a slice of this story (signed brief brief-STORY-3962-regen-summary-signed.md, 68ef00fd8a93), after the AI and tracker slice.
+  created_at: 2026-12-17T15:39:53.353919167Z
+  modified_at: 2026-12-17T15:39:53.353919167Z
+  session_id: 01a28487-e099-73c2-b75a-28f7bb4fd159
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
