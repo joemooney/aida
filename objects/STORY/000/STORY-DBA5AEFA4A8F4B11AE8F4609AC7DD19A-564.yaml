@@ -1,0 +1,34 @@
+id: 01a281aa-3791-7933-9fa5-7c286ed8c16b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-564
+title: 'Review PR-6208: [AI:codex] feat(review): aida review comments status works on GitLab merge requests (Refs STORY-4170)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2817c`) for branch `story-4170-p5a-gitlab-status`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6208>
+  - Branch: `story-4170-p5a-gitlab-status` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4170
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6208` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T01:42:25.937175929Z
+modified_at: 2026-12-17T01:42:25.937175929Z
+req_type: Story
+filed_at:
+  code_sha: 991ede0b4841acc1f4839e406cbe67e3abb8a7c4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 991ede0b484
+  session: 01a2817c8020
