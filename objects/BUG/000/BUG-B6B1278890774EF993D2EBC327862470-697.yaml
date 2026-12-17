@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T09:03:22.823501686Z
+modified_at: 2026-12-17T09:08:34.737817977Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -18,11 +18,13 @@ tags:
 - deferred-comment:finding-hash:5bd1fac7
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:63e0c444
+- deferred-comment:finding-hash:7e3933a8
 - deferred-comment:finding-hash:83c7ac82
 - deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:982cb7d4
+- deferred-comment:finding-hash:b4baa311
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
@@ -947,6 +949,30 @@ comments:
   modified_at: 2026-12-17T09:03:22.823501686Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28342-ad31-72e2-b518-fc677bf013b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4baa311
+
+    from-review:PR-6216
+    Reviewed sha: 76869548dbb5dfcac9bff30ce6f5f4e5c30d7c9c
+
+    F3. Deferred follow-up. An unrelated GitLab MR review still vetoes a same-clone restart with an ended receipt. coordination.rs:1453–1460 excludes PR-N but treats unresolved MR-N as spec-shaped, although session_start.rs:353 recognizes both as review scopes. Use the existing review-scope parser and add a GitLab counterpart to the PR-1 row. The signed round specifically covers PR-N, and main already refuses the ended holder in this scenario.
+  created_at: 2026-12-17T09:08:34.737775717Z
+  modified_at: 2026-12-17T09:08:34.737775717Z
+  session_id: 01a2833f111b
+- id: 01a28342-ad31-72e2-b518-fc7cfc9dd8e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e3933a8
+
+    from-review:PR-6216
+    Reviewed sha: 76869548dbb5dfcac9bff30ce6f5f4e5c30d7c9c
+
+    F4. Deferred follow-up already noted on BUG-2970. With fold_ownership enabled, count lease.folded in recovery and in the local lease absence decision. The existing fold check still refuses a direct start before worktree creation and releases the newly acquired claim. The local reservation can exist without a shared claim on main, where recovery already misses its folded entries. The feature is disabled by default.
+  created_at: 2026-12-17T09:08:34.737816970Z
+  modified_at: 2026-12-17T09:08:34.737816970Z
+  session_id: 01a2833f111b
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
