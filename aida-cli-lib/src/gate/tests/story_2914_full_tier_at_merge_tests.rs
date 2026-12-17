@@ -21,6 +21,7 @@ fn story_2914_full_tier_at_merge() {
         (Drain, "notes.txt", "fast", Some(Passed), None), (Drain, "notes.txt", "unreadable", None, Some(("paths could not be read", ADD))),
         (Drain, CUSTOM, "gate-added", Some(Passed), Some((CUSTOM, ADD))),
         (Drain, CUSTOM, "gate-removed", Some(Passed), None),
+        (Drain, CUSTOM, "gate-repaired", Some(Passed), None),
         (Drain, "", "unreadable-tiers", None, Some(("cannot read CI tiers", "try again"))),
         (Train, "", "fast", Some(Passed), None), (Drain, "", "untiered", None, None), (Drain, "", "gitlab", None, None),
         (Ship, "", "fast", Some(Passed), Some((MISSING, ADD))), (Ship, "", "full", Some(Passed), None),
@@ -64,10 +65,18 @@ fn story_2914_full_tier_at_merge() {
         };
         write(".github/workflows/ci.yml", workflow);
         let base = commit(root, "base");
-        if matches!(scenario, "gate-added" | "gate-removed") {
+        let cross_base = matches!(scenario, "gate-added" | "gate-removed" | "gate-repaired");
+        if cross_base {
             change.base = "maint".into();
             git(root, &["branch", "maint", &base]);
-            git(root, &["update-ref", "refs/remotes/origin/main", &base]);
+            let cached = if scenario == "gate-repaired" {
+                let invalid = format!("{config}\n[mandate.human_gates]\nprotected_paths = false");
+                write(GATE, invalid.as_bytes());
+                commit(root, "invalid cached gate on main")
+            } else {
+                base.clone()
+            };
+            git(root, &["update-ref", "refs/remotes/origin/main", &cached]);
             write(GATE, with_gate(scenario == "gate-added").as_bytes());
             commit(root, "update gate on main");
             git(root, &["switch", "maint"]);
@@ -88,7 +97,7 @@ fn story_2914_full_tier_at_merge() {
         let read = Arc::new(move |sha: &str| {
             log.lock().unwrap().push(sha.to_owned());
             anyhow::ensure!(scenario != "offline", "offline");
-            let marker = if matches!(scenario, "fast" | "gate-added" | "gate-removed") {
+            let marker = if scenario == "fast" || cross_base {
                 "ci-tier: fast"
             } else {
                 FULL_MARKER
@@ -142,9 +151,10 @@ fn story_2914_full_tier_at_merge() {
         let ordinary = path == "notes.txt" && scenario == "fast";
         let skip = caller == Train
             || ordinary
+            || (cross_base && scenario != "gate-added")
             || matches!(
                 scenario,
-                "untiered" | "gitlab" | "unpinned" | "gate-removed" | "unreadable-tiers"
+                "untiered" | "gitlab" | "unpinned" | "unreadable-tiers"
             );
         let correct = match (refusal, &result) {
             (None, Ok(result)) => result.merged && merged_ids == [7],
