@@ -1,0 +1,36 @@
+id: 01a28255-f1d2-78c1-8eb8-256a30c6fd0a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1092
+title: 'Revisit the night shift: remove it, or give its timer a safe way to start drain waves'
+description: |
+  Deferred by Joe on 2026-12-16. Not scheduled, no lane: look at it again only when the condition below is met.
+
+  **Today** `aida shift` (the night shift) starts a bounded wave of drain-mode specs from a timer while no seat is awake. Its guards pass, but every wave is refused at once: "starting an autonomous drain needs dispatch authority (product, advisor, or integrator role, or a live orchestrator)", because the timer has no role. All 15 waves from 2026-12-10 to 2026-12-16 in this repository ended this way (`.aida/shift-wave-*.log`). The shift was turned off here on 2026-12-16: the seats run day and night and already feed the lane host, so it adds nothing for AIDA itself.
+
+  **Look at it again when** a project wants unattended work and has all three: no seat that runs at night; a queue of small, low-risk specs in drain mode; somebody who reviews and lands the results in the morning.
+
+  **The question then**
+  1. Keep or remove: if no project wants it, remove `aida shift` or move it to an extension (smaller core).
+  2. If it is kept: how does a timer get the authority to start work? That changes who may launch work, so it needs a sketch, the advisor's signoff and Joe's own decision. A possible direction: a grant that the operator mints at a terminal, only for drain waves of one repository, with an end date and a limit on waves.
+  3. `aida shift status` and the guards must report missing authority BEFORE a wave starts, not show "pass" and fail in the wave.
+
+  Temporary setting to clean up at the same time: `allow_uncovered_vendors = ["codex"]` in ~/.aida/shift-local.toml (2026-10-13).
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T04:50:00.274505887Z
+modified_at: 2026-12-17T04:50:00.274505887Z
+req_type: Story
+tags:
+- backlog
+- deferred
+- night-shift
+filed_at:
+  code_sha: 4370188fc049fcd01908eb663f1a14f3b1366e7a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4370188fc04
+  vendor: claude
+  session: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
