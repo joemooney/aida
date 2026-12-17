@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T20:48:30.573043458Z
+modified_at: 2026-12-17T20:50:17.558934340Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -418,6 +418,21 @@ comments:
     Module comment: one line on the lock.
   created_at: 2026-12-17T20:48:30.573043458Z
   modified_at: 2026-12-17T20:48:30.573043458Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285c5-1e31-7411-9c0e-89dbdc66275d
+  author: joe
+  content: |-
+    ADVISOR RULING, addendum (2026-12-17 13:52 MST) to the ruling on the review of PR 6246. Agreed with product:
+    1. The pull's OWN entry: try the fresh flock for at most 1 s, every 20 ms, because another thread of aida that is just forking can hold a copy of the descriptor until its exec. Old entries: one try. Never LOCK_UN. If the time runs out the entry stays and a later pull removes it.
+    2. Two existing tests change with the rule: `retires_only_private_leftovers` uses UUID names with a free `lock` and keeps its assertions; `refuses_linked_entry` becomes: the pull succeeds, the link and the outside file stay.
+    3. The killed-pull test first waits, at most 5 s, until the lock is free.
+    4. Cleanup acts only if the entry holds nothing but `lock` and `.aida-store`. Order: the checkout, its registration, `lock`, then remove_dir. If one step fails, the later ones do not run. ACCEPTED: a kill between the last two leaves one empty folder.
+    5. The pre_exec closure owns an Arc of the file. So every Command that inherited it, and the scope, must be dropped before the pull cleans its own entry.
+    6. An error while cleaning an OLD entry does not stop the pull. Print it as a warning, so that it is not hidden.
+    7. Cap 220 added lines, tests included. F6 may be proved in the divergent PATH and hook test, F1 in the ordinary-repository test; tests b and c may share one helper child.
+  created_at: 2026-12-17T20:50:17.558934340Z
+  modified_at: 2026-12-17T20:50:17.558934340Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
