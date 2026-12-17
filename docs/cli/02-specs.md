@@ -826,9 +826,11 @@ Because of that, `process` needs the intake destination to be reachable
 (`pending` does not, unless `--reconcile` is supplied). If the receipt cannot be
 published after a create or comment, the operation journal stays. Rerun the same
 `process` command: it finds the confirmed spec write by its marker and publishes
-the receipt without writing again. `aida intent publish` without `--file` pulls and then pushes the accepted
-tip, which is a no-op when the remote already has it. Divergence is only possible
-when the remote history was rewritten outside AIDA (for example a force push).
+the receipt without writing again. `aida intent publish` without `--file` pulls and
+skips the push when the remote already has the accepted tip. A message from a
+failed publish is not kept locally, so publish it again with `--file`. Divergence
+is only possible when the remote history was rewritten outside AIDA (for example
+a force push).
 `pull` and every write then refuse and leave the accepted branch unchanged.
 Review both histories with an advisor.
 
