@@ -159,6 +159,15 @@ pub(crate) fn store_git(
     args: &[&str],
     stdin: Option<&[u8]>,
 ) -> std::result::Result<Vec<u8>, String> {
+    store_git_within(store_root, args, stdin, store_history_timeout())
+}
+
+pub(crate) fn store_git_within(
+    store_root: &Path,
+    args: &[&str],
+    stdin: Option<&[u8]>,
+    budget: std::time::Duration,
+) -> std::result::Result<Vec<u8>, String> {
     use std::io::{Seek, Write};
     let mut cmd = aida_core::git_ops::host_git_command(store_root);
     // TASK-2067 (advisor C1): no system config, and no path quoting, decide
@@ -187,7 +196,6 @@ pub(crate) fn store_git(
             .map_err(|e| format!("git input rewind: {e}"))?;
         cmd.stdin(std::process::Stdio::from(file));
     }
-    let budget = store_history_timeout();
     match crate::command_output_with_timeout_detail(cmd, budget) {
         crate::BoundedCommandOutput::Completed(out) => git_output(out),
         crate::BoundedCommandOutput::SpawnFailed => Err("git failed to run".to_string()),

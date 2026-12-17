@@ -2170,7 +2170,16 @@ fn fetch_rebase_target_within(
     limit: Option<std::time::Duration>,
 ) -> Result<String> {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
-    let remote = &store_pull_remote(repo, remote, branch);
+    let remote = store_pull_remote(repo, remote, branch);
+    fetch_rebase_target_from(repo, &remote, branch, limit)
+}
+
+fn fetch_rebase_target_from(
+    repo: &Path,
+    remote: &str,
+    branch: &str,
+    limit: Option<std::time::Duration>,
+) -> Result<String> {
     reject_option_like("remote", remote)?;
     reject_option_like("branch", branch)?;
     let source = format!("refs/heads/{branch}");
@@ -2270,6 +2279,15 @@ pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String
         "refusing to fetch a publication retry tip while this thread holds a store write lock"
     );
     fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
+}
+
+/// Fetch from an already resolved hub and return its pinned branch tip.
+pub fn fetch_store_tip_from(repo: &Path, hub: &str, branch: &str) -> Result<String> {
+    anyhow::ensure!(
+        !crate::db::any_store_write_lock_held(),
+        "refusing to fetch a publication retry tip while this thread holds a store write lock"
+    );
+    fetch_rebase_target_from(repo, hub, branch, Some(locked_remote::deadline()))
 }
 
 /// The local half of [`pull_rebase`]: rebase onto an already-fetched commit

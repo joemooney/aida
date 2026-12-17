@@ -1,6 +1,6 @@
 // trace:BUG-2970 | ai:codex
 use super::*;
-use crate::mandate::{next_batch_object, store_git};
+use crate::mandate::{next_batch_object, store_git_within};
 use aida_core::{git_ops as git, seat_clone_detect};
 use std::{collections::HashMap, fs, time::Instant};
 
@@ -52,12 +52,20 @@ pub fn expire_review_claims(
     }
     let branch = store_checkout(store)?.branch;
     let hub = git::store_pull_remote(store, "origin", &branch);
-    let tip = git::fetch_store_tip(store, &hub, &branch)?;
+    let tip = git::fetch_store_tip_from(store, &hub, &branch)?;
+    let time_left = || {
+        push_by
+            .checked_duration_since(Instant::now())
+            .filter(|left| !left.is_zero())
+            .ok_or_else(|| anyhow::anyhow!("no time left for the push in this run"))
+    };
+    let read = |args: &[&str], input: Option<&[u8]>| {
+        store_git_within(store, args, input, time_left()?).map_err(anyhow::Error::msg)
+    };
     let paths = {
         let mut paths = candidates;
         let prefix = "coordination/leases/";
-        let read = |args: &[&str]| read_at_tip(store, &tip, args);
-        let tree = read(&["ls-tree", "-z", &tip, "--", prefix])?;
+        let tree = read(&["ls-tree", "-l", "-z", &tip, "--", prefix], None)?;
         let regular: HashMap<_, _> = tree
             .split(|b| *b == 0)
             .filter_map(|row| {
@@ -65,17 +73,27 @@ pub fn expire_review_claims(
                     .strip_prefix(b"100644 blob ")
                     .or_else(|| row.strip_prefix(b"100755 blob "))?;
                 let tab = entry.iter().position(|b| *b == b'\t')?;
-                Some((&entry[tab + 1..], &entry[..tab]))
+                let meta = &entry[..tab];
+                let (id, size) = meta.split_at(meta.iter().position(|b| *b == b' ')?);
+                let size: usize = std::str::from_utf8(size).ok()?.trim().parse().ok()?;
+                (size <= 64 * 1024).then_some((&entry[tab + 1..], (id, size)))
             })
             .collect();
         paths.retain(|p| regular.contains_key(p.as_bytes()));
         paths.sort_unstable();
+        let mut total = 0;
+        let paths: Vec<_> = paths
+            .into_iter()
+            .take_while(|p| {
+                total += regular[p.as_bytes()].1;
+                total <= 16 * 1024 * 1024
+            })
+            .collect();
         if paths.is_empty() {
             return Ok(0);
         }
-        let ids: Vec<_> = paths.iter().map(|p| regular[p.as_bytes()]).collect();
-        let batch = store_git(store, &["cat-file", "--batch"], Some(&ids.join(&b'\n')))
-            .map_err(anyhow::Error::msg)?;
+        let ids: Vec<_> = paths.iter().map(|p| regular[p.as_bytes()].0).collect();
+        let batch = read(&["cat-file", "--batch"], Some(&ids.join(&b'\n')))?;
         let mut reply = batch.as_slice();
         let mut selected = Vec::new();
         for (path, id) in paths.into_iter().zip(ids) {
@@ -102,9 +120,7 @@ pub fn expire_review_claims(
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let message = format!("chore(coordination): remove {n} expired review claims");
     let commit = git::commit_without_paths(store, &tip, &paths, &message)?;
-    if Instant::now() >= push_by {
-        anyhow::bail!("no time left for the push in this run");
-    }
+    time_left()?;
     match git::push_exact_to_remote(store, &hub, &commit, &branch) {
         Ok(git::PushOutcome::Pushed) => Ok(n),
         other => Err(unreleased_claim_error(other)),

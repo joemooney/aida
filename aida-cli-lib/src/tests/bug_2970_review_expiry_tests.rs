@@ -75,12 +75,23 @@ fn bug_2970_the_tip_decides() {
     let mut local = claim.clone();
     local.scope = "PR-1234".into();
     let record = toml::to_string(&local).unwrap();
-    fs::write(claim_path(&store, &local.scope), record).unwrap();
+    fs::write(claim_path(&store, &local.scope), &record).unwrap();
     run(&store, &["add", LEASES_SUBDIR]);
     run(&store, &["commit", "-m", "local-only claim"]);
     let state = snapshot(&store);
     assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
     assert_eq!(tip(dir.path(), &store), before);
+
+    let comment = "x".repeat(64 * 1024);
+    fs::write(
+        claim_path(&other, &local.scope),
+        format!("{record}# {comment}\n"),
+    )
+    .unwrap();
+    run(&other, &["add", LEASES_SUBDIR]);
+    run(&other, &["commit", "-m", "oversized claim"]);
+    run(&other, &["push", "origin", "HEAD"]);
+    assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
 
     claim.agent = "other bytes".into();
     seed(&other, &claim);

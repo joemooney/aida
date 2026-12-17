@@ -787,10 +787,18 @@ mod tests {
     // trace:BUG-2902 | ai:claude
     #[test]
     fn bug_2902_redirected_release_names_the_accepting_hub() {
+        use aida_core::git_ops::{fetch_store_tip_from, store_pull_remote};
         install_store_push_gate();
         let h = Hubs::new();
+        let branch = "aida-store";
+        let origin = store_pull_remote(&h.store, "origin", branch);
+        let origin_tip = h.advance("origin", "newer.yaml");
         h.push_hubs(&["gitlab"]);
-        let hub = aida_core::git_ops::store_pull_remote(&h.store, "origin", "aida-store");
+        let hub = store_pull_remote(&h.store, "origin", branch);
+        assert_eq!(
+            fetch_store_tip_from(&h.store, &origin, branch).unwrap(),
+            origin_tip
+        );
         assert_eq!(hub, "gitlab");
         let line = crate::leases::released_claims_line(&[hub].into_iter().collect());
         assert!(line.contains("gone on gitlab."), "{line}");
