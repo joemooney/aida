@@ -13,12 +13,12 @@ description: |
   - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
 
   Size <=300 changed lines. Vendor: codex.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T08:32:19.198989524Z
+modified_at: 2026-12-17T08:32:33.999140942Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -249,6 +249,12 @@ comments:
   created_at: 2026-12-17T08:32:19.198985987Z
   modified_at: 2026-12-17T08:32:19.198985987Z
   session_id: 01a2831ee528
+- id: 01a28321-b5d8-7520-9fa7-b07427f82134
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-17T08:32:34.264263749Z
+  modified_at: 2026-12-17T08:32:34.264263749Z
+  session_id: 01a2831ee528
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
@@ -321,6 +327,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a28321-b5d8-7520-9fa7-b063ab0f45ca
+  author: aida-orchestrator
+  timestamp: 2026-12-17T08:32:34.264260206Z
+  session_id: 01a2831ee528
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -331,3 +345,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Request changes on PR 6214, review round 2, at bddb8ea8215c5f3858daa73992e00c9967113030. Reviewed the complete landed diff against protected main 78b7d1f7769ed832ea945dc499910f958e84d11d, using landed tree 4bbdbd5fb6d324adc9abbb225fb81722c1356f79. The head is three commits behind main. Those base changes leave the three reviewed files identical to the head, and the findings do not depend on the intervening changes. AC1 PARTIAL evidence. The acceptance veto remains centralized on the shared write seam. The squash, live dependent, and locked-cover fixtures and the documented coverage-route control support the change. The rebased-slice fixture stops at the subject filter and leaves seam coverage for that case unverified. The identifier guard checks bare completion_veto references outside the two allowed files. AC2 FAIL. The expanded guard scans the six application crate roots and uses the advisor-authorized counter fixture. A first anchor held by closure still prevents a valid Completed second anchor from completing the review. This regresses completion on pinned main. The PR title and both commit subjects declare completion. A partial revision requires Refs trailers. TASK-4271 is Done, so the advisor should return it to In Progress before a partial revision lands. CI was pending at the exact reviewed head. The review used source and existing CI and implementer evidence. No local tests or builds were run.
+  recovery_hint: address the review findings, move TASK-4271 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-17T08:32:33.999140942Z
