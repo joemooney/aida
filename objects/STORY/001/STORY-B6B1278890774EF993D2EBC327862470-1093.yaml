@@ -1,0 +1,49 @@
+id: 01a284d5-f3e2-77f3-8b6f-35ccfa719656
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1093
+title: 'Operator-only commands: a barrier outside the operator''s own account (hardware key or second user)'
+description: |
+  Deferred at the operator's request (2026-12-17): recorded so that the decision is not lost. No work is planned.
+
+  ## Today
+  Commands that only the operator may run (for example `aida mandate start`, `renew` and `stop`, and `aida role enter`) check that stdin and stderr are terminals and that the session is not marked as an AIDA agent. This confirms an interactive terminal, not that a person is typing. It is a documented limit: see "The threat model" in docs/advanced/authority-and-seats.md. The grants and mandates stop mistakes and drift; they are not a defence against code that runs as the operator's own user.
+
+  ## Ruling, 2026-12-17 (advisor)
+  - No change to the present check. A test for one terminal program would cover only one of many ways and would tie core to that program.
+  - Binding for all agents: do not open a pane or a terminal to run a command that is reserved for the operator, also not to try it out.
+
+  ## What a real barrier needs
+  Something that a process running as the operator's user cannot supply by itself. Options, not compared yet:
+  1. a hardware key that must be touched (for example FIDO2) for each grant or renewal;
+  2. a second Unix user that holds the signing key and asks the operator for confirmation;
+  3. confirmation on another device.
+
+  ## Take it up again when
+  - the operator decides that such a barrier is wanted; or
+  - several people share one installation, or agents run that are not trusted to follow the rule above; or
+  - a case is seen where an agent did run an operator command this way.
+
+  ## Acceptance, if it is taken up
+  - A short design compares the options: setup effort, work without a person present (expiry during the night), recovery when the key is lost, remote use over SSH.
+  - The operator chooses one before anything is built.
+  - With the barrier switched on, a process of the operator's own user that has a terminal but not the second factor cannot start or renew a mandate or a seat grant; a test shows the refusal.
+  - Switched off, which is the default, everything works as today.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T16:29:03.842770249Z
+modified_at: 2026-12-17T16:29:03.842770249Z
+req_type: Story
+tags:
+- authority
+- operator-decision
+- security
+filed_at:
+  code_sha: 22c4665b3d2140b947cb116a392c01609c48a89c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 22c4665b3d2
+  vendor: claude
+  session: 01a284b9-3c56-7d92-a163-a81872547035
+  harness_version: 2.1.351 (Claude Code)
