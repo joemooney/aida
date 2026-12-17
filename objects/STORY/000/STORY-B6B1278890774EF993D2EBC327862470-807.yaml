@@ -18,12 +18,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T19:22:50.129868976Z
+modified_at: 2026-12-17T19:25:55.957485811Z
 req_type: Story
 tags:
 - authority
 - ci
 - deferred-comment:finding-hash:090702db
+- deferred-comment:finding-hash:92eeac1b
 - landing
 - process-knob
 - product-intake
@@ -230,6 +231,18 @@ comments:
   created_at: 2026-12-17T19:22:50.129865679Z
   modified_at: 2026-12-17T19:22:50.129865679Z
   session_id: 01a2853d769f
+- id: 01a28577-e175-7303-b406-bd21f580159b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92eeac1b
+
+    from-review:STORY-2914
+    Reviewed sha: a72b6d7eea48c941e030d9480c3a90da3f67b40a
+
+    F3. Deferred follow-up for the advisor. If this PR becomes Refs-only, return STORY-2914 from Done to In Progress before landing. BUG-2696 allows Refs merge evidence to complete an already-Done spec.
+  created_at: 2026-12-17T19:25:55.957481490Z
+  modified_at: 2026-12-17T19:25:55.957481490Z
+  session_id: 01a2857596e2
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
