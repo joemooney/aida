@@ -7220,7 +7220,7 @@ mod task_3922_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_2169_contained_clone_bwrap_tests.rs"]
-mod bwrap_tests;
+pub(crate) mod bwrap_tests;
 
 #[cfg(test)]
 #[path = "tests/task_2032_launcher_main_ratchet_tests.rs"]
