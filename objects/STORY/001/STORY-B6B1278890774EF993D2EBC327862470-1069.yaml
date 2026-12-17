@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T04:14:42.432448749Z
+modified_at: 2026-12-17T04:14:45.835389977Z
 req_type: Story
 tags:
 - core-boundary
@@ -3058,6 +3058,22 @@ comments:
     Decided: (1) on GitLab the comment text is the input with every CR removed; all checks see this text and exactly this text is posted, so what GitLab stores is what was checked; the quick-action and private-key checks also run on the original text. (2) The merge request head is read again after the version reads and before the first post; a moved head is an ordinary error, exit 1, nothing posted. The short window after that read is accepted, as on GitHub. (3) The two test tables that P5b left out stay for the next slice, P5c, which completes the spec; the PR keeps "(Refs STORY-4170)". Their absence is no finding against PR 6210.
   created_at: 2026-12-17T04:14:34.907460631Z
   modified_at: 2026-12-17T04:14:34.907460631Z
+  session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
+- id: 01a28235-ad7e-7511-ae64-41af2e9e2045
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6210):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5ce0bf243b24
+    Recorded: 2026-12-17T04:12:11.245974730+00:00
+    Findings:
+    1. STORY-4170 P5b item 1, review_comments.rs:402–413 and forge.rs:4558. GitLab strips CR bytes before recognizing quick actions. The new check splits the source text at CR and passes the original body to GitLab. If a CR separates the action prefix from its name, neither fragment trips the check, yet GitLab can recognize and execute an action as the signed-in account. Preview also reports would_post. This applies to MR diff discussions, which use the MR note quick-action service. At pinned main 4370188fc049fcd01908eb663f1a14f3b1366e7a the GitLab publish path refused before reaching any write. Preserve the signed raw-line check and check the GitLab-normalized representation too, before preview and before delivery. Add an offline regression for a command exposed by CR normalization. GitLab sources: https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/lib/gitlab/quick_actions/extractor.rb#L81-L102 and https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/app/services/notes/quick_actions_service.rb#L14-L42.
+    2. STORY-4170 AC4 requires private tracker text to be redacted or refused, never posted. review_comments.rs:413–414 checks the raw body and forge.rs:4558 forwards it unchanged. A body with a configured private tracker key interrupted by a CR can pass private_key in an otherwise eligible review. The GitLab note service saves the CR-stripped result, so the complete private key appears on the public MR. At pinned main 4370188fc049fcd01908eb663f1a14f3b1366e7a the GitLab publish path refused before reaching any write. Apply the private-key policy to the GitLab-normalized representation and test that the handler refuses a normalized private key with zero POSTs. GitLab sources: https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/lib/gitlab/quick_actions/extractor.rb#L81-L90 and https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/app/services/notes/create_service.rb#L65-L73.
+    3. Deferred follow-up for STORY-4170 AC3, 'Refuses the whole batch, posting nothing, when the PR’s current head is not head_sha.' In review_comments.rs:436 the last live metadata check precedes both version GETs. If the MR advances during those reads, the new code at forge.rs:4517–4529 still finds the input SHA in the historical versions and sends its discussion POST at forge.rs:4578. There can be a stale POST even before any batch item has been sent. GitLab DiffNote accepts original positions from historical diffs. At pinned main 4370188fc049fcd01908eb663f1a14f3b1366e7a GitLab publish was unsupported. Revalidate current MR metadata after resolving the version and immediately before the first POST, and cover a move during the detail GET in the fake handler. GitLab source: https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/app/models/diff_note.rb#L159-L180.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T04:14:45.630236085Z
+  modified_at: 2026-12-17T04:14:45.630236085Z
   session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
   harness_version: 2.1.350 (Claude Code)
 history:
