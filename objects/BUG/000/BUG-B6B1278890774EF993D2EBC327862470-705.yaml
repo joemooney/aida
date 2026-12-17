@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T13:12:54.997496435Z
+modified_at: 2026-12-17T13:13:04.782410200Z
 req_type: Bug
 tags:
 - containment
@@ -156,6 +156,22 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2978 r2, the last round of PR 6221, an exception to the one-round rule because both findings are exact and small. The whole task is the signed brief .aida/tmp/brief-BUG-2978-r2-signed.md, sha256 7eb506a62065. Same branch bug-2978-claude-folder-deny, one commit on 961a412b264, Claude, adds at most 60 lines, completes the spec. Both blocking findings are accepted, and the earlier proposal to treat the size of the rules as not blocking is withdrawn. If the next review blocks again, the PR is closed and its branch kept.'
   created_at: 2026-12-17T13:12:54.848218121Z
   modified_at: 2026-12-17T13:12:54.848218121Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28422-854c-7010-a3b0-8e61c27eb7b6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2978):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 961a412b2648
+    Recorded: 2026-12-17T12:24:52.934061495+00:00
+    Findings:
+    1. Previously supported Claude settings inventories now refuse launch. On pinned main 8f78757e604e52f59116428636b8b2ed89812026, an ordinary 79-byte absolute worktree path with 64 distinct 240-byte settings*.json basenames, no symlinks and no hooks yields a 65,506-byte estimate and passes the 65,536-byte guard. The required folder entry at aida-cli-lib/src/contained_boundary.rs:180 adds 281 bytes, so the same input is refused at :300–305. The advisor correctly identified a clear fail-closed result and a rare input. The active calibration still classifies a previously working launch that now fails as a regression. Preserve the argument-size guard and both layers of protection while retaining support for the near-limit inventory, and cover it with a regression test.
+    2. The round-two alias test still lets a first-root-only folder deny survive. At aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:141–159, the fixture creates .claude before launch and the first root is an alias. At aida-cli-lib/src/contained_boundary.rs:195–215, processing that alias alone emits the literal folder and its canonical target, so both assertions pass if the folder entry at :180 is skipped for subsequent roots. The missing-folder test uses only one root. Combine an absent .claude with both root spellings and assert the recursive Edit rule and denyWrite for each spelling. In that case canonicalizing the first folder yields no target, so the test distinguishes a first-root-only implementation from the required per-root behavior. Pinned main 8f78757e604e52f59116428636b8b2ed89812026 had no folder rule. This coverage gap is specific to the new containment rule and the mutation required by the round-one brief.
+    3. Update the PR description with exact-head evidence. It still says that the linked-worktree deny-list assertion remains unfixed and uses the old test name, although 961a412b2648 updates both. Replace the earlier-head failure section with the current exact-head test and mutation results when available.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T13:13:04.588865404Z
+  modified_at: 2026-12-17T13:13:04.588865404Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
