@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T11:25:01.629018703Z
+modified_at: 2026-12-17T12:20:47.159546674Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1121,6 +1121,28 @@ comments:
   modified_at: 2026-12-17T11:19:36.079041208Z
   session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
   harness_version: 2.1.351 (Claude Code)
+- id: 01a283f2-a753-7a41-bfa8-4402b51e8e3d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD (native lane base) 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e. Reviewed the unstaged worktree diff as the prospective publication and checked for untracked additions.
+
+    DO 1 [evidence: behavioral-test] T3 and T4 exercise the pre-lease and launch rollback paths. See `session_start.rs:1667`, `session_start.rs:1926` and `tests/bug_2970_claim_record_tests.rs:87`. The retained-tree row asserts its record remains held and the origin claim survives a refused retry.
+
+    DO 2 [evidence: behavioral-test] T1 publishes the rewritten orphan before a successful same-clone restart. See `coordination.rs:1624` and `claim_record.rs:102`. T2 reaches a later refusal after the rejected attempt's commit was dropped and compares the older receipt byte for byte.
+
+    DO 3 [evidence: behavioral-test] T6 exercises two symlink targets during the real start and checks the claim on origin. See `claim_record.rs:181` and `tests/bug_2970_claim_record_tests.rs:206`.
+
+    Checked exact ID and scope matching, TOML serialization and record permissions. Walked retry decisions for missing, replaced and retained claims. Exercised a changed worktree pointer and two sessions links. Inspected the store lock and the early exits before ending a record. Compared the three deletion functions byte for byte against main.
+
+    The dedicated T5 adoption row was omitted to keep the diff at 180 changed lines. The separate C5 reviewer work remains on the open spec.
+
+    Validation on the publication tree passed with 207 targeted tests and all required gates. T1, T3 and T6 failed on the main baseline. All four one-change mutations produced the intended regression failure.
+  created_at: 2026-12-17T12:20:47.159546674Z
+  modified_at: 2026-12-17T12:20:47.159546674Z
+  session_id: 01a283bf603e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
