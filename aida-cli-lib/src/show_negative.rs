@@ -957,7 +957,8 @@ fn state_path(loc: &Location, queries: &QueryKey) -> PathBuf {
 /// S, a tombstone) — the cold check. Owned no-follow bounded read; a file
 /// for another query or schema counts as absent.
 fn key_file_present(loc: &Location, queries: &QueryKey) -> bool {
-    read_owned_regular_file(&state_path(loc, queries), MAX_STATE_BYTES)
+    read_owned_regular_file(&state_path(loc, queries), MAX_STATE_BYTES, |_| true)
+        .ok()
         .and_then(|bytes| serde_json::from_slice::<NegativeState>(&bytes).ok())
         .is_some_and(|st| {
             st.schema == SCHEMA_VERSION
@@ -974,7 +975,8 @@ fn load_state(ctx: &GitContext, queries: &QueryKey) -> NegativeState {
         s_digest: ctx.s_digest.clone(),
         ..NegativeState::marker(queries)
     };
-    let Some(bytes) = read_owned_regular_file(&state_path(&ctx.loc, queries), MAX_STATE_BYTES)
+    let Ok(bytes) =
+        read_owned_regular_file(&state_path(&ctx.loc, queries), MAX_STATE_BYTES, |_| true)
     else {
         return fresh();
     };
@@ -1005,22 +1007,25 @@ fn load_state(ctx: &GitContext, queries: &QueryKey) -> NegativeState {
 
 /// Open `path` for reading without following a final symlink; only an
 /// owned regular file is returned.
-fn open_owned_regular_file(path: &Path) -> Option<(std::fs::File, std::fs::Metadata)> {
+fn open_owned_regular_file(path: &Path) -> std::io::Result<(std::fs::File, std::fs::Metadata)> {
     let mut opts = std::fs::OpenOptions::new();
     opts.read(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        opts.custom_flags(libc::O_NOFOLLOW);
+        opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    let file = opts.open(path).ok()?;
-    let md = file.metadata().ok()?;
-    (md.is_file() && owned(&md)).then_some((file, md))
+    let file = opts.open(path)?;
+    let md = file.metadata()?;
+    if !md.is_file() || !owned(&md) {
+        return Err(std::io::Error::other("expected an owned regular file"));
+    }
+    Ok((file, md))
 }
 
 /// The metadata's owner is this process's effective uid (always true off
 /// unix, where no uid exists to compare).
-fn owned(md: &std::fs::Metadata) -> bool {
+pub(crate) fn owned(md: &std::fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -1034,25 +1039,32 @@ fn owned(md: &std::fs::Metadata) -> bool {
 }
 
 /// Bounded, no-follow, owned, regular-file read.
-fn read_owned_regular_file(path: &Path, max_bytes: u64) -> Option<Vec<u8>> {
+pub(crate) fn read_owned_regular_file(
+    path: &Path,
+    max_bytes: u64,
+    valid_metadata: impl FnOnce(&std::fs::Metadata) -> bool,
+) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let (file, md) = open_owned_regular_file(path)?;
+    if !valid_metadata(&md) {
+        return Err(std::io::Error::other("invalid file metadata"));
+    }
     if md.len() > max_bytes {
-        return None;
+        return Err(std::io::Error::other("file exceeds read limit"));
     }
     let mut buf = Vec::with_capacity(md.len() as usize);
     let mut reader = file.take(max_bytes.saturating_add(1));
-    reader.read_to_end(&mut buf).ok()?;
+    reader.read_to_end(&mut buf)?;
     if buf.len() as u64 > max_bytes {
-        return None;
+        return Err(std::io::Error::other("file exceeds read limit"));
     }
-    Some(buf)
+    Ok(buf)
 }
 
 /// Mark a warm read as a use, so eviction is least-recently-USED, not
 /// least-recently-written. Best effort: a failure costs only eviction order.
 fn touch_state(loc: &Location, queries: &QueryKey) {
-    if let Some((file, _)) = open_owned_regular_file(&state_path(loc, queries)) {
+    if let Ok((file, _)) = open_owned_regular_file(&state_path(loc, queries)) {
         let _ = file.set_modified(std::time::SystemTime::now());
     }
 }
