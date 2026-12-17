@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T17:13:27.653768932Z
+modified_at: 2026-12-17T17:13:38.071395104Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -270,6 +270,13 @@ comments:
   created_at: 2026-12-17T17:07:28.277537975Z
   modified_at: 2026-12-17T17:07:28.277537975Z
   session_id: 01a284ac1a98
+- id: 01a284fe-c17e-7900-9676-19b7331afc47
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: both findings of the review of PR 6234 at 3ff0d7f2986 are right and are fixed in the one fix round. (1) Only a checkout whose own git dir belongs to the live store, and only a live store that is a store, gets the live store''s protection; every other folder keeps today''s command. (2) The pointers are read as bytes. The whole task is the signed brief .aida/tmp/brief-BUG-2840-s1a-r1-signed.md, sha256 bda044a1de6f, branch bug-2840-private-checkout-git, codex, Refs, at most 90 added lines.'
+  created_at: 2026-12-17T17:13:37.918689219Z
+  modified_at: 2026-12-17T17:13:37.918689219Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
