@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T14:26:39.163503879Z
+modified_at: 2026-12-17T15:29:38.510572373Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -211,6 +211,12 @@ comments:
   modified_at: 2026-12-17T14:21:14.489369953Z
   session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2849f-8cce-7f42-9621-0ff6b5ce7d70
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-private-store-rebase` at head `f0c52f8c8b7b6b104b2e038f741f68d0118f7887`.'
+  created_at: 2026-12-17T15:29:38.510567176Z
+  modified_at: 2026-12-17T15:29:38.510567176Z
+  session_id: 01a28465a18e
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
