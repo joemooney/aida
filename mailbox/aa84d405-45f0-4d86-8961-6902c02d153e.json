@@ -1,0 +1,22 @@
+{
+  "id": "aa84d405-45f0-4d86-8961-6902c02d153e",
+  "thread_id": "aa84d405-45f0-4d86-8961-6902c02d153e",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797480925631,
+  "body": "Signed brief .aida/tmp/brief-STORY-4170-p5b-r1-signed.md sha256 6cf8cd218074 is on dell1. codex, main, drive, same branch story-4170-p5b-gitlab-publish. Ruling recorded on the spec. Launch now.",
+  "subject": "Launch STORY-4170 P5b r1 (signed), fix round of PR 6210",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:9751078d4c41656d0e22ad6a7c18f394acbfb140900774afe897b7045b1d7f02",
+  "from_vendor": "claude"
+}
