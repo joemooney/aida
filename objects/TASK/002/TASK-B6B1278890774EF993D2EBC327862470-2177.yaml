@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T09:53:28.323364979Z
+modified_at: 2026-12-17T09:53:39.711832123Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:67c7f5a0
@@ -223,6 +223,27 @@ comments:
   content: 'Advisor ruling, 2026-12-17: TASK-4385 r1, the only fix round of PR 6218. The whole task is the signed brief .aida/tmp/brief-TASK-4385-r1-signed.md, sha256 2705b185b746. Same branch task-4385-remove-review-ui, one commit on 4fcb0a457bd, codex, completes the spec. AC2 is read as: every argument form that the fixture lists, also after a global option; an argument that is not UTF-8 after a global option is outside it, because every command on main fails there. After this round the PR lands, shrinks or closes.'
   created_at: 2026-12-17T09:53:28.175496167Z
   modified_at: 2026-12-17T09:53:28.175496167Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2836b-f2b5-74a3-b592-b908bf9f04d5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4385):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4fcb0a457bd1
+    Recorded: 2026-12-17T09:51:35.844968862+00:00
+    Findings:
+    1. Preserve the SARIF output confinement coverage required by the signed brief. At pinned main 78b7d1f7769ed, review_hub.rs:2966–2970 writes and checks a SARIF report through the retained review_prepare::write_output in a real linked worktree with separate Git common metadata. The PR deletes the test as UI-only. The remaining write_confines_new_and_existing_paths fixture moves Git metadata inside the same checkout and does not exercise this layout. The deleted story_home924_confinement_refuses_symlinked_parent_git_metadata_and_unverifiable_repo also supplied a negative control for the shared parent-opening path when Git metadata cannot be resolved, at review_line_comments.rs:825–835 on main. Restore assertions for those cases against the retained output writer, with normal Git worktree and non-Git fixtures. Core review_prepare.rs:2280–2352 still depends on both cases.
+    2. AC1 requires the UI removal to include everything only it used. At the landed tree, review_hub.rs:1041, :1087, :1273 and :1353 still compile the former Workbench load/publish helpers with only test callers. review_line_comments.rs:154 likewise retains the UI merge helper for tests. Before the deletion each was called from review_ui.rs at pinned main 78b7d1f7769ed. The live sync CLI at review_hub.rs:1436 uses its own collect_local_review_files_for_publish and the shared ref primitives. Remove the retired UI paths from production and preserve compatibility coverage through live sync behavior or on the companion side. The PR currently offers no test or source guard for the complete AC1 removal.
+    3. AC2 requires one clear redirect for any arguments. Invoke aida --canonical-ids review ui --sarif with a single non-UTF-8 byte as the value. The valid global option moves review/ui out of argv slots 1–2, so cli_entry.rs:141 skips the opaque-argument redirect and the String argv collection at :211 panics before the parsed fallback at :509. The exact-prefix opaque case in the new fixture does take the redirect. Handle this valid global-option form before UTF-8 conversion and cover it in the CLI fixture. This is a miss of the new contract, not a claim that main 78b7d1f7769ed supported opaque UI argv.
+    4. The SARIF hint can advertise a Workbench that nested dispatch cannot discover. With the binary executable in a PATH directory that permits search but denies directory listing, sarif_saved_message at review_prepare.rs:9350 uses external_cmd::find_in, which stats the known path and succeeds. Nested dispatch uses discover_in, which skips the directory after read_dir fails at external_cmd.rs:352. The newly printed command therefore cannot locate the companion through that PATH. Match the nested resolver's discovery decision and cover the mismatch. The separate program's dispatch behavior itself predates this PR.
+    5. The untraced AC4 row has no replacement evidence in the PR diff or PR validation notes after the core rebuttal test is removed. The prerequisite itself is verified independently at Workbench v0.28.0 (e4e85647b575f0db9ac980b07a940844b8dc95be), including the endpoint and SARIF binding test. Cite that pinned companion test and release as acceptance evidence so future reviews can reproduce the migration check.
+    6. The inserted review_diff_rows module at lib.rs:351 takes the unchanged STORY-3283 trace that belonged to review_report on main 78b7d1f7769ed. Keep the report trace attached to review_report and use TASK-4385 for the new parser declaration. Also update the surviving parse_line_comments_bytes documentation in review_line_comments.rs:71–77, which still describes the deleted confined file/UI reader even though the function takes bytes only.
+    7. Completion trailer with unfinished claimed acceptance. Both the current PR title and sole commit subject at 4fcb0a457bd12b2406011e10ebc12220e91bbb72 end in (TASK-4385) while the AC1 and AC2 findings remain. Complete those criteria before completing the spec, or use (Refs TASK-4385) in both the title and commit subject for a partial landing.
+    8. AIDA reports TASK-4385 as done. If the PR lands as a partial (Refs TASK-4385) slice, have the advisor return the spec to in-progress before landing, because the BUG-2696 rule can still complete a Done spec on a Refs landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T09:53:39.509777798Z
+  modified_at: 2026-12-17T09:53:39.509777798Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
 history:
