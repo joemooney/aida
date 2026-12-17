@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T16:13:41.491624603Z
+modified_at: 2026-12-17T17:33:25.339322106Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1295,6 +1295,12 @@ comments:
   content: Reference merge `700e63a2631fea61ac27504fa3918641c7fcc539` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-17T16:04:24.312921733Z
   modified_at: 2026-12-17T16:04:24.312921733Z
+- id: 01a28510-dfdb-7153-b275-a5427db532e6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-review-claim-release` at head `22c4665b3d2140b947cb116a392c01609c48a89c`.'
+  created_at: 2026-12-17T17:33:25.339318971Z
+  modified_at: 2026-12-17T17:33:25.339318971Z
+  session_id: 01a284c793e3
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
