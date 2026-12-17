@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T21:43:24.961085429Z
+modified_at: 2026-12-17T21:43:42.227362435Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1574,6 +1574,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 3 requests changes for BUG-2970 on original PR head 0afb1e19d4981ea6db826e7705b961d0e1c494d3, reviewed as landed tree 8c5028fd0f5fe222a97f783d2d020f3ed6c9f312 on protected main e7bf33801f232617230153fe343764a9690f2f3d. The merge base is 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2. PASS: the signed C5x round-2 brief''s pinned-blob rule, same-host age and backing filters, local-only and young-remote retention, dry run, the 500-deletion ceiling, private-index deletion proof, dirty checkout preservation, and ordinary offline and receive-hook refusal handling. The prior checkout-bytes race is closed. The manual-rewind ruling stands. FAIL: the nested fetch lookup still permits publication to a different hub (F1), and the new uncapped batch capture can stop hygiene before its existing summary and advisor routing (F2). FAIL: title and change subjects still claim completion (F3). BUG-2970 reads Done and needs advisor action before any partial Refs landing (deferred F4). Compared with 3cae88d0d5e0578564a4cfa76c30ae13e04e3591: F1 yes, the earlier head independently routes fetch and push and permits the same B-to-origin publication when origin is reallowed. F2 no, the earlier head rescans with a 64 KiB per-file cap and captures at most 500 hashes instead of blob bodies. F3 yes, both reviewed change subjects and the earlier title claimed completion while the publication criterion was unmet. There is no finding dependent on the newer base''s store-writer inventory change. Nine CI jobs were running and no failures were observed at review time. Reviewed source and reported implementer test and mutation evidence.. No triage reason was given.'
   created_at: 2026-12-17T21:43:24.961078384Z
   modified_at: 2026-12-17T21:43:24.961078384Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285f6-028b-7512-b0f5-0e56bf0254a6
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17): BUG-2970, fix round 3 of PR 6243. F1 and F2 of the review of 0afb1e19d49 are taken; F3 is answered by them (the PR still completes the spec). The signed brief is the whole task: .aida/tmp/brief-BUG-2970-c5x-r3-signed.md (sha256 3c3db1f026c4), branch bug-2970-review-claim-expiry, codex, one commit, at most 80 added lines.'
+  created_at: 2026-12-17T21:43:41.963090316Z
+  modified_at: 2026-12-17T21:43:41.963090316Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
