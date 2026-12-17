@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T20:37:08.882377930Z
+modified_at: 2026-12-17T21:29:02.761102771Z
 req_type: Story
 tags:
 - containment
@@ -272,6 +272,20 @@ comments:
   modified_at: 2026-12-17T20:27:50.786206703Z
   session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
   harness_version: 2.1.352 (Claude Code)
+- id: 01a285e8-9829-7943-a6d0-3c52997a97d3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 009b91b9c17 (PR 6242, S1a round 3).
+    Acceptance evidence: the project setting is read from the host's main checkout (LaunchContext::host_main); with no host main the answer is SettingOff and the loader is not called (display_checks.rs check). The seat's folder is still the one whose project Claude files are checked. New test story_3597_the_project_setting_is_read_from_the_host_main_only uses two separate repositories and the real loader paste_images_at. Host false and seat nothing gives SettingOff. Host nothing and seat false gives Ok. No host main gives SettingOff with a panicking loader. In each row the loader saw only the host path.
+    Must-fail at this head: the loader given the seat's folder turns both rows red. Round-2 mutations rerun: checkout-file read, each bypass check removed. All went red as required; outputs are in the PR body.
+    Probe 5 (strict): the refusal path is tested (no host main, host opt-out). No fail-open found: unknown host main, an unreadable default branch or a malformed file all mean off. Production passes launcher_main() through agent_launch_context. No existing test was weakened; the existing rows pass the seat's folder as host main.
+    Gates: cargo check, fmt, ratchets, structural guards, ci-guards (57), gate-path/registry/task_2032 (84) and make check-ci-fast all rc=0. Final targeted run: 97 passed, rc=0.
+    Residual risks: none new. Round 3 adds 60 lines, at the cap.
+  created_at: 2026-12-17T21:29:02.761102771Z
+  modified_at: 2026-12-17T21:29:02.761102771Z
+  session_id: 01a285b8cbab
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
