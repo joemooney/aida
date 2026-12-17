@@ -7,6 +7,8 @@
   <link rel="icon" type="image/png" href="assets/aida-icon.png" />
   <link rel="icon" href="assets/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="assets/aida-icon.png" />
+  <script src="theme.js"></script>
+  <script src="app.js" defer></script>
   <style>
     :root, [data-theme="paper"] {
       --bg: #f4f1e9;
@@ -481,39 +483,5 @@
     <a href="index.html">Home</a>
   </div>
 </footer>
-
-<script>
-  (function () {
-    const STORAGE_KEY = 'aida-theme';
-    const root = document.documentElement;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    function normalize(raw) {
-      if (raw === 'light' || raw === 'paper') return 'light';
-      if (raw === 'dark' || raw === 'terminal') return 'dark';
-      if (raw === 'system') return 'system';
-      return 'light';
-    }
-    function apply(pref) {
-      const p = normalize(pref);
-      const resolved = p === 'system' ? (mq.matches ? 'terminal' : 'paper') : (p === 'dark' ? 'terminal' : 'paper');
-      root.setAttribute('data-theme', resolved);
-      document.querySelectorAll('[data-theme-pick]').forEach(btn => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.themePick === p));
-      });
-    }
-    const saved = normalize(localStorage.getItem(STORAGE_KEY));
-    apply(saved);
-    mq.addEventListener('change', () => {
-      if (normalize(localStorage.getItem(STORAGE_KEY)) === 'system') apply('system');
-    });
-    document.querySelectorAll('[data-theme-pick]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const pref = btn.dataset.themePick;
-        localStorage.setItem(STORAGE_KEY, pref);
-        apply(pref);
-      });
-    });
-  })();
-</script>
 </body>
 </html>

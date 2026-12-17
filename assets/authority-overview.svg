@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-labelledby="title desc">
+  <title id="title">You, your agents and the main branch</title>
+  <desc id="desc">You set a mandate that ends at 6 pm. In the sandbox, the advisor and implementer each have a badge with its own expiry. Agents can hand AIDA commands across the sandbox wall to the deputy in your terminal. The advisor can merge approved, tested work to main within the mandate's permissions.</desc>
+  <style>
+    .bg{fill:#f4f1e9}.panel{fill:#e9e5da;stroke:#7b826f}.hl{fill:#f7dccd;stroke:#ba3916}
+    .ink{fill:#252a26}.muted{fill:#5e635a}.accent{fill:#ba3916}
+    .edge{stroke:#5e635a;stroke-width:2;fill:none}.zone{fill:none;stroke:#7b826f;stroke-width:1.5;stroke-dasharray:4 4}
+    text{font-family:Inter,"Helvetica Neue",Arial,sans-serif}
+    @media (prefers-color-scheme: dark){
+      .bg{fill:#172116}.panel{fill:#263422;stroke:#75806b}.hl{fill:#4a2a1c;stroke:#ffb485}
+      .ink{fill:#f4f1e9}.muted{fill:#cbd0c4}.accent{fill:#ffb485}
+      .edge{stroke:#cbd0c4}.zone{stroke:#75806b}
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" class="muted"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="760" height="350"/>
+  <rect class="panel" x="30" y="108" width="188" height="196" rx="4"/>
+  <text class="ink" x="124" y="144" font-size="20" text-anchor="middle">You at your terminal</text>
+  <path class="edge" d="M103 163l10 8-10 8m17 0h24"/>
+  <rect class="hl" x="50" y="208" width="148" height="70" rx="4"/>
+  <text class="ink" x="124" y="251" font-size="20" text-anchor="middle">Deputy</text>
+
+  <path class="hl" d="M162 30h129l18 18v51H162z"/>
+  <path class="edge" d="M291 30v18h18"/>
+  <text class="ink" x="235" y="60" font-size="20" text-anchor="middle">Mandate</text>
+  <text class="muted" x="235" y="82" font-size="15" text-anchor="middle">Ends at 6 pm</text>
+  <path class="edge" d="M125 108V64h33" marker-end="url(#arrow)"/>
+  <path class="edge" d="M309 64h90v60" marker-end="url(#arrow)"/>
+
+  <rect class="zone" x="326" y="88" width="214" height="232" rx="6"/>
+  <text class="ink" x="514" y="115" font-size="18" text-anchor="end">Sandbox</text>
+  <rect class="panel" x="347" y="128" width="172" height="73" rx="4"/>
+  <text class="ink" x="433" y="155" font-size="19" text-anchor="middle">Advisor</text>
+  <rect class="hl" x="359" y="164" width="148" height="27" rx="4"/>
+  <text class="ink" x="433" y="183" font-size="15" text-anchor="middle">Badge ends 8 pm</text>
+  <rect class="panel" x="347" y="224" width="172" height="73" rx="4"/>
+  <text class="ink" x="433" y="251" font-size="19" text-anchor="middle">Implementer</text>
+  <rect class="hl" x="359" y="260" width="148" height="27" rx="4"/>
+  <text class="ink" x="433" y="279" font-size="15" text-anchor="middle">Badge ends 7 pm</text>
+  <path class="edge" d="M347 182h-26v61H202" marker-end="url(#arrow)"/>
+  <path class="edge" d="M347 260h-26v-17"/>
+  <text class="muted" x="271" y="231" font-size="13" text-anchor="middle">AIDA commands</text>
+
+  <path class="edge" d="M519 164h74" marker-end="url(#arrow)"/>
+  <rect class="panel" x="597" y="128" width="133" height="73" rx="4"/>
+  <text class="ink" x="663" y="170" font-size="18" text-anchor="middle">Main branch</text>
+</svg>
