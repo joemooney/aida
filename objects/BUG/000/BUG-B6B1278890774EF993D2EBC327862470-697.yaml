@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T09:29:53.664662605Z
+modified_at: 2026-12-17T09:30:04.153372692Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1003,6 +1003,13 @@ comments:
   created_at: 2026-12-17T09:27:06.707506491Z
   modified_at: 2026-12-17T09:27:06.707506491Z
   session_id: 01a283486eaa
+- id: 01a28356-5961-7fb3-a674-ad80e207350c
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2970 C4a, shrink of PR 6216, now as a CLAUDE lane (claude-opus-5-5) because codex refused the work; nothing else changes. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c4a-shrink-claude-signed.md, sha256 fa56d2d1d4f4. It starts from the saved diff .aida/tmp/salvage-BUG-2970-shrink.diff. Same branch bug-2970-claim-record, one commit on 76869548dbb, Refs. This replaces the ruling with the brief b91440f42718.'
+  created_at: 2026-12-17T09:30:04.001897016Z
+  modified_at: 2026-12-17T09:30:04.001897016Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
