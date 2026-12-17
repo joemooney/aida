@@ -1,5 +1,6 @@
 id: 01a284f7-9d06-78c1-9c09-8d42dfe19e6d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-581
+agreed_id: STORY-4332
 title: 'Review PR-6234: [AI:codex] fix(store): git in a private checkout of the store is secured like git in the live store (Refs BUG-2840)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a284ac`) for branch `bug-2840-private-checkout-git`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T17:06:01.350077677Z
   session_id: 01a284ac1a98
+  changes: []
+- id: 01a284ff-2923-7771-95b5-9734f38be015
+  author: joe
+  timestamp: 2026-12-17T17:14:04.451934478Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
