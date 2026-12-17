@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2760",
+  "publishes": [
+    {
+      "at": "2026-12-17T15:19:00.722244243Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T13:05:40.949994218Z",
+      "spec": "BUG-2760",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6223,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ea9fb8f2e150720e4c8d0098018d13e555b0db11"
+      }
+    },
+    {
+      "ts": "2026-12-17T13:05:56.380152489Z",
+      "spec": "BUG-2760",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full-sweep review of PR-6223 at ea9fb8f2e150720e4c8d0098018d13e555b0db11. Reviewed the complete pinned diff against main 8f78757e604e52f59116428636b8b2ed89812026, landed tree 595d3bc9b97120702b412b7dd6df71e061760ed7. The head is one commit behind main. The intervening base commit does not change the code relied on by these findings.\nRequest changes. The ordinary session-end and pushed-index paths improve retention. The escalation wrapper introduces a confidentiality regression and writes before the existing holder refusal. Its lossy patch can report success after a read failure, so the signed replacement is incomplete at this completing head.\nBUG-2760 (bug protocol), the PR touches at least one test file — met. The diff adds three tests in aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs.\nThe generated worksheet and injected untraced list still show the withdrawn AC1/AC2. BUG-2760 comments 23–25 and the hash-verified final signed brief supersede those rows.\nBUG-b6b1278890774ef993d2ebc327862470-521.AC1 — not-applicable-because the advisor withdrew the quarantine rename and synchronized existence/index check in BUG-2760 comment 23 and the final signed replacement brief (sha256 faa63b0c4911).\nBUG-b6b1278890774ef993d2ebc327862470-521.AC2 — not-applicable-because the same ruling withdrew the deterministic stage-plus-disappearance test. The replacement brief retains force and pushed-index controls.\nSigned brief §DO 1 — verified by session_end.rs:2066–2083 and bug_2760_session_end_keeps_late_work. Ordinary linked-worktree teardown uses plain removal, with explicit force and the signed pushed-index exception.\nSigned brief §DO 2 — verified by the failure branch and early return in session_end.rs:2093–2158, which keep the lease, claim and manifest, restore runtime links, stamp recovery ownership, and report Git's refusal with retry instructions. The claim test limitation is recorded below.\nSigned brief §DO 3 — verified by the remembered early proof at session_end.rs:1616, the repeated proof at 2069, and bug_2760_session_end_removal_controls_and_pushed_index. Stable pushed work permits force, and late staged or untracked work invalidates that proof. Git HEAD is untouched. The signed post-proof window remains disclosed in the PR body.\nSigned brief §DO 4 — verified by the three Git configuration pins in git_ops.rs:5121, :5355 and :5577. The late hidden-untracked row exercises the removal pin.\nSigned brief §DO 5 — unverified. Both escalated entry points call the new wrapper and a patch-write error retains work, but a Git read error can yield an incomplete patch reported as successful and allow deletion. The wrapper also snapshots before holder admission and can expose private contents through patch permissions.\nSigned brief T1 — unverified for actual shared-claim release. The fixture covers all eight late-write/mail rows and checks data retention, lease stamp, diagnostic, relinking and mail, but the claim bytes would also survive a call to release_claim in that fixture.\nSigned brief T2 — verified by the successful clean no-mail retries and the successful explicit-force dirty mail retries in bug_2760_session_end_keeps_late_work.\nSigned brief T3 — verified by the clean, ignored output and already-missing rows, fixtures without a project .gitignore, and the dirty force retries.\nSigned brief T4 — verified by bug_2760_session_end_removal_controls_and_pushed_index's pushed, late staged and late untracked rows.\nSigned brief T5 — verified by bug_2760_escalated_cleanup_saves_work_or_keeps_the_tree for tracked and untracked patch contents and a failed patch destination. Git read failure is a distinct missing case under §DO 5.\nSigned brief mutation and publication gates — verified by the PR body's reported force, removal-option, repeated-proof and no-salvage mutations, plus its focused, core, build, formatting and guard runs. The exact combined run without skips reported seven failures also seen on main in that sandbox, and the final signed sandbox-exception run reported 213 passing tests. Source reviewed independently. Focused command reported by the author is cargo test --profile agent -p aida-cli-lib --lib -- bug_2760.\nSigned brief forced-call inventory and PR disclosures — verified by source inspection and the PR body. Setup rollback, pool rollback and destroy, reap/GC/doctor, stale lease release, reviewer cleanup, dismiss, and temporary compete/train/graded-review/rebase cleanup were checked. The PR documents Git's status options and populated-submodule refusal and reports the accepted pushed-index window.\nBUG-2760 is currently done. A partial publication needs both Refs trailers and the advisor's status correction before landing. CI was pending at review time (nine active checks and no failures observed). No local build or test commands were run.",
+        "recovery_hint": "address the review findings, move BUG-2760 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T14:08:57.237580750Z",
+      "spec": "BUG-2760",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6223,
+        "verdict": "APPROVED",
+        "reviewed_sha": "42be708405b194c79603e571b580568c653a3370"
+      }
+    },
+    {
+      "ts": "2026-12-17T15:18:23.446782456Z",
+      "spec": "BUG-2760",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6223
+      }
+    },
+    {
+      "ts": "2026-12-17T15:19:00.389707092Z",
+      "spec": "BUG-2760",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b16176716cba8f5b0cc96d285ef4ebfc6bd6a0c4",
+        "pr": 6223,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
