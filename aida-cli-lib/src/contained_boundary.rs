@@ -126,15 +126,20 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 pub(crate) const HOOK_SETTINGS_MAX_READ: u64 = 1024 * 1024;
 
 /// BUG-2911: the host-run Claude Code config under each write root:
+/// the whole `.claude` folder (BUG-2978, also when it does not exist yet),
 /// `.claude/settings.json`, `.claude/settings.local.json`, every existing
 /// `.claude/settings*.json`, `.claude/hooks`, `.mcp.json`, and the script each
 /// hook command in the two read settings files runs ([`hook_command_script`]),
-/// plus the canonical target of each that exists. A path that cannot be
+/// plus the canonical target of each that exists. The folder entry replaces each
+/// path below it not reached through a link; a linked `.claude` folder refuses
+/// the launch first (a root reached through a link does not). A root at or below a
+/// `.claude` folder of any root of the list (either spelling, or its canonical
+/// target) refuses the launch first (BUG-2978). A path that cannot be
 /// expressed as a rule or resolved, a fixed name of the wrong kind, a hook
 /// command outside the grammar, a hook entry with `args` or a `shell` other
-/// than `bash`, or more than 64 discovered files refuses the launch; no grant
-/// is ever changed instead. A settings file whose hooks are read must be a
-/// regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
+/// than `bash`, more than 64 discovered files or 64 KiB of rules refuses the
+/// launch; no grant is ever changed instead. A settings file whose hooks are
+/// read must be a regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
     let refused = |p: &Path, e: std::io::Error| {
@@ -151,16 +156,51 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
             .map(Some)
             .map_err(|e| refused(p, e)),
     };
+    // A linked `.claude` folder is refused: only the last component counts, so
+    // a root reached through a link stays allowed. trace:BUG-2978 | ai:claude
+    for dir in write_roots.iter().map(|r| r.join(".claude")) {
+        match std::fs::symlink_metadata(&dir) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(refused(&dir, e)),
+            Ok(m) => anyhow::ensure!(
+                !m.file_type().is_symlink(),
+                "contained launch refused: {} is a link; make it a real folder",
+                dir.display()
+            ),
+        }
+    }
+    // A root at or below a `.claude` folder of the list (either spelling) would
+    // be closed to edits as a whole: refuse. trace:BUG-2978 | ai:claude
+    for root in write_roots {
+        let spellings = [Some(root.clone()), real(root)?];
+        for dir in write_roots.iter().map(|r| r.join(".claude")) {
+            let target = real(&dir)?;
+            let mut closed = std::iter::once(&dir).chain(&target);
+            anyhow::ensure!(
+                !closed.any(|c| spellings.iter().flatten().any(|r| r.starts_with(c))),
+                "contained launch refused: the worktree {} lies inside the .claude \
+                 folder {} of another write root, which is closed to edits",
+                root.display(),
+                dir.display()
+            );
+        }
+    }
     let (mut denied, mut discovered): (Vec<PathBuf>, usize) = (Vec::new(), 0);
+    // The folder entries, which replace the paths below them. trace:BUG-2978 | ai:claude
+    let mut folders: Vec<PathBuf> = Vec::new();
     for root in write_roots {
         let dir = root.join(".claude");
+        folders.extend(std::iter::once(dir.clone()).chain(real(&dir)?));
         // (path, the only kind it may be, fixed name) trace:BUG-2911 | ai:claude
         let (file, fixed) = ("regular file", true);
-        let mut paths = vec![(dir.join("settings.json"), file, fixed)];
+        // The whole `.claude` folder first, so a non-folder `.claude` refuses
+        // by its kind. trace:BUG-2978 | ai:claude
+        let mut paths = vec![(dir.clone(), "directory", fixed)];
+        paths.push((dir.join("settings.json"), file, fixed));
         paths.push((dir.join("settings.local.json"), file, fixed));
         paths.push((dir.join("hooks"), "directory", fixed));
         paths.push((root.join(".mcp.json"), file, fixed));
-        if real(&dir)?.is_some() {
+        if real(&dir)?.is_some_and(|t| t.is_dir()) {
             for entry in std::fs::read_dir(&dir).map_err(|e| refused(&dir, e))? {
                 let path = entry.map_err(|e| refused(&dir, e))?.path();
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -274,6 +314,18 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
             p.display()
         );
     }
+    // A path strictly below a folder entry goes unless a directory between is a
+    // link or unreadable: the folder rule cannot reach it. trace:BUG-2978 | ai:claude
+    let link = |a: &Path| match std::fs::symlink_metadata(a) {
+        Ok(m) => m.file_type().is_symlink(),
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    };
+    let between = |p: &PathBuf, f| p.ancestors().skip(1).take_while(|a| a != f).any(link);
+    denied.retain(|p| {
+        !folders
+            .iter()
+            .any(|f| p != f && p.starts_with(f) && !between(p, f))
+    });
     // One argv element carries the settings (E2BIG at 128 KiB); 3 rules a path.
     let bytes: usize = denied.iter().map(|p| 3 * p.as_os_str().len() + 20).sum();
     anyhow::ensure!(
