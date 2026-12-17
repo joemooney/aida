@@ -1,0 +1,32 @@
+id: 01a284dd-883d-70a0-84c9-fac9307b2e86
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2191
+title: 'The permissions page starts with an explanation in plain words: why a command comes back to you, and what to do'
+description: |
+  Operator request, 2026-12-17: the permission system is hard to understand, also for the person who runs it. The page docs/advanced/authority-and-seats.md (published as authority.html) is correct, but it is written for experts and does not explain why a sandboxed agent hands a command back to the operator.
+
+  ## Acceptance
+  - The page starts with a section "In plain words" of about 50 lines. Its first answer is: why does a command come back to me, and what do I do now?
+  - It explains seat, grant, mandate, sandbox and the two deputies in everyday words, and lists the messages people really see, quoted from the code, each with what to do.
+  - It has one simple overview picture that reads well in light and dark mode.
+  - It says that these rules stop mistakes, not harmful software under the same user account, and links to the threat model section instead of repeating it.
+  - The showcase page is regenerated with its generator and its build check passes. No code changes and no new command.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T16:37:20.573094920Z
+modified_at: 2026-12-17T16:37:20.573094920Z
+req_type: Task
+tags:
+- authority
+- docs
+- website
+filed_at:
+  code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 22c4665b3d2
+  vendor: claude
+  session: 01a284b9-3c56-7d92-a163-a81872547035
+  harness_version: 2.1.351 (Claude Code)
