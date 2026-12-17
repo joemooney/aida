@@ -807,9 +807,8 @@ const REQUIREMENT_FIELD_DOCS: &[FieldDoc] = &[
         name: "ai_evaluation",
         example: "{ score: 0.8, suggestions: [...] }",
         provenance: Provenance::ReflectionDerived,
-        description:
-            "Cached AI evaluation results, populated by the background evaluator when the \
-             spec changes.",
+        description: "The last AI evaluation requested in the web app. Changes to the spec do \
+             not refresh this evaluation.",
     },
     FieldDoc {
         name: "attention_reason",
