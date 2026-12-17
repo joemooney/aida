@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T21:37:15.531422430Z
+modified_at: 2026-12-17T21:41:31.357696661Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -16,6 +16,7 @@ tags:
 - deferred-comment:finding-hash:109f9cfc
 - deferred-comment:finding-hash:14367d57
 - deferred-comment:finding-hash:30c5a4b7
+- deferred-comment:finding-hash:38f15e44
 - deferred-comment:finding-hash:3a3a9349
 - deferred-comment:finding-hash:47535794
 - deferred-comment:finding-hash:4da7c85e
@@ -1550,6 +1551,18 @@ comments:
   created_at: 2026-12-17T21:37:15.531418866Z
   modified_at: 2026-12-17T21:37:15.531418866Z
   session_id: 01a285bf689f
+- id: 01a285f4-045d-7582-b570-0a49942b4895
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38f15e44
+
+    from-review:BUG-2970
+    Reviewed sha: 0afb1e19d4981ea6db826e7705b961d0e1c494d3
+
+    F4 [BUG-2970] Deferred follow-up. If the PR becomes a partial (Refs BUG-2970) landing, the advisor should restore BUG-2970 from Done to In Progress before it lands. aida show BUG-2970 reports Done, so the BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can otherwise complete it despite a Refs trailer.
+  created_at: 2026-12-17T21:41:31.357691962Z
+  modified_at: 2026-12-17T21:41:31.357691962Z
+  session_id: 01a285f0cbd9
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
