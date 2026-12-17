@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T09:02:31.278102230Z
+modified_at: 2026-12-17T09:03:22.823501686Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -932,6 +932,21 @@ comments:
   created_at: 2026-12-17T09:02:31.278097810Z
   modified_at: 2026-12-17T09:02:31.278097810Z
   session_id: 01a28339d3d6
+- id: 01a2833d-eb9f-7110-a370-e70546ff1b12
+  author: joe
+  content: |-
+    Advisor disposition, 2026-12-17, on finding F1 of the review of PR 6216 at 76869548dbb (a live --fold reservation is not counted as a local lease). Proposed as NOT blocking for this PR; the next independent reviewer judges whether the reasons hold.
+    Facts, checked at 76869548dbb and on main 78b7d1f7769:
+    1. A fold reservation is local to the clone by design (queue_cmd/fold.rs, header and RESERVED text) and never takes a shared claim: fold.rs has no call into coordination.rs. A session that ends normally releases its claim, so a spec that is then folded normally has NO claim on origin. Main's refusal in the reported case exists only when an old claim happened to be left behind. This PR makes the left-behind case behave like the released case; it removes no protection that folding has by itself.
+    2. The direct start of the folded spec is still refused by the fold check in session_start.rs, before any worktree or branch exists, and UnleasedClaimRelease releases the claim that this start took. No second lane starts and no work is lost.
+    3. Lane recovery on main already ignores folded leases: both its lease checks compare lease.scope only. For a folded spec without a left-behind claim, main returns it to Approved in the same way.
+    4. [lanes] fold_ownership is off by default and is set on neither of our hosts.
+    What remains: when fold_ownership is turned on, lane recovery and ended_here should both count lease.folded. That is a gap of folding on main, recorded here as a follow-up of this spec; no new spec.
+    Finding F2 (must-fail outputs in the PR body) stays deferred.
+  created_at: 2026-12-17T09:03:22.823501686Z
+  modified_at: 2026-12-17T09:03:22.823501686Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
