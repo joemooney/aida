@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T23:19:59.350122081Z
+modified_at: 2026-12-17T23:20:09.747756165Z
 req_type: Story
 tags:
 - adopter
@@ -99,6 +99,13 @@ comments:
   created_at: 2026-12-17T23:13:56.008775507Z
   modified_at: 2026-12-17T23:13:56.008775507Z
   session_id: 01a2860242cb
+- id: 01a2864e-5275-7bc2-8995-699d5ae49f63
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 16:24 MST on PR 6253 at 4c15f304d7a (STORY-4150 S2a): the one fix round, brief-STORY-4150-s2a-r1-signed.md, at most 40 added lines: both scanner exemptions count only real `mod tests;` declarations (comments ignored), and the portability scan treats a missing parent as production instead of raising. The move itself is accepted. Codex, Refs.'
+  created_at: 2026-12-17T23:20:09.589515940Z
+  modified_at: 2026-12-17T23:20:09.589515940Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
