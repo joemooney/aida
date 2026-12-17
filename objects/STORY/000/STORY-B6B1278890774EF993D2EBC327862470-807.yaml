@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T15:50:22.173562914Z
+modified_at: 2026-12-17T15:50:36.112972047Z
 req_type: Story
 tags:
 - authority
@@ -45,6 +45,16 @@ comments:
   modified_at: 2026-11-18T17:38:10.011765697Z
   session_id: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+- id: 01a284b2-bcae-7bc3-9858-84744f76182a
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17: STORY-2914, one slice, completes the spec. The whole task is the signed brief .aida/tmp/brief-STORY-2914-signed.md, sha256 068f3e6ccc1c. New branch story-2914-full-tier-at-merge from main, codex, strict, gate/ code, clean independent review, one fix round.
+    SCOPE, in place of the acceptance text of 2026-11-18. Criteria 1 and 4: no setting (Joe, 2026-11-18). Criterion 2: the lander refuses a head without a green full run; the label is added by review-watch or by hand. Dropped: that a red full run routes a rework by itself, and criterion 3 (the reason in land status, the stall check). Both matter only in review-gated mode, which is not in use here; no new spec for them.
+    Known and accepted: scripts/release.sh merges its own version PR with gh pr merge and does not pass this check; it changes the version only and the operator runs it. Forges other than GitHub are exempt, because the tier is a GitHub workflow check.
+  created_at: 2026-12-17T15:50:35.950713896Z
+  modified_at: 2026-12-17T15:50:35.950713896Z
+  session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
