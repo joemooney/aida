@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-12-15T23:15:33.020001920Z
+modified_at: 2026-12-17T18:20:17.093651422Z
 req_type: Task
 tags:
 - containment
@@ -104,6 +104,13 @@ comments:
   modified_at: 2026-12-14T14:50:33.758019101Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2853b-c845-77d2-a0f3-8567c4f548b5
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): rejected. What landed of it stays. The rest was a condition of STORY-3080, which is closed.'
+  created_at: 2026-12-17T18:20:17.093651422Z
+  modified_at: 2026-12-17T18:20:17.093651422Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
