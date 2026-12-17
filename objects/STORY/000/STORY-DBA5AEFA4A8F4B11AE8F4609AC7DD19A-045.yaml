@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T22:45:43.375340586Z
+modified_at: 2026-12-17T23:34:47.185958596Z
 req_type: Story
 tags:
 - containment
@@ -364,6 +364,19 @@ comments:
   modified_at: 2026-12-17T22:45:43.154364817Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2865b-b692-7131-a607-6ba920197d1c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 11bf1d926d0 (PR 6242, S1a round 4).
+    Acceptance evidence: [behavioral-test] story_3597_a_missing_config_blob_is_off_and_never_fetched (partial clone, missing blob, marker-writing upload-pack: off, never fetched; fixture self-check included); U+FFFD comment row in story_3597_the_project_setting_is_read_from_the_default_branch_only (on), 0xff row stays off. Must-fail (i) and (ii) red as required; outputs in the PR body. Final targeted run rc=0 (104 tests).
+    Probe findings: the project setting is read from local objects, within a time limit. The brief named with_forge_lookup_timeout, but that only bounds forge CLI calls (FORGE_LOOKUP_TIMEOUT). The trusted_config git commands run through deadline_output, which reads FORGE_LOOKUP_DEADLINE, so I used with_forge_lookup_deadline(5s) to make the limit real; the doubt is recorded in the PR body. Fail-closed check: a missing object, an expired deadline, invalid UTF-8 or any git error is Err, which means off. Other readers (read_config_at_sha_for_merge, consent_config_at_sha) use the shared body with local_only=false and are unchanged. The home file is decoded strictly by read_regular_file_result_with_limit.
+    Fixes during review: the executable fixture ratchet flagged a direct chmod; the test now uses test_exec::write_executable.
+    Residual risks: an in-process ETXTBSY flake in story_2326_control_child_survives_running_image_replacement (control.rs uses a bare spawn of a just-copied binary), widened by the parallel git spawns in the story_3597 fixtures. It does not occur under nextest; control.rs is out of scope and was not touched.
+  created_at: 2026-12-17T23:34:47.185958596Z
+  modified_at: 2026-12-17T23:34:47.185958596Z
+  session_id: 01a2860a6f9d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
