@@ -19,12 +19,12 @@ description: |
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-17T21:31:30.213391082Z
+modified_at: 2026-12-17T21:32:15.789228511Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -795,6 +795,13 @@ comments:
   modified_at: 2026-12-17T21:31:30.213391082Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
+- id: 01a285eb-8a2d-71c3-bc47-3f3ddf7e0865
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: design-fork: Advisor STOP clause. AC1 requires revisiting the fail-closed receipt admission in aida-core/src/mailbox_lifecycle/ack.rs:255 and aida-core/src/mailbox_logical.rs:1016,1036,1294. An over-budget source can conceal a newer replica or delivery/disposition evidence for a displayed ID. Query::ExactId applies after full bounded source scans (mailbox_logical.rs:1123-1163), so it cannot certify the missing evidence. The existing CLI regression (aida-cli/tests/bug_2615_multinode_mail.rs:125-148) specifies exit 37 and no acknowledgement while the source exceeds its byte limit. AC2 separately traces to mailbox_view.rs:259-275 (three source names), :291 and :319 (recommends inbox --unread).. No triage reason was given.'
+  created_at: 2026-12-17T21:32:15.789212915Z
+  modified_at: 2026-12-17T21:32:15.789212915Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
@@ -959,6 +966,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a285eb-8a2d-71c3-bc47-3f26d84cb443
+  author: joe
+  timestamp: 2026-12-17T21:32:15.789184400Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
@@ -968,9 +984,3 @@ filed_at:
   vendor: claude
   session: 01a2511a-a59d-7da2-8116-f012e58325c1
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Advisor STOP clause. AC1 requires revisiting the fail-closed receipt admission in aida-core/src/mailbox_lifecycle/ack.rs:255 and aida-core/src/mailbox_logical.rs:1016,1036,1294. An over-budget source can conceal a newer replica or delivery/disposition evidence for a displayed ID. Query::ExactId applies after full bounded source scans (mailbox_logical.rs:1123-1163), so it cannot certify the missing evidence. The existing CLI regression (aida-cli/tests/bug_2615_multinode_mail.rs:125-148) specifies exit 37 and no acknowledgement while the source exceeds its byte limit. AC2 separately traces to mailbox_view.rs:259-275 (three source names), :291 and :319 (recommends inbox --unread).
-  lean: Authorize a separate design slice for bounded per-ID evidence across all possible replicas and delivery/disposition sources while preserving the existing fail-closed action and receipt checks.
-  raised_by: implementer
-  raised_at: 2026-12-10T04:28:47.552480937Z
