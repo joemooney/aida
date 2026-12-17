@@ -34,6 +34,9 @@ default_limit = 30
 untouched_factor = 3
 
 [budget]
+# BUG-2970: seven real starts, each with its own repositories; main runs measured 36.5 s and 37.7 s.
+# The recovery rows add nothing measurable (dell1, the module's 4 tests: 25.1 s before, 20.6 s with them).
+"aida-cli-lib seat_clone::bug_2970_claim_record_tests::restart_replaces_own_ended_claim" = 80
 "aida-cli::task_2347_mail_health bug_2909_scheduled_doctor_preserves_base_result_on_probe_timeout" = 60  # BUG-2909: two production 19s deadline checks.
 "aida-cli-lib review_watch::tests::task1993_state_stays_bounded_far_past_one_thousand_changes" = 45  # TASK-3809: PR-4188 measured 30.1s; advisor-approved headroom for the bounded-state stress test.
 # Pre-existing, touched by TASK-3919: whole-tree spawn-boundary ratchet scan (syn-parses every
