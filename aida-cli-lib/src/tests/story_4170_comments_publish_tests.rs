@@ -456,6 +456,7 @@ case "$4" in
   "$project/notes?sort=asc&order_by=created_at&per_page=100&page="*) key=${4##*=}; body='[]' ;;
   *) exit 7 ;;
 esac
+[ "$key" != version ] || [ ! -f moved-mr ] || cp moved-mr mr
 if [ -f "404-$key" ]; then code=404; else code=200; fi
 printf 'HTTP/2.0 %s\r\n' "$code"
 if [ -f "headers-$key" ]; then cat "headers-$key"; fi
@@ -473,9 +474,12 @@ fn gitlab(origin: &str, test: impl FnOnce(&Path)) {
     git(root, &["remote", "add", "origin", origin]);
     let bin = root.join("glab");
     crate::test_exec::write_executable(&bin, GLAB);
+    let config = tempfile::tempdir().unwrap();
     let pins = [
         ("AIDA_TEST_GLAB_BINARY", bin.to_str()),
+        ("XDG_CONFIG_HOME", config.path().to_str()),
         ("JIRA_BASE_URL", None),
+        ("JIRA_PROJECTS", Some("PAY")),
     ];
     let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
     test(root);
@@ -642,6 +646,10 @@ fn gitlab_publish(root: &Path, rows: &[ReviewLine<'_>], dry_run: bool, code: i32
     };
     let result = handle(&cmd, &mut out);
     assert_eq!(result.as_ref().err().map_or(0, exit), code, "{result:?}");
+    if code == 1 {
+        assert!(out.is_empty());
+        return json!(result.unwrap_err().to_string());
+    }
     serde_json::from_slice(&out).unwrap()
 }
 
@@ -654,8 +662,9 @@ fn calls(root: &Path, pattern: &str) -> usize {
 fn story_4170_p5b_positions() {
     gitlab(ORIGIN, |root| {
         let context = json!({"old_line":6,"new_line":9});
+        let crlf = ("file", 8, "RIGHT", "first\r\nsecond");
         let table = [
-            (VALID, json!({"new_line":8})),
+            (crlf, json!({"new_line":8})),
             (("file", 5, "LEFT", "d"), json!({"old_line":5})),
             (("file", 9, "RIGHT", "c"), context.clone()),
             (("file", 6, "LEFT", "c"), context),
@@ -667,6 +676,7 @@ fn story_4170_p5b_positions() {
         let mut notes = Vec::new();
         for (i, ((path, _, _, text), mut position)) in table.into_iter().enumerate() {
             let id = i + 1;
+            let text = text.replace("\r\n", "\n");
             let body = format!("{text}\n\n{}", marker(&i.to_string()));
             let old = if path == "renamed" { "before" } else { path };
             position["position_type"] = json!("text");
@@ -720,13 +730,18 @@ fn story_4170_p5b_quick_actions() {
     gitlab(ORIGIN, |root| {
         let actions = ["/merge", "  /close", "text\n/approve"];
         let edge_cases = ["\u{a0}/merge", "text\r/merge", "a/b", "see /etc"];
-        let bodies = actions.into_iter().chain(edge_cases);
+        let bodies = actions
+            .into_iter()
+            .chain(["/\rmerge", "/mer\rge"])
+            .chain(edge_cases);
         let rows: Vec<_> = bodies.map(|body| ("file", 8, "RIGHT", body)).collect();
         for dry_run in [true, false] {
             let out = gitlab_publish(root, &rows, dry_run, 43);
-            for row in &out["comments"].as_array().unwrap()[..5] {
-                assert_eq!(row["reason"], "quick_action_in_body");
-            }
+            let reasons: Vec<_> = out["comments"].as_array().unwrap()[..7]
+                .iter()
+                .map(|row| row["reason"].as_str())
+                .collect();
+            assert_eq!(reasons, [Some("quick_action_in_body"); 7]);
             let success = if dry_run { "would_post" } else { "posted" };
             assert_eq!(out["counts"][success], 2);
             assert_eq!(calls(root, " POST "), if dry_run { 0 } else { 2 });
@@ -735,6 +750,28 @@ fn story_4170_p5b_quick_actions() {
     let forge = RecordingForge::new();
     let out = publish(&batch(&forge), &fixture(&["/merge"])).unwrap();
     assert_eq!(out.counts.posted, 1);
+}
+
+#[test]
+fn story_4170_p5b_private_key() {
+    gitlab(ORIGIN, |root| {
+        for dry_run in [true, false] {
+            let out = gitlab_publish(root, &[("file", 8, "RIGHT", "PA\rY-900")], dry_run, 43);
+            assert_eq!(out["comments"][0]["reason"], "private_work_item_key");
+            assert_eq!(calls(root, " POST "), 0);
+        }
+    });
+}
+
+#[test]
+fn story_4170_p5b_head_moved() {
+    gitlab(ORIGIN, |root| {
+        let mr = json!({"title":"Topic","source_branch":"topic","target_branch":"main","sha":"3".repeat(40)});
+        put(root, "moved-mr", mr);
+        let error = gitlab_publish(root, &[VALID], false, 1);
+        assert_eq!(error, "nothing was posted: the merge request head moved");
+        assert_eq!(calls(root, " POST "), 0);
+    });
 }
 
 #[test]

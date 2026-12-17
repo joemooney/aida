@@ -4527,6 +4527,11 @@ impl Forge for GitLabForge {
                 same_head(&detail) && valid("base_commit_sha") && valid("start_commit_sha"),
                 "invalid MR version commit SHAs"
             );
+            let current = self.change_metadata(c.id, &mut crate::network_retry::NoopSink)?;
+            anyhow::ensure!(
+                current.head_sha.eq_ignore_ascii_case(head),
+                "the merge request head moved"
+            );
             *cached = Some((key, detail));
         }
         let (_, version) = cached.as_ref().unwrap();
