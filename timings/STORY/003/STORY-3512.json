@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3512",
+  "publishes": [
+    {
+      "at": "2026-12-17T22:29:38.228522426Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T19:25:37.366211031Z",
+      "spec": "STORY-3512",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6244,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "327d3503883e14a14e2380cce8ebe5ba08207597"
+      }
+    },
+    {
+      "ts": "2026-12-17T19:25:49.799035464Z",
+      "spec": "STORY-3512",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, STORY-3512. Reviewed original 327d3503883e14a14e2380cce8ebe5ba08207597 as landed in tree 54ab135812b983b9eb7dc194cf72c37717f98273 on pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2. The complete supplied diff matches the merge-base diff from b6e9552680fb562048ad9a6f2cd4be098da2cba6 and passes git diff --check. The head is two commits behind. Neither intervening commit changes the behavior cited below. The worksheet points to the story description. Advisor comments 32–33 and signed brief SHA-256 23429a786782bf124dcc9b22eb7aa02a01de5363a2b45a41073d83ab4ecbfdc8 specify the final acceptance scope.\n\nStory AC1, repo-anchored deputy and substrate spool — verified by the existing request -> submit_waiting -> Spool::submit path and exact-argv fixture; the worker launches from the repo.\nStory AC1, drop a closed PR — verified by story_3512_closed_pr_or_forge_error_refuses_and_queues_nothing, deputy/ready.rs::step for a waiting request, and the train's closed-state refusal for a plain request that closes after submission.\nStory AC1, retain transient work for retries — not-applicable-because the signed final ruling dropped retries.\nStory AC2, return refusals by mail and status — verified by deputy/worker.rs refusal notification, deputy/mod.rs::mail_result and the existing deputy job status path.\nStory AC2, new train status rows — not-applicable-because the signed final ruling dropped them.\nS3 live-train duplicate checks and claim-time argv deduplication — not-applicable-because the signed final ruling dropped S3.\n\nSigned AC1, plain and --when-ready requests record 14,400 seconds, with runtime counted from job start — verified by the named traced constant, shared submission, raw 14400 assertions at pr_train_request.rs:294 and :347, worker.rs:962–975, and the implementer's reported targeted run.\nSigned AC2, general deputy submit stays at 30m with no new flags or configuration — verified by deputy_cmd_args.rs:156 and the two-file diff.\nSigned AC3a, duplicates age using the persisted timeout plus 600s — verified by blocking_job at pr_train_request.rs:111–121 and the 2,401/15,001-second fixture; existing records retain their own thresholds.\nSigned AC3b, duplicate refusal gives a working cancel command for the selected deputy — unverified. The normal named fixture passes, but the space-separated form is rejected for a valid leading-hyphen name such as -ops.\nSigned AC4a, docs state 4h from job start, generic submit 30m, and the same train argv — verified by docs/cli/04-git-lifecycle.md:276 and the plain argv fixture.\nSigned AC4b, docs give a working way to cancel an unrun request using its named deputy — unverified for the same -ops case.\nSigned test, raw 14400 for both modes and 30m mutation fails — verified by both assertions and the PR body's reproduced exit 101 with left 1800 and right 14400.\nSigned test, duplicate boundaries and cancellation hint — verified by source inspection of the required 14400+601 and 1800+601 fixtures, the named hint assertion, and the PR body's passing targeted run. The fixture does not exercise leading-hyphen names.\nSigned validation and scope, one commit, at most 40 changed lines, trace and final targeted run — verified by Git, the 38-line diff, trace next to the constant, and PR body evidence for format, ratchets, FAST gates, production check, guard suites and final AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pr_train_request deputy_cmd (four passed). No tests added. This reviewer ran no Cargo, tests or builds.\nCompletion designation — unverified. The PR title and sole commit subject both claim completion. Fix named-deputy cancellation before landing as complete. If using Refs instead, update both trailers and have the advisor reset the current Done status before landing.\n\nThe result is changes requested for the completing trailers while the named-deputy cancellation criterion remains unmet. Follow-ups address the effect of cancelling a running train and the budget comment for non-default CI ceilings. CI pending at review time at the original head, including FULL run 50137403566. Merge-hold status passed and no failed jobs were observed. The verdict does not depend on CI settlement.\n",
+        "recovery_hint": "address the review findings, move STORY-3512 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T21:19:31.404477494Z",
+      "spec": "STORY-3512",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6244,
+        "verdict": "APPROVED",
+        "reviewed_sha": "10384fc408928b0e2e2b286ac9a64a06f9795799"
+      }
+    },
+    {
+      "ts": "2026-12-17T22:28:12.808206829Z",
+      "spec": "STORY-3512",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6244
+      }
+    },
+    {
+      "ts": "2026-12-17T22:29:37.829930635Z",
+      "spec": "STORY-3512",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b4888bfec5423633c4cda946fbc28a8230d48d10",
+        "pr": 6244,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
