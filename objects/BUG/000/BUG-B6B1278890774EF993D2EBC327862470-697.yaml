@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T14:53:25.626476446Z
+modified_at: 2026-12-17T14:53:37.867439820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1227,6 +1227,22 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2970 C4r r1, the only fix round of PR 6229. The whole task is the signed brief .aida/tmp/brief-BUG-2970-recovery-r1-signed.md, sha256 a7b42fa3b475. Same branch bug-2970-recovery-ended-record, one commit on 8ab494be0a6, codex, Refs (the spec stays open). Both blocking points are accepted: the identity check runs always, and the last fetched shared claim is compared before a claim is skipped. The third point (folded entries) stays as ordered. After this round the PR lands, shrinks or closes.'
   created_at: 2026-12-17T14:53:25.483758297Z
   modified_at: 2026-12-17T14:53:25.483758297Z
+  session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2847e-9405-76a1-9231-9e0aefa7d34f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6229):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ac0c22dbcf0f
+    Recorded: 2026-12-17T14:51:16.779195196+00:00
+    Findings:
+    1. Validate committed claim identity even when there are no local leases. In aida-cli-lib/src/lane_recovery.rs:318-329, the only committed snapshot load and UUID comparison are inside the same_spec callback. aida-cli-lib/src/claim_record.rs:184-190 calls it once per lease, so an empty or absent sessions directory bypasses it. If the worktree resolves the claim scope to the target but HEAD resolves it to a different UUID, is ambiguous, or cannot be read, an exact ended record still makes both entry points reset the worktree target to Approved. The pinned base 700e63a2631fea61ac27504fa3918641c7fcc539 retains In Progress on the same matching claim. This also fails the PR's assertion that it 'verifies the claim scope against the committed UUID.' Make the validation unconditional before ignoring an exact ended claim and cover empty-directory mismatch and unreadable identity on both paths.
+    2. Retain the hold when a successor claim is on origin but the checkout still has the ended predecessor. aida-cli-lib/src/lane_recovery.rs:290-335 reads only checkout claim files. Use the R1 state (dirty canonical object, exact local ended record, no local lease/open PR/hold) with a successor already published on origin. release_claim can fetch the successor and then stop on the dirty-store rebase refusal, leaving the predecessor in the checkout. Recovery skips that predecessor and returns the spec to Approved while the successor holds it. The pinned base 700e63a2631fea61ac27504fa3918641c7fcc539 retains In Progress on that same local predecessor. R2 at aida-cli-lib/src/tests/bug_2970_claim_record_tests.rs:361-386 invokes start before recovery, which refreshes the checkout and so only proves the already-refreshed case. Before discounting the local claim, require current shared claim evidence that rules out a successor, retain the hold on unknown evidence, and exercise the stale-checkout case without a preliminary start.
+    3. Deferred follow-up. Honor fold ownership, including the record-only configuration, when deciding whether an unrelated lease holds the recovered spec. aida-cli-lib/src/lane_recovery.rs:330-333 treats any matching folded UUID as ownership. The PR claims recovery when no lease 'owns the spec directly or through its folded UUID.' With fold_ownership unset or false, an unrelated lease's folded UUID is informational under aida-cli-lib/src/queue_cmd/fold.rs:1-3,111-130, but it leaves the spec In Progress even with exact ended evidence and no actual owner. R5 currently asserts that result with ownership unset. Exercise an active owning fold and a record-only fold separately. The pinned base 700e63a2631fea61ac27504fa3918641c7fcc539 holds the spec in both cases, so this is a gap in the claimed slice rather than a regression.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T14:53:37.669558559Z
+  modified_at: 2026-12-17T14:53:37.669558559Z
   session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
   harness_version: 2.1.351 (Claude Code)
 history:
