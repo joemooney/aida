@@ -3174,7 +3174,7 @@ pub struct SarifWorkbenchEntry {
 }
 
 /// Extract ALL results (confirmed AND suppressed/refuted) from a SARIF 2.1.0 document
-/// for interactive triage in `aida review ui`.
+/// for interactive triage in `aida review workbench`.
 // trace:STORY-3120 | ai:antigravity
 pub fn extract_all_findings_from_sarif(sarif: &serde_json::Value) -> Vec<SarifWorkbenchEntry> {
     let mut out = Vec::new();

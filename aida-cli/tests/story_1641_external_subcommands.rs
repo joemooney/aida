@@ -517,6 +517,44 @@ fn tarball_upgrade_replaces_pair_companion_and_link() {
 }
 
 // trace:STORY-2704 | ai:codex
+// trace:TASK-4385 | ai:codex
+#[test]
+fn review_ui_redirects_without_a_store_and_workbench_dispatches() {
+    let fx = fixture(&[("aida-review-workbench", RECORDING_STUB)]);
+    for argv in [
+        &["review", "ui"][..],
+        &["review", "ui", "--help"],
+        &["review", "ui", "-h"],
+        &["review", "ui", "--sarif", "x", "--port", "1"],
+        &["review", "ui", "--unknown"],
+        &["review", "ui", "--format", "anything"],
+    ] {
+        let out = aida(&fx, &fx.outside, argv, &[]);
+        assert_eq!(out.status.code(), Some(2), "{argv:?}: {}", text(&out));
+        assert!(out.stdout.is_empty(), "{argv:?}: {}", text(&out));
+        assert_eq!(
+            out.stderr,
+            b"The review UI is now a separate program. Run `aida review workbench`.\n"
+        );
+    }
+    use std::os::unix::ffi::OsStrExt;
+    let opaque = Command::new(fx.bin_dir.join("aida"))
+        .current_dir(&fx.home)
+        .args(["review", "ui", "--sarif"])
+        .arg(std::ffi::OsStr::from_bytes(&[0xff]))
+        .output()
+        .unwrap();
+    assert_eq!(opaque.status.code(), Some(2), "{}", text(&opaque));
+    assert!(opaque.stdout.is_empty());
+    assert_eq!(
+        opaque.stderr,
+        b"The review UI is now a separate program. Run `aida review workbench`.\n"
+    );
+    let out = aida(&fx, &fx.outside, &["review", "workbench", "--flag"], &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(stdout(&out).contains("arg=[--flag]"), "{}", text(&out));
+}
+
 #[test]
 fn nested_external_dispatch_help_and_builtin_precedence() {
     let fx = fixture(&[

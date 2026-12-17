@@ -101,6 +101,8 @@ def main() -> int:
         else:
             outcome = "JSON not honoured"
             probe = "Explicitly rejected before dispatch (no local --json contract)"
+            if path == "aida review ui":
+                probe = "Retired command exits 2 with a Workbench redirect on stderr"
         rows.append((path, outcome, probe))
 
     lines = [
