@@ -6,6 +6,48 @@ AIDA runs a team of agents and people in one repository. Some actions change wha
 
 > Most of what follows is built and in the current release. Two pieces are planned and are marked **Planned** where they appear: a per-deputy command policy, and handing authority from one person to another.
 
+## In plain words
+
+### Why did a command come back to me?
+
+Many agents work in a sandbox. It lets them change the project's files and
+keeps Git's own files, settings and hooks out of reach. Saving AIDA's records
+with `aida push --store-only` and starting another agent with `aida queue work`
+need more access. A sandboxed agent may hand you either command. Nothing is
+broken, and no approval is missing.
+
+**Run the command yourself** in your own terminal at the project root.
+
+**Or start a deputy once** in that terminal. Run `aida role enter advisor`, then
+`aida deputy`. Every agent in this project that can write to the deputy's
+inbox can hand it `aida` commands. It runs them under your grant, without
+requiring a grant from the agent. Press Ctrl-C to stop it.
+
+Starting the deputy uses AIDA's shell helper. See [how to set it up](#minting-a-grant-at-your-terminal).
+
+- **Seat.** The job an agent has, such as advisor, implementer or reviewer.
+- **Grant.** The badge for that job. It ends at a set time, 24 hours by default.
+- **Mandate.** Your note saying “carry on while I am away.” It can let the advisor merge approved, tested work until the note expires or you stop it.
+- **Sandbox.** The room an agent works in. A badge cannot open its door.
+- **Deputy.** A helper in your own terminal. Agents hand it commands to run with your badge.
+
+![You at your terminal, a deputy outside the sandbox, agents with badges inside it, and the project's main branch](../showcase/assets/authority-overview.svg)
+
+### What you see, and what to do
+
+| What you see | What to do |
+| --- | --- |
+| `expires in 42m` in the status line | At the project root in your own terminal, run `aida mandate renew --for 24h` while your mandate is active or has just expired. This also extends the grants it covers that are still valid. |
+| `The advisor seat grant expired at ...` | Enter the seat again. An expired grant stays expired. Start the agent again if it was launched with its own grant. |
+| `mandates require a direct human session at an interactive TTY; ...` | Type the mandate command yourself in your terminal. Agents must leave this step to you. |
+| `Read-only file system`, with a path below `.git` | Git or your system reports this. Run the command in your own terminal or start the deputy as described above. |
+| `cannot start the ... implementer in ...: it needs write access to ...` | Start the agent from a normal terminal. |
+
+See [Deputies](deputies.md) for the separate helper that runs scripts.
+
+These rules stop mistakes and keep agents within the permissions you gave them,
+while [harmful software running under your own account can still act as you](#the-threat-model).
+
 ## The terms on this page
 
 - **Role.** A named working context, such as advisor, implementer or reviewer. It shapes what you see: queue filters, the statusline, the instructions a launched agent starts with.
@@ -75,7 +117,7 @@ A session that does not descend from your shell holds no key: for example, one s
 
 ## Expiry and renewal
 
-**Status: built.** A grant lasts 24 hours by default. `--ttl` sets another length, such as `90m` or `72h`, up to the configured cap (24 hours unless raised, never more than 168). The statusline shows the time left once a grant is within two hours of expiry, and an agent session sees a notice at two hours, thirty minutes and expiry. Renewing means entering the seat again at your terminal: `eval "$(aida role enter <seat>)"`.
+**Status: built.** A grant lasts 24 hours by default. `--ttl` sets another length, such as `90m` or `72h`, up to the configured cap (24 hours unless raised, never more than 168). The statusline shows the time left once a grant is within two hours of expiry, and an agent session sees a notice at two hours, thirty minutes and expiry. Mandate renewal can extend still-valid grants it covers. If your grant has expired, enter the seat again at your terminal: `eval "$(aida role enter <seat>)"`.
 
 ## Mandates: keeping work moving while you are away
 
@@ -99,7 +141,7 @@ Some paths never ship under a mandate: the project's authority configuration and
 
 ## The deputy: your grant, running jobs others hand it
 
-**Status: built, with one planned piece.** Agents in a sandbox sometimes need a command that only your shell can run. Instead of a hand-rolled script loop, start a deputy in your terminal: `aida deputy`. Other sessions submit work with `aida deputy submit -- <command>`, and the deputy runs each job under the seat grant your terminal holds.
+**Status: built, with one planned piece.** Agents in a sandbox sometimes need a command that only your shell can run. Start a deputy in your terminal: `aida deputy`. Any session that can write to the deputy's inbox in this project can submit work with `aida deputy submit -- <command>`. A submitter's grant is checked only for attribution. The deputy runs each job under the seat grant your terminal holds.
 
 ![The deputy runs submitted jobs under your grant, without a terminal unless you allow it](../showcase/assets/authority-deputy.svg)
 
@@ -115,7 +157,7 @@ Some paths never ship under a mandate: the project's authority configuration and
 **Status: built.** Some operator acts take several steps (clear a merge hold, then ship; a dev build; a live acceptance run). For those, start the script deputy in your terminal: `aida deputy shell run`. Advisor sessions queue a bash script with `aida deputy shell submit --file FILE --wait`, and the deputy runs it, one at a time, on your terminal. **Every script it runs counts as you at the keyboard.** Starting it at your terminal is your consent to that.
 
 - **Started by you, with an advisor grant.** It refuses exactly where the command deputy refuses, and also without an advisor grant.
-- **Checked before it runs.** Each job must come from a live session with a valid, allow-listed grant on this machine; anything else is refused with a named reason and never runs. The script is shown on your terminal before it runs.
+- **Checked before it runs.** Each job must come from a live session with a valid, allow-listed grant on this machine; anything else is refused with a named reason and never runs. The deputy previews the first line by default. With `--verbose`, it shows the whole script on your terminal before running it.
 - **Recorded.** Each job keeps its script, sha256, submitter, times, exit code and full transcript for 30 days, and `audit.jsonl` records every step.
 
 [Deputies: command vs script](deputies.md) explains when to use which, what each records, and what the script deputy's checks do and do not protect against.
