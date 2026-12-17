@@ -22564,7 +22564,7 @@ The `prompt` / `assemble` subcommands are the review-prompt helpers.
 Usage: aida review [OPTIONS] [SPEC] [COMMAND]
 
 Commands:
-  comments        Publish line comments from the Review Workbench
+  comments        Publish and check line comments on GitHub pull requests and GitLab merge requests
   publish         Publish validated local review evidence, optionally naming filed findings
   authorship      Publish author sessions for the change at the current checked-out head
   nodes           Manage explicitly trusted review publishers (operator only)
@@ -22643,12 +22643,12 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review comments
-Publish line comments from the Review Workbench
+Publish and check line comments on GitHub pull requests and GitLab merge requests
 
 Usage: aida review comments [OPTIONS] <COMMAND>
 
 Commands:
-  publish  Post line comments on a GitHub pull request
+  publish  Post line comments on a GitHub pull request or GitLab merge request
   status   Check workbench comments on a GitHub pull request or GitLab merge request
   help     Print this message or the help of the given subcommand(s)
 
@@ -22670,13 +22670,19 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review comments publish
-Post line comments on a GitHub pull request (GitHub only for now).
+Post line comments on a GitHub pull request or GitLab merge request.
 
 Each comment carries a hidden fingerprint. Only comments from the signed-in account count as
 duplicates.
 
 Exit codes: 0 done, 1 error, 2 invalid input, 42 batch refused, 43 at least one comment refused or
 unknown. An unknown result means the comment may exist, so do not resend it blindly.
+
+On GitLab an SSH alias that looks like a host name must not point to another machine. aida names the
+host of origin to glab. How glab reaches the API of that host is your glab configuration (api_host).
+On GitLab a comment with a line that starts with / and a letter is refused, because GitLab could run
+it as a command.
+A dry run does not read the diff, so it can say would_post for a line that the real run refuses.
 
 Two publishes at the same moment can both post.
 An input declaring external_work_items: [] even though private text was used is not detected.
@@ -22716,8 +22722,8 @@ Check workbench comments on a GitHub pull request or GitLab merge request. Only 
 signed-in account count. Deleted comments and comments edited to remove their marker count as
 absent.
 
-On GitLab the host in origin is used as the API host, so an SSH alias that looks like a host name
-must not point to another machine.
+On GitLab an SSH alias that looks like a host name must not point to another machine. aida names the
+host of origin to glab. How glab reaches the API of that host is your glab configuration (api_host).
 
 If publish returned an unknown result and status now says absent, the comment is not there now. You
 can run publish again with the same input.
@@ -57194,7 +57200,7 @@ Working on aida itself
       "review",
       "comments"
     ],
-    "about": "Publish line comments from the Review Workbench",
+    "about": "Publish and check line comments on GitHub pull requests and GitLab merge requests",
     "flags": [
       {
         "name": "canonical-ids",
@@ -57221,7 +57227,7 @@ Working on aida itself
       "comments",
       "publish"
     ],
-    "about": "Post line comments on a GitHub pull request",
+    "about": "Post line comments on a GitHub pull request or GitLab merge request",
     "flags": [
       {
         "name": "canonical-ids",
