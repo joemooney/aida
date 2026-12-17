@@ -44,40 +44,6 @@ impl Registry {
         self.projects.keys().map(|k| k.as_str()).collect()
     }
 
-    /// Registers a new project or updates an existing one
-    pub fn register_project(&mut self, name: String, path: String, description: String) {
-        let project = Project { path, description };
-
-        self.projects.insert(name, project);
-    }
-
-    /// Sets a project as the default
-    pub fn set_default_project(&mut self, name: &str) -> Result<()> {
-        if !self.projects.contains_key(name) {
-            anyhow::bail!("Project '{}' not found in registry", name);
-        }
-
-        // Update the default project name
-        self.default_project = Some(name.to_string());
-
-        Ok(())
-    }
-
-    /// Clears the default project setting
-    pub fn clear_default_project(&mut self) {
-        self.default_project = None;
-    }
-
-    /// Gets the default project if set
-    pub fn get_default_project(&self) -> Option<(&str, &Project)> {
-        if let Some(default_name) = &self.default_project {
-            if let Some(project) = self.projects.get(default_name) {
-                return Some((default_name, project));
-            }
-        }
-        None
-    }
-
     /// Save the registry to the specified path
     pub fn save<P: AsRef<Path>>(&self, path: P) -> Result<()> {
         let content = serde_yaml::to_string(&self)?;

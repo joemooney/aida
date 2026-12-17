@@ -11,7 +11,7 @@ AIDA tracks what you build and why, with structured context for AI coding agents
 - **5 storage backends** — YAML, SQLite, PostgreSQL, Git worktree, Git sibling
 - **Distributed mode** — offline-capable with node-namespaced IDs and git sync
 - **Hybrid Logical Clocks** — causal timestamp ordering across nodes
-- **Sequence Dispenser** — 2 implementations (file, SQLite)
+- **Sequence Dispenser** — 3 implementations (file, SQLite, in-memory)
 - **Conflict detection** — field-level change detection with resolution strategies
 - **Operation log** — append-only CRDT-inspired event log for merge-free sync
 - **Analytics engine** — velocity trends, cycle time, churn, quality scores
