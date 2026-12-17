@@ -184,6 +184,23 @@ comments:
   modified_at: 2026-12-17T18:17:10.051114474Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28539-12d9-7843-98d2-bf3afccdd1b6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2914):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6e03f4f9ae8d
+    Recorded: 2026-12-17T18:15:24.245050214+00:00
+    Findings:
+    1. F1. Use current committed protected paths in the FULL-tier decision for PRs targeting a non-default branch. The signed rule says 'the rule holds only when the change touches a protected path.' At landing_merge.rs:256-268, full_ci refreshes the admitted target and the PR branch, then reads the committed gate layer from local origin/main by default. The merge guard refreshes main only afterward (landing_merge.rs:787-829). For a review-gated PR current against maintenance, with green FAST only, have the remote main add a custom path touched by the PR while the local origin/main still lacks it. The new precheck skips the FULL read, and the later behind-base check returns Current even after refreshing main. Conversely, if main has removed that custom protection, the stale local set falsely refuses an ordinary PR. At pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6, this latter PR reaches the guarded merge because no FULL precheck makes a decision from that cached set. Refresh the authoritative gate ref before classification, retain the existing fail-closed handling, and cover both addition and removal with a current non-default target.
+    2. F2. Cover unreadable workflow tier evidence at the merge boundary. The new Err arm at landing_merge.rs:246-249 must refuse with CiRed without reading commit checks or sending a merge. The suite covers an untiered workflow, a failing forge read and an unreadable path diff, but none makes repo_is_tiered return Err. A change that treats that Err as untiered would survive both reported mutations and the table. Add a malformed or unreadable workflow fixture that proves the refusal and zero merge requests. Pinned main has no shared tier-evidence error arm.
+    3. F3. Keep STORY-2914 open while its claimed protected-path criterion is unmet. Both the PR title and the sole commit subject at 6e03f4f9ae8d end in the completing (STORY-2914) trailer. If publishing with F1 outstanding, change both to (Refs STORY-2914). Retain completion credit only once the claimed criterion passes.
+    4. F4. STORY-2914 is currently Done. If the PR becomes Refs-only, the advisor should return it to In Progress before landing. BUG-2696 can complete an already-Done spec from Refs merge evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T18:17:19.833327651Z
+  modified_at: 2026-12-17T18:17:19.833327651Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
