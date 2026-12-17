@@ -4543,7 +4543,7 @@ impl Forge for GitLabForge {
             .ok_or_else(rejected)?;
         let diff = file["diff"].as_str().unwrap_or_default();
         let line = Some(comment.line as usize);
-        let row = crate::review_ui::parse_unified_diff_rows(diff)
+        let row = crate::review_diff_rows::parse_unified_diff_rows(diff)
             .into_iter()
             .find(|r| match comment.side.as_str() {
                 "LEFT" => r.old_line == line,

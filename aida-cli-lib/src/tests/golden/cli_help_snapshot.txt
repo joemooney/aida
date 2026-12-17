@@ -22576,8 +22576,6 @@ Commands:
   prepare         Review a change with an AI agent and get line-anchored findings
   propose-fixes   Propose minimal, validated code fixes for confirmed findings in an existing SARIF
                   2.1.0 review file
-  ui              Launch a local interactive review workbench in your browser to triage SARIF
-                  findings and apply proposed fixes case by case
   waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
                   tracked source files and flag malformed or newly added waivers
   sync            Sync team review runs and feedback logs over a conflict-free Git ref
@@ -23405,84 +23403,7 @@ Advanced:
       --json
           Emit machine-readable JSON output
 ===== aida review ui
-Launch a local interactive review workbench in your browser to triage findings
-from a SARIF 2.1.0 file and apply fixes case by case.
-
-Common uses:
-  aida review ui
-      Auto-discover SARIF files from AIDA_REVIEW_SARIF_DIR, .aida/reviews/,
-      .aida/review-telemetry/sarif/, and repo root, opening the newest run.
-  aida review ui --sarif review.sarif --out review-triaged.sarif
-      Open a specific SARIF file and persist triage updates back to disk.
-  aida review ui --sarif-dir ./archives --port 8765 --agent codex
-      Scan an extra archive folder, bind to 127.0.0.1:8765, and use codex for
-      on-demand Propose Fix requests.
-
-Security: binds strictly to 127.0.0.1, requires a per-launch random session
-token (exchanged for an HttpOnly SameSite=Strict cookie), validates Host and
-Origin headers, runs on-demand Propose Fix inside AIDA's zero-tool sandbox,
-and confines all file writes to the repository.
-
-Usage: aida review ui [OPTIONS]
-
-Options:
-      --sarif <PATH>
-          Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files
-          from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the
-          repository root, opening the newest run automatically
-
-      --sarif-dir <DIR>
-          Additional directory to scan for SARIF 2.1.0 files (also honors the
-          `AIDA_REVIEW_SARIF_DIR` environment variable)
-
-      --ref <REV>
-          Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix
-          context (default: `HEAD`)
-
-      --port <PORT>
-          Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)
-          
-          [default: 0]
-
-      --out <PATH>
-          Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as
-          you triage
-
-      --agent <AGENT>
-          Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD
-          to run your own command)
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-
-Advanced:
-      --effort <LEVEL>
-          Reasoning effort for on-demand Propose Fix requests
-
-      --model <MODEL>
-          Model override for on-demand Propose Fix requests
-
-Team Sync:
-      --remote <REMOTE>
-          Git remote used by the Team Review Home Base sync (default: `origin`)
-
-      --sync-ref <REF>
-          Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`;
-          shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)
+<--help did not short-circuit>
 ===== aida review waivers
 Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
 tracked source files in the repository.
@@ -58047,80 +57968,20 @@ Working on aida itself
       "review",
       "ui"
     ],
-    "about": "Launch a local interactive review workbench in your browser to triage SARIF findings and apply proposed fixes case by case",
+    "about": "",
     "flags": [
-      {
-        "name": "agent",
-        "takes_value": true,
-        "help": "Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
-      },
       {
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
       },
       {
-        "name": "dev-html",
-        "takes_value": true,
-        "help": "Dev-only: serve `review_workbench.html` directly from disk on every `GET /` so UI edits reload on browser refresh without recompiling"
-      },
-      {
-        "name": "effort",
-        "takes_value": true,
-        "help": "Reasoning effort for on-demand Propose Fix requests"
-      },
-      {
         "name": "format",
         "takes_value": true,
         "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "model",
-        "takes_value": true,
-        "help": "Model override for on-demand Propose Fix requests"
-      },
-      {
-        "name": "out",
-        "takes_value": true,
-        "help": "Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as you triage"
-      },
-      {
-        "name": "port",
-        "takes_value": true,
-        "help": "Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)"
-      },
-      {
-        "name": "ref",
-        "takes_value": true,
-        "help": "Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix context (default: `HEAD`)"
-      },
-      {
-        "name": "remote",
-        "takes_value": true,
-        "help": "Git remote used by the Team Review Home Base sync (default: `origin`)"
-      },
-      {
-        "name": "sarif",
-        "takes_value": true,
-        "help": "Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the repository root, opening the newest run automatically"
-      },
-      {
-        "name": "sarif-dir",
-        "takes_value": true,
-        "help": "Additional directory to scan for SARIF 2.1.0 files (also honors the `AIDA_REVIEW_SARIF_DIR` environment variable)"
-      },
-      {
-        "name": "sync-ref",
-        "takes_value": true,
-        "help": "Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`; shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)"
       }
     ],
-    "hidden": false
+    "hidden": true
   },
   {
     "path": [
