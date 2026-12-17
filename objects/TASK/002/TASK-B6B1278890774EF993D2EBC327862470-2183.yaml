@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-14T04:30:11.591439181Z
+modified_at: 2026-12-17T06:23:22.666941906Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:eeb6970f
 - deferred-comment:finding-hash:f78313d0
 - integration-feeder
+- operator-held
 - track:integration
 relationships:
 - rel_type: Child
@@ -641,6 +642,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a282ab-6f67-7a81-b9dc-0eef3d66f757
+  author: joe
+  timestamp: 2026-12-17T06:23:22.983976133Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T06:23:22.666941906Z
+deferred_until: manual:product
+deferred_reason: 'Until a project whose default branch is not main is in real use (ruling 2026-12-13). Re-slice then: rename the output fields and labels together with the counts.'
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
