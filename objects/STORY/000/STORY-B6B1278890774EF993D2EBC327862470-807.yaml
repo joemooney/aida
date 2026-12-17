@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T19:27:52.939367877Z
+modified_at: 2026-12-17T19:28:02.618734793Z
 req_type: Story
 tags:
 - authority
@@ -261,6 +261,22 @@ comments:
   content: 'Advisor ruling 2026-12-17 12:28 MST on PR 6240 at a72b6d7eea4 (STORY-2914): F1 is right and small; the r2 brief caused it by forbidding a change in mandate_gates.rs. One more round, work order brief-STORY-2914-r3-signed.md, at most 30 added lines: the name of the gate branch comes from CommittedTip without parsing anything, the branch is fetched, then the gates are read. F2 and F3 fall away with it: the PR completes the story, its status is set by the advisor. Nothing else changes. Clean independent review of the new head.'
   created_at: 2026-12-17T19:27:52.785965929Z
   modified_at: 2026-12-17T19:27:52.785965929Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28579-cf64-79a0-aec6-2a03a6804461
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2914):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a72b6d7eea48
+    Recorded: 2026-12-17T19:25:48.719385602+00:00
+    Findings:
+    1. F1. Refresh the selected gate ref before parsing its committed gate layer. The round-2 brief says, 'Before `load_human_gates`, fetch the branch the gates are read from as well, if it is not the PR’s base.' Use a tiered review-gated repo and an independently approved, pinned, FAST-only PR current with maint that changes custom.txt. Let local origin/main have a valid [landing] mode and valid TOML with [mandate.human_gates] protected_paths = false, while remote main has already repaired the value to [] and no operator protection covers custom.txt. The landing policy is still review-gated, and the selected gate ref resolves to a commit. At aida-cli-lib/src/gate/landing_merge.rs:266-274, human_gates_from_commit rejects the cached value before the fetch can run. The PR refuses with CiRed and 'its protected paths could not be read' even though the authoritative gate layer is readable and the path is ordinary. On pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 the existing merge guard refreshes main and sees the PR as Current against maint, so this same otherwise admissible PR reaches forge transport. Use the branch identity from CommittedTip before reading its gate content and test a cached invalid layer repaired upstream. Preserve the FULL requirement when the refreshed evidence cannot be read.
+    2. F2. If F1 remains unresolved at publication, change the title and completing commit subjects to (Refs STORY-2914). The title and both non-merge subjects at the reviewed head currently end in (STORY-2914). The completion policy requires an explicit Refs title even if commit evidence is absent.
+    3. F3. Deferred follow-up for the advisor. If this PR becomes Refs-only, return STORY-2914 from Done to In Progress before landing. BUG-2696 allows Refs merge evidence to complete an already-Done spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T19:28:02.404661859Z
+  modified_at: 2026-12-17T19:28:02.404661859Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
