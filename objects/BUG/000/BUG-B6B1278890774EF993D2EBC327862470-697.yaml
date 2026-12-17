@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T19:12:07.330732025Z
+modified_at: 2026-12-17T19:16:34.697068503Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -16,6 +16,7 @@ tags:
 - deferred-comment:finding-hash:109f9cfc
 - deferred-comment:finding-hash:14367d57
 - deferred-comment:finding-hash:30c5a4b7
+- deferred-comment:finding-hash:3a3a9349
 - deferred-comment:finding-hash:47535794
 - deferred-comment:finding-hash:4da7c85e
 - deferred-comment:finding-hash:5b283f19
@@ -25,10 +26,12 @@ tags:
 - deferred-comment:finding-hash:7e3933a8
 - deferred-comment:finding-hash:83c7ac82
 - deferred-comment:finding-hash:855c77e1
+- deferred-comment:finding-hash:888da249
 - deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:982cb7d4
+- deferred-comment:finding-hash:a9fe8ab3
 - deferred-comment:finding-hash:b4baa311
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
@@ -1392,6 +1395,42 @@ comments:
   created_at: 2026-12-17T19:12:07.330728328Z
   modified_at: 2026-12-17T19:12:07.330728328Z
   session_id: 01a285285da7
+- id: 01a2856f-4fe5-7f81-9b60-c0d2d982c034
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a3a9349
+
+    from-review:BUG-2970
+    Reviewed sha: e622bcbce9aa8f1e6b41e13c4dba2272b9a54045
+
+    F5 [BUG-2970] The new hygiene failure path has no T5 coverage for a dirty store, unreachable origin with an eligible claim, or a receive-hook refusal. The BUG-2902 helper tests exercise a different entry point and never assert unchanged origin, checkout and hygiene reporting together. Main had no expiry step. Add disposable-store tests through finish_hygiene that verify each refusal preserves state and the preexisting exit and advisor payload while emitting the single claims summary line.
+  created_at: 2026-12-17T19:16:34.405291175Z
+  modified_at: 2026-12-17T19:16:34.405291175Z
+  session_id: 01a2856afd48
+- id: 01a2856f-5076-7371-bd54-ff9d6cca658e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:888da249
+
+    from-review:BUG-2970
+    Reviewed sha: e622bcbce9aa8f1e6b41e13c4dba2272b9a54045
+
+    F6 [BUG-2970] The error summary contradicts uncertain push evidence. If the remote updates its ref but the reply is lost, coordination.rs:2063 correctly says the claim may have been released. aida-cli-lib/src/session_hygiene.rs:276–278 prefixes the same message with 'not removed'. Preserve the unknown outcome in the summary so the operator can distinguish it from a confirmed refusal.
+  created_at: 2026-12-17T19:16:34.550647995Z
+  modified_at: 2026-12-17T19:16:34.550647995Z
+  session_id: 01a2856afd48
+- id: 01a2856f-5109-7cc1-81bf-3efd162a5cf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9fe8ab3
+
+    from-review:BUG-2970
+    Reviewed sha: e622bcbce9aa8f1e6b41e13c4dba2272b9a54045
+
+    F8 [BUG-2970] aida show BUG-2970 reports Done. If this lands as a Refs slice while the claimed criteria are still unmet, the BUG-2696 rule in db_reconcile.rs can still complete it. Ask the advisor to restore In Progress before a partial landing.
+  created_at: 2026-12-17T19:16:34.697064450Z
+  modified_at: 2026-12-17T19:16:34.697064450Z
+  session_id: 01a2856afd48
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
