@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T07:28:43.349530681Z
+modified_at: 2026-12-17T12:43:12.950106010Z
 req_type: Story
 tags:
 - architecture
@@ -307,6 +307,13 @@ comments:
   created_at: 2026-12-17T07:28:43.349530681Z
   modified_at: 2026-12-17T07:28:43.349530681Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28407-2e2a-7e43-9df3-aaf260ba19a0
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: STORY-3962, unused core modules. The whole task is the signed brief .aida/tmp/brief-STORY-3962-dead-modules-signed.md, sha256 13b51a6f0da2. New branch story-3962-unused-core-modules from main, codex, Refs, pure deletion of five modules that nothing calls, at most 60 added lines. The unused [dispatch.routing] section (TASK-1092) goes with them: no launch path ever read it.'
+  created_at: 2026-12-17T12:43:12.810779010Z
+  modified_at: 2026-12-17T12:43:12.810779010Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
