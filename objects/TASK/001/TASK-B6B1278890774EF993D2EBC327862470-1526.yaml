@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-05T14:12:34.433574379Z
+modified_at: 2026-12-17T18:22:04.769448879Z
 req_type: Task
 tags:
 - admission
@@ -619,6 +619,13 @@ comments:
     A reference merge (commit 9968e22eabf1, `(Refs TASK-3920)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-05T14:12:34.433568035Z
   modified_at: 2026-12-05T14:12:34.433568035Z
+- id: 01a2853d-6d58-7253-ba2e-d628d140bf98
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): the parked recovery record of PR 4768 has no production caller and the two missing slices get no lane. It is deleted as unused code (Refs STORY-3962); this spec is closed when that is on main.'
+  created_at: 2026-12-17T18:22:04.769448879Z
+  modified_at: 2026-12-17T18:22:04.769448879Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
