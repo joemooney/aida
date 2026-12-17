@@ -17,11 +17,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T16:11:09.470215891Z
+modified_at: 2026-12-17T16:45:29.785766347Z
 req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:087584b5
+- deferred-comment:finding-hash:86f33332
 - deferred-comment:finding-hash:8d994d37
 - deferred-comment:finding-hash:a0150446
 - deferred-comment:finding-hash:cb85a9da
@@ -322,6 +323,18 @@ comments:
   modified_at: 2026-12-17T16:06:30.205913728Z
   session_id: 01a284b9-3c56-7d92-a163-a81872547035
   harness_version: 2.1.351 (Claude Code)
+- id: 01a284e4-ff39-7c23-ab75-c68754c4b8a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86f33332
+
+    from-review:BUG-2978
+    Reviewed sha: ab94ee590b8c19b341be5f99b0e33f91cdfc4bda
+
+    Deferred follow-up. Update the PR description with the round-two evidence for ab94ee590b8c. It still reports the targeted run at a2385ba9186 and omits the signed brief's requested results for both expressibility mutations, the approximately 120-byte TMPDIR run, and the final targeted run at the published head.
+  created_at: 2026-12-17T16:45:29.785757945Z
+  modified_at: 2026-12-17T16:45:29.785757945Z
+  session_id: 01a284e23927
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
