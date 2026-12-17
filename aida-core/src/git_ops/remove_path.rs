@@ -31,7 +31,9 @@ fn commit_without_paths_with_email(
     ];
     let run = |args: &[&str]| -> Result<String> {
         let argv = [&config[..], args].concat();
-        let result = git_with_env(repo, &argv, &[("GIT_INDEX_FILE", index)])?;
+        // trace:BUG-2970 | ai:codex — build on the real parent, never a refs/replace/* object.
+        let env = [("GIT_INDEX_FILE", index), ("GIT_NO_REPLACE_OBJECTS", "1")];
+        let result = git_with_env(repo, &argv, &env)?;
         ensure!(result.success, "git {} failed: {}", args[0], result.stderr);
         Ok(result.stdout)
     };
@@ -99,5 +101,36 @@ mod tests {
         assert!(missing.is_err());
         assert_eq!(std::fs::read(index).unwrap(), before);
         assert_eq!(run(&["rev-parse", "HEAD"]), parent);
+    }
+
+    // trace:BUG-2970 | ai:codex
+    #[test]
+    fn bug_2970_removal_ignores_replacement_objects() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        super::super::init(repo).unwrap();
+        super::super::configure_user(repo, "Test", "test@example.invalid").unwrap();
+        let run = |args: &[&str]| {
+            let result = git(repo, args).unwrap();
+            assert!(result.success, "{args:?}: {}", result.stderr);
+            result.stdout
+        };
+        std::fs::write(repo.join("a"), "claim").unwrap();
+        std::fs::write(repo.join("b"), "spec").unwrap();
+        run(&["add", "a", "b"]);
+        run(&["config", "commit.gpgsign", "false"]);
+        run(&["commit", "-m", "seed"]);
+        let parent = run(&["rev-parse", "HEAD"]);
+        // A local replacement of the parent whose tree has only `a`.
+        run(&["rm", "--cached", "b"]);
+        let only_a = run(&["write-tree"]);
+        run(&[
+            "replace",
+            &parent,
+            &run(&["commit-tree", &only_a, "-m", "fake"]),
+        ]);
+        let commit = commit_without_paths(repo, &parent, &["a"], "remove").unwrap();
+        let tree = run(&["ls-tree", "--name-only", &commit]);
+        assert_eq!(tree, "b");
     }
 }

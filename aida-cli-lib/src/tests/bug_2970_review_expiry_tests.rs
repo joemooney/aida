@@ -114,6 +114,33 @@ fn bug_2970_legacy_store_cannot_use_enclosing_origin() {
     assert_eq!(tip(dir.path(), dir.path()), before);
 }
 
+#[test]
+fn bug_2970_one_hub_for_fetch_and_push() {
+    use crate::session_hygiene::{render_summary, HygieneOutcome};
+    let (dir, store, _) = fixture(1);
+    let (root, branch) = (dir.path(), git::current_branch(&store).unwrap());
+    run(root, &["clone", "--bare", "origin.git", "second.git"]);
+    let url = String::from_utf8(run(&store, &["remote", "get-url", "origin"])).unwrap();
+    let second = root.join("second.git");
+    let tips = || (tip(root, &store), run(&second, &["rev-parse", &branch]));
+    let before = tips();
+    // First the push URL is the second repository only, then both.
+    for (flag, push) in [
+        ("--replace-all", second.to_str().unwrap()),
+        ("--add", url.trim()),
+    ] {
+        run(&store, &["config", flag, "remote.origin.pushurl", push]);
+        let err = expire_review_claims(&store, Utc::now(), false).unwrap_err();
+        let outcome = HygieneOutcome {
+            expired_claims: Some(Err(format!("{err:#}"))),
+            ..Default::default()
+        };
+        let why = "claims kept: the hub `origin` pushes to another address than it fetches from";
+        assert!(render_summary(&outcome, false).contains(why), "{err:#}");
+        assert_eq!(tips(), before);
+    }
+}
+
 fn assert_retention(claim: &Claim) {
     let now = Utc::now();
     assert!(expired(claim, now, &claim.host));

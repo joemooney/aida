@@ -52,7 +52,6 @@ pub fn expire_review_claims(
     }
     let branch = store_checkout(store)?.branch;
     let hub = git::store_pull_remote(store, "origin", &branch);
-    let tip = git::fetch_store_tip_from(store, &hub, &branch)?;
     let time_left = || {
         push_by
             .checked_duration_since(Instant::now())
@@ -62,6 +61,15 @@ pub fn expire_review_claims(
     let read = |args: &[&str], input: Option<&[u8]>| {
         store_git_within(store, args, input, time_left()?).map_err(anyhow::Error::msg)
     };
+    // trace:BUG-2970 | ai:codex — fetch from and push to one, identical URL.
+    let urls = |flag| read(&["remote", "get-url", flag, "--all", &hub], None).ok();
+    let fetch = (time_left()?, urls("--all")).1;
+    let lines = |f: &Vec<u8>| f.split(|b| *b == b'\n').filter(|l| !l.is_empty()).count();
+    if fetch.as_ref().is_none_or(|f| lines(f) != 1) || fetch != urls("--push") {
+        let why = "pushes to another address than it fetches from";
+        anyhow::bail!("review claims kept: the hub `{hub}` {why}");
+    }
+    let tip = git::fetch_store_tip_from(store, &hub, &branch)?;
     let paths = {
         let mut paths = candidates;
         let prefix = "coordination/leases/";
