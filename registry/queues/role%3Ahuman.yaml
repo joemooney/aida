@@ -488,3 +488,10 @@
   note: 'manual condition older than 14 days; manual:advisor: manual (waiting on advisor to decide)'
   added_at: 2026-12-17T17:05:31.193632039Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a1ee23-f69a-7d42-9818-5c0bba97be5d
+  position: 88000
+  added_by: aida:defer-resurface
+  note: 'operator hold retained; spec:BUG-2706=in-progress: met (BUG-2706 is in-progress)'
+  added_at: 2026-12-17T19:11:44.110681007Z
+  for_role: human
