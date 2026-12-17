@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T20:28:20.942917246Z
+modified_at: 2026-12-17T21:06:30.653523841Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -529,6 +529,26 @@ comments:
   modified_at: 2026-12-17T19:28:30.019556272Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
+- id: 01a285d3-f6e0-7fb2-98ac-b5f904ff23e5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 82115a6558f4234cb738588892663468bc54248e (launcher merge) and its pending 25-added-line diff.
+
+    AC1: [evidence: behavioral-test] The existing duplicate fixture uses the named spool `-ops` and checks the complete queued command hints for `--name=-ops` plus the dead-warning status suffix. See `aida-cli-lib/src/pr_train_request.rs:310` and `:320`. The suffix is shared by both paths. The deputy name validator allows ASCII letters, digits, hyphens and underscores, so a valid name remains one argument in the printed equals form.
+
+    AC2: [evidence: behavioral-test] The fixture moves the job from incoming to running and verifies that a second request is refused without a cancel hint. See `aida-cli-lib/src/pr_train_request.rs:330`. The existing lookup still skips finished and expired jobs and ignores jobs for other PRs. The refusal is based on the observed spool state. A job may advance from queued to running before the deputy services a cancellation.
+
+    AC3: [evidence: documentation-inspection] `docs/cli/04-git-lifecycle.md:276` gives the named-deputy syntax, limits the cancellation hint to a queued request and says when the deputy carries it out. `aida-cli-lib/src/pr_train_request.rs:13` describes this repository's four-hour runtime budget and notes that a project can exhaust it when its own CI limit is four hours. The state branch selects diagnostic text after the existing duplicate decision.
+
+    With the reviewed `327d3503883` implementation, the named-hint and running-hint assertions each failed in a separate one-test run (rc=101). All mandatory gates then passed on the final diff. The last cargo test ran four tests and returned rc=0 against frozen tree `7a6a691cbfc82f4ebd8ada13e165baf39bf690a0`.
+
+    Publication handoff for PR 6244 against `main`. The native seat leaves the tested files for one host commit. The PR body with command output and both regression failures is at `/tmp/story-3512-r1.TIIdLAPY/PR-6244-body.md`, with the same evidence in the declaration commit body. The existing PR needs its body refreshed and its head checked after the host push. Confirm the subjects with `git log --format=%s origin/main..HEAD` on the new commit.
+  created_at: 2026-12-17T21:06:30.653523841Z
+  modified_at: 2026-12-17T21:06:30.653523841Z
+  session_id: 01a285b0c233
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
