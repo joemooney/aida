@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T19:15:57.269188455Z
+modified_at: 2026-12-17T19:16:10.189497252Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -341,6 +341,23 @@ comments:
   content: 'Advisor ruling 2026-12-17 12:25 MST, BUG-2840 S1 (one slice, replaces S1a and S1b): the work order is the signed brief brief-BUG-2840-s1-scope-signed.md, branch bug-2840-pull-scope, codex, Refs. The pull itself says which live store its private checkout belongs to, through one scope for the current thread; nothing is found out from the path. Agreed on top of the ruling of 12:12: the common-git-dir check is the first act inside the scope, because an inherited GIT_DIR would answer for the live store before it; the probes outside the command builder ask the same thread_local; a repository that is not a store is rebased in place as on main, with main''s abort of a failed rebase. Earlier findings on PR 6226 and PR 6234 about path layouts do not apply to this slice. Clean, strict, independent review; one fix round.'
   created_at: 2026-12-17T19:15:57.118609062Z
   modified_at: 2026-12-17T19:15:57.118609062Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2856e-f084-7ae2-a779-b454e8275f53
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2840):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 30c0cd18cfc0
+    Recorded: 2026-12-06T03:43:31.033746444+00:00
+    Findings:
+    1. AC1 says “pull never leaves a rebase in progress on exit (success, error, timeout or signal).” Send ordinary SIGTERM to the aida pull PID after Git has written rebase-merge and while the rebase child is still running. The expected state on pull exit is the restored branch or a completed rebase. The new guard runs only in Drop, so ordinary signal termination bypasses it and leaves the rebase in progress. A later command's recovery cannot satisfy the on-exit criterion. Pinned main also left this state on signal. Handle catchable cancellation in the pull lifecycle, quiesce the Git child before cleanup, and cover the signal path with a process-level test. Clarify the requirement's boundary for uncatchable termination.
+    2. AC2 says “a stale rebase-merge dir with no live owner is auto-recovered (abort + backup ref) by the next store command.” With a stopped AIDA rebase and a free writer lock, run aida comment add on an existing spec using the normal cached Git backend. It should back up and abort the stranded rebase before adding the comment. Instead comment_cmd.rs:305 calls save, cached_git_backend.rs:2019 enters GitBackend::lock_store, and git_backend.rs:2218–2225 calls the raw acquire and then the existing refusal directly. None reaches the recovery added to the three store_lock.rs wrappers. This is the same refusal as pinned main. Integrate recovery at the canonical transaction boundary before reading or validating mutable snapshots, and exercise a real comment or spec write as the first command after interruption.
+    3. A manual store rebase with a staged, uncommitted conflict resolution has valid head-name metadata and a resolvable detached HEAD. If another seat then invokes aida pull (store_push_pull.rs:3143), the new outermost recovery backs up only HEAD and automatically aborts the operator's rebase. Git resets the index and tracked worktree, losing the uncommitted resolution and removing the rebase state. Pinned main's store_lock.rs:503 refused the same second command and preserved the operator's work. Require durable provenance for a recoverable AIDA-started rebase and preserve explicit operator recovery for unowned or ambiguous state. Add a regression that verifies the manual rebase and its staged contents survive the second command.
+    4. AIDA's store lock is close-on-exec (store_lock.rs:484–487). If only the pull parent dies while its git rebase or git rebase --continue child survives, a second writer can acquire the lock while the old child is still mutating the store. The new outermost path runs update-ref and rebase --abort against that same operation (git_ops.rs:2490–2495), and can enter its writer closure if abort succeeds. A free AIDA lock therefore permits simultaneous repository operations, and an index lock covers only individual Git steps. Pinned main instead refused while the rebase marker was present. Bind recovery admission to Git child lifetime or a surviving owner and test refusal while a child can still continue, followed by recovery once it has exited.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T19:16:09.988122282Z
+  modified_at: 2026-12-17T19:16:09.988122282Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
