@@ -2971,6 +2971,16 @@ comments:
   created_at: 2026-12-17T01:47:04.928210336Z
   modified_at: 2026-12-17T01:47:04.928210336Z
   session_id: 01a281ab2e15
+- id: 01a281b1-7894-7310-8dbc-e56eb3dfe018
+  author: joe
+  content: |-
+    Advisor, 2026-12-16: P5a (PR 6208) is approved at 73550cd2ca4 and lands as it is; its three findings are below the blocking tier and go into P5b (publish on GitLab, completes the spec), draft .aida/tmp/brief-STORY-4170-p5b-product-draft.md.
+    Decided for P5b: (1) On GitLab a comment with a line that starts, after optional whitespace, with "/" and an ASCII letter is refused before any post, also in a dry run, with the new reason quick_action_in_body, because GitLab can run such a line as a command of the signed-in account. GitHub is unchanged. (2) HTTP 408 counts as outcome_unknown. (3) The merge request versions are read as one page of 100; the input head must be among them. (4) Cap 370 changed lines, tests included. (5) From the review of P5a: an origin path with an empty segment before ".git" is refused before any call; an empty page of the notes listing ends the listing only when GitLab names no next page, because GitLab filters a page after it is cut; the help says that how glab reaches the API of the named host is the user's glab configuration (same rule as for gh, 12-15 15:34).
+    Out of scope of P5b, and no finding against it: a line outside the hunks of the diff; image or file comments; versions beyond the newest 100; a dry run does not read the diff, so it can say would_post for a line that the real run refuses (said in the help); two publishes at the same moment; GitLab older than 18; editing, resolving or deleting comments. Signature and launch after PR 6208 is on main.
+  created_at: 2026-12-17T01:50:21.074506767Z
+  modified_at: 2026-12-17T01:50:21.074506767Z
+  session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
