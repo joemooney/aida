@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-14T14:49:30.191261348Z
+modified_at: 2026-12-17T06:23:26.410132562Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -311,6 +311,13 @@ comments:
   modified_at: 2026-12-14T14:49:30.191261348Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a282ab-7d9f-76d3-b66c-0b52a2db38e8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:30 MST (not a lane instruction): AC3 is DROPPED from this spec; one slice with AC1 and AC2 completes it. The refusal at start prevents new claims from the work machine. 25 claim files of that host are in the store now; removing old claims of any host is one separate job with its own brief and a clean independent review (note of 12-15 on BUG-2970), and the named-idle-host release of PR 5113 is not continued. Product writes the brief once BUG-2970 C4a is on main. No lane before that.'
+  created_at: 2026-12-17T06:23:26.410132562Z
+  modified_at: 2026-12-17T06:23:26.410132562Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
