@@ -148,7 +148,7 @@ no-filesystem build.
 
 | Item | Kind | Description |
 |------|------|-------------|
-| `Storage` | struct | Higher-level facade over the object store: locking, save/add, session info. (Consumed by the MCP server.) |
+| `Storage` | struct | Higher-level facade over the object store: locking and save/add. (Consumed by the MCP server.) |
 | `object_store` (module) | module | Lower-level YAML object store (one file per spec). |
 | `StorageError` | enum | Storage operation errors. |
 
@@ -178,7 +178,7 @@ no-filesystem build.
 | `conflict` (module) | module | Conflict detection/resolution types. |
 | `workspace` (module) | module | Workspace-config handling. |
 | `analytics` (module) | module | Analytics/rollup helpers (consumed by `aida-server`). |
-| `ai` (module) | module | AI evaluation client + types (`AiClient`, `AiMode`, `BackgroundEvaluator`, …). |
+| `ai` (module) | module | AI evaluation client + types (`AiClient`, `AiMode`, …). |
 
 ---
 
