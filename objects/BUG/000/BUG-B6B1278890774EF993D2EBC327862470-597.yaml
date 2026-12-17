@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T12:38:48.924545776Z
+modified_at: 2026-12-17T12:38:51.788975343Z
 req_type: Bug
 tags:
 - machinery
@@ -93,6 +93,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for BUG-2840. Request changes. Reviewed the complete landed diff f30358031170b6d52273e49c69090dff52b92e63 against pinned main 4f34af082874f156e57f26630887466dfc04c819, also the PR merge base. The landed tree equals the tree of attested head 30c0cd18cfc04fd5b84345cc8e07d4ace06a667d.. No triage reason was given.'
   created_at: 2026-12-17T12:38:45.951179777Z
   modified_at: 2026-12-17T12:38:45.951179777Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28403-3364-7310-8438-a0b596d080da
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-17 on the sketch .aida/tmp/sketch-BUG-2840-private-rebase.md (sha256 e48d8f372918): a store pull rebases in a private worktree inside the store's own git dir, and the live .aida-store only makes one final move, under the store write lock, when HEAD and branch are still the ones it started from.
+    Decisions:
+    1. Acceptance: AC1 holds, with one accepted exception: a kill inside the final move (about 0.13 s) can leave upstream's content as pending changes; HEAD is then the old one, nothing is lost and no write is blocked. AC2 (automatic recovery of a stale rebase) is dropped: our own pulls no longer leave one, and a guess about somebody else's rebase is what closed PR 5223. AC3 (duplicate picks) is dropped: it was never reproduced, and its likely cause, repeated partial rebases, ends with S1.
+    2. Slices: S1 the pull (Refs, cap 300). S2 rollback_commit_if_head_matches (completes, cap 150), inside this spec, starts only after BUG-2970 is finished.
+    3. Additions to S1: (a) the cleanup deletes only entries directly below `aida-pull/` of this store's own git dir, refuses a link at `aida-pull` or at an entry, and removes only the worktree registrations that point there; never a general `git worktree prune`, because that also drops entries of other people's missing worktrees. (b) `rebase.updateRefs=false` is pinned beside `rebase.autoStash=false`, so no other branch moves. (c) a cleanup that fails is a warning when the pull itself succeeded, and an error only before a new private worktree is made.
+    4. The slice deletes files and changes the store's write path: clean independent review, one fix round, no landing on a ruling.
+  created_at: 2026-12-17T12:38:51.788975343Z
+  modified_at: 2026-12-17T12:38:51.788975343Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
