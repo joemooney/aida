@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T06:37:30.776209090Z
+modified_at: 2026-12-17T07:11:10.969958154Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -46,6 +46,22 @@ comments:
   modified_at: 2026-12-17T06:22:39.577723241Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
+- id: 01a282d7-32db-7a90-a132-2da69be0c4ec
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4143f8d5c2405632ba90738c16ecd25f0f88da78 plus native working-tree diff b5548d2ea48485a62a36e803fc6c0ec72ee49966. The merge-base commit diff is empty before the host commit. The pending source diff has 220 changed lines and no untracked additions.
+
+    AC1: [evidence: behavioral-test] Main reproduced the missing-anchor and wrong-SHA cases in live pull and reconcile-status. The patched run passed both sets, the open-PR and unavailable-lookup retry cases, and the squash and rebased-slice controls. The write-time checks are at aida-cli-lib/src/db_reconcile.rs:1385 and :4409. The criteria veto remains in the completion seam on the write path.
+
+    AC2: [evidence: behavioral-test] The guard scans the six application crate roots and checks planted direct writes under the MCP and server labels. The locked writer reads implements relationships in their stored order, skips missing or unfinished targets, and uses the first Completed target's SHA. The guard fixtures are in aida-cli-lib/src/tests/story_1418_completion_seam_tests.rs:518. The positive second-anchor fixture checks the stored SHA in aida-cli-lib/src/tests/auto_bump_done_tests.rs:1598. Both write paths use the locked value for their completion records.
+
+    I checked relationship spelling and target identity, empty and multiple targets, a Completed target without a recorded SHA, and the two retry decisions. A covers proposal can be recomputed on a later pull and cannot create a new replayable closure-hold note or open-PR retry row. Old replay rows and notes lack covers provenance. Existing REST and gRPC server updates can persist Completed through status conversion outside the completion seam, as reported in the PR body under the brief's scope.
+  created_at: 2026-12-17T07:11:10.969958154Z
+  modified_at: 2026-12-17T07:11:10.969958154Z
+  session_id: 01a282b821a6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
