@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T18:22:22.276947456Z
+modified_at: 2026-12-17T19:13:25.863780171Z
 req_type: Story
 tags:
 - authority
@@ -201,6 +201,23 @@ comments:
   modified_at: 2026-12-17T18:17:19.833327651Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2856c-6fc8-7943-9a44-4b0d6d2dcfd7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `27ef9ae8a0cb572e7a3daf723787f07456f7d853`. Reviewed the merge-base diff from `origin/main` and both pending files for the host commit. The launcher tested pending tree `0b532162f08d864146b025517b6cce0001584a61`.
+
+    - F1 [evidence: behavioral-test] `landing_merge.rs:256` uses the gate selection returned by the existing mandate-gates loader and refreshes its branch when it differs from the admitted base. `story_2914_full_tier_at_merge_tests.rs:22` covers adding and removing protection on remote main while the PR is current with maint. With the fetch omitted, the first case merged and the second refused. The final suite passed both.
+    - F2 [evidence: behavioral-test] `landing_merge.rs:247` refuses unreadable workflow tiers before reading checks or attempting transport. `story_2914_full_tier_at_merge_tests.rs:24` uses invalid UTF-8 and verifies the refusal text and both zero-call assertions. Returning success in the error arm made that fixture merge. The final suite passed the restored refusal.
+    - The branch name preserves the selector's exact case and suffix, including nested branch names. The existing ref lookup must resolve a commit. A missing or unreadable gate source, a failed fetch, or a source selection change leaves the protected-path check unresolved and requires FULL evidence. The implementation uses the existing loader to expose the private branch name, so malformed cached gate content still requires FULL evidence after upstream repair.
+    - Review-gated GitHub callers still reach the existing merge guard and authority checks before any transport request. The guard checks the live base and the caller's floor and authority. The new fetch uses the existing Git boundary. The table retains all prior cases. The new maint cases pin its live forge metadata so a retargeting refusal cannot mask stale gate behavior.
+
+    All seven requested prechecks passed. The final targeted job returned 0 with 251 tests passed and zero failures. PR #6240's Round 2 section records both mutation failures and the validation results.
+  created_at: 2026-12-17T19:13:25.863780171Z
+  modified_at: 2026-12-17T19:13:25.863780171Z
+  session_id: 01a2853d769f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
