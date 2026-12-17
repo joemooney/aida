@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T17:14:17.496029575Z
+modified_at: 2026-12-17T18:01:32.270421480Z
 req_type: Story
 tags:
 - authority
@@ -108,6 +108,26 @@ comments:
   modified_at: 2026-12-17T16:51:52.064301761Z
   session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2852a-9deb-7e90-88c0-4171ff7bfb94
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a4fe8c285b70e26e4c8617aa50453523a84d7e23 plus the pending native-seat diff and its new test file. The signed brief governs this review.
+
+    AC1: [evidence: behavioral-test] The shared merge boundary checks CI before claiming a merge. The test covers Ship, Drain, Burndown and Release, verifying the SHA queried and the merge count for FAST and FULL. GitHub tier detection uses the main worktree and the shared tier judge.
+
+    AC2: [evidence: behavioral-test] The review-gated cases exercise a protected path, an ordinary path and an unreadable diff. Missing, pending, failed, unreadable and unpinned evidence exercise the refusal text and transport boundary. The train, GitLab and untiered cases exercise the approved exemptions.
+
+    AC3: [evidence: documentation-inspection] The landing table confirms that after-PR releases wait for CI in both modes and that an ordinary review-gated release has no separate FULL-tier requirement.
+
+    Strict probe findings: a green FAST aggregate or a green FULL run for another commit provides no merge admission. Check multiplicity and check-name interpretation stay with the existing tier judge. An unreadable path diff requires the protected-path CI rule. Any subsequent mode, authority, hold or base refusal remains in the existing guard. The outside-path inventory adds only names used by the shared boundary and calls out human merge ownership. Existing tests were preserved.
+
+    Validated pending tree `f28cadea54959afc062f538ab2587e269da0963a`. Both mutations failed on the intended case and were restored. Production check, formatting, ratchet, structural checks, 51 FAST gates and both Rust guard suites passed. The final run passed all 251 tests after building the matching CLI for the existing reviewer fixture. The guard suite included the frozen outside-path check. Independent strict PR review follows host publication.
+  created_at: 2026-12-17T18:01:32.270421480Z
+  modified_at: 2026-12-17T18:01:32.270421480Z
+  session_id: 01a284ff16bf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
