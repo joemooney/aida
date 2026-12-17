@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-15T20:17:30.815387438Z
+modified_at: 2026-12-17T06:01:46.297010827Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -771,6 +771,24 @@ comments:
   modified_at: 2026-12-15T20:17:30.815387438Z
   session_id: 01a27b16-7a0e-76b1-b34c-7d88fe580241
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28297-a70c-7470-b066-049fbab41273
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 23:15 MST: the C4 design note .aida/tmp/design-BUG-2970-c4.md (sha 550bf13fb787) is ACCEPTED. Checked against coordination.rs, session_start.rs, session_end.rs and lane_recovery.rs on main 4370188fc04. No new deletion at session end; the next start in the same clone may replace exactly the claim that this clone's own private record marks as ended. This replaces D1 to D5 of the old sketch and unparks C4. No lane before the C4a brief is signed.
+    Decisions for the brief:
+    1. 'ended' is written BEFORE release_claim is called and before lane_recovery::reconcile_observed, so that a crash or a slow push in between is covered. release_claim does not change.
+    2. All five fields must match and be non-empty. 'held' overwrites an older record only after this start really acquired a claim that it did not adopt.
+    3. Condition 4 (no local lease) counts alias spellings of the same spec. An unreadable lease table or record means: refuse at the start, and 'still held' in shared_claim_holds.
+    4. The decision runs inside the store write lock, after the refresh, and again on every retry.
+    5. shared_claim_holds uses the same function. It is accepted that a spec can then be Approved while its ended claim is still on origin, and that a start on another host is refused until expiry or heal, as today.
+    6. The record must be ignored by git, must not be copied to the store, and must not be writable from inside a contained lane. The PR body says how that was checked.
+    7. C4a at most 260 changed lines, Refs. Author codex, fresh independent review, clean approval required: it never lands on a ruling. One fix round, then close.
+    8. C4b follows after C4a. Check BUG-2897 against it first; its criterion 1 (the claim is also gone from origin) asks for more than marking the record.
+    --force-claim on dell1 stays until two fix rounds of one spec in a row have started without it.
+  created_at: 2026-12-17T06:01:46.297010827Z
+  modified_at: 2026-12-17T06:01:46.297010827Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
