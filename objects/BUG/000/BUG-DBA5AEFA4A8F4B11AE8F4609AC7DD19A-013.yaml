@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-10T22:05:22.628439105Z
+modified_at: 2026-12-17T22:11:11.625896377Z
 req_type: Bug
 tags:
 - intent
@@ -35,6 +35,22 @@ comments:
   modified_at: 2026-12-10T22:05:22.628439105Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2860f-309e-78a3-a5e8-39357f8e631f
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (2026-12-17 15:14 MST, claude-advisor-127) of the sketch .aida/tmp/sketch-BUG-2877.md, sha b581ac34505d (product). Approved, three slices, codex first, Claude if codex's filter refuses.
+    Facts added by product: with 5 ordinary deny patterns a pull is refused at 200 messages (version 2) and at 100 (version 1): the patterns are compiled again for every parse and every commit parses all its files again (quadratic).
+    Rulings:
+    - S1 first, parse once: compile the deny patterns once per command, and keep the result of a message check per blob id (same bytes = same result, wherever and whenever the file appears), instead of comparing with the commit before at the same path. Path rules, size limits, the immutability check and the count stay per commit. No trust change; standard review. Tests count parses and compiles (N and P, not quadratic), never time. Refs BUG-2877.
+    - S2, the checkpoint for enrolled writers as sketched (one file per branch, enrollment digest over profile + branch, tip must be the accepted local tip or its ancestor). The ancestor rule applies to version 1 too. Trust boundary: strict, clean independent review, no landing on a ruling. Refs BUG-2877, unless S3 is not needed: then S2 completes.
+    - S3 (one cat-file --batch) only if the counts after S2 show it is needed; decided then.
+    - Criterion 4 is met by "finishes": no resume is built.
+    - The residual risk (a process of the same user that also moves the local branch owns the whole folder) is accepted and is said in one sentence in the docs with S2.
+    - Order: S1 may start when BUG-2883 S1 is on main (S1 touches check_patterns and branch_history; BUG-2883 S2 touches sync, list and open). S2 after BUG-2883 S2.
+  created_at: 2026-12-17T22:11:11.625896377Z
+  modified_at: 2026-12-17T22:11:11.625896377Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
