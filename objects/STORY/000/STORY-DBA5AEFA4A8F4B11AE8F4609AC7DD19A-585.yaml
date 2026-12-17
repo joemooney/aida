@@ -1,5 +1,6 @@
 id: 01a28532-be9b-7b82-9dcf-6a2c71ec55e9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-585
+agreed_id: STORY-4336
 title: 'Review PR-6240: [AI:codex] fix(landing): a merge needs a green full CI run at the exact head (STORY-2914)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a284ff`) for branch `story-2914-full-tier-at-merge`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T18:10:56.036224986Z
   session_id: 01a284ff16bf
+  changes: []
+- id: 01a28539-78e0-7571-8ee7-454bc744fb82
+  author: joe
+  timestamp: 2026-12-17T18:17:45.952090087Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
