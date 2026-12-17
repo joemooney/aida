@@ -1,11 +1,15 @@
 //! Preserve retry evidence without claiming completion or releasing leases.
 // trace:BUG-2549 | ai:codex
+use crate::gate::canon::{Resolution, Snapshot, SnapshotError};
 use aida_core::conflict::{set_status_recorded, LANE_RECOVERY_AUTHOR};
 use aida_core::id_identity::id_key;
 use aida_core::node_alias::resolve_literal_first_opt;
 use aida_core::{Comment, RequirementStatus, Storage};
 use anyhow::{Context, Result};
+use std::cell::OnceCell;
 use std::path::Path;
+
+type ClaimSnapshot = OnceCell<Result<Snapshot, SnapshotError>>;
 
 pub(crate) fn reconcile(root: &Path, spec: &str, branch: &str, head: Option<&str>) -> Result<()> {
     let storage = storage_for(root)?;
@@ -86,7 +90,8 @@ fn reconcile_observed_in(
                 return;
             }
         };
-        let held = shared_claim_holds(root, storage, store, spec).unwrap_or(true)
+        let claim_snapshot = ClaimSnapshot::new();
+        let held = shared_claim_holds(root, storage, store, spec, &claim_snapshot).unwrap_or(true)
             || veto
             || leases.iter().any(|lease| {
                 lease.branch == branch
@@ -197,8 +202,9 @@ pub(crate) fn reconcile_references_in(
                 return;
             }
         };
+        let claim_snapshot = ClaimSnapshot::new();
         for (spec, merge, id) in &ready {
-            let held = shared_claim_holds(root, storage, store, spec).unwrap_or(true)
+            let held = shared_claim_holds(root, storage, store, spec, &claim_snapshot).unwrap_or(true)
                 || crate::punt::signal_path(root, spec).try_exists().unwrap_or(true)
                 || crate::punt::hold_signal_path(root, spec).try_exists().unwrap_or(true)
                 || local_lease_holds(store, spec, id, leases.iter().map(|lease| lease.scope.as_str()));
@@ -262,15 +268,16 @@ thread_local! {
     static CLAIM_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-// Recovery is deliberately conservative about cross-clone claims: even an old
-// claim must be released/reconciled before we advertise its work as Approved.
+// Recovery requires release or exact local end evidence before returning work to Approved.
 // Read every claim so display/origin aliases and malformed records fail safe.
 // trace:BUG-2549 | ai:codex
+// trace:BUG-2970 | ai:codex
 fn shared_claim_holds(
     root: &Path,
     storage: &Storage,
     store: &aida_core::RequirementsStore,
     spec: &str,
+    claim_snapshot: &ClaimSnapshot,
 ) -> Result<bool> {
     let store_root = crate::detect_distributed_store_from(root).unwrap_or_else(|| {
         if storage.path().is_dir() {
@@ -306,6 +313,28 @@ fn shared_claim_holds(
                     .is_some_and(|r| r.id == *id)
             })
         {
+            if let Some((id, _)) = &wanted {
+                let folded_id = id.to_string();
+                let same_spec = |label: &str| {
+                    let snapshot = claim_snapshot
+                        .get_or_init(|| Snapshot::of_store(&store_root))
+                        .as_ref()
+                        .map_err(|error| anyhow::anyhow!("{error}"))?;
+                    anyhow::ensure!(
+                        matches!(snapshot.resolve_one(&claim.scope), Resolution::Hit(key) if key.0 == *id),
+                        "shared claim scope does not resolve to the recovered spec"
+                    );
+                    crate::coordination::same_spec(snapshot, &claim.scope, label)
+                };
+                if crate::claim_record::ended_here(root, &claim, same_spec, &mut None)?
+                    && !crate::leases::list_leases_strict_all(root)
+                        .map_err(anyhow::Error::msg)?
+                        .iter()
+                        .any(|lease| lease.folded.contains(&folded_id))
+                {
+                    continue;
+                }
+            }
             return Ok(true);
         }
     }
@@ -394,6 +423,7 @@ mod tests {
 
     #[test]
     fn bug_2861_claim_lookup_matches_full_scan() {
+        let snapshot = ClaimSnapshot::new();
         let (root, storage, dir) = claim_fixture();
         let node = "0123456789abcdef0123456789abcdef";
         let mut aliases = aida_core::node_alias::NodeAliasMap::default();
@@ -413,7 +443,7 @@ mod tests {
         let records = display.into_iter().chain(other).map(claim_record);
         for raw in records.chain(["[".into()]) {
             std::fs::write(dir.join("claim.toml"), &raw).unwrap();
-            let held = shared_claim_holds(root.path(), &storage, &store, &spec);
+            let held = shared_claim_holds(root.path(), &storage, &store, &spec, &snapshot);
             let expected = full_claim_lookup(&store, id, &raw);
             assert_eq!(held.unwrap_or(true), expected, "{raw:?}");
         }
@@ -422,19 +452,21 @@ mod tests {
         store.requirements[1].id = id;
         let scope = "TASK-99";
         std::fs::write(dir.join("claim.toml"), claim_record(scope)).unwrap();
-        let shared = shared_claim_holds(root.path(), &storage, &store, &spec).unwrap();
+        let shared = shared_claim_holds(root.path(), &storage, &store, &spec, &snapshot).unwrap();
         let local = local_lease_holds(&store, &spec, &id, std::iter::once(scope));
         assert_eq!((shared, local), (true, true), "(shared claim, local lease)");
     }
 
     #[test]
     fn bug_2861_claim_lookup_count() {
+        let snapshot = ClaimSnapshot::new();
         let (root, storage, dir) = claim_fixture();
         let mut store = RequirementsStore::new();
         store.requirements = (0..10_000)
             .map(|i| requirement(format!("TASK-{i}")))
             .collect();
-        let held = || shared_claim_holds(root.path(), &storage, &store, "TASK-0").unwrap();
+        let held =
+            || shared_claim_holds(root.path(), &storage, &store, "TASK-0", &snapshot).unwrap();
         let mut first_count = 0;
         for i in 1..=2_500 {
             let prefix = if i <= 250 { "TASK" } else { "pr" };

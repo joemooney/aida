@@ -19,7 +19,7 @@ fn restart_replaces_own_ended_claim() {
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let failures = ["rewritten", "unleased", "rollback", "kept"];
-    for race in ["none", "before refresh", "rejected push"]
+    for race in ["before refresh", "none", "rejected push"]
         .into_iter()
         .chain(failures)
     {
@@ -146,6 +146,16 @@ fn restart_replaces_own_ended_claim() {
         receipt.disarm();
 
         let old = origin_blob(&origin, rel);
+        let blob = || {
+            let out = crate::test_git::git_command()
+                .current_dir(&origin)
+                .args(["cat-file", "blob", &format!("aida-store:{rel}")])
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            out.stdout
+        };
+        let before = blob();
         aida_core::db::with_store_write_lock(&store, || {
             let mut req: Requirement = serde_yaml::from_slice(&fs::read(store.join(OBJECT))?)?;
             assert_eq!(req.status, RequirementStatus::InProgress);
@@ -169,11 +179,9 @@ fn restart_replaces_own_ended_claim() {
             false,
         )
         .unwrap();
-        assert_eq!(origin_blob(&origin, rel), old);
+        assert_eq!(blob(), before, "R1");
         req = serde_yaml::from_slice(&fs::read(store.join(OBJECT)).unwrap()).unwrap();
-        assert_eq!(req.status, RequirementStatus::InProgress);
-        req.status = RequirementStatus::Approved;
-        fs::write(store.join(OBJECT), serde_yaml::to_string(&req).unwrap()).unwrap();
+        assert_eq!(req.status, RequirementStatus::Approved, "R1");
         git_ops::add(&store, &[OBJECT]).unwrap();
         git_ops::commit(&store, "approve restart").unwrap();
         assert!(git_ops::push(&store, "origin", "aida-store").unwrap());
@@ -184,11 +192,29 @@ fn restart_replaces_own_ended_claim() {
         let next = toml::to_string(&successor).unwrap();
         fs::write(&file, format!("{old}\n")).unwrap();
 
+        let recover = |row, expected| {
+            let before = blob();
+            for observed in [true, false] {
+                let path = store.join(OBJECT);
+                let mut req: Requirement =
+                    serde_yaml::from_slice(&fs::read(&path).unwrap()).unwrap();
+                req.status = RequirementStatus::InProgress;
+                fs::write(&path, serde_yaml::to_string(&req).unwrap()).unwrap();
+                if observed {
+                    crate::lane_recovery::reconcile_observed(&fx.main, SPEC, "ended", None)
+                        .unwrap();
+                } else {
+                    crate::lane_recovery::reconcile_reference(&fx.main, SPEC, "merge").unwrap();
+                }
+                let req: Requirement = serde_yaml::from_slice(&fs::read(&path).unwrap()).unwrap();
+                assert_eq!(req.status, expected, "{row} (observed={observed})");
+                assert_eq!(blob(), before, "{row} (observed={observed})");
+            }
+        };
+
         if race == "none" {
             let lease = crate::leases::lease_path(&fx.main, "another");
             fs::create_dir_all(lease.parent().unwrap()).unwrap();
-            let blob = || git_ok(&origin, &["rev-parse", &format!("aida-store:{rel}")]);
-            let before = blob();
             let refuses = |row: &str, reason: &str| {
                 let result = start(SPEC, Some("bug-2970-restart"));
                 assert_eq!(blob(), before, "{row}");
@@ -208,6 +234,7 @@ fn restart_replaces_own_ended_claim() {
             fs::rename(sessions.with_extension("parked"), sessions).unwrap();
             fs::create_dir(sessions.with_extension("missing")).unwrap();
             refuses("existing sessions link", "Claim record check refused");
+            recover("R6 sessions link", RequirementStatus::InProgress);
             fs::remove_file(git).unwrap();
             fs::remove_file(sessions).unwrap();
             fs::rename(sessions.with_extension("parked"), sessions).unwrap();
@@ -221,6 +248,7 @@ fn restart_replaces_own_ended_claim() {
                 write_lease("another", scope);
                 refuses(scope, "local lease still present");
             }
+            recover("R4 retired ID", RequirementStatus::InProgress);
             write_lease("another", "PR-1");
             write_lease("gitlab-review", "MR-7");
             let dir = record.parent().unwrap();
@@ -231,6 +259,7 @@ fn restart_replaces_own_ended_claim() {
             )
             .unwrap();
             refuses("held", "Claim record mismatch: state");
+            recover("R3 held record", RequirementStatus::InProgress);
             fs::write(&record, "[").unwrap();
             refuses("unparseable", "invalid claim record");
             let set_mode = |path: &Path, mode| {
@@ -272,6 +301,24 @@ fn restart_replaces_own_ended_claim() {
                 }
             }
             set_mode(dir, 0o700);
+            let other_object = "objects/BUG/000/BUG-NODE-2.yaml";
+            let mut other = Requirement::new("other".into(), "fixture".into());
+            other.spec_id = Some("BUG-NODE-2".into());
+            fs::write(
+                store.join(other_object),
+                serde_yaml::to_string(&other).unwrap(),
+            )
+            .unwrap();
+            git_ops::add(&store, &[other_object]).unwrap();
+            git_ops::commit(&store, "seed unrelated spec").unwrap();
+            fs::write(&record, &ended).unwrap();
+            write_lease("folded", "BUG-NODE-2");
+            let folded = crate::leases::lease_path(&fx.main, "folded");
+            let lease_body = fs::read_to_string(&folded).unwrap();
+            fs::write(&folded, format!("{lease_body}folded = ['{uuid}']\n")).unwrap();
+            recover("R5 folded UUID", RequirementStatus::InProgress);
+            fs::write(&folded, lease_body).unwrap();
+            recover("R7 unrelated leases", RequirementStatus::Approved);
             start(SPEC, Some("bug-2970-restart")).unwrap().disarm();
             let published: coordination::Claim =
                 toml::from_str(&origin_blob(&origin, rel)).unwrap();
@@ -334,6 +381,9 @@ fn restart_replaces_own_ended_claim() {
             git_ok(&peer, &["rev-parse", &format!("HEAD:{rel}")]),
             "{race}",
         );
+        if race == "before refresh" {
+            recover("R2 successor claim", RequirementStatus::InProgress);
+        }
     }
 }
 

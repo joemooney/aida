@@ -662,6 +662,25 @@ fn claim_identity(snapshot: &Snapshot, label: &str) -> Result<String> {
     }
 }
 
+pub(crate) fn same_spec(snapshot: &Snapshot, scope: &str, label: &str) -> Result<bool> {
+    let wanted = claim_identity(snapshot, scope)?;
+    // trace:BUG-2970 | ai:codex
+    let same_id = aida_core::id_identity::same_id(label, scope);
+    match snapshot.resolve_one(label) {
+        Resolution::Hit(key) => Ok(same_id || key.0.to_string() == wanted),
+        Resolution::Ambiguous(reason) => {
+            anyhow::bail!("claim identity refused: {reason}")
+        }
+        Resolution::Unknown => {
+            let label = label.trim().to_ascii_uppercase();
+            // PR-N and MR-N are review scopes. trace:BUG-2970 | ai:claude
+            let is_review_scope = crate::session_start::parse_review_scope(&label).is_some();
+            let is_spec_id = crate::pr_lookup::looks_like_canonical_spec_id(&label);
+            Ok(same_id || (is_spec_id && !is_review_scope))
+        }
+    }
+}
+
 // Strict implementer discovery uses one committed identity snapshot under the
 // existing CAS writer lock. Scan legacy spellings too: changing the filename
 // alone would let an origin ID bypass an existing friendly-ID reservation.
@@ -1446,26 +1465,6 @@ pub(crate) fn acquire_claim_bound(
                 let mut replaced: Vec<(PathBuf, Claim)> = Vec::new();
                 let mut ended = Vec::new();
                 if let Some(snapshot) = snapshot {
-                    let wanted = claim_identity(&snapshot, scope)?;
-                    let same_spec = |label: &str| {
-                        // trace:BUG-2970 | ai:codex
-                        let same_id = aida_core::id_identity::same_id(label, scope);
-                        match snapshot.resolve_one(label) {
-                            Resolution::Hit(key) => Ok(same_id || key.0.to_string() == wanted),
-                            Resolution::Ambiguous(reason) => {
-                                anyhow::bail!("claim identity refused: {reason}")
-                            }
-                            Resolution::Unknown => {
-                                let label = label.trim().to_ascii_uppercase();
-                                // PR-N and MR-N are review scopes. trace:BUG-2970 | ai:claude
-                                let is_review_scope =
-                                    crate::session_start::parse_review_scope(&label).is_some();
-                                let is_spec_id =
-                                    crate::pr_lookup::looks_like_canonical_spec_id(&label);
-                                Ok(same_id || (is_spec_id && !is_review_scope))
-                            }
-                        }
-                    };
                     for (held_path, holder) in holders {
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
@@ -1474,7 +1473,7 @@ pub(crate) fn acquire_claim_bound(
                             match crate::claim_record::ended_here(
                                 clone_path,
                                 &holder,
-                                same_spec,
+                                |label| same_spec(&snapshot, scope, label),
                                 &mut mismatch,
                             ) {
                                 Ok(true) => {
