@@ -32,12 +32,12 @@ description: |-
   16. gh-created PRs are not registered for review unless a script runs auto-queue-review first.
 
   Acceptance for closing this log: each item is fixed, split into its own spec, or recorded as an FAQ with the working command.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-17T10:27:48.900143833Z
+modified_at: 2026-12-17T10:27:50.830921160Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -644,6 +644,15 @@ history:
   author: joe
   timestamp: 2026-11-29T12:02:05.248017916Z
   changes: []
+- id: 01a2838b-3fae-7dc3-bfbf-a4bc8aec8aa4
+  author: joe
+  timestamp: 2026-12-17T10:27:50.830914838Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 96fc262834527304fe85fc9ee32e4d04f1aaf4ea
@@ -653,3 +662,6 @@ filed_at:
   aida_build_sha: 5ea861d7358
   vendor: claude
   session: fc28c702-2f6e-419e-b882-6ddfeb9134ff
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T10:27:50.682648647Z
