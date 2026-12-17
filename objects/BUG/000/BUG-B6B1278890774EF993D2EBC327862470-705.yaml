@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T11:40:15.310544304Z
+modified_at: 2026-12-17T11:40:25.446461710Z
 req_type: Bug
 tags:
 - containment
@@ -81,6 +81,13 @@ comments:
   created_at: 2026-12-17T11:39:22.348891849Z
   modified_at: 2026-12-17T11:39:22.348891849Z
   session_id: 01a28397c369
+- id: 01a283cd-b151-7703-8447-c595790571e4
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2978 r1, the only fix round of PR 6221. The whole task is the signed brief .aida/tmp/brief-BUG-2978-r1-signed.md, sha256 3b5bf3d97535. Same branch bug-2978-claude-folder-deny, one commit on af2d1aabd0b, tests only, Claude, adds at most 45 lines, completes the spec. The finding about the 64 KiB rule limit is accepted as not blocking: it needs 64 settings files with names of about 240 characters, the launch is then refused with a clear text, and nothing is opened.'
+  created_at: 2026-12-17T11:40:25.297730394Z
+  modified_at: 2026-12-17T11:40:25.297730394Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
