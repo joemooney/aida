@@ -34,10 +34,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T19:00:02.162589807Z
+modified_at: 2026-12-17T19:11:41.414573695Z
 req_type: Story
 tags:
 - containment
+- deferred-comment:finding-hash:0e640a3c
+- deferred-comment:finding-hash:6b87ad0e
 - launch
 - ux
 relationships:
@@ -146,6 +148,30 @@ comments:
   modified_at: 2026-12-17T19:00:02.162589807Z
   session_id: 01a285229c46
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2856a-d6d1-73a0-b7c2-5bbac2e6ca49
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e640a3c
+
+    from-review:PR-6242
+    Reviewed sha: c77e7a826a87e8d188707101b06ed6c56fa2ac51
+
+    The signed setting contract says ‘a malformed or unreadable trusted file means off.’ display_checks.rs:257–280 calls read_config_at_sha_for_merge, which decodes the blob lossily at trusted_config.rs:424–429, and then treats a present non-table agents value as absent. With home unset, invalid UTF-8 in an otherwise parseable comment, or a trusted file containing agents = false, should disable the gate. The resolver returns true. Use strict UTF-8 and require a table when agents is present. Protected main 377e777fe9b5 has no image-paste decision for contained seats, and this head still passes Unknown in production.
+  created_at: 2026-12-17T19:11:41.265501449Z
+  modified_at: 2026-12-17T19:11:41.265501449Z
+  session_id: 01a28567ce05
+- id: 01a2856a-d766-7123-a967-7e0463b252bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b87ad0e
+
+    from-review:PR-6242
+    Reviewed sha: c77e7a826a87e8d188707101b06ed6c56fa2ac51
+
+    The signed S1a brief caps the slice at 300 changed lines including tests. The landed diff changes 657 lines. The PR discloses the overage under the publish-anyway clause. Bring the slice within the cap while retaining all required refusal cases, or obtain an explicit scope exception from the advisor.
+  created_at: 2026-12-17T19:11:41.414560868Z
+  modified_at: 2026-12-17T19:11:41.414560868Z
+  session_id: 01a28567ce05
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
