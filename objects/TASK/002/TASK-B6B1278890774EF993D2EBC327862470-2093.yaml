@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T07:32:21.069495377Z
+modified_at: 2026-12-17T07:32:31.367407760Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -149,6 +149,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes on PR 6214, round 1, at aa4beacdf1c34877af5cc150e85e7156d4c625f5. Reviewed the entire landed diff against protected main 4143f8d5c2405632ba90738c16ecd25f0f88da78 (landed tree 7552efaf2f2348603357c719fe3328fb17e5a135, identical to the reviewed head tree). The change is 220 lines. The advisor''s signed brief matched SHA-256 prefix 922cd9b73a13. The generated worksheet declares a completing change. Both the forge title and the only PR commit subject end in (TASK-4271).. No triage reason was given.'
   created_at: 2026-12-17T07:32:21.069488327Z
   modified_at: 2026-12-17T07:32:21.069488327Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a282ea-bb76-7242-9b75-dad403602477
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: TASK-4271, fix round 1 of PR 6214, the only one. The whole task is the signed brief .aida/tmp/brief-TASK-4271-r1-signed.md, sha256 a1203f6d3bc1, branch task-4271-cover-anchor, codex. The six blocking findings at aa4beacdf1c are accepted. They have one cause, the proof is exchanged at the write; the round chooses the covered spec when the review story is proposed and only confirms it at the write. The round adds at most 190 lines. Of the minor findings the guard for the bare name completion_veto goes into the round; the missing evidence for AC1 is named in the PR body; a planted write inside the real source files is not asked for, because the counter and the list of scanned crates are both tested. Accepted: a change of the store between scan and write of one flip is the old race of this code. After this round the PR lands, shrinks or closes.'
+  created_at: 2026-12-17T07:32:31.222711271Z
+  modified_at: 2026-12-17T07:32:31.222711271Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
 history:
