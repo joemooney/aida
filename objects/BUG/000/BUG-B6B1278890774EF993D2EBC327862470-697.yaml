@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T19:18:36.954295505Z
+modified_at: 2026-12-17T19:18:47.318273757Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1442,6 +1442,17 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #6243. Reviewed original head e622bcbce9aa8f1e6b41e13c4dba2272b9a54045 against protected main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 using landed tree dd4a601ef2b27f29a69efde14849c5a690a2eb57. The head is two commits behind. The intervening authority documentation and core API cleanup touch none of the findings. BUG-2970 bug protocol, ''the PR touches at least one test file'' — met (aida-cli-lib/src/tests/bug_2970_review_expiry_tests.rs; core removal test also changed). The generated worksheet has no formal Acceptance/Verify section for BUG-2970, so the walk uses the signed C5x brief referenced in the spec''s advisor ruling (SHA-256 825e813178c00f9678450326fe932c2207dfac520a21e886824997fda9d38395). The fast-gates and fast-compile checks were pending at review time; the merge-hold gate reported success. The decision rests on the changed source and missing coverage.. No triage reason was given.'
   created_at: 2026-12-17T19:18:36.954286679Z
   modified_at: 2026-12-17T19:18:36.954286679Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28571-5668-7e80-93ed-bc97f615a28f
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-17 12:32 MST on PR 6243 at e622bcbce9a (BUG-2970 C5x): one fix round, work order brief-BUG-2970-c5x-r1-signed.md, same branch, codex, completes the spec.
+    F1 fix: a claim goes only if the file that decided has the object id of the blob at the tip. F3 fix: one push to the hub that was fetched, and no push after 200 s of the hygiene run. F4 and F5 fix: the missing test rows. F6 fix: the line says "removal not confirmed". F7 and F8: the PR completes the spec once these criteria are met.
+    F2 is ruled out for this PR: if somebody sets origin back by hand to an older commit in the seconds between fetch and push, the push brings the newer commits back. Every store push of every clone does that today, at any time; whoever rewrites the store's history must stop the writers first. After a squash the push is refused. No special push is added here.
+    Clean, strict, independent review of the new head; it does not land on a ruling.
+  created_at: 2026-12-17T19:18:47.144270274Z
+  modified_at: 2026-12-17T19:18:47.144270274Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
