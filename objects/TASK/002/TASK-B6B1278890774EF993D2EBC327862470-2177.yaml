@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T10:44:13.091312922Z
+modified_at: 2026-12-17T10:44:58.139160730Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:638f99a9
@@ -333,6 +333,21 @@ comments:
   created_at: 2026-12-17T10:44:13.366592611Z
   modified_at: 2026-12-17T10:44:13.366592611Z
   session_id: 01a28395999e
+- id: 01a2839a-ed6c-72a1-980a-9c4523e3be78
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17, on PR 6218 at e3a341e21cc (TASK-4385). This PR lands on this ruling, NOT on an approval: the last independent review at this head requested changes. Basis: Joe's rules of 2026-12-06 and 2026-12-07 (minor findings do not block; one fix round, then land, shrink or close). The change removes the review UI; it contains no code that deletes user files or controls permissions, credentials, claims or landing.
+    The findings, all by the reviewer, and my decision:
+    1. `aida --canonical-ids review ui --format anything` ends with "invalid value for --format" instead of the pointer to the Workbench. CORRECT, I reproduced the same message on main. It happens only when a global option stands before the retired command AND the global option --format has an invalid value; the exit code is 2, as the criterion wants. My brief of round 1 asked for this form too; I take that back: an invalid value of a global option may be refused by the global parser first. With this reading AC2 is met by the direct forms and by valid global options, and the PR may complete the spec.
+    2. Completing title: follows from point 1, therefore settled.
+    3. Spec status Done and a Refs landing: does not apply, the PR completes the spec.
+    4. The PR text describes the first round: the product seat corrects it before the landing.
+    5. A trace comment of STORY-2704 stands above the wrong test: moved back with the next change of that test file. No own spec.
+    Landing only after the full CI tier is green on the merge with the then current main.
+  created_at: 2026-12-17T10:44:58.139160730Z
+  modified_at: 2026-12-17T10:44:58.139160730Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
