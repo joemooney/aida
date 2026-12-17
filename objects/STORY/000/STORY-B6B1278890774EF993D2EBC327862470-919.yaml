@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-17T22:34:04.431415645Z
+modified_at: 2026-12-17T23:46:44.592360955Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -444,6 +444,27 @@ comments:
   modified_at: 2026-12-17T22:29:48.261628243Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28666-a950-7032-973f-ecb6dc5ec54e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base 0bf76cf225b and the pending native-seat diff against the signed slice 4 brief.
+
+    - Eligibility and pinning. The proof reads the setting from the built base, matches the source subject exactly, and compares the tested tree with the regenerated tip. Multiple cars and failed reads fall back to the existing wait.
+    - CI classification. The omission predicate is limited to pending rows from CI and excludes the hold gate. The recorded Actions tests exercise the hold and CI outcomes at the exact-tip judge. Unsupported or unreadable live evidence stays on the ordinary gate path.
+    - Merge authority and audit. The final gate recomputes the proof, and the existing equality check covers the optional run coordinates and tree evidence. The recorded-forge exercise observed zero merge calls when the proof disappeared while exact-tip CI was pending. The existing abort path retires the train only after confirming non-landing.
+    - Rollout. The default configuration stays on always. Generated showcase files match the configuration guide. Fresh independent review is required after publication.
+
+    Reviewed HEAD: 0bf76cf225bb847011d20b62a32a0c68b259cff8 with uncommitted diff SHA-256 71ae2716bae170d010fff2bd6e2c7c215dae4cffd831605f1370fcc61c1b4935.
+
+    Acceptance evidence is in `train_ci_display.rs:48`, `pr_train.rs:4418` and `pr_train.rs:5769`, and `pr_train_verified.rs:392` and `:705`. The exact-tip readiness fixtures are in `tests/story_1690_train_tests.rs:7346`. The regenerated-tip and stale-proof controls both failed under their mutations. The full recorded-forge replay was exercised locally to stay within the patch budget. The dedicated live fixture matrix and trial-result assertion remain coverage gaps.
+
+    Final validation passed with 29 targeted tests, 81 gate-path and command-registry tests, 57 CI guards, and all 51 fast gates. The production check, formatting, 439-test ratchet manifest, and 11 structural guard tests also passed.
+  created_at: 2026-12-17T23:46:44.592360955Z
+  modified_at: 2026-12-17T23:46:44.592360955Z
+  session_id: 01a28623e481
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
