@@ -8,10 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T15:29:38.510572373Z
+modified_at: 2026-12-17T15:35:02.813695039Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
+- deferred-comment:finding-hash:3d1b4ba2
 - deferred-comment:finding-hash:9a32a73d
 - deferred-comment:finding-hash:eb571f4b
 - machinery
@@ -217,6 +218,18 @@ comments:
   created_at: 2026-12-17T15:29:38.510567176Z
   modified_at: 2026-12-17T15:29:38.510567176Z
   session_id: 01a28465a18e
+- id: 01a284a4-7f9d-7813-95f5-a8caa863deb3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3d1b4ba2
+
+    from-review:PR-6226
+    Reviewed sha: f0c52f8c8b7b6b104b2e038f741f68d0118f7887
+
+    Round 1 requires a PR-body section documenting the ref transaction, the three accepted limits, and the must-fail outputs for tests B, C and E. The PR body at the reviewed head still describes reset --keep and reports the initial slice's experiments. It contains none of the round 1 mutation results. Deferred follow-up to update the section and attach the requested outputs.
+  created_at: 2026-12-17T15:35:02.813691174Z
+  modified_at: 2026-12-17T15:35:02.813691174Z
+  session_id: 01a284a0673d
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
