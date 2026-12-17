@@ -268,8 +268,8 @@ pub(crate) mod test_git;
 
 // Re-export commonly used types
 pub use ai::{
-    AiClient, AiMode, BackgroundEvaluator, DraftSpecResponse, EvaluationResponse, EvaluationResult,
-    EvaluatorConfig, EvaluatorStatus, IssueReport, StoredAiEvaluation, SuggestedImprovement,
+    AiClient, AiMode, DraftSpecResponse, EvaluationResponse, IssueReport, StoredAiEvaluation,
+    SuggestedImprovement,
 };
 pub use alias::AliasRegistry;
 pub use block_allocation::{BlockAllocationConfig, BlockAllocationTypeConfig};
@@ -311,9 +311,9 @@ pub use integrations::github::{
 #[cfg(feature = "gitlab")]
 pub use integrations::gitlab::{
     ClientError as GitLabClientError, ConfigError as GitLabConfigError, ConflictStrategy,
-    CreateIssueRequest, CreateNoteRequest, FieldSyncDirection, FieldSyncRules, GitLabClient,
-    GitLabConfig, GitLabIssue, GitLabLabel, GitLabMilestone, GitLabProject, GitLabUser,
-    IssueFilter, IssueState, LabelConfig, PollingConfig, SyncConfig, SyncMode, UpdateIssueRequest,
+    CreateIssueRequest, FieldSyncDirection, FieldSyncRules, GitLabClient, GitLabConfig,
+    GitLabIssue, GitLabLabel, GitLabMilestone, GitLabProject, GitLabUser, IssueFilter, IssueState,
+    LabelConfig, PollingConfig, SyncConfig, SyncMode, UpdateIssueRequest,
 };
 #[cfg(feature = "jira")]
 pub use integrations::jira::{

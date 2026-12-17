@@ -22,19 +22,6 @@ pub enum ClientError {
     Config(String),
 }
 
-impl ClientError {
-    pub fn is_rate_limited(&self) -> bool {
-        matches!(
-            self,
-            Self::Api { status: 403, .. } | Self::Api { status: 429, .. }
-        )
-    }
-
-    pub fn is_auth_error(&self) -> bool {
-        matches!(self, Self::Api { status: 401, .. })
-    }
-}
-
 /// GitHub API client.
 pub struct GitHubClient {
     client: reqwest::Client,
@@ -210,18 +197,6 @@ impl GitHubClient {
             .client
             .post(&url)
             .json(&body)
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-        self.handle_response(resp).await
-    }
-
-    /// List milestones.
-    pub async fn list_milestones(&self) -> Result<Vec<GitHubMilestone>> {
-        let url = self.config.api_endpoint("/milestones");
-        let resp = self
-            .client
-            .get(&url)
             .send()
             .await
             .map_err(|e| ClientError::Http(e.to_string()))?;

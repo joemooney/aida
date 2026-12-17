@@ -45,7 +45,7 @@ pub use config::{
     PollingConfig, SyncConfig, SyncMode,
 };
 pub use models::{
-    CreateIssueRequest, CreateNoteRequest, GitLabError, GitLabIssue, GitLabLabel, GitLabMilestone,
-    GitLabNote, GitLabProject, GitLabUser, IssueFilter, IssueReferences, IssueState,
-    MilestoneState, StateEvent, UpdateIssueRequest,
+    CreateIssueRequest, GitLabError, GitLabIssue, GitLabLabel, GitLabMilestone, GitLabNote,
+    GitLabProject, GitLabUser, IssueFilter, IssueReferences, IssueState, MilestoneState,
+    StateEvent, UpdateIssueRequest,
 };

@@ -207,33 +207,6 @@ impl LabelConfig {
         self.statuses.get(status).cloned()
     }
 
-    /// Get all labels for a requirement (type + priority + optional status)
-    /// Returns comma-separated string suitable for GitLab API
-    pub fn get_labels_for_requirement(
-        &self,
-        req_type: &str,
-        priority: &str,
-        status: Option<&str>,
-    ) -> String {
-        let mut labels = Vec::new();
-
-        if let Some(type_label) = self.get_type_label(req_type) {
-            labels.push(type_label);
-        }
-
-        if let Some(priority_label) = self.get_priority_label(priority) {
-            labels.push(priority_label);
-        }
-
-        if let Some(status_str) = status {
-            if let Some(status_label) = self.get_status_label(status_str) {
-                labels.push(status_label);
-            }
-        }
-
-        labels.join(",")
-    }
-
     /// Initialize with default mappings if empty
     pub fn with_defaults(mut self) -> Self {
         if self.types.is_empty() {
