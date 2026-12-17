@@ -4,11 +4,7 @@
 
 use crate::ai::headless_posture::{headless_claude_posture, DISABLE_BACKGROUND_TASKS_ENV};
 use crate::ai::prompts;
-use crate::ai::responses::{
-    self, DraftSpecResponse, DuplicatesResponse, EvaluationResponse, GenerateChildrenResponse,
-    ImproveDescriptionResponse, SuggestRelationshipsResponse,
-};
-use crate::models::{Requirement, RequirementsStore};
+use crate::ai::responses::{self, DraftSpecResponse};
 use std::path::PathBuf;
 use std::process::Command;
 use thiserror::Error;
@@ -73,11 +69,6 @@ impl AiClient {
     /// Create a new AI client with auto-detected mode
     pub fn new() -> Self {
         let mode = Self::detect_mode();
-        Self { mode }
-    }
-
-    /// Create a client with a specific mode
-    pub fn with_mode(mode: AiMode) -> Self {
         Self { mode }
     }
 
@@ -147,75 +138,6 @@ impl AiClient {
             AiMode::DirectApi { api_key } => !api_key.is_empty(),
             AiMode::Disabled => false,
         }
-    }
-
-    /// Get the current mode
-    pub fn mode(&self) -> &AiMode {
-        &self.mode
-    }
-
-    /// Get a description of the current mode
-    pub fn mode_description(&self) -> String {
-        match &self.mode {
-            AiMode::ClaudeCli { path } => format!("Claude CLI ({})", path.display()),
-            AiMode::DirectApi { .. } => "Direct API".to_string(),
-            AiMode::Disabled => "Disabled".to_string(),
-        }
-    }
-
-    /// Evaluate a requirement's quality
-    pub fn evaluate_requirement(
-        &self,
-        req: &Requirement,
-        store: &RequirementsStore,
-    ) -> Result<EvaluationResponse, AiError> {
-        let prompt = prompts::build_evaluation_prompt(req, store);
-        let response = self.send_request(&prompt)?;
-        responses::parse_evaluation_response(&response)
-    }
-
-    /// Find potential duplicate requirements
-    pub fn find_duplicates(
-        &self,
-        req: &Requirement,
-        store: &RequirementsStore,
-    ) -> Result<DuplicatesResponse, AiError> {
-        let prompt = prompts::build_duplicates_prompt(req, store);
-        let response = self.send_request(&prompt)?;
-        responses::parse_duplicates_response(&response)
-    }
-
-    /// Suggest relationships for a requirement
-    pub fn suggest_relationships(
-        &self,
-        req: &Requirement,
-        store: &RequirementsStore,
-    ) -> Result<SuggestRelationshipsResponse, AiError> {
-        let prompt = prompts::build_relationships_prompt(req, store);
-        let response = self.send_request(&prompt)?;
-        responses::parse_relationships_response(&response)
-    }
-
-    /// Improve a requirement's description
-    pub fn improve_description(
-        &self,
-        req: &Requirement,
-        store: &RequirementsStore,
-    ) -> Result<ImproveDescriptionResponse, AiError> {
-        let prompt = prompts::build_improve_prompt(req, store);
-        let response = self.send_request(&prompt)?;
-        responses::parse_improve_response(&response)
-    }
-
-    /// Generate child requirements
-    pub fn generate_children(
-        &self,
-        req: &Requirement,
-        store: &RequirementsStore,
-    ) -> Result<GenerateChildrenResponse, AiError> {
-        let prompt = prompts::build_generate_children_prompt(req, store);
-        let response = self.send_request(&prompt)?;
-        responses::parse_generate_children_response(&response)
     }
 
     /// Draft a full spec (title + description + acceptance criteria) from a
@@ -313,13 +235,14 @@ mod tests {
         let client = AiClient::new();
         // Just ensure it doesn't panic
         let _ = client.is_available();
-        let _ = client.mode_description();
     }
 
     #[test]
     fn test_disabled_mode() {
-        let client = AiClient::with_mode(AiMode::Disabled);
+        // trace:STORY-3962 | ai:codex
+        let client = AiClient {
+            mode: AiMode::Disabled,
+        };
         assert!(!client.is_available());
-        assert_eq!(client.mode_description(), "Disabled");
     }
 }

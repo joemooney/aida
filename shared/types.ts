@@ -1597,20 +1597,6 @@ evaluated_at: string,
  */
 content_hash: string, };
 
-export type DuplicateResult = { spec_id: string, similarity: number, reason: string, recommendation: string, };
-
-export type DuplicatesResponse = { potential_duplicates: Array<DuplicateResult>, };
-
-export type RelationshipSuggestion = { rel_type: string, target_spec_id: string, confidence: number, rationale: string, };
-
-export type SuggestRelationshipsResponse = { suggested_relationships: Array<RelationshipSuggestion>, };
-
-export type ImproveDescriptionResponse = { improved_description: string, changes_made: Array<string>, rationale: string, };
-
-export type GeneratedChild = { title: string, description: string, type: string, rationale: string, };
-
-export type GenerateChildrenResponse = { suggested_children: Array<GeneratedChild>, };
-
 export type TeamMemberDto = {
 /**
  * The person's identity — the **person key** that roles / queues /
