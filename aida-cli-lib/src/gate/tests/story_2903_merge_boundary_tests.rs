@@ -634,13 +634,14 @@ cd '{}'
 echo "$3 $4" >> calls
 case "$3" in
   GET)
+    case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
     if [ -e served-checking ]; then
       printf '%s' '{{"state":"opened","detailed_merge_status":"mergeable","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"t"}}'
     else
       touch served-checking
       printf '%s' '{{"state":"opened","detailed_merge_status":"checking","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"t"}}'
     fi ;;
-  PUT) printf 'HTTP/2.0 200 OK\n\n' ;;
+  PUT) printf 'HTTP/2.0 200 OK\n\n%s' '{{"state":"merged"}}' ;;
   *) exit 99 ;;
 esac
 "#,

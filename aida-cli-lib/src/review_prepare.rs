@@ -11031,7 +11031,7 @@ mod tests {
         let metadata = serde_json::json!({"iid":1,"source_branch":"topic","target_branch":"base","state":"opened","title":"t","sha":head});
         crate::test_exec::write_executable(
             &glab,
-            &format!("#!/bin/sh\nprintf '%s\\n' '{metadata}'\n"),
+            &format!("#!/bin/sh\ncase \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\nprintf '%s\\n' '{metadata}'\n"),
         );
         let mut env = crate::test_env::EnvVarsGuard::set(&[(
             "AIDA_TEST_GLAB_BINARY",
@@ -14672,7 +14672,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             fixture.install(
                 "glab",
                 &format!(
-                    "#!/bin/sh\nif [ \"$2\" = note ]; then echo \"$@\" >'{}'; else printf '%s\\n' '{metadata}'; fi\n",
+                    "#!/bin/sh\nif [ \"$2\" = note ]; then echo \"$@\" >'{}'; else case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac; printf '%s\\n' '{metadata}'; fi\n",
                     fixture.posted.display()
                 ),
             );

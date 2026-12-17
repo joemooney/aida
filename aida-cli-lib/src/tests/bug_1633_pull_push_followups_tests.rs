@@ -484,7 +484,7 @@ fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let (proj, code_bare) = code_project(root);
-    crate::test_exec::write_executable(&root.join("glab"), "#!/bin/sh\necho '[]'\n");
+    crate::test_exec::write_executable(&root.join("glab"), "#!/bin/sh\ncase \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\necho '[]'\n");
     let _path = crate::test_env::EnvVarGuard::prepend_path(root);
     let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"gitlab\"\n";
     crate::test_env::write_project_config_fixture(&proj, config);
