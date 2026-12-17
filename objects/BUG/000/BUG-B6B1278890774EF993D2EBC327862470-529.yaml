@@ -9,12 +9,12 @@ description: |
   - AC1: confirm or refute the memory cause from the evidence (e.g. a lib-1 run with `/usr/bin/time -v` or memory sampling around the build, or the hosted runner diagnostics), recorded on the spec.
   - AC2: if memory: bound lib-1's peak (e.g. CARGO_BUILD_JOBS for that shard, codegen-units/debuginfo trimming for the test profile, or split lib-1 further by module) so lib-1 completes under the hosted limits in 3 consecutive runs.
   - AC3: a clear, early failure in place of the silent shutdown: if the shard approaches its memory budget or the deadline, fail with a message naming the shard and the cause.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T04:07:56.087585344Z
-modified_at: 2026-12-17T05:59:13.915999731Z
+modified_at: 2026-12-17T05:59:17.332489142Z
 req_type: Bug
 tags:
 - batch:shift-20261216-1240
@@ -326,6 +326,15 @@ history:
   author: joe
   timestamp: 2026-12-16T12:41:26.326604814Z
   changes: []
+- id: 01a28295-6054-7ad3-842c-64f20f84a017
+  author: joe
+  timestamp: 2026-12-17T05:59:17.332482793Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 processing_record:
 - id: 01a216b3-f805-71d1-9712-acfd2266c302
   timestamp: 2026-11-26T07:13:42.917921006Z
@@ -345,5 +354,6 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
+  completed_at: 2026-12-17T05:59:17.173478255Z
   completion_sha: 883a5800d15469bbe8ae6a9140c387a85392203a
   reopened_at_sha: 680d169c4aa0d1c6f481067d49253a0a17a16bd7
