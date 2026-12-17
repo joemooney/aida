@@ -14,13 +14,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T12:59:41.002304322Z
+modified_at: 2026-12-17T13:05:37.706129455Z
 req_type: Bug
 tags:
 - data-loss
+- deferred-comment:finding-hash:022c85b0
+- deferred-comment:finding-hash:10d0f97d
 - deferred-comment:finding-hash:52793683
 - deferred-comment:finding-hash:6e222b19
 - deferred-comment:finding-hash:8da9ef34
+- deferred-comment:finding-hash:9445d591
+- deferred-comment:finding-hash:a9529a3a
 - deferred-comment:finding-hash:d07572b8
 - deferred-comment:finding-hash:fc7dee63
 - strict
@@ -505,6 +509,54 @@ comments:
   created_at: 2026-12-17T12:58:54.363785203Z
   modified_at: 2026-12-17T12:58:54.363785203Z
   session_id: 01a283c22d8b
+- id: 01a2841b-b1e6-7800-9115-1fd80ef12859
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9445d591
+
+    from-review:BUG-2760
+    Reviewed sha: ea9fb8f2e150720e4c8d0098018d13e555b0db11
+
+    Treat failed Git reads as failed escalation salvage. The signed brief says ‘if saving fails, keep lease and tree and say so’. In leases.rs:3882–3898 the new path accepts the lossy helper's Ok(Some(path)) as saved. For a non-ignored untracked file listed by Git whose content cannot be read, worktree_gc.rs:638–690 and :879–920 can write a name-only patch. An otherwise removable checkout is then force-removed, even though the file contents were never captured. Main 8f78757e604e52f59116428636b8b2ed89812026 also discards this work, so this is a failure of the replacement criterion, not a regression in removal. Use a capture path that propagates failed reads or retains when the content cannot be represented. Add a deterministic content-read failure case to the escalation fixture.
+  created_at: 2026-12-17T13:05:37.254725869Z
+  modified_at: 2026-12-17T13:05:37.254725869Z
+  session_id: 01a284177c35
+- id: 01a2841b-b27e-7121-ba52-8a9a634e3ede
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9529a3a
+
+    from-review:BUG-2760
+    Reviewed sha: ea9fb8f2e150720e4c8d0098018d13e555b0db11
+
+    BUG-2760 is currently done. If this is published as a partial (Refs BUG-2760) change, ask the advisor to return it to in-progress before landing. BUG-2696 in db_reconcile.rs can complete a Done spec even when the landing references it.
+  created_at: 2026-12-17T13:05:37.406542377Z
+  modified_at: 2026-12-17T13:05:37.406542377Z
+  session_id: 01a284177c35
+- id: 01a2841b-b314-7fb1-95b3-dc507987e71a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:022c85b0
+
+    from-review:BUG-2760
+    Reviewed sha: ea9fb8f2e150720e4c8d0098018d13e555b0db11
+
+    Make the T1 claim-retention assertion distinguish a skipped cleanup from a no-op claim release. story_1843_c2_refusal_tests.rs:905–908 writes TOML into a directory with no store origin. coordination.rs:1827 returns before reading or releasing the claim in that fixture. Use a releasable fixture with a local store origin and matching ownership, or observe the release call itself, so the claim bytes check fails if a refused end reaches cleanup.
+  created_at: 2026-12-17T13:05:37.556367445Z
+  modified_at: 2026-12-17T13:05:37.556367445Z
+  session_id: 01a284177c35
+- id: 01a2841b-b3aa-7101-93f9-88aab20caebf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:10d0f97d
+
+    from-review:BUG-2760
+    Reviewed sha: ea9fb8f2e150720e4c8d0098018d13e555b0db11
+
+    Exercise the early status pin separately from the removal pin. The config-no row in story_1843_c2_refusal_tests.rs:914–929 creates the untracked file after the early check, so it still passes if either new early status pin is removed. Add coverage with pre-existing untracked work and status.showUntrackedFiles=no that checks the early diagnostic names the path, including coverage for the contained safety reader.
+  created_at: 2026-12-17T13:05:37.706125531Z
+  modified_at: 2026-12-17T13:05:37.706125531Z
+  session_id: 01a284177c35
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
