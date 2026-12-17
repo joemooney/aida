@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T12:41:08.911996289Z
+modified_at: 2026-12-17T12:41:25.177488350Z
 req_type: Bug
 tags:
 - machinery
@@ -113,6 +113,23 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2840 S1. The whole task is the signed brief .aida/tmp/brief-BUG-2840-s1-signed.md, sha256 e717f44da22e. New branch bug-2840-private-store-rebase from main, codex, Refs, at most 300 changed lines, strict independent review. Do not reuse code of PR 5223.'
   created_at: 2026-12-17T12:41:08.729784109Z
   modified_at: 2026-12-17T12:41:08.729784109Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28405-88fb-76a1-a383-f6dd2e6ded62
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2840):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 30c0cd18cfc0
+    Recorded: 2026-12-06T03:43:31.033746444+00:00
+    Findings:
+    1. AC1 says “pull never leaves a rebase in progress on exit (success, error, timeout or signal).” Send ordinary SIGTERM to the aida pull PID after Git has written rebase-merge and while the rebase child is still running. The expected state on pull exit is the restored branch or a completed rebase. The new guard runs only in Drop, so ordinary signal termination bypasses it and leaves the rebase in progress. A later command's recovery cannot satisfy the on-exit criterion. Pinned main also left this state on signal. Handle catchable cancellation in the pull lifecycle, quiesce the Git child before cleanup, and cover the signal path with a process-level test. Clarify the requirement's boundary for uncatchable termination.
+    2. AC2 says “a stale rebase-merge dir with no live owner is auto-recovered (abort + backup ref) by the next store command.” With a stopped AIDA rebase and a free writer lock, run aida comment add on an existing spec using the normal cached Git backend. It should back up and abort the stranded rebase before adding the comment. Instead comment_cmd.rs:305 calls save, cached_git_backend.rs:2019 enters GitBackend::lock_store, and git_backend.rs:2218–2225 calls the raw acquire and then the existing refusal directly. None reaches the recovery added to the three store_lock.rs wrappers. This is the same refusal as pinned main. Integrate recovery at the canonical transaction boundary before reading or validating mutable snapshots, and exercise a real comment or spec write as the first command after interruption.
+    3. A manual store rebase with a staged, uncommitted conflict resolution has valid head-name metadata and a resolvable detached HEAD. If another seat then invokes aida pull (store_push_pull.rs:3143), the new outermost recovery backs up only HEAD and automatically aborts the operator's rebase. Git resets the index and tracked worktree, losing the uncommitted resolution and removing the rebase state. Pinned main's store_lock.rs:503 refused the same second command and preserved the operator's work. Require durable provenance for a recoverable AIDA-started rebase and preserve explicit operator recovery for unowned or ambiguous state. Add a regression that verifies the manual rebase and its staged contents survive the second command.
+    4. AIDA's store lock is close-on-exec (store_lock.rs:484–487). If only the pull parent dies while its git rebase or git rebase --continue child survives, a second writer can acquire the lock while the old child is still mutating the store. The new outermost path runs update-ref and rebase --abort against that same operation (git_ops.rs:2490–2495), and can enter its writer closure if abort succeeds. A free AIDA lock therefore permits simultaneous repository operations, and an index lock covers only individual Git steps. Pinned main instead refused while the rebase marker was present. Bind recovery admission to Git child lifetime or a surviving owner and test refusal while a child can still continue, followed by recovery once it has exited.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T12:41:24.987151483Z
+  modified_at: 2026-12-17T12:41:24.987151483Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
