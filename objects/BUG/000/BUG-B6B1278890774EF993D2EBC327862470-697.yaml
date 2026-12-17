@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T10:09:48.695512326Z
+modified_at: 2026-12-17T10:14:55.174634606Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1023,6 +1023,15 @@ comments:
   created_at: 2026-12-17T10:09:48.695508203Z
   modified_at: 2026-12-17T10:09:48.695508203Z
   session_id: 01a283779c9a
+- id: 01a2837f-69c6-73a3-872c-c86eacc62ba0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 852092977b4 (PR 6216, C4a shrink). lane_recovery.rs equals origin/main; ended_here's only caller is the session start. ended_here now errors when .aida/sessions is a link to a missing folder (only a missing entry = no leases); leases.rs unchanged. same_spec Unknown arm uses session_start::parse_review_scope, so MR-7 no longer refuses. Evidence: restart_replaces_own_ended_claim rows (dangling link refuses with origin claim blob unchanged, must-fail on 76869548dbb's claim_record.rs; retired ID BUG-1-42 refuses; PR-1 and MR-7 present during the successful restart). Final targeted run: 479 passed, exit 0; check-ci-fast 51 gates passed. Probes: the fake git only parks a real folder, so a second fetch is harmless. Residual: an ancestor link (.aida) is not checked separately; the claim record under it is unreadable first. Lane recovery follows as its own slice; C4b open.
+  created_at: 2026-12-17T10:14:55.174634606Z
+  modified_at: 2026-12-17T10:14:55.174634606Z
+  session_id: 01a2835a379d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
