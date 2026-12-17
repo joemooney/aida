@@ -1,0 +1,34 @@
+id: 01a28306-8a0a-78a1-9f7b-575d18c6f21b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-570
+title: 'Review PR-6217: [AI:codex] fix(worktree): removing a worktree keeps work that was staged while the checkout disappeared (Refs BUG-2760)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a282d8`) for branch `bug-2760-s2-shared-removal`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6217>
+  - Branch: `bug-2760-s2-shared-removal` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2760
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6217` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T08:02:53.578810437Z
+modified_at: 2026-12-17T08:02:53.578810437Z
+req_type: Story
+filed_at:
+  code_sha: 4143f8d5c2405632ba90738c16ecd25f0f88da78
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4143f8d5c24
+  session: 01a282d8049e
