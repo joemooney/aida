@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T16:49:13.886151349Z
+modified_at: 2026-12-17T17:22:43.296438258Z
 req_type: Story
 tags:
 - architecture
@@ -477,6 +477,26 @@ comments:
   modified_at: 2026-12-17T16:34:25.303003084Z
   session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28507-144e-7c70-a312-5d56c7106956
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a4fe8c285b70e26e4c8617aa50453523a84d7e23 and the pending native-seat diff against origin/main (SHA-256 3d35dd06cf67e04b16244e19def1f96964c986a85cedc8093ca926ca32eba900). The committed merge-base diff and the untracked-file list were empty.
+
+    AC4: [evidence: behavioral-test] The Refs slice removes only unused AI and tracker APIs. Surviving builders, parsers, draft entry point, stored types and headless posture were checked against the base. The same-named server handler and generate-children settings fields retain their existing callers. The generated TypeScript contract differs by exactly seven declarations and their separator lines.
+
+    AC5: [evidence: manual-inspection] The slice deletes 1,240 lines and adds 18, with a net reduction of 1,201 lines in aida-core. It touches zero CLI-library lines and changes zero top-level commands. The rest of the wave is outside this slice.
+
+    The cross-reference pass checked all removed symbols, re-exports and generator registrations. The format pass compared each retained persisted AI response definition and the generated output. The multiplicity and adversarial-input passes checked that the surviving draft and evaluation parsers and prompt builders are byte-identical, so their input handling is preserved. Tracker changes are whole-method deletions and leave the other request and response implementations intact. The delta touches no authority paths.
+
+    The mode tests still check availability. The disabled fixture now initializes its mode directly, and old draft documentation no longer names the removed client methods. TypeScript compilation was unavailable because aida-web-react/node_modules is absent. A repository search found no references to the seven declarations in .ts or .tsx files.
+
+    The production checks, three-package test compilation, formatting, 439-test ratchet inventory and all 51 fast gates passed. The separate CI guard suites passed 57 and 81 tests. YAML compatibility and the Zen front door passed five tests each. The last run passed 17 AI and META tests and recorded the pending Git tree e1430e754007a0789d18d3775e9aa3e729639124. Workspace and test compilation covered the feature-enabled tracker code.
+  created_at: 2026-12-17T17:22:43.296438258Z
+  modified_at: 2026-12-17T17:22:43.296438258Z
+  session_id: 01a284e82d71
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
