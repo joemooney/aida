@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T13:12:44.776563307Z
+modified_at: 2026-12-17T13:12:54.997496435Z
 req_type: Bug
 tags:
 - containment
@@ -149,6 +149,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-2978 acceptance walk for head 961a412b26489a771854bc0479561ebcbcc3dd06. PASS acf0b38e for generated policy: the landed source adds the whole folder to both layers for each root, retains the named BUG-2911 paths and covers present and absent folders. PASS ac9dc3db: an unexpressible canonical folder target and a dangling link refuse generation; the new rows check the returned errors. PASS ac8bbd87: a nested root launches alone and is clearly refused when the enclosing root is in the same list; there is also a canonical-target refusal case. PASS acc97019 for worktree and clone tests that distinguish absence of the new rule. Separately, ADR-76 blocks the surviving first-root-only mutation when the folder is missing and the root has two spellings. The exact linked-worktree deny list is updated and the old settings-directory test is renamed. The mandatory rule also pushes a previously valid inventory from 65,506 to 65,787 estimated bytes and refuses launch at the existing 65,536-byte guard. The advisor noted the rarity and fail-closed behavior. The active regression policy still makes the availability regression blocking. The PR description needs an exact-head evidence update as a deferred follow-up. Reviewed the landed tree against protected main 8f78757e604e52f59116428636b8b2ed89812026. The original head is one commit behind and neither blocking finding depends on that base change. CI was pending at review time. No local tests were run.. No triage reason was given.'
   created_at: 2026-12-17T13:12:44.776554898Z
   modified_at: 2026-12-17T13:12:44.776554898Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28422-5f40-7d83-852b-aa587f5aadab
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2978 r2, the last round of PR 6221, an exception to the one-round rule because both findings are exact and small. The whole task is the signed brief .aida/tmp/brief-BUG-2978-r2-signed.md, sha256 7eb506a62065. Same branch bug-2978-claude-folder-deny, one commit on 961a412b264, Claude, adds at most 60 lines, completes the spec. Both blocking findings are accepted, and the earlier proposal to treat the size of the rules as not blocking is withdrawn. If the next review blocks again, the PR is closed and its branch kept.'
+  created_at: 2026-12-17T13:12:54.848218121Z
+  modified_at: 2026-12-17T13:12:54.848218121Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
