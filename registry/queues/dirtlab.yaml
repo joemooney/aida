@@ -77,42 +77,10 @@
   added_at: 2026-12-15T05:02:40.827857195Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a28438-d6b6-7d60-938b-e75feab691ec
-  position: 3579000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-17T13:39:45.749534510Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a28416-0c54-70c3-959f-48c1d68f6cb9
-  position: 3580000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-17T14:04:55.419625654Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a28457-973c-7440-a167-9d471b8ecfa5
-  position: 3584000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-17T15:29:53.153430628Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a284a4-e357-7382-881a-2d7702c578f4
   position: 3585000
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-17T15:37:19.564768427Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a28478-4932-7a51-a3b8-cf5a680c8d64
-  position: 3586000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-17T15:58:08.748080506Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
