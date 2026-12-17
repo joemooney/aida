@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T22:45:33.350821649Z
+modified_at: 2026-12-17T22:45:43.375340586Z
 req_type: Story
 tags:
 - containment
@@ -345,6 +345,23 @@ comments:
   content: 'Advisor ruling 2026-12-17 15:52 MST on PR 6242 at 325d51fbf7b (STORY-3597 S1a): one LAST round, brief-STORY-3597-s1a-r5-signed.md, at most 50 added lines. (1) While the probe answer is not Blocked, apply returns at once: no read, no git call, so this slice adds no read to any launch. (2) The real read deadline (with_forge_lookup_deadline; the r4 brief named the wrong helper, the advisor''s error). (3) The executable fixture uses test_exec (FAST red). The local-only ref lookup becomes a condition of S1b. The PR body is replaced completely. A blocking finding after this round: the PR is closed with the branch kept and S1a is re-sliced. Clean independent review of the new head.'
   created_at: 2026-12-17T22:45:33.190332765Z
   modified_at: 2026-12-17T22:45:33.190332765Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2862e-ca72-7ae2-a54a-232b8e346768
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6242):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 325d51fbf7b1
+    Recorded: 2026-12-17T22:41:03.487219357+00:00
+    Findings:
+    1. STORY-3597 — Enforce the five-second budget across the entire Git policy lookup. The signed round-four brief requires the project part, ‘finding the default branch commit AND reading the config’, to run within five seconds and an expired limit to mean off. At aida-cli-lib/src/launch/display_checks.rs:268–275, with_forge_lookup_timeout sets only FORGE_LOOKUP_TIMEOUT, which forge_lookup_output reads (aida-cli-lib/src/forge_lookup.rs:63–76,139–148). Both trusted-config operations call deadline_output (aida-cli-lib/src/trusted_config.rs:147–148,454–462), which checks FORGE_LOOKUP_DEADLINE instead and uses an unbounded output call on this launch path. If a host Git read stalls, for example during local object access, an attended contained launch can remain blocked past five seconds before the fixed Unknown probe is reached. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 goes from terminal classification straight to command construction. Use one shared deadline for both ref resolution and policy read, and verify that the loader returns off if a Git operation exhausts it. The new missing-blob fixture exits immediately at its transport control and does not exercise expiry. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, that head had the same unbounded Git path without the ineffective timeout wrapper. Neither intervening base commit changes this path.
+    2. STORY-3597 — Make default-branch resolution local-only as well as the config read. The signed round-four brief requires ‘local objects only’ and a missing object to mean off. The restriction at aida-cli-lib/src/trusted_config.rs:454–459 is only used after display_checks.rs:270 resolves the branch. With an origin/HEAD target whose tip object is missing in the host promisor repository, local_trusted_default_branch_sha reaches exact_commit, whose git show-ref --verify --hash runs without either local-only environment setting (trusted_config.rs:198–200,379–404). Git 2.56 show-ref checks the ref target using ODB_HAS_OBJECT_FETCH_PROMISOR, which can ask the promisor remote before resolution fails or succeeds. The required outcome is off with no fetch. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 makes no such policy Git call. Apply the local-object restrictions during ref resolution too and cover a missing ref target in addition to the existing missing-blob case, which keeps the tip present. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, it used the same unrestricted ref resolver before reading the config. Neither intervening base commit changes this path. Git source: https://github.com/git/git/blob/v2.56.0/builtin/show-ref.c#L31-L40 and https://github.com/git/git/blob/v2.56.0/odb.c#L552-L558.
+    3. STORY-3597 — Use the shared executable-fixture helper. The new fixture at aida-cli-lib/src/tests/story_3597_display_checks_tests.rs:463–464 writes the script and sets mode 0755 directly. At 325d51fbf7b1033152ba63059ea41439d0e09dcc, FAST job 154720453853 fails test_test_sources_do_not_set_executable_modes_directly on that exact line. Aggregate job 154729332154 fails because GATES is failure while COMPILE is success. Use crate::test_exec::write_executable or test_exec::mark_executable. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 has the same ratchet and no offending fixture. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: no, the fixture and offending mode assignment first appear in this round. The two intervening base commits do not change the ratchet or fixture. CI: https://github.com/joemooney/aida/actions/runs/50171482916/job/154720453853.
+    4. Deferred follow-up for STORY-3597 — The signed round-four brief requires a ‘complete and true’ PR body for the published head with a Round 4 section, must-fail outputs, and refreshed final runs. PR #6242 at 325d51fbf7b1033152ba63059ea41439d0e09dcc still has the Round 3 body and the fast-gate pass marker for 009b91b9c17a78e336936984d3436328b7bf94cd. Update the body for the next published head with its actual evidence and the requested scope statement once the time limit works.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T22:45:43.154364817Z
+  modified_at: 2026-12-17T22:45:43.154364817Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 history:
