@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T17:13:38.071395104Z
+modified_at: 2026-12-17T17:13:47.925794776Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -275,6 +275,21 @@ comments:
   content: 'Advisor ruling, 2026-12-17: both findings of the review of PR 6234 at 3ff0d7f2986 are right and are fixed in the one fix round. (1) Only a checkout whose own git dir belongs to the live store, and only a live store that is a store, gets the live store''s protection; every other folder keeps today''s command. (2) The pointers are read as bytes. The whole task is the signed brief .aida/tmp/brief-BUG-2840-s1a-r1-signed.md, sha256 bda044a1de6f, branch bug-2840-private-checkout-git, codex, Refs, at most 90 added lines.'
   created_at: 2026-12-17T17:13:37.918689219Z
   modified_at: 2026-12-17T17:13:37.918689219Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a284fe-e7bf-7972-8165-e3e9a91ea8bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6234):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3ff0d7f29869
+    Recorded: 2026-12-17T17:12:01.916521523+00:00
+    Findings:
+    1. S1a DO 2 says “git still runs in cwd, but the LIVE store is the folder for” the listed protection checks. git_ops.rs:158–194 and 228–251 authenticate the outer Git directory's backlink only, then let that outer repository's classification replace the protection for the repository Git actually opens. Consider an independent store checkout under a normal project's .git/aida-pull/<name> directory. The outer project's HEAD and .git satisfy recognition even though the store checkout belongs to a separate repository. At pinned main a4fe8c285b70e26e4c8617aa50453523a84d7e23, passing that store root to host_git_command selects its verified store hooks, store-write guard and empty attributes source. At this head, the builder sees a non-store outer project and omits those protections while Git still runs in the independent store. The same misclassification can remove the existing submodule recursion overrides from an ordinary linked checkout under a non-contained project's layout. Verify that the effective cwd belongs to the intended private worktree of the resolved live store before replacing the cwd-based policy, preserve the ordinary policy for unrelated repositories, and add a source-level regression fixture for the boundary.
+    2. S1a DO 1b says to take “the parent of the path in” G/gitdir, and DO 1c checks the reciprocal .git pointer by canonical path. At git_ops.rs:159,167–187 the bounded text helper rejects valid Git path bytes that are not UTF-8. A linked live store can have a non-UTF-8 parent component while its Git common directory, private checkout, and Git executable all have UTF-8 paths. Git's native backlink correctly names that store. Pinned main a4fe8c285b70e26e4c8617aa50453523a84d7e23 can run an ordinary Git probe from the private linked checkout. The reviewed builder returns the refusal shim before Git starts, so even a read-only probe such as git --version fails. Parse both reciprocal pointers as native path bytes using the existing bounded, no-follow byte reader and keep the canonical comparison. Cover a valid linked store path with non-UTF-8 bytes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T17:13:47.711802725Z
+  modified_at: 2026-12-17T17:13:47.711802725Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
 history:
