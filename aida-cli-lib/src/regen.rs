@@ -19,10 +19,6 @@ use crate::cli::RegenCommand;
 mod consensus;
 mod score; // trace:STORY-1679 | ai:codex
 
-// trace:TASK-1734 | ai:codex
-pub(crate) use score::report::read_summary_for_project;
-pub use score::report::RegenerationSummary;
-
 #[derive(Debug, Serialize)]
 pub(crate) struct CorpusManifest {
     pub(crate) format_version: u32,
