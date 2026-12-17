@@ -257,26 +257,6 @@ impl TemplateLoader {
         None
     }
 
-    /// Check if a template is available (either external or embedded)
-    pub fn has_template(&self, key: &str) -> bool {
-        // Check external locations
-        for dir in [
-            self.project_templates.as_ref(),
-            self.org_templates.as_ref(),
-            self.user_templates.as_ref(),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            if dir.join(key).exists() {
-                return true;
-            }
-        }
-
-        // Check embedded
-        EMBEDDED_TEMPLATES.contains_key(key)
-    }
-
     /// Get all available template keys
     pub fn list_templates(&self) -> Vec<String> {
         let mut keys: Vec<String> = EMBEDDED_TEMPLATES.keys().map(|k| k.to_string()).collect();
@@ -313,56 +293,6 @@ impl TemplateLoader {
 
         keys.sort();
         keys
-    }
-
-    /// Extract all embedded templates to a directory
-    pub fn extract_to(&self, dest: &Path) -> std::io::Result<Vec<PathBuf>> {
-        let mut extracted = Vec::new();
-
-        for (key, content) in EMBEDDED_TEMPLATES.iter() {
-            let path = dest.join(key);
-            if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::write(&path, content)?;
-            extracted.push(path);
-        }
-
-        Ok(extracted)
-    }
-
-    /// Get the source of a template (for debugging/info)
-    pub fn get_source(&self, key: &str) -> TemplateSource {
-        // Check project-local first
-        if let Some(ref project_dir) = self.project_templates {
-            let path = project_dir.join(key);
-            if path.exists() {
-                return TemplateSource::ProjectLocal(path);
-            }
-        }
-
-        // Check organization templates
-        if let Some(ref org_dir) = self.org_templates {
-            let path = org_dir.join(key);
-            if path.exists() {
-                return TemplateSource::Organization(path);
-            }
-        }
-
-        // Check user config
-        if let Some(ref user_dir) = self.user_templates {
-            let path = user_dir.join(key);
-            if path.exists() {
-                return TemplateSource::UserConfig(path);
-            }
-        }
-
-        // Check embedded
-        if EMBEDDED_TEMPLATES.contains_key(key) {
-            return TemplateSource::Embedded;
-        }
-
-        TemplateSource::NotFound
     }
 }
 
