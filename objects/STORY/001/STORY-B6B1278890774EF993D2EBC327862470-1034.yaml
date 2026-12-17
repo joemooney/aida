@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T14:54:52.156696949Z
+modified_at: 2026-12-17T15:10:57.548294464Z
 req_type: Story
 tags:
 - architecture
@@ -397,6 +397,25 @@ comments:
   modified_at: 2026-12-17T14:49:43.107736036Z
   session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2848e-726e-71a1-aa53-dcc5ca4606d0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a11ee92b4ee931e1694ba9866bdb8d5d9931df1a. Reviewed the pending native-seat diff against this main tip and checked for untracked additions. Diff SHA-256: 0e26a71906c37e74fabd4f2be376964d2fa4d8e4487ae8a2da6c41c6e9eb89e4.
+
+    - [evidence: manual-inspection] Audited every requested name across the tracked tree, including templates, scripts, docs and serde references. Same-name matches resolve to distinct types or to the deletion group. The surviving exports in aida-core/src/lib.rs:447 match aida-core/src/storage.rs:15. The distinct conflict.rs FieldConflict is still used by detect_conflict.
+    - [evidence: manual-inspection] Compared both lock methods byte for byte with main (storage.rs:143 and storage.rs:182). The deletion does not change the reachable lock path for concurrent readers or writers. The models diff preserves every existing struct, enum, field and serde declaration, including defaults for older data (models.rs:4949).
+    - [evidence: behavioral-test] The mixed YAML test retains ordinary save and atomic-update coverage (storage.rs:942). The existing invalid-nonempty YAML test and YAML compatibility integration suite exercise legacy and malformed data on the surviving path.
+    - [evidence: configuration-validation] The writer-inventory generator removed precisely the 16 sink sites belonging to deleted functions. The ExecContext ledger regenerated without a diff. Ratchet selection remains 439 tests.
+    - [evidence: documentation-inspection] Dispenser descriptions agree with the in-memory implementation in dispenser.rs:155. The active API and writer docs no longer name the deleted storage APIs.
+    - [evidence: manual-inspection] AC5: 2,546 removed lines and 7 added lines. Only seven tests dedicated to the removed storage APIs were deleted. The PR body records each name and deleted test.
+
+    No remaining findings within this Refs-only slice. The story stays open.
+  created_at: 2026-12-17T15:10:57.548294464Z
+  modified_at: 2026-12-17T15:10:57.548294464Z
+  session_id: 01a2847f7885
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
