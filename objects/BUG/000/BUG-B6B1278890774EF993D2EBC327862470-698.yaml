@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:15:59.234531971Z
-modified_at: 2026-12-14T17:10:59.257607477Z
+modified_at: 2026-12-17T13:26:31.613604524Z
 req_type: Bug
 comments:
 - id: 01a27589-4298-75d1-8ac6-dac0eb69c3f5
@@ -18,6 +18,13 @@ comments:
   modified_at: 2026-12-14T17:10:59.257607477Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2842e-d6ca-7790-ad06-b682a2d2dbe8
+  author: joe
+  content: 'ADVISOR 2026-12-17 06:33 MST: completed by PR 6222 (BUG-2970 C4b), on main as 700e63a2631. The reported path is the row ''rewritten'' of restart_replaces_own_ended_claim: the push of the claim is rejected while another writer rewrites the claim commit, the start fails, the claim survives and is published. The next start in the same clone then succeeds without --force-claim and origin holds its new claim. The row fails on the main before that change. Changed against the text of this report, by the ruling of 2026-12-16 on BUG-2897: the surviving claim is not deleted from origin; another host or clone still waits for its expiry (30 minutes).'
+  created_at: 2026-12-17T13:26:31.613604524Z
+  modified_at: 2026-12-17T13:26:31.613604524Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a274b2-b832-7eb3-a791-4f1d68e43d68
   author: joe
