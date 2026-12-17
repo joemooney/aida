@@ -11,12 +11,12 @@ description: |
   - It has one simple overview picture that reads well in light and dark mode.
   - It says that these rules stop mistakes, not harmful software under the same user account, and links to the threat model section instead of repeating it.
   - The showcase page is regenerated with its generator and its build check passes. No code changes and no new command.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T18:04:08.730178247Z
+modified_at: 2026-12-17T18:04:26.887793030Z
 req_type: Task
 tags:
 - authority
@@ -189,6 +189,12 @@ comments:
   created_at: 2026-12-17T18:04:08.730173939Z
   modified_at: 2026-12-17T18:04:08.730173939Z
   session_id: 01a28528ba66
+- id: 01a2852d-48dd-72c1-93ad-cb142f19c7d4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-17T18:04:27.229431176Z
+  modified_at: 2026-12-17T18:04:27.229431176Z
+  session_id: 01a28528ba66
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
@@ -242,6 +248,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2852d-48dd-72c1-93ad-cb0abd055556
+  author: aida-orchestrator
+  timestamp: 2026-12-17T18:04:27.229428383Z
+  session_id: 01a28528ba66
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
@@ -252,3 +266,21 @@ filed_at:
   vendor: claude
   session: 01a284b9-3c56-7d92-a163-a81872547035
   harness_version: 2.1.351 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for PR 6236 at ff03ca0bf762cc85687ad69f242b04a70f455738. Reviewed the entire four-file landed diff against pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 and landed tree 0199159bb2ba0dc22a226d4ab7e16e2ff6d1d0f5. The head is one commit behind. The intervening Claude containment rule change does not affect these findings.
+
+    TASK-4402 acceptance walk
+    - AC1 PARTIAL. The 49-line opening answers why commands come back and restores grant renewal without a mandate. The updated deputy instructions supply implementer delegation, but the default deputy still gives an interactive pickup no terminal.
+    - AC2 PARTIAL. The five definitions, distinction between the deputies and remaining diagnostics agree with source; the fixture-only launch message is gone. The active-mandate recovery still unconditionally prescribes 24 hours even when a supported lower cap makes that command refuse.
+    - AC3 PASS with a narrow-screen follow-up. The SVG defines light and dark palettes, contains separate mandate and badge end times, and the visible caption repeats all three.
+    - AC4 PASS. The closing sentence explains the same-account limit and links to the existing threat-model section.
+    - AC5 PASS on artifact inspection and reported build evidence. The generated HTML and indexed source hash match the Markdown changes, the asset and links have publication paths, and the PR reports a passing generator, drift check and showcase tests. The exact-head FULL run was still pending with no reported failures at review time, including the gates shard that independently runs the showcase check. No local tests or builds were run.
+
+    The PR title and both commits still claim completion. TASK-4402 is In Progress. The completion trailer blocks this partial landing under the project review policy.
+  recovery_hint: address the review findings, move TASK-4402 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-17T18:04:26.887793030Z
