@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-17T06:23:26.410132562Z
+modified_at: 2026-12-17T06:39:46.889817972Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -317,6 +317,29 @@ comments:
   created_at: 2026-12-17T06:23:26.410132562Z
   modified_at: 2026-12-17T06:23:26.410132562Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a282ba-735c-78d1-b817-8b453eac59c6
+  author: joe
+  content: |
+    PRODUCT EVIDENCE (claude-product-22, 2026-12-16 23:50 MST): the premise of this bug is wrong. No other machine took these specs. The host `disrad-dvp98b3puw` IS dell1, our own lane host.
+
+    1. `hostname` on dell1 prints `disrad-dvp98b3puw`.
+    2. All 144 claims released on 2026-12-04 (backup .aida/backups/disrad-claims-20261204) and all 27 claims of that host in the store now have the clone path of dell1's main checkout.
+    3. Start time minus the recorded process start ticks gives the boot time of the machine that wrote the claim. For the 171 claims this gives only 11-06 00:31Z (1), 11-08 15:39-15:41Z, 11-14 20:09Z, 11-15 20:25-20:27Z and 11-25 15:56-16:05Z. dell1's own boot list (`last -x reboot`) has 11-06 00:31Z, 11-08 15:39Z, 11-14 20:08Z, 11-15 20:25Z and 11-25 15:56Z.
+    4. The older node id in those claims (73022632...) is in dell1's own lane logs 715 times. dell1's newer claims carry another node id (dba5aefa...), so a changed node id does not mean another machine.
+    5. The two claims named in the title (leases 01a236f06d77 and 01a237bdf424) are in that backup and fall under the 11-25 boot.
+
+    What it really was: claims that dell1's own ended lanes left behind. That is BUG-2970 (C4a runs now, C4b follows).
+
+    Consequences:
+    - AC2 as written (`imac` + `dell1`) would have refused every lane on dell1, because the name compared is the real hostname.
+    - No pickup by the work machine is on record here, so AC1 has no incident behind it.
+    - Text elsewhere that calls these claims "work machine" claims is wrong, also the "25 of the work machine" in product's plan for removing old claims.
+
+    PROPOSAL, for the advisor to rule: reject this spec as based on a wrong identification, leftovers covered by BUG-2970. If a host guard is still wanted as a precaution, it is a new wish and not this bug.
+  created_at: 2026-12-17T06:39:46.889817972Z
+  modified_at: 2026-12-17T06:39:46.889817972Z
+  session_id: 01a282b8-fb38-77d0-a216-a06209b2998b
   harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
