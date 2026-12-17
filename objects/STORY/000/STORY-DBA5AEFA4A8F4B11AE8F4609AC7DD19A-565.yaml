@@ -1,0 +1,34 @@
+id: 01a2822e-8961-7a81-9889-d8d6ab6d0181
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-565
+title: 'Review PR-6210: [AI:codex] feat(review): aida review comments publish posts line comments on GitLab merge requests (Refs STORY-4170)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a281fa`) for branch `story-4170-p5b-gitlab-publish`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6210>
+  - Branch: `story-4170-p5b-gitlab-publish` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4170
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6210` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T04:06:57.633251125Z
+modified_at: 2026-12-17T04:06:57.633251125Z
+req_type: Story
+filed_at:
+  code_sha: 4370188fc049fcd01908eb663f1a14f3b1366e7a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4370188fc04
+  session: 01a281fa1153
