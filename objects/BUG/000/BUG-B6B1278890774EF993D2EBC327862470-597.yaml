@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T19:05:39.230770591Z
+modified_at: 2026-12-17T19:06:31.144538240Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -318,6 +318,24 @@ comments:
   created_at: 2026-12-17T19:05:39.230765897Z
   modified_at: 2026-12-17T19:05:39.230765897Z
   session_id: 01a28562bc28
+- id: 01a28566-1c55-7c01-9f5c-25e869d23440
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-17 12:12 MST, BUG-2840 S1: PR 6234 is not landed; its branch is kept. Four rounds found four layouts (a store below another, a parent folder, a symlink, a bare repository) in which the code guesses the wrong repository from the path. Guessing is the fault, not one case of it.
+
+    NEW DESIGN, S1a and S1b become ONE slice:
+    1. Nothing is discovered. The pull makes the private checkout itself, so it SAYS which folder belongs to which live store. One scope in git_ops.rs, `with_private_checkout(live, checkout, || ...)`, keeps this pair for the current thread for the time of the replay and is cleared on every exit, also on a panic.
+    2. `prepare_host_git_command(cwd)` compares cwd with the registered checkout, only while a scope is open. Equal: the command is built with the live store's hooks, config and safe PATH (both trees filtered), and GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR and GIT_INDEX_FILE are removed. Not equal, or no scope: exactly the command that main builds today, with no extra file access.
+    3. The scope is opened only in `rebase_auto_merge_onto`, after `allocate` and `worktree add`, with the live store's real path. If the scope cannot be opened, the pull ends before anything is replayed.
+    4. The path scan goes: private_checkout_root, read_git_path, the layout rules and their tests are NOT taken over. If PRIVATE_GIT_PROBE is still needed, it and the scope are one thing.
+    5. From the S1b draft stay: 1 (the aida-pull block goes), 1a (only a store is replayed in private), 2b (a real folder), 3, and the tests 4a (adapted: the scope gives the live store during the replay), 4b to 4i as far as they test the pull. 2 and 2a shrink to: the new checkout's common git dir is the live store's, checked once before the scope is opened.
+    6. One test more: during an open scope a git command in ANOTHER repository is the ordinary one; after the scope the checkout gets the ordinary command too.
+    Open question for product, answer with the draft: does any git call of the replay run on another thread or in a child aida process? If so, name it and how it gets the pair; a child gets it by its environment from git only if that is already so today.
+    Cap 260 lines with tests, without the first commit (PR 6226's change). Strict, clean independent review.
+  created_at: 2026-12-17T19:06:31.144538240Z
+  modified_at: 2026-12-17T19:06:31.144538240Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
