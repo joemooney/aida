@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-698
 agreed_id: BUG-2971
 title: A refused launch's own claim survives when a concurrent store write rebases its unpushed claim commit, so the spec stays blocked until the TTL expires
 description: '2026-12-14 06:14 MST on dell1: BUG-2968 S2 r1 launch was refused. The refusal path reported the unpushed claim commit a1b152df65 ''was not dropped (a rebase rewrote it...)'', but the claim was in fact pushed as d03b51f9 at 06:14:37, after concurrent store writes (PR-6030 reviewer claim at 06:14:23 and others) rebased it. Result: claim 0809fdfe (lease 01a274b0c59f) with a dead holder pid and a fresh heartbeat (TTL 30m), so neither --force-claim nor doctor heal clears it for 30 minutes. Expected: the refusal''s rollback identifies its own claim by claim_id/receipt, not commit SHA, and removes it after a rebase or after it was pushed (rollback receipt); or a claim whose launch was refused is written as released. Must-fail test: a store write that rebases between claim and refusal leaves no live claim. Related: BUG-2970 (clean-exit leftovers), a different path.'
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T13:15:59.234531971Z
-modified_at: 2026-12-17T13:26:31.613604524Z
+modified_at: 2026-12-17T13:26:56.312611909Z
 req_type: Bug
 comments:
 - id: 01a27589-4298-75d1-8ac6-dac0eb69c3f5
@@ -50,6 +50,15 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: High
+- id: 01a2842f-3638-71c2-8b24-78643466dec2
+  author: joe
+  timestamp: 2026-12-17T13:26:56.312606335Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 605e422ec942b29b99cd65b79f10668d7a09c112
@@ -60,3 +69,6 @@ filed_at:
   vendor: claude
   session: 01a2745f-7e2b-7d11-a925-5a12049c1a65
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T13:26:56.164221575Z
