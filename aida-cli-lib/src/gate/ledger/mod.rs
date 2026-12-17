@@ -599,7 +599,9 @@ pub(crate) fn open_change_bound(
     req: crate::forge::OpenChange,
     specs: &[String],
 ) -> anyhow::Result<crate::forge::ChangeRef> {
-    open_change_bound_with_riders(forge, start, req, specs, &[], &mut |_| Ok(()))
+    open_change_bound_with_riders(forge, start, req, specs, &[], &mut || Ok(()), &mut |_| {
+        Ok(())
+    })
 }
 
 /// The open changes that count as `ids`' spec, each with the field that made
@@ -689,6 +691,7 @@ pub(crate) fn open_change_bound_with_riders(
     req: crate::forge::OpenChange,
     specs: &[String],
     riders: &[u64],
+    before_create: &mut dyn FnMut() -> anyhow::Result<()>,
     // Runs once the change exists, before the binding calls below touch the
     // forge, so a caller can make the opened number durable first.
     // trace:BUG-2789 | ai:claude
@@ -734,7 +737,11 @@ pub(crate) fn open_change_bound_with_riders(
     }
     let change = match existing {
         Some(change) => change,
-        None => forge.open_change(req)?,
+        None => {
+            // trace:BUG-2847 | ai:codex
+            before_create()?;
+            forge.open_change(req)?
+        }
     };
     let recorded = on_opened(&change);
     if change.id != 0 {

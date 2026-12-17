@@ -452,7 +452,8 @@ case "$4" in
   "$project/versions/5") key=version; body='{"head_commit_sha":"abcdefabcdefabcdefabcdefabcdefabcdefabcd",
     "base_commit_sha":"1111111111111111111111111111111111111111","start_commit_sha":"2222222222222222222222222222222222222222",
     "diffs":[{"new_path":"file","old_path":"file","diff":"@@ -5,2 +8,2 @@\n-old\n+new\n same\n"},
-    {"new_path":"renamed","old_path":"before","diff":"@@ -5,1 +8,1 @@\n-old\n+new\n"}]}' ;;
+    {"new_path":"renamed","old_path":"before","diff":"@@ -5,1 +8,1 @@\n-old\n+new\n"},
+    {"new_path":"empty","old_path":"empty","diff":""}]}' ;;
   "$project/notes?sort=asc&order_by=created_at&per_page=100&page="*) key=${4##*=}; body='[]' ;;
   *) exit 7 ;;
 esac
@@ -721,6 +722,53 @@ fn story_4170_p5b_outcomes() {
                 assert_eq!(row["reason"], reason);
             }
             assert_eq!(calls(root, " POST "), 1 + usize::from(rejected));
+        });
+    }
+}
+
+// trace:STORY-4170 | ai:codex
+#[test]
+fn story_4170_p5b_rejected_without_post() {
+    for (path, line) in [("absent", 8), ("empty", 8), ("file", 10)] {
+        gitlab(ORIGIN, |root| {
+            let rows = [(path, line, "RIGHT", "refuse me"), VALID];
+            let out = gitlab_publish(root, &rows, false, 43);
+            let comments = &out["comments"];
+            assert_eq!(comments[0]["state"], "refused", "{path}:{line}");
+            assert_eq!(comments[0]["reason"], "forge_rejected", "{path}:{line}");
+            assert_eq!(comments[1]["state"], "posted", "{path}:{line}");
+            assert_eq!(calls(root, " POST "), 1, "{path}:{line}");
+            let bytes = fs::read(root.join("post-1")).unwrap();
+            let post: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(post["body"], format!("{}\n\n{}", VALID.3, marker("1")));
+            assert_eq!(post["position"]["new_path"], VALID.0);
+            assert_eq!(post["position"]["new_line"], VALID.1);
+        });
+    }
+}
+
+// trace:STORY-4170 | ai:codex
+#[test]
+fn story_4170_p5b_version_reads() {
+    // Keep the default detail at ID 5 valid so skipping the list's head check would post.
+    let other_head = json!([{"id":5,"head_commit_sha":"3".repeat(40)}]);
+    let no_start = json!({"head_commit_sha":HEAD,"base_commit_sha":"1".repeat(40),
+        "start_commit_sha":"","diffs":[{"new_path":"file","old_path":"file",
+        "diff":"@@ -5,1 +8,1 @@\n-old\n+new\n"}]});
+    for (file, body) in [
+        ("versions", other_head),
+        ("404-versions", Value::Null),
+        ("404-version", Value::Null),
+        ("version", no_start),
+    ] {
+        gitlab(ORIGIN, |root| {
+            put(root, file, body);
+            let error = gitlab_publish(root, &[VALID], false, 1);
+            assert!(
+                error.as_str().unwrap().starts_with("nothing was posted"),
+                "{file}: {error}"
+            );
+            assert_eq!(calls(root, " POST "), 0, "{file}");
         });
     }
 }
