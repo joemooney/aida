@@ -5118,6 +5118,7 @@ fn contained_safety_scan(tree: &Path) -> Result<(String, Vec<String>)> {
     // trace:TASK-1952 | trace:TASK-2146 | ai:claude
     let out = host_git_command(&top)
         .args(["-c", "core.quotePath=true"])
+        .args(["-c", "status.showUntrackedFiles=normal"])
         .arg("--no-optional-locks")
         .args(["status", "--porcelain", "--ignore-submodules=dirty"])
         .output()
@@ -5351,6 +5352,7 @@ pub fn worktree_status_porcelain_lines(worktree_path: &Path) -> Result<Vec<Strin
         // trace:TASK-3882 | ai:claude
         let out = host_git_command(worktree_path)
             .args(["-c", "core.quotePath=true", "--no-optional-locks"])
+            .args(["-c", "status.showUntrackedFiles=normal"])
             .args(["status", "--porcelain", "--ignore-submodules=none"])
             .output()
             .context("run git status")?;
@@ -5571,7 +5573,9 @@ pub fn remove_worktree_unguarded(
         return retire_missing_registration(repo_root, worktree_path);
     }
     let path_str = worktree_path.to_string_lossy();
-    let mut args: Vec<&str> = vec!["worktree", "remove"];
+    // trace:BUG-2760 | ai:codex
+    let untracked = "status.showUntrackedFiles=normal";
+    let mut args = vec!["-c", untracked, "worktree", "remove"];
     // `--` below keeps a dash-led path a path. trace:BUG-1622 | ai:claude
     if force {
         args.push("--force");
