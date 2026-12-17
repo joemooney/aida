@@ -270,12 +270,40 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
     }
 }
 
+/// A name no deny rule can express is refused before the folder rule applies,
+/// in a real `.claude` folder. trace:BUG-2978 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2978_unexpressible_path_below_the_folder_refuses_launch() {
+    let why = |p: &Path| format!("cannot express a deny rule for {} (a glob", p.display());
+    let team = ".claude/settings[team].json";
+    let (_tmp, main) = fixture(|main| std::fs::write(main.join(team), "{}").unwrap());
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let refused = error.starts_with("contained launch refused: ");
+    assert!(refused && error.contains(&why(&main.join(team))), "{error}");
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap().join("d[1]/proj");
+    std::fs::create_dir_all(root.join(".claude")).unwrap();
+    let error = claude_config_deny_paths(std::slice::from_ref(&root)).unwrap_err();
+    let error = format!("{error:#}");
+    assert!(error.contains(&why(&root.join(".claude"))), "{error}");
+}
+
+/// A root of 240 bytes below a fresh temp directory, whatever its length.
+/// trace:BUG-2978 | ai:claude
+fn root_of_240_bytes() -> (tempfile::TempDir, PathBuf) {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path().canonicalize().unwrap();
+    let filler = 240usize.saturating_sub(base.as_os_str().len() + 1).max(1);
+    let root = base.join("r".repeat(filler));
+    (tmp, root)
+}
+
 /// The folder entry replaces the settings files below it: a list that filled
 /// the budget before is two entries now. trace:BUG-2978 | ai:claude
 #[test]
 fn bug_2978_folder_rule_leaves_the_settings_budget_alone() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path().canonicalize().unwrap().join("r".repeat(100));
+    let (_tmp, root) = root_of_240_bytes();
     let dir = root.join(".claude");
     std::fs::create_dir_all(&dir).unwrap();
     let cost = |p: &Path| 3 * p.as_os_str().len() + 20;
@@ -299,8 +327,7 @@ fn bug_2978_folder_rule_leaves_the_settings_budget_alone() {
 #[cfg(unix)]
 #[test]
 fn bug_2978_targets_outside_the_folder_stay_and_count() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path().canonicalize().unwrap().join("r".repeat(200));
+    let (_tmp, root) = root_of_240_bytes();
     let (dir, out) = (root.join(".claude"), root.join(".claude-files"));
     [&dir, &out].map(|d| std::fs::create_dir_all(d).unwrap());
     let cost = |p: &Path| 3 * p.as_os_str().len() + 20;
