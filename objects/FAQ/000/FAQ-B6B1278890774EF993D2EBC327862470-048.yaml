@@ -2,14 +2,24 @@ id: 01a2838a-b00a-7ca0-968d-cbc3bfa7140f
 spec_id: FAQ-b6b1278890774ef993d2ebc327862470-048
 agreed_id: FAQ-155
 title: My seat is refused when I set a spec to approved. How do I ask for promotion?
-description: 'Only an advisor seat or a person can approve a Draft. Nothing is queued by the refusal, so ask for it: `aida mail send seat:advisor "Please approve <SPEC-ID>: <one-line reason>"` (check `aida mail send --help` for the exact form in your version). The advisor reads this mail, checks the spec and runs `aida edit <SPEC-ID> --status approved`. Put the facts that matter for the decision on the spec itself, not only in the mail.'
+description: 'Only an advisor seat or a person can approve a Draft. The refusal queues nothing, so ask for it: `aida mailbox send --to seat:advisor --subject "Please approve <SPEC-ID>" "<one-line reason>"`. The advisor checks the spec and runs `aida edit <SPEC-ID> --status approved`. Put the facts that matter for the decision on the spec itself, not only in the message.'
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T10:27:14.058875947Z
-modified_at: 2026-12-17T10:27:14.058875947Z
+modified_at: 2026-12-17T10:27:45.381355923Z
 req_type: Faq
+history:
+- id: 01a2838b-2a65-74f2-8d0c-da35f73167ca
+  author: joe
+  timestamp: 2026-12-17T10:27:45.381355356Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: 'Only an advisor seat or a person can approve a Draft. Nothing is queued by the refusal, so ask for it: `aida mail send seat:advisor "Please approve <SPEC-ID>: <one-line reason>"` (check `aida mail send --help` for the exact form in your version). The advisor reads this mail, checks the spec and runs `aida edit <SPEC-ID> --status approved`. Put the facts that matter for the decision on the spec itself, not only in the mail.'
+    new_value: 'Only an advisor seat or a person can approve a Draft. The refusal queues nothing, so ask for it: `aida mailbox send --to seat:advisor --subject "Please approve <SPEC-ID>" "<one-line reason>"`. The advisor checks the spec and runs `aida edit <SPEC-ID> --status approved`. Put the facts that matter for the decision on the spec itself, not only in the message.'
 filed_at:
   code_sha: 78b7d1f7769ed832ea945dc499910f958e84d11d
   branch: main
