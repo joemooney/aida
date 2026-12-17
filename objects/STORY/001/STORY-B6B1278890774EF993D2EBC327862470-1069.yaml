@@ -113,6 +113,7 @@ tags:
 - deferred-comment:finding-hash:77fcc838
 - deferred-comment:finding-hash:7d92aa2a
 - deferred-comment:finding-hash:7dfcafc7
+- deferred-comment:finding-hash:7f50dda3
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
@@ -3174,6 +3175,18 @@ comments:
   created_at: 2026-12-17T07:15:54.547099932Z
   modified_at: 2026-12-17T07:15:54.547099932Z
   session_id: 01a282a70034
+- id: 01a282dd-acd8-7970-91b2-9d6d4e3039dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f50dda3
+
+    from-review:STORY-4170
+    Reviewed sha: e5cf9fde80d2eb28d4a8211b922942358fcdd8e5
+
+    Deferred follow-up for STORY-4170 AC1–AC7. The supplied criteria report has no criterion-level test links. The two new tests have story-level traces, but the diff leaves the unknown-field and full publication schema checks (AC1), identical-input replay (AC2), live-head mismatch (AC3), public-forge private-key refusal (AC4), read-only status (AC5), dry-run outcomes (AC6), and complete output field contract (AC7) to existing fixtures. Link each criterion to its existing evidence named in the worksheet and link the two new tests to the applicable criteria so aida criteria reports the coverage.
+  created_at: 2026-12-17T07:18:15.512100263Z
+  modified_at: 2026-12-17T07:18:15.512100263Z
+  session_id: 01a282db6d55
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
