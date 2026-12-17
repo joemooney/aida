@@ -85,6 +85,7 @@ mod changelog_cmd;
 mod ci_idle_timeout;
 mod ci_probe;
 pub mod claim;
+mod claim_record;
 mod claude_agents;
 mod cli;
 #[cfg(feature = "remote")]

@@ -13,9 +13,18 @@ use std::path::{Path, PathBuf};
 /// The setup a launching pickup creates for `scope`: worktree, branch,
 /// lease and claim, with its rollback armed.
 fn launching_setup(scope: &str) -> crate::session_start::SessionStartReceipt {
-    let receipt = crate::session_start::session_start_with_receipt(
+    let receipt = start(scope, None).unwrap();
+    assert!(receipt.owns_setup(), "a launching pickup owns its setup");
+    receipt
+}
+
+pub(super) fn start(
+    scope: &str,
+    branch: Option<&str>,
+) -> anyhow::Result<crate::session_start::SessionStartReceipt> {
+    crate::session_start::session_start_with_receipt(
         scope,
-        None,
+        branch,
         None,
         false,
         None,
@@ -38,14 +47,11 @@ fn launching_setup(scope: &str) -> crate::session_start::SessionStartReceipt {
         None,
         /* done_rework_admitted */ false,
     )
-    .unwrap();
-    assert!(receipt.owns_setup(), "a launching pickup owns its setup");
-    receipt
 }
 
 /// A shared `.aida-store` for `fx.main` with a bare `origin`, so session
 /// start writes and pushes a real shared claim. Returns (store, origin).
-fn distributed_store(fx: &super::tests::Fixture) -> (PathBuf, PathBuf) {
+pub(super) fn distributed_store(fx: &super::tests::Fixture) -> (PathBuf, PathBuf) {
     use super::tests::git_ok;
     let store = fx.main.join(".aida-store");
     std::fs::create_dir_all(&store).unwrap();
