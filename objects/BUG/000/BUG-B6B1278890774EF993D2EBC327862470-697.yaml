@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T22:42:10.195814719Z
+modified_at: 2026-12-17T22:42:20.455611697Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1656,6 +1656,24 @@ comments:
   content: 'ADVISOR RULING 2026-12-17 15:47 MST on PR 6243 at 4d0570f4850 (BUG-2970 C5x): one LAST small round, work order brief-BUG-2970-c5x-r4-signed.md, at most 70 added lines. F1: the step removes nothing unless the hub fetches from and pushes to exactly one, identical address. F2: the removal commit is built with replacement objects off. F3: met by F1+F2, the PR completes. F4 moot. F5 (a fixed prefix of large ineligible paths can delay later ones; time, never data) accepted and noted. A blocking finding after this round: the PR is closed with the branch kept and the spec re-sliced. Clean independent review of the new head; no landing on a ruling.'
   created_at: 2026-12-17T22:42:10.029055499Z
   modified_at: 2026-12-17T22:42:10.029055499Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2862b-b1ca-7b50-abc0-b473994f4cb6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4d0570f4850b
+    Recorded: 2026-12-17T22:40:25.722090915+00:00
+    Findings:
+    1. F1 [BUG-2970] The expiry push can land on a hub the run never fetched. The signed C5x brief requires publication to “the hub that was read, or [be] refused if that hub is excluded by then.” review_expiry.rs:53–55 and :124 reuse a remote name. git_ops.rs:2191–2201 fetches that name and :2089–2116 checks policy for that name before passing it to git push. Git fetches from the first fetch URL and pushes to all configured push URLs. With origin.url pointing to A and origin.pushurl pointing to B, and B at the same commit as A or an ancestor, A supplies the claim bytes and B can accept the deletion by ordinary fast-forward. A second push URL can also turn this into publication to multiple servers. Protected main 0bf76cf225bb847011d20b62a32a0c68b259cff8 leaves B alone in hygiene. Previous reviewed head 0afb1e19d4981ea6db826e7705b961d0e1c494d3: yes, review_expiry.rs:55 and :108 already handed the same alias to fetch and push and exhibit the same split-URL behavior with stable AIDA policy. Bind the operation to one verified destination or refuse a remote whose effective fetch and push destinations differ. Keep the policy recheck and cover distinct bare repositories behind the same alias. Git documentation: https://git-scm.com/docs/git-fetch#_remotes
+    2. F2 [BUG-2970] A local Git replacement can cause unrelated canonical files to disappear from the published store tree. The brief requires a commit that “deletes exactly these paths.” review_expiry.rs:62–68 and :95–112 read the fetched tip and blobs using GIT_NO_REPLACE_OBJECTS=1 (mandate.rs:177–179). At review_expiry.rs:122 the private-index helper reads and verifies the parent with replacements enabled (aida-core/src/git_ops/remove_path.rs:32–60). Consider the real fetched commit containing an old review claim and an ordinary spec, with a local replacement commit containing the same claim blob but missing that spec. The old claim is selected from the real commit. Index construction uses the replacement tree, and the replacement-aware diff sees only the claim deletion. The resulting child is pushed as a fast-forward of the real commit, where its tree also removes the spec. Protected main 0bf76cf225bb847011d20b62a32a0c68b259cff8 never runs that publication path from hygiene. Previous reviewed head 0afb1e19d4981ea6db826e7705b961d0e1c494d3: yes, the replacement tree still includes the same eligible claim, so its replacement-aware ls-tree at :59–69 proposes the same blob, and its :104 uses the same replacement-aware commit helper. Disable replacement objects consistently in the private-index construction and proof, and assert the actual pushed tree preserves the unrelated spec. Git documentation: https://git-scm.com/docs/git-replace
+    3. F3 [BUG-2970] The PR title and change subjects at e622bcbce9aa, 3cae88d0d5e0, 0afb1e19d498 and 4d0570f4850b have completing (BUG-2970) trailers while F1 and F2 leave claimed criteria unmet. Fulfill the criteria or use (Refs BUG-2970) in the PR title and change subjects for a partial landing. Previous reviewed head 0afb1e19d4981ea6db826e7705b961d0e1c494d3: yes, its title and three change subjects used the same completing trailer while the same publication and deletion scenarios failed.
+    4. F4 [BUG-2970] Deferred follow-up. If this becomes a partial (Refs BUG-2970) landing, the advisor should restore BUG-2970 from Done to In Progress before merge. The BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can otherwise complete it despite a Refs trailer.
+    5. F5 [BUG-2970] Deferred follow-up. Persistently ineligible paths can consume the same sorted prefix every hour and keep later eligible claims from being inspected. In review_expiry.rs:82–109, 256 locally old paths with remote blobs of exactly 64 KiB that fail the eligibility filter consume the entire 16 MiB budget before a later eligible path. None of the earlier paths is removed, so the next run hits the same cutoff. The signed brief prescribes the sorted prefix and the PR body acknowledges repeated deferral. A bounded cursor or rotation could give later candidates a turn.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T22:42:20.234382193Z
+  modified_at: 2026-12-17T22:42:20.234382193Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 history:
