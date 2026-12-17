@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-17T13:24:22.442000804Z
+last_run: 2026-12-17T14:14:33.460971455Z
 last_by:
   seat: advisor
-  session: 01a283f7-c7b1-7432-9915-e05e4817786a
+  session: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6225 is approved at 353f278b and has not landed for 29 min (approved at 353f278bfc37) -> land #6225 (the reconciler shows READY: add to next train)'
-due_since: 2026-12-17T14:10:50.828554077Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-17T14:10:50Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6225 is approved at 353f278b and has not landed for 29 min (approved at 353f278bfc37) -> land #6225 (the reconciler shows READY: add to next train)'
