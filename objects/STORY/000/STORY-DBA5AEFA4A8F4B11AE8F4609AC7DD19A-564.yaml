@@ -1,5 +1,6 @@
 id: 01a281aa-3791-7933-9fa5-7c286ed8c16b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-564
+agreed_id: STORY-4312
 title: 'Review PR-6208: [AI:codex] feat(review): aida review comments status works on GitLab merge requests (Refs STORY-4170)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2817c`) for branch `story-4170-p5a-gitlab-status`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T01:42:43.176779897Z
   session_id: 01a2817c8020
+  changes: []
+- id: 01a281b2-0626-7713-b869-2053fb954601
+  author: joe
+  timestamp: 2026-12-17T01:50:57.574894119Z
+  session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
   changes: []
 filed_at:
   code_sha: 991ede0b4841acc1f4839e406cbe67e3abb8a7c4
