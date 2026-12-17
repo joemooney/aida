@@ -1,5 +1,6 @@
 id: 01a2861a-8353-7cb3-8ae7-b8a877e5360d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-592
+agreed_id: STORY-4343
 title: 'Review PR-6250: [AI:codex] fix(intent): publish says how many records it sent, and that a refused message was not kept (Refs BUG-2883)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a285ee`) for branch `bug-2883-publish-says-what-it-sent`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T22:23:47.915339263Z
   session_id: 01a285ee6aad
+  changes: []
+- id: 01a28620-8e59-7733-ac96-8445ab8bb4bb
+  author: joe
+  timestamp: 2026-12-17T22:30:10.265759883Z
   changes: []
 filed_at:
   code_sha: e7bf33801f232617230153fe343764a9690f2f3d
