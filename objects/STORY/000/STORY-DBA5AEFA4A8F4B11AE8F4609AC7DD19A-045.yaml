@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T20:27:47.633764542Z
+modified_at: 2026-12-17T20:27:50.993816969Z
 req_type: Story
 tags:
 - containment
@@ -255,6 +255,21 @@ comments:
   content: 'Advisor ruling 2026-12-17 13:08 MST on PR 6242 at 7863a32602d (STORY-3597 S1a): one more small round, work order brief-STORY-3597-s1a-r3-signed.md, at most 60 added lines. The project setting is read from the host''s main checkout, not from the seat''s folder; without a known host main it is off. The PR body is brought up to date with the runs of rounds 2 and 3 and the advisor''s rulings. Nothing else changes. Clean independent review of the new head.'
   created_at: 2026-12-17T20:27:37.961427652Z
   modified_at: 2026-12-17T20:27:37.961427652Z
+  session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285b0-9082-7021-abd0-ac4ec8485602
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6242):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7863a32602d3
+    Recorded: 2026-12-17T20:02:04.543357685+00:00
+    Findings:
+    1. STORY-3597 — Use the host checkout for trusted project policy. agent_launch.rs:8040–8049 enters the new check for an attended legacy contained Claude generation. display_checks.rs:76–95 passes the seat cwd to the setting loader, and lines 263–266 resolve and read the purported trusted default branch there. In a default private-clone seat, the seat owns those refs and its Git config. A host default branch with paste_images=false and a divergent seat-local default ref without the setting must resolve to off under 'the project value is read only from the trusted default branch'. The new loader resolves to on with home unset. The fixed Unknown still strips the display variables. The active regression is that trusted_config.rs:122–143 starts unsandboxed Git against the seat-owned repository before that refusal, bypassing BUG-2169's host Git boundary and exposing host Git to seat-controlled configuration. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 builds the child without this lookup. Keep the seat cwd for checking project files, use the already-resolved LaunchContext::host_main() for policy, and fail closed when a trusted root is unavailable. Add a regression with separate host and seat repositories that proves the host opt-out wins and policy Git never runs against the seat repo.
+    2. Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body's Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T20:27:50.786206703Z
+  modified_at: 2026-12-17T20:27:50.786206703Z
   session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
   harness_version: 2.1.352 (Claude Code)
 history:
