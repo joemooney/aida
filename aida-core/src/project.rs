@@ -208,23 +208,6 @@ impl std::fmt::Display for NoProjectFound {
 
 impl std::error::Error for NoProjectFound {}
 
-/// Lists available projects from the registry
-pub fn list_available_projects() -> Result<Vec<(String, String)>> {
-    let registry_path = get_registry_path()?;
-    if !registry_path.exists() {
-        Registry::create_default(&registry_path)?;
-    }
-
-    let registry = Registry::load(&registry_path)?;
-    let mut projects = Vec::new();
-
-    for (name, project) in &registry.projects {
-        projects.push((name.clone(), project.description.clone()));
-    }
-
-    Ok(projects)
-}
-
 #[cfg(test)]
 mod tests {
     //! BUG-1603: outside any project, the resolver must never adopt the

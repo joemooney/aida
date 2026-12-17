@@ -1704,12 +1704,6 @@ impl CustomTypeDefinition {
         self
     }
 
-    /// Sets custom priorities
-    pub fn with_priorities(mut self, priorities: Vec<&str>) -> Self {
-        self.priorities = priorities.into_iter().map(String::from).collect();
-        self
-    }
-
     /// Adds a custom field
     pub fn with_field(mut self, field: CustomFieldDefinition) -> Self {
         self.custom_fields.push(field);
@@ -1726,37 +1720,6 @@ impl CustomTypeDefinition {
     pub fn with_color(mut self, color: impl Into<String>) -> Self {
         self.color = Some(color.into());
         self
-    }
-
-    /// Marks this type as stateless (no status/priority tracking)
-    pub fn as_stateless(mut self) -> Self {
-        self.stateless = true;
-        self
-    }
-
-    /// Gets the statuses for this type, falling back to defaults if none specified
-    pub fn get_statuses(&self) -> Vec<String> {
-        if self.statuses.is_empty() {
-            // Default statuses
-            vec![
-                "Draft".to_string(),
-                "Approved".to_string(),
-                "Completed".to_string(),
-                "Rejected".to_string(),
-            ]
-        } else {
-            self.statuses.clone()
-        }
-    }
-
-    /// Gets the priorities for this type, falling back to defaults if none specified
-    pub fn get_priorities(&self) -> Vec<String> {
-        if self.priorities.is_empty() {
-            // Default priorities
-            vec!["High".to_string(), "Medium".to_string(), "Low".to_string()]
-        } else {
-            self.priorities.clone()
-        }
     }
 }
 
@@ -2253,28 +2216,6 @@ impl RelationshipDefinition {
             .with_color("#7c3aed"),
         ]
     }
-
-    /// Check if a source requirement type is allowed
-    pub fn allows_source_type(&self, req_type: &RequirementType) -> bool {
-        if self.source_types.is_empty() {
-            return true;
-        }
-        let type_str = req_type.to_string();
-        self.source_types
-            .iter()
-            .any(|t| t.eq_ignore_ascii_case(&type_str))
-    }
-
-    /// Check if a target requirement type is allowed
-    pub fn allows_target_type(&self, req_type: &RequirementType) -> bool {
-        if self.target_types.is_empty() {
-            return true;
-        }
-        let type_str = req_type.to_string();
-        self.target_types
-            .iter()
-            .any(|t| t.eq_ignore_ascii_case(&type_str))
-    }
 }
 
 /// Result of validating a relationship
@@ -2303,20 +2244,6 @@ impl RelationshipValidation {
             errors: vec![msg.to_string()],
             warnings: Vec::new(),
         }
-    }
-
-    pub fn with_warning(mut self, msg: &str) -> Self {
-        self.warnings.push(msg.to_string());
-        self
-    }
-
-    pub fn add_error(&mut self, msg: &str) {
-        self.valid = false;
-        self.errors.push(msg.to_string());
-    }
-
-    pub fn add_warning(&mut self, msg: &str) {
-        self.warnings.push(msg.to_string());
     }
 }
 
@@ -3031,12 +2958,6 @@ impl UrlLink {
         self.description = Some(description.into());
         self
     }
-
-    /// Sets the open mode for the URL link
-    pub fn with_open_mode(mut self, mode: UrlOpenMode) -> Self {
-        self.open_mode = mode;
-        self
-    }
 }
 
 /// Represents a file attachment on a requirement
@@ -3088,12 +3009,6 @@ impl Attachment {
             added_by,
             description: None,
         }
-    }
-
-    /// Sets the MIME type
-    pub fn with_mime_type(mut self, mime_type: impl Into<String>) -> Self {
-        self.mime_type = Some(mime_type.into());
-        self
     }
 
     /// Sets the description
@@ -3215,12 +3130,6 @@ impl TraceLink {
         }
     }
 
-    /// Sets the symbol name
-    pub fn with_symbol(mut self, symbol: impl Into<String>) -> Self {
-        self.symbol = Some(symbol.into());
-        self
-    }
-
     /// Sets the line range
     pub fn with_lines(mut self, start: u32, end: u32) -> Self {
         self.line_start = Some(start);
@@ -3231,18 +3140,6 @@ impl TraceLink {
     /// Sets notes
     pub fn with_notes(mut self, notes: impl Into<String>) -> Self {
         self.notes = Some(notes.into());
-        self
-    }
-
-    /// Sets the creator
-    pub fn with_created_by(mut self, author: impl Into<String>) -> Self {
-        self.created_by = Some(author.into());
-        self
-    }
-
-    /// Sets the commit hash
-    pub fn with_commit(mut self, hash: impl Into<String>) -> Self {
-        self.commit_hash = Some(hash.into());
         self
     }
 
@@ -3314,18 +3211,6 @@ impl GitLabIssueLink {
         }
     }
 
-    /// Sets the project ID
-    pub fn with_project(mut self, project_id: u64) -> Self {
-        self.project_id = Some(project_id);
-        self
-    }
-
-    /// Sets the link type
-    pub fn with_link_type(mut self, link_type: GitLabLinkType) -> Self {
-        self.link_type = link_type;
-        self
-    }
-
     /// Sets the creator
     pub fn with_creator(mut self, creator: impl Into<String>) -> Self {
         self.created_by = Some(creator.into());
@@ -3336,13 +3221,6 @@ impl GitLabIssueLink {
     pub fn with_notes(mut self, notes: impl Into<String>) -> Self {
         self.notes = Some(notes.into());
         self
-    }
-
-    /// Update sync metadata from GitLab issue
-    pub fn update_from_issue(&mut self, title: &str, state: &str) {
-        self.issue_title = title.to_string();
-        self.issue_state = Some(state.to_string());
-        self.last_synced = Some(Utc::now());
     }
 
     /// Returns a display string like "GL-123"
@@ -3499,21 +3377,6 @@ impl GitLabSyncState {
             sync_status: SyncStatus::Untracked,
             last_error: None,
         }
-    }
-
-    /// Update the sync state after a successful sync
-    pub fn mark_synced(&mut self, aida_hash: String, gitlab_hash: String) {
-        self.last_sync = Utc::now();
-        self.aida_content_hash = aida_hash;
-        self.gitlab_content_hash = gitlab_hash;
-        self.sync_status = SyncStatus::InSync;
-        self.last_error = None;
-    }
-
-    /// Mark the sync state as having an error
-    pub fn mark_error(&mut self, error: impl Into<String>) {
-        self.sync_status = SyncStatus::Error;
-        self.last_error = Some(error.into());
     }
 
     /// Calculate content hash for an AIDA requirement
@@ -3694,35 +3557,6 @@ impl ImplementationInfo {
             implemented_at: Some(Utc::now()),
             ..Self::default()
         }
-    }
-
-    /// Sets the implementation summary
-    pub fn with_summary(mut self, summary: impl Into<String>) -> Self {
-        self.summary = Some(summary.into());
-        self
-    }
-
-    /// Sets the source tool
-    pub fn with_source_tool(mut self, tool: impl Into<String>) -> Self {
-        self.source_tool = Some(tool.into());
-        self
-    }
-
-    /// Sets the confidence level
-    pub fn with_confidence(mut self, confidence: ConfidenceLevel) -> Self {
-        self.confidence = Some(confidence);
-        self
-    }
-
-    /// Sets the implementer
-    pub fn with_implemented_by(mut self, author: impl Into<String>) -> Self {
-        self.implemented_by = Some(author.into());
-        self
-    }
-
-    /// Records an agent run
-    pub fn record_agent_run(&mut self) {
-        self.last_agent_run = Some(Utc::now());
     }
 }
 
@@ -3964,57 +3798,6 @@ impl Comment {
             .map(|s| s.chars().take(8).collect())
     }
 
-    /// Adds a reaction to this comment
-    /// Returns true if reaction was added, false if user already has this reaction
-    pub fn add_reaction(&mut self, reaction: &str, author: &str) -> bool {
-        // Check if user already has this reaction
-        if self
-            .reactions
-            .iter()
-            .any(|r| r.reaction == reaction && r.author == author)
-        {
-            return false;
-        }
-        self.reactions.push(CommentReaction::new(reaction, author));
-        true
-    }
-
-    /// Removes a reaction from this comment
-    /// Returns true if reaction was removed, false if not found
-    pub fn remove_reaction(&mut self, reaction: &str, author: &str) -> bool {
-        let initial_len = self.reactions.len();
-        self.reactions
-            .retain(|r| !(r.reaction == reaction && r.author == author));
-        self.reactions.len() < initial_len
-    }
-
-    /// Toggles a reaction (adds if not present, removes if present)
-    /// Returns true if reaction is now present, false if removed
-    pub fn toggle_reaction(&mut self, reaction: &str, author: &str) -> bool {
-        if self.remove_reaction(reaction, author) {
-            false
-        } else {
-            self.add_reaction(reaction, author);
-            true
-        }
-    }
-
-    /// Gets counts of each reaction type
-    pub fn reaction_counts(&self) -> std::collections::HashMap<String, usize> {
-        let mut counts = std::collections::HashMap::new();
-        for r in &self.reactions {
-            *counts.entry(r.reaction.clone()).or_insert(0) += 1;
-        }
-        counts
-    }
-
-    /// Checks if a user has a specific reaction
-    pub fn has_reaction(&self, reaction: &str, author: &str) -> bool {
-        self.reactions
-            .iter()
-            .any(|r| r.reaction == reaction && r.author == author)
-    }
-
     /// Adds a reply to this comment
     pub fn add_reply(&mut self, reply: Comment) {
         self.replies.push(reply);
@@ -4155,11 +3938,6 @@ impl User {
     pub fn has_pin(&self) -> bool {
         self.pin_hash.is_some()
     }
-
-    /// Clear the user's PIN
-    pub fn clear_pin(&mut self) {
-        self.pin_hash = None;
-    }
 }
 
 /// Represents a team in the system
@@ -4239,35 +4017,6 @@ impl Team {
     /// Returns display name: spec_id if available, otherwise name
     pub fn display_id(&self) -> &str {
         self.spec_id.as_deref().unwrap_or(&self.name)
-    }
-
-    /// Adds a member to the team
-    pub fn add_member(&mut self, user_id: Uuid) {
-        if !self.member_ids.contains(&user_id) {
-            self.member_ids.push(user_id);
-            self.modified_at = Some(Utc::now());
-        }
-    }
-
-    /// Removes a member from the team
-    pub fn remove_member(&mut self, user_id: &Uuid) -> bool {
-        if let Some(pos) = self.member_ids.iter().position(|id| id == user_id) {
-            self.member_ids.remove(pos);
-            self.modified_at = Some(Utc::now());
-            true
-        } else {
-            false
-        }
-    }
-
-    /// Checks if a user is a member of this team
-    pub fn has_member(&self, user_id: &Uuid) -> bool {
-        self.member_ids.contains(user_id)
-    }
-
-    /// Returns the number of members
-    pub fn member_count(&self) -> usize {
-        self.member_ids.len()
     }
 }
 
@@ -4941,21 +4690,6 @@ impl Requirement {
         }
     }
 
-    /// Gets a custom field value
-    pub fn get_custom_field(&self, name: &str) -> Option<&String> {
-        self.custom_fields.get(name)
-    }
-
-    /// Sets a custom field value
-    pub fn set_custom_field(&mut self, name: impl Into<String>, value: impl Into<String>) {
-        self.custom_fields.insert(name.into(), value.into());
-    }
-
-    /// Removes a custom field
-    pub fn remove_custom_field(&mut self, name: &str) -> Option<String> {
-        self.custom_fields.remove(name)
-    }
-
     /// Validates and normalizes a prefix string
     /// Returns Some(normalized_prefix) if valid, None if invalid
     /// Valid prefixes contain only uppercase letters A-Z
@@ -5606,143 +5340,9 @@ impl RequirementsStore {
         self.id_counters_reset.set();
     }
 
-    /// Gets the type definition for a requirement type
-    pub fn get_type_definition(&self, req_type: &RequirementType) -> Option<&CustomTypeDefinition> {
-        let type_name = match req_type {
-            RequirementType::Functional => "Functional",
-            RequirementType::NonFunctional => "NonFunctional",
-            RequirementType::System => "System",
-            RequirementType::User => "User",
-            RequirementType::ChangeRequest => "ChangeRequest",
-            RequirementType::Bug => "Bug",
-            RequirementType::Epic => "Epic",
-            RequirementType::Story => "Story",
-            RequirementType::Task => "Task",
-            RequirementType::Spike => "Spike",
-            RequirementType::Sprint => "Sprint",
-            RequirementType::Folder => "Folder",
-            RequirementType::Meta => "Meta",
-            RequirementType::Principle => "Principle",
-            RequirementType::Vision => "Vision",
-            RequirementType::Constraint => "Constraint",
-            RequirementType::Decision => "Decision",
-            RequirementType::Term => "Term",
-            RequirementType::Doc => "Doc",
-            RequirementType::Faq => "Faq",
-        };
-        self.type_definitions.iter().find(|td| td.name == type_name)
-    }
-
-    /// Gets the available statuses for a requirement type
-    pub fn get_statuses_for_type(&self, req_type: &RequirementType) -> Vec<String> {
-        self.get_type_definition(req_type)
-            .map(|td| td.get_statuses())
-            .unwrap_or_else(|| {
-                vec![
-                    "Draft".to_string(),
-                    "Approved".to_string(),
-                    "Completed".to_string(),
-                    "Rejected".to_string(),
-                ]
-            })
-    }
-
-    /// Gets the available priorities for a requirement type
-    pub fn get_priorities_for_type(&self, req_type: &RequirementType) -> Vec<String> {
-        self.get_type_definition(req_type)
-            .map(|td| td.get_priorities())
-            .unwrap_or_else(|| vec!["High".to_string(), "Medium".to_string(), "Low".to_string()])
-    }
-
-    /// Gets the custom field definitions for a requirement type
-    pub fn get_custom_fields_for_type(
-        &self,
-        req_type: &RequirementType,
-    ) -> Vec<CustomFieldDefinition> {
-        self.get_type_definition(req_type)
-            .map(|td| {
-                let mut fields = td.custom_fields.clone();
-                fields.sort_by_key(|f| f.order);
-                fields
-            })
-            .unwrap_or_default()
-    }
-
-    /// Checks if a requirement type is stateless (no status/priority tracking)
-    pub fn is_type_stateless(&self, req_type: &RequirementType) -> bool {
-        self.get_type_definition(req_type)
-            .map(|td| td.stateless)
-            .unwrap_or(false)
-    }
-
     // ========================================================================
     // Sprint Planning Methods
     // ========================================================================
-
-    /// Get all Sprints, sorted by sprint_number custom field (if available)
-    pub fn get_sprints(&self) -> Vec<&Requirement> {
-        let mut sprints: Vec<&Requirement> = self
-            .requirements
-            .iter()
-            .filter(|r| r.req_type == RequirementType::Sprint)
-            .collect();
-
-        // Sort by sprint_number if available, otherwise by created_at
-        sprints.sort_by(|a, b| {
-            let a_num = a
-                .custom_fields
-                .get("sprint_number")
-                .and_then(|s| s.parse::<i32>().ok())
-                .unwrap_or(i32::MAX);
-            let b_num = b
-                .custom_fields
-                .get("sprint_number")
-                .and_then(|s| s.parse::<i32>().ok())
-                .unwrap_or(i32::MAX);
-            a_num.cmp(&b_num)
-        });
-
-        sprints
-    }
-
-    /// Get items assigned to a specific Sprint via sprint_assignment relationship
-    pub fn get_sprint_items(&self, sprint_id: &Uuid) -> Vec<&Requirement> {
-        self.requirements
-            .iter()
-            .filter(|r| {
-                r.relationships.iter().any(|rel| {
-                    rel.rel_type == RelationshipType::Custom("sprint_assignment".to_string())
-                        && rel.target_id == *sprint_id
-                })
-            })
-            .collect()
-    }
-
-    /// Get the Sprint that a requirement is assigned to (if any)
-    pub fn get_requirement_sprint(&self, req_id: &Uuid) -> Option<&Requirement> {
-        let req = self.get_requirement_by_id(req_id)?;
-        let sprint_rel = req.relationships.iter().find(|rel| {
-            rel.rel_type == RelationshipType::Custom("sprint_assignment".to_string())
-        })?;
-        self.get_requirement_by_id(&sprint_rel.target_id)
-    }
-
-    /// Get backlog items (requirements without Sprint assignment, excluding Sprints and Folders)
-    pub fn get_backlog(&self) -> Vec<&Requirement> {
-        self.requirements
-            .iter()
-            .filter(|r| {
-                // Exclude Sprint, Folder, and Meta types
-                r.req_type != RequirementType::Sprint
-                    && r.req_type != RequirementType::Folder
-                    && r.req_type != RequirementType::Meta
-                    // Has no sprint_assignment relationship
-                    && !r.relationships.iter().any(|rel| {
-                        rel.rel_type == RelationshipType::Custom("sprint_assignment".to_string())
-                    })
-            })
-            .collect()
-    }
 
     /// Assign a requirement to a Sprint
     /// This removes any existing sprint assignment and creates a new one
@@ -5888,30 +5488,6 @@ impl RequirementsStore {
         result
     }
 
-    /// Adds a prefix to the allowed list if not already present
-    pub fn add_allowed_prefix(&mut self, prefix: &str) {
-        let prefix = prefix.to_uppercase();
-        if !self.allowed_prefixes.contains(&prefix) {
-            self.allowed_prefixes.push(prefix);
-            self.allowed_prefixes.sort();
-        }
-    }
-
-    /// Removes a prefix from the allowed list
-    pub fn remove_allowed_prefix(&mut self, prefix: &str) {
-        self.allowed_prefixes.retain(|p| p != prefix);
-    }
-
-    /// Checks if a prefix is allowed (always true if restrict_prefixes is false)
-    pub fn is_prefix_allowed(&self, prefix: &str) -> bool {
-        if !self.restrict_prefixes {
-            return true;
-        }
-        self.allowed_prefixes
-            .iter()
-            .any(|p| p.eq_ignore_ascii_case(prefix))
-    }
-
     /// Generates the next meta-type ID for a given prefix (e.g., "$USER" -> "$USER-001")
     pub fn next_meta_id(&mut self, prefix: &str) -> String {
         if let Some(ref dispenser) = self.dispenser {
@@ -5942,25 +5518,6 @@ impl RequirementsStore {
         spec_id
     }
 
-    /// Finds a user by spec_id (e.g., "$USER-001")
-    pub fn find_user_by_spec_id(&self, spec_id: &str) -> Option<&User> {
-        self.users
-            .iter()
-            .find(|u| u.spec_id.as_deref() == Some(spec_id))
-    }
-
-    /// Finds a user by spec_id (mutable)
-    pub fn find_user_by_spec_id_mut(&mut self, spec_id: &str) -> Option<&mut User> {
-        self.users
-            .iter_mut()
-            .find(|u| u.spec_id.as_deref() == Some(spec_id))
-    }
-
-    /// Finds a user by UUID
-    pub fn find_user_by_id(&self, id: &Uuid) -> Option<&User> {
-        self.users.iter().find(|u| u.id == *id)
-    }
-
     /// Migrates existing users without spec_id to have $USER-XXX IDs
     pub fn migrate_users_to_spec_ids(&mut self) {
         for user in &mut self.users {
@@ -5976,27 +5533,7 @@ impl RequirementsStore {
         }
     }
 
-    /// Gets a mutable reference to a user by ID
-    pub fn get_user_by_id_mut(&mut self, id: &Uuid) -> Option<&mut User> {
-        self.users.iter_mut().find(|u| &u.id == id)
-    }
-
-    /// Removes a user by ID
-    pub fn remove_user(&mut self, id: &Uuid) -> bool {
-        if let Some(pos) = self.users.iter().position(|u| &u.id == id) {
-            self.users.remove(pos);
-            true
-        } else {
-            false
-        }
-    }
-
     // ==================== Team Management ====================
-
-    /// Adds a team to the store (legacy - no spec_id)
-    pub fn add_team(&mut self, team: Team) {
-        self.teams.push(team);
-    }
 
     /// Adds a team with auto-generated $TEAM-XXX spec_id
     pub fn add_team_with_id(
@@ -6009,97 +5546,6 @@ impl RequirementsStore {
         let team = Team::new_with_spec_id(name, description, parent_team_id, spec_id.clone());
         self.teams.push(team);
         spec_id
-    }
-
-    /// Finds a team by spec_id (e.g., "$TEAM-001")
-    pub fn find_team_by_spec_id(&self, spec_id: &str) -> Option<&Team> {
-        self.teams
-            .iter()
-            .find(|t| t.spec_id.as_deref() == Some(spec_id))
-    }
-
-    /// Finds a team by spec_id (mutable)
-    pub fn find_team_by_spec_id_mut(&mut self, spec_id: &str) -> Option<&mut Team> {
-        self.teams
-            .iter_mut()
-            .find(|t| t.spec_id.as_deref() == Some(spec_id))
-    }
-
-    /// Finds a team by UUID
-    pub fn find_team_by_id(&self, id: &Uuid) -> Option<&Team> {
-        self.teams.iter().find(|t| t.id == *id)
-    }
-
-    /// Gets a mutable reference to a team by ID
-    pub fn get_team_by_id_mut(&mut self, id: &Uuid) -> Option<&mut Team> {
-        self.teams.iter_mut().find(|t| &t.id == id)
-    }
-
-    /// Removes a team by ID
-    pub fn remove_team(&mut self, id: &Uuid) -> bool {
-        if let Some(pos) = self.teams.iter().position(|t| &t.id == id) {
-            self.teams.remove(pos);
-            true
-        } else {
-            false
-        }
-    }
-
-    /// Gets child teams for a given parent team
-    pub fn get_child_teams(&self, parent_id: &Uuid) -> Vec<&Team> {
-        self.teams
-            .iter()
-            .filter(|t| t.parent_team_id.as_ref() == Some(parent_id))
-            .collect()
-    }
-
-    /// Gets top-level teams (teams without a parent)
-    pub fn get_root_teams(&self) -> Vec<&Team> {
-        self.teams
-            .iter()
-            .filter(|t| t.parent_team_id.is_none())
-            .collect()
-    }
-
-    /// Gets all teams a user belongs to
-    pub fn get_teams_for_user(&self, user_id: &Uuid) -> Vec<&Team> {
-        self.teams
-            .iter()
-            .filter(|t| t.member_ids.contains(user_id))
-            .collect()
-    }
-
-    /// Checks if setting a parent team would create a circular reference
-    pub fn would_create_team_cycle(&self, team_id: &Uuid, proposed_parent_id: &Uuid) -> bool {
-        // If team_id equals proposed_parent_id, it's a direct cycle
-        if team_id == proposed_parent_id {
-            return true;
-        }
-
-        // Walk up the parent chain from proposed_parent_id
-        let mut current_id = Some(*proposed_parent_id);
-        while let Some(id) = current_id {
-            if &id == team_id {
-                return true;
-            }
-            current_id = self.find_team_by_id(&id).and_then(|t| t.parent_team_id);
-        }
-        false
-    }
-
-    /// Migrates existing teams without spec_id to have $TEAM-XXX IDs
-    pub fn migrate_teams_to_spec_ids(&mut self) {
-        for team in &mut self.teams {
-            if team.spec_id.is_none() {
-                let counter = self
-                    .meta_counters
-                    .entry(META_PREFIX_TEAM.to_string())
-                    .or_insert(1);
-                let spec_id = format!("{}-{:03}", META_PREFIX_TEAM, *counter);
-                *counter += 1;
-                team.spec_id = Some(spec_id);
-            }
-        }
     }
 
     // ==================== End Team Management ====================
@@ -6119,11 +5565,6 @@ impl RequirementsStore {
         let current_number = self.next_feature_number;
         self.next_feature_number += 1;
         current_number
-    }
-
-    /// Formats a feature with number prefix
-    pub fn format_feature_with_number(&self, feature_name: &str) -> String {
-        format!("{}-{}", self.next_feature_number, feature_name)
     }
 
     /// Gets all unique feature names
@@ -6776,82 +6217,6 @@ impl RequirementsStore {
             .or_else(|| Some(fallback_prefix.to_string()))
     }
 
-    /// Generate a new spec_id for a requirement with a new prefix override
-    /// Returns Ok(new_spec_id) if successful, Err if the new ID would conflict
-    pub fn regenerate_spec_id_for_prefix_change(
-        &mut self,
-        req_uuid: &Uuid,
-        new_prefix: Option<&str>,
-        feature_prefix: Option<&str>,
-        type_prefix: Option<&str>,
-    ) -> Result<String, String> {
-        // Generate the new ID
-        let new_spec_id = if let Some(prefix) = new_prefix {
-            self.generate_requirement_id_with_override(prefix)
-        } else {
-            self.generate_requirement_id(feature_prefix, type_prefix)
-        };
-
-        // Check if this ID is already taken by another requirement
-        let conflicts = self
-            .requirements
-            .iter()
-            .any(|r| r.id != *req_uuid && r.spec_id.as_deref() == Some(&new_spec_id));
-
-        if conflicts {
-            Err(format!(
-                "ID '{}' is already in use by another requirement",
-                new_spec_id
-            ))
-        } else {
-            Ok(new_spec_id)
-        }
-    }
-
-    /// Check if a spec_id is available (not used by any requirement, or only by the given UUID)
-    pub fn is_spec_id_available(&self, spec_id: &str, exclude_uuid: Option<&Uuid>) -> bool {
-        !self.requirements.iter().any(|r| {
-            r.spec_id.as_deref() == Some(spec_id) && exclude_uuid.is_none_or(|uuid| r.id != *uuid)
-        })
-    }
-
-    /// Update a requirement's spec_id when its type changes
-    /// Replaces the type prefix portion while keeping the number
-    pub fn update_spec_id_for_type_change(
-        &self,
-        current_spec_id: Option<&str>,
-        new_type: &RequirementType,
-    ) -> Option<String> {
-        let spec_id = current_spec_id?;
-        let new_prefix = self.get_type_prefix(new_type)?;
-
-        // Parse the current spec_id to extract the number
-        // Formats: "PREFIX-NNN" (SingleLevel) or "FEATURE-TYPE-NNN" (TwoLevel)
-        let parts: Vec<&str> = spec_id.split('-').collect();
-
-        match self.id_config.format {
-            IdFormat::SingleLevel => {
-                // Format: PREFIX-NNN
-                if parts.len() >= 2 {
-                    let number = parts.last()?;
-                    Some(format!("{}-{}", new_prefix, number))
-                } else {
-                    None
-                }
-            }
-            IdFormat::TwoLevel => {
-                // Format: FEATURE-TYPE-NNN
-                if parts.len() >= 3 {
-                    let feature = parts[0];
-                    let number = parts.last()?;
-                    Some(format!("{}-{}-{}", feature, new_prefix, number))
-                } else {
-                    None
-                }
-            }
-        }
-    }
-
     /// Migrate all existing SPEC-XXX IDs to the new format
     /// This will regenerate all IDs based on the current configuration
     /// Requirements with prefix_override will use their override prefix
@@ -6917,145 +6282,6 @@ impl RequirementsStore {
             };
             self.requirements[i].spec_id = Some(new_id);
         }
-    }
-
-    /// Validate proposed changes to ID configuration
-    /// Returns validation result with error/warning messages
-    pub fn validate_id_config_change(
-        &self,
-        new_format: &IdFormat,
-        new_numbering: &NumberingStrategy,
-    ) -> IdConfigValidation {
-        let mut result = IdConfigValidation {
-            valid: true,
-            error: None,
-            warning: None,
-            can_migrate: true,
-            affected_count: 0,
-        };
-
-        // Check if anything actually changed
-        let format_changed = &self.id_config.format != new_format;
-        let numbering_changed = &self.id_config.numbering != new_numbering;
-
-        if !format_changed && !numbering_changed {
-            result.can_migrate = false;
-            return result;
-        }
-
-        // Check format change constraints
-        if format_changed {
-            // For format changes, we require Global numbering for safe migration
-            if self.id_config.numbering != NumberingStrategy::Global
-                && *new_numbering != NumberingStrategy::Global
-            {
-                result.valid = false;
-                result.can_migrate = false;
-                result.error = Some(
-                    "Format changes require Global numbering strategy. \
-                     Please switch to Global numbering first."
-                        .to_string(),
-                );
-                return result;
-            }
-
-            // Count affected requirements
-            result.affected_count = self
-                .requirements
-                .iter()
-                .filter(|r| r.spec_id.is_some())
-                .count();
-
-            if result.affected_count > 0 {
-                result.warning = Some(format!(
-                    "{} requirement(s) will have their IDs updated to the new format.",
-                    result.affected_count
-                ));
-            }
-        } else if numbering_changed {
-            // For numbering changes only, count affected
-            result.affected_count = self
-                .requirements
-                .iter()
-                .filter(|r| r.spec_id.is_some())
-                .count();
-        }
-
-        result
-    }
-
-    /// Migrate requirement IDs to a new format/numbering configuration
-    /// Returns the number of requirements migrated
-    pub fn migrate_ids_to_config(
-        &mut self,
-        new_format: IdFormat,
-        new_numbering: NumberingStrategy,
-    ) -> usize {
-        // Update the configuration first
-        self.id_config.format = new_format;
-        self.id_config.numbering = new_numbering;
-
-        // Reset counters for fresh numbering (an explicit reset a save
-        // honours). trace:BUG-1641 | ai:claude
-        self.reset_id_counters();
-
-        // Collect requirement data for migration (to avoid borrow issues)
-        let req_data: ReqIdData = self
-            .requirements
-            .iter()
-            .enumerate()
-            .map(|(i, req)| {
-                // Check for prefix_override first
-                let prefix_override = req.prefix_override.clone();
-
-                let feature_prefix = self
-                    .features
-                    .iter()
-                    .find(|f| req.feature.contains(&f.name))
-                    .map(|f| f.prefix.clone());
-                let type_prefix = match req.req_type {
-                    RequirementType::Functional => Some("FR".to_string()),
-                    RequirementType::NonFunctional => Some("NFR".to_string()),
-                    RequirementType::System => Some("SR".to_string()),
-                    RequirementType::User => Some("UR".to_string()),
-                    RequirementType::ChangeRequest => Some("CR".to_string()),
-                    RequirementType::Bug => Some("BUG".to_string()),
-                    RequirementType::Epic => Some("EPIC".to_string()),
-                    RequirementType::Story => Some("STORY".to_string()),
-                    RequirementType::Task => Some("TASK".to_string()),
-                    RequirementType::Spike => Some("SPIKE".to_string()),
-                    RequirementType::Sprint => Some("SPRINT".to_string()),
-                    RequirementType::Folder => Some("FLD".to_string()),
-                    RequirementType::Meta => Some("META".to_string()),
-                    // trace:FR-1-074 | ai:claude
-                    RequirementType::Principle => Some("PRIN".to_string()),
-                    RequirementType::Vision => Some("VIS".to_string()),
-                    RequirementType::Constraint => Some("CON".to_string()),
-                    RequirementType::Decision => Some("ADR".to_string()),
-                    RequirementType::Term => Some("TERM".to_string()),
-                    RequirementType::Doc => Some("DOC".to_string()),
-                    RequirementType::Faq => Some("FAQ".to_string()),
-                };
-                (i, prefix_override, feature_prefix, type_prefix)
-            })
-            .collect();
-
-        let mut migrated_count = 0;
-
-        // Generate new IDs for all requirements
-        for (i, prefix_override, feature_prefix, type_prefix) in req_data {
-            let new_id = if let Some(ref override_prefix) = prefix_override {
-                // Use the override prefix
-                self.generate_requirement_id_with_override(override_prefix)
-            } else {
-                // Use standard feature/type prefix logic
-                self.generate_requirement_id(feature_prefix.as_deref(), type_prefix.as_deref())
-            };
-            self.requirements[i].spec_id = Some(new_id);
-            migrated_count += 1;
-        }
-
-        migrated_count
     }
 
     /// Add a new requirement type definition
@@ -7286,18 +6512,6 @@ impl RequirementsStore {
         Ok(())
     }
 
-    /// Get all relationships for a requirement
-    pub fn get_relationships(&self, id: &Uuid) -> Vec<(RelationshipType, Uuid)> {
-        self.get_requirement_by_id(id)
-            .map(|req| {
-                req.relationships
-                    .iter()
-                    .map(|r| (r.rel_type.clone(), r.target_id))
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
     /// Get all relationships of a specific type for a requirement
     pub fn get_relationships_by_type(&self, id: &Uuid, rel_type: &RelationshipType) -> Vec<Uuid> {
         self.get_requirement_by_id(id)
@@ -7321,14 +6535,6 @@ impl RequirementsStore {
         self.relationship_definitions
             .iter()
             .find(|d| d.name == name_lower)
-    }
-
-    /// Get a relationship definition for a RelationshipType
-    pub fn get_definition_for_type(
-        &self,
-        rel_type: &RelationshipType,
-    ) -> Option<&RelationshipDefinition> {
-        self.get_relationship_definition(&rel_type.name())
     }
 
     /// Get all relationship definitions
@@ -7429,222 +6635,6 @@ impl RequirementsStore {
         Ok(())
     }
 
-    /// Ensure built-in relationship definitions exist (call after loading)
-    pub fn ensure_builtin_relationships(&mut self) {
-        let defaults = RelationshipDefinition::defaults();
-        for default_def in defaults {
-            if !self
-                .relationship_definitions
-                .iter()
-                .any(|d| d.name == default_def.name)
-            {
-                self.relationship_definitions.push(default_def);
-            }
-        }
-    }
-
-    /// Validate a proposed relationship
-    pub fn validate_relationship(
-        &self,
-        source_id: &Uuid,
-        rel_type: &RelationshipType,
-        target_id: &Uuid,
-    ) -> RelationshipValidation {
-        let mut validation = RelationshipValidation::ok();
-
-        // Check self-reference
-        if source_id == target_id {
-            return RelationshipValidation::error("Cannot create relationship to self");
-        }
-
-        // Get source and target requirements
-        let source = match self.get_requirement_by_id(source_id) {
-            Some(r) => r,
-            None => return RelationshipValidation::error("Source requirement not found"),
-        };
-        let target = match self.get_requirement_by_id(target_id) {
-            Some(r) => r,
-            None => return RelationshipValidation::error("Target requirement not found"),
-        };
-
-        // Check if relationship already exists
-        if source
-            .relationships
-            .iter()
-            .any(|r| r.target_id == *target_id && r.rel_type == *rel_type)
-        {
-            return RelationshipValidation::error(&format!(
-                "Relationship '{}' to {} already exists",
-                rel_type, target_id
-            ));
-        }
-
-        // Get the relationship definition
-        let definition = match self.get_definition_for_type(rel_type) {
-            Some(d) => d,
-            None => {
-                // Custom relationship without definition - allow but warn
-                validation.add_warning(&format!(
-                    "No definition found for relationship type '{}'. Consider creating one.",
-                    rel_type.name()
-                ));
-                return validation;
-            }
-        };
-
-        // Check source type constraint
-        if !definition.allows_source_type(&source.req_type) {
-            validation.add_error(&format!(
-                "Source requirement type '{}' is not allowed for '{}' relationships. Allowed: {:?}",
-                source.req_type, definition.display_name, definition.source_types
-            ));
-        }
-
-        // Check target type constraint
-        if !definition.allows_target_type(&target.req_type) {
-            validation.add_error(&format!(
-                "Target requirement type '{}' is not allowed for '{}' relationships. Allowed: {:?}",
-                target.req_type, definition.display_name, definition.target_types
-            ));
-        }
-
-        // Check cardinality constraints
-        match definition.cardinality {
-            Cardinality::OneToOne => {
-                // Source can only have one outgoing relationship of this type
-                let existing_outgoing = source
-                    .relationships
-                    .iter()
-                    .filter(|r| r.rel_type == *rel_type)
-                    .count();
-                if existing_outgoing > 0 {
-                    validation.add_warning(&format!(
-                        "Source already has a '{}' relationship (cardinality is 1:1)",
-                        definition.display_name
-                    ));
-                }
-                // Target can only have one incoming relationship of this type
-                let existing_incoming = self
-                    .requirements
-                    .iter()
-                    .filter(|r| r.id != *source_id)
-                    .flat_map(|r| r.relationships.iter())
-                    .filter(|r| r.target_id == *target_id && r.rel_type == *rel_type)
-                    .count();
-                if existing_incoming > 0 {
-                    validation.add_warning(&format!(
-                        "Target already has an incoming '{}' relationship (cardinality is 1:1)",
-                        definition.display_name
-                    ));
-                }
-            }
-            Cardinality::ManyToOne => {
-                // Source can only have one outgoing relationship of this type
-                let existing_outgoing = source
-                    .relationships
-                    .iter()
-                    .filter(|r| r.rel_type == *rel_type)
-                    .count();
-                if existing_outgoing > 0 {
-                    validation.add_warning(&format!(
-                        "Source already has a '{}' relationship (cardinality is N:1, only one allowed per source)",
-                        definition.display_name
-                    ));
-                }
-            }
-            Cardinality::OneToMany => {
-                // Target can only have one incoming relationship of this type
-                let existing_incoming = self
-                    .requirements
-                    .iter()
-                    .filter(|r| r.id != *source_id)
-                    .flat_map(|r| r.relationships.iter())
-                    .filter(|r| r.target_id == *target_id && r.rel_type == *rel_type)
-                    .count();
-                if existing_incoming > 0 {
-                    validation.add_warning(&format!(
-                        "Target already has an incoming '{}' relationship (cardinality is 1:N)",
-                        definition.display_name
-                    ));
-                }
-            }
-            Cardinality::ManyToMany => {
-                // No cardinality constraints
-            }
-        }
-
-        // Check for cycles in hierarchical relationships (parent/child)
-        if (rel_type.name() == "parent" || rel_type.name() == "child")
-            && self.would_create_cycle(source_id, target_id, rel_type)
-        {
-            validation.add_error("This relationship would create a cycle in the hierarchy");
-        }
-
-        validation
-    }
-
-    /// Check if adding a relationship would create a cycle
-    fn would_create_cycle(
-        &self,
-        source_id: &Uuid,
-        target_id: &Uuid,
-        rel_type: &RelationshipType,
-    ) -> bool {
-        // For parent relationships, check if target is already an ancestor of source
-        // For child relationships, check if target is already a descendant of source
-        let check_type = if rel_type.name() == "parent" {
-            RelationshipType::Parent
-        } else if rel_type.name() == "child" {
-            RelationshipType::Child
-        } else {
-            return false;
-        };
-
-        let mut visited = std::collections::HashSet::new();
-        let mut stack = vec![*target_id];
-
-        while let Some(current) = stack.pop() {
-            if current == *source_id {
-                return true; // Found a cycle
-            }
-            if visited.contains(&current) {
-                continue;
-            }
-            visited.insert(current);
-
-            // Follow the relationship chain
-            if let Some(req) = self.get_requirement_by_id(&current) {
-                for rel in &req.relationships {
-                    if rel.rel_type == check_type {
-                        stack.push(rel.target_id);
-                    }
-                }
-            }
-        }
-
-        false
-    }
-
-    /// Get the inverse relationship type from definitions
-    pub fn get_inverse_type(&self, rel_type: &RelationshipType) -> Option<RelationshipType> {
-        // First check built-in inverse
-        if let Some(inverse) = rel_type.inverse() {
-            return Some(inverse);
-        }
-
-        // Then check definition
-        if let Some(def) = self.get_definition_for_type(rel_type) {
-            if let Some(ref inverse_name) = def.inverse {
-                return Some(RelationshipType::from_str(inverse_name));
-            }
-            if def.symmetric {
-                return Some(rel_type.clone());
-            }
-        }
-
-        None
-    }
-
     // =========================================================================
     // Baseline Operations
     // =========================================================================
@@ -7664,11 +6654,6 @@ impl RequirementsStore {
     /// Gets a baseline by ID
     pub fn get_baseline(&self, id: &Uuid) -> Option<&Baseline> {
         self.baselines.iter().find(|b| &b.id == id)
-    }
-
-    /// Gets a baseline by name
-    pub fn get_baseline_by_name(&self, name: &str) -> Option<&Baseline> {
-        self.baselines.iter().find(|b| b.name == name)
     }
 
     /// Deletes a baseline by ID (if not locked)

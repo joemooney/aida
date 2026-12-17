@@ -150,8 +150,7 @@ no-filesystem build.
 |------|------|-------------|
 | `Storage` | struct | Higher-level facade over the object store: locking, save/add, session info. (Consumed by the MCP server.) |
 | `object_store` (module) | module | Lower-level YAML object store (one file per spec). |
-| `AddResult`, `SaveResult`, `EditLock`, `SessionInfo` | structs | Storage operation results + lock state. |
-| `ConflictInfo`, `ConflictResolution`, `FieldConflict`, `LockFileInfo`, `StorageError` | types | Conflict + error reporting for storage ops. |
+| `StorageError` | enum | Storage operation errors. |
 
 ### Scaffolding, templates, project, reporting
 
