@@ -1,0 +1,32 @@
+id: 01a2850c-fdd7-7040-9c9e-ea3f6c8e8bf1
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-582
+title: 'Review PR-6236: [AI:codex] docs(authority): the permissions page starts with plain words and what to do when a command comes back (TASK-4402)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a284fb`) for branch `permissions-in-plain-words`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6236>
+  - Branch: `permissions-in-plain-words` → `main`
+
+  ## Covers
+
+  - TASK-4402
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6236` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T17:29:10.871494249Z
+modified_at: 2026-12-17T17:29:10.871494249Z
+req_type: Story
+filed_at:
+  code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a4fe8c285b7
+  session: 01a284fb6b13
