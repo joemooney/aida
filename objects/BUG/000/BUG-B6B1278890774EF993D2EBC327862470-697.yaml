@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T17:59:35.864715804Z
+modified_at: 2026-12-17T19:09:42.751442300Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1369,6 +1369,12 @@ comments:
   modified_at: 2026-12-17T17:53:31.483185840Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28569-07df-71c2-b6b1-788e682a9519
+  author: aida-publication-done
+  content: Implementer push e622bcbce9aa declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T19:09:42.751441762Z
+  modified_at: 2026-12-17T19:09:42.751441762Z
+  session_id: 01a285285da7
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -1741,6 +1747,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28569-07df-71c2-b6b1-78743afecf17
+  author: aida-publication-done
+  timestamp: 2026-12-17T19:09:42.751439393Z
+  session_id: 01a285285da7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
