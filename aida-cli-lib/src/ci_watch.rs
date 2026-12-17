@@ -164,6 +164,7 @@ mod story1163_forge_dispatch_tests {
                 "#!/bin/sh\n\
                  if [ \"$1\" = \"--version\" ]; then echo glab fake; exit 0; fi\n\
                  printf '%s\\n' \"$*\" >> '{}'\n\
+                 case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\n\
                  printf '%s\\n' '[{{\"iid\":7,\"web_url\":\"https://gitlab.example.com/g/p/-/merge_requests/7\",\"source_branch\":\"feature/x\",\"target_branch\":\"main\",\"title\":\"GitLab MR\"}}]'\n",
                 log.display()
             ),

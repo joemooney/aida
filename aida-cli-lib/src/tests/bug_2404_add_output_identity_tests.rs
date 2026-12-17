@@ -194,6 +194,7 @@ impl Fixture {
         crate::test_exec::write_executable(
             &glab,
             "#!/bin/sh\n\
+             case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac\n\
              mr='{\"iid\":42,\"web_url\":\"https://gitlab.com/acme/widget/-/merge_requests/42\",\"source_branch\":\"feat\",\"target_branch\":\"main\",\"title\":\"thing\",\"state\":\"opened\",\"sha\":\"deadbeef\"}'\n\
              case \"$4\" in\n\
              'projects/:id/merge_requests') printf '[%s]\\n' \"$mr\" ;;\n\
