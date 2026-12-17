@@ -29,12 +29,12 @@ description: |
 
   ## Not in this story
   Other variables that make the seat differ from plain `claude`, such as EDITOR, VISUAL, BROWSER and TERM_PROGRAM: the design lists them only. EDITOR and BROWSER name programs that get started, so they need their own look.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T19:16:02.961208171Z
+modified_at: 2026-12-17T19:17:10.234561998Z
 req_type: Story
 tags:
 - containment
@@ -217,6 +217,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2856f-dbda-7303-a9b4-60b35a0e2ac0
+  author: joe
+  timestamp: 2026-12-17T19:17:10.234551409Z
+  session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
