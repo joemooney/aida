@@ -10,6 +10,10 @@ use std::io::Write;
 
 use crate::deputy::{self, JobBody, Spool};
 
+// Cover the longest admission wait, the full CI run including its queue, and landing.
+// trace:STORY-3512 | ai:codex
+const TRAIN_TIMEOUT: &str = "4h";
+
 /// Ask the operator's command deputy to run `aida pr train N`.
 ///
 /// The PR must be open, and no request for the same PR may be waiting or
@@ -157,13 +161,18 @@ pub(crate) fn request(
         }
     };
     if let Some((id, state)) = blocking_job(spool, pr, err) {
-        bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}`");
+        let deputy = if a.name == "default" {
+            String::new()
+        } else {
+            format!(" --name {}", a.name)
+        };
+        bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}{deputy}` or drop it with `aida deputy cancel {id}{deputy}`");
     }
     let sub = crate::deputy_cmd::DeputySubmitArgs {
         name: a.name.clone(),
         serial: None,
         wait: a.wait,
-        timeout: "30m".into(),
+        timeout: TRAIN_TIMEOUT.into(),
         spec: a.spec.clone(),
         argv,
     };
@@ -280,9 +289,9 @@ mod tests {
         let (r, id, _, _) = go(&sp, "4242", Ok(vec![4242]));
         assert_eq!(r.unwrap(), 0);
         let rec = deputy::read_job_file(&sp.job_path("incoming", &id), &id).unwrap();
-        // What `aida deputy submit -- aida pr train 4242` records.
+        // Same argv as `aida deputy submit -- aida pr train 4242`.
         let want = ["aida", "pr", "train", "4242"].map(String::from).to_vec();
-        assert_eq!((rec.body, rec.timeout_secs), (JobBody::Argv(want), 1800));
+        assert_eq!((rec.body, rec.timeout_secs), (JobBody::Argv(want), 14400));
     }
 
     #[test]
@@ -292,19 +301,25 @@ mod tests {
         let res = serde_json::json!({"id": finished, "rc": 0, "started_at": null, "finished_at": Utc::now(), "reason": "ok", "tty": false, "policy_entry": null, "output": "x"});
         sp.write_result("done", &serde_json::from_value(res).unwrap())
             .unwrap();
-        let dead = earlier(&sp, 4242, 1800 + 601, "running");
+        let dead = earlier(&sp, 4242, 14400 + 601, "running");
+        let old = earlier(&sp, 42, 1800 + 601, "incoming");
+        let e = go(&sp, "42", Ok(vec![42])).0.unwrap_err().to_string();
+        assert!(
+            e.contains(&format!("`aida deputy cancel {old} --name test`")),
+            "{e}"
+        );
         let other = earlier(&sp, 7, 5, "incoming");
         let (r, id, err, _) = go(&sp, "4242", Ok(vec![7, 4242]));
         assert_eq!(r.unwrap(), 0, "{err}");
         assert!(err.contains(&dead) && !err.contains(&finished), "{err}");
-        let mut both = [other, id.clone()];
-        both.sort();
-        assert_eq!(sp.list_ids("incoming"), both);
+        let mut incoming = [old, other, id.clone()];
+        incoming.sort();
+        assert_eq!(sp.list_ids("incoming"), incoming);
         // The request just queued is live: a second one is refused, naming it.
         let e = go(&sp, "4242", Ok(vec![4242])).0.unwrap_err().to_string();
-        let want = format!("incoming as job {id}; see `aida deputy status {id}`");
+        let want = format!("incoming as job {id}; see `aida deputy status {id} --name test`");
         assert!(e.contains(&want), "{e}");
-        assert_eq!(sp.list_ids("incoming").len(), 2);
+        assert_eq!(sp.list_ids("incoming").len(), 3);
     }
 
     /// T1: `--when-ready` binds the PR's head, declares the wait, passes the
@@ -329,6 +344,7 @@ mod tests {
         let head = head_of(4242);
         let want = ["aida", "pr", "train", "4242", "--expect-head", &head].map(String::from);
         assert_eq!(rec.body, JobBody::Argv(want.to_vec()));
+        assert_eq!(rec.timeout_secs, 14400);
         let w = rec.wait_until_ready.clone().unwrap();
         let left = (w.expires_at - rec.created_at).num_seconds();
         assert_eq!(
