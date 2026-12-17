@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T17:49:45.797849422Z
+modified_at: 2026-12-17T17:50:03.451868471Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1336,6 +1336,13 @@ comments:
   modified_at: 2026-12-17T17:49:45.797849422Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28520-1abb-7133-88e8-f2523b8de04f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep — request changes. Reviewed original head a9b413b392d09924837aff968066a54a1fd940bc as landed tree e132880ed6a4164b08276f2409ba0670a6bf55b6 on protected main a4fe8c285b70e26e4c8617aa50453523a84d7e23. The head is one commit behind. The intervening change touches scripts/store-writers.toml, and the landed diff retains the new wrapper entry with the base''s inventory removals. The findings do not depend on that file or on any intervening base change.. No triage reason was given.'
+  created_at: 2026-12-17T17:50:03.451860529Z
+  modified_at: 2026-12-17T17:50:03.451860529Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -1686,6 +1693,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a28520-1abb-7133-88e8-f24535a388aa
+  author: joe
+  timestamp: 2026-12-17T17:50:03.451830775Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
@@ -1699,36 +1715,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep — request changes. Reviewed original head a9b413b392d09924837aff968066a54a1fd940bc as landed tree e132880ed6a4164b08276f2409ba0670a6bf55b6 on protected main a4fe8c285b70e26e4c8617aa50453523a84d7e23. The head is one commit behind. The intervening change touches scripts/store-writers.toml, and the landed diff retains the new wrapper entry with the base's inventory removals. The findings do not depend on that file or on any intervening base change.
-
-    The generated worksheet has no formal acceptance section. The acceptance walk uses BUG-2970's expected behavior and the advisor-signed C5 brief named in its comments (SHA-256 1f60e2f0cdf9a3de5649ea9e75735de8a4d45c03531180f6c4ba4ce286ba2f16).
-
-    - Original implementer-lane criterion, cleanly ended claim permits ordinary next pickup — verified by pinned main's existing ended-record admission in coordination.rs:1438–1498 and the advisor's C4b ruling. The ruling explicitly drops C4r status recovery.
-    - C5 reads an eligible claim before review reap, using review role, scope, claim ID, host, clone, RFC 3339 time, and strict case-insensitive sibling discovery — verified by source inspection at session_reap.rs:1241–1243 and :1253–1281, and R3–R6. This verifies the literal predicates.
-    - C5 overlapping reviews never lose a successor's claim early — unverified (F1 shows why those predicates cannot prove ownership during overlapping setup).
-    - C5 releases only after a successful review reap — unverified (F2 shows the outcome string can signal success after an unlink failure).
-    - C5 uses exact comparison after refresh, silently keeps a changed claim, and warns with the scope on release error without altering the cleanup result — verified by session_reap.rs:1244–1249, coordination.rs:1749–1788, and R5/R7. F4 concerns the Git tip published by the release.
-    - C5 missing store folder or missing store origin skips release — unverified (the literal checks exist, but a directory with no Git store can inherit the enclosing code origin, F3).
-    - C5 leaves the claim alone when eligibility cannot be established — unverified (F5 shows an irregular file can prevent the eligibility check from returning).
-    - C5 leaves alternate teardown routes and implementer lease handling as before, with old claim backfill outside this change — verified by the landed diff and the guard at session_reap.rs:1260.
-    - R1, successful reap removes claim at origin — verified by the finished fixture and the reported main-revert failure j20261217T163836643-2-0-415f9f809e66.
-    - R2, dirty tree keeps the tree, lease and exact origin blob — verified by the dirty fixture and reported final targeted run.
-    - R3, newer local claim survives — verified by the newer fixture and reported timestamp mutation failure j20261217T164418177-2-0-510ebcd15218.
-    - R4, another local same-scope lease preserves the exact origin blob — verified by the overlap fixture using pr-1 and reported mutation failure j20261217T164934716-2-0-1396f2951e1c.
-    - R5, the later origin claim survives a stale local snapshot — verified by the remote fixture and reported ordinary-release mutation failure j20261217T165556790-2-0-1287a34f339b.
-    - R6, non-review, foreign-host and legacy claims survive — verified by the local, host and legacy fixtures and reported final targeted run.
-    - R7, offline origin preserves successful local teardown — verified by the offline fixture, which checks tree and lease removal and origin-blob preservation, and the reported final targeted run.
-    - Required trace, bounded patch and writer inventory — verified by the BUG-2970 source and test traces, 150 changed lines, and the one permitted writer entry in the landed diff.
-    - Targeted run, no-tests production check, fmt, ratchet selection, FAST, structural and CI-guard checks — verified by the PR body's reported results. The final targeted run reports 258 passes on the original PR tree with the one named baseline-equivalent mail-retention test skipped.
-    - Completing metadata — unverified (F6). The title and sole commit both claim completion even though F1 remains.
-    - BUG-2970 (bug protocol), PR touches at least one test file — met. The landed diff adds aida-cli-lib/src/tests/bug_2970_review_claim_tests.rs.
-
-    CI pending at review time on the original head, with 8 jobs active or queued and no failures reported. Test and mutation results above are attributed to the PR body. No reviewer-local tests or builds were run.
-  recovery_hint: address the review findings, move BUG-2970 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-17T17:47:27.633713339Z
