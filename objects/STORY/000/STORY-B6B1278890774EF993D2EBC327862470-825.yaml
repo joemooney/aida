@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T09:09:48.525891979Z
-modified_at: 2026-11-24T16:08:05.280367543Z
+modified_at: 2026-12-17T18:20:12.346907812Z
 req_type: Story
 tags:
 - authority
@@ -30,6 +30,13 @@ comments:
   content: 'NOTE (advisor-122 2026-11-24 09:12, via product-15): STORY-3080 r4 (#4502 @ af86ff2f) holds launch authority through the contained vendor release (prepare_release / with_spawn_authority), which also covers the earlier F1 window. The CONTAINED-path part of this story (AC1: writer guard from final revalidation through run.release()) may already be done when #4502 lands; re-check AC1 against main before laning, and narrow this story to AC2 (file/SQLite stores) if so.'
   created_at: 2026-11-24T16:08:05.280367543Z
   modified_at: 2026-11-24T16:08:05.280367543Z
+- id: 01a2853b-b5b9-7040-890f-91021918d891
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): rejected. It hardens the code of STORY-3080, which never landed, and covers file and SQLite stores only.'
+  created_at: 2026-12-17T18:20:12.346907812Z
+  modified_at: 2026-12-17T18:20:12.346907812Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a20cd1-e1b5-7c30-9e0d-8c549954667e
   author: joe
