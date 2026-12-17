@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T17:53:01.148299888Z
+modified_at: 2026-12-17T17:53:17.113993361Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1341,6 +1341,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep — request changes. Reviewed original head a9b413b392d09924837aff968066a54a1fd940bc as landed tree e132880ed6a4164b08276f2409ba0670a6bf55b6 on protected main a4fe8c285b70e26e4c8617aa50453523a84d7e23. The head is one commit behind. The intervening change touches scripts/store-writers.toml, and the landed diff retains the new wrapper entry with the base''s inventory removals. The findings do not depend on that file or on any intervening base change.. No triage reason was given.'
   created_at: 2026-12-17T17:50:03.451860529Z
   modified_at: 2026-12-17T17:50:03.451860529Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28523-0e7c-7c22-a8e4-64d8c5bba8ce
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: C5x as ruled today, with the product seat''s better way to delete: one commit built on origin''s tip that deletes the expired review claims, pushed directly; nothing is deleted in the checkout. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c5x-signed.md, sha256 825e813178c0, new branch bug-2970-review-claim-expiry, codex, strict review, completes the spec, cap 230. Older findings and rulings on C1 to C5 are not part of it.'
+  created_at: 2026-12-17T17:53:16.924945693Z
+  modified_at: 2026-12-17T17:53:16.924945693Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
 history:
