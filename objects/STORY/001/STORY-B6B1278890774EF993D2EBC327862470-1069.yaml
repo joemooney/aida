@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T03:09:53.294948440Z
+modified_at: 2026-12-17T03:55:56.826357968Z
 req_type: Story
 tags:
 - core-boundary
@@ -3007,6 +3007,25 @@ comments:
   modified_at: 2026-12-17T03:04:44.801375971Z
   session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28224-747b-7a51-bb26-24ca347cb766
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4370188fc049fcd01908eb663f1a14f3b1366e7a and the pending native worktree diff for story-4170-p5b-gitlab-publish. The merge-base diff has no commits yet. The working tree contains the implementation and generated help, and the host will assign the commit SHA.
+
+    - Quick actions [evidence: behavioral-test]. The comment loop checks GitLab bodies after the fingerprint check and before preview or sending. The fake-glab table exercises LF, lone CR, Unicode leading space, ordinary slash text and the GitHub path.
+    - Position and delivery [evidence: behavioral-test]. The MR version lookup compares head case insensitively and the payload uses the selected version's SHAs. The command tests check old and new lines, the rename, full JSON, arguments, note links, one version list and detail read per batch, and duplicates on a second publish. Exit-zero responses exercise refusal and unknown outcomes.
+    - Origin and pagination [evidence: behavioral-test]. HTTPS and SSH origins with a trailing empty repository segment are refused before glab. Both next-page headers are exercised on an empty first page. Listing limits remain bounded at page 101.
+    - Help and CLI contract [evidence: documentation-inspection]. The registry suite compares the complete generated help. The format audit was generated from the command catalog and is byte-identical.
+
+    Adversarial sweep covered case and whitespace handling, the empty and multi-page paths, Unicode and CR command lines, and HTML or missing confirmation after POST. The fake server now uses printf to preserve JSON escapes. This diff changes 367 lines outside the generated help. The dedicated invalid-position and missing-version regression tables are absent from the final tree under the cap, so publication is Refs.
+
+    Five deliberate regressions failed their intended tests. The temporary invalid-position and missing-version probes both passed. The restored P5b suite passed all four tests.
+  created_at: 2026-12-17T03:55:56.826357968Z
+  modified_at: 2026-12-17T03:55:56.826357968Z
+  session_id: 01a281fa1153
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
