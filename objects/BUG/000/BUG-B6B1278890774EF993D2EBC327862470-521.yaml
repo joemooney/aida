@@ -14,10 +14,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T08:04:36.642784612Z
+modified_at: 2026-12-17T08:09:02.142337751Z
 req_type: Bug
 tags:
 - data-loss
+- deferred-comment:finding-hash:52793683
+- deferred-comment:finding-hash:6e222b19
+- deferred-comment:finding-hash:8da9ef34
+- deferred-comment:finding-hash:d07572b8
+- deferred-comment:finding-hash:fc7dee63
 - strict
 - worktrees
 relationships:
@@ -386,6 +391,66 @@ comments:
   created_at: 2026-12-17T08:04:36.642780959Z
   modified_at: 2026-12-17T08:04:36.642780959Z
   session_id: 01a282d8049e
+- id: 01a2830c-2777-7a10-b06e-66485797e7e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52793683
+
+    from-review:PR-6217
+    Reviewed sha: 96e274455d55a7cc92b7dbb5d8e53d065518b921
+
+    The staged-index race remains when a relative-path checkout disappears during discovery. The slice claims a checkout that disappears after discovery goes through safe retirement, and the signed brief's T1 protects a stage-plus-disappearance before locking. With Git worktree.useRelativePaths, stage and remove the checkout after target.canonicalize at line 203 while the common-dir probe runs, before the reverse link is read at line 154. The reverse read returns None. The forward path still contains relative components, so it differs lexically from target and cannot canonicalize after the checkout disappears. linked_registration returns None and line 207 calls Git removal without a lock; Git resolves the relative registration, matches the absolute path and accepts it missing, deleting its staged index. Main 4143f8d5c24 also loses the index in this scenario. Normalize forward registration paths even when the final checkout is absent and route uncertain or disappearing targets to retention. Add a hook before backlink discovery. [Git's relative worktree lookup](https://github.com/git/git/blob/v2.48.0/worktree.c#L90-L118) and [Git's missing-worktree removal](https://github.com/git/git/blob/v2.48.0/builtin/worktree.c#L1273-L1288).
+  created_at: 2026-12-17T08:09:01.559533148Z
+  modified_at: 2026-12-17T08:09:01.559533148Z
+  session_id: 01a28307bfc4
+- id: 01a2830c-2808-7a03-867b-7f4a4c0462fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e222b19
+
+    from-review:PR-6217
+    Reviewed sha: 96e274455d55a7cc92b7dbb5d8e53d065518b921
+
+    The lock can be cleared by ordinary AIDA add or commit before removal spawns Git. The PR claims that shared removal holds its index lock so staged work cannot vanish. Lines 210–233 acquire a plain index.lock owned only by the AIDA process and never confirm its ownership before removal. While paused after the post-lock existence check on the force path, concurrent AIDA add can pass its normal wait, see no matching Git process, clear this live lock through git_ops.rs:4012–4056, and stage. If the checkout then disappears before Git starts, the Git child deletes the registration and index. This uses AIDA's existing writer recovery, with Git add taking the ordinary lock, and the pinned main 4143f8d5c24 already has the underlying data-loss race. Have AIDA's stale-lock recovery respect a live removal owner and exercise that writer in a regression test.
+  created_at: 2026-12-17T08:09:01.704760844Z
+  modified_at: 2026-12-17T08:09:01.704760844Z
+  session_id: 01a28307bfc4
+- id: 01a2830c-289a-71d1-ac37-7979151e790a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d07572b8
+
+    from-review:PR-6217
+    Reviewed sha: 96e274455d55a7cc92b7dbb5d8e53d065518b921
+
+    A bind-mounted alias with relative Git links is falsely refused. The signed brief requires two-way matching through a symlink or bind mount and support for worktree.useRelativePaths. With the registered checkout in one directory and a bind alias under a different parent, line 154 resolves the relative checkout-to-admin link from the alias. Its '..' components now walk the mount's parent. The forward link still matches the checkout's inode and the reverse link fails, so lines 164–168 refuse a valid registration. Main 4143f8d5c24's Git path lookup also fails this alias. After matching a forward registration by directory identity, validate the backlink using its registered checkout path. Cover the bind alias and relative links together. [Git relative path lookup](https://github.com/git/git/blob/v2.48.0/worktree.c#L90-L118).
+  created_at: 2026-12-17T08:09:01.850388739Z
+  modified_at: 2026-12-17T08:09:01.850388739Z
+  session_id: 01a28307bfc4
+- id: 01a2830c-292c-7730-b0fb-03b5fb007d6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc7dee63
+
+    from-review:PR-6217
+    Reviewed sha: 96e274455d55a7cc92b7dbb5d8e53d065518b921
+
+    Keep the underlying Git refusal in discovery errors. At lines 143–146 the new common-dir probe discards stderr, so a host Git refusal for a seat private clone becomes only 'unreadable Git common directory'. On the pinned main live path, Git's refusal includes the host's routing and recovery message. Attach the bounded Git refusal text to the new diagnostic while retaining the refusal.
+  created_at: 2026-12-17T08:09:01.996320891Z
+  modified_at: 2026-12-17T08:09:01.996320891Z
+  session_id: 01a28307bfc4
+- id: 01a2830c-29be-7191-9423-4527fd9755c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8da9ef34
+
+    from-review:PR-6217
+    Reviewed sha: 96e274455d55a7cc92b7dbb5d8e53d065518b921
+
+    The suggested inspection command at line 201 does not quote the path as one shell argument. For a refused worktree at '/tmp/review tree', copying 'git -C /tmp/review tree status' does not inspect it. Shell-quote the displayed argument or present the path separately from the example command.
+  created_at: 2026-12-17T08:09:02.142334318Z
+  modified_at: 2026-12-17T08:09:02.142334318Z
+  session_id: 01a28307bfc4
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
