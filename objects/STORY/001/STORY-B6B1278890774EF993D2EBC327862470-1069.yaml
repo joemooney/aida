@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-16T22:43:20.799106979Z
+modified_at: 2026-12-17T00:48:21.445234776Z
 req_type: Story
 tags:
 - core-boundary
@@ -2896,6 +2896,13 @@ comments:
   modified_at: 2026-12-16T22:43:20.799106979Z
   session_id: 01a2807f-30e7-7d30-895f-8133e8627c6f
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28178-b534-7571-a852-3635dcee9d6d
+  author: joe
+  content: 'Advisor ruling: P5a (aida review comments status on GitLab), brief .aida/tmp/brief-STORY-4170-p5a-signed.md sha 24f80e27ba36, signed by the advisor 2026-12-16 (message 17:47 MST), recorded by the product seat. codex, base main, new branch story-4170-p5a-gitlab-status, at most 300 changed lines, (Refs STORY-4170). The signed brief is the whole task; the P4 ruling before it is finished.'
+  created_at: 2026-12-17T00:48:21.300401073Z
+  modified_at: 2026-12-17T00:48:21.300401073Z
+  session_id: 01a28062-1531-7a63-b807-cf3887de8d8d
+  harness_version: 2.1.349 (Claude Code)
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
