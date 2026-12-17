@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T14:53:13.100496053Z
+modified_at: 2026-12-17T14:53:25.626476446Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1222,6 +1222,13 @@ comments:
   created_at: 2026-12-17T14:51:24.386568611Z
   modified_at: 2026-12-17T14:51:24.386568611Z
   session_id: 01a28479aa8c
+- id: 01a2847e-646b-7da1-943d-459253b5f7e5
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2970 C4r r1, the only fix round of PR 6229. The whole task is the signed brief .aida/tmp/brief-BUG-2970-recovery-r1-signed.md, sha256 a7b42fa3b475. Same branch bug-2970-recovery-ended-record, one commit on 8ab494be0a6, codex, Refs (the spec stays open). Both blocking points are accepted: the identity check runs always, and the last fetched shared claim is compared before a claim is skipped. The third point (folded entries) stays as ordered. After this round the PR lands, shrinks or closes.'
+  created_at: 2026-12-17T14:53:25.483758297Z
+  modified_at: 2026-12-17T14:53:25.483758297Z
+  session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
