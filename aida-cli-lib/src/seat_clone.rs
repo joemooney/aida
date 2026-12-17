@@ -7258,6 +7258,10 @@ mod lane_worktree_reentry_tests;
 #[path = "tests/task_2807_pickup_launch_rollback_tests.rs"]
 mod pickup_launch_rollback_tests;
 
+#[cfg(test)]
+#[path = "tests/bug_2970_claim_record_tests.rs"]
+mod bug_2970_claim_record_tests;
+
 // The lane disk deferral against a real setup and a git-canonical queue.
 // trace:BUG-2684 | ai:claude
 #[cfg(test)]

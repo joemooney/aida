@@ -2741,7 +2741,7 @@ pub(crate) fn session_start_with_receipt(
     {
         let store_root = project_root.join(".aida-store");
         let orchestrated = orchestrator::detect(&project_root).is_orchestrated();
-        match coordination::acquire_claim_bound(
+        let acquired = coordination::acquire_claim_bound(
             &store_root,
             owns,
             &project_root,
@@ -2749,7 +2749,11 @@ pub(crate) fn session_start_with_receipt(
             /* review_verb */ is_review_session,
             force_claim || orchestrated,
             Some(&bound_lease_id),
-        ) {
+        );
+        if let Ok((_, Some(claim))) = &acquired {
+            crate::claim_record::write_held(&project_root, claim);
+        }
+        match acquired {
             Ok((coordination::AcquireOutcome::Acquired, claim)) => {
                 if let Some(cleanup) = rollback.as_mut() {
                     cleanup.claim = claim;

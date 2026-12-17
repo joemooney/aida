@@ -2264,6 +2264,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // deadlocks. trace:STORY-637 | ai:claude
     // trace:BUG-2868 | ai:codex
     use coordination::ReleaseClaimOutcome;
+    if removal.is_ok() || removal.is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+        crate::claim_record::mark_ended(&project_root, &target.scope, &target.id);
+    }
     match coordination::release_claim(
         &project_root.join(".aida-store"),
         &target.scope,

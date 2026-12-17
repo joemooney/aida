@@ -104,7 +104,7 @@ pub(crate) fn assert_primary_survives(path: &Path) {
 }
 
 /// Write a session lease for `clone` into `main`, the way session_start does.
-fn write_lease(main: &Path, clone: &Path, kind: &str) {
+pub(super) fn write_lease(main: &Path, clone: &Path, kind: &str) {
     let id = "b2169c10e5e1";
     let path = crate::lease_path(main, id);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
