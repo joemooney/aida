@@ -13,12 +13,12 @@ description: |
   3. `aida land status` shows the hold reason; the stall check / throughput guard (STORY-2906) treats "approved, awaiting full CI" as moving, not stuck, up to a timeout.
   4. Changing the list needs operator or mandate authority; it's visible in `aida config show`.
   5. Tests: a gate-path PR approved with only the fast tier is not merged; it merges after full green; an ordinary PR still merges without CI.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T15:56:32.747160837Z
+modified_at: 2026-12-17T16:45:22.635170779Z
 req_type: Story
 tags:
 - authority
@@ -55,6 +55,26 @@ comments:
   modified_at: 2026-12-17T15:50:35.950713896Z
   session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
   harness_version: 2.1.351 (Claude Code)
+- id: 01a284e4-c240-7af1-9332-b2ffda7311ce
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 22c4665b3d2140b947cb116a392c01609c48a89c. Reviewed the pending native-seat diff and the untracked regression file on story-2914-full-tier-at-merge. The diff totals 180 changed lines.
+
+    - [evidence: behavioral-test] The shared merge fixture passed all 21 cases for the pinned-head rule, refusal advice, and forge merge count. Removing the check caused Drain, Burndown, and the protected-path merge to go through on FAST. Substituting the branch tip let a FULL result on that other commit through. Both mutation runs failed as expected and were restored.
+    - [evidence: manual-inspection] The production read consumes the merge options' pin before taking the claim. Review-gated path checks use the admitted base and the same pin. Unreadable inputs require FULL evidence. The existing guard rechecks the live base, landing policy, and caller authority.
+    - [evidence: documentation-inspection] Landing modes and the Drain, Burndown, and release rows state the exact-head FULL requirement and the review-gated protected-path condition.
+
+    The review-gated fixture uses a simulated operator terminal to exercise the existing merge authority check. The restored regression, non-test cargo check, formatting, 439-test ratchet manifest, and 11 structural checks passed.
+
+    Publication blocker: the required gate-path and command-registry run returned 101 with 80 passed and one failed. The frozen outside-dependency inventory rejects the requested forge kind, FULL-tier judge, path diff, and main-worktree resolver calls from landing_merge.rs. The guard requires a human merge for an inventory expansion. The signed brief forbids that file change and a baseline expansion. The working changes remain in the lane for a prerequisite or revised scope. Final publication validation is held at this guard.
+
+    The rerun of make check-ci-fast finished with exit 0. The CI guard crate reported 57 passed and zero failed.
+  created_at: 2026-12-17T16:45:14.075071199Z
+  modified_at: 2026-12-17T16:45:14.075071199Z
+  session_id: 01a284b7f32c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
@@ -84,6 +104,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a284e4-e3ae-7bb3-ad7e-5421ac554e38
+  author: dirtlab
+  timestamp: 2026-12-17T16:45:22.734057474Z
+  session_id: 01a284b7f32c
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
@@ -94,3 +123,8 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The mandatory STORY-1888 gate-path guard requires a human-merged dependency prerequisite for the FULL-tier, changed-path, and main-worktree calls in landing_merge.rs. The signed brief limits gate edits to landing_merge.rs and its new test and forbids raising the inventory. The implementation is preserved in the native worktree. Hold publication until the guard passes on an approved base.
+  raised_by: implementer
+  raised_at: 2026-12-17T16:45:22.635170779Z
