@@ -9,7 +9,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T00:17:53.805850Z
-modified_at: 2026-11-14T19:10:22.190059197Z
+modified_at: 2026-12-17T06:23:10.982276542Z
 req_type: Story
 tags:
 - architecture
@@ -522,6 +522,13 @@ comments:
   modified_at: 2026-11-14T19:10:22.190059197Z
   session_id: 01a1db6d-e689-7532-9eef-772722add87b
   harness_version: 2.1.325 (Claude Code)
+- id: 01a282ab-415a-7bd1-85bf-41ce166a0264
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:30 MST: COMPLETED. Slices A and B are on main (PRs 3515, 3784, 3939) and scripts/check-exec-context.py runs in CI; today it reports 1192 known old sites and no additions. DROPPED, not met: moving those 1192 old sites to the context. They go down when somebody changes the file anyway.'
+  created_at: 2026-12-17T06:23:10.982276542Z
+  modified_at: 2026-12-17T06:23:10.982276542Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1ae38-af42-7111-8ef3-7b278b3830e7
   author: joe
