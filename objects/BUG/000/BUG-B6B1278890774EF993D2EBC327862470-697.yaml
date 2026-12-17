@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T07:55:23.067732284Z
+modified_at: 2026-12-17T07:59:56.960373436Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -19,6 +19,7 @@ tags:
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:63e0c444
 - deferred-comment:finding-hash:83c7ac82
+- deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:d7fbda29
@@ -856,6 +857,18 @@ comments:
   created_at: 2026-12-17T07:55:23.067727788Z
   modified_at: 2026-12-17T07:55:23.067727788Z
   session_id: 01a282a1c30c
+- id: 01a28303-d820-7420-82d6-d54645b54509
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8aeef1f5
+
+    from-review:PR-6216
+    Reviewed sha: 73b746be53082e85609fd19e3f6a2fe4640a3331
+
+    F6. Deferred follow-up. The signed C4a brief capped the slice at 260 changed lines including tests and allowed publication with a remainder. The pinned landed diff contains 564 changed lines, and the PR body acknowledges the overage without identifying a remainder. Reduce the implementation and fixtures where practical while preserving the requested behavioral evidence.
+  created_at: 2026-12-17T07:59:56.960367933Z
+  modified_at: 2026-12-17T07:59:56.960367933Z
+  session_id: 01a283001c78
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
