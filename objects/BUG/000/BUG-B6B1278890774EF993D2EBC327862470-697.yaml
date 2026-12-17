@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T20:26:05.255614060Z
+modified_at: 2026-12-17T20:29:44.253321108Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -33,6 +33,7 @@ tags:
 - deferred-comment:finding-hash:982cb7d4
 - deferred-comment:finding-hash:a9fe8ab3
 - deferred-comment:finding-hash:b4baa311
+- deferred-comment:finding-hash:c181702f
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
@@ -1488,6 +1489,18 @@ comments:
   created_at: 2026-12-17T20:26:05.255610653Z
   modified_at: 2026-12-17T20:26:05.255610653Z
   session_id: 01a285760052
+- id: 01a285b2-4bbd-7011-9ac3-fac84b511aca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c181702f
+
+    from-review:BUG-2970
+    Reviewed sha: 3cae88d0d5e0578564a4cfa76c30ae13e04e3591
+
+    F4 [BUG-2970] The spec currently reads Done. If the PR becomes a partial (Refs BUG-2970) landing, ask the advisor to restore In Progress before it lands so the BUG-2696 reconciliation rule in db_reconcile.rs cannot complete it.
+  created_at: 2026-12-17T20:29:44.253317091Z
+  modified_at: 2026-12-17T20:29:44.253317091Z
+  session_id: 01a285af4da4
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
