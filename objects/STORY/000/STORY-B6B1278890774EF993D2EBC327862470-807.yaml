@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T16:45:22.635170779Z
+modified_at: 2026-12-17T16:46:39.756597432Z
 req_type: Story
 tags:
 - authority
@@ -75,6 +75,12 @@ comments:
   modified_at: 2026-12-17T16:45:14.075071199Z
   session_id: 01a284b7f32c
   harness_version: codex-cli 0.167.0
+- id: 01a284e6-108c-7930-b8e5-df707753cdba
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2914-full-tier-at-merge` at head `22c4665b3d2140b947cb116a392c01609c48a89c`.'
+  created_at: 2026-12-17T16:46:39.756590387Z
+  modified_at: 2026-12-17T16:46:39.756590387Z
+  session_id: 01a284b7f32c
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
