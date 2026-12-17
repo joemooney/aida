@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T11:37:35.313381187Z
+modified_at: 2026-12-17T11:38:35.325573995Z
 req_type: Bug
 tags:
 - containment
@@ -43,6 +43,12 @@ comments:
   content: Implementer push af2d1aabd0b7 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T11:37:35.313380454Z
   modified_at: 2026-12-17T11:37:35.313380454Z
+  session_id: 01a28397c369
+- id: 01a283cc-03bd-74a1-b3cf-098bc452130e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2978-claude-folder-deny` at head `af2d1aabd0b7a1375a902aaa5c014f782ce5e848`.'
+  created_at: 2026-12-17T11:38:35.325570345Z
+  modified_at: 2026-12-17T11:38:35.325570345Z
   session_id: 01a28397c369
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
