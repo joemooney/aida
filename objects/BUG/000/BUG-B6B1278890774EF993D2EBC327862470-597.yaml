@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T14:20:54.247218529Z
+modified_at: 2026-12-17T14:21:04.606214904Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -183,6 +183,13 @@ comments:
   created_at: 2026-12-17T14:18:28.360640382Z
   modified_at: 2026-12-17T14:18:28.360640382Z
   session_id: 01a28459434b
+- id: 01a28460-c654-7e00-b0a0-59a54255eb05
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2840 S1 r1, the only fix round of PR 6226. The whole task is the signed brief .aida/tmp/brief-BUG-2840-s1-r1-signed.md, sha256 14a4a2b3effe. Same branch bug-2840-private-store-rebase, one commit on 2850ad5ad1d, codex, Refs, at most 140 added lines. The last step of a pull holds git''s own locks of branch and HEAD (update-ref transaction) and moves the files with read-tree, so a concurrent commit or staged work is never lost; inherited GIT_DIR and related variables do not reach the private checkout. Accepted, no finding: an identity that only an includeIf gitdir rule for the live store gives; the small unlisted folder after a kill inside git worktree add; the PR size; the rest of T2, which comes with S2.'
+  created_at: 2026-12-17T14:21:04.468834099Z
+  modified_at: 2026-12-17T14:21:04.468834099Z
+  session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
