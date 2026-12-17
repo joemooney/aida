@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T18:35:31.368424589Z
+modified_at: 2026-12-17T18:59:03.976388498Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -397,6 +397,23 @@ comments:
   modified_at: 2026-12-17T18:29:59.383002667Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2855f-490c-75a0-ad46-782b56126521
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b6e9552680fb562048ad9a6f2cd4be098da2cba6 and the native seat's pending diff. The merge-base diff has no prior branch commits and the checkout has no untracked additions.
+
+    - AC1 [evidence: behavioral-test] Both request modes write 14,400 seconds through the same submission path. The existing exact-argv and wait-for-readiness tests assert the serialized value in aida-cli-lib/src/pr_train_request.rs:294 and :347. The deputy starts its execution timer after spawning the job.
+    - AC2 [evidence: configuration-validation] The general submit default is still 30m at aida-cli-lib/src/deputy_cmd_args.rs:156. The train request overrides it at aida-cli-lib/src/pr_train_request.rs:175.
+    - AC3 [evidence: behavioral-test] The fixture at aida-cli-lib/src/pr_train_request.rs:298 covers pending, finished and expired records, including an unrun 2,401-second-old job that still blocks and names the correct cancel command. Duplicate age still derives from the recorded job timeout plus 600 seconds, so older queued records retain their original deadlines.
+    - AC4 [evidence: documentation-inspection] docs/cli/04-git-lifecycle.md:276 describes the shared command, the runtime difference and how to cancel an unrun request. CLI help confirms the named-deputy syntax. The deputy processes queued cancellations when it runs.
+
+    The deep pass checked the duration parser, validated deputy name syntax (including dashes and underscores), other-PR and same-PR spool entries, and waiting requests at a pinned head. The diff changes no authority, gate or worker path. No actionable findings.
+  created_at: 2026-12-17T18:59:03.976388498Z
+  modified_at: 2026-12-17T18:59:03.976388498Z
+  session_id: 01a285498232
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
