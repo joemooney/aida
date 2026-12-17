@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T21:55:26.377803191Z
+modified_at: 2026-12-17T21:55:38.420074911Z
 req_type: Story
 tags:
 - containment
@@ -310,6 +310,21 @@ comments:
   content: 'Advisor ruling 2026-12-17 15:02 MST on PR 6242 at 009b91b9c17 (STORY-3597 S1a): one last small round, work order brief-STORY-3597-s1a-r4-signed.md, at most 80 added lines. The project setting is read from local objects only, within 5 seconds; a missing object or an expired limit means off. The same read decodes strictly, so a valid comment with U+FFFD no longer turns the setting off (the second, deferred finding is done here too). Nothing else changes. Clean independent review of the new head.'
   created_at: 2026-12-17T21:55:21.700776214Z
   modified_at: 2026-12-17T21:55:21.700776214Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28600-f027-7071-9770-f494f4c04ca0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6242):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 009b91b9c17a
+    Recorded: 2026-12-17T21:53:15.290852091+00:00
+    Findings:
+    1. STORY-3597 — The new image-policy lookup can stall an otherwise valid attended contained launch. The slice promises “No launch changes,” and the PR claims this is a local-only read. In a host partial clone with the protected ref and commit present but its .aida/config.toml blob promised and missing, the call at aida-cli-lib/src/launch/display_checks.rs:266–271 reaches git show via trusted_config.rs:432–454. That Git command permits lazy fetch and has no active deadline on this launch path (forge_lookup.rs:96–104). If the promisor remote stops responding, generation blocks before Probe::Unknown can keep the display off. The expected outcome is an ordinary launch with display access off. At pinned main e7bf33801f232617230153fe343764a9690f2f3d, build_generation_command goes directly to spawn after terminal classification and performs no such lookup. A rotation generation with an already prepared seat and a newly advanced host tracking ref can hit this read after setup has finished. Use a bounded, local-only policy lookup that treats the missing object as unavailable, and cover a missing promised config blob. Round-three comparison against 7863a32602d3d2725ccab86228bb6a04e76f26bb: no for the host-only missing blob in a private-clone seat with complete policy objects in the seat repository. The preceding head passed the seat cwd at display_checks.rs:95 and read Git there at lines 263–266. The same unbounded read already existed against that different repository. This finding is independent of the base change to scripts/config-trust.toml.
+    2. Deferred follow-up for STORY-3597 — The signed setting says “[agents] paste_images = true|false, default true” and treats malformed trusted files as off. With both settings absent and a valid UTF-8 TOML comment containing a literal U+FFFD, resolve_paste_images at aida-cli-lib/src/launch/display_checks.rs:280–282 turns the setting off. Decode the committed config strictly and accept a literal U+FFFD in valid TOML. The current fixed Unknown keeps production display access off in either case.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T21:55:38.151241889Z
+  modified_at: 2026-12-17T21:55:38.151241889Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 history:
