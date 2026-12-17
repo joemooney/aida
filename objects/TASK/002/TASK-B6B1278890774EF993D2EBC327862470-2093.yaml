@@ -18,14 +18,20 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T10:17:06.968273607Z
+modified_at: 2026-12-17T10:21:11.189891676Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
 - deferred-comment:finding-hash:370aa1d8
 - deferred-comment:finding-hash:58c2371b
+- deferred-comment:finding-hash:88c8dbe8
 - deferred-comment:finding-hash:8c71bb19
+- deferred-comment:finding-hash:b518a63c
+- deferred-comment:finding-hash:b6f0ce77
 - deferred-comment:finding-hash:c8671079
+- deferred-comment:finding-hash:c9e7edff
+- deferred-comment:finding-hash:ce798b1b
+- deferred-comment:finding-hash:e395c95e
 - deferred-comment:finding-hash:e4d24288
 - deferred-comment:finding-hash:fb6e0feb
 relationships:
@@ -344,6 +350,78 @@ comments:
   created_at: 2026-12-17T10:17:06.968249426Z
   modified_at: 2026-12-17T10:17:06.968249426Z
   session_id: 01a2833f76d5
+- id: 01a28385-23af-7300-b590-65247437e157
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88c8dbe8
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    AC1 promises the #5033 ‘live pull with dependents’ scenario ends ‘NOT Completed, through the seam.’ Use the original scenario directly: one landing credits Done A and Done D, D is BlockedBy A, and A has one genuine unchecked Acceptance item. In the changed fixed point at db_reconcile.rs:1645–1679, the veto is checked only when A is a covers anchor. Ordinary A still enters the resolved set and releases D. The locked write at db_reconcile.rs:1399–1404 and 1461 rejects A but completes D. The committed dependent fixture at auto_bump_done_tests.rs:1628–1631 puts D behind the review story instead of A. Main 78b7d1f7769ed832ea945dc499910f958e84d11d has the same direct-dependency failure, so this is a miss of the specific scenario the completing PR claims. Keep vetoed ordinary candidates out of the resolved set while retaining the seam’s withholding event, and exercise the original graph.
+  created_at: 2026-12-17T10:21:10.447356585Z
+  modified_at: 2026-12-17T10:21:10.447356585Z
+  session_id: 01a283814cd6
+- id: 01a28385-2444-76f2-b7b0-391f91a994c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce798b1b
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    AC1’s squash-title evidence uses a conventional trailing trailer in TASK-9305. The #5033 scenario used a leading ID as well, and the fixture never sends that shape through squash title derivation. Add a landed leading-ID fixture with an unchecked criterion and a checked positive control.
+  created_at: 2026-12-17T10:21:10.596852886Z
+  modified_at: 2026-12-17T10:21:10.596852886Z
+  session_id: 01a283814cd6
+- id: 01a28385-24d9-7612-9775-59f7f5f28388
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e395c95e
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    AC1’s coverage reintroduction evidence combines a no-complete/Refs fixture with a reverse-direction cover-anchor fixture. Neither exercises an ordinary mixed-credit squash that names the checked spec while the same PR’s review story reintroduces an omitted, unchecked spec. Add that case and assert the withheld spec stays Done through the seam while the checked control completes.
+  created_at: 2026-12-17T10:21:10.745553249Z
+  modified_at: 2026-12-17T10:21:10.745553249Z
+  session_id: 01a283814cd6
+- id: 01a28385-256d-7630-a3e6-334257c77244
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6f0ce77
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    AC1 requires a grep-based ratchet for per-transport criteria checks. The new unauthorized_completion_veto at story_1418_completion_seam_tests.rs:620–627 exempts all of db_reconcile.rs, so a new independent pull-path veto there passes unchanged. Pin the existing shared-predicate uses narrowly and add a negative fixture inside a reconciler transport function.
+  created_at: 2026-12-17T10:21:10.893724434Z
+  modified_at: 2026-12-17T10:21:10.893724434Z
+  session_id: 01a283814cd6
+- id: 01a28385-2601-7e10-94e9-ffdad270b4f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9e7edff
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    If the first selected pending anchor has an open PR, a live pull with no already-Completed fallback drops the anchor, then removes the cover hold from reporting at db_reconcile.rs:3059–3061. The review’s own outcome is silent even though the signed brief asks for the missing-anchor scan reason. Report that declined cover independently of persisting a replayable hold.
+  created_at: 2026-12-17T10:21:11.041744053Z
+  modified_at: 2026-12-17T10:21:11.041744053Z
+  session_id: 01a283814cd6
+- id: 01a28385-2695-7d13-ac07-44ea4788a89e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b518a63c
+
+    from-review:TASK-4271
+    Reviewed sha: bc2dc067747abaeef6bd92737a61c8b817adbbd8
+
+    Advisor follow-up for a partial revision. TASK-4271 is Done. Set it back to In Progress before a Refs-only revision lands, because BUG-2696 can complete a Done spec from a Refs trailer.
+  created_at: 2026-12-17T10:21:11.189887836Z
+  modified_at: 2026-12-17T10:21:11.189887836Z
+  session_id: 01a283814cd6
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
