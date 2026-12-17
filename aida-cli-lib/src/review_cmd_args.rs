@@ -111,11 +111,12 @@ pub enum ReviewCommand {
     #[command(long_about = crate::review_prepare::PROPOSE_FIXES_LONG_HELP)]
     ProposeFixes(crate::review_prepare::ReviewProposeFixesArgs),
 
-    /// Launch a local interactive review workbench in your browser to triage
-    /// SARIF findings and apply proposed fixes case by case.
-    // trace:STORY-3120 | ai:antigravity
-    #[command(long_about = crate::review_ui::UI_LONG_HELP)]
-    Ui(crate::review_ui::ReviewUiArgs),
+    // trace:TASK-4385 | ai:codex
+    #[command(hide = true, disable_help_flag = true)]
+    Ui {
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<std::ffi::OsString>,
+    },
 
     /// Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers
     /// across tracked source files and flag malformed or newly added waivers.

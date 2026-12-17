@@ -64,6 +64,12 @@ pub(crate) struct ReviewArgs {
     pub cmd: Option<crate::cli::ReviewCommand>,
 }
 
+// trace:TASK-4385 | ai:codex
+pub(crate) fn review_ui_removed() -> ! {
+    eprintln!("The review UI is now a separate program. Run `aida review workbench`.");
+    std::process::exit(2);
+}
+
 fn run_review(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -115,14 +121,10 @@ fn run_review(
                 Ok(crate::cmdkit::Flow::Continue)
             }
             // Standalone Git repositories without `.aida-store` can also run
-            // `aida review propose-fixes`, `aida review ui`, `aida review waivers`, and `aida review sync` directly.
+            // `aida review propose-fixes`, `aida review waivers`, and `aida review sync` directly.
             // trace:STORY-3120 | ai:antigravity
             Some(crate::ReviewCommand::ProposeFixes(propose_args)) => {
                 crate::review_prepare::handle_review_propose_fixes(propose_args)?;
-                Ok(crate::cmdkit::Flow::Return)
-            }
-            Some(crate::ReviewCommand::Ui(ui_args)) => {
-                crate::review_ui::handle_review_ui(ui_args)?;
                 Ok(crate::cmdkit::Flow::Return)
             }
             Some(crate::ReviewCommand::Waivers(waiver_args)) => {
@@ -287,8 +289,7 @@ pub(crate) fn handle_review_command(
         ReviewCommand::ProposeFixes(args) => {
             crate::review_prepare::handle_review_propose_fixes(args)
         }
-        // trace:STORY-3120 | ai:antigravity
-        ReviewCommand::Ui(args) => crate::review_ui::handle_review_ui(args),
+        ReviewCommand::Ui { .. } => review_ui_removed(),
         // trace:STORY-3120 | ai:antigravity
         ReviewCommand::Waivers(args) => crate::review_prepare::handle_review_waivers(args),
         ReviewCommand::Comments(args) => {

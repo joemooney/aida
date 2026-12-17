@@ -844,8 +844,12 @@ fn checked_in_audit_is_exhaustive_and_every_honoured_probe_parses() {
                             || combined.contains("sets the CLI output format");
                         let usage_error =
                             out.status.code() == Some(2) && combined.contains("Usage:");
+                        let retired_ui = path == "aida review ui"
+                            && out.status.code() == Some(2)
+                            && out.stdout.is_empty()
+                            && combined == "The review UI is now a separate program. Run `aida review workbench`.\n";
                         assert!(
-                            pin_refused || usage_error,
+                            pin_refused || usage_error || retired_ui,
                             "unsupported catalog path failed without the JSON refusal: {path}\nexit {:?}\n{combined}",
                             out.status.code()
                         );
