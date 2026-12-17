@@ -13,12 +13,12 @@ description: |
   3. `aida land status` shows the hold reason; the stall check / throughput guard (STORY-2906) treats "approved, awaiting full CI" as moving, not stuck, up to a timeout.
   4. Changing the list needs operator or mandate authority; it's visible in `aida config show`.
   5. Tests: a gate-path PR approved with only the fast tier is not merged; it merges after full green; an ordinary PR still merges without CI.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T15:50:36.112972047Z
+modified_at: 2026-12-17T15:56:32.747160837Z
 req_type: Story
 tags:
 - authority
@@ -77,6 +77,13 @@ history:
   session_id: 01a2847c-8d18-7de0-89e5-5e6a793d1410
   harness_version: 2.1.351 (Claude Code)
   changes: []
+- id: 01a284b8-2e6b-7322-9c91-2c222f33516b
+  author: aida-session-start
+  timestamp: 2026-12-17T15:56:32.747158340Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
