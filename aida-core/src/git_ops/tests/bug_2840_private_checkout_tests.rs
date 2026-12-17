@@ -1,10 +1,10 @@
 use super::*;
-use crate::test_env::EnvVarGuard;
+use crate::{exec_context::Environment, test_env::EnvVarGuard};
 
 #[test]
 fn bug_2840_private_checkout() {
     let name = std::thread::current().name().unwrap().to_owned();
-    if std::env::var("AIDA_TEST_PRIVATE_CHECKOUT").as_deref() != Ok(name.as_str()) {
+    if Environment::capture().get("AIDA_TEST_PRIVATE_CHECKOUT") != Some(name.as_ref()) {
         let output = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &name, "--nocapture"])
             .env("AIDA_TEST_PRIVATE_CHECKOUT", name)
