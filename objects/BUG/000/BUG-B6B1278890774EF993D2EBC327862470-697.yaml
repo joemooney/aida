@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T06:13:05.513175552Z
+modified_at: 2026-12-17T06:46:50.083462411Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -811,6 +811,17 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-17T06:08:57.381474381Z
   modified_at: 2026-12-17T06:08:57.381474381Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a282c0-e8b4-7d91-8f12-a2aaf8550a0e
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-16 23:55 MST on .aida/tmp/design-old-claims.md (sha dc720e791119), not an instruction for the lane that runs now (C4a is unchanged).
+    Part A (a finished review releases its shared claim in session_reap): accepted as slice C5 of this spec, after C4b; no new spec. C5 then completes this spec, so C4b is Refs. One correction to the design: reading the claim at reap time does not prove that it is ours. The claim lives 30 minutes, so a second review of the same PR can have replaced it before the first one is reaped; the read would then return the second review's claim and the release would delete it. Required: release only when claim.started_at is not later than the started_at of the lease that is reaped (a start takes the claim before it writes its lease), and no other local review lease exists for the same PR (strict read, unreadable = keep). Test: a successor's claim written BEFORE the reap reads it stays, byte for byte.
+    Part B (old reviewer claims, once): accepted as an operator script outside core, after C5 is installed on imac. Before it runs: rehearsal on a copy of the store including both races, and a clean independent review of the script. First 25 files, then at most 500 per run, with backup. The advisor releases each run.
+    Part C: dropped. Those claims block nothing.
+  created_at: 2026-12-17T06:46:50.083462411Z
+  modified_at: 2026-12-17T06:46:50.083462411Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
 history:
