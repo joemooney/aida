@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T04:18:20.051464167Z
+modified_at: 2026-12-17T04:45:43.174609496Z
 req_type: Story
 tags:
 - core-boundary
@@ -3076,6 +3076,26 @@ comments:
   modified_at: 2026-12-17T04:14:45.630236085Z
   session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
   harness_version: 2.1.350 (Claude Code)
+- id: 01a28252-05e8-7050-8022-085ae366e597
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5ce0bf243b243e1bdc5bf6e2911f4f262fb427d5. Also reviewed the pending 68-line round, including the worktree diff and the absence of untracked additions.
+
+    - AC1: [evidence: behavioral-test] The position table compares the complete stdin JSON and expects the posted body to have LF-only line endings (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:662). Marker, size and visibility checks use the outgoing text (aida-cli-lib/src/review_comments.rs:402).
+    - AC2: [evidence: behavioral-test] Reusing the five fingerprints results in five skips and the same POST count (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:662).
+    - AC3: [evidence: behavioral-test] Moving the MR during the version detail read raises the no-post error (aida-cli-lib/src/forge.rs:4530 and aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:767).
+    - AC4: [evidence: behavioral-test] Both runs refuse the configured PAY key interrupted by CR and record zero POSTs (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:756).
+    - AC5: [evidence: behavioral-test] The existing GitLab pages table checks status and duplicate suppression together (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:778).
+    - AC6: [evidence: behavioral-test] The table checks both split commands in preview and real publication. It retains coverage for the raw lone-CR action and GitHub action (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:729).
+    - AC7: [evidence: behavioral-test] The command handler returns 1 and no JSON for a moved head, and 43 for the private-key and quick-action cases (aida-cli-lib/src/tests/story_4170_comments_publish_tests.rs:729, :756 and :767).
+
+    The review checked ASCII case folding of the SHA, CRLF and lone CR handling, Unicode whitespace in action detection, marker validation using the outgoing text, and version reuse in a multi-comment batch. The brief accepts the race after the final MR read. P5c owns the older brief's tables b and c.
+  created_at: 2026-12-17T04:45:43.174609496Z
+  modified_at: 2026-12-17T04:45:43.174609496Z
+  session_id: 01a28238b623
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
