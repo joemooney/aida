@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T18:27:17.919824441Z
-modified_at: 2026-11-16T18:28:43.328132118Z
+modified_at: 2026-12-17T18:20:21.042395961Z
 req_type: Story
 tags:
 - advisor-loop
@@ -22,6 +22,14 @@ relationships:
 - rel_type: Child
   target_id: 01a1be07-877e-7093-8aab-d8b57ec2d8ba
   created_at: 2026-11-16T18:27:41.819297861Z
+comments:
+- id: 01a2853b-d7fa-7b90-96a0-90e65716dd96
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): rejected. It renews grants for the land controller, which runs only by hand; no job starts it. Parent STORY-2691 is closed.'
+  created_at: 2026-12-17T18:20:21.042395961Z
+  modified_at: 2026-12-17T18:20:21.042395961Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1e59d-43e9-71c3-a940-9b59188d7f9c
   author: joe
