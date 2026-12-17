@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-f67a7bdaed40a01241dcc7270b61b384ecf5c83ebf643ff610d9366a6c219be1",
+  "thread_id": "review-watch-f67a7bdaed40a01241dcc7270b61b384ecf5c83ebf643ff610d9366a6c219be1",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797547316045,
+  "body": "PR-6243 reached the 4-round review cap: the reviews of `0afb1e19d4981ea6db826e7705b961d0e1c494d3`, `3cae88d0d5e0578564a4cfa76c30ae13e04e3591`, `4d0570f4850bc8184c2eb79da12df7f03b77f173`, `e622bcbce9aa8f1e6b41e13c4dba2272b9a54045` each blocked done. The current head 4d0570f4850bc8184c2eb79da12df7f03b77f173 is blocked. Decide whether to authorize another rework round, re-scope, or close the change. Verdict sources: `.aida/gate-ledger/PR-6243.jsonl`.",
+  "subject": "PR-6243: 4-round review cap reached",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
