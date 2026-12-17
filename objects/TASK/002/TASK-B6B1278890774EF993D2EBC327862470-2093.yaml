@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-10T22:04:32.946658844Z
+modified_at: 2026-12-17T06:22:39.716185979Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -39,6 +39,13 @@ comments:
   modified_at: 2026-12-10T22:04:32.946658844Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
   harness_version: 2.1.341 (Claude Code)
+- id: 01a282aa-c5d9-70c1-a348-17b432a5dff0
+  author: joe
+  content: 'Advisor ruling, 2026-12-16: TASK-4271, the last part (a review story completes only through a covered spec that really completed; completes the spec). The whole task is the signed brief .aida/tmp/brief-TASK-4271-signed.md, sha256 922cd9b73a13. New branch task-4271-cover-anchor from main 4143f8d5c24 or later, codex, at most 220 changed lines. AC1 is met by S1 on main plus test e; the note of 12-10 about advisory criteria is not part of this task.'
+  created_at: 2026-12-17T06:22:39.577723241Z
+  modified_at: 2026-12-17T06:22:39.577723241Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
