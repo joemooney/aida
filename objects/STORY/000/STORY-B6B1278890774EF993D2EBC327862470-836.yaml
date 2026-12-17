@@ -24,10 +24,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-17T05:59:43.969321620Z
+modified_at: 2026-12-17T05:59:45.743829613Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
+- operator-held
 relationships:
 - rel_type: Child
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
@@ -564,6 +565,16 @@ history:
   author: joe
   timestamp: 2026-12-17T04:29:31.510722055Z
   changes: []
+- id: 01a28295-d0c0-7461-ae93-b185439d11db
+  author: joe
+  timestamp: 2026-12-17T05:59:46.112071227Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T05:59:45.743829613Z
+deferred_until: manual:product
+deferred_reason: Only batch 8 is left to score, by product by hand, once its commit is pinned. No lane.
 execution_mode: drain
 filed_at:
   code_sha: cb26bf94b379497686eaaaae5ad1e1e4b2ab18a0
