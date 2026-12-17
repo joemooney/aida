@@ -25,9 +25,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T18:07:18.551803503Z
-modified_at: 2026-12-17T18:30:16.989080559Z
+modified_at: 2026-12-17T18:30:20.627035866Z
 req_type: Bug
 tags:
+- operator-held
 - strict
 - train
 comments:
@@ -50,6 +51,16 @@ history:
   author: joe
   timestamp: 2026-11-24T18:08:53.653988172Z
   changes: []
+- id: 01a28544-fe68-7c32-aeb2-5499bd79df5d
+  author: joe
+  timestamp: 2026-12-17T18:30:21.032428475Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T18:30:20.627035866Z
+deferred_until: manual:advisor
+deferred_reason: No node publishes reviews to the shared store; needed only when a second host does
 filed_at:
   code_sha: 289cc394a334ee2760c79067fd871bbe66f9c5a9
   branch: main
