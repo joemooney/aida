@@ -30,7 +30,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T18:22:17.825621431Z
-modified_at: 2026-11-17T18:36:06.047111009Z
+modified_at: 2026-12-17T18:22:00.847882798Z
 req_type: Story
 tags:
 - architecture
@@ -51,6 +51,13 @@ comments:
   modified_at: 2026-11-17T18:36:06.047111009Z
   session_id: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
+- id: 01a2853d-5dc0-78f0-98a5-e0b54f1ef2e7
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): deferred. Since the 2026-12-11 ruling the deputy ships gate PRs, so the pain is small. The first step would be the classification table, no code.'
+  created_at: 2026-12-17T18:22:00.847882798Z
+  modified_at: 2026-12-17T18:22:00.847882798Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1eabf-8a6a-76e1-9384-1e5b00a8cad6
   author: joe
