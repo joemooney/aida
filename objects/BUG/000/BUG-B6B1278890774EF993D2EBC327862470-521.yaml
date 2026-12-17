@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T07:12:29.384080151Z
+modified_at: 2026-12-17T07:39:54.969027519Z
 req_type: Bug
 tags:
 - data-loss
@@ -356,6 +356,24 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2760-s1-sync-removal` at head `2a7812e40dc3f80249f947a9009a2fb2533f462a`.'
   created_at: 2026-12-17T06:54:47.076737345Z
   modified_at: 2026-12-17T06:54:47.076737345Z
+- id: 01a282f1-8145-7a11-9ec8-295b8d1c3716
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 4143f8d5c2405632ba90738c16ecd25f0f88da78 and the pending native-seat diff on bug-2760-s2-shared-removal. That HEAD is origin/main, so the commit-range diff is empty until host publication. The pending diff is 250 lines across two Rust files and the required inventory. The working tree has no untracked additions.
+
+    - AC1 [evidence: behavioral-test] T1 staged and removed the checkout in the pre-lock hook for both force values, then read the staged blob from the registration. The post-lock check mutation failed.
+    - AC2 [evidence: behavioral-test] T3 covered staged, modified, untracked and configured-hidden untracked work and verified lock cleanup. Removing the Git configuration override failed the test.
+    - AC3 [evidence: behavioral-test] T4 checked both force values against a pre-existing lock and verified its contents and the reported path.
+    - AC4 [evidence: behavioral-test] T5 checked the Git lock refusal and a replacement file during the Git call. Unconditional cleanup failed the test.
+    - AC5 [evidence: manual-inspection] Checked both link directions and worktree-relative resolution, canonical identity plus Linux device/inode comparison, duplicate forward registrations, unreadable counterpart links, and the no-registration Git fallback. The earlier real-Git tests for the alias, clean ignored-output, post-lock writer and disagreeing links passed. They were shortened out of the final patch for the size cap.
+    - The caller table records the rebase sibling retry and the retained checkout paths that can release session ownership records. Existing mail-retirement and caller policies were read and left in place.
+    - T1, T3, T4 and T5 remain in the final tree. The final native declaration carries Refs, and fresh independent review follows host publication.
+  created_at: 2026-12-17T07:39:54.969027519Z
+  modified_at: 2026-12-17T07:39:54.969027519Z
+  session_id: 01a282d8049e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
