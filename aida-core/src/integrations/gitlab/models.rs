@@ -240,14 +240,6 @@ pub enum StateEvent {
     Reopen,
 }
 
-/// Request to create a note
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CreateNoteRequest {
-    pub body: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub confidential: Option<bool>,
-}
-
 /// API error response
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GitLabError {
@@ -299,14 +291,6 @@ impl IssueFilter {
     pub fn open() -> Self {
         Self {
             state: Some(IssueState::Opened),
-            ..Default::default()
-        }
-    }
-
-    /// Create a filter for issues updated after a timestamp
-    pub fn updated_since(timestamp: DateTime<Utc>) -> Self {
-        Self {
-            updated_after: Some(timestamp),
             ..Default::default()
         }
     }
