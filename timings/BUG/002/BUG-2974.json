@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2974",
+  "publishes": [
+    {
+      "at": "2026-12-17T00:46:31.819101398Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-16T17:12:58.228802905Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6192,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "301aca679dcb6f8fb0a2828323f65a277f33bbed"
+      }
+    },
+    {
+      "ts": "2026-12-16T17:13:19.175347898Z",
+      "spec": "BUG-2974",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep — BUG-2974 (origin BUG-b6b1278890774ef993d2ebc327862470-701). Request changes. Reviewed all 17 files in the landed diff bd953f807aebfc94f7171905b395e8fb77d9aba8 against protected main be9b9877f7fe436f887b4bdf54c616b6e8b3e922 and checked attribution at merge base fb183a217ac824bec0d6b02d04ca8affbcddce9b. The attested PR head is 301aca679dcb6f8fb0a2828323f65a277f33bbed. It is one commit behind main. Main's concurrent forge.rs and review_prepare.rs edits do not affect any finding. Exact-head FAST CI gates and compile were running at review time, with merge-hold-gate green. No local build or test was run.\n\nBUG-2974 (bug protocol), “the PR touches at least one test file” — met by aida-cli-lib/src/tests/forge_tests_inline_tests.rs and the other fixture updates.\n\nBUG-b6b1278890774ef993d2ebc327862470-701.AC1 — unverified\nBUG-b6b1278890774ef993d2ebc327862470-701.AC2 — verified by the guarded GitLab merge/rebase source walk and the 2xx/4xx/malformed response cases in cargo test -p aida-cli-lib --lib bug_2974.\nBUG-b6b1278890774ef993d2ebc327862470-701.AC3 — unverified\nBUG-b6b1278890774ef993d2ebc327862470-701.AC4 — verified by the fake glab rows in cargo test -p aida-cli-lib --lib bug_2974 and static comparison with main's exit-only checks. The 404, 405 and 409 merge rows each exit zero and demand a distinct refusal or retry outcome that the old exit-only decision would miss. The author reported a passing two-test run and fail-first mutation evidence for the shared exit-only decision. The evidence supplied does not separately enumerate 405 and 409 mutation executions. The fixture executes temporary local scripts and no live GitLab writes were made in review.\n\nThe launch-provided untraced list covers all four acceptance rows. The new tests exercise the shared reader, guarded successes and refusals, and the three specified zero-exit 4xx responses. They leave malformed GET classification and 408 message preservation unverified. Main's 409 merge contract supports the new stale-head branch (https://docs.gitlab.com/api/merge_requests/), and glab 1.36 formats the status line on stdout (https://gitlab.com/gitlab-org/cli/-/raw/v1.36.0/commands/api/api.go). The PR title and sole commit subject both claim completion with (BUG-2974). The spec is Done, so a Refs-only resubmission also needs the advisor to reopen it before landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-2974 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T17:14:37.284630456Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:18:17.218835070Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6192,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "700aef5b47f60bef677cdba7b8a8f12ca27d4661"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:18:32.011141357Z",
+      "spec": "BUG-2974",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, BUG-2974. Reviewed the full 17-file landing diff for d06b2525f15720041569519c392146a4b1b2e3f3 against protected main d91bb815dff029828d923c55c294b330ca8a4038 and attributed changes against merge base be9b9877f7fe436f887b4bdf54c616b6e8b3e922. The PR head is one commit behind. Main's intervening review_prepare.rs changes do not affect the findings.\n\nAC1 PARTIAL. The shared reader rejects malformed envelopes, and the branch lookup and CI probe preserve the new diagnostic. The public MR listing turns that error into an empty successful inventory. AC2 PASS. Guarded merge and rebase PUTs require process success and 2xx, with an already-merged MR still confirmed by its GET state. AC3 PASS. The write path reports status and JSON messages and stops on 409 and ambiguous 408. Its 405 retry remains bounded. AC4 PASS. Fake zero-exit 404, 405 and 409 exercise the distinct outcomes and expected write counts. The implementer reported mutation and focused test evidence. The pinned-origin fake now trims a scalar and the implementer reported Bash and Dash coverage. GitLab's v1.36.0 CLI source corroborates the response envelope and stdout body (https://gitlab.com/gitlab-org/cli/-/blob/v1.36.0/commands/api/api.go#L266). No local builds or tests were run, and no GitLab writes were made in this review.\n\nThe exact-head title and both PR commit subjects claim completion. BUG-2974 is Done, so a partial Refs publication also needs the advisor's status correction before landing. The malformed-body fixture coverage is a separate deferred follow-up. Exact-head FAST and FULL CI were running with no job failures observed at review time.",
+        "recovery_hint": "address the review findings, move BUG-2974 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T18:20:06.560243385Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T21:35:02.772992405Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T22:39:36.592937299Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6204,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "73a6e7854b16752ea6983a3244e725f9ec0efb9a"
+      }
+    },
+    {
+      "ts": "2026-12-16T22:39:51.707704642Z",
+      "spec": "BUG-2974",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR #6204 at 73a6e7854b16752ea6983a3244e725f9ec0efb9a. Reviewed the entire 16-file landed diff from protected main cb3844507b2cd9c366be08460bf56f4d86cb56f0 to tree c53cda067bd928ff0a3c13111b25dcb786fcd00d and checked the merge-base diff. The head is one commit behind. That commit changes shipped-linkage code and documentation. No finding depends on a file changed by that commit. CI fast gates and fast compile were pending. The implementer reports six focused tests passing against tree 56b58cfe20b773146301b4d88259f9e51b1dbfdf, which matches the original head tree. This review used source and existing evidence.\n\nBUG-2974 bug protocol (the PR touches at least one test file) met. The landed diff changes aida-cli-lib/src/tests/forge_tests_inline_tests.rs and other test files.\n\nAcceptance worksheet for BUG-2974 (origin BUG-b6b1278890774ef993d2ebc327862470-701), using the supplied untraced criteria:\nAC1 unverified — GET and PUT share read_glab_api_response, and the parser, branch-lookup and listing tests cover rejected envelopes. The registration path still converts an unreadable envelope into NotYet on exit zero. The new pipeline test asserts that behavior.\nAC2 unverified — the PUT table verifies the non-2xx refusal paths and ambiguous merge-body rejection. The changed rebase acknowledgement accepts false and can continue to a merge PUT without evidence of a successful rebase request.\nAC3 verified by source inspection and the reported `cargo test --profile agent -p aida-cli-lib --lib -- bug_2974` run. The fake covers terminal 404/rebase 403, six 405 attempts and immediate stale-head 409. It asserts the numeric status and JSON message. The ambiguous 408 stops after one write and retains both in its unknown-result diagnostic.\nAC4 unverified — the changed test table uses local fake glab and exercises exit-zero 404, 405 and 409. The reported mutation does not establish independent failures for each status without the original status handling. The earlier fixture's missing-flag fallback exits 99. No real GitLab writes were used in the PR verification described by the author.\n\nRequest changes because the exact-head title and commit claim completion with AC1 and AC2 still unmet. BUG-2974 is Done. If publishing a partial fix, the advisor should move it to In Progress before landing a Refs-only head because BUG-2696 can reconcile a Done spec to Completed from a Refs commit.",
+        "recovery_hint": "address the review findings, move BUG-2974 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-16T22:41:37.334623367Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-16T23:27:35.463512212Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6204,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8bdbecdf13e97f8d3932e82364e738235c34cb35"
+      }
+    },
+    {
+      "ts": "2026-12-17T00:45:54.609175072Z",
+      "spec": "BUG-2974",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6204
+      }
+    },
+    {
+      "ts": "2026-12-17T00:46:31.490464760Z",
+      "spec": "BUG-2974",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "085d2bbf157d5240689664a282c194b16bfb1495",
+        "pr": 6204,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
