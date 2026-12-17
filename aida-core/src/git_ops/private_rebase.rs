@@ -1,10 +1,13 @@
+//! Replay stays in a private checkout until publication. A Git ref transaction
+//! holds the branch and HEAD locks while the live index and worktree are updated.
 use super::{
     head_sha, host_git_command, is_ancestor, is_store_tree, rebase_in_worktree, StorePullOutcome,
 };
 use anyhow::{ensure, Context, Result};
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 
 // trace:BUG-2840 | ai:codex
 pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome> {
@@ -24,7 +27,11 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
             repo,
             &["worktree", "add", "--no-checkout", "--detach", arg, &start],
         )?;
-        let info = git_dir(&path)?.join("info");
+        let private_git = git_dir(&path)?;
+        if private_git == git_dir(repo)? {
+            anyhow::bail!("private checkout uses live Git dir");
+        }
+        let info = private_git.join("info");
         fs::create_dir_all(&info)?;
         fs::write(info.join("sparse-checkout"), "/.none\n")?;
         let read = ["-c", "core.sparseCheckout=true", "read-tree", "-mu", "HEAD"];
@@ -33,16 +40,60 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
         (head_sha(&path)?, outcome)
     };
 
-    let same_branch = checked(repo, &["symbolic-ref", "-q", "HEAD"]).is_ok_and(|now| now == branch);
-    ensure!(
-        same_branch && head_sha(repo).is_ok_and(|head| head == start),
-        "store pull refused: the store moved during the pull; nothing was changed"
-    );
-    checked(repo, &["reset", "--keep", &result])?;
+    publish(repo, &branch, &start, &result)?;
     if let Some(run) = &mut private {
         run.succeeded = true;
     }
     Ok(outcome)
+}
+
+fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> {
+    const MOVED: &str = "store pull refused: the store moved during the pull; nothing was changed";
+    super::git(repo, &["update-index", "-q", "--refresh"])?;
+    let name = branch.strip_suffix(b"\n").context("missing branch name")?;
+    let mut child = host_git_command(repo)
+        .args(["update-ref", "-m", "aida pull", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut input = child.stdin.take().expect("piped stdin");
+    let mut replies = BufReader::new(child.stdout.as_mut().expect("piped stdout"));
+    let mut expect_reply = |expected: &str| -> Result<()> {
+        let mut line = String::new();
+        replies.read_line(&mut line)?;
+        ensure!(line == expected, "unexpected update-ref reply: {line:?}");
+        Ok(())
+    };
+    let publication = (|| -> Result<()> {
+        (|| -> Result<()> {
+            input.write_all(b"start\nupdate ")?;
+            input.write_all(name)?;
+            writeln!(input, " {result} {start}\nprepare")?;
+            expect_reply("start: ok\n")?;
+            expect_reply("prepare: ok\n")
+        })()
+        .context(MOVED)?;
+        checked(repo, &["symbolic-ref", "-q", "HEAD"])
+            .ok()
+            .filter(|now| now == branch)
+            .context(MOVED)
+            .and_then(|_| checked(repo, &["read-tree", "-m", "-u", start, result]))
+            .inspect_err(|_| {
+                let _ = writeln!(input, "abort");
+            })?;
+        writeln!(input, "commit")?;
+        expect_reply("commit: ok\n")
+    })();
+    drop(input);
+    let output = child.wait_with_output()?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    publication.map_err(|err| match stderr.trim() {
+        "" => err,
+        text => anyhow::anyhow!("{err:#}: {text}"),
+    })?;
+    ensure!(output.status.success(), "update-ref failed: {stderr}");
+    Ok(())
 }
 
 struct PrivateWorktree<'a> {

@@ -198,6 +198,12 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
+    if cwd.components().any(|part| part.as_os_str() == "aida-pull") {
+        cmd.env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE");
+    }
     // Every commit an aida build makes in a store tree carries the store
     // write marker, whatever the caller: the shipped hooks key their
     // store-commit handling on it (the commit-msg hook never sources the
