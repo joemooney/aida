@@ -27,7 +27,7 @@
 
 // Bubblewrap, and both sandbox layers modelled here, are Linux-only.
 #[cfg(target_os = "linux")]
-mod linux {
+pub(crate) mod linux {
     use super::*;
     use aida_core::exec_context::Environment;
     use std::path::{Path, PathBuf};
@@ -229,17 +229,17 @@ mod linux {
     /// - tag `v0.0.1`, objects in a pack, a `target/` directory
     /// - one other linked worktree on branch `other`
     /// - a bare file:// `origin` it pushed to
-    struct Fixture {
+    pub(crate) struct Fixture {
         _tmp: aida_testkit::test_env::BwrapFixtureScratch,
         root: PathBuf,
-        main: PathBuf,
+        pub(crate) main: PathBuf,
         origin: PathBuf,
         other_wt: PathBuf,
         /// A commit in main's objects that `main` does not point at.
         evil: String,
     }
 
-    fn fixture() -> Fixture {
+    pub(crate) fn fixture() -> Fixture {
         // trace:TASK-3838 | ai:codex
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let previous = (workspace.starts_with("/tmp")
@@ -341,7 +341,7 @@ mod linux {
 
     /// Configure `main` for clone seats under `seats/`, then start a contained
     /// seat exactly as `queue work` / `agent new` do. Returns the clone root.
-    fn launch_clone_seat(fx: &Fixture) -> PathBuf {
+    pub(crate) fn launch_clone_seat(fx: &Fixture) -> PathBuf {
         let seats = fx.root.join("seats");
         std::fs::create_dir_all(fx.main.join(".aida")).unwrap();
         std::fs::write(
@@ -395,7 +395,7 @@ mod linux {
     }
 
     /// The contained `--settings` document the launcher gives a seat in `tree`.
-    fn settings_for(main: &Path, tree: &Path) -> serde_json::Value {
+    pub(crate) fn settings_for(main: &Path, tree: &Path) -> serde_json::Value {
         let _ambient = ambient(main);
         let roots = crate::session::contained_session_write_roots_from(tree);
         let flags = crate::session::claude_contained_flags_for_roots(

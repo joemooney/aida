@@ -149,6 +149,8 @@ fn bug_2911_every_write_root_spelling_denied_in_both_layers() {
     }
 }
 
+/// BUG-2978 reverses this BUG-2911 case: a settings-named directory is denied
+/// by the folder rule, and the launch is not refused. trace:BUG-2978 | ai:claude
 #[test]
 fn bug_2911_settings_named_directory_stays_writable_in_both_layers() {
     let fixtures = ".claude/settings.fixtures.json";
@@ -157,11 +159,75 @@ fn bug_2911_settings_named_directory_stays_writable_in_both_layers() {
         std::fs::write(main.join(fixtures).join("a.json"), "{}").unwrap();
     });
     let (settings, file) = (launch(&main).0.unwrap(), main.join(fixtures).join("a.json"));
-    assert!(writable(&settings, &main, &file), "{settings:#}");
-    let entry = sandbox_allow_write_entries(&[file]).remove(0);
-    let deny = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
-    let covers = |e: &Json| entry.starts_with(e.as_str().unwrap());
-    assert!(!deny.unwrap().iter().any(covers), "{settings:#}");
+    assert_denied(&settings, &main, &file, &main.join(".claude"));
+}
+
+// BUG-2978: the whole `.claude` folder of each write root is closed to edits.
+// trace:BUG-2978 | ai:claude
+#[test]
+fn bug_2978_unnamed_file_under_claude_denied_in_both_layers() {
+    assert_fixed_path_denied(".claude/x.md", ".claude", |main| {
+        std::fs::write(main.join(".claude/x.md"), "x\n").unwrap();
+    });
+}
+
+#[test]
+fn bug_2978_claude_folder_denied_even_when_missing() {
+    assert_fixed_path_denied(".claude/x.md", ".claude", |main| {
+        std::fs::remove_dir_all(main.join(".claude")).unwrap();
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2978_claude_link_and_target_denied_and_a_plain_file_refuses() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::rename(main.join(".claude"), main.join("cfg")).unwrap();
+        std::os::unix::fs::symlink("cfg", main.join(".claude")).unwrap();
+    });
+    let settings = launch(&main).0.unwrap();
+    for dir in [main.join(".claude"), main.join("cfg")] {
+        assert_denied(&settings, &main, &dir.join("x.md"), &dir);
+    }
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
+    let (_tmp, main) = fixture(|main| {
+        std::fs::remove_dir_all(main.join(".claude")).unwrap();
+        std::fs::write(main.join(".claude"), "").unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let why = format!("{}/.claude is a regular file", main.display());
+    assert!(error.contains(&why), "{error}");
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2978_worktree_below_claude_folder_launches_alone_and_refuses_beside_it() {
+    let refusal = "lies inside the .claude folder";
+    let (_tmp, main) = fixture(|_| {});
+    let x = main.join(".claude/worktrees/x");
+    std::fs::create_dir_all(&x).unwrap();
+    let settings = launch(&x).0.unwrap();
+    assert!(writable(&settings, &x, &x.join("src/a.rs")), "{settings:#}");
+    assert_denied(&settings, &x, &x.join(".claude/x.md"), &x.join(".claude"));
+    let error = claude_config_deny_paths(&[main.clone(), x]).unwrap_err();
+    assert!(format!("{error:#}").contains(refusal), "{error:#}");
+    let (_tmp, main) = fixture(|main| {
+        std::fs::remove_dir_all(main.join(".claude")).unwrap();
+        std::os::unix::fs::symlink("..", main.join(".claude")).unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    assert!(error.contains(refusal), "{error}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2978_seat_clone_claude_folder_denied_in_both_layers() {
+    use crate::seat_clone::bwrap_tests::linux::{fixture, launch_clone_seat, settings_for};
+    let fx = fixture();
+    let clone = launch_clone_seat(&fx);
+    let settings = settings_for(&fx.main, &clone);
+    let dir = clone.join(".claude");
+    assert_denied(&settings, &clone, &dir.join("x.md"), &dir);
 }
 
 #[cfg(unix)]
