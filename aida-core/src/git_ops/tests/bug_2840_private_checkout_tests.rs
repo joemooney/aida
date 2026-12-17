@@ -60,10 +60,11 @@ fn bug_2840_private_checkout() {
     }
 }
 
-fn assert_independent_store(gitdir: &Path) {
+fn assert_independent_store(gitdir: &Path, repository: &str) {
+    let repository = gitdir.join("aida-pull").join(repository);
     let checkout = gitdir.join("aida-pull/trial/checkout");
     std::fs::create_dir_all(checkout.join("objects")).unwrap();
-    run_git(&checkout, &["init"]);
+    run_git(&repository, &["init"]);
     std::fs::write(checkout.join("metadata.yaml"), "{}").unwrap();
     let seat = crate::seat_clone_detect::seat_clone_root(&checkout);
     let expected = build_host_git_command(&checkout, &checkout, true, seat, None);
@@ -77,9 +78,11 @@ fn assert_independent_store(gitdir: &Path) {
 fn bug_2840_independent_repositories() {
     let dir = tempfile::tempdir().unwrap();
     let (main, store) = bug_1929_main_with_store(dir.path());
-    assert_independent_store(&main.join(".git"));
+    assert_independent_store(&main.join(".git"), "trial/checkout");
     let gitdir = run_git(&store, &["rev-parse", "--absolute-git-dir"]);
-    assert_independent_store(Path::new(&gitdir));
+    // First with the checkout as a plain subfolder of a repository above it.
+    assert_independent_store(Path::new(&gitdir), "trial");
+    assert_independent_store(Path::new(&gitdir), "trial/checkout");
 }
 
 #[cfg(target_os = "linux")]

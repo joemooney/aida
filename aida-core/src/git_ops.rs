@@ -181,7 +181,7 @@ fn private_checkout_root(cwd: &Path) -> Result<Option<(PathBuf, PathBuf)>> {
         if !std::fs::symlink_metadata(gitdir.join("HEAD")).is_ok_and(|m| m.is_file()) {
             continue;
         }
-        for root in roots.clone().take_while(|root| root.starts_with(checkout)) {
+        for root in roots.clone().take_while(|root| root.starts_with(pull)) {
             let dotgit = root.join(".git");
             match std::fs::symlink_metadata(&dotgit) {
                 Err(err) if err.kind() == NotFound => continue,
