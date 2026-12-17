@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T22:34:55.539075826Z
+modified_at: 2026-12-17T22:36:19.488159804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1605,6 +1605,12 @@ comments:
   content: Implementer push 4d0570f4850b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T22:34:55.539075151Z
   modified_at: 2026-12-17T22:34:55.539075151Z
+  session_id: 01a285fdbbac
+- id: 01a28626-30a0-79d1-82b6-8046bc2f639d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2970-review-claim-expiry` at head `4d0570f4850bc8184c2eb79da12df7f03b77f173`.'
+  created_at: 2026-12-17T22:36:19.488151668Z
+  modified_at: 2026-12-17T22:36:19.488151668Z
   session_id: 01a285fdbbac
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
