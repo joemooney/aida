@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-13T18:47:24.198904847Z
+modified_at: 2026-12-17T08:26:32.524164536Z
 req_type: Story
 tags:
 - adoption
@@ -204,6 +204,13 @@ comments:
     A reference merge (commit c057459a8744, `(Refs STORY-3529)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T08:13:31.242721144Z
   modified_at: 2026-12-11T08:13:31.242721144Z
+- id: 01a2831c-31a5-7242-bf21-ffea5ec570bc
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: deferred, for the same reason as TASK-4392 (ruling of 2026-12-13): the remaining slices start when a project whose default branch is not main is in real use. Until then this is no ready work.'
+  created_at: 2026-12-17T08:26:32.524164536Z
+  modified_at: 2026-12-17T08:26:32.524164536Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
   author: joe
