@@ -7867,6 +7867,39 @@ fn bug_2847_live_recovery_closes_an_open_train_whose_riders_merged() {
 }
 
 #[test]
+fn bug_2847_live_open_rechecks_riders_before_create() {
+    use ChangeState::{Closed, Merged, Open};
+    let (root, remote) = (repo_with_specs(&["TASK-9001"]), repo());
+    let r = root.path();
+    write(r, ".git/info/exclude", ".aida-store/\n.aida/\n");
+    crate::test_env::write_project_config_fixture(r, "store_path = \".aida-store\"\n");
+    let url = remote.path().to_str().unwrap();
+    git(r, &["remote", "add", "origin", url]);
+    let head = pr_branch(r, "rider", |r| write(r, "rider", "work\n"));
+    let train = build(r, "main", &[member(1, &head, "rider (TASK-9001)")]).unwrap();
+    for (state, reason) in [(Merged, "already merged"), (Closed, "already closed")] {
+        let mut forge = crate::forge::fake::RecordingForge::new();
+        forge.opens_as = Some(901);
+        forge.metadata_state = state;
+        // The preflight and the original rider check both read Open.
+        *forge.metadata_states.lock().unwrap() = [Open; 2].into();
+        let mut live = LiveTrainForge {
+            project_root: r.into(),
+            main_worktree: r.into(),
+            base: "main".into(),
+            forge: &forge,
+            named: false,
+            dispatch_ctx: None,
+            dispatch_abort: None,
+        };
+        let err = live.open(&train, "train/test").unwrap_err();
+        assert_eq!(err.downcast::<ObsoleteTrain>().unwrap().0[0].reason, reason);
+        assert!(forge.opened.lock().unwrap().is_empty());
+        assert!(git(remote.path(), &["branch", "--list", "train/test"]).is_empty());
+    }
+}
+
+#[test]
 fn bug_2900_train_lists_gitlinks_ignored_in_gitmodules() {
     use crate::test_git::submodule;
 
