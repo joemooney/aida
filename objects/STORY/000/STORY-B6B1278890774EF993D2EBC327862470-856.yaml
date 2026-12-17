@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:12:01.221279494Z
-modified_at: 2026-12-02T03:15:31.682411317Z
+modified_at: 2026-12-17T18:20:38.094407550Z
 req_type: Story
 tags:
 - strict
@@ -44,6 +44,13 @@ comments:
   modified_at: 2026-12-02T03:15:31.682411317Z
   session_id: 01a234bd8a4b
   harness_version: codex-cli 0.167.0
+- id: 01a2853c-1a7f-73d3-9841-7397a207dcc3
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): completed with S1 (TASK-4027, on main): criterion 1 says and/or, and the stored promotion hold meets it. S2 (TASK-4028) is rejected, nobody uses the setting.'
+  created_at: 2026-12-17T18:20:38.094407550Z
+  modified_at: 2026-12-17T18:20:38.094407550Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a23450-07e5-7432-a154-a92406d59d37
   author: joe
