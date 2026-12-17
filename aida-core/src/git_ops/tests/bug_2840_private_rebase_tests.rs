@@ -445,3 +445,45 @@ fn wait_for_lock(path: &Path) {
         std::thread::sleep(Duration::from_millis(20));
     }
 }
+
+#[test]
+fn preserves_live_gitdir_committer() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), SPEC, true);
+    let author = run(&store, &["log", "-1", "--format=%an <%ae>"]);
+    run(&store, &["config", "--local", "--remove-section", "user"]);
+    let global = dir.path().join("global");
+    let root = scratch(&store);
+    let gitdir = root.parent().unwrap().display();
+    let include = format!("[includeIf \"gitdir:{gitdir}\"]\npath=identity\n");
+    fs::write(&global, include).unwrap();
+    let user = "[user]\nname=Live\nemail=live@example.com\n";
+    fs::write(dir.path().join("identity"), user).unwrap();
+    let mut cmd = child_command(&store, PUBLISH, ":", false);
+    cmd.env("GIT_CONFIG_GLOBAL", global)
+        .env("GIT_CONFIG_NOSYSTEM", "1");
+    for key in ["GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"] {
+        cmd.env_remove(key);
+    }
+    assert!(cmd.status().unwrap().success());
+    assert_eq!(
+        run(&store, &["log", "-1", "--format=%an <%ae>%n%cn <%ce>"]),
+        format!("{author}\nLive <live@example.com>")
+    );
+}
+
+#[test]
+fn pulls_linked_override_with_non_utf8_gitdir() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (store, target) = fixture(dir.path(), SPEC, true);
+    let linked = dir.path().join(std::ffi::OsStr::from_bytes(b"st\xff"));
+    run(&store, &["switch", "--detach"]);
+    let mut add = host_git_command(&store);
+    add.args(["worktree", "add"]).arg(&linked).arg("aida-store");
+    assert!(add.status().unwrap().success());
+    fs::write(linked.join("metadata.yaml"), "").unwrap();
+    assert!(linked.join("objects").is_dir());
+    pull_rebase_fetched(&linked, &target).unwrap();
+    assert!(is_ancestor(&linked, &target, &head_sha(&linked).unwrap()).unwrap());
+}
