@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T10:23:10.173493337Z
+modified_at: 2026-12-17T10:25:18.247815427Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1038,6 +1038,20 @@ comments:
   created_at: 2026-12-17T10:23:10.173489515Z
   modified_at: 2026-12-17T10:23:10.173489515Z
   session_id: 01a2835a379d
+- id: 01a28388-ec86-7a81-845e-012624cbbbf7
+  author: joe
+  content: |-
+    Advisor disposition, 2026-12-17, on finding F1 of the review of PR 6216 at 852092977b4 (the target of a `.aida/sessions` LINK disappears between the check and the listing). Proposed as NOT blocking; the next independent reviewer judges whether the reasons hold.
+    Facts, checked in the code and on both hosts:
+    1. `ended_here` has one production caller, `acquire_claim_bound`, and that has one production caller, session_start.rs, which passes `find_main_worktree_root()`. In a main checkout AIDA creates `.aida/sessions` as a real directory, never as a link; it is a real directory on both hosts.
+    2. AIDA creates the link only in worktrees and seat clones, and it points to that real directory of the main checkout. Its target disappears only if the main checkout itself is moved or deleted during the start; then the shared store and the claim record beside it are gone too, and the start fails.
+    3. So the case needs somebody who replaces `.aida/sessions` of the main checkout by a link by hand and moves the target within the microseconds between two calls. The signed brief of round 1 (point 3) puts this outside the slice: whoever can write `.aida` can also write or delete the lease files themselves.
+    4. The case that can be seen, a link that is already broken, is refused and has a test.
+    A simplification for the next slice of this spec (C4b touches the same file): refuse any link at this place, which needs no second look at the target. No new spec.
+  created_at: 2026-12-17T10:25:18.247815427Z
+  modified_at: 2026-12-17T10:25:18.247815427Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
