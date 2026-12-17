@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T14:03:17.591842603Z
+modified_at: 2026-12-17T14:04:37.708882666Z
 req_type: Bug
 tags:
 - data-loss
@@ -632,6 +632,12 @@ comments:
   content: Implementer push 42be708405b1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T14:03:17.591841988Z
   modified_at: 2026-12-17T14:03:17.591841988Z
+  session_id: 01a284214419
+- id: 01a28451-b7cc-7ba0-b63a-b597c17dbd84
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2760-session-end-plain-removal` at head `42be708405b194c79603e571b580568c653a3370`.'
+  created_at: 2026-12-17T14:04:37.708879357Z
+  modified_at: 2026-12-17T14:04:37.708879357Z
   session_id: 01a284214419
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
