@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T08:01:20.504369509Z
+modified_at: 2026-12-17T08:01:30.638928857Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -869,6 +869,13 @@ comments:
   created_at: 2026-12-17T07:59:56.960367933Z
   modified_at: 2026-12-17T07:59:56.960367933Z
   session_id: 01a283001c78
+- id: 01a28305-457d-7332-a9c3-2721c988d24f
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2970 C4a, fix round 1 of PR 6216, the only one. The whole task is the signed brief .aida/tmp/brief-BUG-2970-c4a-r1-signed.md, sha256 a9d055440d6a, branch bug-2970-claim-record, codex, Refs. F1, F2, F4 and F5 are accepted. F3 is accepted in this measure: the record must be a private file of our own user in a private folder, opened without following links; protection of .aida itself is not asked for, because who can write there can also write the lease files. F6 (size) is accepted as it is. The round adds at most 200 lines and needs a clean fresh review.'
+  created_at: 2026-12-17T08:01:30.493219926Z
+  modified_at: 2026-12-17T08:01:30.493219926Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
