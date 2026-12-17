@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-17T06:08:29.534460076Z
+modified_at: 2026-12-17T13:27:14.851916695Z
 req_type: Bug
 tags:
 - coordination
@@ -715,6 +715,13 @@ comments:
   created_at: 2026-12-17T06:08:29.534460076Z
   modified_at: 2026-12-17T06:08:29.534460076Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2842f-7f77-7f43-b0bc-14d238f9599e
+  author: joe
+  content: 'ADVISOR 2026-12-17 06:33 MST: completed by PR 6222 (BUG-2970 C4b), on main as 700e63a2631. Criterion 1 in the form of the ruling of 2026-12-16 (a refused start never blocks the next start in its own clone): rows ''rewritten'' and ''unleased'' of restart_replaces_own_ended_claim. Criterion 2: the record is written only while the local store holds the claim with this start''s claim_id, and an older record stays byte for byte (rejected-push row). Criterion 3 (the message names the claim_id and the one command that clears it) is NOT built and is dropped by this ruling: the next start in the clone replaces the claim by itself, so there is no command to give. Another host still waits for expiry, as ruled.'
+  created_at: 2026-12-17T13:27:14.851916695Z
+  modified_at: 2026-12-17T13:27:14.851916695Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
