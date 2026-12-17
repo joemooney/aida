@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T09:00:36.515767643Z
+modified_at: 2026-12-17T09:00:52.288078011Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -281,6 +281,24 @@ comments:
   content: 'Advisor ruling, 2026-12-17: TASK-4271, final slice. PR 6214 is closed with its branch kept. The whole task is the signed brief .aida/tmp/brief-TASK-4271-final-signed.md, sha256 3b0280fbb94c. Branch task-4271-cover-final, already cut on origin at bddb8ea8215, base main, codex, completes the spec, adds at most 200 lines. Earlier review findings that the brief does not name are not part of this task. If the review of this slice blocks again, the spec is parked: no further round.'
   created_at: 2026-12-17T09:00:36.364250082Z
   modified_at: 2026-12-17T09:00:36.364250082Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2833b-9e03-7930-b5b1-3d049fa7072e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4271):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bddb8ea8215c
+    Recorded: 2026-12-17T08:32:11.702985736+00:00
+    Findings:
+    1. AC2 says “The multi-anchor review story completes from a valid second anchor.” Give a Done review story R two ordered implements targets. A is Done, has a fresh completing trailer in the scan, passes acceptance, and has closure:pending. B is already Completed with its own fresh recorded SHA. R has no independent merge evidence, hold, or reopen fence. On protected main 78b7d1f7769ed832ea945dc499910f958e84d11d, reconcile removes A in the closure split and covers_chain_rooted still recognizes B, so R reaches Completed. Main live pull also completes R in that pass. Main can record A’s SHA in this case, which is the provenance defect this PR is correcting. On the landed code, collect_covers_completed_review_flips selects A before closure at lines 1105–1125, then split_closure_held_flips removes R because A never resolves (lines 1643–1653 and 4072–4078). B is never considered. Repeating an untargeted reconcile over the same range reproduces the hold. An open PR on A has the same selection problem after the open-change filter. Select from the surviving ordinary candidates before pinning the anchor for freshness, preview, and the locked write. Keep the locked exact-anchor check and cover the held-first/Completed-second case in both entry points.
+    2. The forge title and both commit subjects at bddb8ea8215c end in (TASK-4271), and the branch carries TASK-4271. While AC2 remains unmet, use (Refs TASK-4271) in the PR title and commit subjects to preserve partial status, or resolve AC2 before claiming completion.
+    3. Deferred follow-up for AC1 evidence. The TASK-9306 rebased-slice fixture stays Done because the subject filter rejects its module-extraction trailer before the completion seam. The PR body documents that outcome, and TASK-9305 does exercise the squash path. Pin a rebased-slice input that reaches the shared completion seam with an unchecked criterion and a completing positive control or a CompletionWithheld assertion. The existing subject-filter behavior on protected main is outside the regression finding.
+    4. Deferred follow-up for round-one regression evidence. The PR body places the review story’s own retry row under open and unavailable lookups, same-pass completion from a released retry anchor, and the dry-run SHA assertion in a supplemental run on a different tree. The committed retry test checks that only the covered spec’s ordinary row survives a withheld cover proposal. Preserve the supplemental cases in the test suite so the published head directly pins those three decisions.
+    5. Deferred advisor follow-up for a partial revision. TASK-4271 is currently Done. Set it back to In Progress before a Refs-only revision lands, since BUG-2696 can complete a Done spec from a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T09:00:52.099062457Z
+  modified_at: 2026-12-17T09:00:52.099062457Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
 history:
