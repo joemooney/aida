@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-15T02:15:52.061059685Z
+modified_at: 2026-12-17T05:59:27.433284807Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -188,6 +188,13 @@ comments:
   modified_at: 2026-12-15T02:15:52.061059685Z
   session_id: 01a276fb-fb3f-7171-be04-63de46a1d78f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28295-889e-7953-bbc0-242cb3178191
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:02 MST: COMPLETED by evidence (product, .aida/tmp/sketch-BUG-2810-ac2.md). AC1 is on main: d2d78435d69 (PR 5896, 2026-12-12) puts one bounded retry inside run_probe_retrying, and the publish step uses it. Three dell1 lanes ended with this error on 12-04 and 12-05, none since. AC2 (an explicit ''publish deferred'' state) is DROPPED, not met: when both tries time out the lane still ends with a plain error, nothing is pushed, and the seat and its lease stay. If it is seen again, the sketch holds a slice of at most 60 lines. TASK-4024 is rejected with the same reason.'
+  created_at: 2026-12-17T05:59:27.433284807Z
+  modified_at: 2026-12-17T05:59:27.433284807Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
   author: joe
