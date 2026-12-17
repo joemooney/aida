@@ -482,10 +482,9 @@ impl std::error::Error for ReviewCommentsExit {}
 
 // trace:STORY-4170 | ai:codex
 pub(crate) fn publication_forge(root: &std::path::Path) -> Result<Box<dyn Forge>> {
-    match forge::resolve_forge_kind_readonly(root) {
-        ForgeKind::GitHub => Ok(Box::new(forge::GitHubForge::for_publication(root)?)),
-        ForgeKind::GitLab => Ok(forge::forge_for_kind(root, ForgeKind::GitLab)),
-        ForgeKind::None => anyhow::bail!("cannot resolve PR forge"),
+    match forge::GitLabForge::for_publication(root)? {
+        Some(forge) => Ok(Box::new(forge)),
+        None => Ok(Box::new(forge::GitHubForge::for_publication(root)?)),
     }
 }
 
@@ -528,7 +527,10 @@ pub(crate) fn handle(args: &Command, writer: impl Write) -> Result<()> {
     let input = match if input.as_os_str() == "-" {
         read_input(io::stdin().lock())
     } else {
-        read_input(std::fs::File::open(input).with_context(|| format!("open {}", input.display()))?)
+        read_input(
+            std::fs::File::open(input)
+                .with_context(|| clean(&format!("open {}", input.display())))?,
+        )
     } {
         Ok(input) => input,
         Err(err @ InputError::Refused(_)) => {
@@ -565,7 +567,6 @@ fn status(
     mut writer: impl Write,
 ) -> Result<()> {
     use serde_json::json;
-    ensure!(forge.kind() == ForgeKind::GitHub, "GitHub is required");
     let metadata = publication_metadata(forge, pr)?;
     let change = ChangeRef {
         id: pr,
@@ -590,6 +591,9 @@ fn status(
             .filter(|fp| seen.insert(*fp))
             .collect()
     };
+    for (_, c, _) in fingerprints.iter().filter_map(|fp| posted.get(fp)) {
+        ensure!(!c.url.is_empty(), "the forge gave no link for a comment");
+    }
     let mut comments = Vec::new();
     if !json && fingerprints.is_empty() {
         writeln!(writer, "No workbench comments found.")?;
@@ -613,7 +617,7 @@ fn status(
         }
     }
     if json {
-        let output = json!({"schema":"aida.review.comments.status/v1","forge":"github",
+        let output = json!({"schema":"aida.review.comments.status/v1","forge":forge_name(forge.kind()),
             "pr":pr,"head_sha":head_sha,"comments":comments});
         writeln!(writer, "{output}")?;
     }

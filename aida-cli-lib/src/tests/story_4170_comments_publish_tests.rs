@@ -1,6 +1,8 @@
 use super::*;
 use crate::forge::{fake::RecordingForge, ForgeComment};
+use crate::orchestrator_leases::exit_code_for_error as exit;
 use serde_json::{json, Value};
+use std::{fs, path::Path};
 
 const HEAD: &str = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
 static JIRA: std::sync::LazyLock<BTreeSet<String>> =
@@ -428,4 +430,175 @@ fn story_4170_p4_publish_agrees_with_status() {
         assert_eq!(row["id"], json!(result.id));
         assert_eq!(row["url"], json!(result.url));
     }
+}
+
+const ORIGIN: &str = "https://gitlab.example.test/group/sub/proj.git";
+const GLAB: &str = r#"#!/bin/sh
+echo "$*" >> calls
+project=projects/group%2Fsub%2Fproj/merge_requests/7
+[ "$1 $2 $3 $5 $6 $7" = 'api -X GET --hostname gitlab.example.test --include' ] || exit 7
+case "$4" in
+  user) key=user; body='{"username":"me"}' ;;
+  "$project") key=mr; body='{"title":"Topic","source_branch":"topic","target_branch":"main","sha":"abcdefabcdefabcdefabcdefabcdefabcdefabcd"}' ;;
+  "$project/notes?sort=asc&order_by=created_at&per_page=100&page="*) key=${4##*=}; body='[]' ;;
+  *) exit 7 ;;
+esac
+if [ -f "404-$key" ]; then code=404; else code=200; fi
+printf 'HTTP/2.0 %s\r\n\r\n' "$code"
+if [ -f "$key" ]; then cat "$key"; else echo "$body"; fi
+"#;
+
+fn gitlab(origin: &str, test: impl FnOnce(&Path)) {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = crate::test_git::submodule::git;
+    git(root, &["init", "-q"]);
+    git(root, &["remote", "add", "origin", origin]);
+    let bin = root.join("glab");
+    crate::test_exec::write_executable(&bin, GLAB);
+    let pins = [("AIDA_TEST_GLAB_BINARY", bin.to_str())];
+    let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
+    test(root);
+}
+
+fn gitlab_status(fingerprint: Vec<String>) -> (Result<()>, Vec<u8>) {
+    let mut out = Vec::new();
+    let cmd = Command::Status {
+        pr: 7,
+        fingerprint,
+        json: true,
+    };
+    (handle(&cmd, &mut out), out)
+}
+
+#[test]
+fn story_4170_p5a_origin() {
+    for origin in [
+        ORIGIN,
+        "https://u:tok%20en@GitLab.example.test/group/sub/proj",
+        "ssh://dev@gitlab.example.test:2222/group/sub/proj.git",
+        "git@gitlab.example.test:group/sub/proj.git",
+    ] {
+        gitlab(origin, |_| gitlab_status(vec![]).0.unwrap());
+    }
+    for origin in [
+        "https://gitlab.example.test:8443/group/sub/proj",
+        "http://gitlab.example.test/group/sub/proj",
+        "https://gitlab/group/sub/proj",
+        "https://gitlab.example.test/proj",
+        "https://u:secret@gitlab.example.test/group/../proj",
+        "https://gitlab.example.test/group/sub%2Fproj",
+    ] {
+        gitlab(origin, |root| {
+            let (result, out) = gitlab_status(vec![]);
+            let err = result.unwrap_err();
+            assert_eq!(exit(&err), 1);
+            assert!(err.to_string().contains("set origin"));
+            assert!(!err.to_string().contains("secret"));
+            assert!(out.is_empty() && !root.join("calls").exists());
+        });
+    }
+}
+
+#[test]
+fn story_4170_p5a_listing() {
+    gitlab(ORIGIN, |root| {
+        let note = |id, author, fp, system, kind| json!({"id":id,"author":{"username":author},"body":marker(fp),"system":system,"type":kind});
+        let first = json!([
+            note(1, "me", "system", true, "DiffNote"),
+            note(2, "other", "foreign", false, "DiffNote"),
+            note(3, "me", "thread", false, "DiffNote")
+        ]);
+        fs::write(root.join("1"), first.to_string()).unwrap();
+        let second = json!([note(4, "me", "general", false, "Note")]);
+        fs::write(root.join("2"), second.to_string()).unwrap();
+        let (result, out) = gitlab_status(vec![]);
+        result.unwrap();
+        let value: Value = serde_json::from_slice(&out).unwrap();
+        let expected = json!([
+            {"fingerprint":"thread","state":"posted","kind":"review_thread","id":"3","url":"https://gitlab.example.test/group/sub/proj/-/merge_requests/7#note_3","copies":1},
+            {"fingerprint":"general","state":"posted","kind":"mr_note","id":"4","url":"https://gitlab.example.test/group/sub/proj/-/merge_requests/7#note_4","copies":1}
+        ]);
+        assert_eq!(value["forge"], "gitlab");
+        assert_eq!(value["comments"], expected);
+        let calls = fs::read_to_string(root.join("calls")).unwrap();
+        assert!(calls.lines().all(|line| line.starts_with("api -X GET ")));
+        assert!(!root.join(".aida-store").exists());
+    });
+}
+
+#[test]
+fn story_4170_p5a_failures() {
+    gitlab(ORIGIN, |root| {
+        fs::write(root.join("1"), r#"[{"id":1}]"#).unwrap();
+        for (file, body) in [("404-2", ""), ("404-user", ""), ("404-mr", ""), ("2", "{}")] {
+            let path = root.join(file);
+            fs::write(&path, body).unwrap();
+            for fps in [vec![], vec!["missing".into()]] {
+                let (result, out) = gitlab_status(fps);
+                assert_eq!(exit(&result.unwrap_err()), 1);
+                assert!(out.is_empty(), "{file}: {out:?}");
+            }
+            fs::remove_file(path).unwrap();
+        }
+    });
+}
+
+#[test]
+fn story_4170_p5a_publish_refused() {
+    gitlab(ORIGIN, |root| {
+        let data = json!({"schema": INPUT_SCHEMA, "forge":"gitlab", "pr":7, "head_sha":HEAD,
+            "external_work_items":[], "comments":[{"path":"a","line":1,"side":"RIGHT","body":"text","fingerprint":"f"}]});
+        fs::write(root.join("input"), data.to_string()).unwrap();
+        for (file, dry_run, message) in [
+            ("input", false, "GitHub is required"),
+            ("input", true, "GitHub is required"),
+            ("missing\x1b[31m\n.json", false, "missing.json"),
+        ] {
+            let input = root.join(file);
+            let cmd = Command::Publish {
+                input,
+                dry_run,
+                json: true,
+            };
+            let err = handle(&cmd, Vec::new()).unwrap_err();
+            assert_eq!(exit(&err), 1);
+            assert!(err.to_string().contains(message));
+            assert!(!err.to_string().chars().any(char::is_control));
+            assert!(!root.join("calls").exists());
+        }
+    });
+}
+
+#[test]
+fn story_4170_p5a_status_order_and_links() {
+    let mut forge = RecordingForge::new();
+    forge.metadata_head = HEAD.into();
+    let mut comments = forge.change_comments.lock().unwrap();
+    for (id, fp) in [("10", "alpha"), ("9", "zulu")] {
+        let comment = ForgeComment {
+            id: id.into(),
+            url: id.into(),
+            author: "codex-bot".into(),
+            body: marker(fp),
+            kind: "review_thread",
+        };
+        comments.push((7, comment));
+    }
+    drop(comments);
+    let all = status_json(&forge, &[]);
+    assert_eq!(all["comments"][0]["fingerprint"], "zulu");
+    let selected = status_json(&forge, &["alpha", "zulu", "alpha"]);
+    let rows = selected["comments"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["fingerprint"], "alpha");
+    assert_eq!(rows[1]["fingerprint"], "zulu");
+    forge.change_comments.lock().unwrap()[0].1.url.clear();
+    let mut out = Vec::new();
+    let err = status(&forge, 7, &[], false, &mut out).unwrap_err();
+    assert_eq!(err.to_string(), "the forge gave no link for a comment");
+    assert!(out.is_empty());
 }

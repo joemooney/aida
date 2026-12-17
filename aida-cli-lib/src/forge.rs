@@ -454,7 +454,7 @@ pub struct PostedComment {
     pub url: String,
 }
 
-/// A comment on a change. Kind is `review_thread`, `issue_comment` or `review_body`.
+/// A comment on a change. Kind is `review_thread`, `issue_comment`, `review_body` or `mr_note`.
 // trace:STORY-4170 | ai:codex
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForgeComment {
@@ -1943,6 +1943,10 @@ pub fn forge_cli_status(project_root: &Path) -> (ForgeKind, String) {
 
 /// Read `origin`'s URL via `git remote get-url origin`.
 pub fn origin_url(project_root: &Path) -> Option<String> {
+    read_origin_url(project_root, str::trim)
+}
+
+fn read_origin_url(project_root: &Path, normalize: impl FnOnce(&str) -> &str) -> Option<String> {
     // A scoped read deadline (`train --check --timeout`) bounds the read.
     // trace:TASK-3792 | ai:claude
     let mut cmd = Command::new("git");
@@ -1953,11 +1957,12 @@ pub fn origin_url(project_root: &Path) -> Option<String> {
     if !out.status.success() {
         return None;
     }
-    let url = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let origin = String::from_utf8_lossy(&out.stdout);
+    let url = normalize(&origin);
     if url.is_empty() {
         None
     } else {
-        Some(url)
+        Some(url.to_owned())
     }
 }
 
@@ -4307,6 +4312,42 @@ impl GitLabForge {
         })
     }
 
+    /// Resolve the forge and pin GitLab from the same origin read. GitHub uses its own constructor.
+    // trace:STORY-4170 | ai:codex
+    pub(crate) fn for_publication(root: &Path) -> Result<Option<Self>> {
+        const REMEDY: &str = "set origin to the https or ssh URL of the project";
+        static ORIGIN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(concat!(
+                r"\A(?:https://(?:(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?[A-Za-z0-9.-]+/",
+                r"|ssh://(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+(?::[0-9]+)?/",
+                r"|(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+:)",
+                r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)+\z"
+            ))
+            .unwrap()
+        });
+        let origin =
+            read_origin_url(root, |url| url.strip_suffix('\n').unwrap_or(url)).unwrap_or_default();
+        let kind = read_forge_config(root)
+            .filter(|kind| *kind != ForgeKind::None)
+            .unwrap_or_else(|| detect_forge_kind(&origin));
+        if kind == ForgeKind::GitHub {
+            return Ok(None);
+        }
+        anyhow::ensure!(
+            kind == ForgeKind::GitLab && ORIGIN.is_match(&origin),
+            "{REMEDY}"
+        );
+        let pin = crate::merge_hold::PinnedRepo::from_origin(kind, &origin).context(REMEDY)?;
+        anyhow::ensure!(
+            !pin.host_is_alias() && pin.path.split('/').all(|s| !matches!(s, "." | "..")),
+            "{REMEDY}"
+        );
+        Ok(Some(Self {
+            metadata_repo: Some(pin),
+            ..Self::new(root)
+        }))
+    }
+
     fn glab(&self, args: &[&str]) -> Result<std::process::Output> {
         let glab = crate::resolve_forge_cli(ForgeKind::GitLab).ok_or_else(|| {
             anyhow::anyhow!("could not invoke `glab` — is the GitLab CLI installed?")
@@ -4424,6 +4465,57 @@ impl GitLabForge {
 }
 
 impl Forge for GitLabForge {
+    // trace:STORY-4170 | ai:codex
+    fn comment_author_login(&self) -> Result<String> {
+        self.authenticated_user_login()
+    }
+
+    // trace:STORY-4170 | ai:codex
+    fn list_change_comments(&self, c: &ChangeRef) -> Result<Vec<ForgeComment>> {
+        let pin = self.metadata_repo.as_ref().context("missing pin")?;
+        let (host, repo, iid) = (&pin.host, &pin.path, c.id);
+        let project = gitlab_encode_project_path(repo);
+        let endpoint = format!("projects/{project}/merge_requests/{iid}/notes");
+        let mut all = Vec::new();
+        for page in 1.. {
+            let path = format!("{endpoint}?sort=asc&order_by=created_at&per_page=100&page={page}");
+            let out = self.glab_api_get(&path, &[])?;
+            let error = String::from_utf8_lossy(&out.stderr);
+            anyhow::ensure!(out.status.success(), "listing {path} failed: {error}");
+            let items: Vec<serde_json::Value> =
+                serde_json::from_slice(&out.stdout).context(path.clone())?;
+            if items.is_empty() {
+                break;
+            }
+            anyhow::ensure!(page <= 100, "more than 100 pages at {path}");
+            for mut v in items {
+                if v["system"].as_bool() == Some(true) {
+                    continue;
+                }
+                let author = &v["author"];
+                if !(author.is_null() || author.is_object()) {
+                    anyhow::bail!("note has a non-object author");
+                }
+                let text = |field| {
+                    serde_json::from_value::<Option<String>>(field).map(Option::unwrap_or_default)
+                };
+                let id = v["id"].as_u64().context("note has no numeric id")?;
+                let kind = match v["type"].as_str() {
+                    Some("DiffNote") => "review_thread",
+                    _ => "mr_note",
+                };
+                all.push(ForgeComment {
+                    id: id.to_string(),
+                    url: format!("https://{host}/{repo}/-/merge_requests/{iid}#note_{id}"),
+                    author: text(author["username"].clone())?,
+                    body: text(v["body"].take())?,
+                    kind,
+                });
+            }
+        }
+        Ok(all)
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_tip(&self, branch: &str) -> Result<(String, chrono::DateTime<chrono::Utc>)> {
         let branch = crate::landing_health::path_segment(branch);
