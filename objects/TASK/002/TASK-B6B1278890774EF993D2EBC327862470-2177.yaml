@@ -19,6 +19,13 @@ feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
 modified_at: 2026-12-17T09:46:07.673362040Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:67c7f5a0
+- deferred-comment:finding-hash:69d5b849
+- deferred-comment:finding-hash:968c6df9
+- deferred-comment:finding-hash:be34d5cf
+- deferred-comment:finding-hash:cf787581
+- deferred-comment:finding-hash:d5f4ea36
 relationships:
 - rel_type:
     custom: implemented-by
@@ -126,6 +133,78 @@ comments:
   created_at: 2026-12-17T09:46:07.673358929Z
   modified_at: 2026-12-17T09:46:07.673358929Z
   session_id: 01a2831a6a1b
+- id: 01a2836a-2aaa-7e33-a3d4-35e4db2213ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:968c6df9
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    AC1 requires the UI removal to include everything only it used. At the landed tree, review_hub.rs:1041, :1087, :1273 and :1353 still compile the former Workbench load/publish helpers with only test callers. review_line_comments.rs:154 likewise retains the UI merge helper for tests. Before the deletion each was called from review_ui.rs at pinned main 78b7d1f7769ed. The live sync CLI at review_hub.rs:1436 uses its own collect_local_review_files_for_publish and the shared ref primitives. Remove the retired UI paths from production and preserve compatibility coverage through live sync behavior or on the companion side. The PR currently offers no test or source guard for the complete AC1 removal.
+  created_at: 2026-12-17T09:51:42.762354395Z
+  modified_at: 2026-12-17T09:51:42.762354395Z
+  session_id: 01a283650bb5
+- id: 01a2836a-2b3b-7561-bd74-2f8e08832fbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67c7f5a0
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    AC2 requires one clear redirect for any arguments. Invoke aida --canonical-ids review ui --sarif with a single non-UTF-8 byte as the value. The valid global option moves review/ui out of argv slots 1–2, so cli_entry.rs:141 skips the opaque-argument redirect and the String argv collection at :211 panics before the parsed fallback at :509. The exact-prefix opaque case in the new fixture does take the redirect. Handle this valid global-option form before UTF-8 conversion and cover it in the CLI fixture. This is a miss of the new contract, not a claim that main 78b7d1f7769ed supported opaque UI argv.
+  created_at: 2026-12-17T09:51:42.907925254Z
+  modified_at: 2026-12-17T09:51:42.907925254Z
+  session_id: 01a283650bb5
+- id: 01a2836a-2bcc-7450-aeca-ba50fdebf1a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cf787581
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    The SARIF hint can advertise a Workbench that nested dispatch cannot discover. With the binary executable in a PATH directory that permits search but denies directory listing, sarif_saved_message at review_prepare.rs:9350 uses external_cmd::find_in, which stats the known path and succeeds. Nested dispatch uses discover_in, which skips the directory after read_dir fails at external_cmd.rs:352. The newly printed command therefore cannot locate the companion through that PATH. Match the nested resolver's discovery decision and cover the mismatch. The separate program's dispatch behavior itself predates this PR.
+  created_at: 2026-12-17T09:51:43.052871714Z
+  modified_at: 2026-12-17T09:51:43.052871714Z
+  session_id: 01a283650bb5
+- id: 01a2836a-2c5d-70e2-b52b-d247857a773d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:69d5b849
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    The untraced AC4 row has no replacement evidence in the PR diff or PR validation notes after the core rebuttal test is removed. The prerequisite itself is verified independently at Workbench v0.28.0 (e4e85647b575f0db9ac980b07a940844b8dc95be), including the endpoint and SARIF binding test. Cite that pinned companion test and release as acceptance evidence so future reviews can reproduce the migration check.
+  created_at: 2026-12-17T09:51:43.197389458Z
+  modified_at: 2026-12-17T09:51:43.197389458Z
+  session_id: 01a283650bb5
+- id: 01a2836a-2cee-7080-a196-895d664da35d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be34d5cf
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    The inserted review_diff_rows module at lib.rs:351 takes the unchanged STORY-3283 trace that belonged to review_report on main 78b7d1f7769ed. Keep the report trace attached to review_report and use TASK-4385 for the new parser declaration. Also update the surviving parse_line_comments_bytes documentation in review_line_comments.rs:71–77, which still describes the deleted confined file/UI reader even though the function takes bytes only.
+  created_at: 2026-12-17T09:51:43.342064787Z
+  modified_at: 2026-12-17T09:51:43.342064787Z
+  session_id: 01a283650bb5
+- id: 01a2836a-2d7e-7963-913b-7cf7cab59a39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5f4ea36
+
+    from-review:TASK-4385
+    Reviewed sha: 4fcb0a457bd12b2406011e10ebc12220e91bbb72
+
+    AIDA reports TASK-4385 as done. If the PR lands as a partial (Refs TASK-4385) slice, have the advisor return the spec to in-progress before landing, because the BUG-2696 rule can still complete a Done spec on a Refs landing.
+  created_at: 2026-12-17T09:51:43.486385344Z
+  modified_at: 2026-12-17T09:51:43.486385344Z
+  session_id: 01a283650bb5
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
