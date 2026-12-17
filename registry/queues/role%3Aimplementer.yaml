@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a2477d-0c0c-7c43-bb4d-20ad0b8afcf6
+  position: -2503000
+  added_by: role:implementer
+  added_at: 2026-12-17T18:30:13.310860798Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a1efad-c8f2-73e0-8cfe-b435cbd34cfc
   position: -2502000
   added_by: role:implementer
@@ -176,13 +182,6 @@
   added_by: role:implementer
   note: 'PR-5935 CR at ea05db4c: admission-hold regressions'
   added_at: 2026-12-13T07:32:48.993414364Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2477d-0c0c-7c43-bb4d-20ad0b8afcf6
-  position: -2293000
-  added_by: role:implementer
-  note: 'PR-5933 CR at fea906f7: p1 orphaned train counted as live'
-  added_at: 2026-12-13T06:44:06.622415790Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24857-6964-7153-a2f1-524d50c35de9
