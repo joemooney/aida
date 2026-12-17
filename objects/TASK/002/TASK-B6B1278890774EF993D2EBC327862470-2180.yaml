@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T11:53:22.187814719Z
-modified_at: 2026-12-13T11:55:34.497239308Z
+modified_at: 2026-12-17T18:20:18.449575989Z
 req_type: Task
 tags:
 - landing
@@ -37,6 +37,31 @@ comments:
   modified_at: 2026-12-13T11:55:34.497239308Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2853b-cdae-7b23-9017-61e3fb0a5c11
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-17), read against main b6e9552680f. RESULT: it does not fit in 250 lines, and one small thing we already have covers most of it. Proposal: PARK.
+
+    **1. The premise "reuse the fix-first record of TASK-3923" does not hold.** No such record exists. TASK-3923 landed as a documentation rule plus a test (PR 5739): a fix-first ruling IS a recorded request-changes verdict. The bespoke command and its file were dropped in review after repeated authority findings (PR 4769). The nearest real precedent is the gate-ledger event `RereviewAdmitted` (`gate/review_marker.rs`, `admit_rereview`): bound to the head and to one exact verdict, with who and why, ended by the next verdict.
+
+    **2. Shape, if it were built.**
+    - Record: one new ledger event `LandRuled { reason, by, follow_ups, overruled_verdict, overruled_recorded_at }`, with the head on the event. No new store file. A push or a later verdict ends it.
+    - Writer: `aida review record PR-N --land-on-ruling --reason ... --follow-up ...`. Only the advisor grant or a human at a terminal; every other seat is refused. Setting `[review] land_on_ruling`, default off.
+    - Refused at writing AND again at admission: any finding of class data-loss or security-authority-bypass, any finding without a class, any deletion or permission finding, any change under `gate/` or in landing code.
+    - "One check at the admission" is not enough. In the train's member gate (`pr_train.rs`, from line 2600) a request-changes head is stopped at three separate steps: the merge hold it arms (`Gate::Hold`), the approval (`Gate::Approval`) and the verdict corpus (`Gate::Corpus`). The automatic train stops it earlier still (`advisor_train_eligible`). Each must accept the same ruling, and the hold has to be released at the merge.
+    - The commit message and `aida pr state` say "landed on advisor ruling", never "approved".
+
+    **3. Size (estimate).** Event, reader and refusals about 90 lines; command and authority 50; the gate steps and the hold release 70; setting, message and state 60; tests 150. About 420, all of it gate/ or landing code. Two slices of 250 would leave the first one without any effect. An older binary must also be able to read a ledger that holds the new event, which STORY-2902 found to be a real question.
+
+    **4. Why the need is now small.** Since 2026-12-06 `[review] blocking_tiers` is `data-loss, p1, security-authority-bypass`. A finding of another class is filed as deferred by the recorder and does not block an approval. What still blocks: those three, a test gap in gate or containment code, and a finding without a class (`kernel_deps.rs`, `blocker`). Data loss, security and gate code may never be overruled. That leaves a p1 the advisor judges too severe, and a finding the reviewer did not classify.
+
+    **5. What works today for that case.** `aida queue work PR-N --role reviewer --rereview "REASON"` (BUG-2557, advisor only) admits one fresh review at the same head, without a push or a new CI run. Its help text gives a changed review contract as the reason; an advisor's ruling on the class of a finding is a wider use, so the advisor should confirm it. The advisor gives the reason, and an independent reviewer decides. The result is a real approval with the finding deferred, and the train needs no change. Cost: one review.
+
+    **Proposal:** park or reject TASK-4388 and name `--rereview` as the route in the advisor's rules. Reopen it when the direct-land workaround has been needed again after a fresh review was tried.
+  created_at: 2026-12-17T18:20:18.449575989Z
+  modified_at: 2026-12-17T18:20:18.449575989Z
+  session_id: 01a28536-b916-70f1-bb27-ae1b1e0f02d1
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a26f41-6b73-70e1-9b76-58183fb1e827
   author: joe
