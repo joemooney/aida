@@ -1452,12 +1452,12 @@ pub(crate) fn acquire_claim_bound(
                             }
                             Resolution::Unknown => {
                                 let label = label.trim().to_ascii_uppercase();
-                                let is_pr_scope = label
-                                    .strip_prefix("PR-")
-                                    .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()));
+                                // PR-N and MR-N are review scopes. trace:BUG-2970 | ai:claude
+                                let is_review_scope =
+                                    crate::session_start::parse_review_scope(&label).is_some();
                                 let is_spec_id =
                                     crate::pr_lookup::looks_like_canonical_spec_id(&label);
-                                Ok(same_id || (is_spec_id && !is_pr_scope))
+                                Ok(same_id || (is_spec_id && !is_review_scope))
                             }
                         }
                     };

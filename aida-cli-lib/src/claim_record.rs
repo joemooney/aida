@@ -150,6 +150,13 @@ pub(crate) fn ended_here(
         *mismatch = Some("state");
         return Ok(false);
     }
+    // Only a missing entry means "no leases"; a link to a missing folder is
+    // an unreadable lease table. trace:BUG-2970 | ai:claude
+    let dir = crate::leases::leases_dir(root);
+    if fs::symlink_metadata(&dir).is_ok_and(|entry| entry.is_symlink()) {
+        fs::metadata(&dir)
+            .with_context(|| format!("the lease directory link {}", dir.display()))?;
+    }
     for lease in crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)? {
         if same_spec(&lease.scope)? {
             *mismatch = Some("local lease still present");

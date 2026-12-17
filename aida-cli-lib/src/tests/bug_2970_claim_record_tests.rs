@@ -1,7 +1,7 @@
 use super::pickup_launch_rollback_tests::{distributed_store, start};
 use super::tests::{fixture, git_ok};
-use crate::{claim_record, coordination, lane_recovery::shared_claim_holds};
-use aida_core::{git_ops, Comment, Requirement, RequirementStatus, Storage};
+use crate::{claim_record, coordination};
+use aida_core::{git_ops, Comment, Requirement, RequirementStatus};
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::{fs, path::Path};
 
@@ -13,7 +13,7 @@ fn origin_blob(origin: &Path, rel: &str) -> String {
 }
 
 #[test]
-fn restart_and_recovery() {
+fn restart_replaces_own_ended_claim() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -45,7 +45,12 @@ fn restart_and_recovery() {
         req.status = RequirementStatus::Approved;
         fs::create_dir_all(store.join(OBJECT).parent().unwrap()).unwrap();
         fs::write(store.join(OBJECT), serde_yaml::to_string(&req).unwrap()).unwrap();
-        git_ops::add(&store, &[OBJECT]).unwrap();
+        let retired = aida_core::node_alias::RETIRED_IDS_TOML_REL;
+        fs::create_dir_all(store.join("registry")).unwrap();
+        let uuid = req.id;
+        let map = format!("[[retired]]\nold='BUG-1-42'\nnew='BUG-NODE-1'\nuuid='{uuid}'\n");
+        fs::write(store.join(retired), map).unwrap();
+        git_ops::add(&store, &[OBJECT, retired]).unwrap();
         git_ops::commit(&store, "seed spec").unwrap();
         assert!(git_ops::push(&store, "origin", "aida-store").unwrap());
         let mut receipt = start(SPEC, None).unwrap();
@@ -79,20 +84,18 @@ fn restart_and_recovery() {
         )
         .unwrap();
         assert_eq!(origin_blob(&origin, rel), old);
-        let storage = Storage::new(&store);
-        let snapshot = storage.load().unwrap();
-        assert_eq!(
-            snapshot.get_requirement_by_spec_id(SPEC).unwrap().status,
-            RequirementStatus::Approved
-        );
-        assert!(!shared_claim_holds(&fx.main, &storage, &snapshot, SPEC).unwrap());
+        req = serde_yaml::from_slice(&fs::read(store.join(OBJECT)).unwrap()).unwrap();
+        assert_eq!(req.status, RequirementStatus::InProgress);
+        req.status = RequirementStatus::Approved;
+        fs::write(store.join(OBJECT), serde_yaml::to_string(&req).unwrap()).unwrap();
+        git_ops::add(&store, &[OBJECT]).unwrap();
+        git_ops::commit(&store, "approve restart").unwrap();
+        assert!(git_ops::push(&store, "origin", "aida-store").unwrap());
         let old_claim: coordination::Claim = toml::from_str(&old).unwrap();
         let mut successor = old_claim.clone();
         let old_id = successor.claim_id.clone().unwrap();
         successor.claim_id = Some("successor".into());
         let next = toml::to_string(&successor).unwrap();
-        fs::write(&file, &next).unwrap();
-        assert!(shared_claim_holds(&fx.main, &storage, &snapshot, SPEC).unwrap());
         fs::write(&file, format!("{old}\n")).unwrap();
 
         if race == "none" {
@@ -108,18 +111,28 @@ fn restart_and_recovery() {
                 };
                 assert!(error.to_string().contains(reason), "{row}: {error:#}");
             };
-            for scope in ["BUG-02970", "bug-node-1", "bug-919191", "PR-1"] {
-                fs::write(&lease, format!(
-                    "id = 'another'\nscope = '{scope}'\nslug = 'bug'\nowner = 'test'\nworktree_path = {:?}\nbranch = 'other'\nstarted_at = '2026-10-16T00:00:00Z'\nhostname = 'h'\n",
+            let sessions = lease.parent().unwrap();
+            let git = fx.root.join("git");
+            crate::test_exec::write_executable(&git, &format!(
+                "#!/bin/sh\nset -eu\ncase \" $* \" in *' fetch --no-write-fetch-head --no-tags origin refs/heads/aida-store:'*) if [ ! -L '{0}' ] && [ ! -e '{0}.parked' ]; then mv '{0}' '{0}.parked'; ln -s '{0}.missing' '{0}'; fi;; esac\nexec /usr/bin/git \"$@\"\n",
+                sessions.display(),
+            ));
+            refuses("dangling sessions link", "Claim record check refused");
+            fs::remove_file(git).unwrap();
+            fs::remove_file(sessions).unwrap();
+            fs::rename(sessions.with_extension("parked"), sessions).unwrap();
+            let write_lease = |id, scope| {
+                fs::write(crate::leases::lease_path(&fx.main, id), format!(
+                    "id = '{id}'\nscope = '{scope}'\nslug = 'bug'\nowner = 'test'\nworktree_path = {:?}\nbranch = 'other'\nstarted_at = '2026-10-16T00:00:00Z'\nhostname = 'h'\n",
                     fx.main.display().to_string()
                 )).unwrap();
-                if scope == "BUG-02970" {
-                    assert!(shared_claim_holds(&fx.main, &storage, &snapshot, SPEC).unwrap());
-                }
-                if scope != "PR-1" {
-                    refuses(scope, "local lease still present");
-                }
+            };
+            for scope in ["BUG-02970", "bug-node-1", "bug-919191", "BUG-1-42"] {
+                write_lease("another", scope);
+                refuses(scope, "local lease still present");
             }
+            write_lease("another", "PR-1");
+            write_lease("gitlab-review", "MR-7");
             let record = claim_record::path(&fx.main, SPEC);
             let dir = record.parent().unwrap();
             let ended = fs::read_to_string(&record).unwrap();
