@@ -177,6 +177,13 @@ comments:
   modified_at: 2026-12-17T18:16:59.782914672Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28538-eca3-7fd3-bcc3-c56688f362fc
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 11:22 MST: STORY-2914 r2, fix round on PR #6240 after the review of 6e03f4f9ae8. F1 (refresh the branch the protected paths are read from) and F2 (test for unreadable CI tiers) are right and are fixed; F3 and F4 fall away with F1, the PR completes the spec. The whole task is the signed brief .aida/tmp/brief-STORY-2914-r2-signed.md, sha256 80809ff1fc36. Same branch, codex, at most 70 added lines. Clean strict review; lands through the operator''s deputy.'
+  created_at: 2026-12-17T18:17:10.051114474Z
+  modified_at: 2026-12-17T18:17:10.051114474Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
