@@ -68,6 +68,7 @@ fn fixture_at(origin: &str, test: impl FnOnce(&Path, GitHubForge)) {
     let repo = ("GH_REPO", Some("h.io/x/y"));
     let pins = [
         bin,
+        ("AIDA_TEST_GLAB_BINARY", Some("/bin/false")),
         ("GH_HOST", None),
         ("XDG_CONFIG_HOME", dir.path().to_str()),
         repo,
@@ -476,7 +477,7 @@ fn story_4170_p4_status_command() {
             set(
                 root,
                 &format!("{page}2"),
-                r#"[{"id":2,"body":"<!-- aida-fingerprint:v1 f -->","user":{"login":"default-me"}}]"#,
+                r#"[{"id":2,"body":"<!-- aida-fingerprint:v1 f -->","user":{"login":"default-me"},"html_url":"https://github.com/acme/proj/pull/7#discussion_r2"}]"#,
             );
             set(root, "mode", mode);
             if mode == "failed-page" {
