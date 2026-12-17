@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T23:20:09.747756165Z
+modified_at: 2026-12-17T23:20:19.904535431Z
 req_type: Story
 tags:
 - adopter
@@ -104,6 +104,21 @@ comments:
   content: 'ADVISOR RULING 2026-12-17 16:24 MST on PR 6253 at 4c15f304d7a (STORY-4150 S2a): the one fix round, brief-STORY-4150-s2a-r1-signed.md, at most 40 added lines: both scanner exemptions count only real `mod tests;` declarations (comments ignored), and the portability scan treats a missing parent as production instead of raising. The move itself is accepted. Codex, Refs.'
   created_at: 2026-12-17T23:20:09.589515940Z
   modified_at: 2026-12-17T23:20:09.589515940Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2864e-79e5-75f3-b68f-2333fb4f6cd1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6253):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4c15f304d7ac
+    Recorded: 2026-12-17T23:18:55.160050702+00:00
+    Findings:
+    1. A sparse checkout can crash the portability scanner. At scripts/check-portability.sh:260, scanning the tracked review_prepare/tests.rs unconditionally opens its sibling review_prepare.rs. A sparse checkout that retains aida-cli-lib/src/review_prepare/ while omitting that sibling file now raises FileNotFoundError before the scanner can report findings. Pinned main 2c793dde8b592a2f25879f705195fbad2e685b8a already has comment_budget_tests.rs in that directory and skips absent tracked paths at the is_file check, so the same selection continues scanning there. Preserve the missing-file behavior by guarding the parent read and using normal production classification when the test-only declaration cannot be verified.
+    2. A comment mentioning the module declaration breaks the config-trust gate. At aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:180–182, matches counts raw text, so a harmless parent comment such as // The mod tests; declaration gates review fixtures. makes the count two while the sole Rust declaration stays test-gated. rs_files then feeds the child to the production inventory and the existing four fixture config.toml references are treated as new reader sites. The same comment on pinned main 2c793dde8b592a2f25879f705195fbad2e685b8a leaves the inline module excluded via production_lines. The same raw count in scripts/check-portability.sh:261–263 flips the portability classification and restores the five production-scope findings reported in the PR description. Base the classification on actual Rust declarations in both guards and cover an unchanged declaration with a comment and a genuinely removed gate.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T23:20:19.685560368Z
+  modified_at: 2026-12-17T23:20:19.685560368Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 history:
