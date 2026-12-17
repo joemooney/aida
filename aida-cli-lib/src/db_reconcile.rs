@@ -1089,19 +1089,24 @@ pub(crate) fn collect_covers_completed_review_flips(
         if out.iter().any(|f| f.spec_id == spec_id) {
             continue;
         }
-        // First covered spec that has merged (Completed in the store, or
-        // being completed in this pass) graduates the review story.
+        // Prefer a proven completion to a candidate that can still be held.
+        // Preserve implements order within each group.
+        // trace:TASK-4271 | ai:codex
+        let targets = review
+            .relationships
+            .iter()
+            .filter_map(|rel| match &rel.rel_type {
+                aida_core::RelationshipType::Custom(n) if n.eq_ignore_ascii_case("implements") => {
+                    store.get_requirement_by_id(&rel.target_id)
+                }
+                _ => None,
+            });
+        let completed =
+            |covered: &&Requirement| matches!(covered.status, RequirementStatus::Completed);
         let mut flip: Option<AutoBumpFlip> = None;
-        for rel in &review.relationships {
-            if !matches!(
-                &rel.rel_type,
-                aida_core::RelationshipType::Custom(n) if n.eq_ignore_ascii_case("implements")
-            ) {
-                continue;
-            }
-            let Some(covered) = store.requirements.iter().find(|r| r.id == rel.target_id) else {
-                continue;
-            };
+        for covered in targets.clone().filter(completed).chain(
+            targets.filter(|covered| !completed(covered) && pending.contains_key(&covered.id)),
+        ) {
             let pending_sha = pending.get(&covered.id).copied().cloned();
             if covered.status != RequirementStatus::Completed
                 && (pending_sha.is_none()
@@ -1606,6 +1611,18 @@ pub(crate) fn split_closure_held_flips(
     store: &aida_core::RequirementsStore,
     flips: &mut Vec<AutoBumpFlip>,
 ) -> Vec<ClosureHold> {
+    split_completion_holds(store, flips)
+        .into_iter()
+        .map(|(hold, _)| hold)
+        .collect()
+}
+
+/// The flag on each hold records whether its selected cover anchor failed to
+/// resolve, which takes precedence over the review story's own closure causes.
+fn split_completion_holds(
+    store: &aida_core::RequirementsStore,
+    flips: &mut Vec<AutoBumpFlip>,
+) -> Vec<(ClosureHold, bool)> {
     // BUG-1721: ONE merge can credit both a blocker and the spec it blocks. A
     // single pass evaluated the blocked spec while its blocker was still
     // InProgress in the store, held it at Done, and then completed the blocker
@@ -1622,6 +1639,18 @@ pub(crate) fn split_closure_held_flips(
     // breaks, so it terminates in at most `flips.len()` iterations.
     // trace:BUG-1721 | ai:claude
     let mut resolved: std::collections::HashSet<uuid::Uuid> = std::collections::HashSet::new();
+    let cover_ready = |flip: &AutoBumpFlip,
+                       req: &Requirement,
+                       resolved: &std::collections::HashSet<_>| {
+        flip.cover_anchor.is_none_or(|id| {
+            cover_target(store, req, id).is_some_and(|anchor| {
+                anchor.status == RequirementStatus::Completed
+                    || (resolved.contains(&id)
+                        && completion::completion_veto(anchor).is_none()
+                        && !crate::publication_completion::slice_plan_outstanding(store, anchor))
+            })
+        })
+    };
     let mut released = vec![false; flips.len()];
     loop {
         let mut progress = false;
@@ -1640,17 +1669,8 @@ pub(crate) fn split_closure_held_flips(
             };
             // Resolve covers in the same fixed point as closure: a review
             // cannot release its dependents until its selected anchor releases.
-            if let Some(id) = flip.cover_anchor {
-                if !cover_target(store, req, id).is_some_and(|anchor| {
-                    anchor.status == RequirementStatus::Completed
-                        || (resolved.contains(&id)
-                            && completion::completion_veto(anchor).is_none()
-                            && !crate::publication_completion::slice_plan_outstanding(
-                                store, anchor,
-                            ))
-                }) {
-                    continue;
-                }
+            if !cover_ready(flip, req, &resolved) {
+                continue;
             }
             let (blockers, criteria) = closure_holders_treating_resolved(req, store, &resolved);
             if blockers.is_empty() && criteria.is_empty() {
@@ -1698,12 +1718,15 @@ pub(crate) fn split_closure_held_flips(
             .filter(|b| held_ids.contains(&b.id))
             .map(|b| b.id.clone())
             .collect();
-        held.push(ClosureHold {
-            flip: flip.clone(),
-            blockers,
-            cycle_members,
-            criteria,
-        });
+        held.push((
+            ClosureHold {
+                flip: flip.clone(),
+                blockers,
+                cycle_members,
+                criteria,
+            },
+            !cover_ready(flip, req, &resolved),
+        ));
     }
     *flips = completed;
     held
@@ -4058,8 +4081,18 @@ pub(crate) fn handle_db_reconcile_status(
             AutoBumpFlip::new(sid.clone(), sha.clone(), prior.clone())
         }));
         let mut changed = false;
-        for hold in split_closure_held_flips(&store, &mut all_completions) {
+        for (hold, anchor_missing) in split_completion_holds(&store, &mut all_completions) {
             changed = true;
+            if anchor_missing {
+                flips.retain(|flip| flip.spec_id != hold.flip.spec_id);
+                outcomes.set_reason(
+                    &hold.flip.spec_id,
+                    reconcile_evidence::CandidateReason::Held(
+                        "no covered spec is Completed or completing in this run".to_string(),
+                    ),
+                );
+                continue;
+            }
             if stale_review_flips
                 .iter()
                 .any(|(sid, ..)| *sid == hold.flip.spec_id)
@@ -4784,7 +4817,7 @@ fn plan_reconcile_seam(
                 flip
             })
             .collect();
-        for hold in split_closure_held_flips(store, &mut released) {
+        for (hold, anchor_missing) in split_completion_holds(store, &mut released) {
             let Some(&index) = surviving
                 .iter()
                 .find(|&&i| items[i].spec_id == hold.flip.spec_id)
@@ -4793,10 +4826,14 @@ fn plan_reconcile_seam(
             };
             // Every completion was released by the scan's closure pass, so
             // a hold here is new since the scan.
-            verdicts[index] = SeamVerdict::Changed(format!(
-                "its completion is now held ({})",
-                closure_hold_causes(&hold)
-            ));
+            verdicts[index] = SeamVerdict::Changed(if anchor_missing {
+                "no covered spec is still completed".to_string()
+            } else {
+                format!(
+                    "its completion is now held ({})",
+                    closure_hold_causes(&hold)
+                )
+            });
             changed = true;
         }
         if !changed {

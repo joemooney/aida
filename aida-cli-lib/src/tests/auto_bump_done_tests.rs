@@ -1561,6 +1561,7 @@ fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
 }
 
 fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
+    use crate::db_reconcile::{held_completions_path, load_held_completions, HeldCompletion};
     let (_tmp, root, store_path) = init_test_project();
     let (review, covered) =
         seed_covers_chain_review_story(&store_path, "STORY-9501", "STORY-9502", 4601, "Done");
@@ -1577,19 +1578,27 @@ fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
     };
     let storage = Storage::new(&store_path);
     let mut store = storage.load().unwrap();
-    store
-        .get_requirement_by_spec_id_mut(&covered)
-        .unwrap()
-        .description = "## Acceptance\n- [ ] Finish validation".into();
+    let first = store.get_requirement_by_spec_id_mut(&covered).unwrap();
+    match case {
+        "closure" | "preview" => {
+            first.tags.insert("closure:pending".into());
+        }
+        "anchor-open" => {}
+        _ => first.description = "## Acceptance\n- [ ] Finish validation".into(),
+    }
     if second_anchor {
         let mut second = Requirement::new("second anchor".into(), String::new());
         second.spec_id = Some("STORY-9503".into());
-        second.set_status_from_str("Completed");
-        second.implementation_info = Some(aida_core::ImplementationInfo {
-            completion_sha: Some(sha.clone()),
-            completion_repo: (case == "fresh").then(|| "web".into()),
-            ..Default::default()
-        });
+        if case == "release" {
+            second.set_status_from_str("Done");
+        } else {
+            second.set_status_from_str("Completed");
+            second.implementation_info = Some(aida_core::ImplementationInfo {
+                completion_sha: Some(sha.clone()),
+                completion_repo: (case == "fresh").then(|| "web".into()),
+                ..Default::default()
+            });
+        }
         let review = store.get_requirement_by_spec_id_mut(&review).unwrap();
         review.relationships.push(aida_core::Relationship {
             target_id: second.id,
@@ -1605,13 +1614,48 @@ fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
     }
     storage.save(&store).unwrap();
     if case != "fresh" {
-        commit(subject);
+        let landing = commit(subject);
+        if case == "preview" {
+            let pending = AutoBumpFlip::new(covered, landing, RequirementStatus::Done);
+            let proposals = collect_covers_completed_review_flips(&root, &store, &[pending]);
+            assert_eq!(proposals.len(), 1);
+            assert_eq!(proposals[0].spec_id, review);
+            assert_eq!(proposals[0].sha, sha);
+            assert_eq!(status_of(&storage, &review), RequirementStatus::Done);
+            return;
+        }
     }
     if case == "dependent" {
         seed_spec_at(&store_path, "STORY-9504", "Done");
         add_blocked_by(&store_path, "STORY-9504", &review);
         commit("feat: land (STORY-9504)");
     }
+    let retry_review = matches!(case, "open" | "lookup");
+    if retry_review || case == "release" {
+        let row = HeldCompletion {
+            spec_id: if retry_review { &review } else { "STORY-9503" }.into(),
+            sha: pre.clone(),
+            requires_done: Some(false),
+            open_pr: Some(1980),
+        };
+        let held = held_completions_path(&root);
+        std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+        std::fs::write(held, serde_json::to_vec(&[row]).unwrap()).unwrap();
+    }
+    let _gh = matches!(case, "open" | "lookup" | "anchor-open").then(|| {
+        run_git(&root, &["remote", "add", "origin", "https://github.com/example/aida.git"]);
+        let response = match case {
+            "open" => r#"echo '[{"number":1980,"title":"More work (STORY-9501)","body":""}]'"#,
+            "anchor-open" => r#"echo '[{"number":1980,"title":"More work (STORY-9502)","body":""}]'"#,
+            _ => "exit 1",
+        };
+        let fake_gh = root.join("fake-gh");
+        crate::test_exec::write_executable(
+            &fake_gh,
+            format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'gh version test'; exit 0; fi\n{response}\n"),
+        );
+        crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", fake_gh.to_str().unwrap())
+    });
     if reconcile {
         handle_db_reconcile_status(&store_path, None, None, false).unwrap();
     } else {
@@ -1620,10 +1664,36 @@ fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
     assert_eq!(status_of(&storage, &covered), RequirementStatus::Done);
     let after = storage.load().unwrap();
     let review = after.get_requirement_by_spec_id(&review).unwrap();
-    if second_anchor && case != "stale" {
-        assert_eq!(review.status, RequirementStatus::Completed);
+    if retry_review {
+        let rows = load_held_completions(&root);
+        let row = rows
+            .iter()
+            .find(|row| Some(&row.spec_id) == review.spec_id.as_ref())
+            .unwrap();
+        assert_eq!(row.sha, pre);
+        assert_eq!(row.open_pr, (case == "open").then_some(1980));
+        assert_eq!(review.status, RequirementStatus::Done);
+    } else if second_anchor && case != "stale" {
+        assert_eq!(
+            review.status,
+            RequirementStatus::Completed,
+            "{case}, reconcile={reconcile}"
+        );
         let info = review.implementation_info.as_ref().unwrap();
         assert_eq!(info.completion_sha.as_ref(), Some(&sha));
+        if case == "anchor-open" {
+            let rows = load_held_completions(&root);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].spec_id, covered);
+            assert_eq!(rows[0].open_pr, Some(1980));
+        }
+        if case == "release" {
+            assert_eq!(
+                status_of(&storage, "STORY-9503"),
+                RequirementStatus::Completed
+            );
+            assert!(load_held_completions(&root).is_empty());
+        }
         if case == "fresh" {
             assert_eq!(info.completion_repo.as_deref(), Some("web"));
         }
@@ -1637,10 +1707,16 @@ fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
 
 #[test]
 fn task_4271_r1_covers_regressions() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     for replay in [false, true] {
         for case in ["stale", "fresh", "dependent"] {
             task_4271_anchor_case(replay, case != "dependent", case);
         }
+    }
+    for case in ["release", "open", "lookup", "anchor-open", "preview"] {
+        task_4271_anchor_case(false, true, case);
     }
 }
 
@@ -1648,12 +1724,14 @@ fn task_4271_r1_covers_regressions() {
 fn task_4271_auto_bump_uses_completed_anchor_only() {
     task_4271_check_anchor(false, false);
     task_4271_check_anchor(false, true);
+    task_4271_anchor_case(false, true, "closure");
 }
 
 #[test]
 fn task_4271_reconcile_status_uses_completed_anchor_only() {
     task_4271_check_anchor(true, false);
     task_4271_check_anchor(true, true);
+    task_4271_anchor_case(true, true, "closure");
 }
 
 #[test]
