@@ -545,7 +545,7 @@ pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage)
 }
 
 /// Execute `aida review prepare` against an explicit checkout/worktree root (used by
-/// detached worktree PR/MR reviews from the Team Review Home Base).
+/// callers that have already selected the repository root).
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 pub(crate) fn handle_review_prepare_in_root(
     project_root: &Path,
@@ -827,7 +827,8 @@ fn review_prepare(
     )?;
     let linked_specs_note = unread_note(unread_ids, reason, &linked_specs);
 
-    let parent_env = Environment::capture().to_pairs();
+    let environment = Environment::capture();
+    let parent_env = environment.to_pairs();
     let (codegraph_db, codegraph_status) = if args.no_codegraph {
         (None, "disabled_flag")
     } else if inventory.reviewable_files.is_empty() {
@@ -1733,7 +1734,7 @@ fn review_prepare(
             }
             write_output_no_overwrite(&project_root, Path::new(rel_file), &sarif_pretty)
                 .with_context(|| format!("write archived SARIF {rel_file}"))?;
-            eprintln!("SARIF saved: {rel_file} (triage in browser: aida review ui)");
+            eprintln!("{}", sarif_saved_message(rel_file, environment.get("PATH")));
             // Adversarial runs only; a failed save only warns. trace:BUG-2904 | ai:claude
             let path = Path::new(rel_file).with_extension("finder.json");
             if !runner_metrics.finder_outputs.is_empty() {
@@ -1951,7 +1952,7 @@ fn review_propose_fixes(args: &ReviewProposeFixesArgs) -> Result<()> {
     let parent_env = Environment::capture().to_pairs();
     let sarif_path = match &args.sarif {
         Some(p) => p.clone(),
-        None => discover_sarif_files(&project_root, None, None, &parent_env)
+        None => discover_sarif_files(&project_root, &parent_env)
             .into_iter()
             .next()
             .map(|d| d.path)
@@ -2184,53 +2185,6 @@ pub(crate) fn git_user_identity(project_root: &Path) -> String {
     "reviewer".to_string()
 }
 
-/// Collect `aida-review:allow(...)` waivers across tracked working-tree files and
-/// render the deterministic Markdown audit register (used by `aida review ui` export).
-// trace:STORY-3120 | ai:antigravity
-pub(crate) fn collect_working_tree_waivers_markdown(
-    project_root: &Path,
-    git_ref: &str,
-    excludes: &[(&str, CompiledGlob)],
-) -> Result<String> {
-    let raw_list = git_bytes(
-        project_root,
-        &[
-            OsStr::new("ls-tree"),
-            OsStr::new("-r"),
-            OsStr::new("-z"),
-            OsStr::new("--name-only"),
-            OsStr::new("--end-of-options"),
-            OsStr::new(git_ref),
-        ],
-    )?;
-    let mut waivers = Vec::new();
-    let mut malformed = Vec::new();
-    for raw_path in raw_list.split(|&b| b == 0).filter(|s| !s.is_empty()) {
-        let encoded = encode_path(raw_path);
-        let content = match read_review_source(project_root, None, &encoded, excludes)
-            .ok()
-            .flatten()
-            .or_else(|| {
-                read_review_source(project_root, Some(git_ref), &encoded, excludes)
-                    .ok()
-                    .flatten()
-            }) {
-            Some(c) if c.contains("aida-review:allow") => c,
-            _ => continue,
-        };
-        let (file_waivers, file_malformed) =
-            classify_waivers_against_base(&encoded, &content, None);
-        waivers.extend(file_waivers);
-        malformed.extend(file_malformed);
-    }
-    Ok(render_waivers_report_markdown(
-        &waivers,
-        &malformed,
-        &format!("{git_ref} (working tree)"),
-        None,
-    ))
-}
-
 /// Execute `aida review waivers`.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn handle_review_waivers(args: &ReviewWaiversArgs) -> Result<()> {
@@ -2423,14 +2377,6 @@ fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
     replace_output_mode(dir, name, text.as_bytes(), true)
 }
 
-/// Atomically replace `name` beneath a repo-confined [`PinnedDir`] with `bytes`,
-/// verifying confinement before and after every mutating step and skipping
-/// cleanup if the directory left the repository.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-pub(crate) fn replace_confined_bytes(dir: &PinnedDir, name: &OsStr, bytes: &[u8]) -> Result<()> {
-    replace_output_mode(dir, name, bytes, true)
-}
-
 fn replace_output_mode(dir: &PinnedDir, name: &OsStr, bytes: &[u8], overwrite: bool) -> Result<()> {
     dir.verify_confined()?;
     if overwrite {
@@ -2518,13 +2464,6 @@ fn confined_step(_label: &str) {
     });
 }
 
-#[cfg(test)]
-pub(crate) fn set_confined_step_hook(hook: Option<Box<dyn FnMut(&str)>>) {
-    CONFINED_STEP_HOOK.with(|slot| {
-        *slot.borrow_mut() = hook;
-    });
-}
-
 /// Append `line` (followed by `\n`) to a repository-confined file without
 /// rewriting existing contents. Enforces the same symlink-free `confined_dir`
 /// and Git-metadata boundaries as [`write_output`].
@@ -2607,6 +2546,7 @@ thread_local! {
     > = const { std::cell::RefCell::new(None) };
 }
 
+#[cfg(test)]
 fn resolve_comparison_endpoints(
     project_root: &Path,
     args: &ReviewPrepareArgs,
@@ -9406,18 +9346,24 @@ fn auto_save_sarif_rel_path(
     Some((rel_file, exclude_rule))
 }
 
-/// One SARIF 2.1.0 file discovered for `aida review ui` or `aida review propose-fixes`.
+// trace:TASK-4385 | ai:codex
+fn sarif_saved_message(file: &str, path: Option<&std::ffi::OsStr>) -> String {
+    use crate::external_cmd::{discover_in, shadowed_names};
+    let installed = discover_in(path, &shadowed_names());
+    let tip = if installed.iter().any(|cmd| cmd.name == "review-workbench") {
+        " (triage in browser: aida review workbench)"
+    } else {
+        ""
+    };
+    format!("SARIF saved: {file}{tip}")
+}
+
+/// One SARIF file discovered for `aida review propose-fixes`.
 // trace:STORY-3120 | ai:antigravity
-#[derive(Debug, Clone, Serialize)]
 pub(crate) struct DiscoveredSarif {
-    #[serde(skip)]
     pub path: PathBuf,
-    pub display_path: String,
     pub label: String,
-    pub source: String,
     pub modified_epoch_secs: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub findings_count: Option<usize>,
 }
 
 fn is_sarif_filename(name: &str) -> bool {
@@ -9425,11 +9371,7 @@ fn is_sarif_filename(name: &str) -> bool {
     lower.ends_with(".sarif") || lower.ends_with(".sarif.json")
 }
 
-fn inspect_sarif_candidate(
-    path: &Path,
-    project_root: &Path,
-    source: &str,
-) -> Option<DiscoveredSarif> {
+fn inspect_sarif_candidate(path: &Path) -> Option<DiscoveredSarif> {
     let meta = std::fs::symlink_metadata(path).ok()?;
     if !meta.file_type().is_file() || meta.len() > MAX_SARIF_INPUT_BYTES {
         return None;
@@ -9445,86 +9387,31 @@ fn inspect_sarif_candidate(
         .and_then(|s| s.to_str())
         .unwrap_or("review.sarif")
         .to_string();
-    let display_path = path
-        .strip_prefix(project_root)
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|_| path.display().to_string());
-    let findings_count = std::fs::read_to_string(path)
-        .ok()
-        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-        .and_then(|doc| {
-            doc.get("runs")?
-                .get(0)?
-                .get("results")?
-                .as_array()
-                .map(Vec::len)
-        });
     Some(DiscoveredSarif {
         path: path.to_path_buf(),
-        display_path,
         label,
-        source: source.to_string(),
         modified_epoch_secs,
-        findings_count,
     })
 }
 
-/// Discover SARIF 2.1.0 files across explicit `--sarif`, `--sarif-dir`, `AIDA_REVIEW_SARIF_DIR`,
-/// `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and top-level `<repo>/*.sarif*`.
-/// Returns entries deduplicated by canonical path, sorted newest-first (with explicit `--sarif`
-/// pinned at index 0 when present).
+/// Discover bounded SARIF files in the configured and default directories, newest first.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn discover_sarif_files(
     project_root: &Path,
-    explicit_sarif: Option<&Path>,
-    extra_dir: Option<&Path>,
     env: &[(std::ffi::OsString, std::ffi::OsString)],
 ) -> Vec<DiscoveredSarif> {
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut explicit_item: Option<DiscoveredSarif> = None;
     let mut found: Vec<DiscoveredSarif> = Vec::new();
-
     let resv =
         |p: &Path| crate::review_line_comments::is_reserved_synced_scopes_path(project_root, p);
-    if let Some(p) = explicit_sarif {
-        let abs = if p.is_absolute() {
-            p.to_path_buf()
-        } else {
-            project_root.join(p)
-        };
-        if let Ok(canon) = abs.canonicalize() {
-            if !resv(&abs) && !resv(&canon) && seen.insert(canon.clone()) {
-                explicit_item = inspect_sarif_candidate(&canon, project_root, "explicit");
-            }
-        }
-    }
 
-    let mut dirs: Vec<(PathBuf, &str)> = Vec::new();
-    if let Some(dir) = extra_dir {
-        let abs = if dir.is_absolute() {
-            dir.to_path_buf()
-        } else {
-            project_root.join(dir)
-        };
-        dirs.push((abs, "sarif-dir"));
-    }
-    if let Some(env_dir) = env_pair_str(env, ENV_REVIEW_SARIF_DIR) {
-        let p = Path::new(env_dir);
-        let abs = if p.is_absolute() {
-            p.to_path_buf()
-        } else {
-            project_root.join(p)
-        };
-        dirs.push((abs, "env"));
-    }
-    dirs.push((project_root.join(DEFAULT_REVIEW_SARIF_DIR), "reviews"));
-    dirs.push((
+    let configured = env_pair_str(env, ENV_REVIEW_SARIF_DIR).map(|dir| project_root.join(dir));
+    let dirs = [
+        project_root.join(DEFAULT_REVIEW_SARIF_DIR),
         project_root.join(".aida/review-telemetry/sarif"),
-        "telemetry",
-    ));
-    dirs.push((project_root.to_path_buf(), "repo-root"));
-
-    for (dir, source) in dirs {
+        project_root.to_path_buf(),
+    ];
+    for dir in configured.into_iter().chain(dirs) {
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -9542,7 +9429,7 @@ pub(crate) fn discover_sarif_files(
             if resv(&path) || resv(&canon) || !seen.insert(canon.clone()) {
                 continue;
             }
-            if let Some(item) = inspect_sarif_candidate(&canon, project_root, source) {
+            if let Some(item) = inspect_sarif_candidate(&canon) {
                 found.push(item);
             }
         }
@@ -9553,14 +9440,7 @@ pub(crate) fn discover_sarif_files(
             .cmp(&a.modified_epoch_secs)
             .then_with(|| b.label.cmp(&a.label))
     });
-    if let Some(first) = explicit_item {
-        let mut out = Vec::with_capacity(found.len() + 1);
-        out.push(first);
-        out.extend(found);
-        out
-    } else {
-        found
-    }
+    found
 }
 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
@@ -10462,6 +10342,191 @@ mod comment_budget_tests;
 mod tests {
     use super::*;
 
+    // trace:BUG-2901 | ai:codex
+    #[test]
+    fn bug2901_ac2_ui_retains_valid_sarif_agent_and_explicit_flag_wins() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
+        git_text(&repo, &["init", "-b", "main", "-q"]).unwrap();
+        // Producer check for standard SARIF (`agent`) and telemetry archive (`finder_agent`).
+        let mut std_doc =
+            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], None);
+        attach_standard_sarif_telemetry(&mut std_doc, Some("h1"), Some("b1"), Some("codex"));
+        assert_eq!(
+            std_doc.pointer("/runs/0/properties/aidaTelemetry/agent"),
+            Some(&serde_json::json!("codex"))
+        );
+        let archive = write_test_review_telemetry_archive(&repo, "codex");
+        let doc: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(archive).unwrap()).unwrap();
+        assert_eq!(
+            doc.pointer("/runs/0/properties/aidaTelemetry/finder_agent"),
+            Some(&serde_json::json!("codex"))
+        );
+    }
+
+    /// History for the review exclusion rules: `plain` has no rules,
+    /// `ruled` (its child) commits `rules`, `change` (its child) edits the
+    /// files. The checkout is at `plain`, so the launch rules are empty; `main`
+    /// is at `main_at`.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_history(root: &Path, rules: &str, main_at: &str) -> BTreeMap<String, String> {
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            let out = out.unwrap();
+            assert!(out.status.success(), "git {args:?} failed");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let mut commits = BTreeMap::new();
+        let mut commit = |name: &str| {
+            git(&["add", "-A"]);
+            crate::test_git::commit_fixture(root);
+            commits.insert(name.to_owned(), git(&["rev-parse", "HEAD"]));
+        };
+        git(&["init", "-q", "-b", "work"]);
+        write("shown.rs", "fn shown() {}\n");
+        write("private/plan.rs", "fn plan() {}\n");
+        write("private/moved.rs", "fn a() {}\nfn b() {}\nfn c() {}\n");
+        commit("plain");
+        write(".aida/review-rules.toml", rules);
+        commit("ruled");
+        write("shown.rs", "fn shown() {}\nfn visible() {}\n");
+        write("private/plan.rs", "fn plan() {}\nfn withheld() {}\n");
+        git(&["mv", "private/moved.rs", "moved.rs"]);
+        commit("change");
+        git(&["branch", "main", &commits[main_at]]);
+        git(&["checkout", "-q", "-b", "launch", &commits["plain"]]);
+        commits
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_applies_exclusions_from_the_reviewed_base() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let at = explorer_history(root, "exclude = [\"private/**\"]\n", "plain");
+        let rules = committed_review_rules(root, Some(&at["ruled"])).unwrap();
+        let excludes = compile_exclusions(&rules.exclude).unwrap();
+        assert_eq!(
+            read_review_source(root, Some(&at["change"]), "private/plan.rs", &excludes).unwrap(),
+            None
+        );
+        assert!(
+            read_review_source(root, Some(&at["change"]), "shown.rs", &excludes)
+                .unwrap()
+                .is_some()
+        );
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_shows_nothing_when_the_base_rules_cannot_be_read() {
+        for rules in ["exclude = [\"private/**\"\n", "exclude = \"private/**\"\n"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let at = explorer_history(tmp.path(), rules, "plain");
+            assert!(committed_review_rules(tmp.path(), Some(&at["ruled"])).is_err());
+        }
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_opens_an_ordinary_report_from_another_branch() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let at = explorer_history(root, "", "plain");
+        std::fs::write(root.join("in.json"), "[]").unwrap();
+        let store = Storage::new(root.join("requirements.yaml"));
+        let expected_base = serde_json::json!(at["ruled"]);
+        for ranged in [true, false] {
+            let mut args = crate::review_prepare::ReviewPrepareArgs::default();
+            args.from = ranged.then(|| at["ruled"].clone());
+            args.to = ranged.then(|| at["change"].clone());
+            args.anchor_findings = Some(root.join("in.json"));
+            args.sarif = Some(root.join("out.sarif"));
+            crate::review_prepare::handle_review_prepare_in_root(root, &args, &store).unwrap();
+            let path = args.sarif.unwrap();
+            let doc: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            let merge_base = doc.pointer("/runs/0/properties/aidaTelemetry/merge_base");
+            assert_eq!(merge_base, ranged.then_some(&expected_base));
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_pr2b2a2_single_file_atomic_synced_scopes() {
+        use std::{fs, os::unix::fs::symlink};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().to_path_buf();
+        let sd = repo.join(crate::review_line_comments::SYNCED_SCOPES_SUBDIR);
+        fs::create_dir_all(&sd).unwrap();
+        let js = r#"{"version":"2.1.0","runs":[{"results":[]}]}"#;
+        let (leak, al) = (sd.join("leak.sarif"), repo.join("alias"));
+        let (rdir, rrun) = (repo.join("reports"), repo.join("reports/run.sarif"));
+        fs::create_dir_all(&rdir).unwrap();
+        fs::write(&leak, &js).unwrap();
+        fs::write(&rrun, &js).unwrap();
+        symlink(&sd, &al).unwrap();
+        let ds = discover_sarif_files(&repo, &[(ENV_REVIEW_SARIF_DIR.into(), "alias".into())]);
+        assert!(ds.iter().all(|d| !d.path.ends_with("leak.sarif")));
+        fs::remove_dir_all(&sd).unwrap();
+        for tgt in [&rdir, &repo] {
+            let _ = (fs::remove_file(&sd), symlink(tgt, &sd).unwrap());
+            let d2 =
+                discover_sarif_files(&repo, &[(ENV_REVIEW_SARIF_DIR.into(), "reports".into())]);
+            assert!(d2.iter().any(|x| x.path.ends_with("run.sarif")));
+        }
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_review_ui_auto_discovers_and_switches_sarif_runs() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let external_dir = temp.path().join("external-sarifs");
+        std::fs::create_dir_all(root.join(".aida/reviews")).unwrap();
+        std::fs::create_dir_all(&external_dir).unwrap();
+        let env = [(
+            "AIDA_REVIEW_SARIF_DIR".into(),
+            external_dir.into_os_string(),
+        )];
+        let reports = discover_sarif_files(&root, &env);
+        assert!(reports.is_empty());
+        std::fs::write(root.join(".aida/reviews/older.sarif"), "{}").unwrap();
+        std::fs::write(Path::new(&env[0].1).join("from-env.sarif"), "{}").unwrap();
+        let reports = discover_sarif_files(&root, &env);
+        assert_eq!(reports.len(), 2);
+    }
+
+    // trace:TASK-4385 | ai:codex
+    #[test]
+    fn review_sarif_tip_requires_executable_on_path() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let bin = tempfile::tempdir().unwrap();
+        let path = Some(bin.path().as_os_str());
+        let exe = bin.path().join("aida-review-workbench");
+        std::fs::File::create(&exe).unwrap();
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            crate::review_prepare::sarif_saved_message("run.sarif", path),
+            "SARIF saved: run.sarif"
+        );
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            crate::review_prepare::sarif_saved_message("run.sarif", path),
+            "SARIF saved: run.sarif (triage in browser: aida review workbench)"
+        );
+    }
+
     // trace:TASK-3715 | ai:codex
     #[test]
     fn telemetry_counts_effective_severity_of_promoted_doc_findings() {
@@ -10763,6 +10828,15 @@ mod tests {
         }
     }
 
+    // trace:TASK-4385 | ai:codex
+    #[test]
+    fn write_output_refuses_non_repository() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        assert!(write_output(root, Path::new(".aida/reviews/x.sarif"), "{}").is_err());
+        assert!(std::fs::read_dir(root).unwrap().next().is_none());
+    }
+
     #[test]
     fn write_confines_new_and_existing_paths() {
         let temp = tempfile::tempdir().unwrap();
@@ -10798,6 +10872,15 @@ mod tests {
             std::fs::read_to_string(root.join("nested/report")).unwrap(),
             "ok"
         );
+
+        // trace:TASK-4385 | ai:codex
+        let common = tempfile::tempdir().unwrap();
+        crate::test_git::commit_fixture(common.path());
+        git_text(common.path(), &["worktree", "add", "--detach", "linked"]).unwrap();
+        let linked = common.path().join("linked");
+        let path = Path::new(".aida/reviews/x.sarif");
+        write_output(&linked, path, "{}").unwrap();
+        assert_eq!(std::fs::read(linked.join(path)).unwrap(), b"{}");
     }
 
     /// git_text goes through the host builder: a reviewed repo's

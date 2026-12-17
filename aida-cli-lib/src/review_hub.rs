@@ -1,4 +1,4 @@
-//! Team Review Home Base & conflict-free Git metadata ref sync (`STORY-HOME-886`).
+//! Conflict-free Git review metadata ref sync (`STORY-HOME-886`).
 //!
 //! Stores team review runs and append-only feedback logs on a dedicated Git ref
 //! (`refs/aida/reviews` by default, or configurable orphan branch `refs/heads/aida/reviews`)
@@ -12,14 +12,8 @@
 //! automatically with zero merge conflicts and never touch `main` or feature PR branches.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 
-use crate::forge::{resolve_forge_kind, ForgeKind};
-use crate::forge_lookup::{forge_lookup_output, with_forge_lookup_timeout};
-use crate::forge_observed::{observe_open_github_prs_json, Observed};
-use crate::review_line_comments::{self as rlc, LineComment, LineCommentsLoadResult};
-use crate::review_prepare::{
-    handle_review_prepare_in_root, ReviewPrepareArgs, MAX_SARIF_INPUT_BYTES,
-};
-use crate::{find_project_root, resolve_glab_binary};
+use crate::find_project_root;
+use crate::review_prepare::MAX_SARIF_INPUT_BYTES;
 use aida_core::exec_context::Environment;
 use aida_core::review_engine::extract_all_findings_from_sarif;
 use anyhow::{bail, Context, Result};
@@ -39,7 +33,6 @@ use std::time::Duration;
 /// `--ref refs/heads/aida/reviews` (or `--ref aida/reviews`).
 pub(crate) const DEFAULT_REVIEW_SYNC_REF: &str = "refs/aida/reviews";
 pub(crate) const DEFAULT_REVIEW_SYNC_REMOTE: &str = "origin";
-const FORGE_LIST_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_PUSH_RETRIES: usize = 3;
 
 /// Long help for `aida review sync`.
@@ -119,78 +112,6 @@ pub(crate) struct SyncedScopeSummary {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct HomeBasePrItem {
-    pub scope: String,
-    pub number: u64,
-    pub kind: String, // "PR" | "MR"
-    pub title: String,
-    pub author: String,
-    pub url: String,
-    pub head_branch: String,
-    pub base_branch: String,
-    pub head_sha: String,
-    pub is_draft: bool,
-    pub ci_status: String,
-    pub updated_at: String,
-    /// `"current"` | `"stale"` | `"unreviewed"`
-    pub review_status: String,
-    pub reviewed_sha: Option<String>,
-    pub confirmed_count: usize,
-    pub high_count: usize,
-    pub approvals: usize,
-    pub thumbs_up: usize,
-    pub thumbs_down: usize,
-    pub comments: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct HomeBaseBranchItem {
-    pub scope: String,
-    pub branch: String,
-    pub base_branch: String,
-    pub head_sha: String,
-    pub commits_ahead: usize,
-    pub is_current: bool,
-    pub dirty_tracked_files: usize,
-    /// `"current"` | `"stale"` | `"unreviewed"`
-    pub review_status: String,
-    pub confirmed_count: usize,
-    pub high_count: usize,
-    pub approvals: usize,
-    pub thumbs_up: usize,
-    pub thumbs_down: usize,
-    pub comments: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct HomeBaseWorktreeItem {
-    pub path: String,
-    pub branch: String,
-    pub head_sha: String,
-    pub is_current: bool,
-    pub dirty_tracked_files: usize,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct HomeBaseSnapshot {
-    pub repo_name: String,
-    pub forge: String, // "github" | "gitlab" | "git"
-    pub remote: String,
-    pub sync_ref: String,
-    pub has_remote: bool,
-    pub current_branch: String,
-    pub prs: Vec<HomeBasePrItem>,
-    pub local_branches: Vec<HomeBaseBranchItem>,
-    pub local_worktrees: Vec<HomeBaseWorktreeItem>,
-    pub forge_note: Option<String>,
-    pub synced_scopes: Vec<SyncedScopeSummary>,
-    #[serde(default)]
-    pub work_items: Vec<crate::review_work_items::WorkItemGroup>,
-    #[serde(default)]
-    pub provider_statuses: Vec<crate::review_work_items::WorkItemProviderStatus>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct SyncReport {
     pub remote: String,
     pub sync_ref: String,
@@ -204,7 +125,6 @@ pub(crate) struct SyncReport {
     pub line_comments_warning: Option<String>,
 }
 
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) const SYNC_PUSH_ABORTED_MSG: &str =
     "active report changed during sync; nothing was published";
 
@@ -1115,1458 +1035,6 @@ pub(crate) fn load_synced_scopes(root: &Path, ref_name: &str) -> Result<Vec<Sync
     Ok(summaries)
 }
 
-/// Load the latest SARIF JSON text and concatenated feedback JSONL for `scope` from `ref_name`.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-pub(crate) fn load_scope_payload(
-    root: &Path,
-    ref_name: &str,
-    scope: &str,
-) -> Result<(String, String, String)> {
-    let norm_ref = normalize_sync_ref(ref_name)?;
-    let oid = git_resolve_ref_oid(root, &norm_ref)
-        .with_context(|| format!("review sync ref `{norm_ref}` has no synced runs yet"))?;
-    let blobs = list_ref_blobs(root, &oid)?;
-    let run_prefix = format!("reviews/{scope}/runs/");
-    let fb_prefix = format!("reviews/{scope}/feedback/");
-
-    let mut runs: Vec<(String, String)> = blobs
-        .iter()
-        .filter(|(p, _)| p.starts_with(&run_prefix) && p.ends_with(".sarif"))
-        .map(|(p, o)| (p.clone(), o.clone()))
-        .collect();
-    runs.sort_by(|a, b| a.0.cmp(&b.0));
-    let (latest_path, latest_oid) = runs
-        .pop()
-        .with_context(|| format!("no synced SARIF runs found for scope `{scope}`"))?;
-    let sarif_bytes = read_ref_blob(root, &latest_oid)?;
-    let sarif_text = String::from_utf8(sarif_bytes).context("synced SARIF blob is not UTF-8")?;
-
-    let mut fb_combined = String::new();
-    for (p, o) in &blobs {
-        if p.starts_with(&fb_prefix) && p.ends_with(".jsonl") {
-            if let Ok(bytes) = read_ref_blob(root, o) {
-                fb_combined.push_str(&String::from_utf8_lossy(&bytes));
-                if !fb_combined.ends_with('\n') {
-                    fb_combined.push('\n');
-                }
-            }
-        }
-    }
-    Ok((latest_path, sarif_text, fb_combined))
-}
-
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
-pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
-#[cfg(test)]
-thread_local! {
-    static SYNCED_LC_GIT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    static SYNCED_LC_TIMEOUT_MS: std::cell::Cell<u64> = const { std::cell::Cell::new(5000) };
-}
-
-// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
-pub(crate) fn read_scope_line_comments_from_blobs(
-    root: &Path,
-    scope: &str,
-    blobs: &BTreeMap<String, String>,
-) -> LineCommentsLoadResult {
-    read_scope_line_comments_with_stats(root, scope, blobs).0
-}
-
-// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-fn read_scope_line_comments_with_stats(
-    root: &Path,
-    scope: &str,
-    blobs: &BTreeMap<String, String>,
-) -> (LineCommentsLoadResult, usize, u64) {
-    use std::io::{BufRead, BufReader, Read};
-    let pfx = format!("reviews/{}/line-comments/", sanitize_scope_segment(scope));
-    let is_lc = |p: &str| {
-        p.strip_prefix(&pfx)
-            .is_some_and(|f| !f.contains('/') && f.ends_with(".jsonl"))
-    };
-    let oids: Vec<&str> = blobs
-        .iter()
-        .filter(|(p, _)| is_lc(p))
-        .map(|(_, o)| o.as_str())
-        .collect();
-    if oids.is_empty() {
-        return (Default::default(), 0, 0);
-    }
-    let (batch_count, cap) = (oids.len(), MAX_SYNCED_LINE_COMMENT_BATCHES);
-    let (mut cut, mut om) = (batch_count > cap, batch_count.saturating_sub(cap));
-    let oids = &oids[..batch_count.min(cap)];
-    #[cfg(test)]
-    SYNCED_LC_GIT_CALLS.with(|c| c.set(c.get() + 1));
-    let mut cmd = build_host_git_cmd(root, &[OsStr::new("cat-file"), OsStr::new("--batch")]);
-    cmd.stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    let Ok(mut child) = cmd.spawn() else {
-        let warning = Some("failed reading synced line comments".into());
-        let r = LineCommentsLoadResult {
-            omitted: oids.len() + om,
-            warning,
-            incomplete: true,
-            ..Default::default()
-        };
-        return (r, batch_count, 0);
-    };
-    #[cfg(test)]
-    let dur = Duration::from_millis(SYNCED_LC_TIMEOUT_MS.with(|c| c.get()));
-    #[cfg(not(test))]
-    let dur = Duration::from_secs(5);
-    let dl = std::time::Instant::now() + dur;
-    let inp: String = oids.iter().map(|o| format!("{o}\n")).collect();
-    let expected = oids.len();
-    let (sin, sout) = (child.stdin.take(), child.stdout.take());
-    std::thread::spawn(move || {
-        let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
-    });
-    enum ReadMsg {
-        Batch(Vec<u8>),
-        Missing,
-        Abort,
-    }
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let (mut r_used, mut r_rd) = (0u64, 0usize);
-        if let Some(out) = sout {
-            let (mut rdr, mut hdr) = (BufReader::new(out), String::new());
-            while r_rd < expected {
-                hdr.clear();
-                if rdr.read_line(&mut hdr).unwrap_or(0) == 0 {
-                    let _ = tx.send(ReadMsg::Abort);
-                    return;
-                }
-                let mut p = hdr.split_whitespace();
-                let (_, kind, sz_s) = (p.next(), p.next(), p.next());
-                let Ok(sz) = sz_s.unwrap_or("").parse::<u64>() else {
-                    r_rd += 1;
-                    let _ = tx.send(ReadMsg::Missing);
-                    continue;
-                };
-                if kind != Some("blob") || r_used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES
-                {
-                    let _ = tx.send(ReadMsg::Abort);
-                    return;
-                }
-                let (mut buf, mut nl) = (vec![0u8; sz as usize], [0u8; 1]);
-                if rdr.read_exact(&mut buf).is_err()
-                    || rdr.read_exact(&mut nl).is_err()
-                    || nl[0] != b'\n'
-                {
-                    let _ = tx.send(ReadMsg::Abort);
-                    return;
-                }
-                r_used += sz;
-                r_rd += 1;
-                let _ = tx.send(ReadMsg::Batch(buf));
-            }
-        }
-    });
-    let (mut map, mut bad, mut used, mut rd) = (BTreeMap::new(), BTreeSet::new(), 0u64, 0usize);
-    let mut kill_child = false;
-    let mut apply = |msg: ReadMsg| -> bool {
-        match msg {
-            ReadMsg::Batch(buf) => {
-                let sz = buf.len() as u64;
-                let parsed = rlc::parse_line_comments_bytes(&buf);
-                (used, rd, om) = (used + sz, rd + 1, om + parsed.omitted);
-                for c in parsed.comments {
-                    rlc::fold_synced_comment(&mut map, &mut bad, c, false);
-                }
-                true
-            }
-            ReadMsg::Missing => {
-                (cut, om, rd) = (true, om + 1, rd + 1);
-                true
-            }
-            ReadMsg::Abort => {
-                (cut, kill_child) = (true, true);
-                false
-            }
-        }
-    };
-    loop {
-        let rem = dl.saturating_duration_since(std::time::Instant::now());
-        match rx.recv_timeout(rem) {
-            Ok(msg) => {
-                if !apply(msg) {
-                    break;
-                }
-            }
-            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                while let Ok(msg) = rx.try_recv() {
-                    if !apply(msg) {
-                        break;
-                    }
-                }
-                (cut, kill_child) = (true, true);
-                break;
-            }
-        }
-    }
-    if kill_child {
-        let _ = (child.kill(), child.wait());
-    } else {
-        let ok = loop {
-            match child.try_wait() {
-                Ok(Some(st)) => break st.success(),
-                Ok(None) if std::time::Instant::now() < dl => {
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-                _ => {
-                    let _ = (child.kill(), child.wait());
-                    break false;
-                }
-            }
-        };
-        cut |= !ok;
-    }
-    if rd < expected {
-        cut = true;
-        om += expected.saturating_sub(rd);
-    }
-    let mut comments: Vec<_> = map.into_values().collect();
-    comments.sort_by(|a, b| (&a.timestamp, &a.id).cmp(&(&b.timestamp, &b.id)));
-    let inc = cut || om > 0;
-    let mut w = Vec::new();
-    if inc {
-        w.push(format!("synced line comments incomplete; {om} omitted"));
-    }
-    if !bad.is_empty() {
-        let ids: Vec<_> = bad.into_iter().collect();
-        w.push(format!("conflicting synced batches ({})", ids.join(", ")));
-    }
-    let warning = (!w.is_empty()).then(|| w.join("; "));
-    let res = LineCommentsLoadResult {
-        comments,
-        omitted: om,
-        warning,
-        incomplete: inc,
-    };
-    (res, batch_count, used)
-}
-
-// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
-pub(crate) fn build_unpublished_line_comments_batch(
-    root: &Path,
-    scope: &str,
-    author: &str,
-    local: &[LineComment],
-    blobs: &BTreeMap<String, String>,
-    allow: impl FnMut(&LineComment) -> bool,
-) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
-    build_unpublished_line_comments_batch_with_rng(
-        root,
-        scope,
-        author,
-        local,
-        blobs,
-        allow,
-        try_rand_hex,
-    )
-}
-
-// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-fn build_unpublished_line_comments_batch_with_rng(
-    root: &Path,
-    scope: &str,
-    author: &str,
-    local: &[LineComment],
-    blobs: &BTreeMap<String, String>,
-    mut allow: impl FnMut(&LineComment) -> bool,
-    mut rng: impl FnMut() -> Result<String>,
-) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
-    if local.is_empty() {
-        return (BTreeMap::new(), None);
-    }
-    let (synced, batch_count, synced_bytes) =
-        read_scope_line_comments_with_stats(root, scope, blobs);
-    if synced.incomplete {
-        let m = synced.warning.unwrap_or_else(|| "incomplete".into());
-        return (
-            BTreeMap::new(),
-            Some(format!("line comments not published: {m}")),
-        );
-    }
-    let seen: BTreeSet<&str> = synced.comments.iter().map(|c| c.id.as_str()).collect();
-    let keep: Vec<_> = local
-        .iter()
-        .filter(|c| !seen.contains(c.id.as_str()) && allow(c))
-        .cloned()
-        .collect();
-    let jsonl = rlc::serialize_line_comments_jsonl(&keep);
-    if jsonl.trim().is_empty() {
-        return (BTreeMap::new(), None);
-    }
-    if batch_count + 1 > MAX_SYNCED_LINE_COMMENT_BATCHES {
-        let w = "line comments not published: scope reached 256 synced batches limit";
-        return (BTreeMap::new(), Some(w.into()));
-    }
-    if synced_bytes.saturating_add(jsonl.len() as u64) > rlc::MAX_LINE_COMMENTS_BYTES {
-        let w = "line comments not published: scope would exceed 2 MiB synced line-comments limit";
-        return (BTreeMap::new(), Some(w.into()));
-    }
-    let (sc, au) = (
-        sanitize_scope_segment(scope),
-        sanitize_scope_segment(author),
-    );
-    let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
-    for _ in 0..8 {
-        let Ok(sfx) = rng() else {
-            let w = "line comments not published: random generator unavailable";
-            return (BTreeMap::new(), Some(w.into()));
-        };
-        let k = format!("reviews/{sc}/line-comments/{ts}-{au}-{sfx}.jsonl");
-        if !blobs.contains_key(&k) {
-            return (BTreeMap::from([(k, jsonl.into_bytes())]), None);
-        }
-    }
-    let w = "line comments not published: could not allocate unique batch path";
-    (BTreeMap::new(), Some(w.into()))
-}
-
-/// Build immutable path + bytes payload for publishing a SARIF run and optional feedback JSONL.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-pub(crate) fn build_publish_payload(
-    scope: &str,
-    head_sha: &str,
-    sarif_json: Option<&str>,
-    feedback_jsonl: Option<&str>,
-    author: &str,
-) -> BTreeMap<String, Vec<u8>> {
-    let mut files = BTreeMap::new();
-    let scope_clean = sanitize_scope_segment(scope);
-    let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
-    let sha_short: String = head_sha
-        .trim()
-        .chars()
-        .filter(|c| c.is_ascii_hexdigit())
-        .take(12)
-        .collect();
-    let sha_part = if sha_short.len() >= 7 {
-        sha_short
-    } else {
-        "head".to_string()
-    };
-    let rand = short_rand_hex();
-
-    if let Some(sarif) = sarif_json.filter(|s| !s.trim().is_empty()) {
-        let path = format!("reviews/{scope_clean}/runs/{ts}-{sha_part}-{rand}.sarif");
-        files.insert(path, sarif.as_bytes().to_vec());
-    }
-    if let Some(fb) = feedback_jsonl.filter(|s| !s.trim().is_empty()) {
-        let author_slug = sanitize_scope_segment(author);
-        let path = format!("reviews/{scope_clean}/feedback/{ts}-{author_slug}-{rand}.jsonl");
-        files.insert(path, fb.as_bytes().to_vec());
-    }
-    files
-}
-
-fn list_open_prs_github(root: &Path) -> Result<Vec<HomeBasePrItem>> {
-    let stdout = match observe_open_github_prs_json(root, FORGE_LIST_TIMEOUT) {
-        Observed::Known(text) => text,
-        Observed::Pending(why) | Observed::Transient(why) => {
-            bail!("gh pr list unavailable: {why}");
-        }
-    };
-
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct GhRow {
-        number: u64,
-        url: String,
-        title: String,
-        head_ref_name: String,
-        base_ref_name: String,
-        #[serde(default)]
-        head_ref_oid: String,
-        #[serde(default)]
-        author: Option<serde_json::Value>,
-        #[serde(default)]
-        updated_at: String,
-        #[serde(default)]
-        is_draft: bool,
-        #[serde(default)]
-        status_check_rollup: Option<Vec<serde_json::Value>>,
-    }
-
-    let rows: Vec<GhRow> = serde_json::from_str(&stdout).context("parse gh pr list JSON")?;
-    Ok(rows
-        .into_iter()
-        .map(|r| {
-            let author = r
-                .author
-                .as_ref()
-                .and_then(|a| a.get("login"))
-                .and_then(|v| v.as_str())
-                .unwrap_or("unknown")
-                .to_string();
-            let ci_status = summarize_gh_ci(r.status_check_rollup.as_deref());
-            HomeBasePrItem {
-                scope: format!("pr-{}", r.number),
-                number: r.number,
-                kind: "PR".to_string(),
-                title: r.title,
-                author,
-                url: r.url,
-                head_branch: r.head_ref_name,
-                base_branch: r.base_ref_name,
-                head_sha: r.head_ref_oid,
-                is_draft: r.is_draft,
-                ci_status,
-                updated_at: r.updated_at,
-                review_status: "unreviewed".to_string(),
-                reviewed_sha: None,
-                confirmed_count: 0,
-                high_count: 0,
-                approvals: 0,
-                thumbs_up: 0,
-                thumbs_down: 0,
-                comments: 0,
-            }
-        })
-        .collect())
-}
-
-fn summarize_gh_ci(rollup: Option<&[serde_json::Value]>) -> String {
-    let Some(items) = rollup else {
-        return "None".to_string();
-    };
-    if items.is_empty() {
-        return "None".to_string();
-    }
-    let mut any_pending = false;
-    for item in items {
-        let conc = item
-            .get("conclusion")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_ascii_uppercase();
-        let state = item
-            .get("state")
-            .or_else(|| item.get("status"))
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_ascii_uppercase();
-        if matches!(
-            conc.as_str(),
-            "FAILURE" | "TIMED_OUT" | "CANCELLED" | "ACTION_REQUIRED"
-        ) || matches!(state.as_str(), "FAILURE" | "ERROR")
-        {
-            return "Failing".to_string();
-        }
-        if matches!(state.as_str(), "PENDING" | "IN_PROGRESS" | "QUEUED")
-            || (conc.is_empty() && state != "SUCCESS")
-        {
-            any_pending = true;
-        }
-    }
-    if any_pending {
-        "Pending".to_string()
-    } else {
-        "Passing".to_string()
-    }
-}
-
-fn list_open_mrs_gitlab(root: &Path) -> Result<Vec<HomeBasePrItem>> {
-    let glab = resolve_glab_binary().context("`glab` CLI not found on PATH")?;
-    let mut cmd = Command::new(glab);
-    cmd.current_dir(root).args([
-        "api",
-        "-X",
-        "GET",
-        "projects/:id/merge_requests?state=opened&per_page=50",
-    ]);
-    let out = with_forge_lookup_timeout(FORGE_LIST_TIMEOUT, || forge_lookup_output(cmd))?
-        .context("glab api timed out")?;
-    anyhow::ensure!(
-        out.status.success(),
-        "glab api failed: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-
-    #[derive(Deserialize)]
-    struct GlRow {
-        iid: u64,
-        web_url: String,
-        title: String,
-        source_branch: String,
-        target_branch: String,
-        #[serde(default)]
-        sha: Option<String>,
-        #[serde(default)]
-        author: Option<serde_json::Value>,
-        #[serde(default)]
-        updated_at: String,
-        #[serde(default)]
-        draft: bool,
-        #[serde(default)]
-        head_pipeline: Option<serde_json::Value>,
-    }
-
-    let rows: Vec<GlRow> = serde_json::from_slice(&out.stdout).context("parse glab MR JSON")?;
-    Ok(rows
-        .into_iter()
-        .map(|r| {
-            let author = r
-                .author
-                .as_ref()
-                .and_then(|a| a.get("username").or_else(|| a.get("name")))
-                .and_then(|v| v.as_str())
-                .unwrap_or("unknown")
-                .to_string();
-            let ci_status = match r
-                .head_pipeline
-                .as_ref()
-                .and_then(|p| p.get("status"))
-                .and_then(|s| s.as_str())
-            {
-                Some("success") => "Passing",
-                Some("failed") => "Failing",
-                Some("running" | "pending" | "created") => "Pending",
-                _ => "None",
-            }
-            .to_string();
-            HomeBasePrItem {
-                scope: format!("mr-{}", r.iid),
-                number: r.iid,
-                kind: "MR".to_string(),
-                title: r.title,
-                author,
-                url: r.web_url,
-                head_branch: r.source_branch,
-                base_branch: r.target_branch,
-                head_sha: r.sha.unwrap_or_default(),
-                is_draft: r.draft,
-                ci_status,
-                updated_at: r.updated_at,
-                review_status: "unreviewed".to_string(),
-                reviewed_sha: None,
-                confirmed_count: 0,
-                high_count: 0,
-                approvals: 0,
-                thumbs_up: 0,
-                thumbs_down: 0,
-                comments: 0,
-            }
-        })
-        .collect())
-}
-
-fn detect_local_base_branch(root: &Path, remote: &str) -> Option<String> {
-    for candidate in ["main", "master"] {
-        if git_resolve_ref_oid(root, &format!("refs/heads/{candidate}")).is_some()
-            || git_resolve_ref_oid(root, &format!("refs/remotes/{remote}/{candidate}")).is_some()
-        {
-            return Some(candidate.to_string());
-        }
-    }
-    None
-}
-
-fn count_dirty_tracked_files(root: &Path) -> usize {
-    let Ok(raw) = git_run(
-        root,
-        &[
-            OsStr::new("diff"),
-            OsStr::new("--name-only"),
-            OsStr::new("HEAD"),
-        ],
-    ) else {
-        return 0;
-    };
-    String::from_utf8_lossy(&raw)
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .count()
-}
-
-fn list_local_branches(
-    root: &Path,
-    remote: &str,
-    current_branch: &str,
-    scope_map: &BTreeMap<&str, &SyncedScopeSummary>,
-) -> Vec<HomeBaseBranchItem> {
-    let Some(base_branch) = detect_local_base_branch(root, remote) else {
-        return Vec::new();
-    };
-    let Ok(raw) = git_run(
-        root,
-        &[
-            OsStr::new("for-each-ref"),
-            OsStr::new("--sort=-committerdate"),
-            OsStr::new("--format=%(refname:short)\t%(objectname)"),
-            OsStr::new("refs/heads/"),
-        ],
-    ) else {
-        return Vec::new();
-    };
-    let dirty_current = count_dirty_tracked_files(root);
-    let mut items = Vec::new();
-    for line in String::from_utf8_lossy(&raw).lines() {
-        let Some((branch, sha)) = line.split_once('\t') else {
-            continue;
-        };
-        let branch = branch.trim();
-        let sha = sha.trim();
-        if branch.is_empty()
-            || branch == base_branch
-            || branch == "aida-store"
-            || branch == "aida/reviews"
-        {
-            continue;
-        }
-        let range = format!("{base_branch}..{branch}");
-        let commits_ahead = git_run(
-            root,
-            &[
-                OsStr::new("rev-list"),
-                OsStr::new("--count"),
-                OsStr::new(&range),
-            ],
-        )
-        .ok()
-        .and_then(|b| String::from_utf8_lossy(&b).trim().parse::<usize>().ok())
-        .unwrap_or(0);
-        let is_current = branch == current_branch;
-        if commits_ahead == 0 && !is_current {
-            continue;
-        }
-        let scope = format!("branch-{}", sanitize_scope_segment(branch));
-        let mut review_status = "unreviewed".to_string();
-        let mut confirmed_count = 0usize;
-        let mut high_count = 0usize;
-        let mut approvals = 0usize;
-        let mut thumbs_up = 0usize;
-        let mut thumbs_down = 0usize;
-        let mut comments = 0usize;
-
-        if let Some(synced) = scope_map.get(scope.as_str()) {
-            approvals = synced.approvals;
-            thumbs_up = synced.thumbs_up;
-            thumbs_down = synced.thumbs_down;
-            comments = synced.comments;
-            if let Some(ref run) = synced.latest_run {
-                confirmed_count = run.confirmed_count;
-                high_count = run.high_count;
-                let cur_short: String = sha.chars().take(12).collect();
-                let rev_short: String = run.head_sha.chars().take(12).collect();
-                if !cur_short.is_empty()
-                    && !rev_short.is_empty()
-                    && (sha.starts_with(&rev_short) || run.head_sha.starts_with(&cur_short))
-                {
-                    review_status = "current".to_string();
-                } else {
-                    review_status = "stale".to_string();
-                }
-            }
-        }
-
-        items.push(HomeBaseBranchItem {
-            scope,
-            branch: branch.to_string(),
-            base_branch: base_branch.clone(),
-            head_sha: sha.to_string(),
-            commits_ahead,
-            is_current,
-            dirty_tracked_files: if is_current { dirty_current } else { 0 },
-            review_status,
-            confirmed_count,
-            high_count,
-            approvals,
-            thumbs_up,
-            thumbs_down,
-            comments,
-        });
-    }
-    items.sort_by_key(|b| !b.is_current);
-    items
-}
-
-fn list_repo_worktrees(root: &Path) -> Vec<HomeBaseWorktreeItem> {
-    let Ok(raw) = git_run(
-        root,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("list"),
-            OsStr::new("--porcelain"),
-        ],
-    ) else {
-        return Vec::new();
-    };
-    let current_canon = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-    let mut items = Vec::new();
-    let text = String::from_utf8_lossy(&raw);
-    for block in text.split("\n\n") {
-        let mut wt_path: Option<String> = None;
-        let mut head_sha = String::new();
-        let mut branch = String::new();
-        let mut is_bare = false;
-        for line in block.lines() {
-            if let Some(p) = line.strip_prefix("worktree ") {
-                wt_path = Some(p.trim().to_string());
-            } else if let Some(h) = line.strip_prefix("HEAD ") {
-                head_sha = h.trim().to_string();
-            } else if let Some(b) = line.strip_prefix("branch ") {
-                let raw_b = b.trim();
-                branch = raw_b
-                    .strip_prefix("refs/heads/")
-                    .unwrap_or(raw_b)
-                    .to_string();
-            } else if line.trim() == "bare" {
-                is_bare = true;
-            }
-        }
-        if is_bare {
-            continue;
-        }
-        let Some(p) = wt_path else {
-            continue;
-        };
-        if branch == "aida-store"
-            || branch == "aida/reviews"
-            || p.contains("aida-review-worktrees")
-            || p.ends_with("/.aida-store")
-        {
-            continue;
-        }
-        let pb = PathBuf::from(&p);
-        let canon = std::fs::canonicalize(&pb).unwrap_or_else(|_| pb.clone());
-        let is_current = canon == current_canon;
-        let dirty_tracked_files = if pb.is_dir() {
-            count_dirty_tracked_files(&pb)
-        } else {
-            0
-        };
-        items.push(HomeBaseWorktreeItem {
-            path: p,
-            branch: if branch.is_empty() {
-                "(detached)".to_string()
-            } else {
-                branch
-            },
-            head_sha,
-            is_current,
-            dirty_tracked_files,
-        });
-    }
-    items.sort_by_key(|w| !w.is_current);
-    items
-}
-
-/// Build the full Review Home Base snapshot (open PRs/MRs + local branches + synced scopes).
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-pub(crate) fn build_home_base_snapshot(
-    root: &Path,
-    remote: &str,
-    sync_ref: &str,
-) -> Result<HomeBaseSnapshot> {
-    let norm_ref = normalize_sync_ref(sync_ref)?;
-    let forge_kind = resolve_forge_kind(root);
-    let forge_label = match forge_kind {
-        ForgeKind::GitHub => "github",
-        ForgeKind::GitLab => "gitlab",
-        ForgeKind::None => "git",
-    }
-    .to_string();
-
-    let (mut prs, forge_note) = match forge_kind {
-        ForgeKind::GitHub => match list_open_prs_github(root) {
-            Ok(list) => (list, None),
-            Err(e) => (
-                Vec::new(),
-                Some(format!("GitHub PR list unavailable: {e:#}")),
-            ),
-        },
-        ForgeKind::GitLab => match list_open_mrs_gitlab(root) {
-            Ok(list) => (list, None),
-            Err(e) => (
-                Vec::new(),
-                Some(format!("GitLab MR list unavailable: {e:#}")),
-            ),
-        },
-        ForgeKind::None => (
-            Vec::new(),
-            Some(
-                "No GitHub/GitLab remote detected — showing synced team scopes and local runs."
-                    .to_string(),
-            ),
-        ),
-    };
-
-    let synced_scopes = load_synced_scopes(root, &norm_ref)?;
-    let scope_map: BTreeMap<&str, &SyncedScopeSummary> = synced_scopes
-        .iter()
-        .map(|s| (s.scope.as_str(), s))
-        .collect();
-
-    for pr in &mut prs {
-        if let Some(synced) = scope_map.get(pr.scope.as_str()) {
-            pr.approvals = synced.approvals;
-            pr.thumbs_up = synced.thumbs_up;
-            pr.thumbs_down = synced.thumbs_down;
-            pr.comments = synced.comments;
-            if let Some(ref run) = synced.latest_run {
-                pr.confirmed_count = run.confirmed_count;
-                pr.high_count = run.high_count;
-                pr.reviewed_sha = (!run.head_sha.is_empty()).then(|| run.head_sha.clone());
-                let cur_short: String = pr.head_sha.chars().take(12).collect();
-                let rev_short: String = run.head_sha.chars().take(12).collect();
-                if !cur_short.is_empty()
-                    && !rev_short.is_empty()
-                    && (pr.head_sha.starts_with(&rev_short) || run.head_sha.starts_with(&cur_short))
-                {
-                    pr.review_status = "current".to_string();
-                } else {
-                    pr.review_status = "stale".to_string();
-                }
-            }
-        }
-    }
-
-    let current_branch = git_current_branch(root);
-    let local_branches = list_local_branches(root, remote, &current_branch, &scope_map);
-    let local_worktrees = list_repo_worktrees(root);
-
-    let trusted_base_sha = crate::trusted_config::local_trusted_default_branch_sha(root);
-    let rules_cfg = trusted_base_sha
-        .as_deref()
-        .and_then(|sha| crate::launch::review_tuning::committed_review_rules(root, Some(sha)).ok());
-    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(root, rules_cfg.as_ref());
-    let provider_statuses =
-        crate::review_work_items::build_provider_statuses(root, &forge_label, &wi_cfg);
-    let work_items = crate::review_work_items::build_home_base_work_item_groups(
-        root,
-        &prs,
-        &local_branches,
-        &wi_cfg,
-    );
-
-    let repo_name = root
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("repository")
-        .to_string();
-
-    Ok(HomeBaseSnapshot {
-        repo_name,
-        forge: forge_label,
-        remote: remote.to_string(),
-        sync_ref: norm_ref,
-        has_remote: git_has_remote(root, remote),
-        current_branch,
-        prs,
-        local_branches,
-        local_worktrees,
-        forge_note,
-        synced_scopes,
-        work_items,
-        provider_statuses,
-    })
-}
-
-const EPHEMERAL_REVIEW_WT_ROOT_NAME: &str = "aida-review-worktrees";
-
-#[cfg(unix)]
-fn dir_owner_dev_ino(path: &Path) -> Option<(u32, u64, u64)> {
-    use std::os::unix::fs::MetadataExt;
-    let meta = std::fs::symlink_metadata(path).ok()?;
-    if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
-        return None;
-    }
-    Some((meta.uid(), meta.dev(), meta.ino()))
-}
-
-fn create_dir_if_missing(dir: &Path, private_0700: bool) -> Result<()> {
-    let mut builder = std::fs::DirBuilder::new();
-    #[cfg(unix)]
-    if private_0700 {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    #[cfg(not(unix))]
-    let _ = private_0700;
-    match builder.create(dir) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-        Err(e) => Err(e).with_context(|| format!("create directory `{}`", dir.display())),
-    }
-}
-
-#[cfg(unix)]
-fn validate_dir_and_ancestors(dir: &Path) -> Result<()> {
-    crate::launch::review_runner::validate_path_ancestors(&dir.join("probe"))?;
-    if let Ok(canon) = std::fs::canonicalize(dir) {
-        if canon != dir {
-            crate::launch::review_runner::validate_path_ancestors(&canon.join("probe"))?;
-        }
-    }
-    Ok(())
-}
-
-/// Verify `<home>/.cache/aida/aida-review-worktrees`:
-/// - Must exist as a real directory (not a symlink).
-/// - On Unix, must be owned by the current user, private (`0700`), and have a
-///   trusted ancestor chain (`validate_path_ancestors`) so no other user can
-///   replace a directory above it.
-/// - Must not resolve inside `<git-common-dir>`.
-// trace:BUG-2874 | ai:antigravity
-fn verify_ephemeral_worktree_root(
-    wt_root: &Path,
-    common_dir_canon: &Path,
-) -> Result<(PathBuf, Option<(u32, u64, u64)>)> {
-    let meta = std::fs::symlink_metadata(wt_root).with_context(|| {
-        format!(
-            "Home Base review worktree root `{}` is unavailable",
-            wt_root.display()
-        )
-    })?;
-    anyhow::ensure!(
-        !meta.file_type().is_symlink() && meta.file_type().is_dir(),
-        "refusing Home Base review worktree root `{}`: must be a real directory, not a symbolic link",
-        wt_root.display()
-    );
-    #[cfg(unix)]
-    let root_id = {
-        use std::os::unix::fs::MetadataExt;
-        // SAFETY: geteuid(2) has no preconditions and cannot fail.
-        let me = unsafe { libc::geteuid() };
-        anyhow::ensure!(
-            meta.uid() == me,
-            "refusing Home Base review worktree root `{}`: not owned by current user",
-            wt_root.display()
-        );
-        anyhow::ensure!(
-            meta.mode() & 0o077 == 0,
-            "refusing Home Base review worktree root `{}`: permissions {:o} must be private (0700)",
-            wt_root.display(),
-            meta.mode() & 0o777
-        );
-        crate::launch::review_runner::validate_path_ancestors(wt_root).with_context(|| {
-            format!(
-                "refusing Home Base review worktree root `{}`: untrusted ancestor directory",
-                wt_root.display()
-            )
-        })?;
-        Some((meta.uid(), meta.dev(), meta.ino()))
-    };
-    #[cfg(not(unix))]
-    let root_id: Option<(u32, u64, u64)> = None;
-
-    let wt_root_canon = std::fs::canonicalize(wt_root).with_context(|| {
-        format!(
-            "canonicalize Home Base review worktree root `{}`",
-            wt_root.display()
-        )
-    })?;
-    #[cfg(unix)]
-    if wt_root_canon != wt_root {
-        crate::launch::review_runner::validate_path_ancestors(&wt_root_canon).with_context(
-            || {
-                format!(
-                    "refusing Home Base review worktree root `{}`: resolved path `{}` has untrusted ancestor directory",
-                    wt_root.display(),
-                    wt_root_canon.display()
-                )
-            },
-        )?;
-    }
-    anyhow::ensure!(
-        !wt_root_canon.starts_with(common_dir_canon),
-        "refusing Home Base review worktree root `{}`: resolves inside Git directory `{}`",
-        wt_root_canon.display(),
-        common_dir_canon.display()
-    );
-    Ok((wt_root_canon, root_id))
-}
-
-/// Prepare and validate `<home>/.cache/aida/aida-review-worktrees` with mode `0700`.
-/// Never uses `TMPDIR`, `/tmp`, or `XDG_CACHE_HOME`; refuses without fallback if any check fails.
-// trace:BUG-2874 | ai:antigravity
-fn prepare_ephemeral_worktree_root(
-    home: &Path,
-    common_dir_canon: &Path,
-) -> Result<(PathBuf, PathBuf, Option<(u32, u64, u64)>)> {
-    anyhow::ensure!(
-        home.is_absolute(),
-        "refusing Home Base review worktrees: home directory `{}` is not absolute",
-        home.display()
-    );
-    #[cfg(unix)]
-    validate_dir_and_ancestors(home).with_context(|| {
-        format!(
-            "refusing Home Base review worktrees: home directory `{}` failed ancestor trust check",
-            home.display()
-        )
-    })?;
-
-    let cache_dir = home.join(".cache");
-    create_dir_if_missing(&cache_dir, false)?;
-    #[cfg(unix)]
-    validate_dir_and_ancestors(&cache_dir).with_context(|| {
-        format!(
-            "refusing Home Base review worktrees: cache directory `{}` failed ancestor trust check",
-            cache_dir.display()
-        )
-    })?;
-
-    let aida_dir = cache_dir.join("aida");
-    create_dir_if_missing(&aida_dir, false)?;
-    #[cfg(unix)]
-    validate_dir_and_ancestors(&aida_dir).with_context(|| {
-        format!(
-            "refusing Home Base review worktrees: directory `{}` failed ancestor trust check",
-            aida_dir.display()
-        )
-    })?;
-
-    let wt_root = aida_dir.join(EPHEMERAL_REVIEW_WT_ROOT_NAME);
-    create_dir_if_missing(&wt_root, true)?;
-    let (wt_root_canon, root_id) = verify_ephemeral_worktree_root(&wt_root, common_dir_canon)?;
-    Ok((wt_root, wt_root_canon, root_id))
-}
-
-/// Owned isolated detached review worktree created under
-/// `<home>/.cache/aida/aida-review-worktrees/<random name>/`, strictly outside `<git-common-dir>`.
-///
-/// Cleanup re-validates the private root, its ancestors, and the random folder's `(dev, ino)`
-/// identity right before running `git worktree remove --force`. If any check fails, nothing is
-/// deleted and the path is reported.
-// trace:BUG-2874 | ai:antigravity
-struct IsolatedReviewWorktree {
-    root: PathBuf,
-    common_dir_canon: PathBuf,
-    wt_root: PathBuf,
-    wt_root_canon: PathBuf,
-    wt_path: PathBuf,
-    #[cfg(unix)]
-    wt_root_id: (u32, u64, u64),
-    #[cfg(unix)]
-    wt_dir_id: (u32, u64, u64),
-    cleaned: bool,
-}
-
-impl IsolatedReviewWorktree {
-    fn path(&self) -> &Path {
-        &self.wt_path
-    }
-
-    fn verify_cleanup_identity(&self) -> Result<()> {
-        let (rechecked_canon, rechecked_root_id) =
-            verify_ephemeral_worktree_root(&self.wt_root, &self.common_dir_canon).with_context(
-                || {
-                    format!(
-                        "refusing to remove Home Base review worktree `{}`",
-                        self.wt_path.display()
-                    )
-                },
-            )?;
-        anyhow::ensure!(
-            rechecked_canon == self.wt_root_canon,
-            "refusing to remove Home Base review worktree `{}`: root `{}` changed target",
-            self.wt_path.display(),
-            self.wt_root.display()
-        );
-        #[cfg(unix)]
-        {
-            // SAFETY: geteuid(2) has no preconditions and cannot fail.
-            let me = unsafe { libc::geteuid() };
-            if rechecked_root_id != Some(self.wt_root_id) || self.wt_root_id.0 != me {
-                bail!(
-                    "refusing to remove Home Base review worktree `{}`: root `{}` ownership or identity changed",
-                    self.wt_path.display(),
-                    self.wt_root.display()
-                );
-            }
-            let Some(cur_wt) = dir_owner_dev_ino(&self.wt_path) else {
-                bail!(
-                    "refusing to remove Home Base review worktree `{}`: missing or not a real directory",
-                    self.wt_path.display()
-                );
-            };
-            if cur_wt != self.wt_dir_id || cur_wt.0 != me {
-                bail!(
-                    "refusing to remove Home Base review worktree `{}`: folder ownership or identity changed",
-                    self.wt_path.display()
-                );
-            }
-        }
-        Ok(())
-    }
-
-    fn cleanup(&mut self) -> Result<()> {
-        if self.cleaned {
-            return Ok(());
-        }
-        self.cleaned = true;
-        self.verify_cleanup_identity()?;
-        let output = build_host_git_cmd(
-            &self.root,
-            &[
-                OsStr::new("worktree"),
-                OsStr::new("remove"),
-                OsStr::new("--force"),
-                self.wt_path.as_os_str(),
-            ],
-        )
-        .output();
-        match output {
-            Ok(out) if out.status.success() => Ok(()),
-            Ok(out) => {
-                // If `git worktree add` failed before Git created `.git` inside the newly
-                // created empty directory, remove only that empty directory (non-recursive).
-                if !self.wt_path.join(".git").exists()
-                    && self.verify_cleanup_identity().is_ok()
-                    && std::fs::remove_dir(&self.wt_path).is_ok()
-                {
-                    return Ok(());
-                }
-                let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-                bail!(
-                    "failed to remove isolated review worktree `{}` (preserved on disk): {}",
-                    self.wt_path.display(),
-                    if stderr.is_empty() {
-                        format!("git exited with {}", out.status)
-                    } else {
-                        stderr
-                    }
-                )
-            }
-            Err(err) => {
-                bail!(
-                    "failed to invoke git worktree remove for `{}` (preserved on disk): {err}",
-                    self.wt_path.display()
-                )
-            }
-        }
-    }
-}
-
-impl Drop for IsolatedReviewWorktree {
-    fn drop(&mut self) {
-        if !self.cleaned {
-            if let Err(err) = self.cleanup() {
-                eprintln!("warning: {err:#}");
-            }
-        }
-    }
-}
-
-/// Create an isolated detached review worktree under
-/// `<home>/.cache/aida/aida-review-worktrees/<random name>/` strictly outside
-/// `<git-common-dir>`, so repo-confined `write_output` calls
-/// (e.g. `.aida/reviews/<scope>-<sha>.sarif`) never trip `--write refuses Git metadata`.
-// trace:BUG-2874 | ai:antigravity
-fn create_isolated_review_worktree(
-    root: &Path,
-    scope_clean: &str,
-    token: &str,
-    head_oid: &str,
-) -> Result<IsolatedReviewWorktree> {
-    let home = aida_core::home::home_dir()
-        .context("cannot determine home directory for Home Base review worktrees")?;
-    create_isolated_review_worktree_for_home(root, &home, scope_clean, token, head_oid)
-}
-
-fn create_isolated_review_worktree_for_home(
-    root: &Path,
-    home: &Path,
-    scope_clean: &str,
-    token: &str,
-    head_oid: &str,
-) -> Result<IsolatedReviewWorktree> {
-    let common_dir = git_common_dir(root)?;
-    let common_dir_canon = std::fs::canonicalize(&common_dir).unwrap_or(common_dir);
-    let (wt_root, wt_root_canon, root_id) =
-        prepare_ephemeral_worktree_root(home, &common_dir_canon)?;
-    #[cfg(unix)]
-    let wt_root_id = root_id.context("stat Home Base review worktree root")?;
-    #[cfg(not(unix))]
-    let _ = root_id;
-
-    let leaf_name = format!(
-        "wt-{scope_clean}-{token}-{}{}",
-        short_rand_hex(),
-        short_rand_hex()
-    );
-    let wt_dir = wt_root_canon.join(&leaf_name);
-    {
-        let mut builder = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder.create(&wt_dir).with_context(|| {
-            format!(
-                "create isolated review worktree folder `{}`",
-                wt_dir.display()
-            )
-        })?;
-    }
-    #[cfg(unix)]
-    let wt_dir_id = dir_owner_dev_ino(&wt_dir).with_context(|| {
-        format!(
-            "stat isolated review worktree folder `{}`",
-            wt_dir.display()
-        )
-    })?;
-
-    let mut owned = IsolatedReviewWorktree {
-        root: root.to_path_buf(),
-        common_dir_canon,
-        wt_root,
-        wt_root_canon,
-        wt_path: wt_dir.clone(),
-        #[cfg(unix)]
-        wt_root_id,
-        #[cfg(unix)]
-        wt_dir_id,
-        cleaned: false,
-    };
-    if let Err(add_err) = git_run(
-        root,
-        &[
-            OsStr::new("worktree"),
-            OsStr::new("add"),
-            OsStr::new("--detach"),
-            OsStr::new("--force"),
-            wt_dir.as_os_str(),
-            OsStr::new(head_oid),
-        ],
-    )
-    .with_context(|| format!("create isolated review worktree for `{scope_clean}`"))
-    {
-        if let Err(clean_err) = owned.cleanup() {
-            return Err(add_err.context(format!(
-                "isolated review worktree cleanup failed (preserved at `{}`): {clean_err:#}",
-                wt_dir.display()
-            )));
-        }
-        return Err(add_err);
-    }
-    Ok(owned)
-}
-
-/// Run an AI code review (`prepare --run-review --propose-fixes`) for a PR/MR inside
-/// an isolated detached worktree outside `<git-common-dir>`, then
-/// commit the SARIF result directly into `sync_ref` (and optionally push).
-///
-/// Never disturbs the developer's active working tree or creates any throwaway branch.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 BUG-2874 | ai:antigravity
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn run_pr_review_in_worktree(
-    root: &Path,
-    remote: &str,
-    sync_ref: &str,
-    scope: &str,
-    pr_number: Option<u64>,
-    base_branch: &str,
-    head_branch: &str,
-    head_sha: Option<&str>,
-    agent: Option<String>,
-    effort: Option<String>,
-    model: Option<String>,
-    propose_fixes: bool,
-    adversarial: bool,
-    push_after: bool,
-) -> Result<(String, String)> {
-    let scope_clean = sanitize_scope_segment(scope);
-    let norm_ref = normalize_sync_ref(sync_ref)?;
-    let token = format!("{}-{}", std::process::id(), short_rand_hex());
-    let priv_head_ref = format!("refs/aida/tmp/wt-head-{token}");
-    let priv_base_ref = format!("refs/aida/tmp/wt-base-{token}");
-
-    struct RefCleanup {
-        root: PathBuf,
-        refs: Vec<String>,
-        isolated_wt: Option<IsolatedReviewWorktree>,
-    }
-    impl Drop for RefCleanup {
-        fn drop(&mut self) {
-            if let Some(mut wt) = self.isolated_wt.take() {
-                let _ = wt.cleanup();
-            }
-            for r in &self.refs {
-                let _ = build_host_git_cmd(
-                    &self.root,
-                    &[OsStr::new("update-ref"), OsStr::new("-d"), OsStr::new(r)],
-                )
-                .output();
-            }
-        }
-    }
-
-    let mut cleanup = RefCleanup {
-        root: root.to_path_buf(),
-        refs: vec![priv_head_ref.clone(), priv_base_ref.clone()],
-        isolated_wt: None,
-    };
-
-    // 1. Resolve or fetch the target head commit without touching FETCH_HEAD.
-    let head_oid = if let Some(sha) = head_sha.filter(|s| !s.trim().is_empty()) {
-        if let Some(local_oid) = git_resolve_ref_oid(root, sha) {
-            local_oid
-        } else {
-            fetch_pr_or_branch_head(root, remote, pr_number, head_branch, &priv_head_ref)?
-        }
-    } else if let Some(local_oid) = git_resolve_ref_oid(root, head_branch) {
-        local_oid
-    } else {
-        fetch_pr_or_branch_head(root, remote, pr_number, head_branch, &priv_head_ref)?
-    };
-
-    // 2. Resolve or fetch the base commit without touching FETCH_HEAD.
-    let base_oid = if let Some(local_base) =
-        git_resolve_ref_oid(root, &format!("{remote}/{base_branch}"))
-            .or_else(|| git_resolve_ref_oid(root, base_branch))
-    {
-        if git_has_remote(root, remote) {
-            let spec = format!("+refs/heads/{base_branch}:{priv_base_ref}");
-            if build_host_git_cmd(
-                root,
-                &[
-                    OsStr::new("fetch"),
-                    OsStr::new("--no-tags"),
-                    OsStr::new("--quiet"),
-                    OsStr::new(remote),
-                    OsStr::new(&spec),
-                ],
-            )
-            .output()
-            .is_ok_and(|o| o.status.success())
-            {
-                git_resolve_ref_oid(root, &priv_base_ref).unwrap_or(local_base)
-            } else {
-                local_base
-            }
-        } else {
-            local_base
-        }
-    } else {
-        let spec = format!("+refs/heads/{base_branch}:{priv_base_ref}");
-        git_run(
-            root,
-            &[
-                OsStr::new("fetch"),
-                OsStr::new("--no-tags"),
-                OsStr::new("--quiet"),
-                OsStr::new(remote),
-                OsStr::new(&spec),
-            ],
-        )
-        .with_context(|| format!("fetch base branch `{base_branch}` from `{remote}`"))?;
-        git_resolve_ref_oid(root, &priv_base_ref)
-            .with_context(|| format!("could not resolve fetched base `{base_branch}`"))?
-    };
-
-    // 3. Create an isolated detached worktree in a private temp dir outside `<git-common-dir>`.
-    let isolated_wt = create_isolated_review_worktree(root, &scope_clean, &token, &head_oid)?;
-    let wt_dir = isolated_wt.path().to_path_buf();
-    cleanup.isolated_wt = Some(isolated_wt);
-
-    // 4. Run `aida review prepare --from <base_oid> --to <head_oid> --run-review --propose-fixes`.
-    let sarif_rel = PathBuf::from(".aida").join("reviews").join(format!(
-        "{scope_clean}-{}.sarif",
-        &head_oid[..head_oid.len().min(12)]
-    ));
-    let prep_args = ReviewPrepareArgs {
-        from: Some(base_oid),
-        to: Some(head_oid.clone()),
-        run_review: true,
-        propose_fixes,
-        adversarial,
-        sarif: Some(sarif_rel.clone()),
-        no_save_sarif: true,
-        agent,
-        effort,
-        model,
-        ..Default::default()
-    };
-    let storage = aida_core::Storage::new(root.join(".aida-store"));
-    handle_review_prepare_in_root(&wt_dir, &prep_args, &storage)?;
-
-    let sarif_abs = wt_dir.join(&sarif_rel);
-    let sarif_meta = std::fs::symlink_metadata(&sarif_abs)
-        .with_context(|| format!("missing generated SARIF at {}", sarif_abs.display()))?;
-    anyhow::ensure!(
-        sarif_meta.file_type().is_file() && sarif_meta.len() <= MAX_SARIF_INPUT_BYTES,
-        "generated SARIF is invalid or exceeds size limit"
-    );
-    let sarif_text = std::fs::read_to_string(&sarif_abs)?;
-
-    // 5. Commit SARIF directly into `refs/aida/reviews` (and push if requested).
-    let payload = build_publish_payload(&scope_clean, &head_oid, Some(&sarif_text), None, "aida");
-    let run_path = payload
-        .keys()
-        .next()
-        .cloned()
-        .unwrap_or_else(|| format!("reviews/{scope_clean}/runs/latest.sarif"));
-    let msg = format!(
-        "aida review: add review run for {scope_clean} ({})",
-        &head_oid[..head_oid.len().min(12)]
-    );
-    if push_after && git_has_remote(root, remote) {
-        sync_review_ref(root, remote, &norm_ref, false, true, &payload, &msg)?;
-    } else {
-        commit_files_to_local_ref(root, &norm_ref, &payload, &msg)?;
-    }
-
-    if let Some(mut wt) = cleanup.isolated_wt.take() {
-        wt.cleanup()?;
-    }
-
-    Ok((run_path, sarif_text))
-}
-
-fn fetch_pr_or_branch_head(
-    root: &Path,
-    remote: &str,
-    pr_number: Option<u64>,
-    head_branch: &str,
-    priv_head_ref: &str,
-) -> Result<String> {
-    let forge = resolve_forge_kind(root);
-    let mut candidates: Vec<String> = Vec::new();
-    if let Some(n) = pr_number {
-        match forge {
-            ForgeKind::GitLab => {
-                candidates.push(format!("+refs/merge-requests/{n}/head:{priv_head_ref}"))
-            }
-            _ => candidates.push(format!("+refs/pull/{n}/head:{priv_head_ref}")),
-        }
-    }
-    if !head_branch.trim().is_empty() {
-        candidates.push(format!("+refs/heads/{head_branch}:{priv_head_ref}"));
-    }
-    for spec in &candidates {
-        let out = build_host_git_cmd(
-            root,
-            &[
-                OsStr::new("fetch"),
-                OsStr::new("--no-tags"),
-                OsStr::new("--quiet"),
-                OsStr::new(remote),
-                OsStr::new(spec),
-            ],
-        )
-        .output();
-        if let Ok(o) = out {
-            if o.status.success() {
-                if let Some(oid) = git_resolve_ref_oid(root, priv_head_ref) {
-                    return Ok(oid);
-                }
-            }
-        }
-    }
-    bail!("could not fetch head commit for branch `{head_branch}` from `{remote}`")
-}
-
 /// Collect local `.aida/reviews/*.sarif` and `*.feedback.jsonl` into an immutable publish payload
 /// for `aida review sync --push`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
@@ -2721,6 +1189,16 @@ mod tests {
         findings_to_sarif_json_with_suppressed, AnchoredSpan, RawReviewFinding,
     };
 
+    fn comment(id: &str, body: &str) -> Vec<u8> {
+        format!(r#"{{"id":"{id}","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}
+"#).into_bytes()
+    }
+
+    fn comment_batch(id: &str, body: &str) -> (BTreeMap<String, Vec<u8>>, Option<String>) {
+        let path = format!("reviews/pr-9/line-comments/{id}.jsonl");
+        (BTreeMap::from([(path, comment(id, body))]), None)
+    }
+
     fn run_git_test(dir: &Path, args: &[&str]) {
         let st = Command::new("git")
             .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
@@ -2782,13 +1260,12 @@ mod tests {
             &[],
         );
         let alice_fb = "{\"id\":\"fb-1\",\"fingerprint\":\"abc123\",\"author\":\"Alice\",\"timestamp\":\"2026-12-04T00:00:00Z\",\"kind\":\"approve\"}\n";
-        let alice_files = build_publish_payload(
-            "pr-42",
-            &main_before,
-            Some(&serde_json::to_string_pretty(&sarif).unwrap()),
-            Some(alice_fb),
-            "Alice",
-        );
+        let sarif_bytes = serde_json::to_vec_pretty(&sarif).unwrap();
+        let approval = "reviews/pr-42/feedback/a.jsonl";
+        let alice_files = BTreeMap::from([
+            ("reviews/pr-42/runs/a.sarif".into(), sarif_bytes),
+            (approval.into(), alice_fb.as_bytes().to_vec()),
+        ]);
         let rep_a = sync_review_ref(
             &alice,
             "origin",
@@ -2806,7 +1283,8 @@ mod tests {
         // Concurrently (WITHOUT pulling first!), Bob pushes his own feedback for PR #42.
         // Conflict-free union merge fetches Alice's tip, combines both immutable files, and pushes!
         let bob_fb = "{\"id\":\"fb-2\",\"fingerprint\":\"abc123\",\"author\":\"Bob\",\"timestamp\":\"2026-12-04T00:01:00Z\",\"kind\":\"comment\",\"body\":\"Looks great\"}\n";
-        let bob_files = build_publish_payload("pr-42", &main_before, None, Some(bob_fb), "Bob");
+        let comment = "reviews/pr-42/feedback/b.jsonl";
+        let bob_files = BTreeMap::from([(comment.into(), bob_fb.as_bytes().to_vec())]);
         let rep_b = sync_review_ref(
             &bob,
             "origin",
@@ -2845,13 +1323,6 @@ mod tests {
             !branches.contains("aida/reviews"),
             "refs/aida/reviews must not pollute refs/heads branches: {branches}"
         );
-
-        // Verify load_scope_payload returns both SARIF and merged feedback JSONL.
-        let (run_path, sarif_text, fb_text) =
-            load_scope_payload(&alice, DEFAULT_REVIEW_SYNC_REF, "pr-42").unwrap();
-        assert!(run_path.starts_with("reviews/pr-42/runs/"));
-        assert!(sarif_text.contains("Sample bug"));
-        assert!(fb_text.contains("Alice") && fb_text.contains("Looks great"));
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
@@ -2870,279 +1341,9 @@ mod tests {
         assert!(normalize_sync_ref("a..b").is_err());
     }
 
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-    #[test]
-    fn story_home886_home_base_discovers_local_feature_branches_and_dirty_count() {
-        let tmp = tempfile::tempdir().unwrap();
-        let repo = tmp.path().join("demo");
-        std::fs::create_dir_all(&repo).unwrap();
-        run_git_test(&repo, &["init", "-b", "main", "-q"]);
-        run_git_test(&repo, &["config", "user.name", "Dev"]);
-        run_git_test(&repo, &["config", "user.email", "dev@example.com"]);
-        std::fs::write(repo.join("lib.rs"), "pub fn base() {}\n").unwrap();
-        run_git_test(&repo, &["add", "."]);
-        run_git_test(&repo, &["commit", "-q", "-m", "base"]);
-
-        run_git_test(&repo, &["checkout", "-q", "-b", "feat/demo"]);
-        std::fs::write(repo.join("lib.rs"), "pub fn base() { let _ = 1; }\n").unwrap();
-        run_git_test(&repo, &["add", "."]);
-        run_git_test(&repo, &["commit", "-q", "-m", "feat"]);
-        // Modify tracked file without committing so dirty count = 1.
-        std::fs::write(repo.join("lib.rs"), "pub fn base() { let _ = 2; }\n").unwrap();
-
-        let snap = build_home_base_snapshot(&repo, "origin", DEFAULT_REVIEW_SYNC_REF).unwrap();
-        assert_eq!(snap.current_branch, "feat/demo");
-        assert_eq!(snap.local_branches.len(), 1);
-        let br = &snap.local_branches[0];
-        assert_eq!(br.branch, "feat/demo");
-        assert_eq!(br.base_branch, "main");
-        assert_eq!(br.commits_ahead, 1);
-        assert!(br.is_current);
-        assert_eq!(br.dirty_tracked_files, 1);
-        assert_eq!(br.review_status, "unreviewed");
-    }
-
-    // trace:BUG-2874 | ai:antigravity
-    #[test]
-    fn bug2874_isolated_review_worktree_allows_confined_sarif_write_and_is_hidden_from_listing() {
-        let tmp = tempfile::tempdir().unwrap();
-        let repo = tmp.path().join("demo");
-        let home = tmp.path().join("home");
-        std::fs::create_dir_all(&repo).unwrap();
-        std::fs::create_dir_all(&home).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o700)).unwrap();
-        }
-        run_git_test(&repo, &["init", "-b", "main", "-q"]);
-        run_git_test(&repo, &["config", "user.name", "Dev"]);
-        run_git_test(&repo, &["config", "user.email", "dev@example.com"]);
-        std::fs::write(repo.join("lib.rs"), "pub fn base() {}\n").unwrap();
-        run_git_test(&repo, &["add", "."]);
-        run_git_test(&repo, &["commit", "-q", "-m", "base"]);
-
-        // Normal user worktree must stay visible in `list_repo_worktrees`.
-        let ordinary_wt = tmp.path().join("feat-dashboard-wt");
-        run_git_test(
-            &repo,
-            &[
-                "worktree",
-                "add",
-                "-b",
-                "feat/dashboard",
-                ordinary_wt.to_str().unwrap(),
-            ],
-        );
-
-        let head_oid = git_resolve_ref_oid(&repo, "HEAD").unwrap();
-        let mut wt =
-            create_isolated_review_worktree_for_home(&repo, &home, "mr-1", "testtok", &head_oid)
-                .unwrap();
-        let wt_dir = wt.path().to_path_buf();
-        let wt_root = home.join(".cache/aida/aida-review-worktrees");
-        let wt_root_canon = std::fs::canonicalize(&wt_root).unwrap();
-        assert!(
-            wt_dir.starts_with(&wt_root_canon),
-            "checkout must live under <home>/.cache/aida/aida-review-worktrees: {}",
-            wt_dir.display()
-        );
-
-        // Private 0700 root directory on Unix.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::symlink_metadata(&wt_root)
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777;
-            assert_eq!(
-                mode, 0o700,
-                "aida-review-worktrees root must be 0700, got {mode:o}"
-            );
-        }
-
-        // Must be outside `.git` so `write_output` accepts `.aida/reviews/<file>.sarif`.
-        let sarif_rel = PathBuf::from(".aida/reviews/mr-1-abc123.sarif");
-        crate::review_prepare::write_output(&wt_dir, &sarif_rel, r#"{"version":"2.1.0"}"#)
-            .expect("write_output inside isolated review worktree must not refuse Git metadata");
-        assert!(wt_dir.join(&sarif_rel).is_file());
-
-        // Ephemeral review checkout is hidden from `list_repo_worktrees`, while the normal
-        // linked worktree stays visible.
-        let wts = list_repo_worktrees(&repo);
-        assert!(
-            wts.iter()
-                .any(|w| w.branch == "feat/dashboard" && w.path.ends_with("feat-dashboard-wt")),
-            "normal linked worktree must remain listed: {wts:#?}"
-        );
-        assert!(
-            !wts.iter().any(|w| Path::new(&w.path) == wt_dir),
-            "ephemeral review worktree must be hidden from listing: {wts:#?}"
-        );
-
-        // Cleanup removes the checkout and unregisters it cleanly from Git.
-        wt.cleanup().expect("production cleanup succeeds");
-        assert!(!wt_dir.exists(), "worktree dir removed");
-        let list_out = build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
-            .output()
-            .unwrap();
-        let list_txt = String::from_utf8_lossy(&list_out.stdout);
-        assert!(
-            !list_txt.contains(&wt_dir.to_string_lossy().to_string()),
-            "Git worktree registration must be removed after cleanup:\n{list_txt}"
-        );
-
-        // Refusal: a symbolic link in place of `aida-review-worktrees` is refused.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let sym_home = tmp.path().join("sym-home");
-            std::fs::create_dir_all(sym_home.join(".cache/aida")).unwrap();
-            std::fs::set_permissions(&sym_home, std::fs::Permissions::from_mode(0o700)).unwrap();
-            let target = tmp.path().join("sym-target");
-            std::fs::create_dir_all(&target).unwrap();
-            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
-            std::os::unix::fs::symlink(&target, sym_home.join(".cache/aida/aida-review-worktrees"))
-                .unwrap();
-            let err = create_isolated_review_worktree_for_home(
-                &repo, &sym_home, "mr-sym", "symtok", &head_oid,
-            )
-            .err()
-            .expect("symlink in place of aida-review-worktrees must be refused");
-            assert!(
-                err.to_string().contains("symbolic link"),
-                "unexpected symlink refusal: {err:#}"
-            );
-
-            // Refusal: world-writable ancestor above `aida-review-worktrees` is refused.
-            let ww_home = tmp.path().join("ww-home");
-            std::fs::create_dir_all(&ww_home).unwrap();
-            std::fs::set_permissions(&ww_home, std::fs::Permissions::from_mode(0o777)).unwrap();
-            let ww_err = create_isolated_review_worktree_for_home(
-                &repo, &ww_home, "mr-ww", "wwtok", &head_oid,
-            )
-            .err()
-            .expect("world-writable ancestor must be refused");
-            assert!(
-                format!("{ww_err:#}").contains("world-writable"),
-                "unexpected world-writable refusal: {ww_err:#}"
-            );
-
-            // Refusal: home inside `.git` is refused.
-            let git_home = repo.join(".git/inner-home");
-            std::fs::create_dir_all(&git_home).unwrap();
-            std::fs::set_permissions(&git_home, std::fs::Permissions::from_mode(0o700)).unwrap();
-            let git_err = create_isolated_review_worktree_for_home(
-                &repo, &git_home, "mr-git", "gittok", &head_oid,
-            )
-            .err()
-            .expect("worktree root inside Git directory must be refused");
-            assert!(
-                git_err.to_string().contains("inside Git directory"),
-                "unexpected inside-git refusal: {git_err:#}"
-            );
-
-            // Refusal on cleanup: if the random folder was replaced before removal, nothing is
-            // deleted and the error shows the path.
-            let mut replaced_wt =
-                create_isolated_review_worktree_for_home(&repo, &home, "mr-id", "idtok", &head_oid)
-                    .unwrap();
-            let replaced_dir = replaced_wt.path().to_path_buf();
-            let moved_aside = tmp.path().join("moved-aside-wt");
-            std::fs::rename(&replaced_dir, &moved_aside).unwrap();
-            std::fs::create_dir(&replaced_dir).unwrap();
-            std::fs::write(replaced_dir.join("precious.txt"), "do not delete\n").unwrap();
-            let id_err = replaced_wt
-                .cleanup()
-                .expect_err("cleanup must refuse forced deletion when folder inode changed");
-            let id_msg = format!("{id_err:#}");
-            assert!(
-                id_msg.contains("identity changed")
-                    && id_msg.contains(&replaced_dir.display().to_string()),
-                "unexpected identity refusal: {id_msg}"
-            );
-            assert!(
-                replaced_dir.join("precious.txt").is_file(),
-                "replaced directory contents must NOT be deleted on identity mismatch"
-            );
-            // Restore and clean up fixture.
-            let _ = std::fs::remove_dir_all(&replaced_dir);
-            std::fs::rename(&moved_aside, &replaced_dir).unwrap();
-            run_git_test(
-                &repo,
-                &[
-                    "worktree",
-                    "remove",
-                    "--force",
-                    replaced_dir.to_str().unwrap(),
-                ],
-            );
-        }
-
-        // Locked worktree: cleanup surfaces error and preserves directory & Git registration.
-        let mut locked_wt =
-            create_isolated_review_worktree_for_home(&repo, &home, "mr-2", "lockedtok", &head_oid)
-                .unwrap();
-        let locked_dir = locked_wt.path().to_path_buf();
-        run_git_test(&repo, &["worktree", "lock", locked_dir.to_str().unwrap()]);
-        let err = locked_wt
-            .cleanup()
-            .expect_err("locked worktree removal must return error");
-        assert!(
-            err.to_string().contains("preserved on disk"),
-            "unexpected cleanup error: {err}"
-        );
-        assert!(
-            locked_dir.is_dir(),
-            "locked worktree checkout must be preserved on disk"
-        );
-        run_git_test(&repo, &["worktree", "unlock", locked_dir.to_str().unwrap()]);
-        run_git_test(
-            &repo,
-            &[
-                "worktree",
-                "remove",
-                "--force",
-                locked_dir.to_str().unwrap(),
-            ],
-        );
-
-        // Failing post-checkout hook: creation fails and unregisters the worktree cleanly.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let hooks_dir = repo.join(".git/hooks");
-            std::fs::create_dir_all(&hooks_dir).unwrap();
-            let hook = hooks_dir.join("post-checkout");
-            std::fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
-            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
-            let err = create_isolated_review_worktree_for_home(
-                &repo, &home, "mr-hook", "hooktok", &head_oid,
-            )
-            .err()
-            .expect("failing post-checkout hook must fail worktree creation");
-            assert!(
-                err.to_string().contains("create isolated review worktree"),
-                "unexpected hook failure error: {err:#}"
-            );
-            let list_hook =
-                build_host_git_cmd(&repo, &[OsStr::new("worktree"), OsStr::new("list")])
-                    .output()
-                    .unwrap();
-            let list_hook_txt = String::from_utf8_lossy(&list_hook.stdout);
-            assert!(
-                !list_hook_txt.contains("mr-hook-hooktok"),
-                "failed post-checkout hook must not leave a dangling worktree registration:\n{list_hook_txt}"
-            );
-        }
-    }
-
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     #[test]
     fn story_home924_pr2b1_line_comment_sync_engine() {
-        use std::sync::atomic::Ordering;
         let tmp = tempfile::tempdir().unwrap();
         let bare = tmp.path().join("r.git");
         let (a, b) = (tmp.path().join("a"), tmp.path().join("b"));
@@ -3157,68 +1358,17 @@ mod tests {
         run_git_test(&a, &["add", "."]);
         run_git_test(&a, &["commit", "-qm", "i"]);
         run_git_test(&a, &["push", "-q", "origin", "HEAD"]);
-        let mk = |id: &str, p: &str, body: &str| {
-            let j = format!(
-                r#"{{"id":"{id}","path":"{p}","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
-            );
-            serde_json::from_str::<LineComment>(&j).unwrap()
-        };
-        let ser = |cs: &[LineComment]| rlc::serialize_line_comments_jsonl(cs);
-        let bl = |cs: &[LineComment]| hash_blob_object(&a, ser(cs).as_bytes()).unwrap();
-        let rd = |m: &BTreeMap<String, String>| read_scope_line_comments_from_blobs(&a, "pr-9", m);
-        let batch =
-            |cs: &[LineComment], m: &BTreeMap<String, String>, ok: fn(&LineComment) -> bool| {
-                build_unpublished_line_comments_batch(&a, "pr-9", "A", cs, m, ok)
-            };
         let pfx = "reviews/pr-9/line-comments";
-        let (rref, eb, ef) = (DEFAULT_REVIEW_SYNC_REF, BTreeMap::new(), BTreeMap::new());
+        let (rref, ef) = (DEFAULT_REVIEW_SYNC_REF, BTreeMap::new());
         let oid = |d: &Path| git_resolve_ref_oid(d, rref);
         let blobs = |d: &Path| list_ref_blobs(d, &oid(d).unwrap()).unwrap();
         let keys = |d: &Path, p: &str| -> BTreeSet<String> {
             blobs(d).into_keys().filter(|k| k.starts_with(p)).collect()
         };
-        let (c1, c2) = (mk("lc-1", "a.rs", "1"), mk("lc-2", "a.rs", "2"));
-        let (c3, cex) = (mk("lc-3", "a.rs", "3"), mk("lc-x", ".env", "s"));
-        let oa = bl(&[mk("lc-k", ".env", "rA")]);
-        let ob = bl(&[mk("lc-k", "a.rs", "rB")]);
-        // 1. Conflicting IDs in both orders + local wins over excluded synced record.
-        let (k1, k2) = (format!("{pfx}/1.jsonl"), format!("{pfx}/2.jsonl"));
-        let ab = BTreeMap::from([(k1.clone(), oa.clone()), (k2.clone(), ob.clone())]);
-        let ba = BTreeMap::from([(k1, ob), (k2, oa.clone())]);
-        let (rab, rba) = (rd(&ab), rd(&ba));
-        let hk = |r: &LineCommentsLoadResult| r.warning.as_deref().unwrap_or("").contains("lc-k");
-        assert!(rab.comments == rba.comments && hk(&rab) && hk(&rba));
-        let mut loc = LineCommentsLoadResult::default();
-        loc.comments.push(mk("lc-k", "a.rs", "loc"));
-        let mrg = rlc::merge_line_comments(&rab, loc);
-        assert!(mrg.comments[0].body == "loc" && hk(&mrg));
-        // 2. Empty scope = 0 git calls; excluded path never enters batch.
-        let g0 = SYNCED_LC_GIT_CALLS.with(|c| c.get());
-        assert!(rd(&eb).comments.is_empty() && SYNCED_LC_GIT_CALLS.with(|c| c.get()) == g0);
-        let (bf, bw) = batch(&[c1.clone(), cex], &eb, |c| c.path != ".env");
-        let txt = String::from_utf8_lossy(bf.values().next().unwrap());
-        assert!(bw.is_none() && bf.len() == 1 && txt.contains("lc-1") && !txt.contains("lc-x"));
-        // 3. Incomplete (>256 batches, >2 MiB valid JSONL, timeout, Git error) publishes nothing.
-        let many: BTreeMap<_, _> = (0..257)
-            .map(|i| (format!("{pfx}/{i:03}.jsonl"), oa.clone()))
-            .collect();
-        let big_o = bl(&[mk("lc-big", "a.rs", &"z".repeat(750_000))]);
-        let big: BTreeMap<_, _> = (0..3)
-            .map(|i| (format!("{pfx}/b{i}.jsonl"), big_o.clone()))
-            .collect();
-        let bad = BTreeMap::from([(format!("{pfx}/m.jsonl"), "deadbeef".repeat(5))]);
-        for m in [&many, &big, &bad] {
-            let r = batch(&[c1.clone()], m, |_| true);
-            assert!(r.0.is_empty() && r.1.is_some());
-        }
-        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(0));
-        let to = batch(&[c1.clone()], &ab, |_| true);
-        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
-        assert!(to.0.is_empty() && to.1.is_some());
-        // 4. Mode 100755 JSONL below line-comments/ survives sync.
-        let seed = build_publish_payload("pr-9", "deadbee", Some("{}"), None, "A");
+        // Mode 100755 JSONL below line-comments/ survives sync.
+        let seed = BTreeMap::from([("reviews/pr-9/runs/deadbee.sarif".into(), b"{}".to_vec())]);
         sync_review_ref(&a, "origin", rref, false, true, &seed, "seed").unwrap();
-        let ex_o = bl(&[mk("lc-exec", "a.rs", "exec")]);
+        let ex_o = hash_blob_object(&a, &comment("lc-exec", "exec")).unwrap();
         let mkt = |t: &str| {
             let r = git_run_with_stdin(&a, &[OsStr::new("mktree")], t.as_bytes()).unwrap();
             String::from_utf8(r).unwrap().trim().to_string()
@@ -3235,9 +1385,15 @@ mod tests {
             sync_review_ref_with_hooks(&a, "origin", rref, pull, true, &ef, "t", h)
         };
         // 5. Remote moved + concurrent local writer between attempts (per-call hook, Alice-only).
-        let (mut atts, c1b, cs12) = (Vec::new(), ser(&[c1.clone()]).into_bytes(), [c1, c2]);
+        let (mut atts, c1b) = (Vec::new(), comment("lc-1", "1"));
         let mid = "reviews/pr-9/feedback/mid.jsonl";
-        let mut bd5 = |m: &BTreeMap<String, String>| batch(&cs12, m, |_| true);
+        let mut bd5 = |m: &BTreeMap<String, String>| {
+            let (mut files, warning) = comment_batch("lc-2", "2");
+            if !m.contains_key(&format!("{pfx}/bob.jsonl")) {
+                files.values_mut().next().unwrap().extend_from_slice(&c1b);
+            }
+            (files, warning)
+        };
         let mut bp5 = |att| {
             atts.push(att);
             if att == 0 {
@@ -3260,7 +1416,7 @@ mod tests {
         assert!(ao.len() == 1 && atxt.contains("lc-2") && !atxt.contains("lc-1"));
         // 6. Local ref moves between push and update-ref: succeeds with warning, keeps other writer.
         let aft = "reviews/pr-9/feedback/after.jsonl";
-        let mut bd6 = |m: &BTreeMap<String, String>| batch(&[c3.clone()], m, |_| true);
+        let mut bd6 = |_: &BTreeMap<String, String>| comment_batch("lc-3", "3");
         let mut ap6 = |_| {
             let f = BTreeMap::from([(aft.into(), b"{}\n".to_vec())]);
             commit_files_to_local_ref(&a, rref, &f, "after").unwrap();
@@ -3272,8 +1428,8 @@ mod tests {
         assert!(rr.pushed && rr.line_comments_warning.is_some() && blobs(&a).contains_key(aft));
         // 7. can_push says yes, then no, with pull=true & push=true: nothing published, no local batch.
         let (rem0, rk0) = (oid(&bare), keys(&bare, pfx));
-        let (mut calls, cv) = (0usize, [mk("lc-v", "a.rs", "v")]);
-        let mut bd7 = |m: &BTreeMap<String, String>| batch(&cv, m, |_| true);
+        let mut calls = 0;
+        let mut bd7 = |_: &BTreeMap<String, String>| comment_batch("lc-v", "v");
         let mut cp7 = || {
             calls += 1;
             calls == 1
@@ -3288,7 +1444,7 @@ mod tests {
         let rdir = a.join(".aida/reviews");
         std::fs::create_dir_all(&rdir).unwrap();
         std::fs::write(rdir.join("r.sarif"), "{}").unwrap();
-        let s8 = ser(&[mk("lc-cli", "a.rs", "c")]);
+        let s8 = comment("lc-cli", "c");
         std::fs::write(rdir.join("r.sarif.line-comments.jsonl"), s8).unwrap();
         let cli = collect_local_review_files_for_publish(&a, "pr-cli", "A");
         assert!(!cli.keys().any(|k| k.contains("line-comments")));
@@ -3302,7 +1458,7 @@ mod tests {
             let hk = bare.join("hooks/pre-receive");
             std::fs::write(&hk, "#!/bin/sh\nexit 1\n").unwrap();
             std::fs::set_permissions(&hk, std::fs::Permissions::from_mode(0o755)).unwrap();
-            let rf = build_publish_payload("pr-refused", "deadbee", Some("{}"), None, "A");
+            let rf = BTreeMap::from([("reviews/pr-refused/runs/a.sarif".into(), vec![b'{', b'}'])]);
             assert!(sync_review_ref(&a, "origin", rref, false, true, &rf, "refused").is_err());
             assert!(!keys(&a, "reviews/pr-refused/runs/").is_empty());
         }
@@ -3343,20 +1499,11 @@ mod tests {
             .unwrap();
             String::from_utf8(r).unwrap().trim().to_string()
         };
-        let mk = |id: &str, body: &str| {
-            let j = format!(
-                r#"{{"id":"{id}","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
-            );
-            serde_json::from_str::<LineComment>(&j).unwrap()
-        };
-        let (c1, c2) = (mk("lc-e1", "1"), mk("lc-e2", "2"));
         let empty_tree = build_tree_from_blob_map(&a, &BTreeMap::new()).unwrap();
         // 1a. Empty-tree remote-only review ref preserves identity and history.
         let e_rem = create_commit_object(&a, &empty_tree, &[], "empty-rem").unwrap();
         run_git_test(&a, &["push", "-q", "origin", &format!("{e_rem}:{rref}")]);
-        let mut bd1 = |m: &BTreeMap<String, String>| {
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c1.clone()], m, |_| true)
-        };
+        let mut bd1 = |_: &BTreeMap<String, String>| comment_batch("lc-e1", "1");
         let mut h1 = SyncPushHooks::default();
         h1.build_dyn = Some(&mut bd1);
         let r1 =
@@ -3371,9 +1518,7 @@ mod tests {
         run_git_test(&bare, &["update-ref", "-d", rref]);
         let e_loc = create_commit_object(&a, &empty_tree, &[], "empty-loc").unwrap();
         run_git_test(&a, &["update-ref", rref, &e_loc]);
-        let mut bd2 = |m: &BTreeMap<String, String>| {
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c2.clone()], m, |_| true)
-        };
+        let mut bd2 = |_: &BTreeMap<String, String>| comment_batch("lc-e2", "2");
         let mut h2 = SyncPushHooks::default();
         h2.build_dyn = Some(&mut bd2);
         let r2 =
@@ -3386,7 +1531,7 @@ mod tests {
         );
         // 2. Immediate can_push=false with pull=true, push=true leaves local ref untouched before pull.
         let loc_before = oid(&a);
-        let fb = BTreeMap::from([("reviews/pr-9/feedback/rem.jsonl".into(), b"{}\n".to_vec())]);
+        let (fb, _) = comment_batch("workbench", "from Workbench");
         sync_review_ref(&b, "origin", rref, true, true, &fb, "rem").unwrap();
         let rem_now = oid(&bare);
         let mut no = || false;
@@ -3402,40 +1547,35 @@ mod tests {
         // 3. Local ref moving during batch build triggers CAS retry and preserves concurrent feedback.
         let mut tries = 0usize;
         let mid = "reviews/pr-9/feedback/during-build.jsonl";
-        let mut bd3 = |m: &BTreeMap<String, String>| {
+        let cas_path = "reviews/pr-9/line-comments/lc-cas.jsonl";
+        let mut bd3 = |_: &BTreeMap<String, String>| {
             tries += 1;
             if tries == 1 {
                 let fl = BTreeMap::from([(mid.into(), b"{}\n".to_vec())]);
                 commit_files_to_local_ref(&a, rref, &fl, "during").unwrap();
             }
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[mk("lc-cas", "c")], m, |_| {
-                true
-            })
+            comment_batch("lc-cas", "c")
         };
         let mut h4 = SyncPushHooks::default();
         h4.build_dyn = Some(&mut bd3);
         let r4 =
             sync_review_ref_with_hooks(&a, "origin", rref, false, true, &ef, "cas", h4).unwrap();
         let blobs = |d: &Path| list_ref_blobs(d, &oid(d).unwrap()).unwrap();
-        let has_lc = |d: &Path, id: &str| {
-            read_scope_line_comments_from_blobs(d, "pr-9", &blobs(d))
-                .comments
-                .iter()
-                .any(|c| c.id == id)
-        };
+        let has_lc =
+            |d: &Path| read_ref_blob(d, &blobs(d)[cas_path]).unwrap() == comment("lc-cas", "c");
         assert!(
             r4.pushed
                 && tries == 2
                 && blobs(&bare).contains_key(mid)
                 && blobs(&a).contains_key(mid)
-                && has_lc(&bare, "lc-cas")
-                && has_lc(&a, "lc-cas")
+                && has_lc(&bare)
+                && has_lc(&a)
         );
         // 4. Exercise handle_review_sync itself, both default (no flags) and --push.
         let rdir = a.join(".aida/reviews");
         std::fs::create_dir_all(&rdir).unwrap();
         std::fs::write(rdir.join("r.sarif"), "{}").unwrap();
-        let lc_s = rlc::serialize_line_comments_jsonl(&[mk("lc-h", "hi")]);
+        let lc_s = comment("lc-h", "hi");
         std::fs::write(rdir.join("r.sarif.line-comments.jsonl"), lc_s).unwrap();
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&a, None, &[]);
         let run_sync = |push: bool, scope: &str| {
@@ -3453,6 +1593,10 @@ mod tests {
         run_sync(false, "pr-cmd");
         run_sync(true, "pr-cmd-push");
         let rblobs = blobs(&bare);
+        // trace:TASK-4385 | ai:codex
+        for (path, bytes) in fb {
+            assert_eq!(read_ref_blob(&bare, &rblobs[&path]).unwrap(), bytes);
+        }
         let has_p = |p: &str| rblobs.keys().any(|k| k.starts_with(p));
         assert!(has_p("reviews/pr-cmd/runs/") && has_p("reviews/pr-cmd-push/runs/"));
         assert!(
@@ -3493,10 +1637,7 @@ mod tests {
         run_git_test(tmp.path(), &["clone", "-q", b256s, "a256"]);
         run_git_test(&a256, &["config", "user.name", "a"]);
         run_git_test(&a256, &["config", "user.email", "a@t"]);
-        let c256 = [mk("lc-256", "s")];
-        let mut bd_s = |m: &BTreeMap<String, String>| {
-            build_unpublished_line_comments_batch(&a256, "pr-9", "A", &c256, m, |_| true)
-        };
+        let mut bd_s = |_: &BTreeMap<String, String>| comment_batch("lc-256", "s");
         let mut h_s = SyncPushHooks::default();
         h_s.build_dyn = Some(&mut bd_s);
         let r2 = "refs/aida/review-256b";
@@ -3535,74 +1676,7 @@ mod tests {
         run_git_test(tmp.path(), &["clone", "-q", bstr, "a"]);
         run_git_test(&a, &["config", "user.name", "A"]);
         run_git_test(&a, &["config", "user.email", "t@e.com"]);
-        let mk = |id: &str, body: &str| {
-            let j = format!(
-                r#"{{"id":"{id}","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"{body}"}}"#
-            );
-            serde_json::from_str::<LineComment>(&j).unwrap()
-        };
-        let (c1, c2) = (mk("lc-1", "1"), mk("lc-2", "2"));
-        let pfx = "reviews/pr-9/line-comments";
-        let o1 =
-            hash_blob_object(&a, rlc::serialize_line_comments_jsonl(&[c1]).as_bytes()).unwrap();
-        // 1. 256-batch and 2-MiB candidate capacity checks warn and refuse publish.
-        let m256: BTreeMap<_, _> = (0..256)
-            .map(|i| (format!("{pfx}/{i:03}.jsonl"), o1.clone()))
-            .collect();
-        let (f256, w256) =
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[c2.clone()], &m256, |_| true);
-        assert!(f256.is_empty() && w256.as_deref().unwrap_or("").contains("256"));
-        let obig = hash_blob_object(
-            &a,
-            rlc::serialize_line_comments_jsonl(&[mk("lc-s", &"a".repeat(780_000))]).as_bytes(),
-        )
-        .unwrap();
-        let mbig = BTreeMap::from([
-            (format!("{pfx}/s0.jsonl"), obig.clone()),
-            (format!("{pfx}/s1.jsonl"), obig),
-        ]);
-        let big_c = [mk("lc-n", &"b".repeat(600_000))];
-        let (fbig, wbig) =
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &big_c, &mbig, |_| true);
-        assert!(fbig.is_empty() && wbig.as_deref().unwrap_or("").contains("2 MiB"));
-        // 2. Collision retries unique suffix; persistent collision and RNG error refuse.
-        let now = chrono::Utc::now();
-        let mut mcol = BTreeMap::new();
-        for dt in -1..=5 {
-            let ts = (now + chrono::Duration::seconds(dt)).format("%Y%m%dT%H%M%SZ");
-            mcol.insert(format!("{pfx}/{ts}-a-deadbeef.jsonl"), o1.clone());
-        }
-        let mut seq = ["deadbeef", "cafebabe"].into_iter();
-        let (fok, wok) = build_unpublished_line_comments_batch_with_rng(
-            &a,
-            "pr-9",
-            "A",
-            &[c2.clone()],
-            &mcol,
-            |_| true,
-            || Ok(seq.next().unwrap().into()),
-        );
-        assert!(wok.is_none() && fok.keys().next().unwrap().ends_with("-cafebabe.jsonl"));
-        let (fall, wall) = build_unpublished_line_comments_batch_with_rng(
-            &a,
-            "pr-9",
-            "A",
-            &[c2.clone()],
-            &mcol,
-            |_| true,
-            || Ok("deadbeef".into()),
-        );
-        assert!(fall.is_empty() && wall.is_some());
-        let (ferr, werr) = build_unpublished_line_comments_batch_with_rng(
-            &a,
-            "pr-9",
-            "A",
-            &[c2],
-            &BTreeMap::new(),
-            |_| true,
-            || bail!("no rng"),
-        );
-        assert!(ferr.is_empty() && werr.is_some());
+        let o1 = hash_blob_object(&a, b"{}\n").unwrap();
         // 3. Equal trees with local-only commits keep both histories on push-only sync (no batch).
         let ef: BTreeMap<String, Vec<u8>> = BTreeMap::new();
         let o2 = hash_blob_object(&a, b"{\"changed\":true}\n").unwrap();
@@ -3655,69 +1729,5 @@ mod tests {
         let rdel =
             sync_review_ref_with_hooks(&a, "origin", r_del, false, true, &ef, "d", h).unwrap();
         assert!(tries == 2 && !rdel.pushed && rdel.published_files == 0);
-    }
-
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-    #[test]
-    #[cfg(unix)]
-    fn story_home924_pr2b1c_git_pipe_timeout_framing_and_exit() {
-        if crate::test_env::run_path_isolated_test() {
-            return;
-        }
-        use std::os::unix::fs::PermissionsExt;
-        let tmp = tempfile::tempdir().unwrap();
-        let (a, bin) = (tmp.path().join("a"), tmp.path().join("bin"));
-        run_git_test(tmp.path(), &["init", "-q", a.to_str().unwrap()]);
-        std::fs::create_dir_all(&bin).unwrap();
-        let cap = aida_core::exec_context::Environment::capture();
-        let old_path = cap.var("PATH").unwrap_or_default();
-        let real_git = std::env::split_paths(old_path)
-            .map(|d| d.join("git"))
-            .find(|p| p.is_file())
-            .unwrap();
-        let (wrap, mode_f, pay_f) = (bin.join("git"), tmp.path().join("m"), tmp.path().join("p"));
-        let payload = r#"{"id":"lc-p","path":"a.rs","side":"new","line":1,"author":"A","timestamp":"2026-12-08T00:00:00Z","body":"hi"}"#.to_string() + "\n";
-        std::fs::write(&pay_f, &payload).unwrap();
-        let sh = format!(
-            "#!/bin/sh\ncase \" $* \" in *\" cat-file --batch \"*)\n  m=$(cat '{m}'); sz=$(wc -c < '{p}' | tr -d ' ')\n  case \"$m\" in\n    hang) (sleep 2) & sleep 2; exit 0 ;;\n    partial_hang) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; printf '\\n'; (sleep 2) & sleep 2; exit 0 ;;\n    no_nl) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; exit 0 ;;\n    bad_rc) read -r o; printf '%s blob %s\\n' \"$o\" \"$sz\"; cat '{p}'; printf '\\n'; exit 1 ;;\n  esac ;;\nesac\nexec '{g}' \"$@\"\n",
-            m = mode_f.display(),
-            p = pay_f.display(),
-            g = real_git.display(),
-        );
-        std::fs::write(&wrap, sh).unwrap();
-        std::fs::set_permissions(&wrap, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let fb = BTreeMap::from([("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40))]);
-        let fb2 = BTreeMap::from([
-            ("reviews/pr-9/line-comments/1.jsonl".into(), "a".repeat(40)),
-            ("reviews/pr-9/line-comments/2.jsonl".into(), "b".repeat(40)),
-        ]);
-        let new_path = format!("{}:{old_path}", bin.display());
-        let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", new_path.as_str())]);
-        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(150));
-        std::fs::write(&mode_f, "hang").unwrap();
-        let t0 = std::time::Instant::now();
-        let rh = read_scope_line_comments_from_blobs(&a, "pr-9", &fb);
-        assert!(rh.incomplete && t0.elapsed() < Duration::from_millis(1200));
-        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(300));
-        std::fs::write(&mode_f, "partial_hang").unwrap();
-        let t1 = std::time::Instant::now();
-        let rp = read_scope_line_comments_from_blobs(&a, "pr-9", &fb2);
-        assert!(
-            rp.incomplete
-                && rp.omitted == 1
-                && rp.comments.len() == 1
-                && rp.comments[0].id == "lc-p"
-                && t1.elapsed() < Duration::from_millis(1200)
-        );
-        let mut lc_other: LineComment = serde_json::from_str(payload.trim()).unwrap();
-        lc_other.id = "lc-other".into();
-        let (fp, wp) =
-            build_unpublished_line_comments_batch(&a, "pr-9", "A", &[lc_other], &fb2, |_| true);
-        assert!(fp.is_empty() && wp.as_deref().unwrap_or("").contains("incomplete"));
-        SYNCED_LC_TIMEOUT_MS.with(|c| c.set(5000));
-        for mode in ["no_nl", "bad_rc"] {
-            std::fs::write(&mode_f, mode).unwrap();
-            assert!(read_scope_line_comments_from_blobs(&a, "pr-9", &fb).incomplete);
-        }
     }
 }
