@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T20:24:16.544835125Z
+modified_at: 2026-12-17T20:27:38.105149854Z
 req_type: Story
 tags:
 - containment
@@ -250,6 +250,13 @@ comments:
   created_at: 2026-12-17T20:24:16.544831357Z
   modified_at: 2026-12-17T20:24:16.544831357Z
   session_id: 01a285781f42
+- id: 01a285b0-5e69-7a40-88ad-32f6ada6a051
+  author: joe
+  content: 'Advisor ruling 2026-12-17 13:08 MST on PR 6242 at 7863a32602d (STORY-3597 S1a): one more small round, work order brief-STORY-3597-s1a-r3-signed.md, at most 60 added lines. The project setting is read from the host''s main checkout, not from the seat''s folder; without a known host main it is off. The PR body is brought up to date with the runs of rounds 2 and 3 and the advisor''s rulings. Nothing else changes. Clean independent review of the new head.'
+  created_at: 2026-12-17T20:27:37.961427652Z
+  modified_at: 2026-12-17T20:27:37.961427652Z
+  session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
