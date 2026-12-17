@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T14:12:23.011731411Z
+modified_at: 2026-12-17T14:12:43.626230611Z
 req_type: Bug
 tags:
 - machinery
@@ -137,6 +137,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2840-private-store-rebase` at head `2850ad5ad1dc134779334292f720ebcbd551971a`.'
   created_at: 2026-12-17T14:12:23.011726718Z
   modified_at: 2026-12-17T14:12:23.011726718Z
+  session_id: 01a28409f957
+- id: 01a28459-21ea-7bd2-a840-a8dc70ba11e9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-private-store-rebase` at head `unavailable`.'
+  created_at: 2026-12-17T14:12:43.626226812Z
+  modified_at: 2026-12-17T14:12:43.626226812Z
   session_id: 01a28409f957
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
