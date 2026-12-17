@@ -82,6 +82,7 @@
 //!
 //! trace:STORY-637 | ai:claude
 
+use crate::gate::canon::{Resolution, Snapshot, NODE_ALIASES_REL, RETIRED_IDS_REL};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -653,6 +654,14 @@ pub(crate) fn claim_path(store_root: &Path, scope: &str) -> PathBuf {
     leases_dir(store_root).join(format!("{}.toml", sanitize_scope(scope)))
 }
 
+fn claim_identity(snapshot: &Snapshot, label: &str) -> Result<String> {
+    match snapshot.resolve_one(label) {
+        Resolution::Hit(key) => Ok(key.0.to_string()),
+        Resolution::Unknown => Ok(label.trim().to_ascii_uppercase()),
+        Resolution::Ambiguous(reason) => anyhow::bail!("claim identity refused: {reason}"),
+    }
+}
+
 // Strict implementer discovery uses one committed identity snapshot under the
 // existing CAS writer lock. Scan legacy spellings too: changing the filename
 // alone would let an origin ID bypass an existing friendly-ID reservation.
@@ -661,16 +670,9 @@ fn implementer_claims(
     store_root: &Path,
     scope: &str,
     tip: Option<&str>,
+    snapshot: &Snapshot,
 ) -> Result<Vec<(PathBuf, Claim)>> {
-    use crate::gate::canon::{Resolution, Snapshot, NODE_ALIASES_REL, RETIRED_IDS_REL};
-    let snapshot = Snapshot::of_store(store_root).map_err(|error| anyhow::anyhow!("{error}"))?;
-    let identity = |label: &str| -> Result<String> {
-        match snapshot.resolve_one(label) {
-            Resolution::Hit(key) => Ok(key.0.to_string()),
-            Resolution::Unknown => Ok(label.trim().to_ascii_uppercase()),
-            Resolution::Ambiguous(reason) => anyhow::bail!("claim identity refused: {reason}"),
-        }
-    };
+    let identity = |label: &str| claim_identity(snapshot, label);
     let wanted = identity(scope)?;
     let mut holders = Vec::new();
     if let Some(tip) = tip {
@@ -1174,7 +1176,7 @@ pub(crate) fn hostname() -> String {
 /// field, so the holder's claim and ours compare equal regardless of symlinks
 /// or `.`/`..` segments. Falls back to the lexical path when canonicalize fails
 /// (e.g. the path is being created).
-fn canonical_clone_path(clone_path: &Path) -> String {
+pub(crate) fn canonical_clone_path(clone_path: &Path) -> String {
     clone_path
         .canonicalize()
         .unwrap_or_else(|_| clone_path.to_path_buf())
@@ -1385,7 +1387,7 @@ pub(crate) fn acquire_claim_bound(
                 // trace:BUG-2658 | ai:codex
                 commit_pending_admission_writes(store_root)?;
                 let mut checks = 0;
-                let holders = loop {
+                let (holders, snapshot) = loop {
                     let tip = match refresh_store(store_root, &branch)? {
                         Ok(tip) => tip,
                         Err(e) => {
@@ -1396,11 +1398,13 @@ pub(crate) fn acquire_claim_bound(
                         }
                     };
                     if review_verb {
-                        break Vec::new();
+                        break (Vec::new(), None);
                     }
-                    let holders = implementer_claims(store_root, scope, None)?;
+                    let snapshot = Snapshot::of_store(store_root)
+                        .map_err(|error| anyhow::anyhow!("{error}"))?;
+                    let holders = implementer_claims(store_root, scope, None, &snapshot)?;
                     let [(held_path, holder)] = holders.as_slice() else {
-                        break holders;
+                        break (holders, Some(snapshot));
                     };
                     if attempt == 0
                         || *held_path != path
@@ -1408,17 +1412,18 @@ pub(crate) fn acquire_claim_bound(
                         || holder.lease_id != ours.lease_id
                         || holder.claim_id != ours.claim_id
                     {
-                        break holders;
+                        break (holders, Some(snapshot));
                     }
                     // trace:BUG-2868 | ai:codex
-                    let own = implementer_claims(store_root, scope, Some(&tip))? == holders;
+                    let own =
+                        implementer_claims(store_root, scope, Some(&tip), &snapshot)? == holders;
                     let advertised = aida_core::git_ops::remote_branch_head_sha_checked(
                         store_root, "origin", &branch,
                     )?
                     .context("origin store branch vanished during claim retry")?;
                     if advertised == tip {
                         if !own {
-                            break holders;
+                            break (holders, Some(snapshot));
                         }
                         eprintln!("origin already had this launch's own claim");
                         let outcome = AcquireOutcome::Acquired;
@@ -1434,12 +1439,40 @@ pub(crate) fn acquire_claim_bound(
                 // Reviewer admission keeps its existing policy.
                 // trace:BUG-2586 | ai:codex ai:claude
                 let mut replaced: Vec<(PathBuf, Claim)> = Vec::new();
-                if !review_verb {
+                let mut ended = Vec::new();
+                if let Some(snapshot) = snapshot {
+                    let wanted = claim_identity(&snapshot, scope)?;
                     for (held_path, holder) in holders {
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
                         {
-                            anyhow::bail!("{}", implementer_refusal(scope, &holder, &held_path));
+                            let mut mismatch = None;
+                            match crate::claim_record::ended_here(
+                                clone_path,
+                                &holder,
+                                |label| Ok(claim_identity(&snapshot, label)? == wanted),
+                                &mut mismatch,
+                            ) {
+                                Ok(true) => {
+                                    ended.push(holder.lease_id.clone().unwrap_or_default());
+                                    replaced.push((held_path, holder));
+                                    continue;
+                                }
+                                result => {
+                                    let detail = match result {
+                                        Err(error) => {
+                                            format!(". Claim record check refused: {error:#}.")
+                                        }
+                                        _ => mismatch.map_or_else(String::new, |field| {
+                                            format!(". Claim record mismatch: {field}.")
+                                        }),
+                                    };
+                                    anyhow::bail!(
+                                        "{}{detail}",
+                                        implementer_refusal(scope, &holder, &held_path)
+                                    );
+                                }
+                            }
                         }
                         salvage_exited_claim(&holder)?;
                         anyhow::ensure!(
@@ -1481,7 +1514,16 @@ pub(crate) fn acquire_claim_bound(
                         removed_rels.push(format!("{LEASES_SUBDIR}/{name}"));
                     }
                 }
-                let outcome_note = if !replaced.is_empty() {
+                let outcome_note = if !ended.is_empty() {
+                    let mut note = format!(
+                        "this clone's session with lease {} has ended",
+                        ended.join(", ")
+                    );
+                    if ended.len() != replaced.len() {
+                        note.push_str("; other replaced holders are positively dead");
+                    }
+                    Some(note)
+                } else if !replaced.is_empty() {
                     let leases: Vec<&str> = replaced
                         .iter()
                         .filter_map(|(_, h)| h.lease_id.as_deref())

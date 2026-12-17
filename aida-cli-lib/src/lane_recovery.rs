@@ -248,13 +248,7 @@ fn local_lease_holds<'a>(
     mut scopes: impl Iterator<Item = &'a str>,
 ) -> bool {
     let keys = scope_keys(store, spec, *id);
-    scopes.any(|scope| {
-        scope.eq_ignore_ascii_case(spec)
-            || (scope_can_name(scope, &keys)
-                && store
-                    .get_requirement_by_spec_id(scope)
-                    .is_some_and(|r| r.id == *id))
-    })
+    scopes.any(|scope| scope_matches(store, spec, Some((id, &keys)), scope))
 }
 
 #[cfg(test)]
@@ -262,11 +256,30 @@ thread_local! {
     static CLAIM_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+fn scope_matches(
+    store: &aida_core::RequirementsStore,
+    spec: &str,
+    wanted: Option<(&uuid::Uuid, &[String])>,
+    scope: &str,
+) -> bool {
+    scope.eq_ignore_ascii_case(spec)
+        || wanted.is_some_and(|(id, keys)| {
+            if !scope_can_name(scope, keys) {
+                return false;
+            }
+            #[cfg(test)]
+            CLAIM_LOOKUPS.with(|count| count.set(count.get() + 1));
+            store
+                .get_requirement_by_spec_id(scope)
+                .is_some_and(|r| r.id == *id)
+        })
+}
+
 // Recovery is deliberately conservative about cross-clone claims: even an old
 // claim must be released/reconciled before we advertise its work as Approved.
 // Read every claim so display/origin aliases and malformed records fail safe.
 // trace:BUG-2549 | ai:codex
-fn shared_claim_holds(
+pub(crate) fn shared_claim_holds(
     root: &Path,
     storage: &Storage,
     store: &aida_core::RequirementsStore,
@@ -288,23 +301,22 @@ fn shared_claim_holds(
     let wanted = store
         .get_requirement_unambiguous(spec)?
         .map(|r| (r.id, scope_keys(store, spec, r.id)));
+    let same_spec = |scope: &str| {
+        Ok(scope_matches(
+            store,
+            spec,
+            wanted.as_ref().map(|(id, keys)| (id, keys.as_slice())),
+            scope,
+        ))
+    };
     for entry in entries {
         let path = entry?.path();
         if path.extension().and_then(|s| s.to_str()) != Some("toml") {
             continue;
         }
         let claim: crate::coordination::Claim = toml::from_str(&std::fs::read_to_string(path)?)?;
-        if claim.scope.eq_ignore_ascii_case(spec)
-            || wanted.as_ref().is_some_and(|(id, keys)| {
-                if !scope_can_name(&claim.scope, keys) {
-                    return false;
-                }
-                #[cfg(test)]
-                CLAIM_LOOKUPS.with(|count| count.set(count.get() + 1));
-                store
-                    .get_requirement_by_spec_id(&claim.scope)
-                    .is_some_and(|r| r.id == *id)
-            })
+        if same_spec(&claim.scope)?
+            && !crate::claim_record::ended_here(root, &claim, same_spec, &mut None)?
         {
             return Ok(true);
         }
