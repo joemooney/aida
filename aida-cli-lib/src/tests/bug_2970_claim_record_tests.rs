@@ -1,4 +1,4 @@
-use super::pickup_launch_rollback_tests::{distributed_store, start};
+use super::pickup_launch_rollback_tests::{distributed_store, start, start_with_rollback};
 use super::tests::{fixture, git_ok};
 use crate::{claim_record, coordination};
 use aida_core::{git_ops, Comment, Requirement, RequirementStatus};
@@ -18,7 +18,11 @@ fn restart_replaces_own_ended_claim() {
         return;
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
-    for race in ["none", "before refresh", "rejected push"] {
+    let failures = ["rewritten", "unleased", "rollback", "kept"];
+    for race in ["none", "before refresh", "rejected push"]
+        .into_iter()
+        .chain(failures)
+    {
         let fx = fixture();
         let (store, origin) = distributed_store(&fx);
         let gh = fx.root.join("gh");
@@ -42,7 +46,11 @@ fn restart_replaces_own_ended_claim() {
         let mut req = Requirement::new("admission".into(), "fixture".into());
         req.spec_id = Some("BUG-NODE-1".into());
         req.agreed_id = Some(SPEC.into());
-        req.status = RequirementStatus::Approved;
+        req.status = if race == "unleased" {
+            RequirementStatus::Draft
+        } else {
+            RequirementStatus::Approved
+        };
         fs::create_dir_all(store.join(OBJECT).parent().unwrap()).unwrap();
         fs::write(store.join(OBJECT), serde_yaml::to_string(&req).unwrap()).unwrap();
         let retired = aida_core::node_alias::RETIRED_IDS_TOML_REL;
@@ -53,12 +61,90 @@ fn restart_replaces_own_ended_claim() {
         git_ops::add(&store, &[OBJECT, retired]).unwrap();
         git_ops::commit(&store, "seed spec").unwrap();
         assert!(git_ops::push(&store, "origin", "aida-store").unwrap());
+        let file = coordination::claim_path(&store, SPEC);
+        let rel = file.strip_prefix(&store).unwrap().to_str().unwrap();
+        let record = claim_record::path(&fx.main, SPEC);
+        if failures.contains(&race) {
+            let shim = fx.root.join("git");
+            let pending = store.join(retired);
+            let install = |pattern: &str, action: &str| {
+                crate::test_exec::write_executable(&shim, &format!(
+                    "#!/bin/sh\nset -eu\ncase \" $* \" in *'{pattern}'*) rm '{}'; {action};; esac\nexec /usr/bin/git \"$@\"\n",
+                    shim.display(),
+                ));
+            };
+            let push = " push --end-of-options origin ";
+            match race {
+                "rewritten" => {
+                    install(push, &format!(
+                        "cd '{}'; /usr/bin/git commit --amend -qm rewritten; peer=$(/usr/bin/git commit-tree 'HEAD~1^{{tree}}' -p HEAD~1 -m peer); /usr/bin/git push origin \"$peer:refs/heads/aida-store\"",
+                        store.display(),
+                    ));
+                    let error = start(SPEC, None).err().unwrap().to_string();
+                    assert!(error.contains("was not dropped"), "{error}");
+                }
+                "unleased" => {
+                    let pending = pending.display();
+                    install(
+                        push,
+                        &format!("/usr/bin/git \"$@\"; echo '# pending' >> '{pending}'; exit 0"),
+                    );
+                    let result = start_with_rollback(SPEC, None, false);
+                    let error = result.err().unwrap().to_string();
+                    assert!(error.contains("is Draft"), "{error}");
+                    req.status = RequirementStatus::Approved;
+                    fs::write(store.join(OBJECT), serde_yaml::to_string(&req).unwrap()).unwrap();
+                }
+                _ => {
+                    let receipt = start(SPEC, None).unwrap();
+                    let tree = crate::list_leases(&fx.main).pop().unwrap().worktree_path;
+                    let git = tree.join(".git");
+                    if race == "kept" {
+                        let held = origin_blob(&origin, rel);
+                        fs::rename(&git, tree.join("parked")).unwrap();
+                        drop(receipt);
+                        assert!(fs::read_to_string(&record)
+                            .unwrap()
+                            .contains("state = \"held\""));
+                        assert!(start(SPEC, Some("different-branch")).is_err());
+                        assert_eq!(origin_blob(&origin, rel), held);
+                        fs::rename(tree.join("parked"), git).unwrap();
+                        continue;
+                    }
+                    let fetch =
+                        " fetch --no-write-fetch-head --no-tags origin refs/heads/aida-store:";
+                    install(
+                        fetch,
+                        &format!("echo '# pending' >> '{}'", pending.display()),
+                    );
+                    drop(receipt);
+                    assert!(!tree.exists() && crate::list_leases(&fx.main).is_empty());
+                }
+            }
+            let old = coordination::read_claim(&file).unwrap().claim_id;
+            if race == "rewritten" {
+                git_ops::pull_rebase(&store, "origin", "aida-store").unwrap();
+                assert!(git_ops::push(&store, "origin", "aida-store").unwrap());
+                let orphan: coordination::Claim =
+                    toml::from_str(&origin_blob(&origin, rel)).unwrap();
+                assert_eq!(orphan.claim_id, old);
+            }
+            start(SPEC, None)
+                .unwrap_or_else(|error| panic!("{race}: {error:#}"))
+                .disarm();
+            let claim: coordination::Claim = toml::from_str(&origin_blob(&origin, rel)).unwrap();
+            assert_ne!(claim.claim_id, old, "{race}");
+            let new = coordination::read_claim(&file).unwrap().claim_id;
+            assert_eq!(new, claim.claim_id);
+            if race != "rewritten" {
+                assert!(origin_blob(&origin, retired).contains("# pending"));
+            }
+            continue;
+        }
         let mut receipt = start(SPEC, None).unwrap();
         let id = receipt.lease_id.clone().unwrap();
         receipt.disarm();
 
-        let file = coordination::claim_path(&store, SPEC);
-        let rel = file.strip_prefix(&store).unwrap().to_str().unwrap();
         let old = origin_blob(&origin, rel);
         aida_core::db::with_store_write_lock(&store, || {
             let mut req: Requirement = serde_yaml::from_slice(&fs::read(store.join(OBJECT))?)?;
@@ -118,6 +204,10 @@ fn restart_replaces_own_ended_claim() {
                 sessions.display(),
             ));
             refuses("dangling sessions link", "Claim record check refused");
+            fs::remove_file(sessions).unwrap();
+            fs::rename(sessions.with_extension("parked"), sessions).unwrap();
+            fs::create_dir(sessions.with_extension("missing")).unwrap();
+            refuses("existing sessions link", "Claim record check refused");
             fs::remove_file(git).unwrap();
             fs::remove_file(sessions).unwrap();
             fs::rename(sessions.with_extension("parked"), sessions).unwrap();
@@ -133,7 +223,6 @@ fn restart_replaces_own_ended_claim() {
             }
             write_lease("another", "PR-1");
             write_lease("gitlab-review", "MR-7");
-            let record = claim_record::path(&fx.main, SPEC);
             let dir = record.parent().unwrap();
             let ended = fs::read_to_string(&record).unwrap();
             fs::write(
@@ -229,6 +318,7 @@ fn restart_replaces_own_ended_claim() {
                 origin.display(),
             ));
         }
+        let receipt_before = fs::read(&record).unwrap();
         let Err(error) = start(SPEC, Some("bug-2970-restart")) else {
             panic!("accepted {race}")
         };
@@ -238,6 +328,7 @@ fn restart_replaces_own_ended_claim() {
                 .contains("Claim record mismatch: claim_id"),
             "{race}: {error:#}"
         );
+        assert_eq!(fs::read(&record).unwrap(), receipt_before, "{race}");
         assert_eq!(
             git_ok(&origin, &["rev-parse", &format!("aida-store:{rel}")]),
             git_ok(&peer, &["rev-parse", &format!("HEAD:{rel}")]),
