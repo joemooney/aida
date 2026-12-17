@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-17T04:29:31.311825338Z
+modified_at: 2026-12-17T05:59:43.969321620Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -456,6 +456,13 @@ comments:
   modified_at: 2026-12-16T10:53:02.237927101Z
   session_id: 01a27e2f-bf5c-7953-816e-16907739d640
   harness_version: 2.1.348 (Claude Code)
+- id: 01a28295-c927-71f3-ae60-52593b30ed85
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:02 MST: AC1 (the shadow_adversarial knob and its launch from review-watch) and AC2 (the comparison report command) are DROPPED; neither is on main and nobody builds them. The gate question is answered by the ruling of 2026-12-16 03:58: the existing reviewer stays the gate. The only thing left is the score of batch 8 for Joe''s decision on v0.29.0. The spec is deferred until that score is recorded here, then it is closed. No lane.'
+  created_at: 2026-12-17T05:59:43.969321620Z
+  modified_at: 2026-12-17T05:59:43.969321620Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
