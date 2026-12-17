@@ -287,20 +287,7 @@ fn story_3597_unattended_wrapped_and_other_vendor_seats_are_refused() {
 #[test]
 fn story_3597_generation_gives_a_contained_seat_no_display_yet() {
     let s = seat();
-    let git = |args: &[&str]| {
-        let mut cmd = std::process::Command::new("git");
-        cmd.arg("-C")
-            .arg(&s.1[0])
-            .args(["-c", "user.name=t", "-c", "user.email=t@t"]);
-        assert!(cmd
-            .args(["-c", "commit.gpgsign=false"])
-            .args(args)
-            .status()
-            .unwrap()
-            .success());
-    };
-    git(&["init", "-q", "-b", "main"]);
-    git(&["commit", "-q", "--allow-empty", "-m", "init"]);
+    crate::test_git::commit_fixture(&s.1[0]);
     assert!(
         paste_images(&s.1[0]),
         "the setting is on, so only the probe decides"
