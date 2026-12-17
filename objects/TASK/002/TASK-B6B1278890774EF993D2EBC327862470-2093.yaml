@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T10:21:26.084284354Z
+modified_at: 2026-12-17T10:21:54.565500875Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -428,6 +428,17 @@ comments:
   created_at: 2026-12-17T10:21:26.351784686Z
   modified_at: 2026-12-17T10:21:26.351784686Z
   session_id: 01a283814cd6
+- id: 01a28385-d0d8-7350-b4eb-071e6947507f
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17: PARKED after three blocked reviews (PR 6214 twice, PR 6219 once). Branches task-4271-cover-anchor and task-4271-cover-final are kept; supplemental tests in .aida/salvage.
+    Why it failed each time: the design pins ONE covered spec in the scan and confirms it at the write. Each review found another moment in which the pinned choice and the live store differ. Main decides again from the live store at the write, and that part is right.
+    If this is taken up again: do not pin. Decide only under the store lock, in the one place that writes the completion: go through the covered specs that are Completed THERE, take the first with fresh evidence, and write its SHA and repo. The scan only proposes the review story. Sketch first.
+    Usable on its own without this design: the wider seam guard in story_1418_completion_seam_tests.rs (it also scans aida-server, aida-cli and aida-tui), a test-only change.
+  created_at: 2026-12-17T10:21:54.565500875Z
+  modified_at: 2026-12-17T10:21:54.565500875Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
