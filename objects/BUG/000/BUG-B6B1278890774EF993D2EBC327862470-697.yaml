@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T06:08:54.259528046Z
+modified_at: 2026-12-17T06:08:57.597543489Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -794,6 +794,23 @@ comments:
   content: 'Advisor ruling, 2026-12-16: BUG-2970 C4a (the next start in the same clone replaces exactly the claim that its own ended session left behind). The whole task is the signed brief .aida/tmp/brief-BUG-2970-c4a-signed.md, sha256 49edd7220d69. New branch bug-2970-claim-record from main 4370188fc04 or later, codex, Refs, at most 260 changed lines. release_claim does not change. Earlier rulings, sketches D1 to D5 and deferred review findings on this spec are replaced and are not part of this task.'
   created_at: 2026-12-17T06:08:43.214357560Z
   modified_at: 2026-12-17T06:08:43.214357560Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2829e-3a25-7520-b03d-e75c26bfadfd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 31334305573e
+    Recorded: 2026-12-14T16:05:26.594348173+00:00
+    Findings:
+    1. F1. An exact-claim release error aborts the remaining session-end cleanup after the lease and checkout have already been removed. For example, finish a clean published lane with a valid receipt and a reachable forge while the separate store origin rejects the claim deletion push. On pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a, coordination::release_claim treats that push as best effort and session end still clears the local manifest, activity log and needs-human marker, runs the backup review enqueue, and reaches the final store and shell cleanup (session_end.rs:2258–2271, 2286–2329, 2411–2457 on main). The new propagation at session_end.rs:2271–2272 skips those steps, and standalone_implementer.rs:507–527 can only report that the lease is gone. Carry the exact-release error through the rest of teardown and report it after those independent steps run.
+    2. F2. The advisor’s criterion is “a clean lane exit (rc 0, published or nothing-to-publish) ends its own shared claim,” with immediate relaunch without force. With healthy remotes, let a sibling lane defer a tracked store write under the store writer lock after session_end.rs:2271 commits pending changes and releases its lock, but before line 2272 takes the lock inside release_claim_receipt. The exact release refresh refuses the dirty store before comparing or deleting the receipt (coordination.rs:589–603, 1677–1688 and aida-core/src/git_ops.rs:2284–2293). Origin retains the claim for the now-missing lease, so ordinary relaunch can still hit implementer admission refusal. Pinned main cbc8b8aa693d9442728ceebc5bddd9019ac5a25a already cannot release through a dirty store. This finding is against the PR’s claimed fix for that case, not a regression in main’s release itself. Use one store writer transaction for draining deferred writes, refreshing and comparing/deleting the claim, with publication outside the lock, as admission already does for its comparable drain-and-refresh sequence (coordination.rs:1379–1390).
+    3. F3. The new exact-claim seat teardown introduces an untested store-refusal path after local lease removal. The BUG-2970 fixture at coordination.rs:2802–2858 unwraps the real session end and exercises a quiet bare origin and recorded successors. It cannot show whether refusal preserves the existing cleanup guarantees once the local seat is gone. Add a focused case that fails the store push or refresh at that boundary and checks the durable warning, remaining local cleanup, and the claim on origin. Also cover a sibling deferred write across the current commit-to-refresh boundary to distinguish F2 from the existing single-writer success case.
+    4. F4. The PR title and both non-merge commit subjects (663dac0e2c4e and 31334305573e) end in (BUG-2970), even though immediate no-force relaunch remains partial under F2. Fulfill the claimed criterion or change the title and completing commit subjects to (Refs BUG-2970) for a partial slice. BUG-2970 currently reads Approved, so the Done-status follow-up does not apply.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T06:08:57.381474381Z
+  modified_at: 2026-12-17T06:08:57.381474381Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
 history:
