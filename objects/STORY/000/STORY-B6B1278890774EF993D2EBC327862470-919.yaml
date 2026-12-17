@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-17T22:29:32.953411706Z
+modified_at: 2026-12-17T22:29:48.430788683Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -437,6 +437,13 @@ comments:
   modified_at: 2026-12-17T15:56:58.326473029Z
   session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28620-3865-7611-a70a-e143e62f12c4
+  author: joe
+  content: 'Advisor ruling: ADVISOR (2026-12-17 15:31 MST): slice 4 signed, brief .aida/tmp/brief-STORY-3607-s4-signed.md, branch story-3607-train-ci-skip-identical, codex, strict, completes. Checked again by product at main 0bf76cf225b after STORY-2914 landed: the files of this slice did not move; landing_merge''s full-CI check returns at once for trains, and full_tier_gate still demands a green full run at each member''s head. Trial report: 50 one-PR trains, 8 would skip as identical, 0 of them with a red train CI. Landing machinery: clean independent review, no landing on a ruling. AIDA''s own setting stays always; it is changed only after Joe has been told.'
+  created_at: 2026-12-17T22:29:48.261628243Z
+  modified_at: 2026-12-17T22:29:48.261628243Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
