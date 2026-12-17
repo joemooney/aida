@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T22:36:19.488159804Z
+modified_at: 2026-12-17T22:40:39.788916729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -30,8 +30,10 @@ tags:
 - deferred-comment:finding-hash:888da249
 - deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
+- deferred-comment:finding-hash:930b6340
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:982cb7d4
+- deferred-comment:finding-hash:a9c497a7
 - deferred-comment:finding-hash:a9fe8ab3
 - deferred-comment:finding-hash:b4baa311
 - deferred-comment:finding-hash:c181702f
@@ -1612,6 +1614,30 @@ comments:
   created_at: 2026-12-17T22:36:19.488151668Z
   modified_at: 2026-12-17T22:36:19.488151668Z
   session_id: 01a285fdbbac
+- id: 01a2862a-28c7-7ee0-932a-482c6859116e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9c497a7
+
+    from-review:BUG-2970
+    Reviewed sha: 4d0570f4850bc8184c2eb79da12df7f03b77f173
+
+    F4 [BUG-2970] Deferred follow-up. If this becomes a partial (Refs BUG-2970) landing, the advisor should restore BUG-2970 from Done to In Progress before merge. The BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can otherwise complete it despite a Refs trailer.
+  created_at: 2026-12-17T22:40:39.623493319Z
+  modified_at: 2026-12-17T22:40:39.623493319Z
+  session_id: 01a28626e15d
+- id: 01a2862a-296c-7f83-a66a-2387e5ff7881
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:930b6340
+
+    from-review:BUG-2970
+    Reviewed sha: 4d0570f4850bc8184c2eb79da12df7f03b77f173
+
+    F5 [BUG-2970] Deferred follow-up. Persistently ineligible paths can consume the same sorted prefix every hour and keep later eligible claims from being inspected. In review_expiry.rs:82–109, 256 locally old paths with remote blobs of exactly 64 KiB that fail the eligibility filter consume the entire 16 MiB budget before a later eligible path. None of the earlier paths is removed, so the next run hits the same cutoff. The signed brief prescribes the sorted prefix and the PR body acknowledges repeated deferral. A bounded cursor or rotation could give later candidates a turn.
+  created_at: 2026-12-17T22:40:39.788912408Z
+  modified_at: 2026-12-17T22:40:39.788912408Z
+  session_id: 01a28626e15d
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
