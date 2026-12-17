@@ -12,12 +12,12 @@ description: |-
   AC4. Nothing of the AI rebuttal (STORY-3674) is deleted before it is in the separate program or Joe gives it up.
 
   Architecture change: sketch and advisor signature first.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T10:11:26.836688174Z
+modified_at: 2026-12-17T10:37:07.061051959Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:67c7f5a0
@@ -263,6 +263,12 @@ comments:
   modified_at: 2026-12-17T10:11:26.836688174Z
   session_id: 01a2836f6610
   harness_version: codex-cli 0.167.0
+- id: 01a28393-bc75-7960-a6c8-63362aba2b79
+  author: aida-publication-done
+  content: Implementer push e3a341e21ccb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T10:37:07.061051483Z
+  modified_at: 2026-12-17T10:37:07.061051483Z
+  session_id: 01a2836f6610
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
@@ -335,6 +341,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28393-bc75-7960-a6c8-632b2e8fa01d
+  author: aida-publication-done
+  timestamp: 2026-12-17T10:37:07.061049886Z
+  session_id: 01a2836f6610
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
