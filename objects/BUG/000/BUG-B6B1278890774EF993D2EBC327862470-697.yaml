@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T21:43:42.227362435Z
+modified_at: 2026-12-17T21:43:58.252220987Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1581,6 +1581,23 @@ comments:
   content: 'ADVISOR RULING (2026-12-17): BUG-2970, fix round 3 of PR 6243. F1 and F2 of the review of 0afb1e19d49 are taken; F3 is answered by them (the PR still completes the spec). The signed brief is the whole task: .aida/tmp/brief-BUG-2970-c5x-r3-signed.md (sha256 3c3db1f026c4), branch bug-2970-review-claim-expiry, codex, one commit, at most 80 added lines.'
   created_at: 2026-12-17T21:43:41.963090316Z
   modified_at: 2026-12-17T21:43:41.963090316Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285f6-4017-77b1-83d8-6d617a2dd707
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0afb1e19d498
+    Recorded: 2026-12-17T21:41:23.901920753+00:00
+    Findings:
+    1. F1 [BUG-2970] The deletion can still be published to a hub the fetch did not read. The signed round-2 brief requires the push to go to 'the hub that was read, or [be] refused if that hub is excluded by then'. review_expiry.rs:53–55 and :108 save a hub for push, but fetch_store_tip re-enters store_pull_remote at aida-core/src/git_ops.rs:2173. The registered callback reloads the clone-local policy at aida-cli-lib/src/store_local.rs:173–195 and :206–217. Start with origin A allowed, so the caller saves A. Exclude A and allow B before the nested lookup, so the fetch reads B. Reallow A before the exact push. If A is an ancestor of B, the ordinary fast-forward can publish B's commits plus the deletion to A, even though this run never fetched A. No ref rewind is needed. Protected main e7bf33801f232617230153fe343764a9690f2f3d leaves A's ref alone during hygiene. Previous reviewed head 3cae88d0d5e0578564a4cfa76c30ae13e04e3591: yes. With the same policy at effective fetch and push, its independent lookups at review_expiry.rs:54 and :91–95 also allow B-to-A publication. Use a fetch that honors a resolved route or returns the actual remote alongside the pinned tip, and retain the push policy recheck. A disposable two-hub fixture can change the policy consulted by the registered callback without replacing it.
+    2. F2 [BUG-2970] The new batch read can abort hygiene before it reports existing keep items. C5x says an expiry error 'never changes the exit code, keep_items or the line routed to the advisor'. In review_expiry.rs:71–96 every candidate's remote body is collected into one Vec before the 500-deletion limit applies. The local 64 KiB check does not constrain the fetched blob. mandate.rs:190–215 uses a 600-second default deadline and bounded_process.rs:62–66,409 captures stdout without a practical byte ceiling. For example, 500 small, old local claims whose paths on the fetched tip contain the same malformed 2 MiB blob yield roughly 1 GiB of batch stdout from one stored Git object. On a memory-limited runner this can kill hygiene before session_hygiene.rs:511–520 prints its summary and routing line. The push cutoff is checked after the read. Protected main e7bf33801f232617230153fe343764a9690f2f3d reaches the existing reporting path with the same claims. Previous reviewed head 3cae88d0d5e0578564a4cfa76c30ae13e04e3591: no. Its refreshed scan bounds each file to 64 KiB and its Git response contains at most 500 hashes, with no bulk body capture. Bound the actual batch bytes and fit the read inside the remaining hygiene budget so a refusal can return through finish_hygiene.
+    3. F3 [BUG-2970] Completion metadata is premature. The current PR title and the three change subjects at e622bcbce9aa, 3cae88d0d5e0 and 0afb1e19d498 all use the completing (BUG-2970) trailer while F1 and F2 leave claimed criteria unmet. Correct the criteria or use (Refs BUG-2970) in the PR title and change subjects for a partial landing. Previous reviewed head 3cae88d0d5e0578564a4cfa76c30ae13e04e3591: yes. Its two change subjects and title used the same completing trailer and the fetch/push hub criterion was already unmet, as documented in the round-2 review.
+    4. F4 [BUG-2970] Deferred follow-up. If the PR becomes a partial (Refs BUG-2970) landing, the advisor should restore BUG-2970 from Done to In Progress before it lands. aida show BUG-2970 reports Done, so the BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can otherwise complete it despite a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T21:43:57.719495623Z
+  modified_at: 2026-12-17T21:43:57.719495623Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
