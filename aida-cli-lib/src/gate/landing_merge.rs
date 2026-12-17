@@ -15,6 +15,7 @@
 
 use crate::forge::{ChangeRef, Forge, MergeOptions, MergeResult};
 use crate::gate::ship::ShipRefusal;
+use std::path::Path;
 
 /// Which merge path is merging.
 // trace:STORY-2903 | ai:claude
@@ -194,6 +195,7 @@ pub(crate) fn land(
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
     attempt.sent.set(false);
+    full_ci(forge, root, attempt)?;
     let Attempt {
         caller,
         change,
@@ -230,6 +232,61 @@ pub(crate) fn land(
             .change_metadata(change.id, &mut crate::network_retry::NoopSink)
             .map(|metadata| metadata.base_ref)
     })
+}
+
+// trace:STORY-2914 | ai:codex
+fn full_ci(forge: &dyn Forge, root: &Path, attempt: &Attempt<'_>) -> Result<(), MergeError> {
+    use crate::full_tier::FullTier;
+    // The train proves each member's head and its own head and logs its own override.
+    // Other forges, including mirrors, lack this GitHub workflow check, as in require_full_ship_ci.
+    if attempt.caller == Caller::Train || forge.kind() != crate::forge::ForgeKind::GitHub {
+        return Ok(());
+    }
+    let pr = format!("PR-{} is not merged", attempt.change.id);
+    let refuse = |why| MergeError::Refused(ShipRefusal::CiRed, format!("{pr}: {why}"));
+    match crate::full_tier::repo_is_tiered(&crate::worktree_gc::main_worktree_root_from(root)) {
+        Ok(false) => return Ok(()),
+        Err(e) => return Err(refuse(format!("cannot read CI tiers ({e}); try again"))),
+        Ok(true) => {}
+    }
+    let Some(head) = attempt.opts.match_head.as_deref() else {
+        let why = "its head is not pinned, so its CI cannot be judged";
+        return Err(refuse(format!("{why}; retry with a pinned head")));
+    };
+    let context = if !attempt.entry.policy.waits_for_ci() {
+        use super::mandate_gates::{load_human_gates, touches_gates};
+        let base = &attempt.admitted_base;
+        let hit = (|| {
+            super::ci_freshness::fetch_refs(root, base, &attempt.change.branch).ok()?;
+            let base_ref = format!("refs/remotes/origin/{base}");
+            let paths = crate::land::changed_paths(root, &base_ref, head).ok()?;
+            let gates = load_human_gates(root).ok()?;
+            Some(touches_gates(&paths, &gates.protected))
+        })();
+        match hit {
+            Some(Some(hit)) => format!(" (touches protected path {})", hit.path),
+            Some(None) => return Ok(()),
+            None => " (its protected paths could not be read)".into(),
+        }
+    } else {
+        String::new()
+    };
+    let checks = forge.commit_checks(head).map_err(|e| {
+        let why = "its full-tier CI could not be read";
+        refuse(format!("{why} ({e:#}){context}; try again"))
+    })?;
+    let tier = crate::full_tier::judge(&checks, true);
+    if let Some(reason) = crate::full_tier::admission_refusal(&tier, head) {
+        let add = "add the `ci:full` label to run it, then try again";
+        let (reason, next) = match tier {
+            // Replace the train-specific instructions on the missing-run diagnosis.
+            FullTier::Missing => (reason.split(": ").next().unwrap_or(&reason), add),
+            FullTier::Pending { .. } => (reason.as_str(), "try again when it has finished"),
+            _ => (reason.as_str(), add),
+        };
+        return Err(refuse(format!("{reason}{context}; {next}")));
+    }
+    Ok(())
 }
 
 fn merge_with_base_read(
@@ -323,7 +380,7 @@ pub(crate) enum BehindBase {
     /// The base's new commits touch these paths the change also touches.
     Overlap(Vec<String>),
     /// The change touches this gate/authority path (or the protected set
-    /// could not be read: `None`), which needs full CI on the current base.
+    /// could not be read: `None`), so the head must be updated to its base.
     GatePath(Option<String>),
 }
 
@@ -808,3 +865,7 @@ mod story_2903_review_gated_base_tests;
 #[cfg(test)]
 #[path = "tests/story_2905_train_recheck_tests.rs"]
 mod story_2905_train_recheck_tests;
+
+#[cfg(test)]
+#[path = "tests/story_2914_full_tier_at_merge_tests.rs"]
+mod story_2914_full_tier_at_merge_tests;

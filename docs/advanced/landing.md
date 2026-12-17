@@ -18,9 +18,9 @@ happens when main goes red. The train itself is described in the
 
 `[landing] mode` in `.aida/config.toml` chooses what a merge into the default branch waits for: `ci-gated` (the default) or `review-gated`. AIDA reads it from the default branch only, so a pull request cannot relax it with its own copy. A value it does not recognise falls back to `ci-gated`, with a warning.
 
-In `ci-gated` mode, `aida pr ship` waits for CI on the head, and the train admits only a green full-tier head. Choose it (the default) when a broken main is expensive: many changes land at once, a revert is slow, or nobody watches main after a merge. The CI sections below describe this mode.
+In `ci-gated` mode, `aida pr ship` waits for CI on the head, and repositories with CI tiers require a green full run at the exact head before merging. Choose it (the default) when a broken main is expensive: many changes land at once, a revert is slow, or nobody watches main after a merge. The CI sections below describe this mode.
 
-In `review-gated` mode, a change merges as soon as it has an independent approval at its exact head and no hold. Nothing waits for CI; CI runs on the default branch after the merge. Choose it when review rounds are slow because they queue behind CI, and a broken main can be fixed or reverted quickly. Nothing else relaxes: the approval must be at the exact head and from someone who did not author the change, every hold binds, and mandate path coverage still applies. In exchange, the advisor seat (or the operator at a terminal) performs the merge, and only for a change it authored none of.
+In `review-gated` mode, a change needs an independent approval at its exact head and must clear every hold. In repositories with CI tiers, only changes that touch a protected path need a green full run at the exact head before merging. Choose it when review rounds are slow because they queue behind CI, and a broken main can be fixed or reverted quickly. Nothing else relaxes: the approval must be at the exact head and from someone who did not author the change, every hold binds, and mandate path coverage still applies. In exchange, the advisor seat (or the operator at a terminal) performs the merge, and only for a change it authored none of.
 
 There is no train in `review-gated` mode. A head behind its base merges as it is when none of the base's new commits touched a file it changes (an edit later reverted still counts) and it changes no protected (gate or authority) path. Otherwise it is refused until the branch is updated and the update is reviewed. Every merging command judges this at the moment it merges, against the base as the forge has it then.
 
@@ -35,9 +35,9 @@ A normal `aida dev build` promotion refuses before building if it cannot read th
 | Command | `ci-gated` | `review-gated` |
 |---|---|---|
 | `aida pr ship` | waits for CI on the head | merges on the approval; the advisor or the operator only |
-| `aida queue work` (the drain's merge phase) | waits for CI on the head | merges on the approval; the advisor or the operator only |
-| `aida burndown` (the wave merge) | waits for CI on the head | merges on the approval; the advisor or the operator only |
-| `aida release --after-pr` | waits for CI on the head | waits for CI on the head (a release must build) |
+| `aida queue work` (the drain's merge phase) | Waits for CI on the head. Tiered repositories require a green full run at the exact head. | Merges on approval. In tiered repositories, a protected change needs a green full run at the exact head. Only the advisor or operator can merge. |
+| `aida burndown` (the wave merge) | Waits for CI on the head. Tiered repositories require a green full run at the exact head. | Merges on approval. In tiered repositories, a protected change needs a green full run at the exact head. Only the advisor or operator can merge. |
+| `aida release --after-pr` | Waits for CI on the head. Tiered repositories require a green full run at the exact head. | Waits for CI on the head for every change, including ordinary changes. In tiered repositories, only a change that touches a protected path needs a green full run at the exact head. |
 | `aida land run` | boards ready changes onto the train | ships each ready change once when the run may merge it; otherwise reports it |
 | `aida pr train` | as described below | the advisor or the operator only; each car's authority is judged before the merge |
 
