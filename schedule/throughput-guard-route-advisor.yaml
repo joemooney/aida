@@ -5,3 +5,10 @@ last_by:
   session: 01a282df-04a8-7462-900a-9ab428ed5f1f
   vendor: claude
 result: done
+note: '[STUCK-REWORK] #6216 has changes requested at 73b746be (round 1) and no lane or session on it for 53 min -> route rework of #6216 to a lane'
+due_since: 2026-12-17T08:52:59.063184420Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-17T08:52:59Z
+  job: throughput-guard
+  error: '[STUCK-REWORK] #6216 has changes requested at 73b746be (round 1) and no lane or session on it for 53 min -> route rework of #6216 to a lane'
