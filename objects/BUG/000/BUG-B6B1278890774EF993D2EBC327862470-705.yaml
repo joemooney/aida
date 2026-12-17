@@ -22,6 +22,7 @@ req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:087584b5
+- deferred-comment:finding-hash:8d994d37
 - deferred-comment:finding-hash:a0150446
 - deferred-comment:finding-hash:cb85a9da
 relationships:
@@ -260,6 +261,18 @@ comments:
   modified_at: 2026-12-17T15:53:39.170109172Z
   session_id: 01a2845fc352
   harness_version: 2.1.337 (Claude Code)
+- id: 01a284bb-327c-7a33-b35f-f8925f7d323f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d994d37
+
+    from-review:BUG-2978
+    Reviewed sha: a2385ba9186353ee425f209e28fde88d98742427
+
+    Deferred follow-up. Make the new byte-limit fixture independent of TMPDIR length. At aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:302–310, when the canonical tempfile directory is 120 bytes long, the 200-character root segment, two fixed entries and 64 target-path prefixes already cost 67,812 bytes before any target basename characters. Subtraction from 65,536 then underflows or wraps, so the fixture fails before testing the guard. Choose the padding segment using the full canonical temporary path, or use a bounded scratch path. The pinned base has no such fixture.
+  created_at: 2026-12-17T15:59:50.396698929Z
+  modified_at: 2026-12-17T15:59:50.396698929Z
+  session_id: 01a284b7102f
 - id: 01a284bc-aa26-7b11-861b-5cb059199f52
   author: aida-publication-done
   content: Implementer push a2385ba91863 declared this spec complete for its scope; Done until it lands.
