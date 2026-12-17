@@ -887,6 +887,132 @@ fn end_removing(id: &str, force: bool) -> anyhow::Result<()> {
     )
 }
 
+#[test]
+fn bug_2760_session_end_keeps_late_work() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let trust = &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))];
+    let rows = ["untracked", "changed", "staged", "config-no"];
+    for (mail, row) in [false, true]
+        .into_iter()
+        .flat_map(|mail| rows.map(|row| (mail, row)))
+    {
+        let repo = repo();
+        let root = repo.path();
+        let wt = worktree(root, row);
+        let id = "0019f2760001";
+        let lease = write_lease(root, id, &wt, row, "");
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, trust);
+        let claim = crate::coordination::claim_path(&root.join(".aida-store"), "TASK-1843");
+        std::fs::create_dir_all(claim.parent().unwrap()).unwrap();
+        let bytes = b"scope = \"TASK-1843\"\nlease_id = \"0019f2760001\"\n";
+        std::fs::write(&claim, bytes).unwrap();
+        crate::worktree_gc::link_worktree_runtime_state(root, &wt).unwrap();
+        if mail {
+            put_mail(&wt, "kept.json");
+            crate::mail_retention::preserve_fixture_mail(root, &wt);
+        }
+        if row == "config-no" {
+            git(root, &["config", "status.showUntrackedFiles", "no"]);
+        }
+        let name = match row {
+            "changed" => "README.md",
+            _ => "late",
+        };
+        let path = wt.join(name);
+        let tree = wt.clone();
+        let late = path.clone();
+        crate::mail_retention::on_before_guarded_removal(move || {
+            std::fs::write(late, "late work\n").unwrap();
+            if row == "staged" {
+                git(&tree, &["add", "late"]);
+            }
+        });
+        let err = end_removing(id, false).expect_err(row).to_string();
+        assert!(err.contains("--force"), "{err}");
+        assert_late_retained(&lease);
+        assert_eq!(std::fs::read(&claim).unwrap(), bytes);
+        assert!(wt.join(".aida/sessions").is_symlink());
+        assert!(wt.join(".aida-store").is_symlink());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "late work\n");
+        if mail {
+            assert_eq!(mail_in(&wt), ["kept.json"]);
+        } else {
+            git(&wt, &["reset", "--hard", "HEAD"]);
+            git(&wt, &["clean", "-f", "--", "late"]);
+        }
+        end_removing(id, mail).unwrap();
+        assert!(!wt.exists() && !lease.exists());
+    }
+}
+
+#[test]
+fn bug_2760_session_end_removal_controls_and_pushed_index() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    for row in ["clean", "ignored", "gone", "pushed", "untracked", "staged"] {
+        let repo = repo();
+        let root = repo.path();
+        let wt = worktree(root, "pushed");
+        let id = "0019f2760002";
+        let lease = write_lease(root, id, &wt, "pushed", "");
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        if row == "ignored" {
+            std::fs::write(root.join(".git/info/exclude"), "build\n").unwrap();
+            aida_core::git_ops::ensure_aida_runtime_excluded(&wt).unwrap();
+            std::fs::write(wt.join("build"), "ignored\n").unwrap();
+        } else if row == "gone" {
+            std::fs::remove_dir_all(&wt).unwrap();
+        } else if row != "clean" {
+            std::fs::write(wt.join("already-pushed"), "pushed\n").unwrap();
+            git(&wt, &["add", "already-pushed"]);
+            let tree = git(&wt, &["write-tree"]);
+            let commit = git(&wt, &["commit-tree", &tree, "-p", "HEAD", "-m", "pushed"]);
+            git(root, &["update-ref", "refs/remotes/origin/pushed", &commit]);
+        }
+        if matches!(row, "untracked" | "staged") {
+            let tree = wt.clone();
+            crate::mail_retention::on_before_guarded_removal(move || {
+                std::fs::write(tree.join("late"), "new work").unwrap();
+                if row == "staged" {
+                    git(&tree, &["add", "late"]);
+                }
+            });
+            let err = end_removing(id, false).expect_err(row).to_string();
+            assert!(err.contains("--force"), "{err}");
+            assert_late_retained(&lease);
+            assert_eq!(std::fs::read(wt.join("late")).unwrap(), b"new work");
+        } else {
+            end_removing(id, false).unwrap();
+            assert!(!wt.exists() && !lease.exists());
+        }
+    }
+}
+
+#[test]
+fn bug_2760_escalated_cleanup_saves_work_or_keeps_the_tree() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let _trust = crate::test_env::EnvVarGuard::set("AIDA_TRUST_PID_NAMESPACE", "1");
+    for fail in [false, true] {
+        let repo = repo();
+        let root = repo.path();
+        let wt = worktree(root, "escalated");
+        let extra = "escalated_to_human = \"2026-10-27T00:00:00Z\"\n";
+        let lease = write_lease(root, "0019f2760003", &wt, "escalated", extra);
+        std::fs::write(wt.join("README.md"), "tracked change\n").unwrap();
+        std::fs::write(wt.join("new"), "untracked content\n").unwrap();
+        let salvage = root.join(".aida/salvage");
+        if fail {
+            std::fs::write(&salvage, "blocks patch creation").unwrap();
+        }
+        crate::leases::cleanup_escalated_leases_for_spec(root, "TASK-1843");
+        assert_eq!((wt.exists(), lease.exists()), (fail, fail));
+        if !fail {
+            let mut patches = std::fs::read_dir(salvage).unwrap();
+            let diff = std::fs::read_to_string(patches.next().unwrap().unwrap().path()).unwrap();
+            assert!(diff.contains("+tracked change") && diff.contains("+untracked content"));
+        }
+    }
+}
+
 // trace:BUG-2749 | ai:codex
 #[test]
 fn bug_2749_session_end_retains_missing_checkout_with_staged_work() {

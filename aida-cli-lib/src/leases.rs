@@ -3859,7 +3859,7 @@ pub(crate) fn cleanup_escalated_leases_for_spec(project_root: &std::path::Path, 
         );
         // A tree still in use keeps its lease (force_cleanup_lease says why);
         // count only leases that were actually released. trace:BUG-1947 | ai:claude
-        force_cleanup_lease(project_root, &lease);
+        salvage_and_cleanup_escalated_lease(project_root, &lease);
         if !lease_path(project_root, &lease.id).exists() {
             cleaned += 1;
         }
@@ -3872,6 +3872,30 @@ pub(crate) fn cleanup_escalated_leases_for_spec(project_root: &std::path::Path, 
             if cleaned == 1 { "" } else { "s" },
         );
     }
+}
+
+// Triage does not authorize discarding work. trace:BUG-2760 | ai:codex
+pub(crate) fn salvage_and_cleanup_escalated_lease(
+    project_root: &std::path::Path,
+    lease: &SessionLease,
+) -> bool {
+    match crate::worktree_gc::salvage_worktree_patch(
+        project_root,
+        &lease.scope,
+        lease.role.as_deref(),
+        &lease.worktree_path,
+    ) {
+        Ok(Some(path)) => eprintln!("Salvaged work to {}", path.display()),
+        Ok(None) => {}
+        Err(err) => {
+            eprintln!(
+                "Could not save work from {}: {err:#}. Keeping the lease and worktree.",
+                lease.worktree_path.display()
+            );
+            return false;
+        }
+    }
+    force_cleanup_lease(project_root, lease)
 }
 
 /// TASK-1311: the per-row requeue affordance under a NeedsAttention spec in
