@@ -1,5 +1,6 @@
 id: 01a284dd-883d-70a0-84c9-fac9307b2e86
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2191
+agreed_id: TASK-4402
 title: 'The permissions page starts with an explanation in plain words: why a command comes back to you, and what to do'
 description: |
   Operator request, 2026-12-17: the permission system is hard to understand, also for the person who runs it. The page docs/advanced/authority-and-seats.md (published as authority.html) is correct, but it is written for experts and does not explain why a sandboxed agent hands a command back to the operator.
@@ -21,6 +22,13 @@ tags:
 - authority
 - docs
 - website
+history:
+- id: 01a284df-d805-7032-86d4-f7f690890216
+  author: joe
+  timestamp: 2026-12-17T16:39:52.069839139Z
+  session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
   branch: main
