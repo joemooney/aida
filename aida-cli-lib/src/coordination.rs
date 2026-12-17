@@ -2165,6 +2165,7 @@ fn claim_has_pending_change(store: &Path, rel: &str) -> Result<bool> {
 
 fn read_at_tip(store: &Path, tip: &str, args: &[&str]) -> Result<Vec<u8>> {
     let mut command = aida_core::git_ops::host_fetch_git_command(store);
+    command.env("GIT_NO_LAZY_FETCH", "1");
     let out = command.args(args).output()?;
     anyhow::ensure!(
         out.status.success(),
@@ -2188,6 +2189,30 @@ fn read_claim_at_tip(store: &Path, tip: &str, rel: &str) -> Result<Option<Claim>
     let object = format!("{tip}:{rel}");
     let blob = read_at_tip(store, tip, &["cat-file", "blob", &object])?;
     Ok(parse_claim(&blob))
+}
+
+// Read only the last fetched tracking tip under the recovery write lock.
+// trace:BUG-2970 | ai:codex
+pub(crate) fn fetched_claim_allows_recovery(store: &Path, claim: &Claim) -> Result<bool> {
+    let head = read_at_tip(store, "HEAD", &["symbolic-ref", "--quiet", "HEAD"])?;
+    let branch = std::str::from_utf8(&head)?
+        .trim_end_matches('\n')
+        .strip_prefix("refs/heads/")
+        .context("invalid store branch")?;
+    let tracking = format!("refs/remotes/origin/{branch}");
+    let oid = read_at_tip(
+        store,
+        &tracking,
+        &["show-ref", "--verify", "--hash", &tracking],
+    )?;
+    let revision = format!("{}^{{commit}}", std::str::from_utf8(&oid)?.trim());
+    let tip = read_at_tip(store, &tracking, &["rev-parse", "--verify", &revision])?;
+    let tip = std::str::from_utf8(&tip)?.trim();
+    let path = claim_path(Path::new(""), &claim.scope);
+    let rel = path.to_str().context("invalid claim path")?;
+    Ok(claim_entry_at_tip(store, tip, rel)?.is_empty()
+        || read_claim_at_tip(store, tip, rel)?
+            .is_some_and(|current| claim.claim_id.is_some() && current.claim_id == claim.claim_id))
 }
 
 /// List the cross-clone lease claims currently recorded on the store. Returns

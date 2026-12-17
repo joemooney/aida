@@ -315,24 +315,27 @@ fn shared_claim_holds(
         {
             if let Some((id, _)) = &wanted {
                 let folded_id = id.to_string();
-                let same_spec = |label: &str| {
-                    let snapshot = claim_snapshot
+                let snapshot = || {
+                    claim_snapshot
                         .get_or_init(|| Snapshot::of_store(&store_root))
                         .as_ref()
-                        .map_err(|error| anyhow::anyhow!("{error}"))?;
+                        .map_err(|error| anyhow::anyhow!("{error}"))
+                };
+                let same_spec =
+                    |label: &str| crate::coordination::same_spec(snapshot()?, &claim.scope, label);
+                if crate::claim_record::ended_here(root, &claim, same_spec, &mut None)? {
                     anyhow::ensure!(
-                        matches!(snapshot.resolve_one(&claim.scope), Resolution::Hit(key) if key.0 == *id),
+                        matches!(snapshot()?.resolve_one(&claim.scope), Resolution::Hit(key) if key.0 == *id),
                         "shared claim scope does not resolve to the recovered spec"
                     );
-                    crate::coordination::same_spec(snapshot, &claim.scope, label)
-                };
-                if crate::claim_record::ended_here(root, &claim, same_spec, &mut None)?
-                    && !crate::leases::list_leases_strict_all(root)
+                    if !crate::leases::list_leases_strict_all(root)
                         .map_err(anyhow::Error::msg)?
                         .iter()
                         .any(|lease| lease.folded.contains(&folded_id))
-                {
-                    continue;
+                        && crate::coordination::fetched_claim_allows_recovery(&store_root, &claim)?
+                    {
+                        continue;
+                    }
                 }
             }
             return Ok(true);

@@ -7,6 +7,7 @@ use std::{fs, path::Path};
 
 const SPEC: &str = "BUG-2970";
 const OBJECT: &str = "objects/BUG/000/BUG-NODE-1.yaml";
+const TRACKING: &str = "refs/remotes/origin/aida-store";
 
 fn origin_blob(origin: &Path, rel: &str) -> String {
     git_ok(origin, &["show", &format!("aida-store:{rel}")])
@@ -319,6 +320,34 @@ fn restart_replaces_own_ended_claim() {
             recover("R5 folded UUID", RequirementStatus::InProgress);
             fs::write(&folded, lease_body).unwrap();
             recover("R7 unrelated leases", RequirementStatus::Approved);
+            for path in [
+                &lease,
+                &folded,
+                &crate::leases::lease_path(&fx.main, "gitlab-review"),
+            ] {
+                fs::remove_file(path).unwrap();
+            }
+            assert_eq!(fs::read_dir(sessions).unwrap().count(), 0);
+            let good = git_ok(&store, &["rev-parse", "HEAD"]);
+            let path = store.join(OBJECT);
+            let correct = fs::read_to_string(&path).unwrap();
+            let wrong = uuid::Uuid::new_v4();
+            fs::write(
+                &path,
+                correct.replace(&uuid.to_string(), &wrong.to_string()),
+            )
+            .unwrap();
+            git_ops::add(&store, &[OBJECT]).unwrap();
+            git_ops::commit(&store, "seed wrong committed identity").unwrap();
+            fs::write(&path, &correct).unwrap();
+            recover("R9 wrong identity", RequirementStatus::InProgress);
+            git_ok(&store, &["reset", "--mixed", &good]);
+            recover("R9 matching identity", RequirementStatus::Approved);
+            let tip = git_ok(&store, &["rev-parse", TRACKING]);
+            git_ok(&store, &["update-ref", "-d", TRACKING]);
+            recover("R10 missing tracking ref", RequirementStatus::InProgress);
+            git_ok(&store, &["update-ref", TRACKING, &tip]);
+            fs::write(path, correct).unwrap();
             start(SPEC, Some("bug-2970-restart")).unwrap().disarm();
             let published: coordination::Claim =
                 toml::from_str(&origin_blob(&origin, rel)).unwrap();
@@ -359,6 +388,19 @@ fn restart_replaces_own_ended_claim() {
             "successor"
         };
         git_peer(&["push", "origin", &format!("HEAD:refs/heads/{tip}")]);
+        if race == "before refresh" {
+            crate::test_git::submodule::git(&store, &["fetch", "origin"]);
+            let fetched: coordination::Claim =
+                toml::from_str(&git_ok(&store, &["show", &format!("{TRACKING}:{rel}")])).unwrap();
+            assert_eq!(fetched.claim_id, successor.claim_id);
+            assert_eq!(
+                coordination::read_claim(&file).unwrap().claim_id,
+                old_claim.claim_id
+            );
+            let body = fs::read(store.join(OBJECT)).unwrap();
+            recover("R8 stale checkout", RequirementStatus::InProgress);
+            fs::write(store.join(OBJECT), body).unwrap();
+        }
         if race == "rejected push" {
             crate::test_exec::write_executable(&fx.root.join("git"), &format!(
                 "#!/bin/sh\nset -eu\ncase \" $* \" in *' push --end-of-options origin '*) /usr/bin/git -C '{}' update-ref refs/heads/aida-store refs/heads/successor;; esac\nexec /usr/bin/git \"$@\"\n",
