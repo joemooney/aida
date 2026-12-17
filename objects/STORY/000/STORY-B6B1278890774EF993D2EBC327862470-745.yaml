@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-16T18:28:52.797010890Z
+modified_at: 2026-12-17T10:27:48.900143833Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -615,6 +615,21 @@ comments:
   modified_at: 2026-12-16T18:28:52.797010890Z
   session_id: 01a2801a-a471-71e0-bfb6-9f8709da64dd
   harness_version: 2.1.349 (Claude Code)
+- id: 01a2838b-38f6-7262-ab42-3d21c8886f31
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17: this log is closed. Evidence by item: .aida/tmp/evidence-STORY-2822.md (product seat; checked by spec status, help text and grep, no behaviour re-tested).
+    - Fixed on main or in a completed spec: 1, 2, 3, 4, 10, 12, 13, 15, and also 11 (seat publishing takes its base from the track; test bug_2604_seat_publication_selects_track_base) and 16 (`aida pr auto-queue-review`; `aida session end` also runs it for PRs made with gh).
+    - Own spec: 14 (STORY-2660).
+    - Recorded as a FAQ: 7 (FAQ-155). 9: `aida faq` exists; `aida search --type` is not planned, use `aida list --type`.
+    - 5: the named bugs are completed (BUG-2551, BUG-2584); long store pulls still occur now and then.
+    - 6 and 8: partly covered, NOT verified. The add text says the ID is final, and each command prints `cache: stale`. If one of them hurts again, it gets its own bug.
+    Leftovers from the comments, each with a workaround and not planned (Joe 12-14: no new small core specs): comments 40, 41, 61, 71, 74.
+    From now on friction goes to the spec it concerns, or becomes a FAQ when a working command is the answer.
+  created_at: 2026-12-17T10:27:48.900143833Z
+  modified_at: 2026-12-17T10:27:48.900143833Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
