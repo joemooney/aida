@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2978",
+  "publishes": [
+    {
+      "at": "2026-12-17T17:47:00.277957159Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T11:34:02.172880283Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6221,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "af2d1aabd0b7a1375a902aaa5c014f782ce5e848"
+      }
+    },
+    {
+      "ts": "2026-12-17T11:34:16.829213106Z",
+      "spec": "BUG-2978",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep — request changes. Reviewed the generated worksheet and all five files of the landed diff against protected main 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e, landed tree 3910f172e3e85238b1c979ddb7c010a3e1afbace, and merge base 78b7d1f7769ed832ea945dc499910f958e84d11d. The attested head is af2d1aabd0b7a1375a902aaa5c014f782ce5e848. The one newer base commit adds a separate test module in seat_clone.rs and changes unrelated claim handling. No finding depends on a base-changed hunk.\n\nBUG-2978 bug protocol (PR touches at least one test file) — met. The PR changes two Rust test files. The PR title and both commit subjects carry completing (BUG-2978) trailers. The spec is in-progress.\n\nBUG-b6b1278890774ef993d2ebc327862470-705.acf0b38e — verified by the per-root fixed-directory inventory through claude_contained_settings_json into both deny layers, with the BUG-2911 inventory and hook handling retained. The added tests cover an existing and an absent folder (cargo test -p aida-cli-lib --lib bug_2978), with a multi-root test gap recorded below.\nBUG-b6b1278890774ef993d2ebc327862470-705.ac9dc3db — verified by source inspection of canonicalization, root_rule_path validation and error propagation before the settings document is returned. The changed folder-specific refusal cases lack direct tests.\nBUG-b6b1278890774ef993d2ebc327862470-705.ac8bbd87 — verified by the two-root refusal, canonical-parent refusal and standalone worktree-path settings assertions in cargo test -p aida-cli-lib --lib bug_2978_worktree_below_claude_folder_launches_alone_and_refuses_beside_it.\nBUG-b6b1278890774ef993d2ebc327862470-705.acc97019 — verified by inspection of the worktree-root settings fixtures and the recorded seat-clone fixture in cargo test -p aida-cli-lib --lib bug_2978. With the production change reverted, the required folder denyWrite entry is absent. The PR body reports all five new tests failed with that mutation.\n\nExact-head GitHub FAST gates and compile were running at review time. The PR body reports exit 101 for the final targeted run (170 passed, three failed). The linked-worktree failure is attributable to this PR and source-confirmed. The author reports the other two failures also occurred with the fix reverted. No local tests were run. The signed brief calls for reporting the failed existing assertion without editing it and for a passing final targeted run. The advisor needs to resolve that conflict before landing.",
+        "recovery_hint": "address the review findings, move BUG-2978 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T12:25:03.244055083Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6221,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "961a412b26489a771854bc0479561ebcbcc3dd06"
+      }
+    },
+    {
+      "ts": "2026-12-17T12:25:17.761974782Z",
+      "spec": "BUG-2978",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2978 acceptance walk for head 961a412b26489a771854bc0479561ebcbcc3dd06. PASS acf0b38e for generated policy: the landed source adds the whole folder to both layers for each root, retains the named BUG-2911 paths and covers present and absent folders. PASS ac9dc3db: an unexpressible canonical folder target and a dangling link refuse generation; the new rows check the returned errors. PASS ac8bbd87: a nested root launches alone and is clearly refused when the enclosing root is in the same list; there is also a canonical-target refusal case. PASS acc97019 for worktree and clone tests that distinguish absence of the new rule. Separately, ADR-76 blocks the surviving first-root-only mutation when the folder is missing and the root has two spellings. The exact linked-worktree deny list is updated and the old settings-directory test is renamed. The mandatory rule also pushes a previously valid inventory from 65,506 to 65,787 estimated bytes and refuses launch at the existing 65,536-byte guard. The advisor noted the rarity and fail-closed behavior. The active regression policy still makes the availability regression blocking. The PR description needs an exact-head evidence update as a deferred follow-up. Reviewed the landed tree against protected main 8f78757e604e52f59116428636b8b2ed89812026. The original head is one commit behind and neither blocking finding depends on that base change. CI was pending at review time. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2978 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T13:52:45.461166042Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6221,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0ee4b91cb8953d1f2ab416455d8e86a1032c1376"
+      }
+    },
+    {
+      "ts": "2026-12-17T13:53:00.197605182Z",
+      "spec": "BUG-2978",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2978, review round 3. Reviewed the landed tree 778b8044d606540707185e4e28af30d9842fc0be against protected main 700e63a2631fea61ac27504fa3918641c7fcc539, attesting PR head 0ee4b91cb8953d1f2ab416455d8e86a1032c1376. PASS acf0b38e: the generated policy adds the rest of the .claude folder to tool Edit denies and sandbox denyWrite for every root spelling, retaining BUG-2911 entries. PASS ac9dc3db: unexpressible paths and dangling links refuse launch. PASS ac8bbd87: the nested worktree remains writable when it is the only root and the combined root list refuses with a clear diagnostic. PASS acc97019: worktree and clone tests check both policy layers. The new missing-folder alias fixture detects first-root-only coverage by source inspection. The separate 32 KiB folder budget fixes the earlier 65,506-byte ordinary settings inventory and the new test checks both sides of the original settings limit. One P1 launch regression remains. With a long canonical folder path that expands during JSON serialization, both estimates pass but the added folder rules put the single --settings argument over 128 KiB on 4 KiB-page Linux. The pre-change argument fits on protected main. Previous reviewed head 961a412b26489a771854bc0479561ebcbcc3dd06: yes, the same layout also failed there, earlier in generation at the old combined 64 KiB estimate. The PR head is one commit behind. The intervening base commit changes claim handling and does not affect this finding. The PR title and non-merge subjects use completing BUG-2978 trailers and the four canonical acceptance criteria pass. The PR description still needs exact-head test and mutation evidence as a deferred follow-up. FAST CI was pending at review time. Review used source and existing evidence, with no local tests or builds.",
+        "recovery_hint": "address the review findings, move BUG-2978 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T15:59:53.775461833Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6232,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a2385ba9186353ee425f209e28fde88d98742427"
+      }
+    },
+    {
+      "ts": "2026-12-17T16:00:09.612622430Z",
+      "spec": "BUG-2978",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of completing BUG-2978. Reviewed all six files in the landed diff from protected main 22c4665b3d2140b947cb116a392c01609c48a89c to a38dd3b46fdc5109ed324f775322bbd00ec47a4a and attested original PR head a2385ba9186353ee425f209e28fde88d98742427. The merge-base diff is byte-identical to the landed diff. The PR is three commits behind main, and neither finding depends on those intervening changes. The title and non-merge commit subjects use completing BUG-2978 trailers. The spec is In Progress. BUG-2978 (bug protocol), the PR touches at least one test file — met. The signed brief explicitly requires refusal for a linked .claude folder. CI was pending at review time with nine jobs in progress and no reported failures. The review used source inspection and existing test evidence. No local tests or builds were run.\n\nBUG-b6b1278890774ef993d2ebc327862470-705.acf0b38e verified by bug_2978_missing_folder_denied_for_every_root_spelling and bug_2911_every_write_root_spelling_denied_in_both_layers for absent and present folders. bug_2978_targets_outside_the_folder_stay_and_count plus the retained hook and MCP tests check the BUG-2911 protections after compaction.\nBUG-b6b1278890774ef993d2ebc327862470-705.ac9dc3db unverified. Source preserves expressibility validation before pruning and the linked-folder test covers dangling and metacharacter-bearing link targets. The affected pre-pruning refusal and the real non-link unexpressible folder spelling lack direct test coverage.\nBUG-b6b1278890774ef993d2ebc327862470-705.ac8bbd87 verified by bug_2978_worktree_below_claude_folder_launches_alone_and_refuses_beside_it. A source edit is allowed with the nested worktree alone, and adding the enclosing write root refuses with a diagnostic naming the .claude overlap.\nBUG-b6b1278890774ef993d2ebc327862470-705.acc97019 verified by bug_1929_linked_worktree_grants_its_own_main_only, bug_2978_unnamed_file_under_claude_denied_in_both_layers and bug_2978_seat_clone_claude_folder_denied_in_both_layers. By source comparison, the absent-folder implementation on main lacks the literal folder entry required by the clone test and the exact worktree expectation. The PR reports 151 passing targeted tests on the exact head and mutation failures on the preceding head, which differs by one test-only borrow cleanup.\n\nRequest changes for the ADR-76 refusal-coverage gap. Keep the independent fixture-portability finding as a deferred follow-up.",
+        "recovery_hint": "address the review findings, move BUG-2978 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T16:45:33.222988314Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6232,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ab94ee590b8c19b341be5f99b0e33f91cdfc4bda"
+      }
+    },
+    {
+      "ts": "2026-12-17T17:44:52.695011676Z",
+      "spec": "BUG-2978",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6232
+      }
+    },
+    {
+      "ts": "2026-12-17T17:46:19.755370612Z",
+      "spec": "BUG-2978",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "a4a3461f1586dd6055ce0aa49699f03ea0279501",
+        "pr": 6232,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
