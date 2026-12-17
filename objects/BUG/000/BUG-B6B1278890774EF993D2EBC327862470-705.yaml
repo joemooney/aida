@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T13:52:58.965558600Z
+modified_at: 2026-12-17T14:02:38.470836449Z
 req_type: Bug
 tags:
 - containment
@@ -193,6 +193,18 @@ comments:
   created_at: 2026-12-17T13:52:59.228324455Z
   modified_at: 2026-12-17T13:52:59.228324455Z
   session_id: 01a284437290
+- id: 01a2844f-e606-7163-a372-90e5d6ff9b0a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0ee4b91cb89 (round 2, PR 6221).
+    Acceptance evidence: [behavioral-test] bug_2978_folder_rule_leaves_the_settings_budget_alone (near-limit inventory accepted with the folder entry, one char more refused with limit 65536); bug_2978_missing_folder_denied_for_every_root_spelling (absent .claude, link + canonical roots, exact denies in both layers per root). Both must-fail mutations fail as required (outputs in the PR body). Final targeted run 149 passed, 0 failed at the pushed head; check-ci-fast 51 gates passed; ci-guards 57 passed; story_1888/1728 81 passed; cargo check without --tests ok.
+    Probes: no fail-open — folder_bytes is a sum over a subset of the deduplicated deny list, so bytes cannot underflow; a non-folder path only lands in the folder list if it equals a <root>/.claude spelling, whose kind is fixed to directory (a mismatch refuses). Every path stays denied; only the counting changed. No existing test weakened.
+    Residual risk: worst case the deny rules take 64 KiB + 32 KiB of the 128 KiB argument, leaving 32 KiB for the rest of the settings; the folder budget fills only with very many or very long roots.
+  created_at: 2026-12-17T14:02:38.470836449Z
+  modified_at: 2026-12-17T14:02:38.470836449Z
+  session_id: 01a28425c485
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
