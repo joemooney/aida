@@ -17,14 +17,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T10:38:09.192345136Z
+modified_at: 2026-12-17T10:43:58.005453268Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:638f99a9
 - deferred-comment:finding-hash:67c7f5a0
 - deferred-comment:finding-hash:69d5b849
+- deferred-comment:finding-hash:95f056ae
 - deferred-comment:finding-hash:968c6df9
+- deferred-comment:finding-hash:a0850688
 - deferred-comment:finding-hash:be34d5cf
 - deferred-comment:finding-hash:cf787581
+- deferred-comment:finding-hash:d5dcce3a
 - deferred-comment:finding-hash:d5f4ea36
 relationships:
 - rel_type:
@@ -275,6 +279,54 @@ comments:
   created_at: 2026-12-17T10:38:09.192342144Z
   modified_at: 2026-12-17T10:38:09.192342144Z
   session_id: 01a2836f6610
+- id: 01a28399-ffff-7c10-aebe-8ce27b0b261d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0850688
+
+    from-review:TASK-4385
+    Reviewed sha: e3a341e21ccb855c8bc8740b0de529621024332b
+
+    AC2 requires “one clear message that names aida review workbench.” The signed round-one brief includes the fixture’s UTF-8 forms after a global option. Run `aida --canonical-ids review ui --format anything`. Expected exit 2, empty stdout and only the Workbench redirect on stderr. The early prefix at aida-cli-lib/src/cli_entry.rs:141 does not match. At the parse on line 506, clap recognizes the global --format before the trailing positional at aida-cli-lib/src/review_cmd_args.rs:117 has started, rejects anything as an invalid enum value and exits before line 510. The direct spelling passes the fixture because it takes the early prefix. Pinned main 78b7d1f7769ed832ea945dc499910f958e84d11d also rejects that enum value, so this is a miss of the new redirect contract. Exercise the fixture forms with a valid global option before review and intercept the retired leaf before interpreting its tail.
+  created_at: 2026-12-17T10:43:57.567889561Z
+  modified_at: 2026-12-17T10:43:57.567889561Z
+  session_id: 01a28395999e
+- id: 01a2839a-0091-75e1-b7b4-1fa7cc655852
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:638f99a9
+
+    from-review:TASK-4385
+    Reviewed sha: e3a341e21ccb855c8bc8740b0de529621024332b
+
+    AIDA reports TASK-4385 as Done. If this lands as a partial Refs slice, the advisor should return the spec to In Progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete a Done spec even on a Refs landing.
+  created_at: 2026-12-17T10:43:57.713746944Z
+  modified_at: 2026-12-17T10:43:57.713746944Z
+  session_id: 01a28395999e
+- id: 01a2839a-0123-7880-898b-da99a3564068
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95f056ae
+
+    from-review:TASK-4385
+    Reviewed sha: e3a341e21ccb855c8bc8740b0de529621024332b
+
+    The PR body still describes the first-round implementation. It labels both output-confinement cases UI-only, lists the retired line-comment parser tests as moved, and says removed sync payload and merge helpers remain in core. It also omits the round-one test evidence and the pinned companion rebuttal reference. Update the inventory and round-one evidence to reflect the landed tree and link the Workbench v0.28.0 test. The companion source and the replacement output fixtures were verified separately.
+  created_at: 2026-12-17T10:43:57.859507395Z
+  modified_at: 2026-12-17T10:43:57.859507395Z
+  session_id: 01a28395999e
+- id: 01a2839a-01b5-7372-8a69-36be2c558546
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5dcce3a
+
+    from-review:TASK-4385
+    Reviewed sha: e3a341e21ccb855c8bc8740b0de529621024332b
+
+    At aida-cli/tests/story_1641_external_subcommands.rs:519 the existing STORY-2704 trace moved onto the inserted redirect fixture. Restore it directly above nested_external_dispatch_help_and_builtin_precedence and retain TASK-4385 on the new test.
+  created_at: 2026-12-17T10:43:58.005449702Z
+  modified_at: 2026-12-17T10:43:58.005449702Z
+  session_id: 01a28395999e
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
