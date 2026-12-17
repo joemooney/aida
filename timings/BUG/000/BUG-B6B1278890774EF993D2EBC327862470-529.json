@@ -5,6 +5,10 @@
     {
       "at": "2026-11-26T07:14:32.010939974Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-17T05:59:20.623565073Z",
+      "closed_by": "edit"
     }
   ],
   "events": [
@@ -25,6 +29,25 @@
         "commit": "883a5800d15469bbe8ae6a9140c387a85392203a",
         "pr": 4623,
         "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-17T05:59:20.344422977Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-529",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-17T05:59:20.368369349Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-529",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
       }
     }
   ]
