@@ -16,10 +16,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T17:31:17.727037932Z
+modified_at: 2026-12-17T17:41:06.263399124Z
 req_type: Task
 tags:
 - authority
+- deferred-comment:finding-hash:33d66b4e
+- deferred-comment:finding-hash:85e553c5
+- deferred-comment:finding-hash:bd03bb7a
+- deferred-comment:finding-hash:c199894b
+- deferred-comment:finding-hash:cea302fc
 - docs
 - website
 relationships:
@@ -72,6 +77,66 @@ comments:
   created_at: 2026-12-17T17:31:17.727032993Z
   modified_at: 2026-12-17T17:31:17.727032993Z
   session_id: 01a284fb6b13
+- id: 01a28517-e5c8-7222-8fc7-e7cabade09ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd03bb7a
+
+    from-review:TASK-4402
+    Reviewed sha: 7097c5120b417eb2381bbb0ecc97ba6925f23bca
+
+    docs/advanced/authority-and-seats.md:15–24 (TASK-b6b1278890774ef993d2ebc327862470-2191.ac2a1028, “what do I do now?”). For an ordinary launch of an implementer through aida queue work, a deputy started with the documented plain aida role enter advisor grant inherits no implementer delegation. queue_cmd/work.rs:5733–5778 preflights that grant and refuses before starting the child. Pinned main a4fe8c285b70e26e4c8617aa50453523a84d7e23 already enforced delegation and did not present this shortcut as a pickup recipe. Say the deputy terminal must enter a role that delegates the seat it is launching, show the implementer delegation flag for this example, and distinguish store pushes from launches.
+  created_at: 2026-12-17T17:41:05.608247190Z
+  modified_at: 2026-12-17T17:41:05.608247190Z
+  session_id: 01a28512c445
+- id: 01a28517-e674-7371-8ca6-a414b8cc7822
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:85e553c5
+
+    from-review:TASK-4402
+    Reviewed sha: 7097c5120b417eb2381bbb0ecc97ba6925f23bca
+
+    docs/advanced/authority-and-seats.md:36–44 (TASK-b6b1278890774ef993d2ebc327862470-2191.acf4a96c, “the messages people really see, quoted from the code”). In a current-release launch, the published “cannot start the ... implementer in ...” row cannot be emitted by the cited helper. launch/worktree_git.rs:1–5 says the helper is unwired and its only call is in task_home_2187_worktree_git_tests.rs. Pinned main a4fe8c285b70e26e4c8617aa50453523a84d7e23 had the same unused helper and did not present its text as a live diagnostic. Use a live launch refusal and its recovery in the current-message table, or explicitly mark the signed brief’s requested example as fixture-only and pair it with a live one.
+  created_at: 2026-12-17T17:41:05.780180686Z
+  modified_at: 2026-12-17T17:41:05.780180686Z
+  session_id: 01a28512c445
+- id: 01a28517-e720-7b43-b677-a920463f8092
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c199894b
+
+    from-review:TASK-4402
+    Reviewed sha: 7097c5120b417eb2381bbb0ecc97ba6925f23bca
+
+    docs/showcase/assets/authority-overview.svg:11–50 and docs/showcase/guide.css:2,4. At a 390px viewport the diagram is about 342px wide, scaling its 15-unit expiry labels to about 6.75px in either theme. A narrow-screen reader should be able to read the expiry times and arrow label at the default zoom. Provide a layout or text equivalent that shows those details legibly on a phone. The generated alt text omits the two badge expiry times.
+  created_at: 2026-12-17T17:41:05.952657668Z
+  modified_at: 2026-12-17T17:41:05.952657668Z
+  session_id: 01a28512c445
+- id: 01a28517-e7bc-7263-bdf4-31c98a45db44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cea302fc
+
+    from-review:TASK-4402
+    Reviewed sha: 7097c5120b417eb2381bbb0ecc97ba6925f23bca
+
+    The supplied aida criteria list marks all five criteria untraced. The diff adds no targeted acceptance checks for .ac2a1028, .acf4a96c, .ac916d0b or .ac7702cf. The current generator checks cover .ac25fd6a and do not exercise the recovery examples, live diagnostic selection, diagram legibility or linked threat-model statement. Add focused, repeatable acceptance evidence keyed to those four criterion IDs, including the no-mandate and ordinary deputy pickup cases. This is a documentation evidence gap.
+  created_at: 2026-12-17T17:41:06.108020427Z
+  modified_at: 2026-12-17T17:41:06.108020427Z
+  session_id: 01a28512c445
+- id: 01a28517-e857-7043-b363-1646e6f83cf4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33d66b4e
+
+    from-review:TASK-4402
+    Reviewed sha: 7097c5120b417eb2381bbb0ecc97ba6925f23bca
+
+    aida show TASK-4402 reports done. If the revised PR is a partial (Refs TASK-4402) publication, ask the advisor to set the spec back to in-progress before landing. BUG-2696 can complete an already-Done spec from Refs evidence.
+  created_at: 2026-12-17T17:41:06.263395353Z
+  modified_at: 2026-12-17T17:41:06.263395353Z
+  session_id: 01a28512c445
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
