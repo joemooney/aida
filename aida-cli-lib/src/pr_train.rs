@@ -4748,22 +4748,28 @@ impl TrainForge for LiveTrainForge<'_> {
             .flat_map(|c| crate::pr_ship::extract_trailing_spec_ids_from_subject(&c.member.subject))
             .collect();
         journal::before("open train PR")?;
-        let dropped = self.closed_riders(train)?;
-        self.dispatch_check()?;
-        if !dropped.is_empty() {
-            let lease = format!("--force-with-lease=refs/heads/{branch}:{}", train.tip);
-            let args = ["push", &lease, "origin", "--delete", branch];
-            origin_git(&self.main_worktree, &args).map_err(|e| {
-                TrainCiUnavailable(format!("could not prune unopened branch: {e:#}"))
-            })?;
-            return Err(anyhow::Error::msg(ObsoleteTrain(dropped)));
-        }
+        let (forge, worktree, base) = (self.forge, self.main_worktree.clone(), self.base.clone());
+        // trace:BUG-2847 | ai:codex
+        let mut check_riders = || {
+            let dropped = self.closed_riders(train)?;
+            self.dispatch_check()?;
+            if !dropped.is_empty() {
+                let lease = format!("--force-with-lease=refs/heads/{branch}:{}", train.tip);
+                let args = ["push", &lease, "origin", "--delete", branch];
+                origin_git(&self.main_worktree, &args).map_err(|e| {
+                    TrainCiUnavailable(format!("could not prune unopened branch: {e:#}"))
+                })?;
+                return Err(anyhow::Error::msg(ObsoleteTrain(dropped)));
+            }
+            Ok(())
+        };
+        check_riders()?;
         crate::gate::ledger::open_change_bound_with_riders(
-            self.forge,
-            &self.main_worktree,
+            forge,
+            &worktree,
             crate::forge::OpenChange {
                 branch: branch.to_string(),
-                base: self.base.clone(),
+                base,
                 title: format!("[train] land {}", prs.join(", ")),
                 // Ownership lives in the local record, never in forge prose.
                 // trace:STORY-2325 | ai:codex
@@ -4772,6 +4778,7 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &specs,
             &train.cars.iter().map(|c| c.member.pr).collect::<Vec<_>>(),
+            &mut check_riders,
             // The number is durable before the binding calls reach the forge,
             // so a killed driver leaves `train PR #N open`. trace:BUG-2789 | ai:claude
             &mut |change| journal::opened(change.id),

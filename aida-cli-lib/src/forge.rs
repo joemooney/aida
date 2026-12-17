@@ -7486,6 +7486,7 @@ pub(crate) mod fake {
         /// Scripted state served by `change_metadata` (default `Open`).
         // trace:TASK-1552 | ai:claude
         pub(crate) metadata_state: ChangeState,
+        pub(crate) metadata_states: Arc<Mutex<std::collections::VecDeque<ChangeState>>>,
         // trace:STORY-2401 | ai:codex — pin live train reconciliation fixtures.
         pub(crate) metadata_head: String,
         pub(crate) metadata_branch: String,
@@ -7552,6 +7553,7 @@ pub(crate) mod fake {
                 author: Some("codex-bot".into()),
                 is_draft: false,
                 metadata_state: ChangeState::Open,
+                metadata_states: Arc::default(),
                 metadata_head: "abc".into(),
                 metadata_branch: "codex/task".into(),
                 metadata_base: "main".into(),
@@ -7689,7 +7691,10 @@ pub(crate) mod fake {
                 state: match self.landed_open {
                     Some((open, _)) if open == id && self.closed().is_empty() => ChangeState::Open,
                     Some((open, after_close)) if open == id => after_close,
-                    _ => self.metadata_state,
+                    _ => {
+                        let mut states = self.metadata_states.lock().unwrap();
+                        states.pop_front().unwrap_or(self.metadata_state)
+                    }
                 },
                 title: "fake change".into(),
                 author: self.author.clone(),
