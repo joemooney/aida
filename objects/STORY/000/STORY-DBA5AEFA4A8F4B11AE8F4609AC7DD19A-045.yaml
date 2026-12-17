@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T19:17:10.234561998Z
+modified_at: 2026-12-17T19:17:19.977188866Z
 req_type: Story
 tags:
 - containment
@@ -184,6 +184,13 @@ comments:
   created_at: 2026-12-17T19:16:02.961204960Z
   modified_at: 2026-12-17T19:16:02.961204960Z
   session_id: 01a285229c46
+- id: 01a28570-014b-7131-87d3-1b89b21130b8
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 12:15 MST: STORY-3597 S1a r2, fix round on PR 6242 after the review of c77e7a826a8. Findings on the settings read (regular file only, strict parsing) and on the missing test rows are right and are fixed. Two are ruled: the production call gets its test in S1b, as a condition of S1b, because its answer is fixed here; the size of this slice is accepted as an exception. The whole task is the signed brief .aida/tmp/brief-STORY-3597-s1a-r2-signed.md, sha256 049930088822. Same branch, Claude (claude-opus-5-5), at most 120 added lines. Clean strict review.'
+  created_at: 2026-12-17T19:17:19.819122486Z
+  modified_at: 2026-12-17T19:17:19.819122486Z
+  session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
