@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T20:02:12.210510546Z
+modified_at: 2026-12-17T20:16:05.284532498Z
 req_type: Story
 tags:
 - containment
@@ -223,6 +223,27 @@ comments:
   created_at: 2026-12-17T20:02:12.210506879Z
   modified_at: 2026-12-17T20:02:12.210506879Z
   session_id: 01a285961e9f
+- id: 01a285a5-cca4-7931-9b7e-072480832300
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7863a32602d (S1a r2, PR #6242; one new commit, +114/-8, within the cap of 120).
+    Acceptance evidence:
+    - F1 [behavioral-test] story_3597_a_home_setting_that_is_no_regular_file_is_off_without_waiting: a FIFO home file gives off within a 60 s limit, a missing file gives on. Must-fail (read_to_string) timed out.
+    - F2 [behavioral-test] agents = false rows for the home and project files; a trusted body with 0xFF in a comment, through the real git read, gives off.
+    - F3 [behavioral-test] story_3597_the_project_setting_is_read_from_the_default_branch_only: the real loader with a conflicting checkout file. Must-fail (checkout read) fails.
+    - F4 [behavioral-test] T2 argv rows with the Blocked probe: refused for skip-permissions, permission-mode in the separated and joined forms, and --setting-sources twice; allowed for the joined --settings/--setting-sources forms and for flags after --. Must-fail with each bypass check taken out, one at a time.
+    Probe findings:
+    - Fail-open: a missing home dir, a symlink (O_NOFOLLOW), a FIFO, an oversized file, non-UTF-8 bytes, a non-table agents value or a non-bool value all give off. No existing row was removed or weakened.
+    Residual risks:
+    - The U+FFFD rule also applies to the home file, so a literal U+FFFD there turns the setting off (stricter).
+    - The permission-mode match is case-sensitive, as before.
+    - F5 and F6 were ruled by the advisor; S1b must test the call through build_generation_command.
+    Gates: cargo check, fmt, ratchets --only-set, structural guards, ci-guards 57/57, registry/gate-paths 81/81, check-ci-fast rc=0. Final targeted run rc=0 (96 tests) on its second try; the first try hit an unrelated ETXTBSY flake in story_2326_control_child_survives_running_image_replacement.
+  created_at: 2026-12-17T20:16:05.284532498Z
+  modified_at: 2026-12-17T20:16:05.284532498Z
+  session_id: 01a285781f42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
