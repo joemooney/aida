@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T04:08:19.086467177Z
+modified_at: 2026-12-17T04:12:18.922953894Z
 req_type: Story
 tags:
 - core-boundary
@@ -109,6 +109,7 @@ tags:
 - deferred-comment:finding-hash:6e9d3554
 - deferred-comment:finding-hash:73ce6a58
 - deferred-comment:finding-hash:76c315a2
+- deferred-comment:finding-hash:773f77aa
 - deferred-comment:finding-hash:77fcc838
 - deferred-comment:finding-hash:7d92aa2a
 - deferred-comment:finding-hash:7dfcafc7
@@ -3038,6 +3039,18 @@ comments:
   created_at: 2026-12-17T04:08:19.086463130Z
   modified_at: 2026-12-17T04:08:19.086463130Z
   session_id: 01a281fa1153
+- id: 01a28233-706a-7660-99f4-0b99d4013b18
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:773f77aa
+
+    from-review:PR-6210
+    Reviewed sha: 5ce0bf243b243e1bdc5bf6e2911f4f262fb427d5
+
+    Deferred follow-up for STORY-4170 AC3, 'Refuses the whole batch, posting nothing, when the PR’s current head is not head_sha.' In review_comments.rs:436 the last live metadata check precedes both version GETs. If the MR advances during those reads, the new code at forge.rs:4517–4529 still finds the input SHA in the historical versions and sends its discussion POST at forge.rs:4578. There can be a stale POST even before any batch item has been sent. GitLab DiffNote accepts original positions from historical diffs. At pinned main 4370188fc049fcd01908eb663f1a14f3b1366e7a GitLab publish was unsupported. Revalidate current MR metadata after resolving the version and immediately before the first POST, and cover a move during the detail GET in the fake handler. GitLab source: https://raw.githubusercontent.com/gitlabhq/gitlabhq/v18.11.0/app/models/diff_note.rb#L159-L180.
+  created_at: 2026-12-17T04:12:18.922946445Z
+  modified_at: 2026-12-17T04:12:18.922946445Z
+  session_id: 01a282306b2f
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
