@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T08:09:02.142337751Z
+modified_at: 2026-12-17T08:09:49.484349569Z
 req_type: Bug
 tags:
 - data-loss
@@ -451,6 +451,18 @@ comments:
   created_at: 2026-12-17T08:09:02.142334318Z
   modified_at: 2026-12-17T08:09:02.142334318Z
   session_id: 01a28307bfc4
+- id: 01a2830c-e37e-7a53-bcb8-fe26ae5e0662
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17: PR 6217 (BUG-2760 slice 2) is closed, its branch bug-2760-s2-shared-removal is kept. No fix round, and slice 2 is dropped from the plan.
+    Why: the review at 96e274455d5 has four blocking findings and five deferred ones. Two of the blocking ones are new refusals of clean worktrees that main removes today (split index, index without checksum; a gitdir link with trailing white space). And the protection does not hold: AIDA's own stale-lock recovery can delete the lock while the removal runs. It is the second design that fails this way (PR 5272 was the first). The race itself needs somebody to delete the checkout in the few milliseconds between our check and git, with staged work in it. It has never been seen. The code to exclude it costs more safety than it gives.
+    What stays, because it can lose real work: session end looks for dirt early and then always removes with --force, so work that arrives in between is discarded without a word. That was slice 3.
+    NEW PLAN, replaces the order of 2026-12-06: ONE slice. (1) session end removes plainly unless the user passed --force; git's own check then refuses a tree with staged, changed or untracked files, and the tree is kept and reported. (2) The shared removal passes -c status.showUntrackedFiles=normal, because a user setting "no" hides untracked files from that check. (3) The automatic callers of the old slice 4 are listed with a reason for their --force; only a caller that can discard work nobody authorised is changed. HEAD is not rewritten for the pushed-index case, as ruled on 2026-12-06: such a tree is kept and reported.
+    AC1 and AC2 (quarantine rename, synchronised check, test inside the window) are dropped. The five deferred findings belong to the closed code and need no work. The slice completes the spec.
+  created_at: 2026-12-17T08:09:49.484349569Z
+  modified_at: 2026-12-17T08:09:49.484349569Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
