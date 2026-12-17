@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T17:10:23.812125417Z
+modified_at: 2026-12-17T17:14:38.075642511Z
 req_type: Task
 tags:
 - authority
@@ -30,6 +30,24 @@ comments:
   modified_at: 2026-12-17T16:40:06.099924395Z
   session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
   harness_version: 2.1.351 (Claude Code)
+- id: 01a284ff-acdf-7691-a1e5-17ec78b0ee48
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a4fe8c285b70e26e4c8617aa50453523a84d7e23 (main base), plus the pending native-seat diff and new SVG. Publication SHA will be assigned by the host.
+
+    - AC1 [documentation inspection]. The first new section answers why a command came back and gives two actions before the definitions.
+    - AC2 [documentation inspection]. Checked the five definitions, command deputy inbox access and attribution, script deputy checks and display modes, and four CLI message templates against source. Git or the system supplies the remaining message. The linked-worktree refusal currently has fixture coverage only.
+    - AC3 [manual inspection]. Parsed the SVG, checked its 11 short labels, theme palettes, title, description, and generated page reference.
+    - AC4 [documentation inspection]. The final sentence links to the threat model and covers software running under the same account.
+    - AC5 [configuration validation]. Generator and drift check passed; 34 showcase tests passed. The change has 99 non-generated changed lines and no runtime changes.
+
+    Deep pass: checked message placeholders and exact source fragments, generated anchors and links, HTML list/table boundaries, SVG text layout and light/dark styles, and the command-versus-script grant checks. Simplified wrapped Markdown lists after inspecting the generated HTML. No authority paths or tests changed. Rust untested. The fast gate was still running when this comment was filed.
+  created_at: 2026-12-17T17:14:38.075642511Z
+  modified_at: 2026-12-17T17:14:38.075642511Z
+  session_id: 01a284fb6b13
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
