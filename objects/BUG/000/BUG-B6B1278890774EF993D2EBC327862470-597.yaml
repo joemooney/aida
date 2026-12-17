@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T20:44:08.679032439Z
+modified_at: 2026-12-17T20:48:30.573043458Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -384,6 +384,40 @@ comments:
     This ruling sets the scope only. The reviewer judges the rest of the change, and whether anything here is worse than on main, independently.
   created_at: 2026-12-17T20:44:08.679032439Z
   modified_at: 2026-12-17T20:44:08.679032439Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285c3-7c3a-75b2-bac5-fe1177f19e1f
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-17 13:55 MST): PR 6246 (BUG-2840 S1), review of head b12c5656ae7. All six findings are taken; this is the ONE fix round. The design stays: private checkout, one thread_local scope, locked publication.
+
+    F3 (cleanup deletes what it does not own) and F4 (a git that outlived its aida still writes) get ONE mechanism, a lock file in the entry:
+    - `allocate` creates `aida-pull/<uuid>/lock` (new regular file) and takes an exclusive flock on it BEFORE `worktree add`.
+    - `worktree add` and every command of the scope (`PrivateCheckout::protect`) inherit that descriptor: FD_CLOEXEC is cleared in the CHILD only (pre_exec), never in aida itself. Precedents: aida-core/src/launch_policy.rs:313, aida-cli-lib/src/pr_cmd/cleanup.rs:225. So the lock is free only when aida and every git process and hook below it are gone.
+    - `cleanup(entry)` is the only place that deletes, for old entries and for the pull's own. It acts only if: the entry is a real directory, its name is a UUID, `lock` is a regular file (opened without following a symlink), and a FRESH open gets the flock without waiting. Otherwise the entry stays as it is, its worktree registration too, and the pull goes on with its own new entry. That is no error and no message. The registration that stays is what keeps git from giving its admin folder to the new checkout.
+    - The pull's own descriptor is closed before its own cleanup, so a surviving grandchild (after a deadline kill) also keeps the entry.
+    - `aida-pull` itself must still be a real directory (require_directory directly after create_dir_all, unchanged). An entry that is not ours no longer stops the pull.
+    - ACCEPTED: a kill between create_dir and the lock leaves one empty folder that nothing removes.
+
+    F1: `rebase.updateRefs=false` only for the private replay. An ordinary repository runs exactly main's rebase command. Test: an ordinary repository with rebase.updateRefs=true and a second branch on a replayed commit: the branch moves, as on main.
+
+    F2: the earlier "accepted" for the includeIf identity is WITHDRAWN. When the scope opens, read `git var GIT_COMMITTER_IDENT` once in the LIVE store (the ordinary command). If it succeeds, `protect` sets GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL from it, as bytes. If it fails, set nothing: git gives its own message as today. The author is never set. Test: identity only from an includeIf "gitdir:" naming exactly the live git dir; the divergent pull succeeds with that committer.
+
+    F5: paths stay bytes. `git_path` makes the PathBuf from the bytes of git's output on unix, and the worktree argument is an OsStr; no from_utf8 on a path on unix. Test: the fixture of the finding (an override store with a non-UTF-8 folder name).
+
+    F6: the publication also sets ORIG_HEAD to `start`, as one more line in the same update-ref transaction. Test: in the divergent fixture ORIG_HEAD named another commit before; after the pull it names the old tip. A refused publication leaves it unchanged.
+
+    TESTS for F3/F4
+     a. `aida-pull/manual/.aida-store/file` (no UUID, no lock), and a UUID folder without `lock`: both survive a divergent pull with their contents, and the pull succeeds. MUST FAIL without the ownership check.
+     b. A leftover entry whose lock is held by another live process: the next pull succeeds, the entry, its files and its registration are unchanged, and the new checkout had another admin folder. After that process ends, a further pull removes the entry. MUST FAIL without the flock test.
+     c. A child started in the scope holds the lock after aida's descriptor is closed; a command built outside the scope does not.
+    Existing tests for leftovers of a killed pull stay: there nobody holds the lock, so they are cleaned.
+
+    NOT part of this round: the .gitmodules probe of the live store (scope ruling of today). Nothing else changes.
+    CAP: at most 190 added lines, tests included. PR body complete and true for the new head: the sentence that accepts the identity limit goes, the lock is explained in two sentences, must-fail outputs for a, b, and F1.
+    Module comment: one line on the lock.
+  created_at: 2026-12-17T20:48:30.573043458Z
+  modified_at: 2026-12-17T20:48:30.573043458Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
