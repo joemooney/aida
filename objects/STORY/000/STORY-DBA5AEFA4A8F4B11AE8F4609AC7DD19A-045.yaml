@@ -34,11 +34,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T22:06:20.511543535Z
+modified_at: 2026-12-17T22:41:17.426234703Z
 req_type: Story
 tags:
 - containment
 - deferred-comment:finding-hash:0e640a3c
+- deferred-comment:finding-hash:646fafcc
 - deferred-comment:finding-hash:6b87ad0e
 - deferred-comment:finding-hash:bebba274
 - deferred-comment:finding-hash:cd5f09dc
@@ -327,6 +328,18 @@ comments:
   modified_at: 2026-12-17T21:55:38.151241889Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2862a-bc72-7483-be59-20006d6f9dbc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:646fafcc
+
+    from-review:PR-6242
+    Reviewed sha: 325d51fbf7b1033152ba63059ea41439d0e09dcc
+
+    Deferred follow-up for STORY-3597 — The signed round-four brief requires a ‘complete and true’ PR body for the published head with a Round 4 section, must-fail outputs, and refreshed final runs. PR #6242 at 325d51fbf7b1033152ba63059ea41439d0e09dcc still has the Round 3 body and the fast-gate pass marker for 009b91b9c17a78e336936984d3436328b7bf94cd. Update the body for the next published head with its actual evidence and the requested scope statement once the time limit works.
+  created_at: 2026-12-17T22:41:17.426230325Z
+  modified_at: 2026-12-17T22:41:17.426230325Z
+  session_id: 01a286280d2c
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
