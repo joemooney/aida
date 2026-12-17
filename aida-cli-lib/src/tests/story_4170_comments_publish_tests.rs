@@ -436,30 +436,51 @@ const ORIGIN: &str = "https://gitlab.example.test/group/sub/proj.git";
 const GLAB: &str = r#"#!/bin/sh
 echo "$*" >> calls
 project=projects/group%2Fsub%2Fproj/merge_requests/7
+if [ "$3" = POST ]; then
+  [ -z "${DEBUG+x}${GLAB_DEBUG+x}" ] || exit 8
+  [ "$#:$*" = "11:api -X POST $project/discussions --input - -H Content-Type: application/json --include --hostname gitlab.example.test" ] || exit 7
+  n=$(grep -c 'api -X POST' calls)
+  cat > "post-$n"
+  if [ -f response ]; then cat response; else printf 'HTTP/2.0 201\r\n\r\n{"notes":[{"id":%s}]}' "$n"; fi
+  exit 0
+fi
 [ "$1 $2 $3 $5 $6 $7" = 'api -X GET --hostname gitlab.example.test --include' ] || exit 7
 case "$4" in
   user) key=user; body='{"username":"me"}' ;;
   "$project") key=mr; body='{"title":"Topic","source_branch":"topic","target_branch":"main","sha":"abcdefabcdefabcdefabcdefabcdefabcdefabcd"}' ;;
+  "$project/versions?per_page=100") key=versions; body='[{"id":5,"head_commit_sha":"ABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD"}]' ;;
+  "$project/versions/5") key=version; body='{"head_commit_sha":"abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+    "base_commit_sha":"1111111111111111111111111111111111111111","start_commit_sha":"2222222222222222222222222222222222222222",
+    "diffs":[{"new_path":"file","old_path":"file","diff":"@@ -5,2 +8,2 @@\n-old\n+new\n same\n"},
+    {"new_path":"renamed","old_path":"before","diff":"@@ -5,1 +8,1 @@\n-old\n+new\n"}]}' ;;
   "$project/notes?sort=asc&order_by=created_at&per_page=100&page="*) key=${4##*=}; body='[]' ;;
   *) exit 7 ;;
 esac
+[ "$key" != version ] || [ ! -f moved-mr ] || cp moved-mr mr
 if [ -f "404-$key" ]; then code=404; else code=200; fi
-printf 'HTTP/2.0 %s\r\n\r\n' "$code"
-if [ -f "$key" ]; then cat "$key"; else echo "$body"; fi
+printf 'HTTP/2.0 %s\r\n' "$code"
+if [ -f "headers-$key" ]; then cat "headers-$key"; fi
+printf '\r\n'
+if [ -f "$key" ]; then cat "$key"; else printf '%s\n' "$body"; fi
 "#;
 
 fn gitlab(origin: &str, test: impl FnOnce(&Path)) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::test_git::submodule::repo();
     let root = dir.path();
     let git = crate::test_git::submodule::git;
-    git(root, &["init", "-q"]);
     git(root, &["remote", "add", "origin", origin]);
     let bin = root.join("glab");
     crate::test_exec::write_executable(&bin, GLAB);
-    let pins = [("AIDA_TEST_GLAB_BINARY", bin.to_str())];
+    let config = tempfile::tempdir().unwrap();
+    let pins = [
+        ("AIDA_TEST_GLAB_BINARY", bin.to_str()),
+        ("XDG_CONFIG_HOME", config.path().to_str()),
+        ("JIRA_BASE_URL", None),
+        ("JIRA_PROJECTS", Some("PAY")),
+    ];
     let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &pins);
     test(root);
 }
@@ -491,6 +512,8 @@ fn story_4170_p5a_origin() {
         "https://gitlab.example.test/proj",
         "https://u:secret@gitlab.example.test/group/../proj",
         "https://gitlab.example.test/group/sub%2Fproj",
+        "https://gitlab.example.test/a/b/.git",
+        "ssh://git@gitlab.example.test/a/b/.git",
     ] {
         gitlab(origin, |root| {
             let (result, out) = gitlab_status(vec![]);
@@ -553,11 +576,7 @@ fn story_4170_p5a_publish_refused() {
         let data = json!({"schema": INPUT_SCHEMA, "forge":"gitlab", "pr":7, "head_sha":HEAD,
             "external_work_items":[], "comments":[{"path":"a","line":1,"side":"RIGHT","body":"text","fingerprint":"f"}]});
         fs::write(root.join("input"), data.to_string()).unwrap();
-        for (file, dry_run, message) in [
-            ("input", false, "GitHub is required"),
-            ("input", true, "GitHub is required"),
-            ("missing\x1b[31m\n.json", false, "missing.json"),
-        ] {
+        for (file, dry_run, message) in [("missing\x1b[31m\n.json", false, "missing.json")] {
             let input = root.join(file);
             let cmd = Command::Publish {
                 input,
@@ -570,6 +589,8 @@ fn story_4170_p5a_publish_refused() {
             assert!(!err.to_string().chars().any(char::is_control));
             assert!(!root.join("calls").exists());
         }
+        let out = gitlab_publish(root, &[("a", 1, "RIGHT", "text")], true, 0);
+        assert_eq!(out["comments"][0]["state"], "would_post");
     });
 }
 
@@ -601,4 +622,176 @@ fn story_4170_p5a_status_order_and_links() {
     let err = status(&forge, 7, &[], false, &mut out).unwrap_err();
     assert_eq!(err.to_string(), "the forge gave no link for a comment");
     assert!(out.is_empty());
+}
+
+const VALID: ReviewLine<'_> = ("file", 8, "RIGHT", "comment");
+fn put(root: &Path, name: &str, value: Value) {
+    fs::write(root.join(name), value.to_string()).unwrap();
+}
+
+type ReviewLine<'a> = (&'a str, u32, &'a str, &'a str);
+
+fn gitlab_publish(root: &Path, rows: &[ReviewLine<'_>], dry_run: bool, code: i32) -> Value {
+    let comments: Vec<_> = rows.iter().enumerate().map(|(i, (path, line, side, body))|
+        json!({"path":path,"line":line,"side":side,"body":body,"fingerprint":i.to_string()})).collect();
+    let data = json!({"schema":INPUT_SCHEMA,"forge":"gitlab","pr":7,"head_sha":HEAD,
+        "external_work_items":[],"comments":comments});
+    put(root, "input", data);
+    let mut out = Vec::new();
+    let input = root.join("input");
+    let cmd = Command::Publish {
+        input,
+        dry_run,
+        json: true,
+    };
+    let result = handle(&cmd, &mut out);
+    assert_eq!(result.as_ref().err().map_or(0, exit), code, "{result:?}");
+    if code == 1 {
+        assert!(out.is_empty());
+        return json!(result.unwrap_err().to_string());
+    }
+    serde_json::from_slice(&out).unwrap()
+}
+
+fn calls(root: &Path, pattern: &str) -> usize {
+    let log = fs::read_to_string(root.join("calls")).unwrap();
+    log.matches(pattern).count()
+}
+
+#[test]
+fn story_4170_p5b_positions() {
+    gitlab(ORIGIN, |root| {
+        let context = json!({"old_line":6,"new_line":9});
+        let crlf = ("file", 8, "RIGHT", "first\r\nsecond");
+        let table = [
+            (crlf, json!({"new_line":8})),
+            (("file", 5, "LEFT", "d"), json!({"old_line":5})),
+            (("file", 9, "RIGHT", "c"), context.clone()),
+            (("file", 6, "LEFT", "c"), context),
+            (("renamed", 8, "RIGHT", "r"), json!({"new_line":8})),
+        ];
+        let rows: Vec<_> = table.iter().map(|row| row.0).collect();
+        let out = gitlab_publish(root, &rows, false, 0);
+        assert_eq!(out["forge"], "gitlab");
+        let mut notes = Vec::new();
+        for (i, ((path, _, _, text), mut position)) in table.into_iter().enumerate() {
+            let id = i + 1;
+            let text = text.replace("\r\n", "\n");
+            let body = format!("{text}\n\n{}", marker(&i.to_string()));
+            let old = if path == "renamed" { "before" } else { path };
+            position["position_type"] = json!("text");
+            position["base_sha"] = json!("1".repeat(40));
+            position["start_sha"] = json!("2".repeat(40));
+            position["head_sha"] = json!(HEAD);
+            position["old_path"] = json!(old);
+            position["new_path"] = json!(path);
+            let bytes = fs::read(root.join(format!("post-{id}"))).unwrap();
+            let actual: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(actual, json!({"body":body,"position":position}));
+            let mr = "https://gitlab.example.test/group/sub/proj/-/merge_requests/7";
+            let row = &out["comments"][i];
+            assert_eq!(row["id"], id.to_string());
+            assert_eq!(row["url"], format!("{mr}#note_{id}"));
+            notes.push(json!({"id":id,"author":{"username":"me"},"body":body}));
+        }
+        assert_eq!(calls(root, "/versions?per_page=100 "), 1);
+        assert_eq!(calls(root, "/versions/5 "), 1);
+        put(root, "1", json!(notes));
+        let again = gitlab_publish(root, &rows, false, 0);
+        assert_eq!(again["counts"]["skipped_duplicate"], 5);
+        assert_eq!(calls(root, " POST "), 5);
+    });
+}
+
+#[test]
+fn story_4170_p5b_outcomes() {
+    let statuses = [400, 422, 408, 502, 200, 200, 0];
+    let bodies = ["{}", "{}", "{}", "{}", "{}", "<html/>", "{}"];
+    for (status, body) in statuses.into_iter().zip(bodies) {
+        gitlab(ORIGIN, |root| {
+            let reply = format!("HTTP/2.0 {status}\n\n{body}");
+            fs::write(root.join("response"), reply).unwrap();
+            let out = gitlab_publish(root, &[VALID, VALID], false, 43);
+            let rejected = matches!(status, 400 | 422);
+            let refused = ["forge_rejected"; 2];
+            let unknown = ["outcome_unknown", "not_attempted"];
+            let reasons = if rejected { refused } else { unknown };
+            let rows = out["comments"].as_array().unwrap();
+            for (row, reason) in rows.iter().zip(reasons) {
+                assert_eq!(row["reason"], reason);
+            }
+            assert_eq!(calls(root, " POST "), 1 + usize::from(rejected));
+        });
+    }
+}
+
+#[test]
+fn story_4170_p5b_quick_actions() {
+    gitlab(ORIGIN, |root| {
+        let actions = ["/merge", "  /close", "text\n/approve"];
+        let edge_cases = ["\u{a0}/merge", "text\r/merge", "a/b", "see /etc"];
+        let bodies = actions
+            .into_iter()
+            .chain(["/\rmerge", "/mer\rge"])
+            .chain(edge_cases);
+        let rows: Vec<_> = bodies.map(|body| ("file", 8, "RIGHT", body)).collect();
+        for dry_run in [true, false] {
+            let out = gitlab_publish(root, &rows, dry_run, 43);
+            let reasons: Vec<_> = out["comments"].as_array().unwrap()[..7]
+                .iter()
+                .map(|row| row["reason"].as_str())
+                .collect();
+            assert_eq!(reasons, [Some("quick_action_in_body"); 7]);
+            let success = if dry_run { "would_post" } else { "posted" };
+            assert_eq!(out["counts"][success], 2);
+            assert_eq!(calls(root, " POST "), if dry_run { 0 } else { 2 });
+        }
+    });
+    let forge = RecordingForge::new();
+    let out = publish(&batch(&forge), &fixture(&["/merge"])).unwrap();
+    assert_eq!(out.counts.posted, 1);
+}
+
+#[test]
+fn story_4170_p5b_private_key() {
+    gitlab(ORIGIN, |root| {
+        for dry_run in [true, false] {
+            let out = gitlab_publish(root, &[("file", 8, "RIGHT", "PA\rY-900")], dry_run, 43);
+            assert_eq!(out["comments"][0]["reason"], "private_work_item_key");
+            assert_eq!(calls(root, " POST "), 0);
+        }
+    });
+}
+
+#[test]
+fn story_4170_p5b_head_moved() {
+    gitlab(ORIGIN, |root| {
+        let mr = json!({"title":"Topic","source_branch":"topic","target_branch":"main","sha":"3".repeat(40)});
+        put(root, "moved-mr", mr);
+        let error = gitlab_publish(root, &[VALID], false, 1);
+        assert_eq!(error, "nothing was posted: the merge request head moved");
+        assert_eq!(calls(root, " POST "), 0);
+    });
+}
+
+#[test]
+fn story_4170_p5b_pages() {
+    let link = r#"Link: </notes?page=2>; rel="next""#;
+    for header in ["x-NeXt-PaGe: 2", link, "X-Next-Page: "] {
+        gitlab(ORIGIN, |root| {
+            let found = !header.ends_with(' ');
+            fs::write(root.join("headers-1"), format!("{header}\r\n")).unwrap();
+            let notes = json!([{"id":1,"author":{"username":"me"},"body":marker("0")}]);
+            put(root, "2", notes);
+            let (result, bytes) = gitlab_status(vec!["0".into()]);
+            result.unwrap();
+            let status: Value = serde_json::from_slice(&bytes).unwrap();
+            let expected = if found { "posted" } else { "absent" };
+            assert_eq!(status["comments"][0]["state"], expected);
+            let out = gitlab_publish(root, &[VALID], !found, 0);
+            assert_eq!(out["counts"]["skipped_duplicate"], usize::from(found));
+            assert_eq!(calls(root, "per_page=100&page=2 "), 2 * usize::from(found));
+            assert_eq!(calls(root, " POST "), 0);
+        });
+    }
 }

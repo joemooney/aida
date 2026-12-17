@@ -354,7 +354,6 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
         let detail = format!("The review used external work items {keys}.");
         Some((external, detail))
     } else {
-        ensure!(kind == ForgeKind::GitHub, "GitHub is required");
         let metadata = (b.current_head)()?;
         if !matches_head(&metadata) {
             return Ok(out.refuse(input, moved()));
@@ -400,12 +399,24 @@ pub(crate) fn publish(b: &Batch<'_>, input: &Input) -> Result<PublishOutput> {
             out.push(c, "skipped_duplicate", Some(location), None);
             continue;
         }
-        let body = format!("{}\n\n{}", c.body, marker(&c.fingerprint));
+        // GitLab removes CRs before interpreting and storing notes.
+        // trace:STORY-4170 | ai:codex
+        let gitlab = kind == ForgeKind::GitLab;
+        let normalized = (gitlab && c.body.contains('\r')).then(|| c.body.replace('\r', ""));
+        let text = normalized.as_deref().unwrap_or(&c.body);
+        let texts = || std::iter::once(text).chain(normalized.as_ref().map(|_| c.body.as_str()));
+        let body = format!("{text}\n\n{}", marker(&c.fingerprint));
         let reason = if stopped {
             Some("not_attempted")
-        } else if c.body.contains("aida-fingerprint:") {
+        } else if text.contains("aida-fingerprint:") {
             Some("marker_in_body")
-        } else if private_key(&c.body, kind, &jira_projects) {
+        } else if gitlab
+            && texts().flat_map(|text| text.split(['\r', '\n'])).any(|line| {
+                matches!(line.trim_start().as_bytes(), [b'/', next, ..] if next.is_ascii_alphabetic())
+            })
+        {
+            Some("quick_action_in_body")
+        } else if texts().any(|text| private_key(text, kind, &jira_projects)) {
             Some("private_work_item_key")
         } else if body.len() > COMMENT_CAP {
             Some("body_too_large")
