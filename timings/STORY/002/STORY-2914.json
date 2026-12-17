@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2914",
+  "publishes": [
+    {
+      "at": "2026-12-17T22:29:36.819489574Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T18:15:35.753571008Z",
+      "spec": "STORY-2914",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6240,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6e03f4f9ae8d339bd5fd82d82305a685d728541f"
+      }
+    },
+    {
+      "ts": "2026-12-17T18:15:48.700592704Z",
+      "spec": "STORY-2914",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, PR-6240 at 6e03f4f9ae8d339bd5fd82d82305a685d728541f, as landed on pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 (tree 86d4851cd21dbc57f9a242e10ac2ca67dbcddbf3). Read the entire landing diff and checked attribution against the merge base. The intervening main commit changes containment code. None of the findings depends on that change. The signed r1 brief (SHA-256 prefix 7f791331638d), linked by the advisor on STORY-2914, supersedes the original worksheet where noted below. Exact-head FAST and FULL CI were pending with no failed check reported at review time. The PR reports 251 targeted tests passing on its published head tree f28cadea54959afc062f538ab2587e269da0963a and both required mutations failing before restoration. This review used source and existing evidence.\n\nSTORY-2914 acceptance\nWorksheet AC1, superseded by the signed fixed rule — unverified. CI-gated callers use the pinned head, but the review-gated decision can use stale protection for a non-default target (F1).\nWorksheet AC2, as narrowed to refusal and manual or review-watch labeling — verified by landing_merge.rs:271-285, the named boundary test, and the reported missing/pending/failed/FAST cases. Automatic labeling by the lander and automatic rework were removed from this scope.\nWorksheet AC3 — not-applicable-because the advisor removed land status and stall accounting from this scope.\nWorksheet AC4 — not-applicable-because the advisor replaced the configurable class list with a fixed rule.\nWorksheet AC5 — verified by the reported green cargo test --profile agent -p aida-cli-lib --lib -- story_2914_full_tier_at_merge on the published head tree, the protected FAST and FULL cases, and the ordinary case that reads no CI checks.\n\nSigned brief checks\nSigned brief WHAT 1–2(a–d,f) — verified by the boundary and exact-head source walk, the reported cases for four callers and exemptions, and the two reported must-fail runs. The unreadable workflow mapping has the additional test gap in F2.\nSigned brief WHAT 2(e), “the rule holds only when the change touches a protected path” — unverified. F1 shows that the decision can disagree with the current protected set.\nSigned brief WHAT 3–5 — verified by the landed diff, the unchanged shared judge and early Ship check, and the corrected behind-base comment.\nSigned brief WHAT 6 and R3 — verified by the landing-mode docs, release row, and the existing wait_after_pr_ci call before release's merge in either mode.\nSigned brief R1–R2, trace and change cap — verified by the full diff (236 changed lines), the matching inventory entries, the single formatting exemption on the scenario table, and reported guard results.\nSigned brief completion credit — unverified. The title and sole commit subject claim completion while F1 remains open (F3 and F4).\n\nFindings\nF1. Use current committed protected paths in the FULL-tier decision for PRs targeting a non-default branch. The signed rule says 'the rule holds only when the change touches a protected path.' At landing_merge.rs:256-268, full_ci refreshes the admitted target and the PR branch, then reads the committed gate layer from local origin/main by default. The merge guard refreshes main only afterward (landing_merge.rs:787-829). For a review-gated PR current against maintenance, with green FAST only, have the remote main add a custom path touched by the PR while the local origin/main still lacks it. The new precheck skips the FULL read, and the later behind-base check returns Current even after refreshing main. Conversely, if main has removed that custom protection, the stale local set falsely refuses an ordinary PR. At pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6, this latter PR reaches the guarded merge because no FULL precheck makes a decision from that cached set. Refresh the authoritative gate ref before classification, retain the existing fail-closed handling, and cover both addition and removal with a current non-default target.\nF2. Cover unreadable workflow tier evidence at the merge boundary. The new Err arm at landing_merge.rs:246-249 must refuse with CiRed without reading commit checks or sending a merge. The suite covers an untiered workflow, a failing forge read and an unreadable path diff, but none makes repo_is_tiered return Err. A change that treats that Err as untiered would survive both reported mutations and the table. Add a malformed or unreadable workflow fixture that proves the refusal and zero merge requests. Pinned main has no shared tier-evidence error arm.\nF3. Keep STORY-2914 open while its claimed protected-path criterion is unmet. Both the PR title and the sole commit subject at 6e03f4f9ae8d end in the completing (STORY-2914) trailer. If publishing with F1 outstanding, change both to (Refs STORY-2914). Retain completion credit only once the claimed criterion passes.\nF4. STORY-2914 is currently Done. If the PR becomes Refs-only, the advisor should return it to In Progress before landing. BUG-2696 can complete an already-Done spec from Refs merge evidence.",
+        "recovery_hint": "address the review findings, move STORY-2914 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T19:25:59.242775907Z",
+      "spec": "STORY-2914",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6240,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a72b6d7eea48c941e030d9480c3a90da3f67b40a"
+      }
+    },
+    {
+      "ts": "2026-12-17T19:26:10.718564639Z",
+      "spec": "STORY-2914",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, PR #6240, exact head a72b6d7eea48c941e030d9480c3a90da3f67b40a. I read the complete landing diff for pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 and landed tree efc2cca76d85dd61f18b745e44fa8b9f1c92ef5f, and checked attribution at merge base b6e9552680fb562048ad9a6f2cd4be098da2cba6. The head is two commits behind main. Neither intervening commit changes the code used by these findings. The draft uses the signed STORY-2914 r1 and r2 briefs and the advisor's scope ruling as the acceptance criteria.\n\nPASS — The shared boundary takes the exact CI SHA from the merge options and requires the green FULL tier in ci-gated mode. The fixture distinguishes a FAST aggregate, a FULL run on a different commit, unavailable evidence and the signed exemptions. The release documentation keeps the CI wait for both modes.\nPARTIAL — In review-gated mode the protected-path decision now refreshes the non-default gate source when the cached gate layer parses. The new maint fixtures cover remote addition and removal of a valid rule. F1 remains when the cached commit resolves but its gate data is invalid and remote main has repaired it. The round-2 brief says to fetch the selected gate branch before loading its gates. This head loads the cached gate layer first.\nPASS — The invalid UTF-8 workflow fixture asserts CiRed with retry guidance, zero check reads and zero merge requests. The PR reports both round-2 mutations failing before restoration and 251 targeted tests passing on tree 0b532162f08d864146b025517b6cce0001584a61, which matches the PR head tree. CI was pending at the exact head with no reported failures at review time. This review used source and existing evidence.\n\nThe title and both non-merge commit subjects claim completion. While F1 remains, F2 requires Refs-only publication under the completion policy. STORY-2914 is Done. In a Refs-only publication the advisor should return it to In Progress before landing because BUG-2696 can credit the merge against an already-Done spec (deferred F3).",
+        "recovery_hint": "address the review findings, move STORY-2914 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-17T21:18:11.945750939Z",
+      "spec": "STORY-2914",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6240,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ae45f43ebd3de9a6fbb6ab7000e7b7415371cfb9"
+      }
+    },
+    {
+      "ts": "2026-12-17T22:28:08.134772752Z",
+      "spec": "STORY-2914",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6240
+      }
+    },
+    {
+      "ts": "2026-12-17T22:29:36.416177486Z",
+      "spec": "STORY-2914",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9a937378abfe2e60982a009cf8ad67334ecdea04",
+        "pr": 6240,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
