@@ -1,5 +1,6 @@
 id: 01a28457-973c-7440-a167-9d471b8ecfa5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-577
+agreed_id: STORY-4327
 title: 'Review PR-6226: [AI:codex] fix(store): a pull rebases in a private worktree, so a killed pull leaves the live store usable (Refs BUG-2840)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28409`) for branch `bug-2840-private-store-rebase`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T14:11:15.645395807Z
   session_id: 01a28409f957
+  changes: []
+- id: 01a28459-e876-7cb0-acf0-98d9c039562e
+  author: joe
+  timestamp: 2026-12-17T14:13:34.454013122Z
+  session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8f78757e604e52f59116428636b8b2ed89812026
