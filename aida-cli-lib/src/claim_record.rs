@@ -1,6 +1,9 @@
 use crate::coordination::{canonical_clone_path, hostname, sanitize_scope, Claim};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use std::fs::{self, DirBuilder};
+use std::io::{self, ErrorKind};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 
 // trace:BUG-2970 | ai:codex
@@ -26,10 +29,26 @@ pub(crate) fn path(root: &Path, scope: &str) -> PathBuf {
         .join(format!("{}.toml", sanitize_scope(scope)))
 }
 
+fn private_directory(path: &Path) -> io::Result<()> {
+    let md = fs::symlink_metadata(path)?;
+    if md.is_dir() && crate::show_negative::owned(&md) && md.mode() & 0o022 == 0 {
+        return Ok(());
+    }
+    Err(io::Error::other("unsafe claim record directory"))
+}
+
 fn read(path: &Path) -> Result<Option<Record>> {
-    match std::fs::read_to_string(path) {
-        Ok(raw) => Ok(Some(toml::from_str(&raw).context("invalid claim record")?)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    let bytes = private_directory(path.parent().unwrap()).and_then(|()| {
+        crate::show_negative::read_owned_regular_file(path, 64 * 1024, |md| {
+            md.nlink() == 1 && md.mode() & 0o077 == 0
+        })
+    });
+    match bytes {
+        Ok(raw) => Ok(Some(
+            toml::from_str(std::str::from_utf8(&raw).context("invalid claim record")?)
+                .context("invalid claim record")?,
+        )),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error).context("could not read claim record"),
     }
 }
@@ -38,7 +57,9 @@ fn write(root: &Path, scope: &str, update: impl FnOnce(&Path) -> Result<Option<R
     let path = path(root, scope);
     if let Err(error) = aida_core::db::with_store_write_lock(&root.join(".aida-store"), || {
         if let Some(record) = update(&path)? {
-            std::fs::create_dir_all(path.parent().unwrap())?;
+            let dir = path.parent().unwrap();
+            DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+            private_directory(dir)?;
             aida_core::fs_atomic::write_atomic_mode(&path, toml::to_string(&record)?, 0o600)?;
         }
         Ok(())
@@ -69,8 +90,10 @@ pub(crate) fn write_held(root: &Path, claim: &Claim) {
 }
 
 pub(crate) fn mark_ended(root: &Path, scope: &str, lease_id: &str) {
-    if std::fs::symlink_metadata(path(root, scope))
-        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    let receipt = path(root, scope);
+    if private_directory(receipt.parent().unwrap())
+        .and_then(|()| fs::symlink_metadata(&receipt).map(|_| ()))
+        .is_err_and(|error| error.kind() == ErrorKind::NotFound)
     {
         return;
     }

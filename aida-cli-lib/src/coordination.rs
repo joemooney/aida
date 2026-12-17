@@ -1442,6 +1442,25 @@ pub(crate) fn acquire_claim_bound(
                 let mut ended = Vec::new();
                 if let Some(snapshot) = snapshot {
                     let wanted = claim_identity(&snapshot, scope)?;
+                    let same_spec = |label: &str| {
+                        // trace:BUG-2970 | ai:codex
+                        let same_id = aida_core::id_identity::same_id(label, scope);
+                        match snapshot.resolve_one(label) {
+                            Resolution::Hit(key) => Ok(same_id || key.0.to_string() == wanted),
+                            Resolution::Ambiguous(reason) => {
+                                anyhow::bail!("claim identity refused: {reason}")
+                            }
+                            Resolution::Unknown => {
+                                let label = label.trim().to_ascii_uppercase();
+                                let is_pr_scope = label
+                                    .strip_prefix("PR-")
+                                    .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()));
+                                let is_spec_id =
+                                    crate::pr_lookup::looks_like_canonical_spec_id(&label);
+                                Ok(same_id || (is_spec_id && !is_pr_scope))
+                            }
+                        }
+                    };
                     for (held_path, holder) in holders {
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
@@ -1450,7 +1469,7 @@ pub(crate) fn acquire_claim_bound(
                             match crate::claim_record::ended_here(
                                 clone_path,
                                 &holder,
-                                |label| Ok(claim_identity(&snapshot, label)? == wanted),
+                                same_spec,
                                 &mut mismatch,
                             ) {
                                 Ok(true) => {

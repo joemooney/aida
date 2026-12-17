@@ -2,6 +2,7 @@ use super::pickup_launch_rollback_tests::{distributed_store, start};
 use super::tests::{fixture, git_ok};
 use crate::{claim_record, coordination, lane_recovery::shared_claim_holds};
 use aida_core::{git_ops, Comment, Requirement, RequirementStatus, Storage};
+use std::os::unix::fs::{symlink, PermissionsExt};
 use std::{fs, path::Path};
 
 const SPEC: &str = "BUG-2970";
@@ -85,7 +86,8 @@ fn restart_and_recovery() {
             RequirementStatus::Approved
         );
         assert!(!shared_claim_holds(&fx.main, &storage, &snapshot, SPEC).unwrap());
-        let mut successor: coordination::Claim = toml::from_str(&old).unwrap();
+        let old_claim: coordination::Claim = toml::from_str(&old).unwrap();
+        let mut successor = old_claim.clone();
         let old_id = successor.claim_id.clone().unwrap();
         successor.claim_id = Some("successor".into());
         let next = toml::to_string(&successor).unwrap();
@@ -94,6 +96,80 @@ fn restart_and_recovery() {
         fs::write(&file, format!("{old}\n")).unwrap();
 
         if race == "none" {
+            let lease = crate::leases::lease_path(&fx.main, "another");
+            fs::create_dir_all(lease.parent().unwrap()).unwrap();
+            let blob = || git_ok(&origin, &["rev-parse", &format!("aida-store:{rel}")]);
+            let before = blob();
+            let refuses = |row: &str, reason: &str| {
+                let result = start(SPEC, Some("bug-2970-restart"));
+                assert_eq!(blob(), before, "{row}");
+                let Err(error) = result else {
+                    panic!("accepted {row}");
+                };
+                assert!(error.to_string().contains(reason), "{row}: {error:#}");
+            };
+            for scope in ["BUG-02970", "bug-node-1", "bug-919191", "PR-1"] {
+                fs::write(&lease, format!(
+                    "id = 'another'\nscope = '{scope}'\nslug = 'bug'\nowner = 'test'\nworktree_path = {:?}\nbranch = 'other'\nstarted_at = '2026-10-16T00:00:00Z'\nhostname = 'h'\n",
+                    fx.main.display().to_string()
+                )).unwrap();
+                if scope == "BUG-02970" {
+                    assert!(shared_claim_holds(&fx.main, &storage, &snapshot, SPEC).unwrap());
+                }
+                if scope != "PR-1" {
+                    refuses(scope, "local lease still present");
+                }
+            }
+            let record = claim_record::path(&fx.main, SPEC);
+            let dir = record.parent().unwrap();
+            let ended = fs::read_to_string(&record).unwrap();
+            fs::write(
+                &record,
+                ended.replace("state = \"ended\"", "state = \"held\""),
+            )
+            .unwrap();
+            refuses("held", "Claim record mismatch: state");
+            fs::write(&record, "[").unwrap();
+            refuses("unparseable", "invalid claim record");
+            let set_mode = |path: &Path, mode| {
+                fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap()
+            };
+            let copy = dir.join("copy");
+            fs::write(&copy, &ended).unwrap();
+            set_mode(&copy, 0o600);
+            for row in ["fifo", "symlink", "hardlink", "mode", "size", "directory"] {
+                fs::remove_file(&record).unwrap();
+                match row {
+                    "fifo" => {
+                        // This test runs in an isolated child. Bound both FIFO reads.
+                        unsafe { libc::alarm(30) };
+                        rustix::fs::mkfifoat(rustix::fs::CWD, &record, rustix::fs::Mode::RUSR)
+                            .unwrap();
+                    }
+                    "symlink" => symlink(&copy, &record).unwrap(),
+                    "hardlink" => fs::hard_link(&copy, &record).unwrap(),
+                    _ => {
+                        fs::write(&record, &ended).unwrap();
+                        set_mode(&record, if row == "mode" { 0o660 } else { 0o600 });
+                    }
+                }
+                if row == "size" {
+                    fs::write(&record, format!("{ended}{}", " ".repeat(65537))).unwrap();
+                }
+                if row == "directory" {
+                    set_mode(dir, 0o770);
+                }
+                assert!(
+                    claim_record::ended_here(&fx.main, &old_claim, |_| Ok(false), &mut None)
+                        .is_err(),
+                    "{row}"
+                );
+                refuses(row, "Claim record check refused");
+                if row == "fifo" {
+                    unsafe { libc::alarm(0) };
+                }
+            }
+            set_mode(dir, 0o700);
             start(SPEC, Some("bug-2970-restart")).unwrap().disarm();
             let published: coordination::Claim =
                 toml::from_str(&origin_blob(&origin, rel)).unwrap();
@@ -175,6 +251,7 @@ fn exact_ended_record() {
     let path = claim_record::path(&fx.main, SPEC);
     let lease = crate::leases::lease_path(&fx.main, "another");
     fs::create_dir_all(lease.parent().unwrap()).unwrap();
+    let mut copied = Vec::new();
     for row in [
         "exact",
         "lease_id",
@@ -186,11 +263,17 @@ fn exact_ended_record() {
         "held",
         "invalid",
         "missing",
-        "alias lease",
+        "local host",
+        "local clone_path",
         "invalid lease",
     ] {
         let mut holder = saved.clone();
-        claim_record::write_held(&fx.main, &saved);
+        match row {
+            "local host" => holder.host.push_str("-other"),
+            "local clone_path" => holder.clone_path.push_str("-copy"),
+            _ => (),
+        }
+        claim_record::write_held(&fx.main, &holder);
         if row != "held" {
             claim_record::mark_ended(&fx.main, SPEC, "lease");
         }
@@ -203,20 +286,13 @@ fn exact_ended_record() {
             "reviewer" => holder.review_verb = true,
             "invalid" => fs::write(&path, "[").unwrap(),
             "missing" => fs::remove_file(&path).unwrap(),
-            "alias lease" => fs::write(&lease, format!(
-                "id = 'another'\nscope = 'BUG-node-1'\nslug = 'bug'\nowner = 'test'\nworktree_path = {:?}\nbranch = 'feat'\nstarted_at = '2026-10-16T00:00:00Z'\nhostname = 'h'\n",
-                fx.main.display().to_string()
-            )).unwrap(),
             "invalid lease" => fs::write(&lease, "[").unwrap(),
             _ => (),
         }
-        let result = claim_record::ended_here(
-            &fx.main,
-            &holder,
-            |scope| Ok(scope == "BUG-node-1"),
-            &mut None,
-        );
+        let mut mismatch = None;
+        let result = claim_record::ended_here(&fx.main, &holder, |_| Ok(false), &mut mismatch);
         match row {
+            "local host" | "local clone_path" => copied.push((result.unwrap(), mismatch)),
             "invalid" | "invalid lease" => assert!(result.is_err(), "{row}: {result:?}"),
             _ => assert_eq!(result.unwrap(), row == "exact", "{row}"),
         }
@@ -224,6 +300,31 @@ fn exact_ended_record() {
             fs::remove_file(&lease).unwrap();
         }
     }
+    assert_eq!(
+        copied,
+        [
+            (false, Some("local host")),
+            (false, Some("local clone_path"))
+        ]
+    );
+}
+
+#[test]
+fn unreadable_lease_table() {
+    let fx = fixture();
+    let dir = crate::leases::leases_dir(&fx.main);
+    fs::create_dir_all(dir.parent().unwrap()).unwrap();
+    symlink(&dir, &dir).unwrap();
+    let directory = crate::leases::list_leases_strict_all(&fx.main);
+    fs::remove_file(&dir).unwrap();
+    fs::create_dir(&dir).unwrap();
+    let lease = crate::leases::lease_path(&fx.main, "loop");
+    symlink(&lease, &lease).unwrap();
+    let entry = crate::leases::list_leases_strict_all(&fx.main);
+    assert!(
+        directory.is_err() && entry.is_err(),
+        "{directory:?}; {entry:?}"
+    );
 }
 
 #[test]

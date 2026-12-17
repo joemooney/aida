@@ -2438,11 +2438,13 @@ fn list_leases_strict_inner(
     refusal_branch: Option<&str>,
 ) -> Result<Vec<LeaseRefusalEvidence>, String> {
     let dir = leases_dir(project_root);
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-    let entries = std::fs::read_dir(&dir)
-        .map_err(|e| format!("the lease directory {} is unreadable: {e}", dir.display()))?;
+    // trace:BUG-2970 | ai:codex
+    use std::io::ErrorKind::NotFound;
+    let entries = match std::fs::read_dir(&dir) {
+        Err(e) if e.kind() == NotFound => return Ok(Vec::new()),
+        result => result
+            .map_err(|e| format!("the lease directory {} is unreadable: {e}", dir.display()))?,
+    };
     let mut out = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| format!("reading {}: {e}", dir.display()))?;
@@ -2480,7 +2482,7 @@ fn list_leases_strict_inner(
             }
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
-                if !p.exists() {
+                if std::fs::symlink_metadata(&p).is_err_and(|e| e.kind() == NotFound) {
                     continue;
                 }
                 return Err(format!("the lease {label} does not parse"));
@@ -2488,7 +2490,7 @@ fn list_leases_strict_inner(
             LeaseFileRead::Unknown(why) => {
                 // A lease removed between the listing and the read is gone,
                 // not unknown.
-                if !p.exists() {
+                if std::fs::symlink_metadata(&p).is_err_and(|e| e.kind() == NotFound) {
                     continue;
                 }
                 return Err(why);
