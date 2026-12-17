@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T17:34:44.678394696Z
+modified_at: 2026-12-17T18:10:27.384867413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -292,6 +292,12 @@ comments:
   modified_at: 2026-12-17T17:13:47.711802725Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28532-c7b8-7300-8551-dd244518ce49
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-private-checkout-git` at head `2a1315ffa939f626b2fd3028628c81e3bd24412d`.'
+  created_at: 2026-12-17T18:10:27.384863148Z
+  modified_at: 2026-12-17T18:10:27.384863148Z
+  session_id: 01a28511d7d4
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
