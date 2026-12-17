@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T16:03:20.137173156Z
+modified_at: 2026-12-17T16:06:19.305779278Z
 req_type: Bug
 tags:
 - containment
@@ -297,6 +297,16 @@ comments:
   created_at: 2026-12-17T16:03:20.137169350Z
   modified_at: 2026-12-17T16:03:20.137169350Z
   session_id: 01a2845fc352
+- id: 01a284c1-210f-7c90-bbfe-df2abf03215a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-17 09:05 MST (claude-advisor-126) on PR 6232 at a2385ba9186, changes requested (codex).
+    Finding 1 (test gap, no defect in the code): ACCEPTED. Containment code needs a clean review, so it is closed by a test and not by a ruling. Finding 2 (a test depends on the length of the temp directory): taken along in the same commit.
+    The only fix round: brief brief-BUG-2978-folder-r1-signed.md, branch bug-2978-folder-only, tests only, adds at most 45 lines, completes the spec.
+  created_at: 2026-12-17T16:06:19.151221126Z
+  modified_at: 2026-12-17T16:06:19.151221126Z
+  session_id: 01a284b9-3c56-7d92-a163-a81872547035
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
