@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T23:33:08.581270989Z
+modified_at: 2026-12-17T23:57:43.626619642Z
 req_type: Story
 tags:
 - adopter
@@ -128,6 +128,23 @@ comments:
   modified_at: 2026-12-17T23:33:08.581270989Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28670-b7ab-7030-b61d-18f220109edf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 13d69267e870f556992d4ae649f88b29bd287b74 and the pending four-file round diff.
+
+    - AC2, S2a only [behavioral-test]. The merge-base diff contains the exact expected module declaration replacement and 122 moved tests. Both review-prepare source files match the launcher's HEAD for this round. AC1 and AC3–AC5 are outside this slice.
+    - The Python scanner regression at tests/test_prose_classification_rule.py:303 and the Rust helper regression at aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:172 cover a commented declaration, a missing gate, and a missing parent.
+    - Both guards match the same case-sensitive line spellings after leading whitespace and require adjacent lines. Manual Python probes confirmed empty and duplicate declarations stay in production scope, indented CRLF input with no final newline is exempt, and an intervening comment or a trailing comment on the declaration defeats the exemption.
+    - The recovery paths classify the file for production checks when the parent cannot be read. The exception in scripts/check-portability.sh:258 and the skip at aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:195 are limited to the moved test module. The round adds one ratchet-set entry and keeps existing rules and tests intact.
+
+    The final `bug_1723` run passed all 13 tests on frozen tree `02f8cd38ae96c923ef5ef246b2ae8ef0519043d6`. FAST passed 51 checks, the production build passed, and the Rust CI guard runs passed 58 and 81 tests. The raw count failed the commented-parent regression in both languages. The unguarded Python read raised FileNotFoundError. The launcher reported a stale seed overlay after the completed runs. Independent review remains with the advisor after publication.
+  created_at: 2026-12-17T23:57:43.626619642Z
+  modified_at: 2026-12-17T23:57:43.626619642Z
+  session_id: 01a2865332dd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
