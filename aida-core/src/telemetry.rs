@@ -120,47 +120,6 @@ impl TelemetryStore {
         });
     }
 
-    /// Get events in a time range.
-    pub fn events_between(&self, start: DateTime<Utc>, end: DateTime<Utc>) -> Vec<&TelemetryEvent> {
-        self.events
-            .iter()
-            .filter(|e| e.timestamp >= start && e.timestamp <= end)
-            .collect()
-    }
-
-    /// Count events by kind in a time range.
-    pub fn count_by_kind(
-        &self,
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-    ) -> std::collections::HashMap<String, u32> {
-        let mut counts = std::collections::HashMap::new();
-        for event in self.events_between(start, end) {
-            let kind_name = match &event.kind {
-                EventKind::RequirementCreated => "created",
-                EventKind::RequirementUpdated { .. } => "updated",
-                EventKind::RequirementStatusChanged { .. } => "status_changed",
-                EventKind::RequirementDeleted => "deleted",
-                EventKind::RequirementViewed => "viewed",
-                EventKind::TraceCommentAdded { .. } => "trace_added",
-                EventKind::CommitLinked { .. } => "commit_linked",
-                EventKind::SkillInvoked { .. } => "skill_invoked",
-                EventKind::AiEvaluationRun { .. } => "ai_evaluation",
-                EventKind::AiChatQuery => "ai_chat",
-                EventKind::GitSyncPush => "git_push",
-                EventKind::GitSyncPull => "git_pull",
-                EventKind::GitHubPush { .. } => "github_push",
-                EventKind::GitHubPull { .. } => "github_pull",
-                EventKind::SearchPerformed { .. } => "search",
-                EventKind::SessionStart => "session_start",
-                EventKind::SessionEnd { .. } => "session_end",
-                EventKind::ReviewCompleted { .. } => "review_completed",
-            };
-            *counts.entry(kind_name.to_string()).or_insert(0) += 1;
-        }
-        counts
-    }
-
     /// Get the most invoked skills.
     pub fn top_skills(&self, limit: usize) -> Vec<(String, u32)> {
         let mut counts: std::collections::HashMap<String, u32> = std::collections::HashMap::new();

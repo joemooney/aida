@@ -444,10 +444,7 @@ pub use scaffolding::{
     SlotChangeKind,
 };
 #[cfg(feature = "native")]
-pub use storage::{
-    AddResult, ConflictInfo, ConflictResolution, EditLock, FieldConflict, LockFileInfo, SaveResult,
-    SessionInfo, Storage, StorageError,
-};
+pub use storage::{Storage, StorageError};
 #[cfg(feature = "native")]
 pub use templates::{
     get_embedded_templates, get_template_categories, get_templates_by_category, TemplateInfo,

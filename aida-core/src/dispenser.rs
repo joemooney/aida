@@ -4,8 +4,7 @@
 //!
 //! The dispenser is a purely local concern. Once a Node ID is assigned,
 //! sequence numbers require no network coordination. The dispenser interface
-//! is stable; the backing implementation can be swapped (file → SQLite → daemon)
-//! without touching callers.
+//! is stable across file, SQLite and in-memory implementations.
 //!
 //! In centralized mode (node_id=0), the dispenser generates simple sequential
 //! IDs like `FR-001`. In distributed mode, it generates node-namespaced IDs
@@ -78,11 +77,11 @@ impl DispenserState {
 /// Implementations may be backed by:
 /// - A TOML/YAML file with a lockfile (Phase 1)
 /// - A SQLite table (Phase 2)
-/// - A Unix socket daemon (Phase 3)
+/// - An in-memory counter for single-session use
 ///
 /// All implementations must guarantee:
 /// 1. Monotonicity — `next()` never returns a value <= any previous return
-/// 2. Persistence — values survive process restarts
+/// 2. Persistence for file and SQLite implementations — values survive process restarts
 /// 3. Thread safety — concurrent callers get distinct values
 pub trait Dispenser: Send + Sync {
     /// Whether feature/type global formats must refuse before counter changes.
