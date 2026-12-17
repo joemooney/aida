@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T20:52:22.582195631Z
+modified_at: 2026-12-17T20:52:32.309820417Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -440,6 +440,25 @@ comments:
   content: 'ADVISOR RULING (2026-12-17): BUG-2840 S1, the one fix round of PR 6246. The signed brief is the whole task: .aida/tmp/brief-BUG-2840-s1-r1-signed.md (sha256 c1b68366abb0), branch bug-2840-pull-scope, head b12c5656ae7, codex, Refs (the spec stays open), one commit, at most 220 added lines. It holds the ruling and the addendum on the spec.'
   created_at: 2026-12-17T20:52:22.444860248Z
   modified_at: 2026-12-17T20:52:22.444860248Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285c7-2ac5-7533-bb8d-7ef92c11f41e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6246):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b12c5656ae7e
+    Recorded: 2026-12-17T20:46:40.704395646+00:00
+    Findings:
+    1. BUG-2840 S1 promises 'Ordinary repositories keep the in-place rebase'. In an ordinary repository with rebase.updateRefs=true and a second local branch pointing to a replayed commit, pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 honors the setting and moves that ref to the replayed commit. The ordinary fallback at private_rebase.rs:17–23 shares rebase_in_worktree, which now unconditionally adds rebase.updateRefs=false at git_ops.rs:2504–2512, so the second branch stays on obsolete history. Apply that override only to the private store replay and cover an ordinary rebase with a second branch.
+    2. Store checkout-specific identity is lost on a divergent pull. With user.name and user.email supplied only by a Git includeIf matching the exact live Git directory, pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 replays in that directory and succeeds. At private_rebase.rs:34–56 the replay runs in a different Git directory, so Git cannot resolve the committer and the pull fails even though the live identity is configured correctly. The PR description acknowledges this regression. Preserve the effective live committer identity for the replay and add a fixture for that configuration.
+    3. Scratch cleanup recursively deletes directories without establishing ownership. At private_rebase.rs:124–134 and 156–174, a real directory named aida-pull/manual/.aida-store under the live Git directory loses all contents on the next divergent pull, even when it contains irreplaceable files and Git has no worktree registration for it. The worktree list check runs after remove_dir_all. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 never opens or deletes that directory. Validate durable AIDA ownership of the exact entry before removing its contents, and test that an unowned checkout and its files survive.
+    4. The first retry can reuse Git's administrative directory while a surviving replay process still holds it. If the AIDA PID alone dies after Git enters rebase, the store writer lock is released independently of the Git child. The retry deletes every old registration with worktree remove -f -f (private_rebase.rs:124–134,156–174), then asks Git to add a worktree with the same .aida-store basename (lines 34–39). Git can reuse the just-freed common worktrees slot despite the new UUID parent. A survivor holding that Git-directory path can then write to the retry's HEAD, index or rebase metadata. With a live rebase marker, pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 refuses the second pull and does not reuse or remove the directory. Prevent retirement while the old Git process can still write, prevent administrative path reuse across invocations, and cover an AIDA-only kill with a surviving Git child and an immediate retry. The existing kill fixture stops the parent from a probe and never holds a rebase child across the retry.
+    5. The scratch Git directory helper introduces a UTF-8 requirement for paths. For an override store detected by objects/ and metadata.yaml in a linked checkout with a non-UTF-8 leaf and a UTF-8 common Git directory, pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 can do a clean divergent rebase directly in the checkout. The new allocation decodes the absolute per-worktree Git directory with str::from_utf8 at private_rebase.rs:124,188–191 and refuses before replay. Carry Unix paths as native bytes through path resolution and Git arguments. Cover a valid override-store worktree with a non-UTF-8 administrative path.
+    6. A successful divergent pull leaves the live ORIG_HEAD stale. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 runs Git rebase in the live checkout, where Git records the pre-rebase tip in ORIG_HEAD. Here replay writes that pseudoref in the temporary Git directory and publication only updates the live branch (private_rebase.rs:55–60,85–104). On a clean pull with ORIG_HEAD already naming an earlier operation, the usual live Git recovery reference points to the wrong commit after success. Preserve the pre-pull live tip in ORIG_HEAD on successful publication and verify it in a divergent fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T20:52:32.069215748Z
+  modified_at: 2026-12-17T20:52:32.069215748Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
