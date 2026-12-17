@@ -1,4 +1,6 @@
-use crate::coordination::{canonical_clone_path, hostname, sanitize_scope, Claim};
+use crate::coordination::{
+    canonical_clone_path, claim_path, hostname, read_claim, sanitize_scope, Claim,
+};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, DirBuilder};
@@ -53,9 +55,8 @@ fn read(path: &Path) -> Result<Option<Record>> {
     }
 }
 
-fn write(root: &Path, scope: &str, update: impl FnOnce(&Path) -> Result<Option<Record>>) {
-    let path = path(root, scope);
-    if let Err(error) = aida_core::db::with_store_write_lock(&root.join(".aida-store"), || {
+fn write(store: &Path, path: PathBuf, update: impl FnOnce(&Path) -> Result<Option<Record>>) {
+    if let Err(error) = aida_core::db::with_store_write_lock(store, || {
         if let Some(record) = update(&path)? {
             let dir = path.parent().unwrap();
             DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
@@ -72,19 +73,44 @@ fn write(root: &Path, scope: &str, update: impl FnOnce(&Path) -> Result<Option<R
 }
 
 pub(crate) fn write_held(root: &Path, claim: &Claim) {
+    write_claim(root, &root.join(".aida-store"), claim, State::Held);
+}
+
+// Failed acquisition exits precede the session lease write. trace:BUG-2970 | ai:codex
+pub(crate) struct FailedAcquisition<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) store: &'a Path,
+    pub(crate) committed: Option<Claim>,
+}
+
+impl Drop for FailedAcquisition<'_> {
+    fn drop(&mut self) {
+        if let Some(claim) = &self.committed {
+            write_claim(self.root, self.store, claim, State::Ended);
+        }
+    }
+}
+
+fn write_claim(root: &Path, store: &Path, claim: &Claim, state: State) {
     let (Some(lease_id), Some(claim_id), false) =
         (&claim.lease_id, &claim.claim_id, claim.review_verb)
     else {
         return;
     };
-    write(root, &claim.scope, |_| {
+    write(store, path(root, &claim.scope), |_| {
+        if state == State::Ended
+            && !read_claim(&claim_path(store, &claim.scope))
+                .is_some_and(|current| current.claim_id.as_ref() == Some(claim_id))
+        {
+            return Ok(None);
+        }
         Ok(Some(Record {
             scope: claim.scope.clone(),
             host: claim.host.clone(),
             clone_path: claim.clone_path.clone(),
             lease_id: lease_id.clone(),
             claim_id: claim_id.clone(),
-            state: State::Held,
+            state,
         }))
     });
 }
@@ -97,7 +123,7 @@ pub(crate) fn mark_ended(root: &Path, scope: &str, lease_id: &str) {
     {
         return;
     }
-    write(root, scope, |path| {
+    write(&root.join(".aida-store"), receipt, |path| {
         Ok(read(path)?
             .filter(|record| record.state == State::Held && record.lease_id == lease_id)
             .map(|record| Record {
@@ -150,12 +176,10 @@ pub(crate) fn ended_here(
         *mismatch = Some("state");
         return Ok(false);
     }
-    // Only a missing entry means "no leases"; a link to a missing folder is
-    // an unreadable lease table. trace:BUG-2970 | ai:claude
+    // A linked lease table cannot establish local absence. trace:BUG-2970 | ai:codex
     let dir = crate::leases::leases_dir(root);
     if fs::symlink_metadata(&dir).is_ok_and(|entry| entry.is_symlink()) {
-        fs::metadata(&dir)
-            .with_context(|| format!("the lease directory link {}", dir.display()))?;
+        anyhow::bail!("the lease directory is a link: {}", dir.display());
     }
     for lease in crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)? {
         if same_spec(&lease.scope)? {
