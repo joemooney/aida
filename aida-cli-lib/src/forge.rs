@@ -7607,8 +7607,11 @@ pub(crate) mod fake {
     use super::*;
     use std::sync::{Arc, Mutex};
 
+    type CheckScript = Arc<dyn Fn(&str) -> Result<CommitChecks> + Send + Sync>;
+
     #[derive(Clone)]
     pub(crate) struct RecordingForge {
+        pub(crate) checks: Option<(ForgeKind, CheckScript)>,
         pub(crate) open_for_branch: ChangeLookup,
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
@@ -7683,6 +7686,7 @@ pub(crate) mod fake {
     impl RecordingForge {
         pub(crate) fn new() -> Self {
             Self {
+                checks: None,
                 open_for_branch: ChangeLookup::NoChange,
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
@@ -7747,7 +7751,11 @@ pub(crate) mod fake {
             Ok("codex-bot".to_string())
         }
         fn kind(&self) -> ForgeKind {
-            ForgeKind::GitHub
+            self.checks.as_ref().map_or(ForgeKind::GitHub, |ci| ci.0)
+        }
+        fn commit_checks(&self, sha: &str) -> Result<CommitChecks> {
+            let (_, read) = self.checks.as_ref().context("commit checks not scripted")?;
+            read(sha)
         }
         // trace:TASK-2891 | ai:codex
         fn set_change_title(&self, id: u64, title: &str, owned_branch: &str) -> Result<()> {

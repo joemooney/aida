@@ -377,6 +377,14 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
 }
 
 impl CommittedTip {
+    // trace:STORY-2914 | ai:codex
+    pub(crate) fn gate_branch(&self) -> &str {
+        self.named_ref
+            .as_deref()
+            .and_then(|reference| reference.strip_prefix("origin/"))
+            .unwrap_or("main")
+    }
+
     /// The commit held PRs are compared with: always `origin/main`. A named gate
     /// branch can already hold a change that is still pending on `origin/main`.
     pub(crate) fn held_paths_base(&self, project_root: &Path) -> Option<String> {
