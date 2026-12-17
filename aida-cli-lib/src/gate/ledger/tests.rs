@@ -2439,17 +2439,20 @@ fn bug_2451_train_publication_accepts_only_its_listed_riders() {
         req.clone(),
         &specs,
         &[41],
+        &mut || Ok(()),
         &mut |_| Ok(())
     )
     .is_err());
     assert!(forge.opened.lock().unwrap().is_empty());
     // trace:BUG-2789 | ai:claude — the caller learns the number at once.
     let mut seen = None;
-    let train = super::open_change_bound_with_riders(&forge, &root, req, &specs, &[42], &mut |c| {
+    let ready = &mut || Ok(());
+    let on_opened = &mut |c: &crate::forge::ChangeRef| {
         seen = Some(c.id);
         Ok(())
-    })
-    .unwrap();
+    };
+    let train =
+        open_change_bound_with_riders(&forge, &root, req, &specs, &[42], ready, on_opened).unwrap();
     assert_eq!(train.id, 99);
     assert_eq!(seen, Some(99));
     assert_eq!(forge.opened.lock().unwrap().len(), 1);
@@ -2530,10 +2533,46 @@ fn bug_2852_publish(
         req,
         &["BUG-2852".into()],
         riders,
+        &mut || Ok(()),
         &mut |_| Ok(()),
     )
     .map(|c| c.id)
     .map_err(|e| e.to_string())
+}
+
+#[test]
+fn bug_2847_before_create_only_runs_for_new_changes() {
+    use super::open_change_bound_with_riders as open;
+    use crate::forge::{fake::RecordingForge, ChangeLookup, OpenChange};
+    let (_tmp, root) = root();
+    let mut forge = RecordingForge::new();
+    forge.opens_as = Some(0);
+    forge.open_for_spec = ChangeLookup::Found(bug_2852_change(0, "existing", "main", None));
+    let publish = |branch: &str, specs: &[String]| {
+        let req = OpenChange {
+            branch: branch.into(),
+            base: "main".into(),
+            title: "train".into(),
+            body: String::new(),
+            draft: false,
+        };
+        let mut check = || {
+            assert_eq!(branch, "new", "before_create ran for a discovered change");
+            Err(std::io::Error::other("before create").into())
+        };
+        let mut opened = |_: &crate::forge::ChangeRef| {
+            assert_eq!(branch, "existing", "on_opened ran after a refusal");
+            Ok(())
+        };
+        open(&forge, &root, req, specs, &[], &mut check, &mut opened)
+    };
+    let specs = ["BUG-2847".into()];
+    let duplicate = publish("duplicate", &specs).unwrap_err();
+    assert!(duplicate.to_string().contains("refusing a second"));
+    assert_eq!(publish("existing", &specs).unwrap().branch, "existing");
+    let error = publish("new", &[]).unwrap_err();
+    assert!(error.downcast::<std::io::Error>().is_ok());
+    assert!(forge.opened.lock().unwrap().is_empty());
 }
 
 // trace:BUG-2852 | ai:claude
