@@ -13,12 +13,12 @@ description: |
   3. `aida land status` shows the hold reason; the stall check / throughput guard (STORY-2906) treats "approved, awaiting full CI" as moving, not stuck, up to a timeout.
   4. Changing the list needs operator or mandate authority; it's visible in `aida config show`.
   5. Tests: a gate-path PR approved with only the fast tier is not merged; it merges after full green; an ordinary PR still merges without CI.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T19:13:25.863780171Z
+modified_at: 2026-12-17T19:21:28.269034485Z
 req_type: Story
 tags:
 - authority
@@ -218,6 +218,12 @@ comments:
   modified_at: 2026-12-17T19:13:25.863780171Z
   session_id: 01a2853d769f
   harness_version: codex-cli 0.167.0
+- id: 01a28573-cbcd-7281-8cfe-0337a031eaf5
+  author: aida-publication-done
+  content: Implementer push a72b6d7eea48 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T19:21:28.269033991Z
+  modified_at: 2026-12-17T19:21:28.269033991Z
+  session_id: 01a2853d769f
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
@@ -309,6 +315,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28573-cbcd-7281-8cfe-03277beb7fd6
+  author: aida-publication-done
+  timestamp: 2026-12-17T19:21:28.269032266Z
+  session_id: 01a2853d769f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
