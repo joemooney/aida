@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T16:45:29.785766347Z
+modified_at: 2026-12-17T17:00:34.348867582Z
 req_type: Bug
 tags:
 - containment
@@ -335,6 +335,18 @@ comments:
   created_at: 2026-12-17T16:45:29.785757945Z
   modified_at: 2026-12-17T16:45:29.785757945Z
   session_id: 01a284e23927
+- id: 01a284f2-ccac-7732-a671-97279cef6c9e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ab94ee590b8 (fix round 1 of PR 6232, tests only, 32 lines added).
+    Acceptance evidence: new bug_2978_unexpressible_path_below_the_folder_refuses_launch covers a real .claude with settings[team].json refused at launch (case a) and a d[1] root whose .claude entry is refused by the deny-path builder (case b). Must-fail 1 (prune moved above the expressibility check) fails case a; must-fail 2 (check skips folder entries) fails case b. The two budget tests use root_of_240_bytes(), and they pass with a 131-byte temp dir.
+    Probes: case a names the exact settings[team].json path; case b requires the exact <root>/.claude followed by ' (a glob', so a refusal for a file below the folder does not satisfy it. No production code changed.
+    Residual: the long TMPDIR proof used a temporary helper edit, because the lane job runner forces TMPDIR=/tmp. Final run: 152 passed, rc=0.
+  created_at: 2026-12-17T17:00:34.348867582Z
+  modified_at: 2026-12-17T17:00:34.348867582Z
+  session_id: 01a284c4676e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
