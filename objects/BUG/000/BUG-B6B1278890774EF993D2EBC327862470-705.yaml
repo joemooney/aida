@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T14:02:38.470836449Z
+modified_at: 2026-12-17T14:10:53.299262558Z
 req_type: Bug
 tags:
 - containment
@@ -205,6 +205,12 @@ comments:
   modified_at: 2026-12-17T14:02:38.470836449Z
   session_id: 01a28425c485
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28457-72f3-77a0-8009-fc44fb461536
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2978-claude-folder-deny` at head `0ee4b91cb8953d1f2ab416455d8e86a1032c1376`.'
+  created_at: 2026-12-17T14:10:53.299258897Z
+  modified_at: 2026-12-17T14:10:53.299258897Z
+  session_id: 01a28425c485
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
