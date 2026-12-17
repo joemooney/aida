@@ -8,11 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T18:38:59.693902086Z
+modified_at: 2026-12-17T19:05:39.230770591Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
 - deferred-comment:finding-hash:3d1b4ba2
+- deferred-comment:finding-hash:610f6848
 - deferred-comment:finding-hash:9a32a73d
 - deferred-comment:finding-hash:eb571f4b
 - machinery
@@ -305,6 +306,18 @@ comments:
   modified_at: 2026-12-17T18:38:59.693902086Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28565-509e-72b2-a729-09566a67b19f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:610f6848
+
+    from-review:PR-6234
+    Reviewed sha: 156f01a960220e5da45ae5b6ed52cef78a4697a3
+
+    BUG-2840 S1a ordinary paths. The signed brief says the layout check costs “without a component aida-pull, no file access.” On an ordinary resolved Git path with no such component, aida-core/src/git_ops.rs:177 still calls canonicalize a second time after seat_clone_root already resolves cwd. Pinned main does not have the second lookup. Reuse the already resolved path where possible so this check adds no filesystem access for ordinary paths.
+  created_at: 2026-12-17T19:05:39.230765897Z
+  modified_at: 2026-12-17T19:05:39.230765897Z
+  session_id: 01a28562bc28
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
