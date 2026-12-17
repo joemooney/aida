@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-13T08:40:46.041848364Z
+modified_at: 2026-12-17T06:57:09.786332451Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0e4fba1e
@@ -1016,6 +1016,13 @@ comments:
   modified_at: 2026-12-13T08:40:46.041848364Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a282ca-5d67-7d92-9b83-2d489e9235d8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 00:00 MST: COMPLETED, with these limits. AC1 is met in practice, not guaranteed: over 24 h (164 auto-train passes) no pass without a car held admission longer than about 90 s against the bound of 180 s, but nothing asks yield_reason during the assembly, so many open PRs could make it slow again; a manual train that gave up goes before the next auto-train, so the worst case is one pass. AC2 is met by its second half: the log names the reason for each skipped PR (a PR refused in the pre-scan shows only in ''aida pr train --check''); boarding supervised PRs is STORY-3181 S3. NOT solved and carried to STORY-3181: defect 2 (PR 5935), a later train can close a green train PR. If a manual train starves again, reopen with the remaining piece: ask yield_reason before each member gate and before boarding.'
+  created_at: 2026-12-17T06:57:09.786332451Z
+  modified_at: 2026-12-17T06:57:09.786332451Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
