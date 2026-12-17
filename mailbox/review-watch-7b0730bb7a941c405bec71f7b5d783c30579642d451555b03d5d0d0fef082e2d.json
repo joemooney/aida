@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-7b0730bb7a941c405bec71f7b5d783c30579642d451555b03d5d0d0fef082e2d",
+  "thread_id": "review-watch-7b0730bb7a941c405bec71f7b5d783c30579642d451555b03d5d0d0fef082e2d",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1797534373431,
+  "body": "PR-6234 at 156f01a960220e5da45ae5b6ed52cef78a4697a3: the review by reviewer:b4604296-eea4-4266-9d9a-8a1770f15ad5 recorded `request-changes` with 2 finding(s), round 4 of 4. The findings are in `.aida/gate-ledger/PR-6234.jsonl`. This was the last review round under the 4-round cap: a new head is not reviewed automatically, and the advisor decides the next step.",
+  "subject": "PR-6234: review requested changes (round 4 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
