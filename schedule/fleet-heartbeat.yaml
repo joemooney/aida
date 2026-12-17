@@ -1,9 +1,7 @@
 job: fleet-heartbeat
-last_run: 2026-12-17T13:24:18.404859927Z
+last_run: 2026-12-17T14:37:26.500421624Z
 last_by:
   seat: advisor
-  session: 01a283f7-c7b1-7432-9915-e05e4817786a
+  session: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   vendor: claude
 result: done
-due_since: 2026-12-17T14:26:49.892607241Z
-due_reason: every 1h
