@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T21:18:43.348997187Z
+modified_at: 2026-12-17T21:44:05.590576530Z
 req_type: Story
 tags:
 - architecture
@@ -644,6 +644,26 @@ comments:
     A reference merge (commit e7bf33801f23, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-17T21:12:37.189052343Z
   modified_at: 2026-12-17T21:12:37.189052343Z
+- id: 01a285f6-5f36-7d71-ae0a-07540712c29f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e7bf33801f232617230153fe343764a9690f2f3d with native pending diff e0f43221ebfc17b08a1817ebfa6563a2e411720f. The merge-base diff has no commits and the native worktree has eight tracked changes and no untracked additions.
+
+    Pickup removals [evidence: manual-inspection]. Repository-wide search confirmed the eight names can be deleted. The sole staleness call belongs to the deleted predicate. The server still calls the content hasher and evaluation constructor (aida-server/src/evaluate.rs:296), and the evaluation builder still reads per-type extras (aida-core/src/ai/prompts.rs:239).
+
+    Storage compatibility [evidence: configuration-validation]. Compared the targeted serialized Rust declarations and serde lines with origin/main and compared the TypeScript declarations after stripping only doc comments. Both comparisons matched. Empty and populated prompt/label maps still use the existing serialization and defaults. Older evaluation records still have the same fields. The diff introduces no parsing, iteration, or authority path.
+
+    Evaluation wording [evidence: documentation-inspection]. The model, generated web type and CLI schema describe the last web-requested evaluation (aida-core/src/models.rs:4281, shared/types.ts:1233, aida-cli-lib/src/schema.rs:810). The API row distinguishes drafting from the prompts and types used for server evaluation (docs/internal/api/aida-core.md:181). The generator also mirrors the corrected content_hash comment.
+
+    AC5 slice [evidence: manual-inspection]. The diff removes 87 lines and adds 14. The top-level command inventory is unchanged. Story-wide criteria remain open.
+
+    Validation so far [evidence: behavioral-test]. Workspace, feature-disabled CLI and per-crate checks passed. The fast gate passed all 51 checks. The generated-type contract test, 57 CI guard tests, 81 gate-path and command-registry tests, and five legacy YAML compatibility tests passed. The schema test and final core test are part of the pending validation for host publication.
+  created_at: 2026-12-17T21:44:05.590576530Z
+  modified_at: 2026-12-17T21:44:05.590576530Z
+  session_id: 01a285dee693
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
