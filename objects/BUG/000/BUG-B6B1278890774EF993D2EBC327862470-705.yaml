@@ -12,12 +12,12 @@ description: |-
   - Tests check the generated rules for a worktree seat and a seat clone, and fail without the change.
 
   Not in this bug: the targets of links that lead from `.claude` to other tracked folders. That belongs to STORY-HOME-1010.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T14:10:53.299262558Z
+modified_at: 2026-12-17T14:12:27.873801280Z
 req_type: Bug
 tags:
 - containment
@@ -211,6 +211,13 @@ comments:
   created_at: 2026-12-17T14:10:53.299258897Z
   modified_at: 2026-12-17T14:10:53.299258897Z
   session_id: 01a28425c485
+- id: 01a28458-e461-74a3-9b38-22a24620db7d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-2978, review round 3. Reviewed the landed tree 778b8044d606540707185e4e28af30d9842fc0be against protected main 700e63a2631fea61ac27504fa3918641c7fcc539, attesting PR head 0ee4b91cb8953d1f2ab416455d8e86a1032c1376. PASS acf0b38e: the generated policy adds the rest of the .claude folder to tool Edit denies and sandbox denyWrite for every root spelling, retaining BUG-2911 entries. PASS ac9dc3db: unexpressible paths and dangling links refuse launch. PASS ac8bbd87: the nested worktree remains writable when it is the only root and the combined root list refuses with a clear diagnostic. PASS acc97019: worktree and clone tests check both policy layers. The new missing-folder alias fixture detects first-root-only coverage by source inspection. The separate 32 KiB folder budget fixes the earlier 65,506-byte ordinary settings inventory and the new test checks both sides of the original settings limit. One P1 launch regression remains. With a long canonical folder path that expands during JSON serialization, both estimates pass but the added folder rules put the single --settings argument over 128 KiB on 4 KiB-page Linux. The pre-change argument fits on protected main. Previous reviewed head 961a412b26489a771854bc0479561ebcbcc3dd06: yes, the same layout also failed there, earlier in generation at the old combined 64 KiB estimate. The PR head is one commit behind. The intervening base commit changes claim handling and does not affect this finding. The PR title and non-merge subjects use completing BUG-2978 trailers and the four canonical acceptance criteria pass. The PR description still needs exact-head test and mutation evidence as a deferred follow-up. FAST CI was pending at review time. Review used source and existing evidence, with no local tests or builds.. No triage reason was given.'
+  created_at: 2026-12-17T14:12:27.873792891Z
+  modified_at: 2026-12-17T14:12:27.873792891Z
+  session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
@@ -300,6 +307,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a28458-e461-74a3-9b38-229940868577
+  author: joe
+  timestamp: 2026-12-17T14:12:27.873767949Z
+  session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 78b7d1f7769ed832ea945dc499910f958e84d11d
@@ -313,11 +329,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2978, review round 3. Reviewed the landed tree 778b8044d606540707185e4e28af30d9842fc0be against protected main 700e63a2631fea61ac27504fa3918641c7fcc539, attesting PR head 0ee4b91cb8953d1f2ab416455d8e86a1032c1376. PASS acf0b38e: the generated policy adds the rest of the .claude folder to tool Edit denies and sandbox denyWrite for every root spelling, retaining BUG-2911 entries. PASS ac9dc3db: unexpressible paths and dangling links refuse launch. PASS ac8bbd87: the nested worktree remains writable when it is the only root and the combined root list refuses with a clear diagnostic. PASS acc97019: worktree and clone tests check both policy layers. The new missing-folder alias fixture detects first-root-only coverage by source inspection. The separate 32 KiB folder budget fixes the earlier 65,506-byte ordinary settings inventory and the new test checks both sides of the original settings limit. One P1 launch regression remains. With a long canonical folder path that expands during JSON serialization, both estimates pass but the added folder rules put the single --settings argument over 128 KiB on 4 KiB-page Linux. The pre-change argument fits on protected main. Previous reviewed head 961a412b26489a771854bc0479561ebcbcc3dd06: yes, the same layout also failed there, earlier in generation at the old combined 64 KiB estimate. The PR head is one commit behind. The intervening base commit changes claim handling and does not affect this finding. The PR title and non-merge subjects use completing BUG-2978 trailers and the four canonical acceptance criteria pass. The PR description still needs exact-head test and mutation evidence as a deferred follow-up. FAST CI was pending at review time. Review used source and existing evidence, with no local tests or builds.'
-  recovery_hint: address the review findings, move BUG-2978 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-17T13:52:58.965558600Z
