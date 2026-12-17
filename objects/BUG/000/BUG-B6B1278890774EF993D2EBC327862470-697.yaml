@@ -8,13 +8,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T10:25:18.247815427Z
+modified_at: 2026-12-17T10:31:28.426511440Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
 - deferred-comment:finding-hash:14367d57
 - deferred-comment:finding-hash:30c5a4b7
+- deferred-comment:finding-hash:47535794
 - deferred-comment:finding-hash:4da7c85e
+- deferred-comment:finding-hash:5b283f19
 - deferred-comment:finding-hash:5bd1fac7
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:63e0c444
@@ -1052,6 +1054,30 @@ comments:
   modified_at: 2026-12-17T10:25:18.247815427Z
   session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2838e-91aa-71d2-b3a6-41d2e3a53d78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47535794
+
+    from-review:PR-6216
+    Reviewed sha: 852092977b421a7da7e7d9b5fec835f9b7733a8b
+
+    Deferred follow-up for BUG-2970 C4b. In claim_record.rs:156–162, inspecting the target of a manually configured sessions-directory symlink and listing the table are separate operations. If that target disappears in between, the listing can still treat the directory as absent. The production caller resolves the main checkout, where AIDA creates a real sessions directory. Refuse directory symlinks at this main-checkout-only boundary as part of the advisor's follow-up.
+  created_at: 2026-12-17T10:31:28.426476131Z
+  modified_at: 2026-12-17T10:31:28.426476131Z
+  session_id: 01a2838a16c3
+- id: 01a2838e-91aa-71d2-b3a6-41e3ac4e79e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b283f19
+
+    from-review:PR-6216
+    Reviewed sha: 852092977b421a7da7e7d9b5fec835f9b7733a8b
+
+    Deferred follow-up. The signed shrink brief caps additions at 60 lines. The shrink commit adds 65 lines by Git numstat, 19 of which are the verbatim restoration of pinned main in lane_recovery.rs. The 46 added lines outside that restoration are within the budget. Clarify whether required restoration counts toward the line cap in future briefs.
+  created_at: 2026-12-17T10:31:28.426510485Z
+  modified_at: 2026-12-17T10:31:28.426510485Z
+  session_id: 01a2838a16c3
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
