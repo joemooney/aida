@@ -247,12 +247,18 @@ fn display_ok(display: Option<&std::ffi::OsStr>) -> bool {
 /// trusted default-branch config can only turn it off. Unreadable or
 /// malformed means off.
 pub(crate) fn paste_images(worktree: &Path) -> bool {
-    let home = match crate::aida_home_dir() {
+    let home = crate::aida_home_dir().map(|home| home.join(".aida/agents.toml"));
+    paste_images_at(home.as_deref(), worktree)
+}
+
+/// As [`paste_images`] with the home file at `home`. The home file is read
+/// once, without blocking, and only when it is a regular file under the limit.
+pub(crate) fn paste_images_at(home: Option<&Path>, worktree: &Path) -> bool {
+    let read = aida_core::seat_clone_detect::read_regular_file_result_with_limit;
+    let home = match home.map(|path| read(path, HOOK_SETTINGS_MAX_READ)) {
         None => Err(()),
-        Some(home) => match std::fs::read_to_string(home.join(".aida/agents.toml")) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            read => read.map(Some).map_err(drop),
-        },
+        Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Some(read) => read.map(Some).map_err(drop),
     };
     let project = crate::trusted_config::local_trusted_default_branch_sha(worktree)
         .ok_or(())
@@ -268,8 +274,15 @@ pub(crate) fn resolve_paste_images(
 ) -> bool {
     let value = |body: Option<String>| -> Result<Option<bool>, ()> {
         let Some(body) = body else { return Ok(None) };
+        // The trusted read replaces bytes that are not UTF-8 with U+FFFD.
+        if body.contains('\u{FFFD}') {
+            return Err(());
+        }
         let doc: toml::Value = body.parse().map_err(drop)?;
-        match doc.get("agents").and_then(|a| a.get("paste_images")) {
+        let Some(agents) = doc.get("agents") else {
+            return Ok(None);
+        };
+        match agents.as_table().ok_or(())?.get("paste_images") {
             None => Ok(None),
             Some(v) => v.as_bool().map(Some).ok_or(()),
         }

@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use aida_core::launch_policy::{LaunchKind, LaunchVendor};
 use serde_json::{json, Value};
 
-use super::{apply, check, paste_images, resolve_paste_images, Attended, Probe, Refusal};
+use super::{
+    apply, check, paste_images, paste_images_at, resolve_paste_images, Attended, Probe, Refusal,
+};
 use crate::contained_boundary::WRITE_TOOLS;
 use crate::launch::{spawn_agent, LaunchContext, LaunchRequest};
 use crate::session::ContainmentPosture;
@@ -191,10 +193,26 @@ fn story_3597_each_failed_fact_names_its_reason() {
         rules(d, "allow").push(json!(format!("Edit(/{}/a*b/**)", s.1[1].display())))
     });
     rows.push(("unexpressible root".into(), glob, EditDeny));
+    let plus = |tail: &[&str]| [argv(&s.2), tail.iter().map(|a| a.to_string()).collect()].concat();
+    for tail in [
+        &["--dangerously-skip-permissions"][..],
+        &["--permission-mode", "bypassPermissions"],
+        &["--permission-mode=bypassPermissions"],
+        &["--setting-sources", "project"],
+    ] {
+        rows.push((format!("{tail:?}"), plus(tail), Settings));
+    }
     for (label, args, reason) in rows {
         assert_eq!(run(&s, args, &DISPLAY), Err(reason), "{label}");
     }
-    assert_eq!(run(&s, argv(&s.2), &DISPLAY), Ok(()));
+    let joined = vec![
+        "--setting-sources=project".into(),
+        format!("--settings={}", s.2),
+    ];
+    let after = plus(&["--", "--dangerously-skip-permissions", "--settings", "{}"]);
+    for args in [argv(&s.2), joined, after] {
+        assert_eq!(run(&s, args.clone(), &DISPLAY), Ok(()), "{args:?}");
+    }
     for (root, name, body) in [
         (0, "settings.json", Some("{\"sandbox\":{}}")),
         (1, "settings.local.json", Some("{\"sandbox\":{}}")),
@@ -241,6 +259,12 @@ fn story_3597_paste_images_setting_can_only_be_turned_off_by_the_project() {
         "malformed"
     );
     assert!(!resolve_paste_images(Ok(None), Err(())), "unreadable");
+    let not_table = || Ok(Some("agents = false\n".to_string()));
+    assert!(
+        !resolve_paste_images(Ok(None), not_table()),
+        "project agents"
+    );
+    assert!(!resolve_paste_images(not_table(), Ok(None)), "home agents");
     let s = seat();
     let off = check(
         &ctx(&s, argv(&s.2), &DISPLAY),
@@ -303,4 +327,73 @@ fn story_3597_generation_gives_a_contained_seat_no_display_yet() {
     )
     .unwrap();
     assert_eq!(envs(&cmd), main);
+}
+
+/// A repository whose `main` holds `committed` as `.aida/config.toml` and
+/// whose checkout then holds `checkout` there.
+fn repo(committed: Option<&[u8]>, checkout: Option<&str>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join(".aida/config.toml");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    if let Some(body) = committed {
+        std::fs::write(&config, body).unwrap();
+        for args in [
+            &["init", "-q", "-b", "main"][..],
+            &["add", ".aida/config.toml"],
+        ] {
+            let mut git = crate::test_git::git_command();
+            assert!(git
+                .arg("-C")
+                .arg(dir.path())
+                .args(args)
+                .status()
+                .unwrap()
+                .success());
+        }
+    }
+    crate::test_git::commit_fixture(dir.path());
+    if let Some(body) = checkout {
+        std::fs::write(&config, body).unwrap();
+    }
+    dir
+}
+
+#[test]
+fn story_3597_the_project_setting_is_read_from_the_default_branch_only() {
+    let set = |v: &str| format!("[agents]\npaste_images = {v}\n");
+    let rows: [(Option<Vec<u8>>, Option<String>, bool); 4] = [
+        (Some(set("false").into()), Some(set("true")), false),
+        (None, Some(set("false")), true),
+        (
+            Some(b"# \xff\n[agents]\npaste_images = true\n".to_vec()),
+            None,
+            false,
+        ),
+        (Some(b"agents = false\n".to_vec()), None, false),
+    ];
+    for (committed, checkout, want) in rows {
+        let dir = repo(committed.as_deref(), checkout.as_deref());
+        let label = committed.as_deref().map(String::from_utf8_lossy);
+        assert_eq!(paste_images(dir.path()), want, "{label:?} {checkout:?}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn story_3597_a_home_setting_that_is_no_regular_file_is_off_without_waiting() {
+    let dir = repo(None, None);
+    let root = dir.path().to_path_buf();
+    let mode = rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR;
+    rustix::fs::mkfifoat(rustix::fs::CWD, &root.join("agents.toml"), mode).unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let missing = paste_images_at(Some(&root.join("missing.toml")), &root);
+        let fifo = paste_images_at(Some(&root.join("agents.toml")), &root);
+        tx.send((missing, fifo)).unwrap();
+    });
+    let got = rx.recv_timeout(std::time::Duration::from_secs(60));
+    assert_eq!(
+        got.expect("the read of a FIFO must not wait"),
+        (true, false)
+    );
 }
