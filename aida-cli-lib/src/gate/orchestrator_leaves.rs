@@ -18,10 +18,12 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
     // trace:STORY-2903 trace:STORY-2905 | ai:claude
     (
         "landing_merge.rs",
-        "the one merge boundary: drives the forge merge, fetches the base and default branch, and reads the landing policy, authors and claim around its landing decisions",
+        "the one merge boundary: drives the forge merge, fetches the base and default branch, and reads the landing policy, authors and claim around its landing decisions and the full CI run at the exact head",
         &[
             "crate::forge::ChangeRef",
             "crate::forge::Forge",
+            // Identify the forge that reports the CI tier.
+            "crate::forge::ForgeKind::GitHub",
             // Identify local landings without a remote forge.
             "crate::forge::ForgeKind::None",
             // Return the typed refusal when a merge hold blocks landing.
@@ -29,6 +31,15 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::forge::MergeOptions",
             "crate::forge::MergeResult",
             "crate::forge::default_branch_of",
+            // Judge full-tier CI and explain why admission refused.
+            "crate::full_tier::FullTier",
+            "crate::full_tier::FullTier::Missing",
+            "crate::full_tier::FullTier::Pending",
+            "crate::full_tier::admission_refusal",
+            "crate::full_tier::judge",
+            "crate::full_tier::repo_is_tiered",
+            // Read the pinned head's changed paths for protected-path matching.
+            "crate::land::changed_paths",
             "crate::landing_policy::LandingMode::ReviewGated",
             "crate::landing_policy::LandingPolicy",
             "crate::landing_policy::load",
@@ -42,6 +53,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::network_retry::RetrySink",
             "crate::trusted_config::local_default_branch_name",
             "crate::trusted_config::rev_parse_commit",
+            // Read the tier definition from the main worktree.
+            "crate::worktree_gc::main_worktree_root_from",
         ],
     ),
     // trace:STORY-2905 | ai:claude
