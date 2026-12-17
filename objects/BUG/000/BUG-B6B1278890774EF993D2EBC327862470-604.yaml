@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-17T07:08:08.757504315Z
+modified_at: 2026-12-17T07:09:20.993089271Z
 req_type: Bug
 tags:
 - batch:shift-20261217-0429
@@ -144,6 +144,12 @@ comments:
   content: Implementer push 0a325ab1bd0b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T07:07:29.496306317Z
   modified_at: 2026-12-17T07:07:29.496306317Z
+  session_id: 01a2829aeb79
+- id: 01a282d5-84e1-7950-94b0-14441fc5e0b2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2847-riders-before-create` at head `0a325ab1bd0b66f59c4d8b68516aa853a4af45fe`.'
+  created_at: 2026-12-17T07:09:20.993085864Z
+  modified_at: 2026-12-17T07:09:20.993085864Z
   session_id: 01a2829aeb79
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
