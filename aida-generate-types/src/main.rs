@@ -118,13 +118,6 @@ fn generate_types_content() -> String {
         declaration::<responses::SuggestedImprovement>(),
         declaration::<responses::EvaluationResponse>(),
         declaration::<responses::StoredAiEvaluation>(),
-        declaration::<responses::DuplicateResult>(),
-        declaration::<responses::DuplicatesResponse>(),
-        declaration::<responses::RelationshipSuggestion>(),
-        declaration::<responses::SuggestRelationshipsResponse>(),
-        declaration::<responses::ImproveDescriptionResponse>(),
-        declaration::<responses::GeneratedChild>(),
-        declaration::<responses::GenerateChildrenResponse>(),
         // STORY-648: team dashboard DTOs (feed /api/v2/team + /coordination)
         declaration::<team::TeamMemberDto>(),
         declaration::<team::CoordinationClaimDto>(),
