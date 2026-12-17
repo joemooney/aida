@@ -5,3 +5,10 @@ last_by:
   session: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6231 is approved at ddb264dc and has not landed for 34 min (approved at ddb264dcee69) -> land #6231 (the reconciler shows READY: add to next train)'
+due_since: 2026-12-17T16:15:24.559620114Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-17T16:15:24Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6231 is approved at ddb264dc and has not landed for 34 min (approved at ddb264dcee69) -> land #6231 (the reconciler shows READY: add to next train)'
