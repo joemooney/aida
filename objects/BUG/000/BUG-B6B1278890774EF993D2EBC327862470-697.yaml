@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T09:34:34.698164960Z
+modified_at: 2026-12-17T10:09:48.695512326Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -20,6 +20,7 @@ tags:
 - deferred-comment:finding-hash:63e0c444
 - deferred-comment:finding-hash:7e3933a8
 - deferred-comment:finding-hash:83c7ac82
+- deferred-comment:finding-hash:855c77e1
 - deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
@@ -1010,6 +1011,18 @@ comments:
   modified_at: 2026-12-17T09:30:04.001897016Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2837a-bc97-73a2-bc6b-e0161861a68c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:855c77e1
+
+    from-review:PR-6216
+    Reviewed sha: 852092977b421a7da7e7d9b5fec835f9b7733a8b
+
+    F2. Deferred follow-up. The signed shrink brief requires the PR body to say lane recovery is unchanged and to add a Shrink section with the dangling-link counterfactual output. At 852092977b42 the body still claims recovery uses the receipt, reports the removed T4 behavior, and has Round 1 output but no Shrink section. Correct the current scope and attach the shrink-round output for this head.
+  created_at: 2026-12-17T10:09:48.695508203Z
+  modified_at: 2026-12-17T10:09:48.695508203Z
+  session_id: 01a283779c9a
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
