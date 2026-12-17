@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T19:28:09.556839372Z
+modified_at: 2026-12-17T19:28:20.261226842Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -501,6 +501,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, STORY-3512. Reviewed original 327d3503883e14a14e2380cce8ebe5ba08207597 as landed in tree 54ab135812b983b9eb7dc194cf72c37717f98273 on pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2. The complete supplied diff matches the merge-base diff from b6e9552680fb562048ad9a6f2cd4be098da2cba6 and passes git diff --check. The head is two commits behind. Neither intervening commit changes the behavior cited below. The worksheet points to the story description. Advisor comments 32–33 and signed brief SHA-256 23429a786782bf124dcc9b22eb7aa02a01de5363a2b45a41073d83ab4ecbfdc8 specify the final acceptance scope.. No triage reason was given.'
   created_at: 2026-12-17T19:28:09.556832756Z
   modified_at: 2026-12-17T19:28:09.556832756Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2857a-1427-7ea1-bac4-5323cd1236f0
+  author: joe
+  content: 'Advisor ruling 2026-12-17 12:28 MST on PR 6244 at 327d3503883 (STORY-3512): one small fix round, work order brief-STORY-3512-r1-signed.md, at most 25 added lines. The hints use --name=NAME; the cancel hint appears only for a request that still waits, because cancelling a running one stops a train in its CI; the comment at the four hours claims no more than is true. The points about the title and the status fall away with it: the PR completes the story. A CI limit of a project that is itself four hours long is no part of this story.'
+  created_at: 2026-12-17T19:28:20.007072368Z
+  modified_at: 2026-12-17T19:28:20.007072368Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
