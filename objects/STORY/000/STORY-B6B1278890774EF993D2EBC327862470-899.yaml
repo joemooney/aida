@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-899
 agreed_id: STORY-3512
 title: Built-in operator train trigger replaces the hand-written /tmp/train shell loop
 description: 'Joe runs a hand-written loop in a terminal (watch /tmp/train, run `aida pr train N`) so that ''a human names the PR'' is satisfied for supervised trains. It failed three ways, all held only in seat memory: (1) a missing /tmp/train after reboot let `rm $(ls)` delete every root file of the primary checkout (BUG-2817, twice); (2) running aida from /tmp/train failed ''not inside a git repository'' and silently dropped every trigger (2026-12-05); (3) a file left for a PR that landed another way blocked the queue. AC1: `aida pr train --operator-watch` (or a deputy mode) runs in Joe''s terminal anchored to the repo, consumes triggers from a substrate queue (`aida pr train-request N`, not files), removes a request only on success or a permanent refusal, and drops requests for PRs that are no longer open. AC2: refusals are reported back to the requester (mail plus status) instead of disappearing into the terminal.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T21:06:30.653523841Z
+modified_at: 2026-12-17T21:14:49.500626854Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -549,6 +549,12 @@ comments:
   modified_at: 2026-12-17T21:06:30.653523841Z
   session_id: 01a285b0c233
   harness_version: codex-cli 0.167.0
+- id: 01a285db-931c-76e1-9018-630d852eb6ee
+  author: aida-publication-done
+  content: Implementer push 10384fc40892 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T21:14:49.500626295Z
+  modified_at: 2026-12-17T21:14:49.500626295Z
+  session_id: 01a285b0c233
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
@@ -680,6 +686,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a285db-931c-76e1-9018-62f450bb8930
+  author: aida-publication-done
+  timestamp: 2026-12-17T21:14:49.500623905Z
+  session_id: 01a285b0c233
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
