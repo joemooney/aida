@@ -1583,7 +1583,6 @@ fn bug_2490_rebase_continuation_refuses_invalid_resolved_index() {
     .unwrap();
     add(&store, &[path]).unwrap();
     commit(&store, "local").unwrap();
-    let original_head = head_sha(&store).unwrap();
     assert!(
         !git(
             &store,
@@ -1603,16 +1602,17 @@ fn bug_2490_rebase_continuation_refuses_invalid_resolved_index() {
     // Simulate a manual resolution that clears unmerged stages but is invalid.
     std::fs::write(store.join(path), "title: []\n").unwrap();
     stage_resolved_paths(&store, &[path]).unwrap();
-    let error = rebase_auto_merge_onto(&store, "incoming")
+    let error = pull_rebase_fetched(&store, "incoming")
         .unwrap_err()
         .to_string();
+    assert!(error.contains("rebase in progress"), "{error}");
+    let error = continue_rebase(&store).unwrap_err().to_string();
     assert!(
         error.contains(path) && error.contains("does not parse"),
         "{error}"
     );
-    assert_eq!(original_head, head_sha(&store).unwrap());
-    assert!(!rebase_in_progress(&store));
-    assert_eq!(current_branch(&store).unwrap(), "aida-store");
+    assert!(rebase_in_progress(&store));
+    assert_eq!(std::fs::read(store.join(path)).unwrap(), b"title: []\n");
 }
 
 // trace:BUG-2490 | ai:codex
