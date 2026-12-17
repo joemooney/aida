@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T19:18:47.318273757Z
+modified_at: 2026-12-17T19:18:57.009824384Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1453,6 +1453,27 @@ comments:
     Clean, strict, independent review of the new head; it does not land on a ruling.
   created_at: 2026-12-17T19:18:47.144270274Z
   modified_at: 2026-12-17T19:18:47.144270274Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28571-7c1e-77b1-938f-445cfdc9bbe4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e622bcbce9aa
+    Recorded: 2026-12-17T19:16:13.917411756+00:00
+    Findings:
+    1. F1 [BUG-2970] An old checkout copy can cause deletion of a fresh or otherwise ineligible origin claim. C5x requires files that 'do not differ from' the pinned tip. With HEAD and index already at the fetched tip, a claim marked assume-unchanged can have different regular-file bytes on disk. For example, origin and the index hold a young PR claim, while the worktree holds the older generation. The status check in git_ops.rs:2308–2325 and the name-only diff in aida-cli-lib/src/coordination/review_expiry.rs:53–65 can both omit the worktree change. The post-refresh scan then authorizes deletion using the old bytes, while commit_without_paths removes the fresh blob at that path. At pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2, hygiene never deletes that blob. Validate the pinned blob's actual contents and equality to the scanned bytes before selecting the path. Add an origin-backed regression that retains the young blob in this case. Main's existing bug_2902_rejected_push_leaves_everything_local_unchanged fixture already recognizes that assume-unchanged can conceal a working-file change.
+    2. F2 [BUG-2970] Publication can replay store history after a concurrent remote rewind. C5x says that if another store push intervenes, 'the step loses and tries again an hour later.' aida-cli-lib/src/coordination/review_expiry.rs:49,75–78 builds on the fetched tip but does not send that tip as the expected remote ref. If origin is restored to an ancestor of that tip between fetch and push, git_ops.rs:2107–2116 sends an ordinary fast-forward push. Git can accept it and restore all intervening commits along with the expiry deletion. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 has no hygiene publication and leaves the restored state in place. The repository exposes a manual store history-rewrite workflow at store_cmd.rs:347. Bind publication to the exact fetched destination tip as well as the verified deletion-only parent, and cover a moved/rewound ref.
+    3. F3 [BUG-2970] The new stage can exhaust the 300-second hygiene run budget before rendering the summary or routing existing keep items. C5x says 'the step needs at most 60 s (fetch) + 5 s (lock) + 60 s (push)' plus local work and that an expiry error never changes the run result. aida-cli-lib/src/session_hygiene.rs:61–62,492–507 checks only admission time. With a late start, a slow successful fetch and primary push followed by stalled secondary hubs, git_ops.rs:1798–1809,2097–2116 spends another push deadline per hub. A long local rebase or scan can also spend the reserve. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 goes from salvage to bounded reclaim without this store operation and reaches the existing summary in the same scenario. Enforce an end-to-end deadline for optional expiry, including redirected pushes and local work, with time reserved for the existing reporting path.
+    4. F4 [BUG-2970] The shared-claim deletion selector lacks the required negative-path evidence. T1 omits the separate unchanged young-claim row in the mixed batch, T2 omits the retention matrix (age, mismatched timestamps, future, malformed, foreign host, process backing, lease binding, non-review role, invalid scope, symlink and directory), and T3 omits the unreachable-origin/zero-candidate row. aida-cli-lib/src/tests/bug_2970_review_expiry_tests.rs:6–72 exercises the batch, ordinary refresh and the missing-.git layout. Main had no scheduled shared deletion. Add the missing origin-retention and no-fetch evidence for the new shared-admission deletion path.
+    5. F5 [BUG-2970] The new hygiene failure path has no T5 coverage for a dirty store, unreachable origin with an eligible claim, or a receive-hook refusal. The BUG-2902 helper tests exercise a different entry point and never assert unchanged origin, checkout and hygiene reporting together. Main had no expiry step. Add disposable-store tests through finish_hygiene that verify each refusal preserves state and the preexisting exit and advisor payload while emitting the single claims summary line.
+    6. F6 [BUG-2970] The error summary contradicts uncertain push evidence. If the remote updates its ref but the reply is lost, coordination.rs:2063 correctly says the claim may have been released. aida-cli-lib/src/session_hygiene.rs:276–278 prefixes the same message with 'not removed'. Preserve the unknown outcome in the summary so the operator can distinguish it from a confirmed refusal.
+    7. F7 [BUG-2970] The PR title and sole PR commit subject at e622bcbce9aa8f1e6b41e13c4dba2272b9a54045 both end in the completing trailer (BUG-2970). The claimed pinned-blob equality, intervening-publication and hygiene-budget criteria remain unmet. Fulfill them before retaining completion or use (Refs BUG-2970) in both the title and commit subject.
+    8. F8 [BUG-2970] aida show BUG-2970 reports Done. If this lands as a Refs slice while the claimed criteria are still unmet, the BUG-2696 rule in db_reconcile.rs can still complete it. Ask the advisor to restore In Progress before a partial landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T19:18:56.798436509Z
+  modified_at: 2026-12-17T19:18:56.798436509Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
