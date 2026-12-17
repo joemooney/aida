@@ -12,7 +12,7 @@ description: |-
   AC4. Nothing of the AI rebuttal (STORY-3674) is deleted before it is in the separate program or Joe gives it up.
 
   Architecture change: sketch and advisor signature first.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -205,6 +205,12 @@ comments:
   created_at: 2026-12-17T09:51:43.486385344Z
   modified_at: 2026-12-17T09:51:43.486385344Z
   session_id: 01a283650bb5
+- id: 01a2836a-6a5f-7d63-95e9-0fa744adc4fb
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-17T09:51:59.071095748Z
+  modified_at: 2026-12-17T09:51:59.071095748Z
+  session_id: 01a283650bb5
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
@@ -253,6 +259,14 @@ history:
   timestamp: 2026-12-17T09:44:39.448181655Z
   session_id: 01a2831a6a1b
   changes: []
+- id: 01a2836a-6a5f-7d63-95e9-0f91f8a4fa28
+  author: aida-orchestrator
+  timestamp: 2026-12-17T09:51:59.071090627Z
+  session_id: 01a283650bb5
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
@@ -263,3 +277,19 @@ filed_at:
   vendor: claude
   session: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for TASK-4385 (origin TASK-b6b1278890774ef993d2ebc327862470-2177). Head 4fcb0a457bd12b2406011e10ebc12220e91bbb72; pinned main and merge base 78b7d1f7769ed832ea945dc499910f958e84d11d; landed tree ae3ec330658af6c8a0ed411fb261e475a836c56a. Compared all 27 files in the launcher diff with the pinned Git diff, including the 26 deleted UI Rust tests, the six browser test files and the tests removed or rewritten in the shared modules. The signed brief SHA-256 starts 6bf202c642bf and Joe's December 17 ruling removes the installation wording in the generated AC2. CI pending at review time, including the newly requested FULL run. Review used source and existing evidence; no local build or test execution.
+
+    AC1: unverified. The server, page and Home Base deletion is confirmed by the landed tree. Workbench-only sync/line-comment helpers still compile into core and lack production callers.
+    AC2: unverified. The exact-prefix redirect has a seven-form fixture (cargo test -p aida-cli --test story_1641_external_subcommands review_ui_redirects_without_a_store_and_workbench_dispatches), but a valid leading global flag plus an opaque argument misses the redirect. Installation instructions are out of scope by Joe's signed ruling.
+    AC3: verified by pinned source comparison of the retained prepare, propose-fixes, waivers, sync and gate paths, the external dispatch fixture, the existing work-item posting and sync coverage, and the old/new line-number equivalence of the GitLab parser move (cargo test -p aida-cli-lib --lib review_diff_rows_reset_at_each_file_section). This verifies retained behavior by source; the linked-worktree and unavailable-Git-metadata output coverage is weaker, and the new conditional tip can point at an undiscoverable Workbench.
+    AC4: verified by the signed advisor ruling and the separate Workbench v0.28.0 tag e4e85647b575f0db9ac980b07a940844b8dc95be. Its src/review_ui.rs contains the rebuttal endpoint, aidaRebuttal SARIF encoding and dismissal_rebuttal_is_saved_only_with_the_reason_it_checked. The released code predates this deletion.
+
+    Request changes. The signed brief blocks loss of sole coverage for retained output confinement. The completing title and commit subject also block while claimed criteria are unmet. TASK-4385 is Done, so a partial Refs landing needs the advisor status correction described in the findings.
+  recovery_hint: address the review findings, move TASK-4385 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-17T09:51:58.828562010Z
