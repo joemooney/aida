@@ -280,6 +280,51 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
     }
 }
 
+/// The folder entry has its own budget: a list that filled the settings
+/// budget before the folder rule still fits. trace:BUG-2978 | ai:claude
+#[test]
+fn bug_2978_folder_rule_leaves_the_settings_budget_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap().join("r".repeat(100));
+    let dir = root.join(".claude");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cost = |p: &Path| 3 * p.as_os_str().len() + 20;
+    let fixed = ["settings.json", "settings.local.json", "hooks"].map(|n| dir.join(n));
+    let mut left =
+        65536 - fixed.iter().map(|p| cost(p)).sum::<usize>() - cost(&root.join(".mcp.json"));
+    // Each file costs 3 * (`dir/` + its name) + 20: spread the rest over the names.
+    left -= 64 * (3 * (dir.as_os_str().len() + 1) + 20);
+    let (base, extra) = ((left / 3) / 64, (left / 3) % 64);
+    let name = |i: usize, len: usize| format!("settings{i:0>w$}.json", w = len - 13);
+    let files: Vec<PathBuf> = (0..64)
+        .map(|i| dir.join(name(i, base + usize::from(i < extra))))
+        .collect();
+    files.iter().for_each(|f| std::fs::write(f, "{}").unwrap());
+    let denied = claude_config_deny_paths(std::slice::from_ref(&root)).unwrap();
+    assert!(denied.contains(&dir), "{denied:?}");
+    assert!(files.iter().all(|f| denied.contains(f)), "{denied:?}");
+    std::fs::rename(&files[63], dir.join(name(63, base + 1))).unwrap();
+    let error = claude_config_deny_paths(&[root]).unwrap_err();
+    assert!(format!("{error:#}").contains("limit 65536"), "{error:#}");
+}
+
+/// A missing `.claude` is denied under every root spelling, not only the
+/// first. trace:BUG-2978 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2978_missing_folder_denied_for_every_root_spelling() {
+    let (tmp, main) = fixture(|main| std::fs::remove_dir_all(main.join(".claude")).unwrap());
+    let link = std::fs::canonicalize(tmp.path()).unwrap().join("link");
+    std::os::unix::fs::symlink(&main, &link).unwrap();
+    let roots = contained_write_roots(&link);
+    assert_eq!(roots, [link.clone(), main.clone()]);
+    assert!(!main.join(".claude").exists());
+    let settings = launch(&link).0.unwrap();
+    for root in &roots {
+        assert_exact_denies(&settings, &main, &root.join(".claude"));
+    }
+}
+
 /// The hook grammar for a launch whose only write root is `root`.
 /// trace:BUG-2911 | ai:claude
 fn hook_command_script(command: &str, root: &Path) -> Result<Option<(PathBuf, bool)>, String> {

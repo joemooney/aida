@@ -171,8 +171,11 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
         }
     }
     let (mut denied, mut discovered): (Vec<PathBuf>, usize) = (Vec::new(), 0);
+    // The folder entries, counted apart below. trace:BUG-2978 | ai:claude
+    let mut folders: Vec<PathBuf> = Vec::new();
     for root in write_roots {
         let dir = root.join(".claude");
+        folders.extend(std::iter::once(dir.clone()).chain(real(&dir)?));
         // (path, the only kind it may be, fixed name) trace:BUG-2911 | ai:claude
         let (file, fixed) = ("regular file", true);
         // The whole `.claude` folder first, so a non-folder `.claude` refuses
@@ -297,11 +300,17 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
         );
     }
     // One argv element carries the settings (E2BIG at 128 KiB); 3 rules a path.
-    let bytes: usize = denied.iter().map(|p| 3 * p.as_os_str().len() + 20).sum();
+    // The folder entries have their own budget, so a list that fitted before
+    // the folder rule still fits with it. trace:BUG-2978 | ai:claude
+    let cost = |p: &PathBuf| 3 * p.as_os_str().len() + 20;
+    let in_folders = |p: &&PathBuf| folders.contains(p);
+    let folder_bytes: usize = denied.iter().filter(in_folders).map(cost).sum();
+    let bytes = denied.iter().map(cost).sum::<usize>() - folder_bytes;
     anyhow::ensure!(
-        discovered <= 64 && bytes <= 64 * 1024,
+        discovered <= 64 && bytes <= 64 * 1024 && folder_bytes <= 32 * 1024,
         "contained launch refused: too many Claude settings files to deny \
-         ({discovered}, limit 64; {bytes} bytes of rules, limit 65536)"
+         ({discovered}, limit 64; {bytes} bytes of rules, limit 65536; \
+         {folder_bytes} bytes of folder rules, limit 32768)"
     );
     Ok(denied)
 }
