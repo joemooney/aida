@@ -15,8 +15,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:42:30.126615686Z
-modified_at: 2026-12-17T18:21:56.998537107Z
+modified_at: 2026-12-17T18:24:09.033203153Z
 req_type: Task
+tags:
+- operator-held
 relationships:
 - rel_type: Child
   target_id: 01a22737-248e-7180-95be-01a434fc5b3c
@@ -56,6 +58,16 @@ history:
   author: joe
   timestamp: 2026-12-05T12:31:36.495616097Z
   changes: []
+- id: 01a2853f-5302-7542-bec8-4a67eff4fe40
+  author: joe
+  timestamp: 2026-12-17T18:24:09.474840343Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T18:24:09.033203153Z
+deferred_until: spec:TASK-4267=completed
+deferred_reason: Deferred with its parent TASK-3976, behind TASK-4267
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
