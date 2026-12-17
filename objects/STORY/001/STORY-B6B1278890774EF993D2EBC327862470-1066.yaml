@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T22:37:22.287088652Z
+modified_at: 2026-12-17T22:56:45.551989649Z
 req_type: Story
 tags:
 - adopter
@@ -71,6 +71,20 @@ comments:
     - AC5: [evidence: behavioral-test] The final `review_prepare::` run executed 138 tests, all passing, on frozen tree `93e92a80e63685648f9cd197208dba8b6a9452c3`. The production check, 57 Rust CI guard tests, 81 CLI guard tests, 25 Python guard tests, and all 51 FAST checks passed before that run.
   created_at: 2026-12-17T22:37:22.287088652Z
   modified_at: 2026-12-17T22:37:22.287088652Z
+  session_id: 01a2860242cb
+  harness_version: codex-cli 0.167.0
+- id: 01a28638-e6a9-7b62-85aa-c9d13ae6fb85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 415849410aab6e11e67d3e36923b269d2d9e1f57 and the pending fast-gate repair in `scripts/check-portability.sh`.
+
+    - AC1: [evidence: configuration-validation] The portability scanner now applies its test-file policy to the extracted file when its sole parent declaration is test-gated. Removing the gate in a temporary tracked fixture restored the same five production findings. The allowlist and rule definitions match the base.
+    - AC2: [evidence: manual-inspection] The seven-line scanner edit is the only repair-round change. The move token proof remains `62907 62907 True` and the old/new test counts remain `122 122`. The parent and moved Rust files match the original handoff.
+    - AC3: [evidence: behavioral-test] The failing portability step passed in the full FAST rerun, which returned zero after 51 checks. All 22 prose-classification fixtures passed.
+  created_at: 2026-12-17T22:56:45.551989649Z
+  modified_at: 2026-12-17T22:56:45.551989649Z
   session_id: 01a2860242cb
   harness_version: codex-cli 0.167.0
 history:
