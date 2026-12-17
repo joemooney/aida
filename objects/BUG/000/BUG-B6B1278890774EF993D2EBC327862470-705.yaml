@@ -12,12 +12,12 @@ description: |-
   - Tests check the generated rules for a worktree seat and a seat clone, and fail without the change.
 
   Not in this bug: the targets of links that lead from `.claude` to other tracked folders. That belongs to STORY-HOME-1010.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T13:13:04.782410200Z
+modified_at: 2026-12-17T13:16:53.811103816Z
 req_type: Bug
 tags:
 - containment
@@ -248,6 +248,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28426-04b3-78c1-b70c-f11200cd5b0d
+  author: aida-session-start
+  timestamp: 2026-12-17T13:16:53.811101426Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 78b7d1f7769ed832ea945dc499910f958e84d11d
