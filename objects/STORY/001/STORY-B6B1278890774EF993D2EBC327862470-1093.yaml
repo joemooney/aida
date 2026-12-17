@@ -32,12 +32,24 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T16:29:03.842770249Z
-modified_at: 2026-12-17T16:29:03.842770249Z
+modified_at: 2026-12-17T16:29:37.645253171Z
 req_type: Story
 tags:
 - authority
 - operator-decision
+- operator-held
 - security
+history:
+- id: 01a284d6-799a-70a2-8534-5cb83ef129c3
+  author: joe
+  timestamp: 2026-12-17T16:29:38.074616480Z
+  session_id: 01a284b9-3c56-7d92-a163-a81872547035
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T16:29:37.645253171Z
+deferred_until: manual:joe
+deferred_reason: Documented limit, accepted 2026-12-17. The operator decides whether a barrier outside the account is wanted. No lane.
 filed_at:
   code_sha: 22c4665b3d2140b947cb116a392c01609c48a89c
   branch: main
