@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T06:46:50.083462411Z
+modified_at: 2026-12-17T07:22:38.756261866Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -824,6 +824,26 @@ comments:
   modified_at: 2026-12-17T06:46:50.083462411Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
+- id: 01a282e1-b184-7b72-a114-0b1a0165a073
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4143f8d5c2405632ba90738c16ecd25f0f88da78 plus the native lane's publication tree. The host assigns the commit SHA. Worktree patch SHA256: 6c6f5cca874d9e362ab2026cd9e9ba4721aa849202045f0eb667511382176488.
+
+    - AC1: [evidence: behavioral-test] Session start writes only an owned receipt. Session end marks the matching local record after lease-file removal and before release and observed recovery. See session_start.rs:2754 and session_end.rs:2268.
+    - AC2: [evidence: behavioral-test] The receipt binds the raw scope and both generation IDs, the host, and the canonical clone path. The table covers missing and malformed evidence, peer generations, a reviewer, held state, and competing or unreadable leases. See claim_record.rs:87 and bug_2970_claim_record_tests.rs.
+    - AC3: [evidence: behavioral-test] Admission rechecks after each refresh inside the writer lock. The remote race fixture compares the survivor's actual Git blob with the peer commit. See coordination.rs:1450 and bug_2970_claim_record_tests.rs.
+    - AC4: [evidence: behavioral-test] Recovery uses the same decision and retains the spec on errors. A matching ended claim allows a PR-less spec to return to Approved. See lane_recovery.rs:319 and bug_2970_claim_record_tests.rs.
+    - AC5: [evidence: configuration-validation] The ignored receipt is outside both contained write sets and the runtime links. Native Codex uses the same grants. A main-checkout session can write both leases and receipts.
+
+    I checked exact identity comparisons and the caller's existing alias rules, strict TOML state parsing, scans with zero or multiple holders and leases, and pending writes across publication rejection. C4b remains open. Forge uncertainty still retains In Progress under the existing recovery rules.
+
+    Validation: fast gate 51 passed, CI guard crate 57 passed, gate and registry 81 passed, final targeted run 145 passed after restoring all mutations. All five counterfactuals failed at the intended assertions. The diff totals 563 changed lines, including tests, above the 260-line target.
+  created_at: 2026-12-17T07:22:38.756261866Z
+  modified_at: 2026-12-17T07:22:38.756261866Z
+  session_id: 01a282a1c30c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
