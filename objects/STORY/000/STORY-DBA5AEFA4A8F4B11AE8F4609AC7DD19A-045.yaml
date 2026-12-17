@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T17:45:07.336438072Z
+modified_at: 2026-12-17T17:45:49.863357447Z
 req_type: Story
 tags:
 - containment
@@ -125,6 +125,13 @@ comments:
   modified_at: 2026-12-09T19:57:31.862886597Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2851b-f725-7932-b24c-5f1c0e939e8a
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: STORY-3597 starts with S1a, on Joe''s yes of 2026-12-09. S1a adds the checks and the setting only; the probe''s answer is a fixed "unknown", so no launch changes. The whole task is the signed brief .aida/tmp/brief-STORY-3597-s1a-signed.md, sha256 b44c36aa2bd4, new branch story-3597-display-checks, Claude lane (claude-opus-5-5), Refs, cap 300, strict review. S1b (probe and launch line) and S2 (Joe''s test) follow.'
+  created_at: 2026-12-17T17:45:32.197453246Z
+  modified_at: 2026-12-17T17:45:32.197453246Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
