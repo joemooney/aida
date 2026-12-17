@@ -27,17 +27,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T21:55:37.823898988Z
+modified_at: 2026-12-17T21:59:43.807404211Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - crate-split
+- deferred-comment:finding-hash:4516ed33
+- deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7d691e6a
 - deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
+- deferred-comment:finding-hash:e0d14fb1
 - deferred-comment:finding-hash:f09d0162
 - deferred-comment:finding-hash:fe982677
 relationships:
@@ -676,6 +679,42 @@ comments:
   created_at: 2026-12-17T21:55:37.823894715Z
   modified_at: 2026-12-17T21:55:37.823894715Z
   session_id: 01a285dee693
+- id: 01a28604-ae82-75b0-89fd-02a1a0f4fc35
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:747c62c7
+
+    from-review:PR-6248
+    Reviewed sha: 66124865220c9b4e75c791b19c5dcd02d9218bc4
+
+    STORY-3962 advisor ruling of 2026-12-17 explicitly adds the regen comment cleanup to this pickup. aida-cli-lib/src/regen/score/controls.rs:134–136 still says optional statusline/digest readers share this function, though PR 6245 removed them. The comment is identical at protected main e7bf33801f23 and this head. Remove the obsolete clause and preserve the quality-warning and control-evidence wording.
+  created_at: 2026-12-17T21:59:43.490815967Z
+  modified_at: 2026-12-17T21:59:43.490815967Z
+  session_id: 01a2860202d5
+- id: 01a28604-af20-73c3-9e19-8e0fba7efc42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4516ed33
+
+    from-review:PR-6248
+    Reviewed sha: 66124865220c9b4e75c791b19c5dcd02d9218bc4
+
+    The new ai_evaluation descriptions in aida-core/src/models.rs:4281, shared/types.ts:1233, and aida-cli-lib/src/schema.rs:810 say the field holds the last evaluation requested in the web app. An authorized evaluation API request can store a result, and a newer request that fails before persistence leaves the older result in place (aida-server/src/evaluate.rs:81, :133–152, :285–313). Describe it as the last stored on-demand AI evaluation, with the web app as the normal entry point. Preserve the accurate statement about spec edits.
+  created_at: 2026-12-17T21:59:43.648584092Z
+  modified_at: 2026-12-17T21:59:43.648584092Z
+  session_id: 01a2860202d5
+- id: 01a28604-afbf-7550-be29-bdd30ede8d2f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0d14fb1
+
+    from-review:PR-6248
+    Reviewed sha: 66124865220c9b4e75c791b19c5dcd02d9218bc4
+
+    The user-facing ai_evaluation FieldDoc at aida-cli-lib/src/schema.rs:808 still gives a flat score/suggestions example. The stored structure in aida-core/src/ai/responses.rs:29–44 has evaluation (with quality_score and suggested_improvements), evaluated_at and content_hash. Update the example to show the serialized shape. The incorrect example is already present at protected main e7bf33801f23.
+  created_at: 2026-12-17T21:59:43.807389613Z
+  modified_at: 2026-12-17T21:59:43.807389613Z
+  session_id: 01a2860202d5
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
