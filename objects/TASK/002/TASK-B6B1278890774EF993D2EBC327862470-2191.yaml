@@ -16,11 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T17:57:15.955723756Z
+modified_at: 2026-12-17T18:04:08.730178247Z
 req_type: Task
 tags:
 - authority
 - deferred-comment:finding-hash:33d66b4e
+- deferred-comment:finding-hash:5a0c0431
+- deferred-comment:finding-hash:5a54cc3f
+- deferred-comment:finding-hash:7a9fdc6e
 - deferred-comment:finding-hash:85e553c5
 - deferred-comment:finding-hash:bd03bb7a
 - deferred-comment:finding-hash:c199894b
@@ -150,6 +153,42 @@ comments:
   modified_at: 2026-12-17T17:57:15.955715723Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2852c-ff5c-79e0-9797-6263655ce283
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a54cc3f
+
+    from-review:TASK-4402
+    Reviewed sha: ff03ca0bf762cc85687ad69f242b04a70f455738
+
+    docs/advanced/authority-and-seats.md:15–29 (TASK-4402 AC1, “what do I do now?”). A reader who starts the default command deputy with the documented implementer delegation and submits an ordinary interactive `aida queue work <SPEC> --role implementer --vendor codex` still cannot start the session. The recipe supplies child grant authority, but deputy/worker.rs:894–913 gives the job neither terminal streams nor a controlling terminal, and queue_cmd/work.rs:7570,7650–7659 execs interactive Codex on those streams when `--no-human` is absent. The installed Codex includes the terminal refusal diagnostics. Pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 documents that deputy jobs get no terminal by default and does not give this pickup recipe. Scope the plain deputy recipe to launches using `--no-human`, and direct interactive pickups to the operator terminal with the required delegation.
+  created_at: 2026-12-17T18:04:08.412894302Z
+  modified_at: 2026-12-17T18:04:08.412894302Z
+  session_id: 01a28528ba66
+- id: 01a2852c-fffa-7bf1-9487-6d853fc143cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a0c0431
+
+    from-review:TASK-4402
+    Reviewed sha: ff03ca0bf762cc85687ad69f242b04a70f455738
+
+    docs/advanced/authority-and-seats.md:48 (TASK-4402 AC2, “each with what to do”). With a valid advisor grant showing `expires in 42m`, an active mandate and a trusted `[mandate] max_ttl_hours = 8`, the prescribed `aida mandate renew --for 24h` refuses before renewing anything. gate/mandate.rs:45–63,707–719 resolves the cap from configuration and rejects the supplied duration. Pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 gives seat re-entry as recovery and contains no fixed renewal recipe for this symptom. Label 24h as an example subject to the mandate cap, and tell the reader to use the duration named in the refusal or re-enter the seat.
+  created_at: 2026-12-17T18:04:08.570379345Z
+  modified_at: 2026-12-17T18:04:08.570379345Z
+  session_id: 01a28528ba66
+- id: 01a2852d-009a-7633-a729-0d1846cbe7d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7a9fdc6e
+
+    from-review:TASK-4402
+    Reviewed sha: ff03ca0bf762cc85687ad69f242b04a70f455738
+
+    docs/showcase/assets/authority-overview.svg:45–46 and docs/showcase/guide.css:2,4. The new caption makes all three expiry times available as normal text. The arrow label still scales from 13 SVG units to about 5.9 CSS pixels at a 390px viewport, so phone readers may miss which way commands travel. Consider making that direction explicit in the visible caption or adapting the diagram to narrow screens.
+  created_at: 2026-12-17T18:04:08.730173939Z
+  modified_at: 2026-12-17T18:04:08.730173939Z
+  session_id: 01a28528ba66
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
