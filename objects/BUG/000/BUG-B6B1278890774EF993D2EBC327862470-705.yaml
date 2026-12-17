@@ -21,6 +21,7 @@ modified_at: 2026-12-17T11:39:22.348898620Z
 req_type: Bug
 tags:
 - containment
+- deferred-comment:finding-hash:087584b5
 relationships:
 - rel_type:
     custom: implemented-by
@@ -44,6 +45,18 @@ comments:
   modified_at: 2026-12-17T11:29:47.068076066Z
   session_id: 01a28397c369
   harness_version: 2.1.337 (Claude Code)
+- id: 01a283c7-cc4c-7c02-9271-e5285ea88059
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:087584b5
+
+    from-review:BUG-2978
+    Reviewed sha: af2d1aabd0b7a1375a902aaa5c014f782ce5e848
+
+    The test at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:155 still says settings_named_directory_stays_writable_in_both_layers, but it now asserts denial. Rename the test to describe the current assertion and update its structural exclusion key if present.
+  created_at: 2026-12-17T11:33:58.988370978Z
+  modified_at: 2026-12-17T11:33:58.988370978Z
+  session_id: 01a283c523b0
 - id: 01a283cb-1951-7882-98a0-c2c7e65dbe80
   author: aida-publication-done
   content: Implementer push af2d1aabd0b7 declared this spec complete for its scope; Done until it lands.
