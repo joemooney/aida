@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T08:16:14.666548110Z
+modified_at: 2026-12-17T08:28:22.798364126Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1172,6 +1172,13 @@ comments:
     A reference merge (commit 14dec315f205, `(Refs BUG-2761)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T08:16:14.666539084Z
   modified_at: 2026-12-12T08:16:14.666539084Z
+- id: 01a2831d-e05e-7000-ab58-5f26a0a766fb
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: deferred. PR 5835 removed the cause named here: a finished repair round records its end and the next round takes over without an attestation. No repair on either host has needed an attested release since 2026-12-06. What is open (adopting the old seat with its staged merge, R4-a and R4-b) saves a repeated merge and loses no work. Limit: no repair has punted since PR 5835, so the takeover after a punt is only shown by tests. Revisit when a punted repair needs an operator attestation again.'
+  created_at: 2026-12-17T08:28:22.798364126Z
+  modified_at: 2026-12-17T08:28:22.798364126Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
