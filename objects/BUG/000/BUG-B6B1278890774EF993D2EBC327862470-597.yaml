@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T20:52:12.155907002Z
+modified_at: 2026-12-17T20:52:22.582195631Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -433,6 +433,13 @@ comments:
     7. Cap 220 added lines, tests included. F6 may be proved in the divergent PATH and hook test, F1 in the ordinary-repository test; tests b and c may share one helper child.
   created_at: 2026-12-17T20:50:17.558934340Z
   modified_at: 2026-12-17T20:50:17.558934340Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285c7-052c-7ec0-8a33-55e308c50988
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17): BUG-2840 S1, the one fix round of PR 6246. The signed brief is the whole task: .aida/tmp/brief-BUG-2840-s1-r1-signed.md (sha256 c1b68366abb0), branch bug-2840-pull-scope, head b12c5656ae7, codex, Refs (the spec stays open), one commit, at most 220 added lines. It holds the ruling and the addendum on the spec.'
+  created_at: 2026-12-17T20:52:22.444860248Z
+  modified_at: 2026-12-17T20:52:22.444860248Z
   session_id: 01a285b5-f446-7461-9442-55c7406d0826
   harness_version: 2.1.352 (Claude Code)
 history:
