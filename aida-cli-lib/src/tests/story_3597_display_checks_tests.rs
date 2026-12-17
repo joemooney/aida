@@ -188,7 +188,7 @@ fn story_3597_each_failed_fact_names_its_reason() {
     let rootless = with(&s.2, |d| rules(d, "allow").retain(|r| !writes(r)));
     rows.push(("no root".into(), rootless, EditDeny));
     let glob = with(&s.2, |d| {
-        rules(d, "allow").push(json!("Edit(//tmp/a*b/**)"))
+        rules(d, "allow").push(json!(format!("Edit(/{}/a*b/**)", s.1[1].display())))
     });
     rows.push(("unexpressible root".into(), glob, EditDeny));
     for (label, args, reason) in rows {
