@@ -365,9 +365,10 @@ fn repo(committed: Option<&[u8]>, checkout: Option<&str>) -> tempfile::TempDir {
 #[test]
 fn story_3597_the_project_setting_is_read_from_the_default_branch_only() {
     let set = |v: &str| format!("[agents]\npaste_images = {v}\n");
-    let rows: [(Option<Vec<u8>>, Option<String>, bool); 4] = [
+    let rows: [(Option<Vec<u8>>, Option<String>, bool); 5] = [
         (Some(set("false").into()), Some(set("true")), false),
         (None, Some(set("false")), true),
+        (Some("# \u{FFFD}\n".into()), None, true),
         (
             Some(b"# \xff\n[agents]\npaste_images = true\n".to_vec()),
             None,
@@ -441,4 +442,42 @@ fn story_3597_the_project_setting_is_read_from_the_host_main_only() {
         |_| panic!("no host main, no read"),
     );
     assert_eq!(got, Err(Refusal::SettingOff));
+}
+
+/// A partial clone whose config blob is missing: the project setting is read
+/// from local objects, so the launch never asks the remote for it.
+// trace:STORY-3597 | ai:claude
+#[cfg(unix)]
+#[test]
+fn story_3597_a_missing_config_blob_is_off_and_never_fetched() {
+    let git = |dir: &Path, args: &[&str]| {
+        let mut cmd = crate::test_git::git_command();
+        cmd.arg("-C").arg(dir).args(args).output().unwrap()
+    };
+    let src = repo(Some(b"[agents]\npaste_images = true\n"), None);
+    let tmp = tempfile::tempdir().unwrap();
+    let (clone, marker) = (tmp.path().join("clone"), tmp.path().join("fetched"));
+    let script = tmp.path().join("upload-pack");
+    let body = format!("#!/bin/sh\ntouch '{}'\nexit 1\n", marker.display());
+    crate::test_exec::write_executable(&script, body);
+    let (url, pack) = (
+        format!("file://{}", src.path().display()),
+        script.to_str().unwrap(),
+    );
+    let clone_args = ["clone", "-q", "--no-checkout", "--filter=blob:none", &url];
+    let steps: [(&Path, &[&str]); 3] = [
+        (src.path(), &["config", "uploadpack.allowFilter", "true"]),
+        (tmp.path(), &[&clone_args[..], &["clone"]].concat()),
+        (&clone, &["config", "remote.origin.uploadpack", pack]),
+    ];
+    for (dir, args) in steps {
+        assert!(git(dir, args).status.success(), "{args:?}");
+    }
+    let show = git(&clone, &["show", "origin/main:.aida/config.toml"]);
+    let fetched = !show.status.success() && marker.exists();
+    assert!(fetched, "fixture: {show:?}");
+    std::fs::remove_file(&marker).unwrap();
+    let home = tmp.path().join("missing.toml");
+    assert!(!paste_images_at(Some(&home), &clone));
+    assert!(!marker.exists(), "the remote was asked for the blob");
 }

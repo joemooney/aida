@@ -263,11 +263,16 @@ pub(crate) fn paste_images_at(home: Option<&Path>, host_main: &Path) -> bool {
         Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Some(read) => read.map(Some).map_err(drop),
     };
-    let project = crate::trusted_config::local_trusted_default_branch_sha(host_main)
-        .ok_or(())
-        .and_then(|sha| {
-            crate::trusted_config::read_config_at_sha_for_merge(host_main, &sha).map_err(drop)
-        });
+    // The project setting is read from local objects, within a time limit.
+    // trace:STORY-3597 | ai:claude
+    let limit = std::time::Duration::from_secs(5);
+    let project = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
+        crate::trusted_config::local_trusted_default_branch_sha(host_main)
+            .ok_or(())
+            .and_then(|sha| {
+                crate::trusted_config::read_local_config_at_sha(host_main, &sha).map_err(drop)
+            })
+    });
     resolve_paste_images(home, project)
 }
 
@@ -277,10 +282,6 @@ pub(crate) fn resolve_paste_images(
 ) -> bool {
     let value = |body: Option<String>| -> Result<Option<bool>, ()> {
         let Some(body) = body else { return Ok(None) };
-        // The trusted read replaces bytes that are not UTF-8 with U+FFFD.
-        if body.contains('\u{FFFD}') {
-            return Err(());
-        }
         let doc: toml::Value = body.parse().map_err(drop)?;
         let Some(agents) = doc.get("agents") else {
             return Ok(None);
