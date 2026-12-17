@@ -166,27 +166,6 @@ pub struct GitLabLabel {
     pub priority: Option<u32>,
 }
 
-/// GitLab note (comment)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GitLabNote {
-    pub id: u64,
-    #[serde(rename = "type")]
-    pub note_type: Option<String>,
-    pub body: String,
-    #[serde(default)]
-    pub attachment: Option<String>,
-    pub author: GitLabUser,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub system: bool,
-    pub noteable_id: u64,
-    pub noteable_type: String,
-    #[serde(default)]
-    pub resolvable: bool,
-    #[serde(default)]
-    pub confidential: bool,
-}
-
 /// Request to create an issue
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateIssueRequest {
