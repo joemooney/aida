@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-17T19:28:20.261226842Z
+modified_at: 2026-12-17T19:28:30.224879179Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -508,6 +508,25 @@ comments:
   content: 'Advisor ruling 2026-12-17 12:28 MST on PR 6244 at 327d3503883 (STORY-3512): one small fix round, work order brief-STORY-3512-r1-signed.md, at most 25 added lines. The hints use --name=NAME; the cancel hint appears only for a request that still waits, because cancelling a running one stops a train in its CI; the comment at the four hours claims no more than is true. The points about the title and the status fall away with it: the PR completes the story. A CI limit of a project that is itself four hours long is no part of this story.'
   created_at: 2026-12-17T19:28:20.007072368Z
   modified_at: 2026-12-17T19:28:20.007072368Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2857a-3b43-7513-a548-b4177804d8cd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3512):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 327d3503883e
+    Recorded: 2026-12-17T19:25:26.564234945+00:00
+    Findings:
+    1. The signed brief requires a working cancellation command for any non-default deputy. At aida-cli-lib/src/pr_train_request.rs:163–169 and docs/cli/04-git-lifecycle.md:276, a request submitted with --name=-ops can queue, but a duplicate prints 'aida deputy cancel <id> --name -ops' and an equally invalid status command. The spool accepts leading hyphens (deputy/mod.rs:430–441); the shared status/cancel CLI parser rejects the separate '-ops' argument as an unexpected option. The read-only status probe confirmed that --name=-ops reaches the intended spool. Use the equals form in both hints and the docs, and cover a leading-hyphen name in the duplicate fixture. Main 377e777fe9b5 had no cancellation hint and already printed a default-spool status hint, so this is a missed new criterion.
+    2. The PR title at 327d3503883e ends in '(STORY-3512)' and claims completion while the signed named-deputy cancellation criterion is unmet. Fix that criterion before completing the story, or use '(Refs STORY-3512)' in the title for a partial landing.
+    3. The sole commit at 327d3503883e also ends in '(STORY-3512)'. If published as a partial change, replace that completing trailer with '(Refs STORY-3512)' in the commit subject as well.
+    4. If the PR lands as a Refs slice, the advisor should return STORY-3512 to In Progress first. Its current status is Done, and BUG-2696 reconciliation can complete a Done spec on a Refs landing.
+    5. At aida-cli-lib/src/pr_train_request.rs:163–169 the new message offers to 'drop' running jobs as well as queued jobs. For a train already in CI, following the hint makes deputy/worker.rs:991–994 kill the driver and can leave an open train for recovery. Main 377e777fe9b5 pointed the user to status only. Give queued jobs the drop hint and explicitly describe the effect of cancelling a running job.
+    6. The comment at aida-cli-lib/src/pr_train_request.rs:13 overstates the headroom of the signed four-hour budget. A project with a four-hour GitHub CI ceiling can spend part of the deputy's four hours on admission and setup first, so the worker can still kill the train before its CI deadline. The train takes its countdown from pr_train.rs:4413 and ci_idle_timeout.rs:151–182. Main 377e777fe9b5 killed the same run earlier at 30 minutes. Clarify the comment's coverage and track alignment with non-default CI ceilings separately.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T19:28:30.019556272Z
+  modified_at: 2026-12-17T19:28:30.019556272Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
