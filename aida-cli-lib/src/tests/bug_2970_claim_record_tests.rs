@@ -25,7 +25,8 @@ fn restart_and_recovery() {
             &gh,
             "#!/bin/sh\ncase \" $* \" in *' -q '*|*' --jq '*) exit 0;; esac\necho '[]'\n",
         );
-        let path = format!("{}:{}", fx.root.display(), std::env::var("PATH").unwrap());
+        let environment = aida_core::exec_context::Environment::capture();
+        let path = format!("{}:{}", fx.root.display(), environment.var("PATH").unwrap());
         let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
             &fx.main,
             "implementer",
