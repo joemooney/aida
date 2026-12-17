@@ -178,7 +178,7 @@ no-filesystem build.
 | `conflict` (module) | module | Conflict detection/resolution types. |
 | `workspace` (module) | module | Workspace-config handling. |
 | `analytics` (module) | module | Analytics/rollup helpers (consumed by `aida-server`). |
-| `ai` (module) | module | AI evaluation client + types (`AiClient`, `AiMode`, …). |
+| `ai` (module) | module | `AiClient` drafts specs, and the module provides prompts and types for server evaluations. |
 
 ---
 

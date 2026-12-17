@@ -1230,8 +1230,8 @@ external_refs?: Array<string>,
  */
 implementation_info?: ImplementationInfo | null,
 /**
- * Cached AI evaluation results
- * Automatically populated by background evaluator when requirement changes
+ * The last AI evaluation requested in the web app.
+ * Changes to the spec do not refresh this evaluation.
  */
 ai_evaluation?: StoredAiEvaluation | null,
 /**
@@ -1592,8 +1592,7 @@ evaluation: EvaluationResponse,
  */
 evaluated_at: string,
 /**
- * Hash of the requirement content at time of evaluation
- * Used to detect if requirement has changed since evaluation
+ * Hash of the requirement content at the time of evaluation.
  */
 content_hash: string, };
 
