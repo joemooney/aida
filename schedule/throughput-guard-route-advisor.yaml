@@ -5,3 +5,22 @@ last_by:
   session: 01a285b5-f446-7461-9442-55c7406d0826
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6242.
+
+  land #6240 (the reconciler shows READY: add to next train) (#6240 is approved at ae45f43e and has not landed for 47 min (approved at ae45f43ebd3d))
+  land #6244 (the reconciler shows READY: add to next train) (#6244 is approved at 10384fc4 and has not landed for 50 min (approved at 10384fc40892))
+due_since: 2026-12-17T22:11:58.373508755Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-17T22:11:58Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6242.
+
+    land #6240 (the reconciler shows READY: add to next train) (#6240 is approved at ae45f43e and has not landed for 47 min (approved at ae45f43ebd3d))
+    land #6244 (the reconciler shows READY: add to next train) (#6244 is approved at 10384fc4 and has not landed for 50 min (approved at 10384fc40892))
