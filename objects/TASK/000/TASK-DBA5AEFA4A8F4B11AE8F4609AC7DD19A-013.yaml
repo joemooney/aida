@@ -14,12 +14,12 @@ description: |-
   - A fake-forge run of `plan` records zero writes. An existing end-to-end train fixture passes through all three phases unchanged.
 
   Cap: ≤300 changed lines; if over, split `publish` out first. Vendor: codex. Independent of S1 and S2; branch from main. Use "Refs BUG-2833 S3"; no parenthesized BUG-2833 trailer.
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:57:18.569958816Z
-modified_at: 2026-12-17T06:51:02.828391960Z
+modified_at: 2026-12-17T06:51:05.500595017Z
 req_type: Task
 tags:
 - decomposed
@@ -54,6 +54,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a282c4-cd9c-7141-b894-d7531a99ab39
+  author: joe
+  timestamp: 2026-12-17T06:51:05.500588380Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
