@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-705",
+  "publishes": [
+    {
+      "at": "2026-12-17T17:47:05.967612519Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-17T10:37:18.018929962Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-17T11:40:16.164721657Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T13:12:45.529508707Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T13:12:45.547700591Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T14:12:28.716942318Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T14:12:28.754733561Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T17:47:04.141991237Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-705",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "a4a3461f1586dd6055ce0aa49699f03ea0279501",
+        "pr": 6232,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
