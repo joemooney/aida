@@ -25,11 +25,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T18:07:18.551803503Z
-modified_at: 2026-11-24T18:08:53.547390497Z
+modified_at: 2026-12-17T18:22:16.571497635Z
 req_type: Bug
 tags:
 - strict
 - train
+comments:
+- id: 01a2853d-9b02-7a22-b268-1a7ada90eef9
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): kept. The first slice is only this: a request-changes, hold or other refusal found in the fetched store ref refuses the train (tests b, c, d). Fetched approvals are not part of it. Strict.'
+  created_at: 2026-12-17T18:22:16.571497635Z
+  modified_at: 2026-12-17T18:22:16.571497635Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a20ebf-1595-7a41-b546-b35f1f30edab
   author: joe
