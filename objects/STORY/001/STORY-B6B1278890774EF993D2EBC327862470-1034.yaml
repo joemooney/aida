@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T14:49:33.903876332Z
+modified_at: 2026-12-17T14:49:43.254684249Z
 req_type: Story
 tags:
 - architecture
@@ -390,6 +390,13 @@ comments:
     A reference merge (commit a11ee92b4ee9, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-17T14:49:33.903872430Z
   modified_at: 2026-12-17T14:49:33.903872430Z
+- id: 01a2847a-ffc3-7fb0-ad68-ee54d79d9588
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: STORY-3962, next slice after PR 6225. The whole task is the signed brief .aida/tmp/brief-STORY-3962-functions-signed.md, sha256 f41a9bd03d0f. New branch story-3962-unused-core-functions, codex, Refs, pure deletion, at most 40 added lines: public aida-core functions that nothing calls, storage.rs and models.rs first. Their last user was the desktop app, archived on 2026-05-02 in its own repository. No stored format changes.'
+  created_at: 2026-12-17T14:49:43.107736036Z
+  modified_at: 2026-12-17T14:49:43.107736036Z
+  session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
