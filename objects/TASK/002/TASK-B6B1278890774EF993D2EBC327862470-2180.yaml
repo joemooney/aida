@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T11:53:22.187814719Z
-modified_at: 2026-12-17T18:20:18.449575989Z
+modified_at: 2026-12-17T18:24:30.610697460Z
 req_type: Task
 tags:
 - landing
@@ -61,6 +61,13 @@ comments:
   created_at: 2026-12-17T18:20:18.449575989Z
   modified_at: 2026-12-17T18:20:18.449575989Z
   session_id: 01a28536-b916-70f1-bb27-ae1b1e0f02d1
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a2853f-a691-7bf1-95c4-04e181b36589
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:27 MST: rejected on product''s sketch above. About 420 lines of landing code for a rare case is too much. Route instead: the advisor may admit ONE fresh review per head with ''aida queue work PR-N --role reviewer --rereview REASON'' when it has ruled on the class of a finding. Conditions: the ruling is first on the PR and the spec; REASON quotes the ruling and names no wished verdict; the reviewer is independent and free to disagree, and its verdict stands; never for a data-loss, security or permission finding, nor for gate/ or landing code.'
+  created_at: 2026-12-17T18:24:30.610697460Z
+  modified_at: 2026-12-17T18:24:30.610697460Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a26f41-6b73-70e1-9b76-58183fb1e827
