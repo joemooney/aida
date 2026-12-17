@@ -396,12 +396,12 @@ struct ExplorerScope {
 /// One parsed line of a unified file diff (`POST /api/pr-file-diff`).
 // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
 #[derive(Debug, Clone, Serialize)]
-struct PrDiffRow {
+pub(crate) struct PrDiffRow {
     kind: String, // "hunk" | "ctx" | "add" | "del"
     #[serde(skip_serializing_if = "Option::is_none")]
-    old_line: Option<usize>,
+    pub(crate) old_line: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    new_line: Option<usize>,
+    pub(crate) new_line: Option<usize>,
     text: String,
 }
 
@@ -5840,7 +5840,7 @@ fn is_safe_repo_rel_path(path: &str) -> bool {
 
 /// Parse unified `git diff` output into structured rows with exact 1-based line numbers.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
-fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
+pub(crate) fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
     let mut rows = Vec::new();
     let mut old_ln = 0usize;
     let mut new_ln = 0usize;
