@@ -5,3 +5,10 @@ last_by:
   session: 01a2810b-d74a-7cd2-b282-d02bebc833a9
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6210 is approved at e37fa738 and has not landed for 42 min (approved at e37fa738d4aa) -> land #6210 (the reconciler shows READY: add to next train)'
+due_since: 2026-12-17T05:53:21.406502464Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-17T05:53:21Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6210 is approved at e37fa738 and has not landed for 42 min (approved at e37fa738d4aa) -> land #6210 (the reconciler shows READY: add to next train)'
