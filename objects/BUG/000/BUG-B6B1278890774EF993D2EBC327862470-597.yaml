@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T18:14:58.172266577Z
+modified_at: 2026-12-17T18:38:59.693902086Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -298,6 +298,13 @@ comments:
   created_at: 2026-12-17T18:10:27.384863148Z
   modified_at: 2026-12-17T18:10:27.384863148Z
   session_id: 01a28511d7d4
+- id: 01a2854c-e941-7240-b2a0-958eed9bd1f5
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:42 MST on the review of 4abfa1258b4 (PR 6234, BUG-2840 S1a): the finding is right. The folder is judged by its text (lexically_normal), but git opens what the filesystem resolves; with ''link/..'' these differ. Correction, at most 20 changed lines: private_checkout_root resolves cwd with canonicalize() instead of the lexical form, so it judges the folder that git really opens; a cwd that does not exist is no private checkout (Ok(None), git itself then fails); any other error refuses as now. If lexically_normal then has no other use here, its import goes. One test: a cwd ''link/../checkout'' whose text names a private checkout of store A while the filesystem leads into independent store B gets B''s policy, with a must-fail run on the old code. This is the last correction of this PR: if the next review finds another blocking point, the PR is closed and S1 is designed again in a simpler form.'
+  created_at: 2026-12-17T18:38:59.693902086Z
+  modified_at: 2026-12-17T18:38:59.693902086Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
