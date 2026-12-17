@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-17T09:45:41.753188165Z
+modified_at: 2026-12-17T09:46:07.673362040Z
 req_type: Task
 relationships:
 - rel_type:
@@ -119,6 +119,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4385-remove-review-ui` at head `4fcb0a457bd12b2406011e10ebc12220e91bbb72`.'
   created_at: 2026-12-17T09:45:41.753184449Z
   modified_at: 2026-12-17T09:45:41.753184449Z
+  session_id: 01a2831a6a1b
+- id: 01a28365-0db9-7080-b912-053a204da85b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4385-remove-review-ui` at head `unavailable`.'
+  created_at: 2026-12-17T09:46:07.673358929Z
+  modified_at: 2026-12-17T09:46:07.673358929Z
   session_id: 01a2831a6a1b
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
