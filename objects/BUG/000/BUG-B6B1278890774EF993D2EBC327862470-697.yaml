@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T20:31:43.882175962Z
+modified_at: 2026-12-17T20:31:55.043555669Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1512,6 +1512,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 request changes on original head 3cae88d0d5e0578564a4cfa76c30ae13e04e3591, reviewed as landed tree 02301af0407633ca77cd48936fa6cd3723ffae01 on protected main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2. The protected main is the merge base. BUG-2970 acceptance was checked against the signed C5x and round-1 fix briefs. PASS: both timestamps, PR scope, host and backing checks, mixed-batch retention and cap, dry-run count, refresh, legacy-directory refusal, private-index deletion-only commit, the expired push cutoff, refusal routing, uncertainty wording, manual and trace. PARTIAL: the stable assume-unchanged case is covered but the bytes parsed for eligibility can differ from the bytes hashed. PARTIAL: the push API targets one remote and rechecks policy, but the destination can change between fetch and push. FAIL: the completing title and change subjects still claim completion. BUG-2970 is Done, so a partial Refs landing also needs an advisor status correction. The advisor''s manual-rewind and local Git timing rulings were applied. CI pending at review time (nine running, no failures observed). Reviewed landed source and implementer-reported focused and mutation evidence. No local builds, tests or hygiene runs.. No triage reason was given.'
   created_at: 2026-12-17T20:31:43.882167327Z
   modified_at: 2026-12-17T20:31:43.882167327Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285b4-49cc-7a71-8c49-bcf2217f34fd
+  author: joe
+  content: 'Advisor ruling 2026-12-17 13:40 MST on PR 6243 at 3cae88d0d5e (BUG-2970 C5x): F1 and F2 are right. One more round, work order brief-BUG-2970-c5x-r2-signed.md, and the step gets shorter: the files here only propose paths; the blobs at the fetched tip alone decide, read with one `git cat-file --batch`. So the refresh of the checkout, the store lock, the second scan and the comparison of ids go. The hub is asked for once, before the fetch, and the push goes to the same one. F3 and F4 fall away with it: the PR completes the spec. Clean, strict, independent review of the new head.'
+  created_at: 2026-12-17T20:31:54.828644735Z
+  modified_at: 2026-12-17T20:31:54.828644735Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
