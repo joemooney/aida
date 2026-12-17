@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T17:47:27.633713339Z
+modified_at: 2026-12-17T17:49:45.797849422Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1323,6 +1323,19 @@ comments:
   created_at: 2026-12-17T17:47:28.061276932Z
   modified_at: 2026-12-17T17:47:28.061276932Z
   session_id: 01a285180086
+- id: 01a2851f-d6a3-73e0-a2a6-d7ca99d22b27
+  author: joe
+  content: |-
+    Advisor ruling, 2026-12-17: PR 6238 (BUG-2970 C5, release of a review's shared claim at its end) is closed, its branch bug-2970-review-claim-release (a9b413b392d) is kept. No fix round.
+    Reason: the review found again that a deletion at the end of a session needs proof of whose claim it is (F1), that the lease is really gone (F2) and what the store folder is (F3). Every earlier attempt at a deletion at session end failed the same way. F4 (the push also carries other local store commits) is how every store writer works and is no defect.
+    New design, C5x: time is the only proof. A review claim runs out after 30 minutes and then decides nothing: a new review starts with or without it, and implementer admission compares spec IDs, never "PR-N". So `aida session hygiene`, which runs every hour, removes review claims that ran out long ago, many in ONE commit. Nothing is added to the end of a review.
+    A claim qualifies only if ALL is true: review_verb = true; process_backed is not true; no lease_id; scope is exactly PR-<digits>; host is this host; heartbeat and started_at both parse and are older than 24 hours and not in the future. Anything else stays, silently.
+    The pass: check first that .aida-store is the root of its own git worktree with a remote origin (the same check as acquire_claim_bound); then under the store write lock: refresh, read the claim files again (regular files only), remove at most 500, one commit, push as the other claim writers do. Nothing qualifies: no commit, no fetch. A dirty store or a failed refresh: nothing is removed, one line, the hygiene pass goes on and its result does not change. The dry run lists the number only.
+    This also clears the old review claims (about 2,300) in a few hourly runs, so the one-time script is needed only for old implementer claims, if at all. Before the first run on the real store Joe hears from the advisor.
+  created_at: 2026-12-17T17:49:45.797849422Z
+  modified_at: 2026-12-17T17:49:45.797849422Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
