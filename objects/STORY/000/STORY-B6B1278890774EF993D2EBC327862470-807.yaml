@@ -87,6 +87,13 @@ comments:
   created_at: 2026-12-17T16:46:52.098597101Z
   modified_at: 2026-12-17T16:46:52.098597101Z
   session_id: 01a284b7f32c
+- id: 01a284e9-2d0f-76a0-93ff-a8b4335d709f
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 09:55 MST: STORY-2914 was punted because the brief forbade a file that the ordered change needs: the frozen list of outside paths in gate/orchestrator_leaves.rs. This is the advisor''s gap, not a review round. r1 may add only the paths that landing_merge.rs now names, each group with a reason, starts from the saved patch, and has a cap of 240 changed lines. The calls only read state before a merge and can only refuse. Clean strict review; the PR lands through the operator''s deputy and says in its first lines that it extends the frozen list. The signed r1 brief follows.'
+  created_at: 2026-12-17T16:50:03.385901110Z
+  modified_at: 2026-12-17T16:50:03.385901110Z
+  session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
