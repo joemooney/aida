@@ -23,10 +23,11 @@ broken, and no approval is missing.
 inbox can hand it `aida` commands. It runs them under your grant, without
 requiring a grant from the agent. Press Ctrl-C to stop it.
 
-That is enough for `aida push --store-only`. If the deputy must also start
-implementers with `aida queue work`, enter with
-`aida role enter advisor --delegate-seat implementer` instead, so that your
-badge may be handed on.
+That is enough for `aida push --store-only`. The deputy can also start agents
+that work on their own (`aida queue work <SPEC> --no-human`). To start one you
+want to talk to, run the command yourself in your terminal. Both ways, to start
+an implementer enter with `aida role enter advisor --delegate-seat implementer`
+instead, so that your badge may be handed on.
 
 Starting the deputy uses AIDA's shell helper. See [how to set it up](#minting-a-grant-at-your-terminal).
 
@@ -39,13 +40,14 @@ Starting the deputy uses AIDA's shell helper. See [how to set it up](#minting-a-
 ![You at your terminal, a deputy outside the sandbox, agents with badges inside it, and the project's main branch. Each badge has its own end: the advisor's at 8 pm, the implementer's at 7 pm. The mandate ends at 6 pm](../showcase/assets/authority-overview.svg)
 
 In the picture the mandate ends at 6 pm, the implementer's badge at 7 pm and the
-advisor's badge at 8 pm. Each one ends on its own.
+advisor's badge at 8 pm. Each one ends on its own. The agents hand commands to
+the deputy: out of the sandbox, into your terminal.
 
 ### What you see, and what to do
 
 | What you see | What to do |
 | --- | --- |
-| `expires in 42m` in the status line | With a mandate that is active or has just expired, run `aida mandate renew --for 24h` at the project root in your own terminal. This also extends the grants it covers that are still valid. Without a mandate, or after you stopped it, enter the seat again in your terminal. You can do that before the time is up. |
+| `expires in 42m` in the status line | With a mandate that is active or has just expired, run `aida mandate renew --for 24h` at the project root in your own terminal. 24 hours is an example: your project may allow less, and the refusal then names the longest time. Renewing also extends the grants it covers that are still valid. Without a mandate, or after you stopped it, enter the seat again in your terminal. You can do that before the time is up. |
 | `The advisor seat grant expired at ...` | Enter the seat again. An expired grant stays expired. Start the agent again if it was launched with its own grant. |
 | `mandates require a direct human session at an interactive TTY; ...` | Type the mandate command yourself in your terminal. Agents must leave this step to you. |
 | `Read-only file system`, with a path below `.git` | Git or your system reports this. Run the command in your own terminal or start the deputy as described above. |
