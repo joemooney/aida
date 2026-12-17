@@ -4278,8 +4278,8 @@ pub struct Requirement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub implementation_info: Option<ImplementationInfo>,
 
-    /// Cached AI evaluation results
-    /// Automatically populated by background evaluator when requirement changes
+    /// The last AI evaluation requested in the web app.
+    /// Changes to the spec do not refresh this evaluation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_evaluation: Option<StoredAiEvaluation>,
 
@@ -4818,8 +4818,7 @@ impl Requirement {
         anyhow::bail!("Comment not found")
     }
 
-    /// Compute a hash of the requirement content used for AI evaluation staleness detection
-    /// The hash includes title, description, and type - fields that affect evaluation
+    /// Hash the title, description, and type for storage with an AI evaluation.
     pub fn content_hash(&self) -> String {
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
@@ -4829,14 +4828,6 @@ impl Requirement {
         self.description.hash(&mut hasher);
         self.req_type.to_string().hash(&mut hasher);
         format!("{:016x}", hasher.finish())
-    }
-
-    /// Check if AI evaluation is needed (never evaluated or stale)
-    pub fn needs_ai_evaluation(&self) -> bool {
-        match &self.ai_evaluation {
-            None => true,
-            Some(eval) => eval.is_stale(&self.content_hash()),
-        }
     }
 }
 
@@ -4923,24 +4914,6 @@ impl AiPromptConfig {
             .find(|t| t.type_name == type_name)
             .filter(|t| !t.evaluation_extra.is_empty())
             .map(|t| t.evaluation_extra.as_str())
-    }
-
-    /// Get type-specific extra instructions for improve
-    pub fn get_type_improve_extra(&self, type_name: &str) -> Option<&str> {
-        self.type_prompts
-            .iter()
-            .find(|t| t.type_name == type_name)
-            .filter(|t| !t.improve_extra.is_empty())
-            .map(|t| t.improve_extra.as_str())
-    }
-
-    /// Get type-specific extra instructions for generate children
-    pub fn get_type_generate_children_extra(&self, type_name: &str) -> Option<&str> {
-        self.type_prompts
-            .iter()
-            .find(|t| t.type_name == type_name)
-            .filter(|t| !t.generate_children_extra.is_empty())
-            .map(|t| t.generate_children_extra.as_str())
     }
 }
 
