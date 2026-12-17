@@ -2166,12 +2166,30 @@ pub(crate) fn build_git_dirty() -> bool {
     env!("AIDA_BUILD_GIT_DIRTY") == "1"
 }
 
+// trace:STORY-3962 | ai:codex
+fn build_identity() -> &'static str {
+    // Delimit the GitLab release mirror's grep match. trace:TASK-4301 | ai:codex
+    let stamp = std::hint::black_box(concat!(
+        "\0",
+        env!("CARGO_PKG_VERSION"),
+        ":",
+        env!("AIDA_BUILD_GIT_SHA"),
+        ":",
+        env!("AIDA_BUILD_UNIX_TIME"),
+        "\0"
+    ));
+    &stamp[1..stamp.len() - 1]
+}
+
 /// Build time formatted in the user's local timezone — the banner is
 /// human-facing so we render it where the user reads it, not in UTC.
 /// On-disk fields (oplog, YAML created_at, etc.) stay UTC.
 /// trace:feedback_local_time | ai:claude
 pub(crate) fn build_time_iso() -> String {
-    let secs: i64 = env!("AIDA_BUILD_UNIX_TIME").parse().unwrap_or(0);
+    let secs = std::hint::black_box(build_identity())
+        .rsplit_once(':')
+        .and_then(|(_, time)| time.parse().ok())
+        .unwrap_or(0);
     chrono::DateTime::<chrono::Utc>::from_timestamp(secs, 0)
         .map(|t| {
             t.with_timezone(&chrono::Local)
@@ -2218,6 +2236,19 @@ pub(crate) fn arm64_linux_release_message() -> Option<&'static str> {
 #[cfg(test)]
 mod release_target_tests {
     use super::release_target_for;
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn build_identity_format_for_gitlab_release_mirror() {
+        let stamp = super::build_identity();
+        let expected = concat!(env!("CARGO_PKG_VERSION"), ":");
+        assert!(stamp.starts_with(expected), "{stamp}");
+        let (sha, time) = stamp[expected.len()..].split_once(':').unwrap();
+        assert_eq!(sha, env!("AIDA_BUILD_GIT_SHA"));
+        // The build script emits "unknown" when Git is unavailable.
+        assert!(sha == "unknown" || (sha.len() >= 7 && sha.bytes().all(|b| b.is_ascii_hexdigit())));
+        assert!(!time.is_empty() && time.bytes().all(|b| b.is_ascii_digit()));
+    }
 
     #[test]
     fn release_target_mapping() {
