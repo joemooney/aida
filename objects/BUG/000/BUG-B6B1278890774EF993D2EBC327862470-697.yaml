@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T08:58:04.276898107Z
+modified_at: 2026-12-17T09:02:31.278102230Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -22,6 +22,7 @@ tags:
 - deferred-comment:finding-hash:8aeef1f5
 - deferred-comment:finding-hash:8f317028
 - deferred-comment:finding-hash:94bcd1ad
+- deferred-comment:finding-hash:982cb7d4
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:f32da9cf
@@ -919,6 +920,18 @@ comments:
   created_at: 2026-12-17T08:58:04.276894415Z
   modified_at: 2026-12-17T08:58:04.276894415Z
   session_id: 01a2830a393b
+- id: 01a2833d-216e-7901-9358-8fb1fe8d52c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:982cb7d4
+
+    from-review:PR-6216
+    Reviewed sha: 76869548dbb5dfcac9bff30ce6f5f4e5c30d7c9c
+
+    F2. Deferred follow-up. The signed C4a r1 brief requests a PR-body Round 1 section with the must-fail outputs. At review time the PR body lists initial-slice mutations and the fast-gate repair. The BUG-2970 fix-round self-review reports 479 passing tests and describes the locality mutation, but the PR body has no Round 1 counterfactual output. Attach the fix-round must-fail outputs to PR 6216 so the evidence is visible alongside the exact published head.
+  created_at: 2026-12-17T09:02:31.278097810Z
+  modified_at: 2026-12-17T09:02:31.278097810Z
+  session_id: 01a28339d3d6
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
