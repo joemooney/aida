@@ -1,5 +1,6 @@
 id: 01a2850f-63fa-7383-a737-b7325215ca37
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-583
+agreed_id: STORY-4333
 title: 'Review PR-6237: [AI:codex] refactor(core): AI helpers and tracker calls that nothing uses are deleted (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a284e8`) for branch `story-3962-unused-ai-integrations`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T17:31:59.259409907Z
   session_id: 01a284e82d71
+  changes: []
+- id: 01a2851d-1a70-7943-b001-55450acfc514
+  author: joe
+  timestamp: 2026-12-17T17:46:46.768759324Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23

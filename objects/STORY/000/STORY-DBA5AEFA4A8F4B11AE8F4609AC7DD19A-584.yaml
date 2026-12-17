@@ -1,5 +1,6 @@
 id: 01a28514-e0a6-7990-b2ec-773e524d0f65
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-584
+agreed_id: STORY-4335
 title: 'Review PR-6238: [AI:codex] fix(review): a finished review releases its shared claim (BUG-2970)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a284c7`) for branch `bug-2970-review-claim-release`.
@@ -33,6 +34,12 @@ history:
 - id: 01a28515-0e26-79c1-aa91-0c3549e57ee7
   author: dirtlab
   timestamp: 2026-12-17T17:37:59.334645100Z
+  changes: []
+- id: 01a2851d-2031-7ec3-9ebf-a338bc05a5ee
+  author: joe
+  timestamp: 2026-12-17T17:46:48.241544493Z
+  session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
