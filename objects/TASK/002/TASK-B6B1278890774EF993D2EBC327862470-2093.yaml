@@ -13,12 +13,12 @@ description: |
   - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
 
   Size <=300 changed lines. Vendor: codex.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T09:00:52.288078011Z
+modified_at: 2026-12-17T09:05:19.654520794Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -390,6 +390,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2833f-b326-7001-afbb-1bf5e6e4462a
+  author: aida-session-start
+  timestamp: 2026-12-17T09:05:19.654519619Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
