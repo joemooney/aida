@@ -169,50 +169,6 @@ impl JiraClient {
         }
     }
 
-    /// Get available transitions for an issue (for status changes).
-    pub async fn get_transitions(&self, key: &str) -> Result<Vec<serde_json::Value>> {
-        let url = self.config.api_url(&format!("/issue/{}/transitions", key));
-        let resp = self
-            .client
-            .get(&url)
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-        let result: serde_json::Value = self.handle_response(resp).await?;
-        Ok(result
-            .get("transitions")
-            .and_then(|t| t.as_array())
-            .cloned()
-            .unwrap_or_default())
-    }
-
-    /// Transition an issue to a new status.
-    pub async fn transition_issue(&self, key: &str, transition_id: &str) -> Result<()> {
-        let url = self.config.api_url(&format!("/issue/{}/transitions", key));
-        let body = serde_json::json!({
-            "transition": { "id": transition_id }
-        });
-        let resp = self
-            .client
-            .post(&url)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-
-        if resp.status().is_success() {
-            Ok(())
-        } else {
-            let status = resp.status().as_u16();
-            let body = resp.text().await.unwrap_or_default();
-            Err(ClientError::Api {
-                status,
-                message: body,
-            }
-            .into())
-        }
-    }
-
     pub fn config(&self) -> &JiraConfig {
         &self.config
     }

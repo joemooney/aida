@@ -63,44 +63,6 @@ impl StoredAiEvaluation {
     }
 }
 
-/// A potential duplicate requirement
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct DuplicateResult {
-    pub spec_id: String,
-    pub similarity: f64,
-    pub reason: String,
-    pub recommendation: String,
-}
-
-/// Response from find duplicates action
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct DuplicatesResponse {
-    pub potential_duplicates: Vec<DuplicateResult>,
-}
-
-/// A suggested relationship
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct RelationshipSuggestion {
-    pub rel_type: String,
-    pub target_spec_id: String,
-    pub confidence: f64,
-    pub rationale: String,
-}
-
-/// Response from suggest relationships action
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct SuggestRelationshipsResponse {
-    pub suggested_relationships: Vec<RelationshipSuggestion>,
-}
-
-/// Response from improve description action
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct ImproveDescriptionResponse {
-    pub improved_description: String,
-    pub changes_made: Vec<String>,
-    pub rationale: String,
-}
-
 /// Response from drafting a full spec out of a free-text thought.
 ///
 /// The structured result of `build_draft_spec_prompt`: a crisp title, an
@@ -113,22 +75,6 @@ pub struct DraftSpecResponse {
     pub description: String,
     #[serde(default)]
     pub acceptance_criteria: Vec<String>,
-}
-
-/// A generated child requirement
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct GeneratedChild {
-    pub title: String,
-    pub description: String,
-    #[serde(rename = "type")]
-    pub req_type: String,
-    pub rationale: String,
-}
-
-/// Response from generate children action
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-pub struct GenerateChildrenResponse {
-    pub suggested_children: Vec<GeneratedChild>,
 }
 
 /// Extract JSON from a response that may contain markdown code blocks
@@ -179,44 +125,6 @@ pub fn parse_evaluation_response(response: &str) -> Result<EvaluationResponse, A
     })
 }
 
-/// Parse duplicates response from AI
-pub fn parse_duplicates_response(response: &str) -> Result<DuplicatesResponse, AiError> {
-    let json_str = extract_json(response);
-    serde_json::from_str(json_str).map_err(|e| {
-        AiError::InvalidResponse(format!(
-            "Failed to parse duplicates response: {}. JSON: {}",
-            e,
-            &json_str[..json_str.len().min(200)]
-        ))
-    })
-}
-
-/// Parse relationships response from AI
-pub fn parse_relationships_response(
-    response: &str,
-) -> Result<SuggestRelationshipsResponse, AiError> {
-    let json_str = extract_json(response);
-    serde_json::from_str(json_str).map_err(|e| {
-        AiError::InvalidResponse(format!(
-            "Failed to parse relationships response: {}. JSON: {}",
-            e,
-            &json_str[..json_str.len().min(200)]
-        ))
-    })
-}
-
-/// Parse improve description response from AI
-pub fn parse_improve_response(response: &str) -> Result<ImproveDescriptionResponse, AiError> {
-    let json_str = extract_json(response);
-    serde_json::from_str(json_str).map_err(|e| {
-        AiError::InvalidResponse(format!(
-            "Failed to parse improve response: {}. JSON: {}",
-            e,
-            &json_str[..json_str.len().min(200)]
-        ))
-    })
-}
-
 /// Parse a drafted spec response from AI.
 // trace:STORY-725 | ai:claude
 pub fn parse_draft_spec_response(response: &str) -> Result<DraftSpecResponse, AiError> {
@@ -224,20 +132,6 @@ pub fn parse_draft_spec_response(response: &str) -> Result<DraftSpecResponse, Ai
     serde_json::from_str(json_str).map_err(|e| {
         AiError::InvalidResponse(format!(
             "Failed to parse draft spec response: {}. JSON: {}",
-            e,
-            &json_str[..json_str.len().min(200)]
-        ))
-    })
-}
-
-/// Parse generate children response from AI
-pub fn parse_generate_children_response(
-    response: &str,
-) -> Result<GenerateChildrenResponse, AiError> {
-    let json_str = extract_json(response);
-    serde_json::from_str(json_str).map_err(|e| {
-        AiError::InvalidResponse(format!(
-            "Failed to parse generate children response: {}. JSON: {}",
             e,
             &json_str[..json_str.len().min(200)]
         ))
@@ -305,55 +199,6 @@ That's my evaluation."#;
     }
 
     #[test]
-    fn test_parse_duplicates_response() {
-        let response = r#"{"potential_duplicates": []}"#;
-        let result = parse_duplicates_response(response).unwrap();
-        assert!(result.potential_duplicates.is_empty());
-    }
-
-    #[test]
-    fn test_parse_duplicates_with_results() {
-        let response = r#"```json
-{
-  "potential_duplicates": [
-    {
-      "spec_id": "FR-002",
-      "similarity": 0.85,
-      "reason": "Both describe login",
-      "recommendation": "merge"
-    }
-  ]
-}
-```"#;
-
-        let result = parse_duplicates_response(response).unwrap();
-        assert_eq!(result.potential_duplicates.len(), 1);
-        assert_eq!(result.potential_duplicates[0].spec_id, "FR-002");
-    }
-
-    #[test]
-    fn test_parse_relationships_response() {
-        let response = r#"{"suggested_relationships": []}"#;
-        let result = parse_relationships_response(response).unwrap();
-        assert!(result.suggested_relationships.is_empty());
-    }
-
-    #[test]
-    fn test_parse_improve_response() {
-        let response = r#"```json
-{
-  "improved_description": "Better description here",
-  "changes_made": ["Added criteria", "Clarified scope"],
-  "rationale": "Improves clarity"
-}
-```"#;
-
-        let result = parse_improve_response(response).unwrap();
-        assert_eq!(result.improved_description, "Better description here");
-        assert_eq!(result.changes_made.len(), 2);
-    }
-
-    #[test]
     fn test_parse_draft_spec_response() {
         let response = r#"```json
 {
@@ -377,25 +222,5 @@ That's my evaluation."#;
         let result = parse_draft_spec_response(response).unwrap();
         assert_eq!(result.title, "T");
         assert!(result.acceptance_criteria.is_empty());
-    }
-
-    #[test]
-    fn test_parse_generate_children_response() {
-        let response = r#"```json
-{
-  "suggested_children": [
-    {
-      "title": "Child 1",
-      "description": "Description 1",
-      "type": "Task",
-      "rationale": "Reason 1"
-    }
-  ]
-}
-```"#;
-
-        let result = parse_generate_children_response(response).unwrap();
-        assert_eq!(result.suggested_children.len(), 1);
-        assert_eq!(result.suggested_children[0].title, "Child 1");
     }
 }
