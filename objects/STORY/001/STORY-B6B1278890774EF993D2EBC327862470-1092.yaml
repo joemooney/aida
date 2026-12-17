@@ -1,5 +1,6 @@
 id: 01a28255-f1d2-78c1-8eb8-256a30c6fd0a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1092
+agreed_id: STORY-4314
 title: 'Revisit the night shift: remove it, or give its timer a safe way to start drain waves'
 description: |
   Deferred by Joe on 2026-12-16. Not scheduled, no lane: look at it again only when the condition below is met.
@@ -25,6 +26,13 @@ tags:
 - backlog
 - deferred
 - night-shift
+history:
+- id: 01a28256-9bb7-7ad0-87c4-54f4c96ac80c
+  author: joe
+  timestamp: 2026-12-17T04:50:43.767707089Z
+  session_id: 01a2810b-d74a-7cd2-b282-d02bebc833a9
+  harness_version: 2.1.350 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4370188fc049fcd01908eb663f1a14f3b1366e7a
   branch: main
