@@ -5,3 +5,10 @@ last_by:
   session: 01a2810b-d74a-7cd2-b282-d02bebc833a9
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6208 is approved at 73550cd2 and has not landed for 39 min (approved at 73550cd2ca43) -> land #6208 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-17T02:26:57.161102882Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-17T02:26:57Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6208 is approved at 73550cd2 and has not landed for 39 min (approved at 73550cd2ca43) -> land #6208 (the reconciler shows BLOCKED: wait)'
