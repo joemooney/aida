@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T22:39:04.690011666Z
+modified_at: 2026-12-17T23:00:37.719227522Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -467,6 +467,12 @@ comments:
   created_at: 2026-12-17T22:39:04.690007140Z
   modified_at: 2026-12-17T22:39:04.690007140Z
   session_id: 01a285d14bec
+- id: 01a2863c-70d7-7fe2-8b25-6a5e1e2f2fa0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-pull-scope` at head `9d92c8538927bc1dce1228d8faadb9ea7c241f0c`.'
+  created_at: 2026-12-17T23:00:37.719222116Z
+  modified_at: 2026-12-17T23:00:37.719222116Z
+  session_id: 01a28636ac34
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
