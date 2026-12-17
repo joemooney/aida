@@ -9,12 +9,12 @@ description: |
   ## Acceptance
   - AC1: Live worktree removal SYNCHRONIZES the existence/index check with `git worktree remove`: quarantine-rename the checkout (STORY-3059 style), re-check existence + staged-index retention on the quarantined path, then remove; any change → restore and RETAIN. Preserve explicitly authorized dirty-worktree removal and the existing pushed-index exception.
   - AC2: A deterministic test injecting the index change + checkout disappearance inside the window → RETAINED; plus controls for authorized dirty removal and the pushed-index exception.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T12:26:45.176983638Z
+modified_at: 2026-12-17T12:58:54.363785736Z
 req_type: Bug
 tags:
 - data-loss
@@ -494,6 +494,12 @@ comments:
   modified_at: 2026-12-17T12:26:45.176983638Z
   session_id: 01a283c22d8b
   harness_version: codex-cli 0.167.0
+- id: 01a28415-8c1b-78d1-93b2-05c331d0e8ab
+  author: aida-publication-done
+  content: Implementer push ea9fb8f2e150 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T12:58:54.363785203Z
+  modified_at: 2026-12-17T12:58:54.363785203Z
+  session_id: 01a283c22d8b
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
@@ -573,6 +579,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28415-8c1b-78d1-93b2-05bacb2cbf87
+  author: aida-publication-done
+  timestamp: 2026-12-17T12:58:54.363783209Z
+  session_id: 01a283c22d8b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
