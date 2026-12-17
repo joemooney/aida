@@ -10,7 +10,8 @@ use std::io::Write;
 
 use crate::deputy::{self, JobBody, Spool};
 
-// Cover the longest admission wait, the full CI run including its queue, and landing.
+// Four hours from job start cover admission, this repository's full CI run and queue, and landing.
+// A project with a four-hour CI limit can still exhaust that budget.
 // trace:STORY-3512 | ai:codex
 const TRAIN_TIMEOUT: &str = "4h";
 
@@ -99,7 +100,12 @@ fn train_pr(rec: &deputy::JobRecord) -> Option<u64> {
 /// result or is past its own timeout + 600 s, counted from its expiry while it
 /// may wait (dead: named in a warning, never blocking). Reads the spool only;
 /// writes and locks nothing.
-fn blocking_job(spool: &Spool, pr: u64, err: &mut dyn Write) -> Option<(String, &'static str)> {
+fn blocking_job(
+    spool: &Spool,
+    pr: u64,
+    deputy: &str,
+    err: &mut dyn Write,
+) -> Option<(String, &'static str)> {
     for state in ["incoming", "running"] {
         for id in spool.list_ids(state) {
             let Ok(rec) = deputy::read_job_file(&spool.job_path(state, &id), &id) else {
@@ -115,7 +121,7 @@ fn blocking_job(spool: &Spool, pr: u64, err: &mut dyn Write) -> Option<(String, 
                 .as_ref()
                 .map_or(rec.created_at, |w| w.expires_at);
             if (Utc::now() - since.max(rec.created_at)).num_seconds() > dead_after {
-                let _ = writeln!(err, "warning: earlier request {id} ({state}) has no result past its timeout + 600s; treating it as dead (`aida deputy status {id}`)");
+                let _ = writeln!(err, "warning: earlier request {id} ({state}) has no result past its timeout + 600s; treating it as dead (`aida deputy status {id}{deputy}`)");
                 continue;
             }
             return Some((id, state));
@@ -160,13 +166,13 @@ pub(crate) fn request(
             Some(deputy::WaitUntilReady { head, expires_at })
         }
     };
-    if let Some((id, state)) = blocking_job(spool, pr, err) {
-        let deputy = if a.name == "default" {
-            String::new()
-        } else {
-            format!(" --name {}", a.name)
-        };
-        bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}{deputy}` or drop it with `aida deputy cancel {id}{deputy}`");
+    // trace:STORY-3512 | ai:codex
+    let deputy = (a.name != "default").then(|| format!(" --name={}", a.name));
+    let deputy = deputy.as_deref().unwrap_or_default();
+    if let Some((id, state)) = blocking_job(spool, pr, deputy, err) {
+        let cancel = format!(" or drop it with `aida deputy cancel {id}{deputy}`");
+        let cancel = if state == "incoming" { &cancel } else { "" };
+        bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}{deputy}`{cancel}");
     }
     let sub = crate::deputy_cmd::DeputySubmitArgs {
         name: a.name.clone(),
@@ -214,7 +220,7 @@ mod tests {
             wait: false,
             when_ready: false,
             expires: None,
-            name: "test".into(),
+            name: "-ops".into(),
         }
     }
 
@@ -242,7 +248,7 @@ mod tests {
 
     fn spool() -> (tempfile::TempDir, Spool) {
         let dir = tempfile::tempdir().unwrap();
-        let sp = deputy::spool_for(dir.path(), "test").unwrap();
+        let sp = deputy::spool_for(dir.path(), "-ops").unwrap();
         sp.ensure().unwrap();
         (dir, sp)
     }
@@ -305,21 +311,25 @@ mod tests {
         let old = earlier(&sp, 42, 1800 + 601, "incoming");
         let e = go(&sp, "42", Ok(vec![42])).0.unwrap_err().to_string();
         assert!(
-            e.contains(&format!("`aida deputy cancel {old} --name test`")),
+            e.contains(&format!("`aida deputy cancel {old} --name=-ops`")),
             "{e}"
         );
         let other = earlier(&sp, 7, 5, "incoming");
         let (r, id, err, _) = go(&sp, "4242", Ok(vec![7, 4242]));
         assert_eq!(r.unwrap(), 0, "{err}");
+        let dead = format!("`aida deputy status {dead} --name=-ops`");
         assert!(err.contains(&dead) && !err.contains(&finished), "{err}");
         let mut incoming = [old, other, id.clone()];
         incoming.sort();
         assert_eq!(sp.list_ids("incoming"), incoming);
         // The request just queued is live: a second one is refused, naming it.
         let e = go(&sp, "4242", Ok(vec![4242])).0.unwrap_err().to_string();
-        let want = format!("incoming as job {id}; see `aida deputy status {id} --name test`");
+        let want = format!("incoming as job {id}; see `aida deputy status {id} --name=-ops` or drop it with `aida deputy cancel {id} --name=-ops`");
         assert!(e.contains(&want), "{e}");
         assert_eq!(sp.list_ids("incoming").len(), 3);
+        std::fs::rename(sp.job_path("incoming", &id), sp.job_path("running", &id)).unwrap();
+        let running = go(&sp, "4242", Ok(vec![4242])).0.unwrap_err().to_string();
+        assert!(!running.contains("cancel"), "{running}");
     }
 
     /// T1: `--when-ready` binds the PR's head, declares the wait, passes the
