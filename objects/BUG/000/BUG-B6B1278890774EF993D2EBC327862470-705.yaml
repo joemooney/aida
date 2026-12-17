@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T11:40:25.446461710Z
+modified_at: 2026-12-17T11:40:35.219573532Z
 req_type: Bug
 tags:
 - containment
@@ -86,6 +86,24 @@ comments:
   content: 'Advisor ruling, 2026-12-17: BUG-2978 r1, the only fix round of PR 6221. The whole task is the signed brief .aida/tmp/brief-BUG-2978-r1-signed.md, sha256 3b5bf3d97535. Same branch bug-2978-claude-folder-deny, one commit on af2d1aabd0b, tests only, Claude, adds at most 45 lines, completes the spec. The finding about the 64 KiB rule limit is accepted as not blocking: it needs 64 settings files with names of about 240 characters, the launch is then refused with a clear text, and nothing is opened.'
   created_at: 2026-12-17T11:40:25.297730394Z
   modified_at: 2026-12-17T11:40:25.297730394Z
+  session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a283cd-d741-7a52-8ed0-0c50038c7e94
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2978):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: af2d1aabd0b7
+    Recorded: 2026-12-17T11:33:51.964958776+00:00
+    Findings:
+    1. The existing linked-worktree test fails on the intended new settings. At aida-cli-lib/src/tests/bug_1929_contained_store_tests.rs:383, pinned main 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e emits the exact expected denyWrite vector. The new fixed entry at aida-cli-lib/src/contained_boundary.rs:180 adds //<tmp>/wt/.claude ahead of the existing config paths, so the unchanged equality fails. The PR body confirms this failure on the published tree, and scripts/ci-structural-exclusions.json keeps the test in FULL. Obtain the advisor decision flagged in the PR body, update the exact expectation while retaining its existing entries, and rerun cargo test -p aida-cli-lib --lib bug_1929_linked_worktree_grants_its_own_main_only and the final targeted suite.
+    2. The mandatory folder deny makes a valid existing settings inventory exceed the byte ceiling and refuses launch. In aida-cli-lib/src/contained_boundary.rs:180 and :300, consider one 79-byte absolute worktree path and 64 ordinary, distinct 240-byte ASCII settings*.json basenames, with no symlinks or configured hooks. The deny estimate on pinned main 2dbfa1fd62d845cb6284a1eee0c28860d8c6ec3e is 65,506 bytes (64 discovered entries plus four fixed paths), below 65,536. The landed code adds 281 bytes for .claude, reaching 65,787 and refusing the same launch. Preserve the argument-size guard and account for the new mandatory rules so the previously supported inventory still fits. Add a near-limit regression.
+    3. ADR-76 coverage for acf0b38e misses a successful launch with multiple root spellings. The new successful fixtures each exercise a single write-root spelling. The two-root case refuses before deny assembly. The existing alias-root test at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:134 checks only the prior named paths. Restricting the new folder entry at aida-cli-lib/src/contained_boundary.rs:180 to the first root would still pass the changed assertions. Exercise a successful launch with both alias and canonical roots, and assert the literal recursive Edit rule and sandbox denyWrite entry for each.
+    4. ADR-76 coverage for ac9dc3db does not exercise a folder rule that cannot be expressed or resolved. aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:183 tests an expressible link target and a wrong-kind plain file. The existing dangling and metacharacter cases both use .mcp.json. Add a launch-level assertion for .claude pointing to an empty directory whose path has rule metacharacters, plus a dangling .claude link. Assert the refusal text for each and that no settings are returned. The empty unexpressible target isolates the new rule at aida-cli-lib/src/contained_boundary.rs:180 from the older named paths.
+    5. The test at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:155 still says settings_named_directory_stays_writable_in_both_layers, but it now asserts denial. Rename the test to describe the current assertion and update its structural exclusion key if present.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T11:40:35.009092535Z
+  modified_at: 2026-12-17T11:40:35.009092535Z
   session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
   harness_version: 2.1.351 (Claude Code)
 history:
