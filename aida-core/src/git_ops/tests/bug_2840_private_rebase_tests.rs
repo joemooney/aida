@@ -65,6 +65,12 @@ fn scratch(store: &Path) -> PathBuf {
 }
 
 fn child(store: &Path, pattern: &str, action: &str, inherited: bool) -> std::process::ExitStatus {
+    child_command(store, pattern, action, inherited)
+        .status()
+        .unwrap()
+}
+
+fn child_command(store: &Path, pattern: &str, action: &str, inherited: bool) -> Command {
     let bin = store.parent().unwrap().join(SHIM_DIR);
     fs::create_dir(&bin).unwrap();
     let shim = bin.join("git");
@@ -87,7 +93,7 @@ fn child(store: &Path, pattern: &str, action: &str, inherited: bool) -> std::pro
             .env("GIT_WORK_TREE", store)
             .env("GIT_INDEX_FILE", git_dir.join("index"));
     }
-    cmd.status().unwrap()
+    cmd
 }
 
 #[test]
@@ -95,8 +101,17 @@ fn child(store: &Path, pattern: &str, action: &str, inherited: bool) -> std::pro
 fn pull_child() {
     let bin = std::env::current_dir().unwrap();
     assert_eq!(bin.file_name().unwrap(), SHIM_DIR);
-    let store = bin.with_file_name(".aida-store");
     let shim = fs::read_to_string(bin.join("git")).unwrap();
+    let env = crate::exec_context::Environment::capture();
+    let store = PathBuf::from(env.get("BUG_2840_CHILD_STORE").unwrap());
+    let _path = env.get("BUG_2840_PATH_TEST").map(|path| {
+        // Warm the live file lookup under the normal PATH. This keeps the
+        // pre-existing unscoped .gitmodules probe out of this replay test.
+        crate::host_git_cache::ALWAYS_SETTLED.set(true);
+        gitmodules_submodule_names(&store).unwrap();
+        gitmodules_submodule_names(&fs::canonicalize(&store).unwrap()).unwrap();
+        crate::test_env::EnvVarGuard::set("PATH", path)
+    });
     if shim.contains(REPLAY) {
         let error = pull(&store).unwrap_err().to_string();
         assert!(error.contains("the store moved during the pull"), "{error}");
@@ -195,6 +210,30 @@ fn refuses_unmergeable_rebase() {
     assert_eq!(head_sha(&store).unwrap(), head);
     assert_eq!(bytes(), before);
     assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
+    let root = scratch(&store);
+    let outside = dir.path().join("outside");
+    fs::rename(&root, &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &root).unwrap();
+    let list = || run(&store, &["worktree", "list", "--porcelain"]);
+    let listed = list();
+    let error = pull(&store).unwrap_err().to_string();
+    assert!(error.contains("is not a real directory"), "{error}");
+    assert_eq!(head_sha(&store).unwrap(), head);
+    assert_eq!(bytes(), before);
+    assert_eq!(list(), listed);
+    assert_eq!(outside.read_dir().unwrap().count(), 0);
+
+    let ordinary = ordinary_checkout(&store);
+    assert!(pull(&ordinary)
+        .unwrap_err()
+        .to_string()
+        .contains("non-mergeable path"));
+    assert!(
+        !rebase_in_progress(&ordinary),
+        "ordinary rebase was left in progress"
+    );
+    assert_eq!(head_sha(&ordinary).unwrap(), head);
+    assert!(!scratch(&ordinary).exists());
 }
 
 #[test]
@@ -264,4 +303,71 @@ fn retires_only_private_leftovers() {
     assert!(listed.contains(other.to_str().unwrap()), "{listed}");
     assert!(!listed.contains(root.to_str().unwrap()), "{listed}");
     assert_eq!(root.read_dir().unwrap().count(), 0);
+}
+
+#[test]
+fn scoped_commands_are_local_and_reset_on_every_exit() {
+    let dir = tempfile::tempdir().unwrap();
+    let (live, _) = fixture(dir.path(), "new", false);
+    let (_, other) = bug_1929_main_with_store(&dir.path().join("other"));
+    let checkout = dir.path().join("linked/.aida-store");
+    let arg = checkout.to_str().unwrap();
+    run(&live, &["worktree", "add", "--detach", arg]);
+    let command = |path: &Path| format!("{:?}", host_git_command(path));
+    let ordinary = command(&checkout);
+    let independent = command(&other);
+    with_private_checkout(&live, &checkout, || {
+        let protected = command(&checkout);
+        assert_ne!(protected, ordinary);
+        assert_eq!(command(&other), independent);
+        assert!(with_private_checkout(&other, &checkout, || Ok(())).is_err());
+        assert_eq!(command(&checkout), protected);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(command(&checkout), ordinary);
+    assert!(with_private_checkout::<()>(&live, &checkout, || anyhow::bail!("error")).is_err());
+    assert_eq!(command(&checkout), ordinary);
+    let panic = || with_private_checkout::<()>(&live, &checkout, || panic!("scope panic"));
+    assert!(std::panic::catch_unwind(panic).is_err());
+    assert_eq!(command(&checkout), ordinary);
+}
+
+#[test]
+fn replay_through_symlink_filters_path_and_runs_shipped_hooks() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), SPEC, true);
+    let ordinary = ordinary_checkout(&store);
+    pull(&ordinary).unwrap();
+    assert!(!scratch(&ordinary).exists());
+    let parent = store.parent().unwrap();
+    let alias = dir.path().join("alias");
+    std::os::unix::fs::symlink(parent, &alias).unwrap();
+    let common = crate::store_hooks::git_common_dir(&store).unwrap();
+    let marker = common.join("aida-precommit-sentinel");
+    fs::write(&marker, "seed").unwrap();
+    fs::write(store.join(".gitmodules"), "").unwrap();
+    let path = format!("{}:/usr/bin:/bin", store.display());
+    let shim = store.join("git");
+    let script = "#!/bin/sh\ntouch \"$BUG_2840_CHILD_STORE/../ran\"\nexec /usr/bin/git \"$@\"\n";
+    fs::write(&shim, script).unwrap();
+    fs::set_permissions(&shim, fs::Permissions::from_mode(0o755)).unwrap();
+    let scratch = scratch(&store);
+    let git_dir = scratch.parent().unwrap().strip_prefix(parent).unwrap();
+    let status = child_command(&alias.join(".aida-store"), PUBLISH, ":", false)
+        .env("GIT_DIR", Path::new("..").join(git_dir))
+        .env("BUG_2840_PATH_TEST", path)
+        .status()
+        .unwrap();
+    let ran = store.with_file_name("ran");
+    assert!(!ran.exists(), "live store git was executed");
+    assert!(status.success());
+    assert!(!marker.exists(), "post-commit left its sentinel");
+}
+
+fn ordinary_checkout(store: &Path) -> PathBuf {
+    let repo = store.with_file_name("ordinary");
+    let arg = repo.to_str().unwrap();
+    run(store, &["worktree", "add", "-b", "ordinary", arg]);
+    repo
 }

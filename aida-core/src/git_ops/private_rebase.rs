@@ -1,7 +1,10 @@
-//! Replay stays in a private checkout until publication. A Git ref transaction
-//! holds the branch and HEAD locks while the live index and worktree are updated.
+//! Replay stays in a private checkout, so a kill during replay leaves the live store as it was.
+//! During publication Git locks the branch and HEAD against commits and ref moves.
+//! A kill or ref-commit failure after read-tree can leave upstream content staged under the old HEAD, without losing work.
+//! A manual branch switch between prepare and read-tree can stage a file on the other branch or stop with Git's error. AIDA never switches the store branch.
 use super::{
-    head_sha, host_git_command, is_ancestor, is_store_tree, rebase_in_worktree, StorePullOutcome,
+    abort_failed_store_operation, head_sha, host_git_command, is_ancestor, is_store_tree,
+    rebase_in_progress, rebase_in_worktree, with_private_checkout, StorePullOutcome,
 };
 use anyhow::{ensure, Context, Result};
 use std::fs;
@@ -11,6 +14,14 @@ use std::process::Stdio;
 
 // trace:BUG-2840 | ai:codex
 pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome> {
+    if !is_store_tree(repo) {
+        return match rebase_in_worktree(repo, target) {
+            Err(err) if rebase_in_progress(repo) => {
+                Err(abort_failed_store_operation(repo, "rebase", err))
+            }
+            outcome => outcome,
+        };
+    }
     let branch = checked(repo, &["symbolic-ref", "HEAD"])?;
     let start = head_sha(repo)?;
     if is_ancestor(repo, target, &start)? {
@@ -21,23 +32,29 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
         (target.to_owned(), StorePullOutcome::Clean)
     } else {
         let run = private.insert(PrivateWorktree::allocate(repo)?);
-        let path = run.entry.join(run.leaf);
+        let path = run.entry.join(".aida-store");
         let arg = std::str::from_utf8(path.as_os_str().as_encoded_bytes())?;
         checked(
             repo,
             &["worktree", "add", "--no-checkout", "--detach", arg, &start],
         )?;
-        let private_git = git_dir(&path)?;
-        if private_git == git_dir(repo)? {
-            anyhow::bail!("private checkout uses live Git dir");
-        }
-        let info = private_git.join("info");
-        fs::create_dir_all(&info)?;
-        fs::write(info.join("sparse-checkout"), "/.none\n")?;
-        let read = ["-c", "core.sparseCheckout=true", "read-tree", "-mu", "HEAD"];
-        checked(&path, &read)?;
-        let outcome = rebase_in_worktree(&path, target)?;
-        (head_sha(&path)?, outcome)
+        let live = fs::canonicalize(repo)?;
+        with_private_checkout(&live, &path, || {
+            let common = git_path(&path, "--git-common-dir")?;
+            let private_git = git_path(&path, "--absolute-git-dir")?;
+            ensure!(
+                common == git_path(&live, "--git-common-dir")?
+                    && private_git != git_path(&live, "--absolute-git-dir")?,
+                "private checkout is not linked to the live store with its own Git dir"
+            );
+            let info = private_git.join("info");
+            fs::create_dir_all(&info)?;
+            fs::write(info.join("sparse-checkout"), "/.none\n")?;
+            let read = ["-c", "core.sparseCheckout=true", "read-tree", "-mu", "HEAD"];
+            checked(&path, &read)?;
+            let outcome = rebase_in_worktree(&path, target)?;
+            Ok((head_sha(&path)?, outcome))
+        })?
     };
 
     publish(repo, &branch, &start, &result)?;
@@ -99,18 +116,12 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
 struct PrivateWorktree<'a> {
     repo: &'a Path,
     entry: PathBuf,
-    leaf: &'static str,
     succeeded: bool,
 }
 
 impl<'a> PrivateWorktree<'a> {
     fn allocate(repo: &'a Path) -> Result<Self> {
-        let leaf = if is_store_tree(repo) {
-            ".aida-store"
-        } else {
-            "store"
-        };
-        let root = git_dir(repo)?.join("aida-pull");
+        let root = git_path(repo, "--absolute-git-dir")?.join("aida-pull");
         fs::create_dir_all(&root)?;
         require_directory(&root)?;
         let entries = fs::read_dir(&root)?.collect::<std::io::Result<Vec<_>>>()?;
@@ -118,14 +129,13 @@ impl<'a> PrivateWorktree<'a> {
             require_directory(&entry.path())?;
         }
         for entry in entries {
-            cleanup(repo, &entry.path(), leaf)?;
+            cleanup(repo, &entry.path())?;
         }
         let entry = root.join(uuid::Uuid::new_v4().to_string());
         fs::create_dir(&entry)?;
         Ok(Self {
             repo,
             entry,
-            leaf,
             succeeded: false,
         })
     }
@@ -133,7 +143,7 @@ impl<'a> PrivateWorktree<'a> {
 
 impl Drop for PrivateWorktree<'_> {
     fn drop(&mut self) {
-        match cleanup(self.repo, &self.entry, self.leaf) {
+        match cleanup(self.repo, &self.entry) {
             Err(err) if self.succeeded => eprintln!(
                 "warning: store pull could not clean up {}: {err:#}",
                 self.entry.display()
@@ -143,10 +153,10 @@ impl Drop for PrivateWorktree<'_> {
     }
 }
 
-fn cleanup(repo: &Path, entry: &Path, leaf: &str) -> Result<()> {
+fn cleanup(repo: &Path, entry: &Path) -> Result<()> {
     require_directory(entry.parent().context("store pull entry has no parent")?)?;
     require_directory(entry)?;
-    let path = entry.join(leaf);
+    let path = entry.join(".aida-store");
     match fs::remove_dir_all(&path) {
         Ok(()) => {}
         Err(err) if err.kind() == ErrorKind::NotFound => {}
@@ -175,8 +185,8 @@ fn require_directory(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn git_dir(repo: &Path) -> Result<PathBuf> {
-    let bytes = checked(repo, &["rev-parse", "--absolute-git-dir"])?;
+fn git_path(repo: &Path, selector: &str) -> Result<PathBuf> {
+    let bytes = checked(repo, &["rev-parse", "--path-format=absolute", selector])?;
     let path = bytes.strip_suffix(b"\n").context("missing git directory")?;
     Ok(fs::canonicalize(std::str::from_utf8(path)?)?)
 }

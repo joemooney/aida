@@ -11,6 +11,7 @@
 //! when they run git manually.
 
 use anyhow::{Context, Result};
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -159,7 +160,73 @@ pub fn host_fetch_git_command(cwd: &Path) -> Command {
     cmd
 }
 
+// trace:BUG-2840 | ai:codex
+struct PrivateCheckout {
+    live: PathBuf,
+    checkout: PathBuf,
+    path: std::ffi::OsString,
+}
+
+thread_local! {
+    static PRIVATE_CHECKOUT: RefCell<Option<PrivateCheckout>> = const { RefCell::new(None) };
+}
+
+#[cfg(feature = "native")]
+fn with_private_checkout<T>(
+    live: &Path,
+    checkout: &Path,
+    f: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            PRIVATE_CHECKOUT.set(None);
+        }
+    }
+    anyhow::ensure!(
+        PRIVATE_CHECKOUT.with_borrow(Option::is_none),
+        "nested checkout scope"
+    );
+    let env = crate::exec_context::Environment::capture();
+    let path = crate::store_hooks::safe_path(live, env.get("PATH").unwrap_or_default());
+    PRIVATE_CHECKOUT.set(Some(PrivateCheckout {
+        live: live.to_owned(),
+        checkout: checkout.to_owned(),
+        path: crate::store_hooks::safe_path(checkout, &path),
+    }));
+    let _reset = Reset;
+    f()
+}
+
+impl PrivateCheckout {
+    fn protect(&self, cmd: &mut Command) {
+        cmd.env("PATH", &self.path)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE");
+    }
+}
+
+pub(crate) fn protect_private_checkout_probe(cmd: &mut Command) {
+    PRIVATE_CHECKOUT.with_borrow(|slot| match slot {
+        Some(scope) if cmd.get_current_dir() == Some(&scope.checkout) => scope.protect(cmd),
+        _ => (),
+    });
+}
+
 fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
+    PRIVATE_CHECKOUT.with_borrow(|slot| {
+        let scope = slot.as_ref().filter(|scope| scope.checkout == cwd);
+        let mut cmd = hardened_git(cwd, enable_store_hooks, scope);
+        if let Some(scope) = scope {
+            scope.protect(&mut cmd);
+        }
+        cmd
+    })
+}
+
+fn hardened_git(cwd: &Path, enable_store_hooks: bool, scope: Option<&PrivateCheckout>) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
     crate::mailbox_lifecycle::enter_lock_class("git");
@@ -184,6 +251,8 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             .arg(crate::seat_clone_detect::host_git_refusal(&clone_root));
         return refused;
     }
+    let checkout = cwd;
+    let cwd = scope.map_or(cwd, |scope| scope.live.as_path());
     // BUG-2192: resolve the store hooks directory once per command. The pin
     // below and the refusal check both need it; resolving it twice ran an
     // extra `git rev-parse` and re-verified the hooks on every store git call.
@@ -194,16 +263,10 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         Some(Ok(None))
     };
     let mut cmd = Command::new("git");
-    cmd.current_dir(cwd)
+    cmd.current_dir(checkout)
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
-    if cwd.components().any(|part| part.as_os_str() == "aida-pull") {
-        cmd.env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
-            .env_remove("GIT_COMMON_DIR")
-            .env_remove("GIT_INDEX_FILE");
-    }
     // Every commit an aida build makes in a store tree carries the store
     // write marker, whatever the caller: the shipped hooks key their
     // store-commit handling on it (the commit-msg hook never sources the
@@ -215,10 +278,11 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         cmd.args(["-c", "maintenance.auto=false"]);
         cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"));
         cmd.env("AIDA_STORE_HOOKS_ONLY", "1");
-        cmd.env(
-            "PATH",
-            crate::store_hooks::safe_path(cwd, &std::env::var_os("PATH").unwrap_or_default()),
-        );
+        let path = scope.map(|s| s.path.clone()).unwrap_or_else(|| {
+            let env = crate::exec_context::Environment::capture();
+            crate::store_hooks::safe_path(cwd, env.get("PATH").unwrap_or_default())
+        });
+        cmd.env("PATH", &path);
         // Git's empty tree object; never read tree-controlled attributes.
         // Below git 2.40 the variable is ignored, so store git refuses when a
         // contained writer may exist and warns once otherwise (BUG-2131).
@@ -244,14 +308,8 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             // trace:BUG-1929 | ai:claude
             let mut refused = Command::new("sh");
             refused
-                .current_dir(cwd)
-                .env(
-                    "PATH",
-                    crate::store_hooks::safe_path(
-                        cwd,
-                        &std::env::var_os("PATH").unwrap_or_default(),
-                    ),
-                )
+                .current_dir(checkout)
+                .env("PATH", path)
                 .args([
                     "-c",
                     "printf '%s\n' \"$1\" >&2; exit 1",
@@ -274,7 +332,13 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     let store = is_store_tree(cwd);
     if store || is_contained_writable_tree(cwd) {
         let value = if store { "all" } else { "dirty" };
-        match gitmodules_submodule_names(cwd) {
+        let names = gitmodules_submodule_names(cwd).and_then(|mut names| {
+            if scope.is_some() {
+                names.extend(gitmodules_submodule_names(checkout)?);
+            }
+            Ok(names)
+        });
+        match names {
             Ok(names) => {
                 for name in names {
                     cmd.arg("-c")
@@ -284,7 +348,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             Err(err) => {
                 let mut refused = Command::new("sh");
                 refused
-                    .current_dir(cwd)
+                    .current_dir(checkout)
                     .args([
                         "-c",
                         "printf '%s\n' \"$1\" >&2; exit 1",
