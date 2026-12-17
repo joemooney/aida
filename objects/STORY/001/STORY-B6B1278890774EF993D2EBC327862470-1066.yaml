@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-17T21:57:29.517740127Z
+modified_at: 2026-12-17T22:37:22.287088652Z
 req_type: Story
 tags:
 - adopter
@@ -54,6 +54,25 @@ comments:
   modified_at: 2026-12-17T21:50:13.051775038Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28627-2695-7330-a047-77c82001cf58
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e7bf33801f232617230153fe343764a9690f2f3d with the six pending S2a files. The native seat's index is read-only. The merge-base diff through HEAD was empty, and I reviewed the working diff and the untracked test module for the host's single commit.
+
+    - AC1: [evidence: manual-inspection] The test count is 122 before and after. The supplied comparison returned `62907 62907 True`. It retains comments and literals byte for byte, including the multi-line fixture with a column-zero brace.
+    - AC2: [evidence: manual-inspection] The parent diff adds the trace and `mod tests;` only. The existing test attribute and the separate BUG-2960 regression remain in the parent. The child uses the same parent module and test filter. It has no relative include or source-location macro.
+    - AC3: [evidence: configuration-validation] The ratchet keeps every existing test name and count. All six qualified import entries moved to the child path. The named structural exclusion was removed after the detector stopped reporting it.
+    - AC4: [evidence: behavioral-test] The config-trust guard initially reported four fixture strings as production sites. Its source walker now excludes this exact child only when the parent contains one test-gated declaration. The guard still scans the path when that condition fails. The original config-trust checks passed on rerun with no inventory increase.
+
+    The path, fixture syntax, count and module-boundary probes found no remaining actionable defect. The move leaves runtime authority and the production split outside this slice.
+
+    - AC5: [evidence: behavioral-test] The final `review_prepare::` run executed 138 tests, all passing, on frozen tree `93e92a80e63685648f9cd197208dba8b6a9452c3`. The production check, 57 Rust CI guard tests, 81 CLI guard tests, 25 Python guard tests, and all 51 FAST checks passed before that run.
+  created_at: 2026-12-17T22:37:22.287088652Z
+  modified_at: 2026-12-17T22:37:22.287088652Z
+  session_id: 01a2860242cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
