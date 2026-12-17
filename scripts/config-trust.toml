@@ -137,10 +137,6 @@ sites = 1
 channels = ["worktree"]
 sites = 1
 
-[readers."aida-cli-lib/src/dispatch_routing_config.rs"]
-channels = ["worktree"]
-sites = 1
-
 # TASK-1930: doctor_migrate_counter_scope probes existence of .aida/config.toml
 # before the preview, and doctor_migrate_counter_scope_in_store re-reads/writes
 # [id_format] counter_scope = "global" under store_write_lock -> blocks.lock.
@@ -580,9 +576,6 @@ singleton_roles = "policy"
 [keys.worktree.terminal]
 title = "policy"
 send_token = "grandfathered"
-
-[keys.worktree."dispatch.routing"]
-"*" = "policy" # role -> vendor list; vendors parse through the closed Vendor enum
 
 [keys.worktree.locking]
 posture = "policy"

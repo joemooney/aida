@@ -1662,6 +1662,10 @@ impl Drop for UnleasedClaimRelease {
         let Some(claim) = self.claim.take() else {
             return;
         };
+        // trace:BUG-2970 | ai:codex
+        if let Some((root, id)) = self.store.parent().zip(claim.lease_id.as_deref()) {
+            crate::claim_record::mark_ended(root, &claim.scope, id);
+        }
         match coordination::release_claim_receipt(&self.store, &claim) {
             Ok(_) => {}
             Err(error) => eprintln!(
@@ -1917,6 +1921,10 @@ impl Drop for SessionStartCleanup {
         self.revert_claim_write();
         let _ = self.release_branch();
         if let Some(claim) = &self.claim {
+            // trace:BUG-2970 | ai:codex
+            if let Some(id) = &claim.lease_id {
+                crate::claim_record::mark_ended(&self.root, &claim.scope, id);
+            }
             match coordination::release_claim_receipt(&self.root.join(".aida-store"), claim) {
                 Ok(true) => {},
                 Ok(false) => eprintln!("launch cleanup kept changed shared claim for {}; inspect `aida session leases --all`", self.scope),

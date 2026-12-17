@@ -722,6 +722,12 @@ pub(crate) fn write_new_salvage_file(
     body: &[u8],
 ) -> Result<std::path::PathBuf> {
     use std::io::Write as _;
+    #[cfg(unix)]
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    options.mode(0o600);
     std::fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
     for attempt in 1..=1000u32 {
         let name = if attempt == 1 {
@@ -730,11 +736,7 @@ pub(crate) fn write_new_salvage_file(
             format!("{stem}-{attempt}.patch")
         };
         let path = dir.join(name);
-        let mut file = match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
+        let mut file = match options.open(&path) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(error) => {

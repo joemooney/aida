@@ -5,9 +5,9 @@
 use crate::canonical_role_name;
 use crate::process_retry::RetryEtxtbsy;
 use crate::{
-    aida_exe_path, drain_lock, find_lease_by_id_prefix, find_project_root, force_cleanup_lease,
-    humanize_age_secs, humanize_relative, humanize_size, lease_covers_cwd, lease_has_durable_owner,
-    lease_path, list_leases, load_session_activity, load_store_for_lookup, main_worktree_root_from,
+    aida_exe_path, drain_lock, find_lease_by_id_prefix, find_project_root, humanize_age_secs,
+    humanize_relative, humanize_size, lease_covers_cwd, lease_has_durable_owner, lease_path,
+    list_leases, load_session_activity, load_store_for_lookup, main_worktree_root_from,
     parent_project_root_for_session, probe_dangling_claudes_at_path,
     probe_live_claudes_in_worktree, process_probe, seat_rotation, session, session_manifest,
     shell_quote, PruneCandidate, QueueWorkPlan, SessionLease, SessionManifestCommand,
@@ -313,7 +313,7 @@ pub(crate) fn session_prune_escalations(dry_run: bool, yes: bool) -> Result<()> 
 
     let mut removed = 0usize;
     for (l, _) in &eligible {
-        if force_cleanup_lease(&project_root, l) {
+        if crate::leases::salvage_and_cleanup_escalated_lease(&project_root, l) {
             removed += 1;
         }
     }
