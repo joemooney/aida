@@ -13,7 +13,7 @@ description: |
   3. `aida land status` shows the hold reason; the stall check / throughput guard (STORY-2906) treats "approved, awaiting full CI" as moving, not stuck, up to a timeout.
   4. Changing the list needs operator or mandate authority; it's visible in `aida config show`.
   5. Tests: a gate-path PR approved with only the fast tier is not merged; it merges after full green; an ordinary PR still merges without CI.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -164,6 +164,12 @@ comments:
   created_at: 2026-12-17T18:15:32.307878475Z
   modified_at: 2026-12-17T18:15:32.307878475Z
   session_id: 01a28534456d
+- id: 01a28537-a992-7e52-b82c-d9bd83b2dfc1
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-17T18:15:47.346107699Z
+  modified_at: 2026-12-17T18:15:47.346107699Z
+  session_id: 01a28534456d
 history:
 - id: 01a1efae-178d-7293-97e3-6e3dfc58337a
   author: joe
@@ -231,6 +237,14 @@ history:
   timestamp: 2026-12-17T18:11:07.797644369Z
   session_id: 01a284ff16bf
   changes: []
+- id: 01a28537-a992-7e52-b82c-d9a3a41cb2b8
+  author: aida-orchestrator
+  timestamp: 2026-12-17T18:15:47.346100217Z
+  session_id: 01a28534456d
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
@@ -241,3 +255,33 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, PR-6240 at 6e03f4f9ae8d339bd5fd82d82305a685d728541f, as landed on pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 (tree 86d4851cd21dbc57f9a242e10ac2ca67dbcddbf3). Read the entire landing diff and checked attribution against the merge base. The intervening main commit changes containment code. None of the findings depends on that change. The signed r1 brief (SHA-256 prefix 7f791331638d), linked by the advisor on STORY-2914, supersedes the original worksheet where noted below. Exact-head FAST and FULL CI were pending with no failed check reported at review time. The PR reports 251 targeted tests passing on its published head tree f28cadea54959afc062f538ab2587e269da0963a and both required mutations failing before restoration. This review used source and existing evidence.
+
+    STORY-2914 acceptance
+    Worksheet AC1, superseded by the signed fixed rule — unverified. CI-gated callers use the pinned head, but the review-gated decision can use stale protection for a non-default target (F1).
+    Worksheet AC2, as narrowed to refusal and manual or review-watch labeling — verified by landing_merge.rs:271-285, the named boundary test, and the reported missing/pending/failed/FAST cases. Automatic labeling by the lander and automatic rework were removed from this scope.
+    Worksheet AC3 — not-applicable-because the advisor removed land status and stall accounting from this scope.
+    Worksheet AC4 — not-applicable-because the advisor replaced the configurable class list with a fixed rule.
+    Worksheet AC5 — verified by the reported green cargo test --profile agent -p aida-cli-lib --lib -- story_2914_full_tier_at_merge on the published head tree, the protected FAST and FULL cases, and the ordinary case that reads no CI checks.
+
+    Signed brief checks
+    Signed brief WHAT 1–2(a–d,f) — verified by the boundary and exact-head source walk, the reported cases for four callers and exemptions, and the two reported must-fail runs. The unreadable workflow mapping has the additional test gap in F2.
+    Signed brief WHAT 2(e), “the rule holds only when the change touches a protected path” — unverified. F1 shows that the decision can disagree with the current protected set.
+    Signed brief WHAT 3–5 — verified by the landed diff, the unchanged shared judge and early Ship check, and the corrected behind-base comment.
+    Signed brief WHAT 6 and R3 — verified by the landing-mode docs, release row, and the existing wait_after_pr_ci call before release's merge in either mode.
+    Signed brief R1–R2, trace and change cap — verified by the full diff (236 changed lines), the matching inventory entries, the single formatting exemption on the scenario table, and reported guard results.
+    Signed brief completion credit — unverified. The title and sole commit subject claim completion while F1 remains open (F3 and F4).
+
+    Findings
+    F1. Use current committed protected paths in the FULL-tier decision for PRs targeting a non-default branch. The signed rule says 'the rule holds only when the change touches a protected path.' At landing_merge.rs:256-268, full_ci refreshes the admitted target and the PR branch, then reads the committed gate layer from local origin/main by default. The merge guard refreshes main only afterward (landing_merge.rs:787-829). For a review-gated PR current against maintenance, with green FAST only, have the remote main add a custom path touched by the PR while the local origin/main still lacks it. The new precheck skips the FULL read, and the later behind-base check returns Current even after refreshing main. Conversely, if main has removed that custom protection, the stale local set falsely refuses an ordinary PR. At pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6, this latter PR reaches the guarded merge because no FULL precheck makes a decision from that cached set. Refresh the authoritative gate ref before classification, retain the existing fail-closed handling, and cover both addition and removal with a current non-default target.
+    F2. Cover unreadable workflow tier evidence at the merge boundary. The new Err arm at landing_merge.rs:246-249 must refuse with CiRed without reading commit checks or sending a merge. The suite covers an untiered workflow, a failing forge read and an unreadable path diff, but none makes repo_is_tiered return Err. A change that treats that Err as untiered would survive both reported mutations and the table. Add a malformed or unreadable workflow fixture that proves the refusal and zero merge requests. Pinned main has no shared tier-evidence error arm.
+    F3. Keep STORY-2914 open while its claimed protected-path criterion is unmet. Both the PR title and the sole commit subject at 6e03f4f9ae8d end in the completing (STORY-2914) trailer. If publishing with F1 outstanding, change both to (Refs STORY-2914). Retain completion credit only once the claimed criterion passes.
+    F4. STORY-2914 is currently Done. If the PR becomes Refs-only, the advisor should return it to In Progress before landing. BUG-2696 can complete an already-Done spec from Refs merge evidence.
+  recovery_hint: address the review findings, move STORY-2914 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-17T18:15:47.073692655Z
