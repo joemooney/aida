@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T07:38:00.219465298Z
+modified_at: 2026-12-17T08:05:13.995936121Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -182,6 +182,22 @@ comments:
   modified_at: 2026-12-17T07:32:41.150010531Z
   session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28308-aeed-7131-8ad3-372d8fb2cae2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD aa4beacdf1c34877af5cc150e85e7156d4c625f5 and the native worktree's pending round diff, SHA-256 7ff5d33a2b210d5518645dec69cea0086c502a2124edb139b872b4d397eccd9a.
+
+    AC1. The slice subject regression exercises rebases and the squash-title path with positive controls. TASK-9306 is stopped by the subject filter before the acceptance rule. The cluster coverage test exercises an ordinary squash control and the non-completing coverage exclusion. The new reopen and dependent cases exercise the shared completion seam in pull and reconcile. The predicate guard checks identifiers and its bare MCP fixture. The brief's five test mappings are in the Round 1 body.
+
+    AC2. The first-round direct-write guard still enumerates the application crates and tests the production-source counter. The locked-cover tests preserve the first-round fixtures and the new regression verifies the proposed SHA, repository and reopen fence with two anchors.
+
+    I checked identifier resolution including aliases, the SHA and repository pair, empty SHA preservation, zero and multiple anchors, and the closure order after guarded retry results. A cover-derived refusal leaves no independent retry row. Both writers recheck the same UUID and SHA. No grant, lease, mandate, transport or gate implementation changed. The brief excludes the existing scan-to-write race and planted writes in production source. The 190-line limit leaves the open and failed retry lookup, same-pull retry anchor and exact dry-run SHA cases in the supplemental validation run rather than the committed regression table. The expanded tests failed against the reviewed baseline and passed against the corrected implementation.
+  created_at: 2026-12-17T08:05:13.995936121Z
+  modified_at: 2026-12-17T08:05:13.995936121Z
+  session_id: 01a282ef6bc3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
