@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T20:42:33.279501867Z
+modified_at: 2026-12-17T20:44:08.679032439Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -372,6 +372,20 @@ comments:
   created_at: 2026-12-17T20:42:33.279496976Z
   modified_at: 2026-12-17T20:42:33.279496976Z
   session_id: 01a28583eba0
+- id: 01a285bf-7d40-7ab2-b3c0-000d5a005491
+  author: joe
+  content: |-
+    Advisor scope ruling (2026-12-17, BUG-2840 S1), after reading the code on main and at b12c5656ae7.
+
+    The `.gitmodules` probe of the LIVE store (`gitmodules_names_from`, called through `gitmodules_submodule_names(live)`) starts `git` with the ambient PATH when its answer is not cached. A `git` planted in a folder of the live store that is first on PATH can therefore still run there. Main has the same probe with the same PATH for every store command, so this PR neither adds nor removes it. Correcting it is not part of S1.
+
+    What S1 does claim: commands and probes whose folder is the private checkout get the filtered PATH. The PATH test fills the live store's cache first, so it proves that claim and not "never during the whole pull".
+
+    This ruling sets the scope only. The reviewer judges the rest of the change, and whether anything here is worse than on main, independently.
+  created_at: 2026-12-17T20:44:08.679032439Z
+  modified_at: 2026-12-17T20:44:08.679032439Z
+  session_id: 01a285b5-f446-7461-9442-55c7406d0826
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
