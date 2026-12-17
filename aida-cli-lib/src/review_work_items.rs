@@ -29,7 +29,7 @@ use aida_core::node_alias::NodeAliasMap;
 use aida_core::review_engine::ProjectReviewRulesConfig;
 use aida_core::{RequirementsStore, Storage};
 use anyhow::{bail, Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -44,46 +44,21 @@ pub(crate) const MAX_ITEM_PROMPT_BYTES: usize = 8 * 1024;
 pub(crate) const MAX_TOTAL_WORK_ITEM_PROMPT_BYTES: usize = 32 * 1024;
 pub(crate) const MAX_EXPLICIT_WORK_ITEMS: usize = 10;
 pub(crate) const PREPARE_WORK_ITEM_DEADLINE: Duration = Duration::from_secs(20);
-const MAX_AIDA_TRACED_FILES: usize = 8;
-
-/// Optional AIDA-specific progressive-enhancement metadata attached when `.aida-store`
-/// resolves the work item. Non-AIDA repos omit this field cleanly.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct AidaDeliveryExtras {
-    pub spec_type: String,
-    pub priority: String,
-    #[serde(default)]
-    pub tags: Vec<String>,
-    #[serde(default)]
-    pub rework_rounds: usize,
-    #[serde(default)]
-    pub traced_files: Vec<String>,
-    #[serde(default)]
-    pub has_merge_hold: bool,
-}
 
 /// Shared read-only contract returned by every work-item provider
 /// (AIDA, Jira, GitHub Issues, GitLab Issues, or user `work_item_cmd`).
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub(crate) struct WorkItem {
     pub id: String,
     /// `"aida" | "github" | "gitlab" | "jira" | "custom"`
     pub provider: String,
     pub title: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     #[serde(default)]
     pub summary: String,
     #[serde(default)]
     pub acceptance_criteria: Vec<String>,
-    #[serde(default)]
-    pub labels: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub aida_delivery: Option<AidaDeliveryExtras>,
 }
 
 /// Repo-level trusted-base `[work_items]` configuration inside `.aida/review-rules.toml`.
@@ -333,19 +308,6 @@ pub(crate) fn sanitize_https_base_url(raw: &str) -> Option<String> {
         return None;
     }
     Some(trimmed.to_string())
-}
-
-/// Validate a web URL before returning it to clients (`http://` or `https://` only).
-// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-pub(crate) fn sanitize_web_url(raw: &str) -> Option<String> {
-    let trimmed = raw.trim();
-    if (trimmed.starts_with("https://") || trimmed.starts_with("http://"))
-        && !trimmed.chars().any(|c| c.is_whitespace() || c.is_control())
-    {
-        Some(trimmed.to_string())
-    } else {
-        None
-    }
 }
 
 /// Validate a user-supplied or extracted work-item key so it can never inject options
@@ -766,7 +728,7 @@ fn truncate_utf8(s: &str, max_bytes: usize) -> String {
 /// never retrying `Storage::load()` per key when no store exists).
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) struct AidaStoreSnapshot {
-    pub(crate) inner: Option<(PathBuf, NodeAliasMap, RequirementsStore)>,
+    pub(crate) inner: Option<(NodeAliasMap, RequirementsStore)>,
 }
 
 impl AidaStoreSnapshot {
@@ -795,7 +757,7 @@ impl AidaStoreSnapshot {
             )
         };
         Ok(Self {
-            inner: Some((store_path, alias_map, store)),
+            inner: Some((alias_map, store)),
         })
     }
 }
@@ -855,7 +817,7 @@ pub(crate) fn could_ask_tracker(
     snapshot: &AidaStoreSnapshot,
 ) -> bool {
     let key = key.trim();
-    let local = || is_aida_key(key) && resolve_aida_work_item(root, key, snapshot).is_some();
+    let local = || is_aida_key(key) && resolve_aida_work_item(key, snapshot).is_some();
     if !cfg.enabled || !is_safe_work_item_key(key) || local() {
         return false;
     }
@@ -896,7 +858,7 @@ pub(crate) fn resolve_work_item(
 
     // 1. Native AIDA store lookup for AIDA spec keys (fast, local, zero network).
     if is_aida_key(key) {
-        if let Some(item) = resolve_aida_work_item(project_root, key, aida_snapshot) {
+        if let Some(item) = resolve_aida_work_item(key, aida_snapshot) {
             return Ok(Some(item));
         }
     }
@@ -987,12 +949,8 @@ pub(crate) fn parse_forge_issue_key(key: &str) -> Option<(Option<ForgeKind>, u64
 /// Read-only AIDA `.aida-store` lookup using canonical literal-first resolution followed by
 /// `NodeAliasMap::expand` (never matches arbitrary nodes with the same counter).
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
-pub(crate) fn resolve_aida_work_item(
-    project_root: &Path,
-    key: &str,
-    snapshot: &AidaStoreSnapshot,
-) -> Option<WorkItem> {
-    let (_, alias_map, store) = snapshot.inner.as_ref()?;
+pub(crate) fn resolve_aida_work_item(key: &str, snapshot: &AidaStoreSnapshot) -> Option<WorkItem> {
+    let (alias_map, store) = snapshot.inner.as_ref()?;
 
     let lookup_literal = |candidate: &str| {
         store.requirements.iter().find(|r| {
@@ -1012,73 +970,16 @@ pub(crate) fn resolve_aida_work_item(
     })?;
 
     let acs = extract_acceptance_criteria(&req.description);
-    let mut tags: Vec<String> = req.tags.iter().cloned().collect();
-    tags.sort();
-    let tags: Vec<String> = tags.into_iter().take(12).collect();
-
-    let rework_rounds = req
-        .comments
-        .iter()
-        .filter(|c| {
-            let body = c.content.to_ascii_uppercase();
-            body.contains("CHANGES REQUESTED") || body.contains("REWORK")
-        })
-        .count();
-    let has_merge_hold = req.tags.iter().any(|t| t.contains("merge-hold"))
-        || req
-            .comments
-            .iter()
-            .any(|c| c.content.contains("aida:merge-hold"));
     let display_id = req.display_id().to_string(); // canonical-id: WorkItem JSON contract identity
-    let traced_files = collect_traced_files_readonly(project_root, &display_id);
 
     Some(WorkItem {
         id: display_id,
         provider: "aida".to_string(),
         title: truncate_utf8(&req.title, 240),
-        url: None,
         status: Some(req.status.to_string()),
         summary: truncate_utf8(&req.description, MAX_SUMMARY_BYTES),
         acceptance_criteria: acs,
-        labels: tags.clone(),
-        aida_delivery: Some(AidaDeliveryExtras {
-            spec_type: req.req_type.to_string(),
-            priority: req.priority.to_string(),
-            tags,
-            rework_rounds,
-            traced_files,
-            has_merge_hold,
-        }),
     })
-}
-
-fn collect_traced_files_readonly(project_root: &Path, spec_id: &str) -> Vec<String> {
-    if !is_safe_work_item_key(spec_id) {
-        return Vec::new();
-    }
-    let mut cmd = Command::new("git");
-    cmd.current_dir(project_root).args([
-        "grep",
-        "-l",
-        "-I",
-        "-F",
-        &format!("trace:{spec_id}"),
-        "HEAD",
-    ]);
-    let BoundedCommandOutput::Completed(out) =
-        command_output_with_timeout_capped(cmd, Duration::from_secs(2), 16 * 1024)
-    else {
-        return Vec::new();
-    };
-    if !out.status.success() {
-        return Vec::new();
-    }
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .filter_map(|l| l.strip_prefix("HEAD:"))
-        .map(str::to_string)
-        .take(MAX_AIDA_TRACED_FILES)
-        .collect()
 }
 
 fn run_bounded_provider_cmd(cmd: Command, label: &str) -> Result<Option<Vec<u8>>> {
@@ -1129,9 +1030,7 @@ pub(crate) fn resolve_custom_cmd_work_item(
     }
     // Custom CLI output is untrusted external tracker data: refuse any attempt to spoof
     // reserved `provider = "aida"` (any case or surrounding whitespace) rather than rewriting
-    // it to `"custom"` (which could collide with genuine `"custom"` tickets sharing an ID),
-    // and always clear untrusted `aida_delivery` metadata. Preserve all other non-blank
-    // provider labels verbatim.
+    // it to `"custom"`. Preserve all other non-blank provider labels verbatim.
     let trimmed_provider = item.provider.trim();
     if trimmed_provider.eq_ignore_ascii_case("aida") {
         bail!("custom work_item_cmd output cannot impersonate reserved provider `aida`");
@@ -1139,11 +1038,9 @@ pub(crate) fn resolve_custom_cmd_work_item(
     if trimmed_provider.is_empty() {
         item.provider = "custom".to_string();
     }
-    item.aida_delivery = None;
     item.title = truncate_utf8(&item.title, 240);
     let full_summary = item.summary.clone();
     item.summary = truncate_utf8(&full_summary, MAX_SUMMARY_BYTES);
-    item.url = item.url.as_deref().and_then(sanitize_web_url);
     if item.acceptance_criteria.is_empty() && !full_summary.is_empty() {
         item.acceptance_criteria = extract_acceptance_criteria(&full_summary);
     } else {
@@ -1183,25 +1080,13 @@ pub(crate) fn parse_github_issue_json(bytes: &[u8]) -> Result<Option<WorkItem>> 
         return Ok(None);
     }
     let body = val["body"].as_str().unwrap_or("");
-    let labels = val["labels"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|l| l["name"].as_str().map(str::to_string))
-                .take(12)
-                .collect()
-        })
-        .unwrap_or_default();
     Ok(Some(WorkItem {
         id: format!("#{number}"),
         provider: "github".to_string(),
         title: truncate_utf8(val["title"].as_str().unwrap_or(""), 240),
-        url: val["url"].as_str().and_then(sanitize_web_url),
         status: val["state"].as_str().map(str::to_string),
         summary: truncate_utf8(body, MAX_SUMMARY_BYTES),
         acceptance_criteria: extract_acceptance_criteria(body),
-        labels,
-        aida_delivery: None,
     }))
 }
 
@@ -1223,25 +1108,13 @@ pub(crate) fn parse_gitlab_issue_json(bytes: &[u8]) -> Result<Option<WorkItem>> 
         return Ok(None);
     }
     let body = val["description"].as_str().unwrap_or("");
-    let labels = val["labels"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|l| l.as_str().map(str::to_string))
-                .take(12)
-                .collect()
-        })
-        .unwrap_or_default();
     Ok(Some(WorkItem {
         id: format!("GL-{iid}"),
         provider: "gitlab".to_string(),
         title: truncate_utf8(val["title"].as_str().unwrap_or(""), 240),
-        url: val["web_url"].as_str().and_then(sanitize_web_url),
         status: val["state"].as_str().map(str::to_string),
         summary: truncate_utf8(body, MAX_SUMMARY_BYTES),
         acceptance_criteria: extract_acceptance_criteria(body),
-        labels,
-        aida_delivery: None,
     }))
 }
 
@@ -1282,15 +1155,13 @@ fn resolve_jira_issue_with_auth(
     // 404/400/405.
     let v3_url = format!("{clean_base}/rest/api/3/issue/{key}");
     match fetch_http_bounded(&v3_url, email, token)? {
-        JiraHttpResult::Ok(bytes) => {
-            return parse_jira_issue_json(clean_base, key, &bytes, ac_field)
-        }
+        JiraHttpResult::Ok(bytes) => return parse_jira_issue_json(key, &bytes, ac_field),
         JiraHttpResult::TryV2 => {}
         JiraHttpResult::NotFound => return Ok(None),
     }
     let v2_url = format!("{clean_base}/rest/api/2/issue/{key}");
     match fetch_http_bounded(&v2_url, email, token)? {
-        JiraHttpResult::Ok(bytes) => parse_jira_issue_json(clean_base, key, &bytes, ac_field),
+        JiraHttpResult::Ok(bytes) => parse_jira_issue_json(key, &bytes, ac_field),
         JiraHttpResult::TryV2 | JiraHttpResult::NotFound => Ok(None),
     }
 }
@@ -1353,7 +1224,6 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
 /// Extracts acceptance criteria from the full bounded description BEFORE trimming summary to 4 KiB.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) fn parse_jira_issue_json(
-    base_url: &str,
     fallback_key: &str,
     bytes: &[u8],
     ac_field: Option<&str>,
@@ -1412,31 +1282,13 @@ pub(crate) fn parse_jira_issue_json(
         acs = extract_acceptance_criteria(&full_description);
     }
 
-    let labels = fields["labels"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|l| l.as_str().map(str::to_string))
-                .take(12)
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let browse_url = sanitize_web_url(base_url).map(|b| {
-        let trimmed = b.trim_end_matches('/');
-        format!("{trimmed}/browse/{key}")
-    });
-
     Ok(Some(WorkItem {
         id: key,
         provider: "jira".to_string(),
         title: truncate_utf8(&title, 240),
-        url: browse_url,
         status,
         summary: truncate_utf8(&full_description, MAX_SUMMARY_BYTES),
         acceptance_criteria: acs,
-        labels,
-        aida_delivery: None,
     }))
 }
 
@@ -1511,7 +1363,7 @@ mod tests {
         req.spec_id = Some("TASK-1".into());
         let mut store = RequirementsStore::default();
         store.requirements.push(req);
-        let inner = Some((root.into(), NodeAliasMap::default(), store));
+        let inner = Some((NodeAliasMap::default(), store));
         let snapshot = AidaStoreSnapshot { inner };
         for (key, cmd, jira, allowed, origin, expected) in [
             ("TASK-1", true, true, "", "", false),
@@ -1617,14 +1469,10 @@ mod tests {
                 "labels": []
             }
         });
-        let late_item = parse_jira_issue_json(
-            "https://acme.atlassian.net",
-            "PAY-500",
-            &serde_json::to_vec(&long_jira).unwrap(),
-            None,
-        )
-        .unwrap()
-        .expect("parsed long plain Jira");
+        let late_item =
+            parse_jira_issue_json("PAY-500", &serde_json::to_vec(&long_jira).unwrap(), None)
+                .unwrap()
+                .expect("parsed long plain Jira");
         assert_eq!(
             late_item.acceptance_criteria,
             vec!["Preserve late criteria past 4 KiB"]
@@ -1666,14 +1514,9 @@ mod tests {
             }
         });
 
-        let item = parse_jira_issue_json(
-            "https://acme.atlassian.net",
-            "PAY-412",
-            &serde_json::to_vec(&adf).unwrap(),
-            None,
-        )
-        .unwrap()
-        .expect("parsed Jira item");
+        let item = parse_jira_issue_json("PAY-412", &serde_json::to_vec(&adf).unwrap(), None)
+            .unwrap()
+            .expect("parsed Jira item");
         assert_eq!(
             item.acceptance_criteria,
             vec![
@@ -1871,7 +1714,6 @@ esac
                 .unwrap()
                 .expect("resolved via custom cmd");
         assert_eq!(wi.provider, "linear");
-        assert!(wi.url.is_none(), "javascript: URL must be stripped");
         assert_eq!(
             wi.acceptance_criteria,
             vec!["Reject duplicate keys with 409", "Persist key for 24h"]
@@ -1906,26 +1748,23 @@ esac
             "## Acceptance Criteria\n- Belongs to node A\n".into(),
         );
         req_a.spec_id = Some(format!("STORY-{}-910", node_a.to_ascii_uppercase()));
-        req_a.tags.insert("aida:merge-hold".to_string());
         store.requirements.push(req_b);
         store.requirements.push(req_a);
 
         // Load real registry/node_aliases.toml from disk and resolve via AidaStoreSnapshot.
         let alias_map = NodeAliasMap::load(&store_dir);
         let snap = AidaStoreSnapshot {
-            inner: Some((store_dir.clone(), alias_map, store)),
+            inner: Some((alias_map, store)),
         };
-        let item = resolve_aida_work_item(root, "STORY-HOME-910", &snap)
+        let item = resolve_aida_work_item("STORY-HOME-910", &snap)
             .expect("resolved via HOME alias bound strictly to node A");
         assert_eq!(item.title, "Node A Story 910");
         assert_eq!(item.acceptance_criteria, vec!["Belongs to node A"]);
-        let extras = item.aida_delivery.expect("aida delivery extras");
-        assert!(extras.has_merge_hold);
 
         // Node B's counter is reachable ONLY by its literal canonical ID, never via node A's HOME alias.
         let node_b_id = format!("STORY-{}-910", node_b.to_ascii_uppercase());
-        let item_b = resolve_aida_work_item(root, &node_b_id, &snap)
-            .expect("resolved node B by canonical ID");
+        let item_b =
+            resolve_aida_work_item(&node_b_id, &snap).expect("resolved node B by canonical ID");
         assert_eq!(item_b.title, "Node B Story 910");
     }
 
@@ -1991,12 +1830,9 @@ esac
             id: "PAY-900".into(),
             provider: "jira".into(),
             title: "Private Billing Rule <img src=x onerror=alert(1)>".into(),
-            url: Some("https://acme.atlassian.net/browse/PAY-900".into()),
             status: Some("In Progress".into()),
             summary: "SECRET_PRIVATE_TRACKER_PROSE_NEVER_POST".into(),
             acceptance_criteria: vec!["SECRET_PRIVATE_AC_TEXT_NEVER_POST".into()],
-            labels: vec!["private".into()],
-            aida_delivery: None,
         };
         let ext_spec = work_item_to_linked_spec(&external);
         let bundle: crate::review_prepare::ReviewPreparationBundle =
@@ -2110,8 +1946,7 @@ esac
         let repo_tmp = tempfile::tempdir().unwrap();
         let repo = repo_tmp.path();
 
-        // 2. Custom work_item_cmd cannot spoof `provider: "aida"` (any case/whitespace)
-        //    and always clears untrusted `aida_delivery` metadata on accepted providers.
+        // 2. Custom work_item_cmd cannot spoof `provider: "aida"` (any case/whitespace).
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -2138,23 +1973,6 @@ EOF
                 spoof_err.contains("reserved provider `aida`"),
                 "unexpected spoof refusal: {spoof_err}"
             );
-
-            let forged_delivery_cmd = bin_tmp.path().join("forged-delivery.sh");
-            let forged_script = r#"#!/bin/sh
-cat <<'EOF'
-{"id":"EXT-8","provider":"linear","title":"Valid custom item","summary":"AC1: test","aida_delivery":{"spec_type":"Story","priority":"High","rework_rounds":0,"traced_files":[],"has_merge_hold":false}}
-EOF
-"#;
-            crate::test_exec::write_executable(&forged_delivery_cmd, forged_script);
-            let item = resolve_custom_cmd_work_item(
-                repo,
-                &[forged_delivery_cmd.to_string_lossy().into_owned()],
-                "EXT-8",
-            )
-            .unwrap()
-            .expect("valid custom work item parsed");
-            assert_eq!(item.provider, "linear");
-            assert!(item.aida_delivery.is_none());
         }
     }
 

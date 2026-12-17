@@ -347,8 +347,9 @@ mod review_gates;
 pub mod review_lockfile;
 pub mod review_path_check;
 mod review_prepare;
-// trace:STORY-3283 | ai:antigravity
+// trace:TASK-4385 | ai:codex
 mod review_diff_rows;
+// trace:STORY-3283 | ai:antigravity
 mod review_report;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 mod review_hub;
