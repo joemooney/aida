@@ -1,5 +1,6 @@
 id: 01a28363-651b-7840-8ad8-8e33ca9cd71c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-571
+agreed_id: STORY-4320
 title: 'Review PR-6218: [AI:codex] refactor(review): the review UI leaves core, and aida review ui points to the Review Workbench (TASK-4385)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2831a`) for branch `task-4385-remove-review-ui`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-17T09:44:32.928271185Z
   session_id: 01a2831a6a1b
+  changes: []
+- id: 01a2836c-2b32-7c31-b0c0-6223d69989ea
+  author: joe
+  timestamp: 2026-12-17T09:53:53.970061438Z
+  session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
+  harness_version: 2.1.351 (Claude Code)
   changes: []
 filed_at:
   code_sha: 78b7d1f7769ed832ea945dc499910f958e84d11d
