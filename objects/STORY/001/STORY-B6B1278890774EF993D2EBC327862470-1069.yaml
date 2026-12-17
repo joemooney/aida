@@ -76,6 +76,7 @@ tags:
 - deferred-comment:finding-hash:0a0b343d
 - deferred-comment:finding-hash:1123956b
 - deferred-comment:finding-hash:19916258
+- deferred-comment:finding-hash:1aee5b0c
 - deferred-comment:finding-hash:1d18ab04
 - deferred-comment:finding-hash:20057610
 - deferred-comment:finding-hash:2038d656
@@ -110,6 +111,7 @@ tags:
 - deferred-comment:finding-hash:76c315a2
 - deferred-comment:finding-hash:77fcc838
 - deferred-comment:finding-hash:7d92aa2a
+- deferred-comment:finding-hash:7dfcafc7
 - deferred-comment:finding-hash:7ff2321e
 - deferred-comment:finding-hash:9398e4bd
 - deferred-comment:finding-hash:972ab7d1
@@ -129,6 +131,7 @@ tags:
 - deferred-comment:finding-hash:cc37fce8
 - deferred-comment:finding-hash:cda617f9
 - deferred-comment:finding-hash:cf97fe23
+- deferred-comment:finding-hash:d0590167
 - deferred-comment:finding-hash:d444558b
 - deferred-comment:finding-hash:d57b6119
 - deferred-comment:finding-hash:d6ae641f
@@ -2932,6 +2935,42 @@ comments:
   created_at: 2026-12-17T01:43:52.841153354Z
   modified_at: 2026-12-17T01:43:52.841153354Z
   session_id: 01a2817c8020
+- id: 01a281ae-783a-7e42-b0fd-f742fd1e8162
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1aee5b0c
+
+    from-review:PR-6208
+    Reviewed sha: 73550cd2ca43238855ad80464dcc5497d3c76f69
+
+    P5a item 1 requires that after stripping the optional final .git, empty path segments be refused before any glab call. The new validator at aida-cli-lib/src/forge.rs:4328–4345 accepts https://gitlab.example.test/group/sub/proj/.git. project_path_of strips .git at forge.rs:417, leaving group/sub/proj/, and PinnedRepo::from_origin trims that slash at merge_hold.rs:710–716 before validation sees it. A request expected to exit 1 before calling glab instead reads merge requests from group/sub/proj. Pinned main 991ede0b4841 refused GitLab status before any API call; no existing success case regresses. Validate the suffix-stripped path before normalization and add this case to the zero-call origin refusal table.
+  created_at: 2026-12-17T01:47:04.634172587Z
+  modified_at: 2026-12-17T01:47:04.634172587Z
+  session_id: 01a281ab2e15
+- id: 01a281ae-78cc-7c83-bf93-163e7988f02b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7dfcafc7
+
+    from-review:PR-6208
+    Reviewed sha: 73550cd2ca43238855ad80464dcc5497d3c76f69
+
+    AC5 requires status to return each fingerprint's actual state, and the PR claims partial listings are refused. At aida-cli-lib/src/forge.rs:4481–4487, any empty JSON array ends pagination even if GitLab advertises another page. GitLab 18.11 paginates raw notes before filtering them for visibility. If all 100 raw rows of page 1 are invisible and an own marked note is on page 2, the current command exits 0 and reports its fingerprint absent. This requires no concurrent deletion. Pinned main 991ede0b4841 had no GitLab status path. Preserve next-page evidence for this caller and continue within the existing budget or return an error when completeness cannot be established. Cover an empty nonterminal page and an own marker on its successor in the fake fixture. GitLab 18.11 endpoint source: https://github.com/gitlabhq/gitlabhq/blob/v18.11.0/lib/api/notes.rb#L65-L80
+  created_at: 2026-12-17T01:47:04.780923061Z
+  modified_at: 2026-12-17T01:47:04.780923061Z
+  session_id: 01a281ab2e15
+- id: 01a281ae-7960-78c3-9af0-c1dee4c6a29a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0590167
+
+    from-review:PR-6208
+    Reviewed sha: 73550cd2ca43238855ad80464dcc5497d3c76f69
+
+    Status help says the origin host is used as the API host. The call at aida-cli-lib/src/forge.rs:4377–4382 sets glab's --hostname selector, but glab can use a different API host from the selected host's configuration. For a configured origin host with api_host pointing at another endpoint, the reads use that endpoint while aida-cli-lib/src/forge.rs:4508 builds note URLs with the origin host. The fixture proves argv only. Pinned main 991ede0b4841 had no GitLab status path. Clarify the distinction in the help, or enforce an exact API endpoint if that is the intended product contract. This scenario uses the operator's normal glab configuration. GitLab CLI configuration: https://docs.gitlab.com/cli/configuration/
+  created_at: 2026-12-17T01:47:04.928210336Z
+  modified_at: 2026-12-17T01:47:04.928210336Z
+  session_id: 01a281ab2e15
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
