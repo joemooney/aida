@@ -11,12 +11,12 @@ description: |
   - It has one simple overview picture that reads well in light and dark mode.
   - It says that these rules stop mistakes, not harmful software under the same user account, and links to the threat model section instead of repeating it.
   - The showcase page is regenerated with its generator and its build check passes. No code changes and no new command.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T16:40:06.099924395Z
+modified_at: 2026-12-17T17:10:23.812125417Z
 req_type: Task
 tags:
 - authority
@@ -46,6 +46,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a284fb-cb44-7cb2-a23e-65d01b61c5cc
+  author: aida-session-start
+  timestamp: 2026-12-17T17:10:23.812117971Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
