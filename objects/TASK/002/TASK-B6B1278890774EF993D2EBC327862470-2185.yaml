@@ -9,12 +9,12 @@ description: |
   AC1: The advisor role text that AIDA installs for an adopted project (the role/discipline template the SessionStart hook injects) says in two or three sentences how work gets built: queue the spec for the implementer seat (`aida queue add <SPEC> --for implementer`) and have it launched with `aida queue work <SPEC> --vendor <vendor>`, which gives the implementer its own worktree. It also says the advisor never implements. A template test pins the text. `make sync-templates` and `make check-templates` pass.
 
   Scope: template text and its test only.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-17T06:22:59.340889208Z
+modified_at: 2026-12-17T06:23:02.275006902Z
 req_type: Task
 tags:
 - adopter
@@ -23,7 +23,6 @@ tags:
 - deferred-comment:finding-hash:cc669e4d
 - deferred-comment:finding-hash:e7f48df3
 - integration-feeder
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
@@ -287,6 +286,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a282ab-1d56-7893-ab84-c78125b0489e
+  author: joe
+  timestamp: 2026-12-17T06:23:01.974499999Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+- id: 01a282ab-1e82-7700-8019-b8d4be933589
+  author: joe
+  timestamp: 2026-12-17T06:23:02.274989077Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: adopter, deferred-comment:finding-hash:32c1588a, deferred-comment:finding-hash:bace0314, deferred-comment:finding-hash:cc669e4d, deferred-comment:finding-hash:e7f48df3, integration-feeder, track:integration
+    new_value: adopter, deferred-comment:finding-hash:32c1588a, deferred-comment:finding-hash:bace0314, deferred-comment:finding-hash:cc669e4d, deferred-comment:finding-hash:e7f48df3, integration-feeder
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -297,3 +314,6 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T06:23:01.827054900Z
