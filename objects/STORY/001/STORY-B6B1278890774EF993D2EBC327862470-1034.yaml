@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T12:56:26.320034293Z
+modified_at: 2026-12-17T13:22:29.280210869Z
 req_type: Story
 tags:
 - architecture
@@ -315,6 +315,24 @@ comments:
   modified_at: 2026-12-17T12:43:12.810779010Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2842b-238d-7082-962e-f7d9bcfcfbd7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8f78757e604e52f59116428636b8b2ed89812026 with the native seat's pending diff. Pending diff SHA-256: f7ec1cb83983b00303e4cfa1ed27a709fad6baa3d865dc62a1b945b6f8622103.
+
+    AC4 [evidence: manual-inspection]. The signed deletion slice removes four aida-core modules and the CLI library's unused loader. Whole-repository name and API searches found only one cross-module Rust reference among the five, the loader's import of the routing types. Both ends are removed. The registered command surface and active dispenser backends are outside the diff. The adjacent driver-registry comment describes the module that remains.
+
+    AC5 [evidence: documentation-inspection]. The diff removes 1,543 lines from aida-core (2 additions) and 255 from aida-cli-lib. The PR body carries gross and net counts. The remaining architecture story stays open.
+
+    Cross-reference and format probes. I compared the parsed TOML and JSON inventories and the complete vendor TSV against origin/main. Only the retired reader and key classification, one ExecContext site and ceiling unit, two store-writer sites, and 19 vendor rows changed. Exact path comparisons preserved similarly named sites for aidad and review-engine code. The surviving registry and inventory checks cover the active entries. This diff adds no parser, matcher, loop, or authority path.
+
+    Validation completed at review time. Workspace check, both crate checks with and without test targets, formatting, the 439-test ratchet manifest, the 51-gate FAST run, and the 57-test aida-ci-guards suite passed. The CLI gate-path and registry suite and final targeted run are publication prerequisites. The pending tree is e5e3f53b1d97405f5e2abbbd1e80c8f7bf51c404.
+  created_at: 2026-12-17T13:22:29.280210869Z
+  modified_at: 2026-12-17T13:22:29.280210869Z
+  session_id: 01a28412f87a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
