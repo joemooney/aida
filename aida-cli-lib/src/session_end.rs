@@ -1612,9 +1612,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // commit already on `origin/<branch>` (the branch moved on under it from
     // another worktree) loses nothing; it is not dirty for this gate.
     // trace:TASK-1955 | ai:claude (BUG-2205)
-    let dirty_entries = if !is_clone
-        && staged_tree_is_pushed(&target.worktree_path, &target.branch, &dirty_entries)
-    {
+    let pushed_index =
+        !is_clone && staged_tree_is_pushed(&target.worktree_path, &target.branch, &dirty_entries);
+    let dirty_entries = if pushed_index {
         eprintln!(
             "{} worktree {} has only staged changes, and they match a commit already pushed to origin/{}; nothing is lost by ending it",
             crate::glyph(crate::glyphs::Glyph::Info).cyan(),
@@ -2064,16 +2064,21 @@ pub(crate) fn session_end_with_discard_unpushed(
             },
         }
     } else {
-        // BUG-67: always pass `--force`. We've already gated on the dirty
-        // check above, so by this point the only non-clean state is
-        // gitignored (target/, .aida/cache.db, etc.) — which git still
-        // refuses to remove without `--force`. trace:BUG-67 | ai:claude
+        // Git permits ignored files in a plain removal and checks for new dirt.
+        // trace:BUG-2760 | ai:codex
+        let force_removal = force
+            || (pushed_index
+                && staged_tree_is_pushed(
+                    &target.worktree_path,
+                    &target.branch,
+                    &worktree_dirty_entries(&target.worktree_path),
+                ));
         // The retired source completes, or reopens if the removal failed.
         // trace:STORY-1843 | ai:claude
         match aida_core::mailbox_lifecycle::guard::remove_worktree_with(
             &project_root,
             &target.worktree_path,
-            true,
+            force_removal,
             retirement.take(),
         ) {
             Ok(()) => {
@@ -2087,6 +2092,13 @@ pub(crate) fn session_end_with_discard_unpushed(
             }
             Err(e) => match crate::mail_retention::retention_refusal(&e) {
                 Some(refusal) => late_refusal = Some(refusal.clone()),
+                None if !force => {
+                    failed_step = Some(format!(
+                        "commit and push the work and end the session again, or discard it with \
+                         `aida session end {} --force`. Git removal failed: {e:#}",
+                        target.id
+                    ));
+                }
                 None if had_retirement || !target.worktree_path.exists() => {
                     failed_step = Some(format!("the worktree could not be removed: {e:#}"))
                 }
