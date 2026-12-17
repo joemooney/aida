@@ -1,0 +1,22 @@
+{
+  "id": "df9ea40e-ec26-4317-bc11-4d1b6be3cc5a",
+  "thread_id": "df9ea40e-ec26-4317-bc11-4d1b6be3cc5a",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797468426790,
+  "body": "Signed brief .aida/tmp/brief-STORY-4170-p5a-signed.md sha256 24f80e27ba36 is on dell1. codex, main (991ede0b484), drive, new branch story-4170-p5a-gitlab-status, (Refs STORY-4170). Launch now.",
+  "subject": "Launch STORY-4170 P5a (signed)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:9751078d4c41656d0e22ad6a7c18f394acbfb140900774afe897b7045b1d7f02",
+  "from_vendor": "claude"
+}
