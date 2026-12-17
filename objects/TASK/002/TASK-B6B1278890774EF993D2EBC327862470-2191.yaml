@@ -11,12 +11,12 @@ description: |
   - It has one simple overview picture that reads well in light and dark mode.
   - It says that these rules stop mistakes, not harmful software under the same user account, and links to the threat model section instead of repeating it.
   - The showcase page is regenerated with its generator and its build check passes. No code changes and no new command.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T18:30:51.568125682Z
+modified_at: 2026-12-17T19:02:03.732250773Z
 req_type: Task
 tags:
 - authority
@@ -215,6 +215,11 @@ comments:
   created_at: 2026-12-17T18:30:51.568121912Z
   modified_at: 2026-12-17T18:30:51.568121912Z
   session_id: 01a285424edd
+- id: 01a28562-06b5-7221-9b83-bb17dd133c02
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-4402 was In Progress when merge 533440749da43524866c0eac8e43b4c998e65311 completed it; verify that no active round remains.'
+  created_at: 2026-12-17T19:02:03.701072343Z
+  modified_at: 2026-12-17T19:02:03.701072343Z
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
@@ -285,6 +290,23 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a28562-06b5-7221-9b83-bb264072e40c
+  author: aida-auto-bump
+  timestamp: 2026-12-17T19:02:03.701077839Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a28562-06d4-7630-afe8-f7a05e890535
+  timestamp: 2026-12-17T19:02:03.732247041Z
+  agent: aida
+  commit_sha: 533440749da43524866c0eac8e43b4c998e65311
+  summary: 'Round 3 approved for PR #6236 at 3c6a5dba9ae82c68119c2f29913ef9f680449804. Reviewed all four files as landed on protected main b6e9552680fb562048ad9a6f2cd4be098da2cba6 (tree e6dbf28679a8233fd82da7674a23362bbafb5c2d). The head is one commit behind. The intervening Claude configuration edit-deny change does not affect this review. TASK-4402 passes all five criteria. The opening gives direct terminal and deputy recovery, the terms and deputy descriptions match source, the message table covers mandate and seat renewal, the two-theme diagram has readable caption equivalents, and the same-account limit links to the threat model. The generated HTML and search index match the changed content on inspection, and the implementer reports the showcase generator check and 34 showcase tests passed. There are no runtime changes. The prior head ff03ca0bf762cc85687ad69f242b04a70f455738 used the default deputy for interactive pickups, gave an unqualified 24-hour renewal example, and omitted the command direction from the caption. The current head addresses all three. The completing PR title and all three commit subjects cite TASK-4402. One deferred documentation follow-up clarifies when a headless implementer can start without a child grant. CI pending at review time. No local tests or builds were run. The review claim refresh hit a read-only filesystem and reported that a live claim already existed at this head.'
+  punted:
+  - 'punted: Request changes for PR 6236 at 7097c5120b417eb2381bbb0ecc97ba6925f23bca. Reviewed the full four-file landed diff from protected main a4fe8c285b70e26e4c8617aa50453523a84d7e23 to tree 2367956cd1addb3d4af8b96cb0258968b3b3e11d; the merge base is the same main SHA. TASK-4402 is a completing spec and is currently Done. The page loses the existing pre-expiry renewal instruction for operators without a renewable mandate and gives a deputy setup that refuses ordinary implementer pickups. It also presents a fixture-only launch message as live. Correct the documentation before completion, or use Refs in the PR title and commit subject and restore the spec to In Progress before a partial landing. Fast gates passed and fast compile was pending at review time. No local tests or builds were run. Acceptance walk (TASK-4402) - TASK-b6b1278890774ef993d2ebc327862470-2191.ac2a1028 — unverified. The 42-line opening follows the introduction and answers the handoff question first. The deputy recipe fails for an ordinary implementer pickup because the shown grant delegates no implementer seat. - TASK-b6b1278890774ef993d2ebc327862470-2191.acf4a96c — unverified. The everyday definitions and both deputy explanations are present, with the script deputy linked from the opening as specified in the signed brief. Three message fragments match live Rust formatters and the read-only message is attributed to Git or the system. The grant-expiry row omits a working recovery for operators without a renewable mandate, and the linked-worktree refusal is fixture-only. - TASK-b6b1278890774ef993d2ebc327862470-2191.ac916d0b — verified by inspection of the SVG and generated image reference. One overview with title and description and 11 short labels. Static text contrast is at least 4.72:1 in light and 8.15:1 in dark. Narrow-screen label size is a follow-up. - TASK-b6b1278890774ef993d2ebc327862470-2191.ac7702cf — verified by source and generated anchor inspection. The opening closes with a single sentence about mistakes and harmful software running under the same account, linked to the existing threat-model section. - TASK-b6b1278890774ef993d2ebc327862470-2191.ac25fd6a — verified by passing exact-head CI (fast gates), the author build record and the landed diff. CI run 50114226286 includes python3 docs/showcase/build.py --check via the fast source gate. The generated HTML and search entry reflect the source and the search digest matches it. The four files are documentation or showcase assets, with no CLI or command changes.'
+  - 'punted: Request changes for PR 6236 at ff03ca0bf762cc85687ad69f242b04a70f455738. Reviewed the entire four-file landed diff against pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 and landed tree 0199159bb2ba0dc22a226d4ab7e16e2ff6d1d0f5. The head is one commit behind. The intervening Claude containment rule change does not affect these findings. TASK-4402 acceptance walk - AC1 PARTIAL. The 49-line opening answers why commands come back and restores grant renewal without a mandate. The updated deputy instructions supply implementer delegation, but the default deputy still gives an interactive pickup no terminal. - AC2 PARTIAL. The five definitions, distinction between the deputies and remaining diagnostics agree with source; the fixture-only launch message is gone. The active-mandate recovery still unconditionally prescribes 24 hours even when a supported lower cap makes that command refuse. - AC3 PASS with a narrow-screen follow-up. The SVG defines light and dark palettes, contains separate mandate and badge end times, and the visible caption repeats all three. - AC4 PASS. The closing sentence explains the same-account limit and links to the existing threat-model section. - AC5 PASS on artifact inspection and reported build evidence. The generated HTML and indexed source hash match the Markdown changes, the asset and links have publication paths, and the PR reports a passing generator, drift check and showcase tests. The exact-head FULL run was still pending with no reported failures at review time, including the gates shard that independently runs the showcase check. No local tests or builds were run. The PR title and both commits still claim completion. TASK-4402 is In Progress. The completion trailer blocks this partial landing under the project review policy.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
@@ -295,3 +317,7 @@ filed_at:
   vendor: claude
   session: 01a284b9-3c56-7d92-a163-a81872547035
   harness_version: 2.1.351 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T19:02:03.701053136Z
+  completion_sha: 533440749da43524866c0eac8e43b4c998e65311
