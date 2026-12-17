@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T12:31:02.963709795Z
+modified_at: 2026-12-17T13:26:10.531970668Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:075fb64d
@@ -1155,6 +1155,11 @@ comments:
   created_at: 2026-12-17T12:31:02.963705492Z
   modified_at: 2026-12-17T12:31:02.963705492Z
   session_id: 01a283bf603e
+- id: 01a2842e-8363-7f61-b90d-afb938e93934
+  author: lane-recovery
+  content: Reference merge `4ede15dbf11c343e8561aa3e5136eedb0255bc34` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-17T13:26:10.531960997Z
+  modified_at: 2026-12-17T13:26:10.531960997Z
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -1426,6 +1431,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2842e-8363-7f61-b90d-afcb18cc4133
+  author: lane-recovery
+  timestamp: 2026-12-17T13:26:10.531970600Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
