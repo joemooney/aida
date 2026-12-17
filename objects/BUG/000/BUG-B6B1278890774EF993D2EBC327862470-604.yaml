@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-17T06:05:35.996499478Z
+modified_at: 2026-12-17T06:58:12.969839121Z
 req_type: Bug
 tags:
 - batch:shift-20261217-0429
@@ -117,6 +117,22 @@ comments:
   modified_at: 2026-12-17T05:58:45.705892310Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
+- id: 01a282cb-53d6-7450-a9df-0b1062f01992
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4370188fc049fcd01908eb663f1a14f3b1366e7a. The native working patch has SHA-256 c1210467e881785dbf57fd38f4396dbfed7687d6bc9fb54b137491f996261e29.
+
+    AC1: [evidence: behavioral-test] `bug_2847_before_create_only_runs_for_new_changes` verifies duplicate refusal, same-branch reuse, the typed callback error, and an empty create log. `bug_2847_live_open_rechecks_riders_before_create` verifies merged and closed riders, the obsolete-train reason, and remote branch pruning. The three mutations reproduced create-before-refusal, callback-before-discovery, and create-without-the-second-rider-check.
+
+    AC2: [evidence: behavioral-test] Recovery is on main through PR 5734. The final selection includes `bug_2847_live_recovery_closes_an_open_train_whose_riders_merged`.
+
+    I walked the working diff and checked the ordering for an empty spec set, duplicate matches, same-branch reuse, and a new change. The ref and lease construction are shared by both call sites. Both rider checks retain the dispatch checkpoint, and lookup, dispatch, and prune errors all propagate before creation. The forge call still has a race after the final read, covered by the existing recovery path. The raw diff includes reindentation of the shared check.
+  created_at: 2026-12-17T06:58:12.969839121Z
+  modified_at: 2026-12-17T06:58:12.969839121Z
+  session_id: 01a2829aeb79
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
   author: joe
