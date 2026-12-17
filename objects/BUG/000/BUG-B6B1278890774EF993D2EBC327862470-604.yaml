@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-604
 agreed_id: BUG-2847
 title: 'BUG-2834 residuals: pre-create rider re-read seam in gate/ledger (floor) and all-merged check before the recovery Git-confirmation return (train-only)'
 description: 'Deferred from the advisor override of #5199 r3 (BUG-2834) at 2026-12-05 21:38 MST. (1) open_change_bound_with_riders owns duplicate discovery plus open_change, and its only callback runs after create, so a sole rider that merges during discovery can still get a train PR. It needs a minimal pre-create seam in gate/ledger/mod.rs; salvage/bug-2834-r2 ebc6450588a has a +10 candidate hook. Floor: Claude lane, codex floor review, operator train. (2) Recovery with a recorded train PR, stable OPEN metadata and base tree == train tip stops at Git confirmation before the close-with-comment path. Check all-merged first. Train-only, ≤40.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-17T07:09:42.015411321Z
+modified_at: 2026-12-17T08:20:39.370432189Z
 req_type: Bug
 tags:
 - batch:shift-20261217-0429
@@ -235,6 +235,20 @@ history:
   timestamp: 2026-12-17T07:08:11.791178323Z
   session_id: 01a2829aeb79
   changes: []
+- id: 01a28316-cd2b-79f3-9d4c-05b0f467658b
+  author: aida-auto-bump
+  timestamp: 2026-12-17T08:20:39.339196927Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a28316-cd4a-7fb1-a4b8-fa9767903ba5
+  timestamp: 2026-12-17T08:20:39.370427399Z
+  agent: aida
+  commit_sha: 72ca4091f68be4a3c5e9f2569786eefbf018cffd
+  summary: Round 1 PASS for BUG-2847. - BUG-2847 AC1a, pre-create callback runs after duplicate discovery, only for a new change, and returns its typed error before creation or the opened callback — verified by the landed ledger implementation at aida-cli-lib/src/gate/ledger/mod.rs:688–746 and the PR's reported `cargo test -p aida-cli-lib --lib bug_2847_before_create_only_runs_for_new_changes` fixture and both ordering mutations. Duplicate refusal and same-branch reuse skip the hook. - BUG-2847 AC1b, a rider that merges or closes during duplicate discovery prevents train PR creation — verified by the landed train implementation at aida-cli-lib/src/pr_train.rs:4750–4784 and the PR's reported `cargo test -p aida-cli-lib --lib bug_2847_live_open_rechecks_riders_before_create` fixture and no-op-hook mutation. Both terminal states return typed ObsoleteTrain after pruning the pushed ref with its exact-tip lease. The original check remains before discovery and both checks revalidate dispatch. - BUG-2847 AC2, recovery of a recorded, stably open train with all riders merged takes the close-with-comment path before Git confirmation — verified by PR 5734 (5c452fd8a076, ancestor of the pinned base), the landed order in aida-cli-lib/src/pr_train_journal.rs and the PR's reported targeted suite including `cargo test -p aida-cli-lib --lib bug_2847_live_recovery_closes_an_open_train_whose_riders_merged`. The fixture checks the close comment and retention when closure is unconfirmed. - BUG-2847 bug protocol (PR touches at least one test file) — met. The diff changes aida-cli-lib/src/gate/ledger/tests.rs and aida-cli-lib/src/tests/story_1690_train_tests.rs. Reviewed the entire landed diff from protected main 4143f8d5c2405632ba90738c16ecd25f0f88da78 to tree 571bd0fb96c8ba6f5a92d4598fcee8eb9da81bc0 and used the generated worksheet and the advisor brief matching SHA-256 prefix 722ef586c365. The PR title and only PR commit subject both use the completing (BUG-2847) trailer. The original head is one commit behind main. The base's overlapping forge.rs changes are in GitLab review-comment handling, outside the changed fake metadata fixture and GitHub train create path. No finding depends on them. The patch has 109 changed lines by git diff -w, or 129 raw changed lines including reindentation of the moved rider-check block. The ledger implementation has 11 changed lines. The PR body reports 149 passed and one ignored in the final targeted suite and reports that all three mutations failed at the intended assertions. CI pending at review time (FAST gates and compile in progress, merge-hold gate passed). No local tests or builds were run. No actionable findings.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
@@ -245,3 +259,7 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-17T08:20:39.339186267Z
+  completion_sha: 72ca4091f68be4a3c5e9f2569786eefbf018cffd
