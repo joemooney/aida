@@ -1,0 +1,18 @@
+{
+  "id": "main-red-700e63a2631fea61ac27504fa3918641c7fcc539-evidence-50063491580-788a72bc794f88117064d2cf4430c3ffce202269020d6c6b244b2e429f3754a4-advisor",
+  "thread_id": "main-red-700e63a2631fea61ac27504fa3918641c7fcc539-evidence-50063491580-788a72bc794f88117064d2cf4430c3ffce202269020d6c6b244b2e429f3754a4",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797518131036,
+  "body": "The log of `Build (ubuntu-latest)` for main's red at 700e63a2631f is now read:\nhttps://github.com/joemooney/aida/actions/runs/50063491580/job/154380685067\n2026-12-17T14:27:04.2383878Z ##[error]Process completed with exit code 1.",
+  "subject": "main red at 700e63a2631f: log of Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
