@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T19:17:19.977188866Z
+modified_at: 2026-12-17T19:17:29.609926681Z
 req_type: Story
 tags:
 - containment
@@ -189,6 +189,25 @@ comments:
   content: 'Advisor ruling, 2026-12-17 12:15 MST: STORY-3597 S1a r2, fix round on PR 6242 after the review of c77e7a826a8. Findings on the settings read (regular file only, strict parsing) and on the missing test rows are right and are fixed. Two are ruled: the production call gets its test in S1b, as a condition of S1b, because its answer is fixed here; the size of this slice is accepted as an exception. The whole task is the signed brief .aida/tmp/brief-STORY-3597-s1a-r2-signed.md, sha256 049930088822. Same branch, Claude (claude-opus-5-5), at most 120 added lines. Clean strict review.'
   created_at: 2026-12-17T19:17:19.819122486Z
   modified_at: 2026-12-17T19:17:19.819122486Z
+  session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28570-26ab-7523-8cc4-9cefc1ff1d9a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6242):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c77e7a826a87
+    Recorded: 2026-12-17T19:11:33.514813107+00:00
+    Findings:
+    1. The new home setting read can stall an otherwise valid contained launch. At display_checks.rs:249–255, std::fs::read_to_string opens before checking file kind or size. If the home agents.toml becomes a FIFO with no writer after launch configuration has loaded, for example between attended rotation generations, the new per-generation read blocks before reaching Probe::Unknown. Protected main 377e777fe9b5 builds the next child from the retained config and performs no image-setting read in build_generation_command. The landed path hangs instead of launching with image paste off. Use a bounded, nonblocking regular-file read and cover the refusal path without letting the test hang.
+    2. The signed setting contract says ‘a malformed or unreadable trusted file means off.’ display_checks.rs:257–280 calls read_config_at_sha_for_merge, which decodes the blob lossily at trusted_config.rs:424–429, and then treats a present non-table agents value as absent. With home unset, invalid UTF-8 in an otherwise parseable comment, or a trusted file containing agents = false, should disable the gate. The resolver returns true. Use strict UTF-8 and require a table when agents is present. Protected main 377e777fe9b5 has no image-paste decision for contained seats, and this head still passes Unknown in production.
+    3. The new trusted setting read has no end-to-end precedence test with conflicting worktree and pinned default-branch policy. T3 injects strings into resolve_paste_images. T5 uses an empty Git commit and no competing config. Replacing the production pinned config read with a checkout read or dropping the project input could pass both, even though that would invalidate the new containment gate's trust evidence. Exercise the real loader with project false on the pinned default branch, an opposing worktree value, and a case where only the worktree requests opt-out.
+    4. No T2 row independently rejects the forbidden bypass arguments in settings() at lines 137–146. Removing either --dangerously-skip-permissions or --permission-mode bypassPermissions check leaves the new display tests green. Add refusal rows with the Blocked probe, including separated and joined permission-mode values. Cover the supported equals forms of --settings and --setting-sources, duplicate --setting-sources, and the -- option boundary in the same argv table.
+    5. T5 compares only child environment with production fixed to Unknown. Replacing the added call at agent_launch.rs:8040–8052 with a direct spawn still passes T5. It also leaves the signed ‘prints nothing new’ assertion untested. Exercise the production entry through an observable injected check or loader and assert that eligible launches consult it once, ineligible launches skip it, and the Unknown path preserves environment and output.
+    6. The signed S1a brief caps the slice at 300 changed lines including tests. The landed diff changes 657 lines. The PR discloses the overage under the publish-anyway clause. Bring the slice within the cap while retaining all required refusal cases, or obtain an explicit scope exception from the advisor.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T19:17:29.387815012Z
+  modified_at: 2026-12-17T19:17:29.387815012Z
   session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
   harness_version: 2.1.351 (Claude Code)
 history:
