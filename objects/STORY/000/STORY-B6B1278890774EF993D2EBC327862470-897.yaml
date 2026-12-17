@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:00:12.825768391Z
-modified_at: 2026-12-13T18:47:15.971464384Z
+modified_at: 2026-12-17T06:51:07.093532994Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -64,6 +64,13 @@ comments:
   modified_at: 2026-12-05T20:18:03.835013237Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a282c4-d4a6-7872-b3ed-4d9ee5e952de
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:58 MST: COMPLETED. S1 (warn-only pass, policy from the trusted base), S3 (spec tags, bounded rework escalation) and S4 (proposed fixes, adversarial filter) are completed and the policy keys are on main in review_pre_pr.rs. DROPPED, not met: mode ''block'' with its audited override (S2, TASK-4278, rejected). The pass warns; it never stops a handoff, and the independent review stays the gate.'
+  created_at: 2026-12-17T06:51:07.093532994Z
+  modified_at: 2026-12-17T06:51:07.093532994Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24770-d104-7523-9c84-89af4158fbd6
   author: joe
