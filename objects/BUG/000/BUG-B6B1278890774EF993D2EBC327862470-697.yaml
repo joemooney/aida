@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T22:41:59.412702546Z
+modified_at: 2026-12-17T22:42:10.195814719Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1649,6 +1649,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 4 requests changes for BUG-2970. Reviewed original head 4d0570f4850bc8184c2eb79da12df7f03b77f173 as landed tree ec778e3b31c63729ee4be121fedc59a2b07b65f1 on protected main 0bf76cf225bb847011d20b62a32a0c68b259cff8. The merge base is e7bf33801f232617230153fe343764a9690f2f3d. None of the findings depends on code changed by the two newer base commits.. No triage reason was given.'
   created_at: 2026-12-17T22:41:59.412692026Z
   modified_at: 2026-12-17T22:41:59.412692026Z
+  session_id: 01a285fa-0427-7962-828c-7e6466f76133
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2862b-89ed-7291-83b4-3dc0bd0b42c0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 15:47 MST on PR 6243 at 4d0570f4850 (BUG-2970 C5x): one LAST small round, work order brief-BUG-2970-c5x-r4-signed.md, at most 70 added lines. F1: the step removes nothing unless the hub fetches from and pushes to exactly one, identical address. F2: the removal commit is built with replacement objects off. F3: met by F1+F2, the PR completes. F4 moot. F5 (a fixed prefix of large ineligible paths can delay later ones; time, never data) accepted and noted. A blocking finding after this round: the PR is closed with the branch kept and the spec re-sliced. Clean independent review of the new head; no landing on a ruling.'
+  created_at: 2026-12-17T22:42:10.029055499Z
+  modified_at: 2026-12-17T22:42:10.029055499Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 history:
