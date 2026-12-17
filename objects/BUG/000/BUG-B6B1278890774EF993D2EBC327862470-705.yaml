@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T16:01:26.566088227Z
+modified_at: 2026-12-17T16:02:53.311592115Z
 req_type: Bug
 tags:
 - containment
@@ -265,6 +265,12 @@ comments:
   content: Implementer push a2385ba91863 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-17T16:01:26.566087424Z
   modified_at: 2026-12-17T16:01:26.566087424Z
+  session_id: 01a2845fc352
+- id: 01a284bd-fcff-79b0-ae9b-54cb049171e5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2978-folder-only` at head `a2385ba9186353ee425f209e28fde88d98742427`.'
+  created_at: 2026-12-17T16:02:53.311588475Z
+  modified_at: 2026-12-17T16:02:53.311588475Z
   session_id: 01a2845fc352
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
