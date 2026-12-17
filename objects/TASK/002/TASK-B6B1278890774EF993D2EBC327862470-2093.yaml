@@ -13,12 +13,12 @@ description: |
   - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
 
   Size <=300 changed lines. Vendor: codex.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T07:30:48.575756958Z
+modified_at: 2026-12-17T07:32:21.069495377Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -144,6 +144,13 @@ comments:
   created_at: 2026-12-17T07:30:48.828870815Z
   modified_at: 2026-12-17T07:30:48.828870815Z
   session_id: 01a282e4a449
+- id: 01a282ea-93cd-7b11-ae2c-f2ca8d4b8931
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes on PR 6214, round 1, at aa4beacdf1c34877af5cc150e85e7156d4c625f5. Reviewed the entire landed diff against protected main 4143f8d5c2405632ba90738c16ecd25f0f88da78 (landed tree 7552efaf2f2348603357c719fe3328fb17e5a135, identical to the reviewed head tree). The change is 220 lines. The advisor''s signed brief matched SHA-256 prefix 922cd9b73a13. The generated worksheet declares a completing change. Both the forge title and the only PR commit subject end in (TASK-4271).. No triage reason was given.'
+  created_at: 2026-12-17T07:32:21.069488327Z
+  modified_at: 2026-12-17T07:32:21.069488327Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
@@ -192,6 +199,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a282ea-93cd-7b11-ae2c-f2b8317da277
+  author: joe
+  timestamp: 2026-12-17T07:32:21.069460723Z
+  session_id: 01a282df-04a8-7462-900a-9ab428ed5f1f
+  harness_version: 2.1.351 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -202,19 +218,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes on PR 6214, round 1, at aa4beacdf1c34877af5cc150e85e7156d4c625f5. Reviewed the entire landed diff against protected main 4143f8d5c2405632ba90738c16ecd25f0f88da78 (landed tree 7552efaf2f2348603357c719fe3328fb17e5a135, identical to the reviewed head tree). The change is 220 lines. The advisor's signed brief matched SHA-256 prefix 922cd9b73a13. The generated worksheet declares a completing change. Both the forge title and the only PR commit subject end in (TASK-4271).
-
-    TASK-b6b1278890774ef993d2ebc327862470-2093.AC1 — unverified
-    TASK-b6b1278890774ef993d2ebc327862470-2093.AC2 — unverified
-
-    AC1 evidence by scenario. Base S1 (4e6016279f4, PR 5156) supplies the shared criteria veto. The unchecked squash-title fixture reaches it with a matched checked-free control. TASK-9306 is an ordinary non-final rebase shape filtered before the seam, so it proves transport exclusion only. The covered-only veto cases are present for pull and reconcile. The existing S1 fixtures and new diff do not demonstrate the full live-pull dependent cascade or review-story reintroduction through the squash PR-number lookup. The changed writer lets a dependent complete on the strength of a covers proposal it later refuses. The new ratchet also misses indirect calls to the veto predicate. AC2 evidence. Both new pull/reconcile fixtures exercise the valid second anchor and assert its recorded SHA, and the existing same-pass control remains present. The production guard scans both relevant roots, but the synthetic fixture checks only the counter under MCP and server labels, without a reconciler mutation or assertion that the actual guard rejects it. The original untraced-criteria list applies to both rows. Existing server status-conversion paths were disclosed by the implementer and are outside the signed slice.
-
-    The author reports the final exact-tree targeted Cargo run passed 155 tests. Exact-head FAST gates and compilation were pending at review time, and the merge-hold status was green. No local Cargo or test/build commands were run. This verdict rests on source evidence and does not depend on pending CI. TASK-4271 is Done. If the next revision is partial, both title and commit subjects need (Refs TASK-4271), and the advisor must return the spec to In Progress before landing because BUG-2696 can complete a Done spec from Refs evidence.
-  recovery_hint: address the review findings, move TASK-4271 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-17T07:30:48.575756958Z
