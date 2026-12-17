@@ -1019,6 +1019,7 @@ smoke_check = "command" # accepted alternate section spelling
 
 [keys.trusted.agents]
 confirm_bypass = "policy" # can only tighten; malformed means "on"
+paste_images = "policy" # trace:STORY-3597 | ai:claude — can only turn off; unreadable or malformed means off
 "*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 
 [keys.trusted.review]

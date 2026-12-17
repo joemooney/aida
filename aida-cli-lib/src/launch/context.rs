@@ -243,6 +243,45 @@ impl LaunchContext {
         role: Option<&str>,
         posture: Option<&str>,
     ) -> Self {
+        let env = self.exec.environment();
+        self.attended_display = self.attended_terminal(terminal, background, role)
+            && posture == Some("none")
+            && self.posture == ContainmentPosture::None
+            && !self.parent_contained
+            && env.get(POSTURE_ENV).is_none_or(|value| value == "none");
+        self
+    }
+
+    /// The attended test with posture "aida" through Claude Code's own
+    /// sandbox in place of the uncontained posture conditions.
+    // trace:STORY-3597 | ai:claude
+    pub(super) fn attended_contained_claude(
+        &self,
+        terminal: Option<bool>,
+        background: bool,
+        role: Option<&str>,
+        posture: Option<&str>,
+    ) -> bool {
+        self.attended_terminal(terminal, background, role)
+            && posture == Some("aida")
+            && self.posture == ContainmentPosture::Aida
+            && matches!(self.vendor, LaunchVendor::Claude)
+            && !self.wrapper_environment
+            && !self.parent_contained
+            && self
+                .exec
+                .environment()
+                .get(POSTURE_ENV)
+                .is_none_or(|value| value == "none")
+    }
+
+    // Every attended condition except the posture ones. trace:STORY-3597 | ai:claude
+    fn attended_terminal(
+        &self,
+        terminal: Option<bool>,
+        background: bool,
+        role: Option<&str>,
+    ) -> bool {
         // Claude Code CLI reference. The short-option scan also covers clusters.
         const NON_INTERACTIVE_OPTIONS: &[&str] = &[
             "--print",
@@ -256,13 +295,9 @@ impl LaunchContext {
             "-v",
         ];
         let env = self.exec.environment();
-        self.attended_display = terminal == Some(true)
+        terminal == Some(true)
             && !background
             && !role.is_some_and(|role| role.trim().eq_ignore_ascii_case("reviewer"))
-            && posture == Some("none")
-            && self.posture == ContainmentPosture::None
-            && !self.parent_contained
-            && env.get(POSTURE_ENV).is_none_or(|value| value == "none")
             && self.kind == LaunchKind::Fresh
             && env.get("AIDA_HEADLESS").is_none_or(|value| value == "0")
             && env
@@ -274,8 +309,7 @@ impl LaunchContext {
                     || option
                         .strip_prefix('-')
                         .is_some_and(|short| !short.starts_with('-') && short.contains(['p', 'v']))
-            });
-        self
+            })
     }
 
     pub(crate) fn fixture_override(&self) -> bool {
