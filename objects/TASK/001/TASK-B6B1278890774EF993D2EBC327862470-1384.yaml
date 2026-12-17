@@ -13,11 +13,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T22:19:47.512081937Z
-modified_at: 2026-11-24T22:19:59.608109575Z
+modified_at: 2026-12-17T18:21:13.705507109Z
 req_type: Task
 tags:
 - gate
 - strict
+comments:
+- id: 01a2853c-a578-7ab0-854e-58da7ce0db7f
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): deferred. It guards a setting that is not used here; take it up when somebody wants to turn that setting on.'
+  created_at: 2026-12-17T18:21:13.705507109Z
+  modified_at: 2026-12-17T18:21:13.705507109Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a20fa4-f94b-72d1-ba70-30c65cfa9337
   author: joe
