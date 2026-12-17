@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T19:15:43.589537759Z
+modified_at: 2026-12-17T19:15:57.269188455Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -336,6 +336,13 @@ comments:
   modified_at: 2026-12-17T19:06:31.144538240Z
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2856e-be3e-77b0-aa1b-1ff9d534a811
+  author: joe
+  content: 'Advisor ruling 2026-12-17 12:25 MST, BUG-2840 S1 (one slice, replaces S1a and S1b): the work order is the signed brief brief-BUG-2840-s1-scope-signed.md, branch bug-2840-pull-scope, codex, Refs. The pull itself says which live store its private checkout belongs to, through one scope for the current thread; nothing is found out from the path. Agreed on top of the ruling of 12:12: the common-git-dir check is the first act inside the scope, because an inherited GIT_DIR would answer for the live store before it; the probes outside the command builder ask the same thread_local; a repository that is not a store is rebased in place as on main, with main''s abort of a failed rebase. Earlier findings on PR 6226 and PR 6234 about path layouts do not apply to this slice. Clean, strict, independent review; one fix round.'
+  created_at: 2026-12-17T19:15:57.118609062Z
+  modified_at: 2026-12-17T19:15:57.118609062Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
