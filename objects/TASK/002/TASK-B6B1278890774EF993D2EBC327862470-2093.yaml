@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T07:25:28.279908696Z
+modified_at: 2026-12-17T07:25:50.341838006Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -78,6 +78,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4271-cover-anchor` at head `aa4beacdf1c34877af5cc150e85e7156d4c625f5`.'
   created_at: 2026-12-17T07:25:28.279905089Z
   modified_at: 2026-12-17T07:25:28.279905089Z
+  session_id: 01a282b821a6
+- id: 01a282e4-9d85-70e2-9fdc-01831ecafe50
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4271-cover-anchor` at head `unavailable`.'
+  created_at: 2026-12-17T07:25:50.341833932Z
+  modified_at: 2026-12-17T07:25:50.341833932Z
   session_id: 01a282b821a6
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
