@@ -1,0 +1,34 @@
+id: 01a284f7-9d06-78c1-9c09-8d42dfe19e6d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-581
+title: 'Review PR-6234: [AI:codex] fix(store): git in a private checkout of the store is secured like git in the live store (Refs BUG-2840)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a284ac`) for branch `bug-2840-private-checkout-git`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6234>
+  - Branch: `bug-2840-private-checkout-git` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2840
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6234` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-17T17:05:49.830672135Z
+modified_at: 2026-12-17T17:05:49.830672135Z
+req_type: Story
+filed_at:
+  code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a4fe8c285b7
+  session: 01a284ac1a98
