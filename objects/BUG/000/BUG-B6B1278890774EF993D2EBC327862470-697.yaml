@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T20:31:55.043555669Z
+modified_at: 2026-12-17T20:32:06.182342394Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1519,6 +1519,23 @@ comments:
   content: 'Advisor ruling 2026-12-17 13:40 MST on PR 6243 at 3cae88d0d5e (BUG-2970 C5x): F1 and F2 are right. One more round, work order brief-BUG-2970-c5x-r2-signed.md, and the step gets shorter: the files here only propose paths; the blobs at the fetched tip alone decide, read with one `git cat-file --batch`. So the refresh of the checkout, the store lock, the second scan and the comparison of ids go. The hub is asked for once, before the fetch, and the push goes to the same one. F3 and F4 fall away with it: the PR completes the spec. Clean, strict, independent review of the new head.'
   created_at: 2026-12-17T20:31:54.828644735Z
   modified_at: 2026-12-17T20:31:54.828644735Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a285b4-7520-7f30-8ed9-7875237be0fb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3cae88d0d5e0
+    Recorded: 2026-12-17T20:29:37.173083656+00:00
+    Findings:
+    1. F1 [BUG-2970] A claim can be selected using different bytes from the blob that is deleted. The signed fix requires 'THE BYTES THAT DECIDE ARE THE BYTES AT THE TIP'. In review_expiry.rs:43–45 and :58–81, the locked scan retains only a pathname, then hash-object reopens it. Use the existing assume-unchanged fixture with a young claim at the fetched tip and an old copy on disk. If a concurrent checkout repair restores the young bytes after the second scan but before hash-object opens the file, the old bytes pass the age predicate and the young bytes pass the object ID check. The commit deletes the young claim. The AIDA lock coordinates its writers but does not serialize ordinary Git worktree restoration or filesystem writes. At protected main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2, hygiene leaves the young remote claim intact. Prove equality using the same bytes passed to expired, or validate eligibility on the pinned blob as well, and cover the replacement between selection and hashing.
+    2. F2 [BUG-2970] Expiry can publish to a hub it never fetched. The signed fix requires pushing to 'the hub that the fetch read'. review_expiry.rs:54 fetches via origin after git_ops.rs:2173 resolves the current route. At review_expiry.rs:91–95 it resolves the route again, and store_local.rs:173–195 and :206–217 reload the clone-local policy at each lookup. If the operator changes the first push hub from A to B between those lookups, with B already allowed and still one commit behind A, the new ordinary fast-forward can publish A's unfetched-on-B history and the deletion to B. This does not require any ref rewind. At protected main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2, hygiene leaves B's ref as it was. Bind the destination to the fetch result, let current policy refuse the original destination if it has been excluded, and cover a two-hub route change with separate remote-tip assertions.
+    3. F3 [BUG-2970] Completion metadata is premature. The title and both change commit subjects (e622bcbce9aa and 3cae88d0d5e0) end in (BUG-2970), while claim byte identity and fetched-hub identity remain unmet. Fulfill both criteria before completing the spec, or use (Refs BUG-2970) on the title and change commit subjects for a partial landing.
+    4. F4 [BUG-2970] The spec currently reads Done. If the PR becomes a partial (Refs BUG-2970) landing, ask the advisor to restore In Progress before it lands so the BUG-2696 reconciliation rule in db_reconcile.rs cannot complete it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-17T20:32:05.920273613Z
+  modified_at: 2026-12-17T20:32:05.920273613Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
