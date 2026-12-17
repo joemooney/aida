@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T23:15:21.912873323Z
+modified_at: 2026-12-17T23:56:39.986474002Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -479,6 +479,13 @@ comments:
   created_at: 2026-12-17T23:15:21.912873323Z
   modified_at: 2026-12-17T23:15:21.912873323Z
   session_id: 01a28643-560c-76a1-b227-d98449865cdf
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2866f-bf95-7a90-b6ea-531bf624a8fd
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:02 MST), PR 6246 / BUG-2840 S1. An exited reviewer left an UNRECORDED request-changes draft at the older head d854d714504 (copy in .aida/tmp/attic/pr6246-draft-d854-dba775aa). It was not recorded (head moved) and was moved aside so the review of the current head a0992f5483b can run. Its blocking finding is ruled NOT BLOCKING, class: compatibility gap for a user-chosen config. Facts: the private-checkout replay does not carry commit.gpgSign/signing key when the user set them through an includeIf gitdir rule that matches ONLY the live store''s git dir, so a clean divergent pull would publish unsigned replacement commits in that one setup. AIDA itself never signs or verifies store commits (its own git calls set commit.gpgsign=false), and no store here configures signing; no work is lost, no authority is bypassed, and a plain global or repo-level signing setting is unaffected. Under the 12-06 rules this is a follow-up, not a blocker: carry the live store''s effective signing settings (commit.gpgSign, user.signingKey, gpg.*) into replay and continuation, with a fixture for the live-only include, in a later BUG-2840 slice. The draft''s second finding (permanent fixtures for the live-only committer include and the non-UTF-8 linked admin path) is deferred to the same slice. The review of a0992f5483b judges the whole diff independently; if the reviewer finds these facts wrong, its verdict stands.'
+  created_at: 2026-12-17T23:56:39.986474002Z
+  modified_at: 2026-12-17T23:56:39.986474002Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
