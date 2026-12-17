@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T06:42:06.973969419Z
-modified_at: 2026-11-30T08:57:13.816416227Z
+modified_at: 2026-12-17T18:19:56.793679671Z
 req_type: Story
 tags:
 - admission
@@ -387,6 +387,13 @@ comments:
   modified_at: 2026-11-30T08:57:13.816416227Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a2853b-797f-7da3-9321-f44dbac208e9
+  author: joe
+  content: 'Advisor ruling 2026-12-17 11:30 MST (audit of older approved specs against main b6e9552680f): superseded by BUG-2740 (PR 4951). It reserves the slot first and then runs the whole pickup again with the slot in hand, so hold, track and WIP are read after the wait. Left open knowingly: the seconds between pickup and spawn, in which session_end can remove the lease. No lane for it.'
+  created_at: 2026-12-17T18:19:56.793679671Z
+  modified_at: 2026-12-17T18:19:56.793679671Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a20c4a-e76c-7271-bf1a-1df105411cdc
   author: joe
