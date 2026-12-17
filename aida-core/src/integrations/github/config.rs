@@ -170,15 +170,6 @@ impl GitHubConfig {
         Ok(())
     }
 
-    /// Get the owner and repo name separately.
-    pub fn owner_repo(&self) -> Result<(&str, &str)> {
-        let parts: Vec<&str> = self.repo.split('/').collect();
-        if parts.len() != 2 {
-            return Err(ConfigError::InvalidRepo(self.repo.clone()).into());
-        }
-        Ok((parts[0], parts[1]))
-    }
-
     /// Build the full API URL for a path.
     pub fn api_endpoint(&self, path: &str) -> String {
         format!(

@@ -197,61 +197,6 @@ impl GitLabClient {
             .map_err(|e| ClientError::Parse(e.to_string()))
     }
 
-    /// Delete an issue (requires admin privileges)
-    pub async fn delete_issue(&self, iid: u64) -> Result<(), ClientError> {
-        let url = format!("{}/issues/{}", self.project_url(), iid);
-        let response = self
-            .client
-            .delete(&url)
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            if status.as_u16() == 404 {
-                return Err(ClientError::NotFound(format!("Issue #{} not found", iid)));
-            }
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(ClientError::Api {
-                status: status.as_u16(),
-                message: error_text,
-            });
-        }
-
-        Ok(())
-    }
-
-    /// Add a note (comment) to an issue
-    pub async fn add_note(
-        &self,
-        iid: u64,
-        request: CreateNoteRequest,
-    ) -> Result<GitLabNote, ClientError> {
-        let url = format!("{}/issues/{}/notes", self.project_url(), iid);
-        let response = self
-            .client
-            .post(&url)
-            .json(&request)
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(ClientError::Api {
-                status: status.as_u16(),
-                message: error_text,
-            });
-        }
-
-        response
-            .json::<GitLabNote>()
-            .await
-            .map_err(|e| ClientError::Parse(e.to_string()))
-    }
-
     /// List labels in the project
     pub async fn list_labels(&self) -> Result<Vec<GitLabLabel>, ClientError> {
         let url = format!("{}/labels", self.project_url());
@@ -325,58 +270,6 @@ impl GitLabClient {
             .map_err(|e| ClientError::Parse(e.to_string()))
     }
 
-    /// List milestones in the project
-    pub async fn list_milestones(&self) -> Result<Vec<GitLabMilestone>, ClientError> {
-        let url = format!("{}/milestones", self.project_url());
-        let response = self
-            .client
-            .get(&url)
-            .query(&[("per_page", "100"), ("state", "active")])
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(ClientError::Api {
-                status: status.as_u16(),
-                message: error_text,
-            });
-        }
-
-        response
-            .json::<Vec<GitLabMilestone>>()
-            .await
-            .map_err(|e| ClientError::Parse(e.to_string()))
-    }
-
-    /// List project members
-    pub async fn list_members(&self) -> Result<Vec<GitLabUser>, ClientError> {
-        let url = format!("{}/members/all", self.project_url());
-        let response = self
-            .client
-            .get(&url)
-            .query(&[("per_page", "100")])
-            .send()
-            .await
-            .map_err(|e| ClientError::Http(e.to_string()))?;
-
-        if !response.status().is_success() {
-            let status = response.status();
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(ClientError::Api {
-                status: status.as_u16(),
-                message: error_text,
-            });
-        }
-
-        response
-            .json::<Vec<GitLabUser>>()
-            .await
-            .map_err(|e| ClientError::Parse(e.to_string()))
-    }
-
     /// Get the current configuration
     pub fn config(&self) -> &GitLabConfig {
         &self.config
@@ -396,23 +289,6 @@ pub enum ClientError {
     Parse(String),
     #[error("Not found: {0}")]
     NotFound(String),
-}
-
-impl ClientError {
-    /// Check if this is a rate limit error
-    pub fn is_rate_limited(&self) -> bool {
-        matches!(self, ClientError::Api { status: 429, .. })
-    }
-
-    /// Check if this is an authentication error
-    pub fn is_auth_error(&self) -> bool {
-        matches!(self, ClientError::Api { status: 401, .. })
-    }
-
-    /// Check if this is a permission error
-    pub fn is_forbidden(&self) -> bool {
-        matches!(self, ClientError::Api { status: 403, .. })
-    }
 }
 
 #[cfg(test)]

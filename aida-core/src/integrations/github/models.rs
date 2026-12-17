@@ -57,10 +57,6 @@ impl GitHubIssue {
         self.pull_request.is_some()
     }
 
-    pub fn assignee_login(&self) -> Option<&str> {
-        self.assignee.as_ref().map(|u| u.login.as_str())
-    }
-
     pub fn label_names(&self) -> Vec<&str> {
         self.labels.iter().map(|l| l.name.as_str()).collect()
     }
