@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-17T13:11:58.531902528Z
+modified_at: 2026-12-17T13:53:50.165796668Z
 req_type: Bug
 tags:
 - data-loss
@@ -609,6 +609,24 @@ comments:
   modified_at: 2026-12-17T13:07:30.418692741Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28447-d6b3-74f3-ac7b-4a1c7c7baaaa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 23afcdb1e9845f29edd81ebea0f394fa45eb3aff
+    Reviewed the merge-base diff and the native pending patch. Pending diff SHA-256 is `27a1e04e7da1b596fd225cbdd64844481600a9a56cc400988f096b2d21d1530e`.
+
+    - Brief 0 and 1 [evidence: behavioral-test]. Both escalation entry points share `salvage_and_cleanup_escalated_lease` in `aida-cli-lib/src/leases.rs:3878`. The mutation tests demonstrate removal of unreadable work under the lossy helper and early patch creation when the holder check is omitted. The fixed suite retains trees and leases in both cases, and retries after the holder exits. Empty paths and clones delegate directly to their existing teardown. That teardown still has its own strict holder check.
+    - Brief 0b [evidence: behavioral-test]. `aida-cli-lib/src/worktree_gc.rs:719` opens with `create_new` and Unix mode `0600`. The success row captures tracked and untracked work. With the mode removed, the assertion detected `0o044` non-owner bits under umask `022`.
+    - Brief 2d and 3 [evidence: behavioral-test]. `aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs:991` exercises the early diagnostic in a standalone checkout. That diagnostic lost the filename in the isolated mutation. The four escalation rows at line 1011 run through both callers under the hermetic fixture root.
+    - The shared helper uses the same lease path for the two holder checks and passes the original scope and role to the existing complete capture. Patch names and collision handling use the existing writer. A holder or capture refusal returns before teardown. The two holder checks observe distinct moments, and the existing clone teardown can still create its own recovery patch while retaining unshipped work.
+
+    The final combined test passed all 212 selected tests with the signed lane exclusions. Production Cargo check, 57 CI guard tests, 81 command-registry and gate-path tests, and 51 fast gates passed. The native publisher preserves existing PR bodies. The sentence replacement and Round 1 section are in `.aida/tmp/bug-2760-r1-pr-body-edits.md`.
+  created_at: 2026-12-17T13:53:50.165796668Z
+  modified_at: 2026-12-17T13:53:50.165796668Z
+  session_id: 01a284214419
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
