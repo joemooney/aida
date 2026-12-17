@@ -617,13 +617,26 @@ fn out_of_line_cfg_test_module_files_are_ignored_but_production_still_counts() {
     assert_eq!(direct_completed_writes(&files["crate/prod.rs"]), 1);
 }
 
+fn unauthorized_completion_veto(name: &str, source: &str) -> bool {
+    !matches!(
+        name,
+        "aida-cli-lib/completion.rs" | "aida-cli-lib/db_reconcile.rs"
+    ) && strip_cfg_test_mod_blocks(source)
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .any(|word| word == "completion_veto")
+}
+
 #[test]
 fn no_direct_completed_write_outside_the_seam() {
+    assert!(unauthorized_completion_veto(
+        "aida-mcp/lib.rs",
+        "completion_veto"
+    ));
     let allowed = allowed_direct_writes();
     let mut offenders = Vec::new();
     for (name, source) in scanned_files() {
-        if strip_cfg_test_mod_blocks(&source).contains(concat!("completion_", "veto(")) {
-            assert_eq!(name, "aida-cli-lib/completion.rs");
+        if unauthorized_completion_veto(&name, &source) {
+            offenders.push(format!("{name}: references completion_veto"));
         }
         let count = direct_completed_writes(&source);
         let expected = allowed.get(name.as_str()).copied().unwrap_or(0);

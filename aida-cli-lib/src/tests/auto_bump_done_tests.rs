@@ -1557,10 +1557,24 @@ fn reconcile_status_flips_stuck_review_story_via_covers_chain() {
 }
 
 fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
+    task_4271_anchor_case(reconcile, second_anchor, "");
+}
+
+fn task_4271_anchor_case(reconcile: bool, second_anchor: bool, case: &str) {
     let (_tmp, root, store_path) = init_test_project();
     let (review, covered) =
         seed_covers_chain_review_story(&store_path, "STORY-9501", "STORY-9502", 4601, "Done");
     let pre = run_git(&root, &["rev-parse", "HEAD"]);
+    let commit = |subject| {
+        run_git(&root, &["commit", "--allow-empty", "-m", subject]);
+        run_git(&root, &["rev-parse", "HEAD"])
+    };
+    let subject = "feat: land (STORY-9502)";
+    let (fence, sha) = match case {
+        "fresh" => (Some(commit(subject)), commit("chore: later evidence")),
+        "stale" => (Some(commit("chore: reopen fence")), pre.clone()),
+        _ => (None, pre.clone()),
+    };
     let storage = Storage::new(&store_path);
     let mut store = storage.load().unwrap();
     store
@@ -1572,7 +1586,8 @@ fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
         second.spec_id = Some("STORY-9503".into());
         second.set_status_from_str("Completed");
         second.implementation_info = Some(aida_core::ImplementationInfo {
-            completion_sha: Some(pre.clone()),
+            completion_sha: Some(sha.clone()),
+            completion_repo: (case == "fresh").then(|| "web".into()),
             ..Default::default()
         });
         let review = store.get_requirement_by_spec_id_mut(&review).unwrap();
@@ -1580,11 +1595,23 @@ fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
             target_id: second.id,
             ..review.relationships[0].clone()
         });
+        if let Some(fence) = fence {
+            review.implementation_info = Some(aida_core::ImplementationInfo {
+                reopened_at_sha: Some(fence),
+                ..Default::default()
+            });
+        }
         store.requirements.push(second);
     }
     storage.save(&store).unwrap();
-    let subject = "feat: land (STORY-9502)";
-    run_git(&root, &["commit", "--allow-empty", "-m", subject]);
+    if case != "fresh" {
+        commit(subject);
+    }
+    if case == "dependent" {
+        seed_spec_at(&store_path, "STORY-9504", "Done");
+        add_blocked_by(&store_path, "STORY-9504", &review);
+        commit("feat: land (STORY-9504)");
+    }
     if reconcile {
         handle_db_reconcile_status(&store_path, None, None, false).unwrap();
     } else {
@@ -1593,17 +1620,27 @@ fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
     assert_eq!(status_of(&storage, &covered), RequirementStatus::Done);
     let after = storage.load().unwrap();
     let review = after.get_requirement_by_spec_id(&review).unwrap();
-    if second_anchor {
+    if second_anchor && case != "stale" {
         assert_eq!(review.status, RequirementStatus::Completed);
-        assert_eq!(
-            review
-                .implementation_info
-                .as_ref()
-                .and_then(|i| i.completion_sha.as_deref()),
-            Some(pre.as_str())
-        );
+        let info = review.implementation_info.as_ref().unwrap();
+        assert_eq!(info.completion_sha.as_ref(), Some(&sha));
+        if case == "fresh" {
+            assert_eq!(info.completion_repo.as_deref(), Some("web"));
+        }
     } else {
         assert_eq!(review.status, RequirementStatus::Done);
+        if case == "dependent" {
+            assert_eq!(status_of(&storage, "STORY-9504"), RequirementStatus::Done);
+        }
+    }
+}
+
+#[test]
+fn task_4271_r1_covers_regressions() {
+    for replay in [false, true] {
+        for case in ["stale", "fresh", "dependent"] {
+            task_4271_anchor_case(replay, case != "dependent", case);
+        }
     }
 }
 
@@ -4391,7 +4428,8 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
         &mut req,
         flip,
         chrono::Utc::now(),
-        &project_root
+        &project_root,
+        None
     ));
     assert_eq!(req.status, RequirementStatus::Done);
     assert!(events::read_all(&project_root)
@@ -4721,7 +4759,7 @@ fn pull_merge_discarded_reopen_allows_landing_replay() {
         assert_eq!(merged.status, InProgress);
         let pulled_info = merged.implementation_info.clone();
         let flip = AutoBumpFlip::new("TASK-91602".into(), landing.clone(), InProgress);
-        let applied = apply_auto_bump_flip(&mut merged, &flip, chrono::Utc::now(), &root);
+        let applied = apply_auto_bump_flip(&mut merged, &flip, chrono::Utc::now(), &root, None);
         assert!(
             applied,
             "discarded reopen to {reopened_to:?} fenced landing replay"
@@ -4761,7 +4799,8 @@ fn task_1600_reopen_guard_checks_fresh_copy_and_ancestor_evidence() {
                 &mut req,
                 &flip,
                 chrono::Utc::now(),
-                &root
+                &root,
+                None
             ));
             assert!(!apply_stale_review_flip(
                 &mut req,
@@ -5926,7 +5965,8 @@ fn bug_2635_in_progress_auto_completion_records_round_warning() {
         &mut req,
         &flip,
         chrono::Utc::now(),
-        &root
+        &root,
+        None
     ));
     assert!(req
         .comments

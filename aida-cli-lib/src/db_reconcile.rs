@@ -491,7 +491,7 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
     requires_done: bool,
-    covers: bool,
+    cover_anchor: Option<uuid::Uuid>,
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -720,7 +720,7 @@ impl AutoBumpFlip {
             sha,
             prior_status,
             requires_done: false,
-            covers: false,
+            cover_anchor: None,
         }
     }
 }
@@ -1049,16 +1049,26 @@ pub(crate) fn stale_review_audit_comment(prior: &RequirementStatus, pr_n: u64) -
 /// when the merge commit IS in the window the covered spec and its review
 /// story graduate together rather than needing a second pull.
 ///
-/// Returns `(review_spec_id, completion_sha)` for each such review story,
+/// Returns a flip with its selected anchor and SHA for each such review story,
 /// skipping ones already in `flips`. The sha is the covered spec's merge
 /// commit (its recorded `completion_sha`, else the sha it is being
 /// completed with this pass); empty only when a covered spec was completed
 /// manually and carries no sha — the caller leaves `completion_sha` unset
 /// in that case. trace:BUG-113 | ai:claude
 pub(crate) fn collect_covers_completed_review_flips(
+    project_root: &std::path::Path,
     store: &aida_core::RequirementsStore,
     flips: &[AutoBumpFlip],
 ) -> Vec<AutoBumpFlip> {
+    let pending: std::collections::HashMap<_, _> = flips
+        .iter()
+        .rev()
+        .filter_map(|f| {
+            store
+                .get_requirement_by_spec_id(&f.spec_id)
+                .map(|r| (r.id, &f.sha))
+        })
+        .collect();
     let mut out: Vec<AutoBumpFlip> = Vec::new();
     for review in &store.requirements {
         if !matches!(review.status, RequirementStatus::Done) {
@@ -1073,7 +1083,7 @@ pub(crate) fn collect_covers_completed_review_flips(
         let Some(spec_id) = review.spec_id.as_deref() else {
             continue;
         };
-        if flips.iter().any(|f| f.spec_id == spec_id) {
+        if pending.contains_key(&review.id) {
             continue;
         }
         if out.iter().any(|f| f.spec_id == spec_id) {
@@ -1092,13 +1102,12 @@ pub(crate) fn collect_covers_completed_review_flips(
             let Some(covered) = store.requirements.iter().find(|r| r.id == rel.target_id) else {
                 continue;
             };
-            let pending_sha = covered.spec_id.as_deref().and_then(|cid| {
-                flips
-                    .iter()
-                    .find(|f| f.spec_id == cid)
-                    .map(|f| f.sha.clone())
-            });
-            if !matches!(covered.status, RequirementStatus::Completed) && pending_sha.is_none() {
+            let pending_sha = pending.get(&covered.id).copied().cloned();
+            if covered.status != RequirementStatus::Completed
+                && (pending_sha.is_none()
+                    || completion::completion_veto(covered).is_some()
+                    || crate::publication_completion::slice_plan_outstanding(store, covered))
+            {
                 continue;
             }
             let sha = covered
@@ -1107,15 +1116,15 @@ pub(crate) fn collect_covers_completed_review_flips(
                 .and_then(|i| i.completion_sha.clone())
                 .or(pending_sha)
                 .unwrap_or_default();
-            flip = Some(AutoBumpFlip::new(
-                spec_id.to_string(),
-                sha,
-                review.status.clone(),
-            ));
+            if auto_bump_evidence_is_stale(project_root, review, &sha) {
+                continue;
+            }
+            let mut proposal = AutoBumpFlip::new(spec_id.to_string(), sha, review.status.clone());
+            proposal.cover_anchor = Some(covered.id);
+            flip = Some(proposal);
             break;
         }
         if let Some(mut f) = flip {
-            f.covers = true;
             f.requires_done = true;
             out.push(f);
         }
@@ -1368,7 +1377,7 @@ pub(crate) fn parse_pr_number_from_url(url: &str) -> Option<u64> {
 // trace:BUG-2696 | ai:claude
 fn complete_flip_under_lock(
     locked: &mut aida_core::RequirementsStore,
-    flip: &mut AutoBumpFlip,
+    flip: &AutoBumpFlip,
     now: chrono::DateTime<chrono::Utc>,
     project_root: &std::path::Path,
 ) -> bool {
@@ -1382,32 +1391,33 @@ fn complete_flip_under_lock(
     if crate::publication_completion::slice_plan_outstanding(locked, parent) {
         return false;
     }
-    if flip.covers {
-        let Some(sha) = completed_cover_sha(locked, parent) else {
-            return false;
-        };
-        flip.sha = sha;
-    }
+    let Some(repo) = confirmed_cover_repo(locked, parent, flip) else {
+        return false;
+    };
     let id = parent.id;
     match locked.requirements.iter_mut().find(|r| r.id == id) {
-        Some(parent) => apply_auto_bump_flip(parent, flip, now, project_root),
+        Some(parent) => apply_auto_bump_flip(parent, flip, now, project_root, repo),
         None => false,
     }
 }
 
 // trace:TASK-4271 | ai:codex
-fn completed_cover_sha(
+fn confirmed_cover_repo(
     store: &aida_core::RequirementsStore,
     review: &Requirement,
-) -> Option<String> {
-    parse_review_story_pr_number(&review.title)?;
-    review.relationships.iter().find_map(|rel| {
-        if !matches!(&rel.rel_type, aida_core::RelationshipType::Custom(name) if name.eq_ignore_ascii_case("implements")) {
-            return None;
-        }
-        let covered = store.requirements.iter().find(|r| r.id == rel.target_id && r.status == RequirementStatus::Completed)?;
-        Some(covered.implementation_info.as_ref().and_then(|i| i.completion_sha.clone()).unwrap_or_default())
-    })
+    flip: &AutoBumpFlip,
+) -> Option<Option<String>> {
+    let Some(anchor) = flip.cover_anchor else {
+        return Some(None);
+    };
+    let covered = cover_target(store, review, anchor)?;
+    let info = covered.implementation_info.as_ref();
+    (covered.status == RequirementStatus::Completed
+        && info
+            .and_then(|i| i.completion_sha.as_deref())
+            .unwrap_or_default()
+            == flip.sha)
+        .then(|| info.and_then(|i| i.completion_repo.clone()))
 }
 
 // Shared per-requirement mutation for the Done→Completed auto-bump. One
@@ -1423,6 +1433,7 @@ pub(crate) fn apply_auto_bump_flip(
     flip: &AutoBumpFlip,
     now: chrono::DateTime<chrono::Utc>,
     project_root: &std::path::Path,
+    cover_repo: Option<String>,
 ) -> bool {
     // Re-check against the freshest copy — concurrent edits may have
     // moved it off an eligible status.
@@ -1471,12 +1482,16 @@ pub(crate) fn apply_auto_bump_flip(
     info.completed_at.get_or_insert(now);
     // BUG-113: a covers-chain flip can carry an empty sha when the covered
     // spec was completed manually — don't stamp `Some("")`.
-    if flip.covers || (info.completion_sha.is_none() && !flip.sha.is_empty()) {
-        info.completion_sha = (!flip.sha.is_empty()).then(|| flip.sha.clone());
+    if info.completion_sha.is_none() && !flip.sha.is_empty() {
+        info.completion_sha = Some(flip.sha.clone());
         // STORY-634 (ADR-12 D2/D5): qualify the record, not the SHA — stamp
         // the workspace repo slug the completing commit landed in as a sibling
         // to completion_sha. None (single-repo, no manifest) stays absent.
-        info.completion_repo = workspace_repo_slug(project_root).filter(|_| !flip.sha.is_empty());
+        info.completion_repo = if flip.cover_anchor.is_some() {
+            cover_repo
+        } else {
+            workspace_repo_slug(project_root)
+        };
     }
     // STORY-582: capture the durable processing record. Idempotent on the
     // completing SHA (re-runs of the bump don't stack duplicates).
@@ -1623,6 +1638,20 @@ pub(crate) fn split_closure_held_flips(
                 progress = true;
                 continue;
             };
+            // Resolve covers in the same fixed point as closure: a review
+            // cannot release its dependents until its selected anchor releases.
+            if let Some(id) = flip.cover_anchor {
+                if !cover_target(store, req, id).is_some_and(|anchor| {
+                    anchor.status == RequirementStatus::Completed
+                        || (resolved.contains(&id)
+                            && completion::completion_veto(anchor).is_none()
+                            && !crate::publication_completion::slice_plan_outstanding(
+                                store, anchor,
+                            ))
+                }) {
+                    continue;
+                }
+            }
             let (blockers, criteria) = closure_holders_treating_resolved(req, store, &resolved);
             if blockers.is_empty() && criteria.is_empty() {
                 resolved.insert(req.id);
@@ -1787,7 +1816,9 @@ pub(crate) fn apply_closure_hold(
 ) -> bool {
     // A covers proposal is re-derived from the graph. A replayable merge note
     // would turn its proposed SHA into independent completion evidence.
-    if hold.flip.covers || auto_bump_evidence_is_stale(project_root, r, &hold.flip.sha) {
+    if hold.flip.cover_anchor.is_some()
+        || auto_bump_evidence_is_stale(project_root, r, &hold.flip.sha)
+    {
         return false;
     }
     // trace:BUG-2797 | ai:codex
@@ -2770,7 +2801,7 @@ fn auto_bump_scan(
         && released_holds.is_empty()
         && held_completions.is_empty()
         && !orphaned_finding_pending
-        && collect_covers_completed_review_flips(&store, &[]).is_empty()
+        && collect_covers_completed_review_flips(project_root, &store, &[]).is_empty()
     {
         return Ok((Vec::new(), recovery_complete));
     }
@@ -2899,17 +2930,6 @@ fn auto_bump_scan(
         }
     }
 
-    // BUG-113: a `Done` review story whose covered specs have merged
-    // (`Completed`, or being completed in this very pass) but whose `(#N)`
-    // merge commit is no longer in the scan window — typically because the
-    // story flipped to `Done` *after* the merge-carrying pull. The covers
-    // chain graduates it without depending on `pr_to_sha`. Runs after the
-    // candidate + BUG-102 + BUG-106 blocks so a covered spec flipped in
-    // this same pass is already visible in `flips`. trace:BUG-113 | ai:claude
-    retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
-    for flip in collect_covers_completed_review_flips(&store, &flips) {
-        flips.push(flip);
-    }
     // BUG-1551: release held specs whose blockers resolved since the merge.
     // Added before the open-PR guard so a newly-opened PR still defers them.
     // trace:BUG-1551 | ai:claude
@@ -2948,6 +2968,10 @@ fn auto_bump_scan(
             flips.push(flip);
         }
     }
+    retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
+    for flip in collect_covers_completed_review_flips(project_root, &store, &flips) {
+        flips.push(flip);
+    }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
     // spec whose slice plan still has an outstanding child, whatever evidence
     // proposed it: a bare subject trailer, a completion trailer retained in a
@@ -2982,7 +3006,7 @@ fn auto_bump_scan(
                     "  {}",
                     open_pr_withheld_message(&flip.spec_id, &flip.prior_status, *pr)
                 );
-                if !flip.covers {
+                if flip.cover_anchor.is_none() {
                     still_held.push(HeldCompletion::of(flip, Some(*pr)));
                 }
                 false
@@ -2996,7 +3020,7 @@ fn auto_bump_scan(
             still_held.extend(
                 flips
                     .iter()
-                    .filter(|flip| !flip.covers)
+                    .filter(|flip| flip.cover_anchor.is_none())
                     .map(|flip| HeldCompletion::of(flip, None)),
             );
             flips.clear();
@@ -3009,7 +3033,8 @@ fn auto_bump_scan(
     // merged while a BlockedBy predecessor is still unresolved stays at Done
     // with a note recording the merge, instead of silently completing past
     // the dependency. trace:BUG-1551 | ai:claude
-    let closure_holds = split_closure_held_flips(&store, &mut flips);
+    let mut closure_holds = split_closure_held_flips(&store, &mut flips);
+    closure_holds.retain(|hold| hold.flip.cover_anchor.is_none());
     report_closure_holds(&closure_holds);
 
     // TASK-246 / BUG-219: a review story whose PR merged before the
@@ -3066,7 +3091,7 @@ fn auto_bump_scan(
         // BUG-1638: the race-test seam between the scan and the writes.
         // trace:BUG-1638 | ai:claude
         crate::status_write_race_seam(store_path);
-        for flip in &mut flips {
+        for flip in &flips {
             // BUG-2696 round 8 (A2): the parent and every child are read in
             // the same store-locked transaction that persists the completion,
             // so a child reopened or a slice added after the scan keeps the
@@ -3137,7 +3162,7 @@ fn auto_bump_scan(
                     apply_closure_hold(r, hold, now, project_root);
                 }
             }
-            for flip in &mut flips {
+            for flip in &flips {
                 complete_flip_under_lock(s, flip, now, project_root);
             }
             // TASK-246 / BUG-219: review stories whose PR merged before the
@@ -3933,7 +3958,8 @@ pub(crate) fn handle_db_reconcile_status(
     let before_fresh = flips.clone();
     retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
     mark_stale(&mut outcomes, &before_fresh, &flips);
-    let mut covers_completed_flips = collect_covers_completed_review_flips(&store, &flips);
+    let mut covers_completed_flips =
+        collect_covers_completed_review_flips(project_root, &store, &flips);
     if let Some(target) = spec {
         covers_completed_flips.retain(|f| f.spec_id.eq_ignore_ascii_case(target));
     }
@@ -4010,10 +4036,6 @@ pub(crate) fn handle_db_reconcile_status(
     // normal flip keeps its existing Done landing + note; a held stale
     // review story is simply not completed (no new landing policy).
     // trace:TASK-1335 | ai:claude
-    // The covers chain uses the same DIRECT rooted rule as the write seam: a
-    // covers candidate whose only covered spec this pass just held loses its
-    // support, which can in turn change the closure picture — so the two
-    // filters iterate to a fixed point (each pass only removes candidates).
     if dry_run {
         let eligible = |id: &str| {
             if store
@@ -4056,37 +4078,11 @@ pub(crate) fn handle_db_reconcile_status(
                 closure_holds.push(hold);
             }
         }
-        let anchors: std::collections::HashSet<uuid::Uuid> = flips
-            .iter()
-            .filter(|f| {
-                outcomes.get(&f.spec_id).map(|o| o.source)
-                    != Some(reconcile_evidence::EvidenceSource::CoversChain)
-            })
-            .filter_map(|f| store.get_requirement_by_spec_id(&f.spec_id).map(|r| r.id))
-            .collect();
-        let unsupported: Vec<String> = flips
-            .iter()
-            .filter(|f| {
-                outcomes.get(&f.spec_id).map(|o| o.source)
-                    == Some(reconcile_evidence::EvidenceSource::CoversChain)
-                    && !covers_chain_rooted(&store, &f.spec_id, &anchors)
-            })
-            .map(|f| f.spec_id.clone())
-            .collect();
-        for id in &unsupported {
-            changed = true;
-            flips.retain(|flip| flip.spec_id != *id);
-            outcomes.set_reason(
-                id,
-                reconcile_evidence::CandidateReason::Held(
-                    "no covered spec is Completed or completing in this run".to_string(),
-                ),
-            );
-        }
         if !changed {
             break;
         }
     }
+    closure_holds.retain(|hold| hold.flip.cover_anchor.is_none());
     let targeted = spec.is_some();
     for outcome in outcomes.entries() {
         if let Some(line) = reconcile_evidence::render_outcome(outcome, targeted) {
@@ -4319,7 +4315,7 @@ pub(crate) fn handle_db_reconcile_status(
     }
 
     let now = chrono::Utc::now();
-    let mut flips_for_write = flips;
+    let flips_for_write = flips;
     let stale_for_write = stale_review_flips.clone();
     let holds_for_write = closure_holds.clone();
     // TASK-1335: every write-seam candidate — holds, normal flips, and the
@@ -4328,15 +4324,17 @@ pub(crate) fn handle_db_reconcile_status(
     // Order: holds, then flips, then stale-review flips (scan order within).
     // trace:TASK-1335 | ai:claude
     let seam_item = |spec_id: &str, sha: &str, kind: SeamKind| {
-        let (uuid, source) = outcomes
+        let uuid = outcomes
             .get(spec_id)
-            .map(|o| (o.identity.as_ref().map(|id| id.uuid), o.source))
-            .unwrap_or((None, reconcile_evidence::EvidenceSource::SubjectTrailer));
+            .and_then(|o| o.identity.as_ref().map(|id| id.uuid));
         SeamItem {
             spec_id: spec_id.to_string(),
             sha: sha.to_string(),
             uuid,
-            source,
+            cover_anchor: flips_for_write
+                .iter()
+                .find(|f| f.spec_id == spec_id)
+                .and_then(|f| f.cover_anchor),
             kind,
         }
     };
@@ -4382,14 +4380,11 @@ pub(crate) fn handle_db_reconcile_status(
             let SeamVerdict::Hold(current) = verdict else {
                 continue;
             };
-            if let Some(index) = target.filter(|_| !proposed.flip.covers) {
+            if let Some(index) = target.filter(|_| proposed.flip.cover_anchor.is_none()) {
                 apply_closure_hold(&mut s.requirements[index], current, now, project_root);
             }
         }
-        for ((flip, verdict), target) in flips_for_write
-            .iter_mut()
-            .zip(flip_verdicts)
-            .zip(flip_targets)
+        for ((flip, verdict), target) in flips_for_write.iter().zip(flip_verdicts).zip(flip_targets)
         {
             if *verdict != SeamVerdict::Apply {
                 continue;
@@ -4406,13 +4401,10 @@ pub(crate) fn handle_db_reconcile_status(
             // scan-time requirement (agreed or native form), so write exactly
             // that requirement, once.
             if let Some(index) = *target {
-                if flip.covers {
-                    let Some(sha) = completed_cover_sha(s, &s.requirements[index]) else {
-                        *verdict = SeamVerdict::Changed("no covered spec is completed".into());
-                        continue;
-                    };
-                    flip.sha = sha;
-                }
+                let Some(repo) = confirmed_cover_repo(s, &s.requirements[index], flip) else {
+                    *verdict = SeamVerdict::Changed("the selected cover evidence changed".into());
+                    continue;
+                };
                 let r = &mut s.requirements[index];
                 // BUG-477: record the reconcile-driven Done→Completed bump
                 // in the per-spec history, matching the manual edit path's
@@ -4442,8 +4434,11 @@ pub(crate) fn handle_db_reconcile_status(
                 // BUG-113: a covers-chain flip can carry an empty sha when
                 // the covered spec was completed manually (no merge sha) —
                 // don't stamp `Some("")`.
-                if flip.covers || (info.completion_sha.is_none() && !flip.sha.is_empty()) {
-                    info.completion_sha = (!flip.sha.is_empty()).then(|| flip.sha.clone());
+                if info.completion_sha.is_none() && !flip.sha.is_empty() {
+                    info.completion_sha = Some(flip.sha.clone());
+                    if flip.cover_anchor.is_some() {
+                        info.completion_repo = repo;
+                    }
                 }
                 // STORY-582: same durable processing-record capture on the
                 // manual reconcile-status replay path. trace:STORY-582
@@ -4658,7 +4653,7 @@ struct SeamItem {
     spec_id: String,
     sha: String,
     uuid: Option<uuid::Uuid>,
-    source: reconcile_evidence::EvidenceSource,
+    cover_anchor: Option<uuid::Uuid>,
     kind: SeamKind,
 }
 
@@ -4774,39 +4769,19 @@ fn plan_reconcile_seam(
 
     loop {
         let mut changed = false;
-        let anchors: std::collections::HashSet<uuid::Uuid> = items
-            .iter()
-            .zip(&verdicts)
-            .filter(|(item, v)| {
-                **v == SeamVerdict::Apply
-                    && item.kind == SeamKind::Flip
-                    && item.source != reconcile_evidence::EvidenceSource::CoversChain
-            })
-            .filter_map(|(item, _)| resolved_uuid(item))
-            .collect();
-        for index in 0..items.len() {
-            if verdicts[index] != SeamVerdict::Apply
-                || items[index].source != reconcile_evidence::EvidenceSource::CoversChain
-            {
-                continue;
-            }
-            if !covers_chain_rooted(store, &items[index].spec_id, &anchors) {
-                verdicts[index] =
-                    SeamVerdict::Changed("no covered spec is still completed".to_string());
-                changed = true;
-            }
-        }
         let surviving: Vec<usize> = (0..items.len())
             .filter(|&i| verdicts[i] == SeamVerdict::Apply && completes(items[i].kind))
             .collect();
         let mut released: Vec<AutoBumpFlip> = surviving
             .iter()
             .map(|&i| {
-                AutoBumpFlip::new(
+                let mut flip = AutoBumpFlip::new(
                     items[i].spec_id.clone(),
                     items[i].sha.clone(),
                     RequirementStatus::Done,
-                )
+                );
+                flip.cover_anchor = items[i].cover_anchor;
+                flip
             })
             .collect();
         for hold in split_closure_held_flips(store, &mut released) {
@@ -4880,38 +4855,22 @@ fn plan_reconcile_seam(
     verdicts
 }
 
-/// TASK-1335: [`collect_covers_completed_review_flips`]'s condition re-read
-/// at the write seam with ROOTED support: the review story is still a `Done`
-/// review story and an `implements` target is Completed in the live store
-/// or is one of `anchors` (surviving non-covers completions). Another covers
-/// candidate never counts, so a covers cycle cannot justify itself.
-// trace:TASK-1335 | ai:claude
-fn covers_chain_rooted(
-    store: &aida_core::RequirementsStore,
-    review_id: &str,
-    anchors: &std::collections::HashSet<uuid::Uuid>,
-) -> bool {
-    let Some(review) = store.get_requirement_by_spec_id(review_id) else {
-        return false;
-    };
-    if !matches!(review.status, RequirementStatus::Done)
+fn cover_target<'a>(
+    store: &'a aida_core::RequirementsStore,
+    review: &Requirement,
+    anchor: uuid::Uuid,
+) -> Option<&'a Requirement> {
+    if review.status != RequirementStatus::Done
         || parse_review_story_pr_number(&review.title).is_none()
     {
-        return false;
+        return None;
     }
-    review.relationships.iter().any(|rel| {
-        matches!(
-            &rel.rel_type,
-            aida_core::RelationshipType::Custom(n) if n.eq_ignore_ascii_case("implements")
-        ) && store
-            .requirements
-            .iter()
-            .find(|r| r.id == rel.target_id)
-            .is_some_and(|covered| {
-                matches!(covered.status, RequirementStatus::Completed)
-                    || anchors.contains(&covered.id)
-            })
-    })
+    review.relationships.iter().find(|rel| {
+        rel.target_id == anchor
+            && matches!(&rel.rel_type,
+            aida_core::RelationshipType::Custom(n) if n.eq_ignore_ascii_case("implements"))
+    })?;
+    store.get_requirement_by_id(&anchor)
 }
 
 /// STORY-86 / BUG-328: print the auto-bump summary line after a successful
