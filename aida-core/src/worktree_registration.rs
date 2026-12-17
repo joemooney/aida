@@ -1,3 +1,8 @@
+use std::fs::{self, File, Metadata};
+use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
+use std::path::{Path, PathBuf};
+use std::{ffi::OsStr, io::ErrorKind};
+
 // How a registration-clear attempt for an absent lease path ended.
 // trace:BUG-1694 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,6 +123,116 @@ pub fn inspect_missing_registration(
     RegistrationClearOutcome::NoRegistration
 }
 
+fn link(path: &Path, prefix: &[u8]) -> Option<PathBuf> {
+    let bytes = crate::seat_clone_detect::read_regular_file_bytes(path).ok()?;
+    let bytes = bytes.strip_prefix(prefix)?;
+    let end = bytes.iter().rposition(|b| !matches!(b, b'\n' | b'\r'))?;
+    Some(path.with_file_name(OsStr::from_bytes(&bytes[..=end])))
+}
+
+fn same_inode(a: &Metadata, b: &Metadata) -> bool {
+    (a.dev(), a.ino()) == (b.dev(), b.ino())
+}
+
+fn same_path(a: &Path, b: &Path) -> bool {
+    let metadata = |path: &Path| path.canonicalize()?.metadata();
+    matches!((metadata(a), metadata(b)), (Ok(a), Ok(b)) if same_inode(&a, &b))
+}
+
+fn linked_registration(root: &Path, target: &Path) -> anyhow::Result<Option<(PathBuf, PathBuf)>> {
+    let output = crate::git_ops::host_git_command(root)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+        .output()?;
+    anyhow::ensure!(output.status.success(), "unreadable Git common directory");
+    let bytes = output.stdout.strip_suffix(b"\n").unwrap_or(&output.stdout);
+    let admins = Path::new(OsStr::from_bytes(bytes)).join("worktrees");
+    let entries = match fs::read_dir(admins) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    let backlink = link(&target.join(".git"), b"gitdir: ");
+    let mut found = None;
+    for entry in entries {
+        let admin = entry?.path();
+        let reverse = backlink
+            .as_ref()
+            .is_some_and(|path| same_path(path, &admin));
+        let gitfile = link(&admin.join("gitdir"), b"");
+        let checkout = gitfile.as_deref().and_then(Path::parent);
+        let forward = checkout.is_some_and(|path| path == target || same_path(path, target));
+        if forward || reverse {
+            let name = gitfile.as_deref().and_then(Path::file_name);
+            let valid = forward && reverse && name == Some(OsStr::new(".git"));
+            let location = admin.display();
+            anyhow::ensure!(valid && found.is_none(), "Git links disagree at {location}");
+            found = Some((admin, checkout.unwrap().canonicalize()?));
+        }
+    }
+    Ok(found)
+}
+
+struct RemovalLock(PathBuf, File);
+impl Drop for RemovalLock {
+    fn drop(&mut self) {
+        if self.1.metadata().is_ok_and(|ours| {
+            fs::symlink_metadata(&self.0).is_ok_and(|current| same_inode(&ours, &current))
+        }) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+}
+
+// trace:BUG-2760 | ai:codex
+pub(crate) fn remove_registered_worktree(
+    root: &Path,
+    path: &Path,
+    force: bool,
+    before_lock: impl FnOnce(),
+    remove: impl FnOnce(&Path) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let target = root.join(path);
+    crate::primary_checkout::refuse_primary_checkout(&target, root)?;
+    if !target.try_exists()? {
+        return crate::git_ops::retire_missing_registration(root, path);
+    }
+    let shown = target.display();
+    let kept = |reason| {
+        anyhow::anyhow!("Kept worktree {shown}: {reason}. Nothing was deleted. Inspect it with \"git -C {shown} status\".")
+    };
+    let target = target.canonicalize().map_err(|e| kept(e.to_string()))?;
+    let Some((admin, checkout)) =
+        linked_registration(root, &target).map_err(|e| kept(e.to_string()))?
+    else {
+        return remove(&target);
+    };
+    before_lock();
+    let lock_path = admin.join("index.lock");
+    let file = File::create_new(&lock_path).map_err(|e| {
+        let lock = lock_path.display();
+        kept(match e.kind() {
+            ErrorKind::AlreadyExists => {
+                format!("{lock} exists; if no git command is running there, delete that one file")
+            }
+            _ => format!("could not create {lock}: {e}"),
+        })
+    })?;
+    let lock = RemovalLock(lock_path, file);
+    if !checkout.try_exists()? {
+        drop(lock);
+        crate::git_ops::retire_missing_registration(root, &checkout)?;
+        let retired = !admin.try_exists()?;
+        return retired
+            .then_some(())
+            .ok_or_else(|| kept("registration remains".into()));
+    }
+    anyhow::ensure!(
+        force || registered_index_matches_tip(&admin, None),
+        kept("the index differs from HEAD or cannot be verified".into())
+    );
+    remove(&checkout)
+}
+
 // The linked checkout can disappear while its index still holds staged work.
 // Callers without a previously pinned branch tip use the registration's own HEAD.
 // trace:BUG-2749 | ai:codex
@@ -211,5 +326,100 @@ fn worktree_gitdir_matches(recorded: &str, expected: &std::path::Path) -> bool {
     #[cfg(not(windows))]
     {
         std::path::Path::new(recorded) == expected
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git_ops::{remove_at, remove_worktree_unguarded};
+
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let mut cmd = crate::test_git::git_command();
+        let out = cmd.current_dir(dir).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {:?}", out);
+        String::from_utf8(out.stdout).unwrap()
+    }
+
+    fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let (root, tree) = (dir.path().join("repo"), dir.path().join("tree"));
+        git(dir.path(), &["init", "-q", "repo"]);
+        fs::write(root.join("tracked"), "base").unwrap();
+        git(&root, &["add", "."]);
+        git(&root, &["config", "user.name", "Test"]);
+        git(&root, &["config", "user.email", "t@example.com"]);
+        git(&root, &["commit", "-qm", "init"]);
+        let path = tree.to_str().unwrap();
+        git(&root, &["worktree", "add", "--detach", path]);
+        let admin = root.join(".git/worktrees/tree");
+        (dir, root, tree, admin)
+    }
+
+    #[test]
+    fn bug_2760_staged_checkout_disappears_before_lock() {
+        for force in [false, true] {
+            let (_dir, root, tree, admin) = fixture();
+            let stage_then_delete = || {
+                fs::write(tree.join("tracked"), "staged").unwrap();
+                git(&tree, &["add", "tracked"]);
+                fs::remove_dir_all(&tree).unwrap();
+            };
+            let result = remove_registered_worktree(&root, &tree, force, stage_then_delete, |p| {
+                remove_at(&root, p, force)
+            });
+            assert!(result.is_err());
+            assert_eq!(git(&admin, &["--git-dir=.", "show", ":tracked"]), "staged");
+        }
+    }
+
+    #[test]
+    fn bug_2760_refuses_dirty_checkout() {
+        for (file, staged, hide) in [
+            ("tracked", true, false),
+            ("tracked", false, false),
+            ("untracked", false, false),
+            ("untracked", false, true),
+        ] {
+            let (_dir, root, tree, admin) = fixture();
+            fs::write(tree.join(file), "work").unwrap();
+            if staged {
+                git(&tree, &["add", file]);
+            }
+            if hide {
+                git(&root, &["config", "status.showUntrackedFiles", "no"]);
+            }
+            assert!(remove_worktree_unguarded(&root, &tree, false).is_err());
+            assert!(tree.is_dir() && admin.is_dir() && !admin.join("index.lock").exists());
+        }
+    }
+
+    #[test]
+    fn bug_2760_existing_lock() {
+        let (_dir, root, tree, admin) = fixture();
+        let lock = admin.join("index.lock");
+        fs::write(&lock, "busy").unwrap();
+        for force in [false, true] {
+            let error = remove_worktree_unguarded(&root, &tree, force).unwrap_err();
+            assert!(error.to_string().contains(lock.to_str().unwrap()));
+            assert_eq!(fs::read_to_string(&lock).unwrap(), "busy");
+        }
+    }
+
+    #[test]
+    fn bug_2760_git_refusal_releases_only_our_lock() {
+        let (_dir, root, tree, admin) = fixture();
+        let lock = admin.join("index.lock");
+        git(&root, &["worktree", "lock", tree.to_str().unwrap()]);
+        let error = remove_worktree_unguarded(&root, &tree, true).unwrap_err();
+        assert!(error.to_string().contains("locked working tree") && !lock.exists());
+        let replace_lock = |path: &Path| {
+            let result = remove_at(&root, path, true);
+            fs::remove_file(&lock).unwrap();
+            fs::write(&lock, "replacement").unwrap();
+            result
+        };
+        remove_registered_worktree(&root, &tree, true, || {}, replace_lock).unwrap_err();
+        assert_eq!(fs::read_to_string(&lock).unwrap(), "replacement");
     }
 }

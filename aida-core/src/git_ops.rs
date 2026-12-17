@@ -4238,7 +4238,7 @@ pub fn restore_stranded_autostash(repo: &Path, pre_stash_top: Option<&str>) -> A
 // ---------------------------------------------------------------------------
 
 // trace:BUG-2749 | ai:codex
-fn retire_missing_registration(repo: &Path, path: &Path) -> Result<()> {
+pub(crate) fn retire_missing_registration(repo: &Path, path: &Path) -> Result<()> {
     use crate::worktree_registration::{inspect_missing_registration, RegistrationClearOutcome};
     let path = repo.canonicalize()?.join(path);
     let outcome = inspect_missing_registration(repo, &path, None, false, false, || {}, || {});
@@ -5565,19 +5565,25 @@ pub fn remove_worktree_unguarded(
     worktree_path: &Path,
     force: bool,
 ) -> Result<()> {
-    let target = repo_root.join(worktree_path);
-    crate::primary_checkout::refuse_primary_checkout(&target, repo_root)?;
-    if !target.try_exists()? {
-        return retire_missing_registration(repo_root, worktree_path);
-    }
-    let path_str = worktree_path.to_string_lossy();
-    let mut args: Vec<&str> = vec!["worktree", "remove"];
+    crate::worktree_registration::remove_registered_worktree(
+        repo_root,
+        worktree_path,
+        force,
+        || {},
+        |checkout| remove_at(repo_root, checkout, force),
+    )
+}
+
+pub(crate) fn remove_at(repo_root: &Path, worktree_path: &Path, force: bool) -> Result<()> {
+    let path_str = worktree_path.to_str().context("non-UTF-8 worktree path")?;
+    let mut args = vec!["-c", "status.showUntrackedFiles=normal"];
+    args.extend(["worktree", "remove"]);
     // `--` below keeps a dash-led path a path. trace:BUG-1622 | ai:claude
     if force {
         args.push("--force");
     }
     args.push("--");
-    args.push(&path_str);
+    args.push(path_str);
     let result = git(repo_root, &args)?;
     if !result.success {
         anyhow::bail!(
