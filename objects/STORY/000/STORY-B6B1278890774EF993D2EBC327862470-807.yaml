@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T19:27:42.861577329Z
+modified_at: 2026-12-17T19:27:52.939367877Z
 req_type: Story
 tags:
 - authority
@@ -254,6 +254,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, PR #6240, exact head a72b6d7eea48c941e030d9480c3a90da3f67b40a. I read the complete landing diff for pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 and landed tree efc2cca76d85dd61f18b745e44fa8b9f1c92ef5f, and checked attribution at merge base b6e9552680fb562048ad9a6f2cd4be098da2cba6. The head is two commits behind main. Neither intervening commit changes the code used by these findings. The draft uses the signed STORY-2914 r1 and r2 briefs and the advisor''s scope ruling as the acceptance criteria.. No triage reason was given.'
   created_at: 2026-12-17T19:27:42.861570687Z
   modified_at: 2026-12-17T19:27:42.861570687Z
+  session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28579-a9d1-78d1-ae93-563d137fa457
+  author: joe
+  content: 'Advisor ruling 2026-12-17 12:28 MST on PR 6240 at a72b6d7eea4 (STORY-2914): F1 is right and small; the r2 brief caused it by forbidding a change in mandate_gates.rs. One more round, work order brief-STORY-2914-r3-signed.md, at most 30 added lines: the name of the gate branch comes from CommittedTip without parsing anything, the branch is fetched, then the gates are read. F2 and F3 fall away with it: the PR completes the story, its status is set by the advisor. Nothing else changes. Clean independent review of the new head.'
+  created_at: 2026-12-17T19:27:52.785965929Z
+  modified_at: 2026-12-17T19:27:52.785965929Z
   session_id: 01a2856d-9109-7a91-9842-008c5376d5a6
   harness_version: 2.1.352 (Claude Code)
 history:
