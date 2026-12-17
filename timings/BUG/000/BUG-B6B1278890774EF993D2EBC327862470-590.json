@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-590",
+  "publishes": [
+    {
+      "at": "2026-12-17T06:57:18.012538349Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T18:37:55.344412271Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:22:09.503693235Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:22:09.576918149Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:02:30.275937915Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-13T06:09:27.395024511Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-17T06:57:17.731925882Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-17T06:57:17.756139555Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-590",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
