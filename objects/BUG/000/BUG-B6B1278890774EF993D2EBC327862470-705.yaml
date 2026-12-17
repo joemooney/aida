@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T14:20:12.394543999Z
+modified_at: 2026-12-17T15:53:39.170109172Z
 req_type: Bug
 tags:
 - containment
@@ -240,6 +240,26 @@ comments:
   modified_at: 2026-12-17T14:12:54.378939023Z
   session_id: 01a2844a-08e1-7883-9aa2-91caeea2d3f6
   harness_version: 2.1.351 (Claude Code)
+- id: 01a284b5-7ae3-7ea2-a87a-94df3118f78e
+  author: dirtlab
+  content: 'PR 6232 (replaces PR 6221), head a2385ba9186: one edit-deny entry for the .claude folder of each write-root spelling stands for the settings files, the hooks folder and the rest of the .claude folder; files are still read and checked. A linked .claude folder is refused at launch, for every root. The size check is main''s again (64 files, 64 KiB raw). Test E measured: root 2030 bytes gives a 118,573-byte argument with the replacement and 155,116 without it. At the brief''s 3236-byte root it is 188,350 even with it, so the length was reduced (doubt noted in the PR body).'
+  created_at: 2026-12-17T15:53:35.715167503Z
+  modified_at: 2026-12-17T15:53:35.715167503Z
+  session_id: 01a2845fc352
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a284b5-8862-7322-af00-8bd1cdf9c21d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a2385ba9186
+    Acceptance evidence: DO 1-4 in claude_config_deny_paths. Tests A-G as briefed; six must-fail runs each fail the named test (outputs in the PR body). Gates: cargo check (no --tests) rc=0, fmt, ratchets --only-set, structural guards, aida-ci-guards 57 ok, story_1888/1728 81 ok, check-ci-fast 51 gates ok. Final targeted run: 151 passed, rc=0.
+    Probe findings: (1) A hook path with '..' below .claude cannot reach the removal: the unexpressible-path refusal runs first, and an existing target replaces the alias. (2) An intermediate directory whose metadata cannot be read (other than not-found) keeps the path in the list (fail-closed). (3) Component comparison keeps .claude-files/* (test D, must-fail 4). (4) Refusal paths are tested: linked folder for the first and second root, a dangling link, '..'.
+    Fixes: &[root.clone()] became &[root] (clippy cloned_ref_to_slice_refs).
+    Residual risks: the size check counts raw bytes, so a root heavy in JSON-escaped characters can pass it with an argument over 128 KiB (as on main); test E pins a 2030-byte root.
+  created_at: 2026-12-17T15:53:39.170109172Z
+  modified_at: 2026-12-17T15:53:39.170109172Z
+  session_id: 01a2845fc352
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
