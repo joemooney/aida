@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T12:38:51.788975343Z
+modified_at: 2026-12-17T12:41:08.911996289Z
 req_type: Bug
 tags:
 - machinery
@@ -106,6 +106,13 @@ comments:
     4. The slice deletes files and changes the store's write path: clean independent review, one fix round, no landing on a ruling.
   created_at: 2026-12-17T12:38:51.788975343Z
   modified_at: 2026-12-17T12:38:51.788975343Z
+  session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a28405-4979-7f81-91d8-5e0d1dd0148f
+  author: joe
+  content: 'Advisor ruling, 2026-12-17: BUG-2840 S1. The whole task is the signed brief .aida/tmp/brief-BUG-2840-s1-signed.md, sha256 e717f44da22e. New branch bug-2840-private-store-rebase from main, codex, Refs, at most 300 changed lines, strict independent review. Do not reuse code of PR 5223.'
+  created_at: 2026-12-17T12:41:08.729784109Z
+  modified_at: 2026-12-17T12:41:08.729784109Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
 history:
