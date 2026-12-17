@@ -154,7 +154,7 @@ fn conflict_resolutions(text: &str) -> Option<std::result::Result<Vec<String>, S
 
 /// One git invocation in the store repository; `Err` carries git's stderr.
 // trace:BUG-2179 | ai:claude
-fn store_git(
+pub(crate) fn store_git(
     store_root: &Path,
     args: &[&str],
     stdin: Option<&[u8]>,
@@ -412,7 +412,7 @@ fn full_walk_versions(
 /// One `git cat-file --batch` reply: `(Some(body), rest)` for a found object,
 /// `(None, rest)` for a missing one.
 // trace:BUG-2179 | ai:claude
-fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), String> {
+pub(crate) fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), String> {
     let nl = out
         .iter()
         .position(|&b| b == b'\n')

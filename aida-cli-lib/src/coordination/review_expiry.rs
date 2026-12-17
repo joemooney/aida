@@ -1,6 +1,7 @@
 // trace:BUG-2970 | ai:codex
 use super::*;
-use aida_core::{db::with_store_write_lock_bounded, git_ops as git, seat_clone_detect};
+use crate::mandate::{next_batch_object, store_git};
+use aida_core::{git_ops as git, seat_clone_detect};
 use std::{collections::HashMap, fs, time::Instant};
 
 fn expired(claim: &Claim, now: DateTime<Utc>, host: &str) -> bool {
@@ -33,7 +34,7 @@ pub fn expire_review_claims(
         return Ok(0);
     }
     let host = hostname();
-    let scan = || -> Vec<String> {
+    let candidates: Vec<_> = {
         let entries = fs::read_dir(leases_dir(store)).into_iter().flatten();
         entries
             .flatten()
@@ -46,16 +47,14 @@ pub fn expire_review_claims(
             })
             .collect()
     };
-    let candidates = scan();
     if candidates.is_empty() || dry_run {
         return Ok(candidates.len());
     }
-    let before = store_checkout(store)?;
-    let tip = git::fetch_store_tip(store, "origin", &before.branch)?;
-    let paths = with_store_write_lock_bounded(store, || {
-        ensure_same_checkout(store, &before)?;
-        git::pull_rebase_fetched(store, &tip)?;
-        let mut paths = scan();
+    let branch = store_checkout(store)?.branch;
+    let hub = git::store_pull_remote(store, "origin", &branch);
+    let tip = git::fetch_store_tip(store, &hub, &branch)?;
+    let paths = {
+        let mut paths = candidates;
         let prefix = "coordination/leases/";
         let read = |args: &[&str]| read_at_tip(store, &tip, args);
         let tree = read(&["ls-tree", "-z", &tip, "--", prefix])?;
@@ -71,16 +70,31 @@ pub fn expire_review_claims(
             .collect();
         paths.retain(|p| regular.contains_key(p.as_bytes()));
         paths.sort_unstable();
-        let mut paths: Vec<_> = paths.into_iter().take(500).collect();
-        let count = paths.len();
-        let mut args = vec!["hash-object", "--no-filters", "--"];
-        args.extend(paths.iter().map(String::as_str));
-        let hashes = read(&args)?;
-        let mut ids = std::str::from_utf8(&hashes)?.lines();
-        anyhow::ensure!(ids.clone().count() == count, "wrong hash-object line count");
-        paths.retain(|p| regular[p.as_bytes()] == ids.next().unwrap().as_bytes());
-        Ok(paths)
-    })?;
+        if paths.is_empty() {
+            return Ok(0);
+        }
+        let ids: Vec<_> = paths.iter().map(|p| regular[p.as_bytes()]).collect();
+        let batch = store_git(store, &["cat-file", "--batch"], Some(&ids.join(&b'\n')))
+            .map_err(anyhow::Error::msg)?;
+        let mut reply = batch.as_slice();
+        let mut selected = Vec::new();
+        for (path, id) in paths.into_iter().zip(ids) {
+            let (blob, rest) = next_batch_object(reply).map_err(anyhow::Error::msg)?;
+            let blob = blob.ok_or_else(|| anyhow::anyhow!("missing Git blob for {path}"))?;
+            let header = format!("{} blob {}\n", std::str::from_utf8(id)?, blob.len());
+            let record = &reply[..reply.len() - rest.len()];
+            anyhow::ensure!(
+                record.starts_with(header.as_bytes()) && record.ends_with(b"\n"),
+                "bad batch reply for {path}"
+            );
+            reply = rest;
+            if parse_claim(blob).is_some_and(|claim| expired(&claim, now, &host)) {
+                selected.push(path);
+            }
+        }
+        anyhow::ensure!(reply.is_empty(), "extra Git cat-file replies");
+        selected.into_iter().take(500).collect::<Vec<_>>()
+    };
     let n = paths.len();
     if n == 0 {
         return Ok(0);
@@ -88,11 +102,10 @@ pub fn expire_review_claims(
     let paths: Vec<_> = paths.iter().map(String::as_str).collect();
     let message = format!("chore(coordination): remove {n} expired review claims");
     let commit = git::commit_without_paths(store, &tip, &paths, &message)?;
-    let hub = git::store_pull_remote(store, "origin", &before.branch);
     if Instant::now() >= push_by {
         anyhow::bail!("no time left for the push in this run");
     }
-    match git::push_exact_to_remote(store, &hub, &commit, &before.branch) {
+    match git::push_exact_to_remote(store, &hub, &commit, &branch) {
         Ok(git::PushOutcome::Pushed) => Ok(n),
         other => Err(unreleased_claim_error(other)),
     }

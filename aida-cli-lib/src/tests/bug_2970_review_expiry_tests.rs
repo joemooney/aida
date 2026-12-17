@@ -61,25 +61,34 @@ fn bug_2970_batch_and_dry_run() {
 }
 
 #[test]
-fn bug_2970_rescans_after_refresh() {
+fn bug_2970_the_tip_decides() {
     let (dir, store, mut claim) = fixture(1);
     let branch = git::current_branch(&store).unwrap();
     run(dir.path(), &["clone", "-b", &branch, "origin.git", "other"]);
     let other = dir.path().join("other");
     git::configure_user(&other, "Test", "test@example.com").unwrap();
-    let path = claim_path(&store, &claim.scope);
-    let old = fs::read(&path).unwrap();
-    claim.started_at = Utc::now().to_rfc3339();
-    claim.heartbeat_at = claim.started_at.clone();
+    let mut young = claim.clone();
+    young.started_at = Utc::now().to_rfc3339();
+    young.heartbeat_at = young.started_at.clone();
+    seed(&other, &young);
+    let before = tip(dir.path(), &store);
+    let mut local = claim.clone();
+    local.scope = "PR-1234".into();
+    let record = toml::to_string(&local).unwrap();
+    fs::write(claim_path(&store, &local.scope), record).unwrap();
+    run(&store, &["add", LEASES_SUBDIR]);
+    run(&store, &["commit", "-m", "local-only claim"]);
+    let state = snapshot(&store);
+    assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
+    assert_eq!(tip(dir.path(), &store), before);
+
+    claim.agent = "other bytes".into();
     seed(&other, &claim);
     let before = tip(dir.path(), &store);
+    assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 1);
+    assert_ne!(tip(dir.path(), &store), before);
     assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
-    assert_eq!(tip(dir.path(), &store), before);
-    let rel = path.to_str().unwrap();
-    run(&store, &["update-index", "--assume-unchanged", rel]);
-    fs::write(path, old).unwrap();
-    assert_eq!(expire_review_claims(&store, Utc::now(), false).unwrap(), 0);
-    assert_eq!(tip(dir.path(), &store), before);
+    assert_eq!(snapshot(&store), state);
 }
 
 #[test]
@@ -160,15 +169,23 @@ fn bug_2970_hygiene_refusals_preserve_routing_and_store() {
             fs::remove_file(link).unwrap();
         }
         let baseline = finish();
-        fs::rename(parked, claim_file).unwrap();
-        with_store_write_lock_bounded(&store, || Ok(())).unwrap();
+        let rel = claim_file.strip_prefix(&store).unwrap().to_str().unwrap();
+        fs::rename(parked, &claim_file).unwrap();
         let state = snapshot(&store);
+        if case != "dirty" {
+            expire_review_claims(&store, Utc::now(), false).unwrap_err();
+        }
         assert_eq!(finish(), baseline, "{case}");
         assert_eq!(snapshot(&store), state, "{case}");
         if case == "offline" {
-            fs::rename(offline, origin).unwrap();
+            fs::rename(offline, &origin).unwrap();
         }
-        assert_eq!(tip(root, &store), before);
+        let after = tip(root, &store);
+        if case == "dirty" {
+            assert!(run(&origin, &["ls-tree", &after, "--", rel]).is_empty());
+        } else {
+            assert_eq!(after, before);
+        }
     }
     let mut outcome = HygieneOutcome::default();
     outcome.expired_claims = Some(Err("reason".into()));

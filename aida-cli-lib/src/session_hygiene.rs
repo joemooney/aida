@@ -58,8 +58,8 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// The scheduler's kill budget for this job is
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
-// Start expiry before 120s and its push before 200s. The push ends before
-// 260s, leaving 40s for the summary.
+// Start expiry before 120s and its push before 200s. Fetch and push each have a
+// 60s deadline and run without the store lock. The push ends before 260s.
 const CLAIM_EXPIRY_START_LIMIT: Duration = Duration::from_secs(120);
 const CLAIM_EXPIRY_PUSH_LIMIT: Duration = Duration::from_secs(200);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
