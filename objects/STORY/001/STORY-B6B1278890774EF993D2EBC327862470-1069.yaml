@@ -66,7 +66,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T06:18:47.232405307Z
+modified_at: 2026-12-17T07:04:13.632659382Z
 req_type: Story
 tags:
 - core-boundary
@@ -3128,6 +3128,28 @@ comments:
     A reference merge (commit 4143f8d5c240, `(Refs STORY-4170)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-17T06:12:56.879383451Z
   modified_at: 2026-12-17T06:12:56.879383451Z
+- id: 01a282d0-d5f3-76a1-9a09-d411524a3604
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base HEAD `4143f8d5c2405632ba90738c16ecd25f0f88da78` and the pending native-seat diff on `story-4170-p5c-gitlab-publish-tests`. The patch SHA-256 is `478fa250271ec49ca62654c2b68030118462be286405dcff8d92e93606e62914`.
+
+    - AC1 [evidence: behavioral-test] `story_4170_publish_command` exercises GitHub and `story_4170_p5b_positions` exercises GitLab publish payloads. `story_4170_p5b_rejected_without_post` verifies a refusal followed by one valid POST for each invalid position.
+    - AC2 [evidence: behavioral-test] `story_4170_p5b_positions` replays the fingerprints and verifies the POST count stays at five. `story_4170_p3a2_comment_dedup_is_scoped_to_the_change` covers the change boundary.
+    - AC3 [evidence: behavioral-test] `story_4170_p5b_head_moved` covers a head movement after the version read. `story_4170_p5b_version_reads` covers the wrong list head, both HTTP 404 paths, and an empty start SHA.
+    - AC4 [evidence: behavioral-test] `story_4170_p5b_private_key` and `story_4170_offline_context` cover body and batch refusals.
+    - AC5 [evidence: behavioral-test] `story_4170_p5a_listing` and `story_4170_p4_status_contract` cover GitLab reads and the status contract.
+    - AC6 [evidence: behavioral-test] `story_4170_p5b_quick_actions` covers dry-run outcomes and zero POSTs.
+    - AC7 [evidence: behavioral-test] `story_4170_post_failures_and_contract` checks the output keys and partial exit category. Both new tables check the command exit and output paths.
+
+    Diff probes covered SHA casing and fingerprint consistency, the distinction between HTTP status and process exit, isolation across the three invalid/valid pairs and four failed reads, and the blank diff and start SHA edge cases. The mismatched list row deliberately points to a valid detail response so a first-version fallback reaches the fake POST. Both targeted mutations failed as intended and were restored.
+
+    The final `story_4170 forge::` run returned rc=0 with 166 passed, zero failed, and one ignored live GitLab fixture. Formatting, FAST source gates, the non-test build, structural tests, the ratchet set, and both guard suites passed. The pending diff matched the pre-test snapshot.
+  created_at: 2026-12-17T07:04:13.632659382Z
+  modified_at: 2026-12-17T07:04:13.632659382Z
+  session_id: 01a282a70034
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
