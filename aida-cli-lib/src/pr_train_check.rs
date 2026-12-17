@@ -18,7 +18,7 @@ use crate::gate::mandate::MandateRefusal;
 use crate::gate::mandate_gates::{load_human_gates_for_base, HumanGates, ProtectedPaths};
 use crate::gate::train_generated::{ledger_entry, Tolerance, TrainEntry};
 #[path = "train_ci_display.rs"]
-mod train_ci_display;
+pub(super) mod train_ci_display;
 use std::time::{Duration, Instant};
 use train_ci_display::Display;
 

@@ -4136,7 +4136,7 @@ esac
         wait_train_ci(
             change.id,
             0,
-            || host.train_ci_snapshot_with(&change, &tip, cars, None, held_labels),
+            || host.train_ci_snapshot_with(&change, &tip, cars, None, None, held_labels),
             || u64::from(polls.get()) * 400,
             |_| {
                 polls.set(polls.get() + 1);
@@ -7247,7 +7247,7 @@ fn bug2723_train_replaces_cancelled_fast_only_with_verified_full() {
         let mut row = bug2401_row(TRAIN_CI_AGGREGATE, "fail");
         row.run_id = Some("10".into());
         let mut rows = vec![row];
-        super::apply_train_selection(&mut rows, &selection).unwrap();
+        super::apply_train_selection(&mut rows, &selection, false).unwrap();
         let required = [TRAIN_CI_AGGREGATE.into()];
         let cfg = Default::default();
         let mut state = train_ci_readiness(&rows, &required, &cfg, false);
@@ -7335,9 +7335,23 @@ fn bug2723_train_replaces_cancelled_fast_only_with_verified_full() {
         }],
     };
     assert!(
-        matches!(selection.judge_commit_checks(checks, &[]).unwrap(),
+        matches!(selection.judge_commit_checks(checks.clone(), &[], None).unwrap(),
         crate::forge::CommitCi::Failed(names) if names[0].contains("run 42 conclusion cancelled") && names[0].contains("supersession unavailable"))
     );
+    use crate::forge::{CheckOutcome, CommitCi};
+    let mut hold = checks;
+    hold.checks[0].name = crate::ci_gate::HOLD_GATE_CHECK.into();
+    hold.checks[0].outcome = CheckOutcome::Passed;
+    let running = read(&[run(77, "full", "in_progress")]).unwrap();
+    let judge = |checks, skip: bool| {
+        running
+            .judge_commit_checks(checks, &[], skip.then_some(&mut false))
+            .unwrap()
+    };
+    assert_eq!(judge(hold.clone(), true), CommitCi::Green);
+    assert!(matches!(judge(hold.clone(), false), CommitCi::Pending(_)));
+    hold.checks[0].outcome = CheckOutcome::Pending;
+    assert!(matches!(judge(hold, true), CommitCi::Pending(_)));
     let target = serde_json::json!({"number":1,"base":{"ref":"main"}});
     for owners in [
         serde_json::json!([{"number":2,"base":{"ref":"integration"}}]),

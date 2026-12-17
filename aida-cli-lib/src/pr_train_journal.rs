@@ -924,7 +924,7 @@ impl ForgeRails<'_> {
                         // A prior green receipt never freezes CI at that result.
                         let verdict = self.test(std::slice::from_ref(&entry.train))?.remove(0);
                         out.ci_runs += 1;
-                        if verdict == CiVerdict::Green {
+                        if matches!(verdict, CiVerdict::Green | CiVerdict::Skipped) {
                             match self.land(&entry.train)? {
                                 Landing::Landed(_) => out.landed.extend(
                                     self.landed_on_main

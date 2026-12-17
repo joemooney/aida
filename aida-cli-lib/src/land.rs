@@ -1640,7 +1640,7 @@ fn summarize_github_rollup(
         }
     }
     for run in &selection.selected {
-        for row in run.rows()? {
+        for row in run.rows(false)? {
             let conclusion = match row.bucket.as_str() {
                 "pass" => "SUCCESS",
                 "cancel" => "CANCELLED",

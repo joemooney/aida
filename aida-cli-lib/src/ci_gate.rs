@@ -47,6 +47,10 @@ pub(crate) struct CheckRow {
 }
 
 impl CheckRow {
+    pub(crate) fn is_pending_ci(&self) -> bool {
+        self.workflow == "CI" && self.is_pending() && !check_name_eq(&self.name, HOLD_GATE_CHECK)
+    }
+
     fn is_red(&self) -> bool {
         matches!(self.bucket.as_str(), "fail" | "cancel")
     }

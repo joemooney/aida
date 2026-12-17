@@ -886,7 +886,7 @@ fn bug2723_land_and_exact_tip_judge_both_tier_orders() {
             checks: vec![],
         };
         let verdict = selection
-            .judge_commit_checks(checks, &[crate::forge::CI_AGGREGATOR_CHECK])
+            .judge_commit_checks(checks, &[crate::forge::CI_AGGREGATOR_CHECK], None)
             .unwrap();
         assert_eq!(verdict == crate::forge::CommitCi::Green, green);
         if !green {

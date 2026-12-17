@@ -329,23 +329,26 @@ pub(crate) fn latest_runs_at(
 
 impl TierRun {
     /// A run may be queued with partial jobs, or terminate without reporting its aggregate.
-    pub fn rows(&self) -> Result<Vec<crate::ci_gate::CheckRow>> {
+    pub fn rows(&self, preserve_red: bool) -> Result<Vec<crate::ci_gate::CheckRow>> {
         use crate::ci_gate::CheckRow;
         let mut rows = Vec::new();
         for job in &self.jobs {
+            let job_bucket = bucket(outcome(job)?);
             rows.push(CheckRow {
                 name: job["name"].as_str().context("missing job name")?.into(),
                 workflow: self.workflow.clone(),
                 run_id: Some(self.id.to_string()),
                 job_id: job["id"].as_u64(),
-                bucket: if self.bucket() == "pending" {
+                bucket: if self.bucket() == "pending"
+                    && !(preserve_red && matches!(job_bucket, "fail" | "cancel"))
+                {
                     "pending"
                 } else if self.conclusion == "cancelled"
                     && job["name"] == super::CI_AGGREGATOR_CHECK
                 {
                     "cancel"
                 } else {
-                    bucket(outcome(job)?)
+                    job_bucket
                 }
                 .into(),
             });
@@ -410,6 +413,7 @@ impl TierSelection {
         &self,
         mut checks: super::CommitChecks,
         required: &[&str],
+        omitted: Option<&mut bool>,
     ) -> Result<super::CommitCi> {
         use super::{CheckOutcome, CommitCheck};
         for c in &checks.checks {
@@ -419,9 +423,19 @@ impl TierSelection {
             .checks
             .retain(|c| !self.replaces_raw(c.run_id.as_deref()));
         let mut effective = super::latest_per_name(&checks.checks);
+        let hold = crate::ci_gate::HOLD_GATE_CHECK;
+        let can_skip = omitted.is_some()
+            && effective
+                .iter()
+                .any(|row| row.name == hold && row.outcome == CheckOutcome::Passed);
+        let mut skipped = false;
         let mut selected = Vec::new();
         for run in &self.selected {
-            for row in run.rows()? {
+            for row in run.rows(can_skip)? {
+                if can_skip && row.is_pending_ci() {
+                    skipped = true;
+                    continue;
+                }
                 let outcome = match row.bucket.as_str() {
                     "pass" => CheckOutcome::Passed,
                     "skipping" => CheckOutcome::Skipped,
@@ -439,6 +453,9 @@ impl TierSelection {
                     run_in_progress: run.bucket() == "pending",
                 });
             }
+        }
+        if let Some(omitted) = omitted {
+            *omitted = skipped;
         }
         effective.extend(&selected);
         let mut verdict = super::commit_ci::judge_effective_checks(&effective, required, |c| {
@@ -606,7 +623,7 @@ pub(crate) mod fixture {
         let (sha, required) = (HEAD.into(), [CI_AGGREGATOR_CHECK]);
         let selection = read(runs).unwrap();
         selection
-            .judge_commit_checks(CommitChecks { sha, checks }, &required)
+            .judge_commit_checks(CommitChecks { sha, checks }, &required, None)
             .unwrap()
     }
     fn job(id: u64, attempt: u64, name: &str, conclusion: &str) -> Value {

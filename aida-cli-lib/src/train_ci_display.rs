@@ -12,6 +12,7 @@ use std::{
 };
 
 type Answer = (&'static str, String);
+type Proof = Value;
 
 #[derive(Clone)]
 pub(super) struct Display {
@@ -19,6 +20,7 @@ pub(super) struct Display {
     tip: Option<String>,
     tested_base: Option<String>,
     answers: [Answer; 2],
+    proof: Option<Proof>,
 }
 
 impl Display {
@@ -42,6 +44,45 @@ impl Display {
     }
 }
 
+// trace:STORY-3607 | ai:codex
+pub(in crate::pr_train) fn skip_identical(
+    root: &Path,
+    train: &super::Built,
+    change: &crate::forge::ChangeRef,
+    announce: bool,
+    api: super::TrialApi,
+) -> Option<Proof> {
+    use landing_policy::TrainCi::{SkipDisjoint, SkipIdentical};
+    let setting = landing_policy::load_checked_at(root, &train.base)
+        .ok()?
+        .train_ci;
+    if announce && setting == SkipDisjoint {
+        println!("train_ci = skip-disjoint is not available; this train waits for its CI");
+    }
+    if setting != SkipIdentical {
+        return None;
+    }
+    let [car] = train.cars.as_slice() else {
+        return None;
+    };
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let range = format!("{}..{}", train.base, car.member.head);
+    let args = ["--no-replace-objects", "log", "--format=%s", &range, "--"];
+    let subjects =
+        with_forge_lookup_deadline_at(Some(deadline), || super::git_raw(root, &args)).ok()?;
+    let matches = std::str::from_utf8(&subjects.stdout)
+        .ok()?
+        .split_terminator('\n')
+        .any(|s| s == car.member.subject);
+    if !subjects.status.success() || !matches {
+        return None;
+    }
+    let stack = (Some(train.base.clone()), Some(train.tip.clone()));
+    let tips = (change.base.clone(), stack);
+    let member = (car.member.pr, Some(car.member.head.clone()));
+    read(root.into(), tips, member, Some(deadline), api).proof
+}
+
 pub(super) fn read(
     root: PathBuf,
     (branch, (tip, car)): (String, super::StackProof),
@@ -53,6 +94,7 @@ pub(super) fn read(
         setting: None,
         tip,
         tested_base: None,
+        proof: None,
         answers: [(); 2].map(|()| ("unknown", "read deadline expired".into())),
     };
     let cap = Instant::now() + Duration::from_secs(20);
@@ -132,6 +174,11 @@ pub(super) fn read(
                 Decision::Skip(reason) => ("skip", reason.into()),
             };
             display.answers = [TrainCi::SkipIdentical, TrainCi::SkipDisjoint].map(predict);
+            if display.setting == Some("skip-identical") && display.answers[0].0 == "skip" {
+                display.proof = Some(json!({"reason": "identical", "run_id": proof.run.0,
+                    "attempt": proof.run.1, "tested_merge": proof.commit, "tested_base": proof.base,
+                    "tree": proof.tree, "train_tip": car, "train_base": tip}));
+            }
             Ok::<_, anyhow::Error>(())
         });
         if let Err(error) = result {

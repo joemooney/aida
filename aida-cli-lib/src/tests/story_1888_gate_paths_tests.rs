@@ -3747,12 +3747,16 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
     let alias = r"\bmod(?:\s|/\*.*?\*/|//[^\n]*)+(?:r#)?train_ci_display\b";
     let display_module = regex::Regex::new(&format!(r"(?s){alias}|train_ci_display\.rs")).unwrap();
     let public = regex::Regex::new(r"\bpub\b").unwrap();
+    let skip = regex::Regex::new(r"\bskip_identical\b").unwrap();
     assert!(display_module.is_match("#[rustfmt::skip] mod inner {\n#[test]\nfn fixture() {} #[path = \"train_ci_display.rs\"] mod alternate; }"));
     for (path, source) in sources() {
         let valid = match path.as_str() {
             "aida-cli-lib/src/train_ci_display.rs" => {
-                !public.is_match(&source.replace("pub(super)", ""))
-                    && !display_module.is_match(&source)
+                !public.is_match(
+                    &source
+                        .replace("pub(super)", "")
+                        .replace("pub(in crate::pr_train)", ""),
+                ) && !display_module.is_match(&source)
             }
             "aida-cli-lib/src/pr_train_check.rs" => true,
             _ => !display_module.is_match(&source),
@@ -3761,6 +3765,13 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
             valid,
             "unexpected display declaration or visibility: {path}"
         );
+        let file = path.strip_prefix("aida-cli-lib/src/").unwrap_or_default();
+        let allowed = ["train_ci_display.rs", "pr_train.rs", "pr_train_verified.rs"];
+        let code = non_test_lines(&source).join("\n");
+        let refs = skip
+            .find_iter(&code.replace("\"skip_identical\"", ""))
+            .count();
+        assert_eq!(refs, usize::from(allowed.contains(&file)), "{path}");
     }
     let users: Vec<_> = sources()
         .into_iter()

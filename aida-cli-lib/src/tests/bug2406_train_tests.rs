@@ -2269,6 +2269,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     let error = wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || {
             reads.set(reads.get() + 1);
@@ -2291,6 +2292,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
         wait_exact_tip_ci(
             "tip",
             &["merge-hold-gate"],
+            None,
             180,
             || Ok((checks(sha, outcome), Default::default())),
             || 0,
@@ -2301,6 +2303,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || anyhow::bail!("unreadable CI"),
         || 0,

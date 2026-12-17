@@ -387,6 +387,10 @@ fn collect(
     // Read CI by exact commit, never by branch. Required-check discovery must
     // itself succeed; an API error is not an empty required-check policy.
     let required = crate::forge::github_required_checks(&live.project_root, change)?;
+    use check::train_ci_display as ci;
+    let root = &live.main_worktree;
+    let proof = ci::skip_identical(root, train, change, false, live.trial_api());
+    let mut omitted = false;
     // Bind the live CI read and every refreshed proof to its workflow content.
     // trace:STORY-2401 | ai:codex
     let ci_key =
@@ -399,6 +403,7 @@ fn collect(
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
+        proof.as_ref().map(|_| &mut omitted),
         180,
         || {
             live.dispatch_check()?;
@@ -692,13 +697,14 @@ fn collect(
         live.fetch_main()? == train.base,
         "main moved during train re-gate"
     );
-    Ok((
-        json!({"v": PATCH_VERSION, "repository": repository, "origin": origin,
+    let mut evidence = json!({"v": PATCH_VERSION, "repository": repository, "origin": origin,
         "change": change.id, "branch": change.branch, "base_ref": live.base,
         "base_tip": train.base, "tip": train.tip, "ci_key": ci_key, "cars": cars, "sources": sources,
-        "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?}),
-        mapped,
-    ))
+        "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?});
+    if let Some(proof) = proof.filter(|_| omitted) {
+        evidence["train_ci"] = proof;
+    }
+    Ok((evidence, mapped))
 }
 
 /// One car's approval-authority answers in one evidence pass, by verdict.
@@ -910,6 +916,7 @@ impl ExactTipCiClock {
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
+    mut omitted: Option<&mut bool>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -921,7 +928,7 @@ fn wait_exact_tip_ci(
     loop {
         let (checks, selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
-        match selection.judge_commit_checks(checks, required)? {
+        match selection.judge_commit_checks(checks, required, omitted.as_deref_mut())? {
             crate::forge::CommitCi::Green => return Ok(()),
             crate::forge::CommitCi::Pending(names) => {
                 let seconds = elapsed();
