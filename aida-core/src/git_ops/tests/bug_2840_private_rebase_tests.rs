@@ -1,6 +1,7 @@
 use super::*;
-use std::fs;
+use fs2::FileExt;
 use std::os::unix::{fs::PermissionsExt, process::ExitStatusExt};
+use std::{fs, sync::Arc, time::Instant};
 
 const SPEC: &str = "objects/BUG/000/BUG-1.yaml";
 const SHIM_DIR: &str = "bug-2840-git-shim";
@@ -127,6 +128,9 @@ fn killed_pull() {
     let before = head_sha(&store).unwrap();
     let killed = child(&store, REPLAY, r#"kill -KILL "$PPID""#, false);
     assert_eq!(killed.signal(), Some(libc::SIGKILL));
+    let root = scratch(&store);
+    let entry = root.read_dir().unwrap().next().unwrap().unwrap().path();
+    wait_for_lock(&entry.join("lock"));
     assert_eq!(current_branch(&store).unwrap(), "aida-store");
     assert_eq!(head_sha(&store).unwrap(), before);
     assert!(run(&store, &["status", "--porcelain"]).is_empty());
@@ -143,9 +147,12 @@ fn refuses_moved_tip() {
     let dir = tempfile::tempdir().unwrap();
     let (store, _) = fixture(dir.path(), SPEC, true);
     let moved = run(&store, &["rev-parse", "HEAD^"]);
-    let action = r#"/usr/bin/git -C "$BUG_2840_CHILD_STORE" reset --keep HEAD^ || exit 1"#;
+    let orig = run(&store, &["rev-parse", "HEAD^^"]);
+    run(&store, &["update-ref", "ORIG_HEAD", &orig]);
+    let action = r#"/usr/bin/git -C "$BUG_2840_CHILD_STORE" update-ref HEAD HEAD^ || exit 1"#;
     assert!(child(&store, REPLAY, action, false).success());
     assert_eq!(head_sha(&store).unwrap(), moved);
+    assert_eq!(run(&store, &["rev-parse", "ORIG_HEAD"]), orig);
 }
 
 #[test]
@@ -258,7 +265,7 @@ fn fast_paths_preserve_untracked_obstruction() {
 }
 
 #[test]
-fn refuses_linked_entry() {
+fn leaves_unowned_entries() {
     let dir = tempfile::tempdir().unwrap();
     let (store, _) = fixture(dir.path(), SPEC, true);
     let root = scratch(&store);
@@ -267,9 +274,20 @@ fn refuses_linked_entry() {
     fs::write(&sentinel, "protected").unwrap();
     fs::create_dir(&root).unwrap();
     std::os::unix::fs::symlink(dir.path(), root.join("linked")).unwrap();
-    let error = pull(&store).unwrap_err().to_string();
-    assert_eq!(fs::read(sentinel).unwrap(), b"protected");
-    assert!(error.contains("not a real directory"), "{error}");
+    let marked = root.join(uuid());
+    let entries = [root.join("manual"), root.join(uuid()), marked.clone()];
+    let files = entries.map(|entry| entry.join(".aida-store/file"));
+    for file in &files {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "protected").unwrap();
+    }
+    fs::write(marked.join("lock"), "").unwrap();
+    fs::write(marked.join("extra"), "protected").unwrap();
+    pull(&store).unwrap();
+    assert!(root.join("linked").is_symlink());
+    for file in files.into_iter().chain([sentinel, marked.join("extra")]) {
+        assert_eq!(fs::read(file).unwrap(), b"protected");
+    }
 }
 
 #[test]
@@ -278,15 +296,20 @@ fn retires_only_private_leftovers() {
     let (store, _) = fixture(dir.path(), SPEC, true);
     let root = scratch(&store);
     let other = dir.path().join("unrelated");
+    let mut held = None;
     for name in ["complete", "partial", "missing", "unrelated"] {
         let path = if name == "unrelated" {
             other.clone()
         } else {
-            root.join(name).join(".aida-store")
+            let entry = root.join(uuid());
+            fs::create_dir_all(&entry).unwrap();
+            fs::write(entry.join("lock"), "").unwrap();
+            entry.join(".aida-store")
         };
         let arg = path.to_str().unwrap();
         run(&store, &["worktree", "add", "--detach", arg, "HEAD"]);
         match name {
+            "complete" => held = Some(path),
             "partial" => {
                 run(
                     &store,
@@ -298,6 +321,33 @@ fn retires_only_private_leftovers() {
             _ => {}
         }
     }
+    let path = held.unwrap();
+    let lock_path = path.with_file_name("lock");
+    let lock = Arc::new(fs::File::open(&lock_path).unwrap());
+    FileExt::try_lock_exclusive(&*lock).unwrap();
+    let sleep = |cwd: &Path| {
+        let mut cmd = Command::new("sleep");
+        protect_private_checkout_probe(cmd.current_dir(cwd).arg("60"));
+        cmd.spawn()
+    };
+    let (mut inside, mut outside) =
+        with_private_checkout(&store, &path, &lock, || Ok((sleep(&path)?, sleep(&store)?)))
+            .unwrap();
+    drop(lock);
+    let before = head_sha(&store).unwrap();
+    let admin = fs::read(path.join(".git")).unwrap();
+    let result = pull(&store);
+    let kept = fs::read(path.join(".git"));
+    let listed = run(&store, &["worktree", "list", "--porcelain"]);
+    inside.kill().unwrap();
+    inside.wait().unwrap();
+    wait_for_lock(&lock_path);
+    outside.kill().unwrap();
+    outside.wait().unwrap();
+    result.unwrap();
+    assert_eq!(kept.unwrap(), admin);
+    assert!(listed.contains(path.to_str().unwrap()));
+    run(&store, &["reset", "--hard", &before]);
     pull(&store).unwrap();
     let listed = run(&store, &["worktree", "list", "--porcelain"]);
     assert!(listed.contains(other.to_str().unwrap()), "{listed}");
@@ -311,24 +361,26 @@ fn scoped_commands_are_local_and_reset_on_every_exit() {
     let (live, _) = fixture(dir.path(), "new", false);
     let (_, other) = bug_1929_main_with_store(&dir.path().join("other"));
     let checkout = dir.path().join("linked/.aida-store");
+    let lock = Arc::new(tempfile::tempfile().unwrap());
     let arg = checkout.to_str().unwrap();
     run(&live, &["worktree", "add", "--detach", arg]);
     let command = |path: &Path| format!("{:?}", host_git_command(path));
     let ordinary = command(&checkout);
     let independent = command(&other);
-    with_private_checkout(&live, &checkout, || {
+    with_private_checkout(&live, &checkout, &lock, || {
         let protected = command(&checkout);
         assert_ne!(protected, ordinary);
         assert_eq!(command(&other), independent);
-        assert!(with_private_checkout(&other, &checkout, || Ok(())).is_err());
+        assert!(with_private_checkout(&other, &checkout, &lock, || Ok(())).is_err());
         assert_eq!(command(&checkout), protected);
         Ok(())
     })
     .unwrap();
     assert_eq!(command(&checkout), ordinary);
-    assert!(with_private_checkout::<()>(&live, &checkout, || anyhow::bail!("error")).is_err());
+    let error = || anyhow::bail!("error");
+    assert!(with_private_checkout::<()>(&live, &checkout, &lock, error).is_err());
     assert_eq!(command(&checkout), ordinary);
-    let panic = || with_private_checkout::<()>(&live, &checkout, || panic!("scope panic"));
+    let panic = || with_private_checkout::<()>(&live, &checkout, &lock, || panic!("scope panic"));
     assert!(std::panic::catch_unwind(panic).is_err());
     assert_eq!(command(&checkout), ordinary);
 }
@@ -338,7 +390,15 @@ fn replay_through_symlink_filters_path_and_runs_shipped_hooks() {
     let dir = tempfile::tempdir().unwrap();
     let (store, _) = fixture(dir.path(), SPEC, true);
     let ordinary = ordinary_checkout(&store);
+    run(&ordinary, &["config", "rebase.updateRefs", "true"]);
+    run(&ordinary, &["branch", "replayed"]);
+    let before = head_sha(&ordinary).unwrap();
     pull(&ordinary).unwrap();
+    let after = run(&ordinary, &["rev-parse", "replayed"]);
+    assert_ne!(after, before);
+    assert_eq!(after, head_sha(&ordinary).unwrap());
+    let before = head_sha(&store).unwrap();
+    run(&store, &["update-ref", "ORIG_HEAD", "HEAD^"]);
     assert!(!scratch(&ordinary).exists());
     let parent = store.parent().unwrap();
     let alias = dir.path().join("alias");
@@ -363,6 +423,7 @@ fn replay_through_symlink_filters_path_and_runs_shipped_hooks() {
     assert!(!ran.exists(), "live store git was executed");
     assert!(status.success());
     assert!(!marker.exists(), "post-commit left its sentinel");
+    assert_eq!(run(&store, &["rev-parse", "ORIG_HEAD"]), before);
 }
 
 fn ordinary_checkout(store: &Path) -> PathBuf {
@@ -370,4 +431,17 @@ fn ordinary_checkout(store: &Path) -> PathBuf {
     let arg = repo.to_str().unwrap();
     run(store, &["worktree", "add", "-b", "ordinary", arg]);
     repo
+}
+
+fn uuid() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+fn wait_for_lock(path: &Path) {
+    let file = fs::File::open(path).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while FileExt::try_lock_exclusive(&file).is_err() {
+        assert!(Instant::now() < deadline, "lock remained held: {path:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }

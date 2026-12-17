@@ -2,20 +2,26 @@
 //! During publication Git locks the branch and HEAD against commits and ref moves.
 //! A kill or ref-commit failure after read-tree can leave upstream content staged under the old HEAD, without losing work.
 //! A manual branch switch between prepare and read-tree can stage a file on the other branch or stop with Git's error. AIDA never switches the store branch.
+//! A kill just before creating the lock or just after unlinking it can leave an empty entry.
 use super::{
-    abort_failed_store_operation, head_sha, host_git_command, is_ancestor, is_store_tree,
-    rebase_in_progress, rebase_in_worktree, with_private_checkout, StorePullOutcome,
+    abort_failed_store_operation, git_os_str, head_sha, host_git_command, is_ancestor,
+    is_store_tree, rebase_in_progress, rebase_in_worktree, with_private_checkout, Arc,
+    StorePullOutcome,
 };
 use anyhow::{ensure, Context, Result};
-use std::fs;
+use fs2::FileExt;
+use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 // trace:BUG-2840 | ai:codex
 pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome> {
     if !is_store_tree(repo) {
-        return match rebase_in_worktree(repo, target) {
+        return match rebase_in_worktree(repo, target, false) {
             Err(err) if rebase_in_progress(repo) => {
                 Err(abort_failed_store_operation(repo, "rebase", err))
             }
@@ -27,19 +33,21 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
     if is_ancestor(repo, target, &start)? {
         return Ok(StorePullOutcome::Clean);
     }
-    let mut private = None;
+    let run;
     let (result, outcome) = if is_ancestor(repo, &start, target)? {
         (target.to_owned(), StorePullOutcome::Clean)
     } else {
-        let run = private.insert(PrivateWorktree::allocate(repo)?);
+        run = PrivateWorktree::allocate(repo)?;
         let path = run.entry.join(".aida-store");
-        let arg = std::str::from_utf8(path.as_os_str().as_encoded_bytes())?;
-        checked(
-            repo,
-            &["worktree", "add", "--no-checkout", "--detach", arg, &start],
-        )?;
+        let lock = run.lock.as_ref().expect("new entry is locked");
+        let mut add = host_git_command(repo);
+        #[cfg(unix)]
+        super::inherit_lock(&mut add, lock.clone());
+        add.args(["worktree", "add", "--no-checkout", "--detach"]);
+        checked_command(add.arg(&path).arg(&start))?;
+        drop(add);
         let live = fs::canonicalize(repo)?;
-        with_private_checkout(&live, &path, || {
+        with_private_checkout(&live, &path, lock, || {
             let common = git_path(&path, "--git-common-dir")?;
             let private_git = git_path(&path, "--absolute-git-dir")?;
             ensure!(
@@ -52,15 +60,12 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
             fs::write(info.join("sparse-checkout"), "/.none\n")?;
             let read = ["-c", "core.sparseCheckout=true", "read-tree", "-mu", "HEAD"];
             checked(&path, &read)?;
-            let outcome = rebase_in_worktree(&path, target)?;
+            let outcome = rebase_in_worktree(&path, target, true)?;
             Ok((head_sha(&path)?, outcome))
         })?
     };
 
     publish(repo, &branch, &start, &result)?;
-    if let Some(run) = &mut private {
-        run.succeeded = true;
-    }
     Ok(outcome)
 }
 
@@ -86,7 +91,8 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
         (|| -> Result<()> {
             input.write_all(b"start\nupdate ")?;
             input.write_all(name)?;
-            writeln!(input, " {result} {start}\nprepare")?;
+            writeln!(input, " {result} {start}")?;
+            writeln!(input, "update ORIG_HEAD {start}\nprepare")?;
             expect_reply("start: ok\n")?;
             expect_reply("prepare: ok\n")
         })()
@@ -116,7 +122,7 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
 struct PrivateWorktree<'a> {
     repo: &'a Path,
     entry: PathBuf,
-    succeeded: bool,
+    lock: Option<Arc<File>>,
 }
 
 impl<'a> PrivateWorktree<'a> {
@@ -124,38 +130,66 @@ impl<'a> PrivateWorktree<'a> {
         let root = git_path(repo, "--absolute-git-dir")?.join("aida-pull");
         fs::create_dir_all(&root)?;
         require_directory(&root)?;
-        let entries = fs::read_dir(&root)?.collect::<std::io::Result<Vec<_>>>()?;
-        for entry in &entries {
-            require_directory(&entry.path())?;
-        }
-        for entry in entries {
-            cleanup(repo, &entry.path())?;
+        for entry in fs::read_dir(&root)? {
+            retire(repo, &entry?.path(), Duration::ZERO);
         }
         let entry = root.join(uuid::Uuid::new_v4().to_string());
         fs::create_dir(&entry)?;
+        let lock = File::create_new(entry.join("lock"))?;
+        FileExt::try_lock_exclusive(&lock)?;
         Ok(Self {
             repo,
             entry,
-            succeeded: false,
+            lock: Some(Arc::new(lock)),
         })
     }
 }
 
 impl Drop for PrivateWorktree<'_> {
     fn drop(&mut self) {
-        match cleanup(self.repo, &self.entry) {
-            Err(err) if self.succeeded => eprintln!(
-                "warning: store pull could not clean up {}: {err:#}",
-                self.entry.display()
-            ),
-            _ => {}
-        }
+        drop(self.lock.take());
+        // Another thread may have forked and still holds a copy until exec.
+        retire(self.repo, &self.entry, Duration::from_secs(1));
     }
 }
 
-fn cleanup(repo: &Path, entry: &Path) -> Result<()> {
+fn retire(repo: &Path, entry: &Path, wait: Duration) {
+    if let Err(err) = cleanup(repo, entry, wait) {
+        eprintln!("warning: store pull could not clean up {entry:?}: {err:#}");
+    }
+}
+
+fn cleanup(repo: &Path, entry: &Path, wait: Duration) -> Result<()> {
+    let name = entry.file_name().unwrap_or_default().as_encoded_bytes();
+    if uuid::Uuid::try_parse_ascii(name).is_err() || !entry.symlink_metadata()?.is_dir() {
+        return Ok(());
+    }
+    for child in fs::read_dir(entry)? {
+        if !matches!(child?.file_name().to_str(), Some("lock" | ".aida-store")) {
+            return Ok(());
+        }
+    }
+    let lock_path = entry.join("lock");
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    let Ok(lock) = options.read(true).open(&lock_path) else {
+        return Ok(());
+    };
+    if !lock.metadata()?.is_file() {
+        return Ok(());
+    }
+    let deadline = Instant::now() + wait;
+    while let Err(err) = FileExt::try_lock_exclusive(&lock) {
+        if !crate::file_lock::is_lock_contended(&err) {
+            return Err(err.into());
+        }
+        if Instant::now() >= deadline {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
     require_directory(entry.parent().context("store pull entry has no parent")?)?;
-    require_directory(entry)?;
     let path = entry.join(".aida-store");
     match fs::remove_dir_all(&path) {
         Ok(()) => {}
@@ -168,9 +202,10 @@ fn cleanup(repo: &Path, entry: &Path) -> Result<()> {
     if listed.split(|&b| b == 0).any(|record| {
         record.strip_prefix(b"worktree ") == Some(path.as_os_str().as_encoded_bytes())
     }) {
-        let arg = std::str::from_utf8(path.as_os_str().as_encoded_bytes())?;
-        checked(repo, &["worktree", "remove", "-f", "-f", arg])?;
+        let mut remove = host_git_command(repo);
+        checked_command(remove.args(["worktree", "remove", "-f", "-f"]).arg(path))?;
     }
+    fs::remove_file(lock_path)?;
     fs::remove_dir(entry)?;
     Ok(())
 }
@@ -188,11 +223,15 @@ fn require_directory(path: &Path) -> Result<()> {
 fn git_path(repo: &Path, selector: &str) -> Result<PathBuf> {
     let bytes = checked(repo, &["rev-parse", "--path-format=absolute", selector])?;
     let path = bytes.strip_suffix(b"\n").context("missing git directory")?;
-    Ok(fs::canonicalize(std::str::from_utf8(path)?)?)
+    Ok(fs::canonicalize(git_os_str(path)?)?)
 }
 
 fn checked(repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
-    let output = host_git_command(repo).args(args).output()?;
+    checked_command(host_git_command(repo).args(args))
+}
+
+fn checked_command(cmd: &mut Command) -> Result<Vec<u8>> {
+    let output = cmd.output()?;
     let stderr = String::from_utf8_lossy(&output.stderr);
     ensure!(output.status.success(), "{}", stderr.trim());
     Ok(output.stdout)

@@ -10,11 +10,13 @@
 //! keeping the dependency light and behavior identical to what users see
 //! when they run git manually.
 
+#[cfg(unix)]
+use crate::launch_policy::inherit_lock;
 use anyhow::{Context, Result};
-use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
+use std::{cell::RefCell, ffi::OsString, fs::File, sync::Arc};
 
 #[path = "work_commit.rs"]
 #[cfg(unix)]
@@ -165,6 +167,8 @@ struct PrivateCheckout {
     live: PathBuf,
     checkout: PathBuf,
     path: std::ffi::OsString,
+    lock: Arc<File>,
+    committer: Option<(OsString, OsString)>,
 }
 
 thread_local! {
@@ -175,6 +179,7 @@ thread_local! {
 fn with_private_checkout<T>(
     live: &Path,
     checkout: &Path,
+    lock: &Arc<File>,
     f: impl FnOnce() -> Result<T>,
 ) -> Result<T> {
     struct Reset;
@@ -189,13 +194,33 @@ fn with_private_checkout<T>(
     );
     let env = crate::exec_context::Environment::capture();
     let path = crate::store_hooks::safe_path(live, env.get("PATH").unwrap_or_default());
+    let mut git = host_git_command(live);
+    let ident = git.args(["var", "GIT_COMMITTER_IDENT"]).output();
+    let committer = ident.ok().and_then(|out| {
+        let split = out.stdout.windows(2).position(|pair| pair == b" <")?;
+        let rest = &out.stdout[split + 2..];
+        let email = &rest[..rest.iter().position(|&b| b == b'>')?];
+        let name = git_os_str(&out.stdout[..split]).ok()?;
+        let email = git_os_str(email).ok()?;
+        out.status.success().then(|| (name.into(), email.into()))
+    });
     PRIVATE_CHECKOUT.set(Some(PrivateCheckout {
+        lock: lock.clone(),
+        committer,
         live: live.to_owned(),
         checkout: checkout.to_owned(),
         path: crate::store_hooks::safe_path(checkout, &path),
     }));
     let _reset = Reset;
     f()
+}
+
+#[cfg(feature = "native")]
+fn git_os_str(bytes: &[u8]) -> Result<&std::ffi::OsStr> {
+    #[cfg(unix)]
+    return Ok(std::os::unix::ffi::OsStrExt::from_bytes(bytes));
+    #[cfg(not(unix))]
+    Ok(std::ffi::OsStr::new(std::str::from_utf8(bytes)?))
 }
 
 impl PrivateCheckout {
@@ -205,6 +230,12 @@ impl PrivateCheckout {
             .env_remove("GIT_WORK_TREE")
             .env_remove("GIT_COMMON_DIR")
             .env_remove("GIT_INDEX_FILE");
+        if let Some((name, email)) = &self.committer {
+            cmd.env("GIT_COMMITTER_NAME", name)
+                .env("GIT_COMMITTER_EMAIL", email);
+        }
+        #[cfg(unix)]
+        inherit_lock(cmd, self.lock.clone());
     }
 }
 
@@ -2498,19 +2529,13 @@ pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result
 
 #[cfg(feature = "native")]
 // trace:BUG-2609 | ai:codex — GIT_EDITOR overrides core.editor, so pin the subprocess environment.
-fn rebase_in_worktree(repo: &Path, target: &str) -> Result<StorePullOutcome> {
-    let result = git(
-        repo,
-        &[
-            "-c",
-            "rebase.autoStash=false",
-            "-c",
-            "rebase.updateRefs=false",
-            "rebase",
-            "--end-of-options",
-            target,
-        ],
-    )?;
+fn rebase_in_worktree(repo: &Path, target: &str, private: bool) -> Result<StorePullOutcome> {
+    let mut args = vec!["-c", "rebase.autoStash=false"];
+    if private {
+        args.extend(["-c", "rebase.updateRefs=false"]);
+    }
+    args.extend(["rebase", "--end-of-options", target]);
+    let result = git(repo, &args)?;
     if result.success {
         return Ok(StorePullOutcome::Clean);
     }
