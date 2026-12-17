@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T17:21:46.226990656Z
-modified_at: 2026-12-17T16:51:36.661013635Z
+modified_at: 2026-12-17T16:51:52.237240820Z
 req_type: Story
 tags:
 - authority
@@ -99,6 +99,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The mandatory STORY-1888 gate-path guard requires a human-merged dependency prerequisite for the FULL-tier, changed-path, and main-worktree calls in landing_merge.rs. The signed brief limits gate edits to landing_merge.rs and its new test and forbids raising the inventory. The implementation is preserved in the native worktree. Hold publication until the guard passes on an approved base.. No triage reason was given.'
   created_at: 2026-12-17T16:51:36.661003435Z
   modified_at: 2026-12-17T16:51:36.661003435Z
+  session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a284ea-d480-75a3-a227-80cf1f483272
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 09:56 MST: STORY-2914 r1. The whole task is the signed brief .aida/tmp/brief-STORY-2914-r1-signed.md, sha256 7f791331638d, with the first lane''s patch at its end. Branch story-2914-full-tier-at-merge from main, codex, completes the spec, at most 240 changed lines. It may add to gate/orchestrator_leaves.rs only the paths that landing_merge.rs names. Clean strict review; lands through the operator''s deputy.'
+  created_at: 2026-12-17T16:51:52.064301761Z
+  modified_at: 2026-12-17T16:51:52.064301761Z
   session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
   harness_version: 2.1.351 (Claude Code)
 history:
