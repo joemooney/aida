@@ -44,15 +44,23 @@ fn writable(settings: &Json, main: &Path, path: &Path) -> bool {
     allowed(settings, "Write", path, main, Path::new("/h"))
 }
 
-/// `path` is denied to the write tools AND `layer` is in sandbox `denyWrite`.
+/// `path` is denied to the write tools AND `layer` is in sandbox `denyWrite`,
+/// or else an ancestor of `layer` named `.claude` is, with that whole folder
+/// closed to writes. trace:BUG-2978 | ai:claude
 fn assert_denied(settings: &Json, main: &Path, path: &Path, layer: &Path) {
-    let entry = Json::String(sandbox_allow_write_entries(&[layer.to_path_buf()]).remove(0));
     let deny_write = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
+    let listed = |p: &Path| {
+        let entry = Json::String(sandbox_allow_write_entries(&[p.to_path_buf()]).remove(0));
+        deny_write.is_some_and(|e| e.contains(&entry))
+    };
     assert!(!writable(settings, main, path), "{path:?}: {settings:#}");
-    assert!(
-        deny_write.is_some_and(|e| e.contains(&entry)),
-        "{layer:?}: {settings:#}"
-    );
+    let claude = |a: &Path| a == layer || a.file_name() == Some(".claude".as_ref());
+    let folder = layer.ancestors().find(|a| claude(a) && listed(a));
+    assert!(folder.is_some(), "{layer:?}: {settings:#}");
+    if let Some(f) = folder.filter(|f| *f != layer) {
+        let probe = f.join("aida-probe.new");
+        assert!(!writable(settings, main, &probe), "{probe:?}");
+    }
 }
 
 /// `name` (sandbox entry `layer`) is denied in both layers, while a source edit
@@ -95,38 +103,13 @@ fn bug_2911_mcp_json_denied() {
 
 #[cfg(unix)]
 #[test]
-fn bug_2911_alias_and_canonical_target_both_denied() {
-    let (_tmp, main) = fixture(|main| {
-        std::fs::rename(main.join(".claude"), main.join("cfg")).unwrap();
-        std::fs::write(main.join("cfg/settings.json"), "{}").unwrap();
-        std::os::unix::fs::symlink("cfg", main.join(".claude")).unwrap();
-    });
-    let (settings, main_allow) = launch(&main);
-    let settings = settings.unwrap();
-    for name in ["settings.json", "hooks"] {
-        for path in [main.join(".claude").join(name), main.join("cfg").join(name)] {
-            assert_denied(&settings, &main, &path, &path);
-        }
-    }
-    assert_eq!(settings["permissions"]["allow"], main_allow);
-}
-
-#[cfg(unix)]
-#[test]
 fn bug_2911_unexpressible_or_dangling_target_refuses_launch() {
     for (link, target, named, why) in [
         (".mcp.json", "c[1].json", "c[1].json", "express a deny"),
         (".mcp.json", "gone.json", ".mcp.json", "cannot resolve"),
-        // BUG-2978: `.claude` itself. trace:BUG-2978 | ai:claude
-        (".claude", "d[1]", "d[1]", "express a deny"),
-        (".claude", "gone", ".claude", "cannot resolve"),
     ] {
         let (_tmp, main) = fixture(|main| {
             std::fs::write(main.join("c[1].json"), "{}").unwrap();
-            std::fs::create_dir(main.join("d[1]")).unwrap();
-            if link == ".claude" {
-                std::fs::remove_dir_all(main.join(link)).unwrap();
-            }
             std::os::unix::fs::symlink(target, main.join(link)).unwrap();
         });
         // The launch fails: no settings, so no grant set, are produced.
@@ -191,16 +174,7 @@ fn bug_2978_claude_folder_denied_even_when_missing() {
 
 #[cfg(unix)]
 #[test]
-fn bug_2978_claude_link_and_target_denied_and_a_plain_file_refuses() {
-    let (_tmp, main) = fixture(|main| {
-        std::fs::rename(main.join(".claude"), main.join("cfg")).unwrap();
-        std::os::unix::fs::symlink("cfg", main.join(".claude")).unwrap();
-    });
-    let settings = launch(&main).0.unwrap();
-    for dir in [main.join(".claude"), main.join("cfg")] {
-        assert_denied(&settings, &main, &dir.join("x.md"), &dir);
-    }
-    assert!(writable(&settings, &main, &main.join("src/a.rs")));
+fn bug_2978_plain_file_claude_refuses_launch() {
     let (_tmp, main) = fixture(|main| {
         std::fs::remove_dir_all(main.join(".claude")).unwrap();
         std::fs::write(main.join(".claude"), "").unwrap();
@@ -222,12 +196,28 @@ fn bug_2978_worktree_below_claude_folder_launches_alone_and_refuses_beside_it() 
     assert_denied(&settings, &x, &x.join(".claude/x.md"), &x.join(".claude"));
     let error = claude_config_deny_paths(&[main.clone(), x]).unwrap_err();
     assert!(format!("{error:#}").contains(refusal), "{error:#}");
-    let (_tmp, main) = fixture(|main| {
-        std::fs::remove_dir_all(main.join(".claude")).unwrap();
-        std::os::unix::fs::symlink("..", main.join(".claude")).unwrap();
-    });
-    let error = format!("{:#}", launch(&main).0.unwrap_err());
-    assert!(error.contains(refusal), "{error}");
+}
+
+/// A linked `.claude` folder is refused at launch, for every root. trace:BUG-2978 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2978_linked_claude_folder_refuses_launch() {
+    let linked = |target: &'static str| {
+        fixture(move |main| {
+            std::fs::rename(main.join(".claude"), main.join("cfg")).unwrap();
+            std::fs::create_dir(main.join("d[1]")).unwrap();
+            std::os::unix::fs::symlink(target, main.join(".claude")).unwrap();
+        })
+    };
+    let why = |main: &Path| format!("{}/.claude is a link", main.display());
+    for target in ["cfg", "d[1]", "gone", ".."] {
+        let (_tmp, main) = linked(target);
+        let error = format!("{:#}", launch(&main).0.expect_err(target));
+        assert!(error.contains(&why(&main)), "{target}: {error}");
+    }
+    let ((_a, first), (_b, second)) = (fixture(|_| {}), linked("cfg"));
+    let error = claude_config_deny_paths(&[first, second.clone()]).unwrap_err();
+    assert!(format!("{error:#}").contains(&why(&second)), "{error:#}");
 }
 
 #[cfg(target_os = "linux")]
@@ -280,8 +270,8 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
     }
 }
 
-/// The folder entry has its own budget: a list that filled the settings
-/// budget before the folder rule still fits. trace:BUG-2978 | ai:claude
+/// The folder entry replaces the settings files below it: a list that filled
+/// the budget before is two entries now. trace:BUG-2978 | ai:claude
 #[test]
 fn bug_2978_folder_rule_leaves_the_settings_budget_alone() {
     let tmp = tempfile::tempdir().unwrap();
@@ -301,11 +291,69 @@ fn bug_2978_folder_rule_leaves_the_settings_budget_alone() {
         .collect();
     files.iter().for_each(|f| std::fs::write(f, "{}").unwrap());
     let denied = claude_config_deny_paths(std::slice::from_ref(&root)).unwrap();
-    assert!(denied.contains(&dir), "{denied:?}");
-    assert!(files.iter().all(|f| denied.contains(f)), "{denied:?}");
-    std::fs::rename(&files[63], dir.join(name(63, base + 1))).unwrap();
-    let error = claude_config_deny_paths(&[root]).unwrap_err();
+    assert_eq!(denied, [dir, root.join(".mcp.json")]);
+}
+
+/// Targets outside the folder (`.claude-files` only shares its text) and a hook
+/// path through a link inside it stay listed and count. trace:BUG-2978 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2978_targets_outside_the_folder_stay_and_count() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap().join("r".repeat(200));
+    let (dir, out) = (root.join(".claude"), root.join(".claude-files"));
+    [&dir, &out].map(|d| std::fs::create_dir_all(d).unwrap());
+    let cost = |p: &Path| 3 * p.as_os_str().len() + 20;
+    let mut left = 65536 - cost(&dir) - cost(&root.join(".mcp.json"));
+    left -= 64 * (3 * (out.as_os_str().len() + 1) + 20);
+    let (base, extra) = ((left / 3) / 64, (left / 3) % 64);
+    let name = |i: usize, len: usize| format!("t{i:0>w$}", w = len - 1);
+    let link = |i: usize| dir.join(format!("settings{i:02}.json"));
+    let targets: Vec<PathBuf> = (0..64)
+        .map(|i| out.join(name(i, base + usize::from(i < extra))))
+        .collect();
+    for (i, t) in targets.iter().enumerate() {
+        std::fs::write(t, "{}").unwrap();
+        std::os::unix::fs::symlink(t, link(i)).unwrap();
+    }
+    let denied = claude_config_deny_paths(std::slice::from_ref(&root)).unwrap();
+    assert!(targets.iter().all(|t| denied.contains(t)), "{denied:?}");
+    assert!((0..64).all(|i| !denied.contains(&link(i))), "{denied:?}");
+    let longer = out.join(name(63, base + 1));
+    std::fs::rename(&targets[63], &longer).unwrap();
+    std::fs::remove_file(link(63)).unwrap();
+    std::os::unix::fs::symlink(&longer, link(63)).unwrap();
+    let error = claude_config_deny_paths(std::slice::from_ref(&root)).unwrap_err();
     assert!(format!("{error:#}").contains("limit 65536"), "{error:#}");
+    // A hook path through a linked folder inside `.claude` keeps its own rule.
+    std::fs::remove_file(link(63)).unwrap();
+    [root.join("tmpl"), dir.join("hooks")].map(|d| std::fs::create_dir_all(d).unwrap());
+    std::os::unix::fs::symlink("../../tmpl", dir.join("hooks/ext")).unwrap();
+    write_hooks(&root, &["$CLAUDE_PROJECT_DIR/.claude/hooks/ext/later.sh"]);
+    let denied = claude_config_deny_paths(&[root]).unwrap();
+    let later = dir.join("hooks/ext/later.sh");
+    assert!(denied.contains(&later), "{denied:?}");
+}
+
+/// The final settings argument (JSON escapes too) fits. trace:BUG-2978 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2978_settings_argument_fits_with_a_long_root() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut main = std::fs::canonicalize(tmp.path()).unwrap();
+    while main.as_os_str().len() < 1900 {
+        main.push("\"".repeat(200));
+    }
+    main.push("proj");
+    std::fs::create_dir_all(main.join(".claude")).unwrap();
+    let git = crate::test_git::git_command()
+        .args(["init", "-q"])
+        .current_dir(&main)
+        .status();
+    assert!(git.unwrap().success());
+    let settings = launch(&main).0.unwrap().to_string();
+    let (root, arg) = (main.as_os_str().len(), settings.len());
+    assert!(arg < 128 * 1024, "root {root} bytes, argument {arg} bytes");
 }
 
 /// A missing `.claude` is denied under every root spelling, not only the
