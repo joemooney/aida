@@ -2,7 +2,7 @@
 //!
 //! Every path that reaches `Completed` must stamp it through the seam so the
 //! `SpecCompleted` ship record cannot be forgotten by a new path. These tests
-//! scan the non-test source of aida-cli-lib and aida-core and fail when a
+//! scan non-test source across the application crates and fail when a
 //! direct Completed assignment appears outside the seam, or when a file stamps
 //! Completed through `mark_completed` without also emitting.
 //!
@@ -32,10 +32,16 @@ fn scanned_files() -> Vec<(String, String)> {
     let core_src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../aida-core/src");
     // trace:TASK-3429 | ai:codex — retain coverage of the extracted transport.
     let mcp_src = cli_src.join("../../aida-mcp/src");
+    let server_src = cli_src.join("../../aida-server/src");
+    let bin_src = cli_src.join("../../aida-cli/src");
+    let tui_src = cli_src.join("../../aida-tui/src");
     scanned_files_under(&[
         ("aida-cli-lib", cli_src),
         ("aida-core", core_src),
         ("aida-mcp", mcp_src),
+        ("aida-server", server_src),
+        ("aida-cli", bin_src),
+        ("aida-tui", tui_src),
     ])
 }
 
@@ -517,11 +523,13 @@ fn sneaky_shortcut(req: &mut Requirement) {
     req.status = RequirementStatus::Completed;
 }
 "#;
-    assert_eq!(
-        direct_completed_writes(source),
-        1,
-        "a production Completed write outside #[cfg(test)] must still be counted"
-    );
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("lib.rs"), source).unwrap();
+    for label in ["aida-mcp", "aida-server"] {
+        let files = scanned_files_under(&[(label, tmp.path().to_path_buf())]);
+        assert_eq!(files[0].0, format!("{label}/lib.rs"));
+        assert_eq!(direct_completed_writes(&files[0].1), 1);
+    }
 }
 
 /// CRLF line endings must not change the count: `\r\n` is normalised before
@@ -614,6 +622,9 @@ fn no_direct_completed_write_outside_the_seam() {
     let allowed = allowed_direct_writes();
     let mut offenders = Vec::new();
     for (name, source) in scanned_files() {
+        if strip_cfg_test_mod_blocks(&source).contains(concat!("completion_", "veto(")) {
+            assert_eq!(name, "aida-cli-lib/completion.rs");
+        }
         let count = direct_completed_writes(&source);
         let expected = allowed.get(name.as_str()).copied().unwrap_or(0);
         if count != expected {

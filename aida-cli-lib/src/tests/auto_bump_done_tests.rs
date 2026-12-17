@@ -1556,6 +1556,99 @@ fn reconcile_status_flips_stuck_review_story_via_covers_chain() {
     );
 }
 
+fn task_4271_check_anchor(reconcile: bool, second_anchor: bool) {
+    let (_tmp, root, store_path) = init_test_project();
+    let (review, covered) =
+        seed_covers_chain_review_story(&store_path, "STORY-9501", "STORY-9502", 4601, "Done");
+    let pre = run_git(&root, &["rev-parse", "HEAD"]);
+    let storage = Storage::new(&store_path);
+    let mut store = storage.load().unwrap();
+    store
+        .get_requirement_by_spec_id_mut(&covered)
+        .unwrap()
+        .description = "## Acceptance\n- [ ] Finish validation".into();
+    if second_anchor {
+        let mut second = Requirement::new("second anchor".into(), String::new());
+        second.spec_id = Some("STORY-9503".into());
+        second.set_status_from_str("Completed");
+        second.implementation_info = Some(aida_core::ImplementationInfo {
+            completion_sha: Some(pre.clone()),
+            ..Default::default()
+        });
+        let review = store.get_requirement_by_spec_id_mut(&review).unwrap();
+        review.relationships.push(aida_core::Relationship {
+            target_id: second.id,
+            ..review.relationships[0].clone()
+        });
+        store.requirements.push(second);
+    }
+    storage.save(&store).unwrap();
+    let subject = "feat: land (STORY-9502)";
+    run_git(&root, &["commit", "--allow-empty", "-m", subject]);
+    if reconcile {
+        handle_db_reconcile_status(&store_path, None, None, false).unwrap();
+    } else {
+        auto_bump_done_to_completed(&root, &store_path, Some(&pre), &storage).unwrap();
+    }
+    assert_eq!(status_of(&storage, &covered), RequirementStatus::Done);
+    let after = storage.load().unwrap();
+    let review = after.get_requirement_by_spec_id(&review).unwrap();
+    if second_anchor {
+        assert_eq!(review.status, RequirementStatus::Completed);
+        assert_eq!(
+            review
+                .implementation_info
+                .as_ref()
+                .and_then(|i| i.completion_sha.as_deref()),
+            Some(pre.as_str())
+        );
+    } else {
+        assert_eq!(review.status, RequirementStatus::Done);
+    }
+}
+
+#[test]
+fn task_4271_auto_bump_uses_completed_anchor_only() {
+    task_4271_check_anchor(false, false);
+    task_4271_check_anchor(false, true);
+}
+
+#[test]
+fn task_4271_reconcile_status_uses_completed_anchor_only() {
+    task_4271_check_anchor(true, false);
+    task_4271_check_anchor(true, true);
+}
+
+#[test]
+fn task_4271_auto_bump_only_retries_ordinary_flips() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for response in [
+        r#"echo '[{"number":1980,"title":"More work (STORY-9501) (STORY-9502)","body":""}]'"#,
+        "exit 1",
+    ] {
+        let (_tmp, root, store_path) = init_test_project();
+        let (_, covered) =
+            seed_covers_chain_review_story(&store_path, "STORY-9501", "STORY-9502", 4601, "Done");
+        let origin = "https://github.com/example/aida.git";
+        run_git(&root, &["remote", "add", "origin", origin]);
+        let fake_gh = root.join("fake-gh");
+        crate::test_exec::write_executable(
+            &fake_gh,
+            format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'gh version test'; exit 0; fi\n{response}\n"),
+        );
+        let _gh =
+            crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", fake_gh.to_str().unwrap());
+        land_and_bump(&root, &store_path, &covered);
+        let held = crate::db_reconcile::load_held_completions(&root);
+        assert_eq!(held.len(), 1, "{response}: {held:?}");
+        assert_eq!(held[0].spec_id, covered);
+        let expected_pr = response.starts_with("echo").then_some(1980);
+        assert_eq!(held[0].open_pr, expected_pr);
+    }
+}
+
 /// BUG-106: a cluster-mode PR squash-merges with the PR TITLE as the
 /// commit subject — the covered specs' IDs never reach main's commit
 /// log. Auto-bump must follow the `(#N)` → review-story →
@@ -5275,10 +5368,16 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
 /// squash and a rebased slice commit still do not.
 // trace:TASK-1951 trace:TASK-1618 | ai:claude
 #[test]
-fn slice_subject_exclusion_is_scoped_to_rebased_commits() {
+fn task_4271_slice_subject_exclusion_is_scoped_to_rebased_commits() {
     let (_tmp, project_root, store_path) = init_test_project();
     for id in ["TASK-9301", "TASK-9302", "TASK-9303", "TASK-9304"] {
         seed_spec_at(&store_path, id, "Done");
+    }
+    for id in ["TASK-9305", "TASK-9306"] {
+        seed_spec_at(&store_path, id, "Done");
+        mutate_spec(&store_path, id, |r| {
+            r.description = "## Acceptance\n- [ ] Validate".into()
+        });
     }
     let pre_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
     for (file, subject) in [
@@ -5289,6 +5388,11 @@ fn slice_subject_exclusion_is_scoped_to_rebased_commits() {
         ("b.txt", "[3/3] feat: last slice (TASK-9302) (#52)"),
         ("c.txt", "[1/3] feat: first slice (TASK-9303) (#53)"),
         ("d.txt", "refactor(cli-lib): extract bar.rs (TASK-9304)"),
+        (
+            "e.txt",
+            "refactor(cli-lib): extract baz.rs (TASK-9305) (#54)",
+        ),
+        ("f.txt", "refactor(cli-lib): extract qux.rs (TASK-9306)"),
     ] {
         std::fs::write(project_root.join(file), "x\n").unwrap();
         run_git(&project_root, &["add", file]);
@@ -5302,6 +5406,9 @@ fn slice_subject_exclusion_is_scoped_to_rebased_commits() {
     assert!(has_flip(&flips, "TASK-9302"), "flips: {flips:?}");
     assert!(!has_flip(&flips, "TASK-9303"), "flips: {flips:?}");
     assert!(!has_flip(&flips, "TASK-9304"), "flips: {flips:?}");
+    for id in ["TASK-9305", "TASK-9306"] {
+        assert_eq!(status_of(&storage, id), RequirementStatus::Done);
+    }
 }
 
 // Fake GitLab search deliberately excludes source_branch, as the REST API does.
