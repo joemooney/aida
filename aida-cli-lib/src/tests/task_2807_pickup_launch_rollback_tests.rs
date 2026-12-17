@@ -22,6 +22,14 @@ pub(super) fn start(
     scope: &str,
     branch: Option<&str>,
 ) -> anyhow::Result<crate::session_start::SessionStartReceipt> {
+    start_with_rollback(scope, branch, true)
+}
+
+pub(super) fn start_with_rollback(
+    scope: &str,
+    branch: Option<&str>,
+    rollback: bool,
+) -> anyhow::Result<crate::session_start::SessionStartReceipt> {
     crate::session_start::session_start_with_receipt(
         scope,
         branch,
@@ -42,7 +50,7 @@ pub(super) fn start(
         /* self_claim */ true,
         /* review_coexistence */ None,
         /* contained_seat */ false,
-        /* rollback_failed_setup */ true,
+        /* rollback_failed_setup */ rollback,
         crate::session_start::PathReentry::None,
         None,
         /* done_rework_admitted */ false,
