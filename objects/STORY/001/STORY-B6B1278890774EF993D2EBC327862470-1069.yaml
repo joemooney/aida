@@ -61,12 +61,12 @@ description: |+
   AC6: --dry-run reports what would be posted, skipped or refused, and posts nothing.
   AC7: Documented exit codes, plus a contract test that fails when an output field goes away (ADR-602 point 4).
 
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T04:38:33.708039Z
-modified_at: 2026-12-17T07:04:13.632659382Z
+modified_at: 2026-12-17T07:13:03.935365547Z
 req_type: Story
 tags:
 - core-boundary
@@ -3150,6 +3150,12 @@ comments:
   modified_at: 2026-12-17T07:04:13.632659382Z
   session_id: 01a282a70034
   harness_version: codex-cli 0.167.0
+- id: 01a282d8-ebbf-78d0-b0b0-916f78b192e6
+  author: aida-publication-done
+  content: Implementer push e5cf9fde80d2 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T07:13:03.935364760Z
+  modified_at: 2026-12-17T07:13:03.935364760Z
+  session_id: 01a282a70034
 history:
 - id: 01a272ee-21ba-7a81-b99f-77c176a1376c
   author: joe
@@ -3754,6 +3760,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a282d8-ebbf-78d0-b0b0-9155fad85d34
+  author: aida-publication-done
+  timestamp: 2026-12-17T07:13:03.935361671Z
+  session_id: 01a282a70034
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 60b1224249d4e3217127bbf8ca181356244ee1c1
