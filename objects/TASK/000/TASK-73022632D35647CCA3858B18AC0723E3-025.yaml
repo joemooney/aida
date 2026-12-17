@@ -27,10 +27,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T11:51:13.107539567Z
-modified_at: 2026-12-17T18:21:25.769135077Z
+modified_at: 2026-12-17T18:23:55.593795924Z
 req_type: Task
 tags:
 - landing
+- operator-held
 - track:integration
 relationships:
 - rel_type: Child
@@ -80,6 +81,16 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2853f-1f8f-7af2-9a10-368f1716bc9f
+  author: joe
+  timestamp: 2026-12-17T18:23:56.303283808Z
+  session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
+  harness_version: 2.1.351 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-17T18:23:55.593795924Z
+deferred_until: manual:advisor
+deferred_reason: Conditions for housekeeping_auto_release, which is off; build them before it is turned on
 filed_at:
   code_sha: 19b04fd0cdd4e3a7a41c332c2e520712ef424e92
   branch: story-2768-s3a-housekeeping
