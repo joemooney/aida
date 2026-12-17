@@ -17,12 +17,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T13:16:53.811103816Z
+modified_at: 2026-12-17T13:52:42.321813647Z
 req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:087584b5
 - deferred-comment:finding-hash:a0150446
+- deferred-comment:finding-hash:cb85a9da
 relationships:
 - rel_type:
     custom: implemented-by
@@ -174,6 +175,18 @@ comments:
   modified_at: 2026-12-17T13:13:04.588865404Z
   session_id: 01a283f7-c7b1-7432-9915-e05e4817786a
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28446-cd51-7891-8766-e454c16ccbf6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb85a9da
+
+    from-review:BUG-2978
+    Reviewed sha: 0ee4b91cb8953d1f2ab416455d8e86a1032c1376
+
+    Deferred follow-up. Update the PR description with evidence for 0ee4b91cb8953d1f2ab416455d8e86a1032c1376. Its final targeted test and FAST gate marker still refer to 961a412b26489a771854bc0479561ebcbcc3dd06, and its mutation output covers the previous round. Include current targeted and gate results and both round-two mutation results when available.
+  created_at: 2026-12-17T13:52:42.321804987Z
+  modified_at: 2026-12-17T13:52:42.321804987Z
+  session_id: 01a284437290
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
