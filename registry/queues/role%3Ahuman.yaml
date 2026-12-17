@@ -453,3 +453,10 @@
   note: 'operator hold retained; date:2026-12-15: met (today is 2026-12-15)'
   added_at: 2026-12-15T00:23:04.450899262Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a22737-248e-7180-95be-01a434fc5b3c
+  position: 83000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:advisor: manual (waiting on advisor to decide)'
+  added_at: 2026-12-17T16:03:04.030944304Z
+  for_role: human
