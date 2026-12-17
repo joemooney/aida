@@ -174,6 +174,16 @@ fn rs_files(dir: &Path) -> Vec<PathBuf> {
             }
             out.extend(rs_files(&path));
         } else if path.extension().is_some_and(|e| e == "rs") {
+            // This relocated module is test-only while its parent gates its
+            // sole declaration. If the declaration changes, scan it again.
+            if path.ends_with("aida-cli-lib/src/review_prepare/tests.rs")
+                && std::fs::read_to_string(dir.with_extension("rs")).is_ok_and(|parent| {
+                    parent.contains("\n#[cfg(test)]\nmod tests;\n")
+                        && parent.matches("mod tests;").count() == 1
+                })
+            {
+                continue;
+            }
             out.push(path);
         }
     }

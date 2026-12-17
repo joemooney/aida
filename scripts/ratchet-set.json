@@ -186,7 +186,7 @@
         "--lib"
       ],
       "filter": "review_prepare::tests::",
-      "source": "aida-cli-lib/src/review_prepare.rs",
+      "source": "aida-cli-lib/src/review_prepare/tests.rs",
       "tests": [
         "bug2901_ac2_ui_retains_valid_sarif_agent_and_explicit_flag_wins",
         "review_sarif_tip_requires_executable_on_path",
