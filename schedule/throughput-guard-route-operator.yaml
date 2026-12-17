@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6204 is approved at 8bdbecdf and has not landed for 31 min (approved at 8bdbecdf13e9); [STUCK-MERGE] #6205 is approved at 05cdd85c and has not landed for 47 min (approved at 05cdd85c20a7)'
+note: 'no landing for 120 min with 1 stall(s): [STUCK-MERGE] #6208 is approved at 73550cd2 and has not landed for 67 min (approved at 73550cd2ca43)'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-17T00:00:28Z
+  trip_id: throughput-guard-route-operator@2026-12-17T02:54:49Z
   job: throughput-guard
-  error: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6204 is approved at 8bdbecdf and has not landed for 31 min (approved at 8bdbecdf13e9); [STUCK-MERGE] #6205 is approved at 05cdd85c and has not landed for 47 min (approved at 05cdd85c20a7)'
+  error: 'no landing for 120 min with 1 stall(s): [STUCK-MERGE] #6208 is approved at 73550cd2 and has not landed for 67 min (approved at 73550cd2ca43)'
