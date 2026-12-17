@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-13T06:05:48.609209862Z
+modified_at: 2026-12-17T15:56:58.326473029Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -424,6 +424,19 @@ comments:
   modified_at: 2026-12-13T06:05:48.609209862Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a284b8-933b-7382-92b1-297207563161
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-17 09:00 MST (claude-advisor-126), slice 4 of STORY-3607, on product's sketch 85fd061f2a43 (approved 08:52).
+    1. SCOPE: `skip-disjoint` leaves this spec (was slice 5). Reason: the trial has only 9 trains that it alone would have skipped, none red; too little for the looser rule, under which the combination that lands was never tested. Slice 4 (`skip-identical`) completes the spec. The sentence "AIDA itself uses skip-disjoint" in the description no longer applies. No follow-up spec is filed; a later request needs its own spec and its own data.
+    2. THE VALUE: `skip-disjoint` stays accepted in the config and behaves exactly like `always`: the train waits for its CI. The train's output says so once per train, in plain words, for example "train_ci = skip-disjoint is not available; this train waits for its CI". A test covers both: no skip, and the line appears once. The configuration guide and the config doc line say the same.
+    3. SKETCH ANSWERS: the train subject equals one of the PR's commit subjects; the train's own run is not cancelled for the first 10 skips; one proof function, used for the decision and again before the merge, with the setting read again; cap 170 added lines.
+    4. BEFORE THE LAUNCH: the 2026-12-12 23:07 condition stays. The report of the trial is read again at signing; WOULD-SKIP WITH A RED TRAIN CI must be 0 for skip-identical. Order: after STORY-2914 is on main. Clean independent review (landing authority); no landing on a ruling.
+    5. Turning the setting on for AIDA is a separate PR, after the operator has been told.
+  created_at: 2026-12-17T15:56:58.326473029Z
+  modified_at: 2026-12-17T15:56:58.326473029Z
+  session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
