@@ -11,12 +11,12 @@ description: |
   - It has one simple overview picture that reads well in light and dark mode.
   - It says that these rules stop mistakes, not harmful software under the same user account, and links to the threat model section instead of repeating it.
   - The showcase page is regenerated with its generator and its build check passes. No code changes and no new command.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T17:14:38.075642511Z
+modified_at: 2026-12-17T17:28:43.533449624Z
 req_type: Task
 tags:
 - authority
@@ -48,6 +48,12 @@ comments:
   modified_at: 2026-12-17T17:14:38.075642511Z
   session_id: 01a284fb6b13
   harness_version: codex-cli 0.167.0
+- id: 01a2850c-930d-77c2-9868-7ceeacff15b8
+  author: aida-publication-done
+  content: Implementer push 7097c5120b41 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-17T17:28:43.533449096Z
+  modified_at: 2026-12-17T17:28:43.533449096Z
+  session_id: 01a284fb6b13
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
@@ -71,6 +77,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2850c-930d-77c2-9868-7cd73be6eef9
+  author: aida-publication-done
+  timestamp: 2026-12-17T17:28:43.533447259Z
+  session_id: 01a284fb6b13
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: a4fe8c285b70e26e4c8617aa50453523a84d7e23
