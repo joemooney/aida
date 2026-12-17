@@ -3879,7 +3879,22 @@ pub(crate) fn salvage_and_cleanup_escalated_lease(
     project_root: &std::path::Path,
     lease: &SessionLease,
 ) -> bool {
-    match crate::worktree_gc::salvage_worktree_patch(
+    // Force cleanup retains unshipped clones without a separate salvage pass here.
+    if lease.worktree_path.as_os_str().is_empty()
+        || lease.tree_kind == crate::seat_clone::TreeKind::Clone
+    {
+        return force_cleanup_lease(project_root, lease);
+    }
+    if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(&lease.worktree_path) {
+        eprintln!(
+            "Kept session {} and its worktree {}: {}",
+            lease.id,
+            lease.worktree_path.display(),
+            in_use.summary(),
+        );
+        return false;
+    }
+    match crate::worktree_gc::salvage_worktree_patch_complete(
         project_root,
         &lease.scope,
         lease.role.as_deref(),

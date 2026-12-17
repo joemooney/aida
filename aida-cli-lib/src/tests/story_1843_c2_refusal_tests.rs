@@ -988,28 +988,95 @@ fn bug_2760_session_end_removal_controls_and_pushed_index() {
 }
 
 #[test]
+fn bug_2760_session_end_reports_untracked_work_with_status_config_no() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let project = repo();
+    let root = project.path();
+    let wt = repo();
+    let id = "0019f2760004";
+    let lease = write_lease(root, id, wt.path(), "main", "");
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+    git(wt.path(), &["config", "status.showUntrackedFiles", "no"]);
+    let untracked = wt.path().join("preexisting-untracked");
+    std::fs::write(&untracked, "keep\n").unwrap();
+    let err = end_removing(id, false).unwrap_err().to_string();
+    assert!(
+        err.contains("has uncommitted changes") && err.contains("preexisting-untracked"),
+        "{err}"
+    );
+    assert!(lease.is_file() && untracked.is_file());
+}
+
+#[test]
 fn bug_2760_escalated_cleanup_saves_work_or_keeps_the_tree() {
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
-    let _trust = crate::test_env::EnvVarGuard::set("AIDA_TRUST_PID_NAMESPACE", "1");
-    for fail in [false, true] {
+    use std::os::unix::fs::PermissionsExt as _;
+    let rows = ["unreadable", "blocked", "held", "saved"];
+    for (prune, row) in [false, true]
+        .into_iter()
+        .flat_map(|prune| rows.map(|row| (prune, row)))
+    {
         let repo = repo();
         let root = repo.path();
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+            root,
+            None,
+            &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
+        );
         let wt = worktree(root, "escalated");
         let extra = "escalated_to_human = \"2026-10-27T00:00:00Z\"\n";
         let lease = write_lease(root, "0019f2760003", &wt, "escalated", extra);
+        let new = wt.join("new");
         std::fs::write(wt.join("README.md"), "tracked change\n").unwrap();
-        std::fs::write(wt.join("new"), "untracked content\n").unwrap();
+        std::fs::write(&new, "untracked content\n").unwrap();
         let salvage = root.join(".aida/salvage");
-        if fail {
+        let no_patch =
+            || !salvage.exists() || std::fs::read_dir(&salvage).unwrap().next().is_none();
+        let cleanup = || {
+            if prune {
+                crate::session_misc::session_prune_escalations(false, true).unwrap();
+            } else {
+                crate::leases::cleanup_escalated_leases_for_spec(root, "TASK-1843");
+            }
+        };
+        if row == "blocked" {
             std::fs::write(&salvage, "blocks patch creation").unwrap();
+            cleanup();
+            assert!(wt.is_dir() && lease.is_file());
+            continue;
         }
-        crate::leases::cleanup_escalated_leases_for_spec(root, "TASK-1843");
-        assert_eq!((wt.exists(), lease.exists()), (fail, fail));
-        if !fail {
-            let mut patches = std::fs::read_dir(salvage).unwrap();
-            let diff = std::fs::read_to_string(patches.next().unwrap().unwrap().path()).unwrap();
-            assert!(diff.contains("+tracked change") && diff.contains("+untracked content"));
+        if row == "unreadable" {
+            std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o000)).unwrap();
+            if std::fs::read(&new).is_ok() {
+                continue;
+            }
+            cleanup();
+            assert!(
+                lease.is_file() && wt.is_dir(),
+                "unreadable work was removed"
+            );
+            assert!(wt.join("README.md").is_file() && new.is_file() && no_patch());
+            continue;
         }
+        if row == "held" {
+            let mut child = std::process::Command::new("sleep")
+                .arg("60")
+                .current_dir(&wt)
+                .spawn()
+                .unwrap();
+            cleanup();
+            child.kill().unwrap();
+            child.wait().unwrap();
+            assert!(no_patch(), "salvage wrote a patch while the tree was held");
+            assert!(wt.is_dir() && lease.is_file());
+        }
+        cleanup();
+        assert!(!wt.exists() && !lease.exists());
+        let mut patches = std::fs::read_dir(salvage).unwrap();
+        let patch = patches.next().unwrap().unwrap().path();
+        assert_eq!(patch.metadata().unwrap().permissions().mode() & 0o077, 0);
+        let diff = std::fs::read_to_string(patch).unwrap();
+        assert!(diff.contains("+tracked change") && diff.contains("+untracked content"));
     }
 }
 
