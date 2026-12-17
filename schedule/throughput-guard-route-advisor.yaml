@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-17T20:01:10.184931968Z
+last_run: 2026-12-17T20:56:04.980054046Z
 last_by:
   seat: advisor
-  session: 01a2856d-9109-7a91-9842-008c5376d5a6
+  session: 01a285b5-f446-7461-9442-55c7406d0826
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6245 is approved at 46cfbb8a and has not landed for 25 min (approved at 46cfbb8a254e) -> land #6245 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6240 has changes requested at a72b6d7e (round 2) and no lane or session on it for 85 min -> route rework of #6240 to a lane; [STUCK-REWORK] #6244 has changes requested at 327d3503 (round 1) and no lane or session on it for 86 min -> route rework of #6244 to a lane'
-due_since: 2026-12-17T20:51:42.752375824Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-17T20:51:42Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6245 is approved at 46cfbb8a and has not landed for 25 min (approved at 46cfbb8a254e) -> land #6245 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6240 has changes requested at a72b6d7e (round 2) and no lane or session on it for 85 min -> route rework of #6240 to a lane; [STUCK-REWORK] #6244 has changes requested at 327d3503 (round 1) and no lane or session on it for 86 min -> route rework of #6244 to a lane'
