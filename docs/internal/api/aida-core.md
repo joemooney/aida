@@ -208,9 +208,9 @@ internal; they may change without a deprecation cycle:
   root (`aida_core::*`) plus this document is the contract. Reaching into a
   module path that isn't named here (e.g. internals of `db::cache`,
   `object_store` internals, `dispenser` file-format details) is using internals.
-- **`oplog`, `telemetry`, `docs_review`, `review_config`, `export`, `import`
+- **`oplog`, `telemetry`, `export`, `import`
   internals, `yaml_helpers`, `block_allocation` internals, `registry`
-  internals, `daemon`** — these are `pub` for cross-crate wiring but are
+  internals** — these are `pub` for cross-crate wiring but are
   implementation detail. The few items from them that *are* contract (e.g.
   `read_atomic`/`write_atomic`, the import `execute_import`/`ImportConfig`
   family used by `aida import`) are re-exported at the crate root and listed
