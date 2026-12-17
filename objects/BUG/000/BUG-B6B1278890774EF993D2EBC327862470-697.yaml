@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-17T23:15:15.939437050Z
+modified_at: 2026-12-17T23:15:18.812616646Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1682,6 +1682,13 @@ comments:
   created_at: 2026-12-17T23:11:13.418681567Z
   modified_at: 2026-12-17T23:11:13.418681567Z
   session_id: 01a28631eadb
+- id: 01a28649-e38e-7ac0-8db4-f3953a5439a3
+  author: joe
+  content: Codex's cyber filter refused the r4 (LAST) round at 16:09 before it published; per the advisor's ruling the same signed brief 90694cfb82cd re-runs on Claude (vendor swap only, still the last round). Next work on this spec goes to Claude.
+  created_at: 2026-12-17T23:15:18.812616646Z
+  modified_at: 2026-12-17T23:15:18.812616646Z
+  session_id: 01a28643-560c-76a1-b227-d98449865cdf
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
