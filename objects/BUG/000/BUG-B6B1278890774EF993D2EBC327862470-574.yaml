@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-17T06:39:46.889817972Z
+modified_at: 2026-12-17T06:39:59.125888789Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -340,6 +340,13 @@ comments:
   created_at: 2026-12-17T06:39:46.889817972Z
   modified_at: 2026-12-17T06:39:46.889817972Z
   session_id: 01a282b8-fb38-77d0-a216-a06209b2998b
+  harness_version: 2.1.351 (Claude Code)
+- id: 01a282ba-a370-7db0-98d8-9f2107f29687
+  author: joe
+  content: 'ADVISOR RULING 2026-12-16 23:42 MST: REJECTED, replaces my ruling of 23:30. The premise was wrong: host disrad-dvp98b3puw is dell1, our own lane host (I checked hostname on dell1 and the clone path in the claims; product''s evidence is in .aida/tmp/evidence-2814.md). No pickup by Joe''s work machine is recorded. The blocked specs came from claims that ended dell1 lanes left behind: BUG-2970 C4a and C4b. A list with imac and dell1 as written in AC2 would have refused every lane on dell1. If a session of the work machine ever does take a spec, file a new bug with its hostname.'
+  created_at: 2026-12-17T06:39:59.125888789Z
+  modified_at: 2026-12-17T06:39:59.125888789Z
+  session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
