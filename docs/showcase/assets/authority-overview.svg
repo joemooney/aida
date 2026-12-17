@@ -43,7 +43,7 @@
   <text class="ink" x="433" y="279" font-size="15" text-anchor="middle">Badge ends 7 pm</text>
   <path class="edge" d="M347 182h-26v61H202" marker-end="url(#arrow)"/>
   <path class="edge" d="M347 260h-26v-17"/>
-  <text class="muted" x="260" y="231" font-size="15" text-anchor="middle">AIDA commands</text>
+  <text class="muted" x="271" y="231" font-size="13" text-anchor="middle">AIDA commands</text>
 
   <path class="edge" d="M519 164h74" marker-end="url(#arrow)"/>
   <rect class="panel" x="597" y="128" width="133" height="73" rx="4"/>
