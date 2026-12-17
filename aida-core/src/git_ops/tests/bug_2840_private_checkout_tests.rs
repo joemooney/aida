@@ -59,3 +59,48 @@ fn bug_2840_private_checkout() {
         assert!(!out.success && out.stderr.contains("gitdir"), "{out:?}");
     }
 }
+
+fn assert_independent_store(gitdir: &Path) {
+    let checkout = gitdir.join("aida-pull/trial/checkout");
+    std::fs::create_dir_all(checkout.join("objects")).unwrap();
+    run_git(&checkout, &["init"]);
+    std::fs::write(checkout.join("metadata.yaml"), "{}").unwrap();
+    let seat = crate::seat_clone_detect::seat_clone_root(&checkout);
+    let expected = build_host_git_command(&checkout, &checkout, true, seat, None);
+    let expected = format!("{expected:?}");
+    let actual = host_git_command(&checkout);
+    assert!(expected.contains("core.hooksPath="));
+    assert_eq!(format!("{actual:?}"), expected);
+}
+
+#[test]
+fn bug_2840_independent_repositories() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, store) = bug_1929_main_with_store(dir.path());
+    assert_independent_store(&main.join(".git"));
+    let gitdir = run_git(&store, &["rev-parse", "--absolute-git-dir"]);
+    assert_independent_store(Path::new(&gitdir));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2840_native_pointer_bytes() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (main, store) = bug_1929_main_with_store(dir.path());
+    let gitdir = run_git(&store, &["rev-parse", "--absolute-git-dir"]);
+    let private = Path::new(&gitdir).join("aida-pull/trial/checkout");
+    let path = private.to_str().unwrap();
+    run_git(&main, &["worktree", "add", "--detach", path]);
+    let parent = dir.path().join(std::ffi::OsStr::from_bytes(b"native-\xff"));
+    std::fs::create_dir(&parent).unwrap();
+    let moved = parent.join(".aida-store");
+    let mut command = crate::test_git::git_command();
+    command.current_dir(main).args(["worktree", "move"]);
+    let output = command.arg(store).arg(moved).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    for arg in ["--version", "status"] {
+        let output = git(&private, &[arg]).unwrap();
+        assert!(output.success, "{output:?}");
+    }
+}

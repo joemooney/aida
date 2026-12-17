@@ -155,24 +155,56 @@ pub fn host_fetch_git_command(cwd: &Path) -> Command {
 }
 
 // trace:BUG-2840 | ai:codex
+fn read_git_path(path: &Path, prefix: &[u8]) -> std::io::Result<PathBuf> {
+    let mut bytes = crate::seat_clone_detect::read_regular_file_bytes(path)?;
+    while matches!(bytes.last(), Some(b'\r' | b'\n')) {
+        bytes.pop();
+    }
+    let path = bytes
+        .strip_prefix(prefix)
+        .filter(|p| !p.is_empty() && !p.contains(&0))
+        .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidData))?;
+    #[cfg(unix)]
+    let path: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(path);
+    #[cfg(not(unix))]
+    let path = std::str::from_utf8(path).map_err(std::io::Error::other)?;
+    Ok(PathBuf::from(path))
+}
+
 fn private_checkout_root(cwd: &Path) -> Result<Option<(PathBuf, PathBuf)>> {
-    use crate::seat_clone_detect::read_regular_file_result as read_pointer;
+    use std::io::ErrorKind::NotFound;
     let absolute = lexically_normal(&std::path::absolute(cwd)?);
-    let roots = absolute.ancestors().zip(absolute.ancestors().skip(2));
-    for (checkout, pull) in roots.filter(|(_, p)| p.ends_with("aida-pull")) {
+    let roots = absolute.ancestors();
+    let pairs = roots.clone().zip(roots.clone().skip(2));
+    for (checkout, pull) in pairs.filter(|(_, p)| p.ends_with("aida-pull")) {
         let gitdir = pull.parent().context("private checkout has no git dir")?;
         if !std::fs::symlink_metadata(gitdir.join("HEAD")).is_ok_and(|m| m.is_file()) {
             continue;
         }
-        let live_git = match read_pointer(&gitdir.join("gitdir")) {
-            Ok(path) => {
-                let path = path.trim_end_matches(['\r', '\n']);
-                anyhow::ensure!(!path.is_empty(), "empty private checkout gitdir");
-                gitdir.join(path)
+        for root in roots.clone().take_while(|root| root.starts_with(checkout)) {
+            let dotgit = root.join(".git");
+            match std::fs::symlink_metadata(&dotgit) {
+                Err(err) if err.kind() == NotFound => continue,
+                Err(err) => return Err(err).context("checking private checkout .git"),
+                Ok(m) if root != checkout || m.is_dir() || m.is_symlink() => return Ok(None),
+                Ok(_) => {}
             }
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound && gitdir.ends_with(".git") => {
-                gitdir.to_path_buf()
+            let target =
+                root.join(read_git_path(&dotgit, b"gitdir: ").context("reading checkout gitdir")?);
+            let common = |dir: &Path| match read_git_path(&dir.join("commondir"), b"") {
+                Ok(path) => dir.join(path).canonicalize(),
+                Err(err) if err.kind() == NotFound => dir.canonicalize(),
+                Err(err) => Err(err),
+            };
+            let target = common(&target).context("resolving checkout commondir")?;
+            if target != common(gitdir).context("resolving live commondir")? || !target.is_dir() {
+                return Ok(None);
             }
+            break;
+        }
+        let live_git = match read_git_path(&gitdir.join("gitdir"), b"") {
+            Ok(path) => gitdir.join(path),
+            Err(err) if err.kind() == NotFound && gitdir.ends_with(".git") => gitdir.to_path_buf(),
             Err(err) => return Err(err).context("reading private checkout gitdir"),
         };
         let live = live_git
@@ -182,16 +214,15 @@ fn private_checkout_root(cwd: &Path) -> Result<Option<(PathBuf, PathBuf)>> {
         let target = if std::fs::symlink_metadata(&dotgit).is_ok_and(|m| m.is_dir()) {
             dotgit
         } else {
-            let text = read_pointer(&dotgit).context("reading private checkout gitdir backlink")?;
-            let target = text.trim_end_matches(['\r', '\n']).strip_prefix("gitdir: ");
-            live.join(target.context("invalid private checkout gitdir backlink")?)
+            let path = read_git_path(&dotgit, b"gitdir: ").context("reading gitdir backlink")?;
+            live.join(path)
         };
         anyhow::ensure!(
             target.canonicalize().ok() == Some(gitdir.canonicalize()?),
             "private checkout gitdir backlink does not point to {}",
             gitdir.display()
         );
-        return Ok(Some((live.to_path_buf(), checkout.to_path_buf())));
+        return Ok(is_store_tree(live).then(|| (live.to_path_buf(), checkout.to_path_buf())));
     }
     Ok(None)
 }
