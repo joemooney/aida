@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-17T16:34:20.769172197Z
+modified_at: 2026-12-17T16:34:25.453410334Z
 req_type: Story
 tags:
 - architecture
@@ -470,6 +470,13 @@ comments:
     A reference merge (commit a4fe8c285b70, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-17T16:34:20.769167540Z
   modified_at: 2026-12-17T16:34:20.769167540Z
+- id: 01a284da-db97-7c20-9e00-57e87bcd18c0
+  author: joe
+  content: 'Advisor ruling, 2026-12-17 09:36 MST: STORY-3962, next slice (AI helpers and tracker calls that nothing uses). PR 6231 is on main, so the condition in the brief is met. The whole task is the signed brief .aida/tmp/brief-STORY-3962-ai-integrations-signed.md, sha256 cbef6fe7fef9. New branch story-3962-unused-ai-integrations from main a4fe8c285b7, codex, Refs (the story stays open), at most 30 added lines. The cosmetic finding of the review of PR 6231 (the words "session info" in docs/internal/api/aida-core.md) is part of this brief.'
+  created_at: 2026-12-17T16:34:25.303003084Z
+  modified_at: 2026-12-17T16:34:25.303003084Z
+  session_id: 01a284b5-5678-7c23-8775-d88fe51d5710
+  harness_version: 2.1.351 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
