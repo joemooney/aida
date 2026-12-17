@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T16:37:20.573094920Z
-modified_at: 2026-12-17T18:04:51.477903702Z
+modified_at: 2026-12-17T18:30:51.568125682Z
 req_type: Task
 tags:
 - authority
@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:5a54cc3f
 - deferred-comment:finding-hash:7a9fdc6e
 - deferred-comment:finding-hash:85e553c5
+- deferred-comment:finding-hash:a6c477ce
 - deferred-comment:finding-hash:bd03bb7a
 - deferred-comment:finding-hash:c199894b
 - deferred-comment:finding-hash:cea302fc
@@ -202,6 +203,18 @@ comments:
   modified_at: 2026-12-17T18:04:51.477877356Z
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28545-75b0-77e2-ad88-0b112cc70d5d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6c477ce
+
+    from-review:TASK-4402
+    Reviewed sha: 3c6a5dba9ae82c68119c2f29913ef9f680449804
+
+    Deferred documentation follow-up for TASK-4402. In docs/advanced/authority-and-seats.md:26–30, clarify that --delegate-seat implementer passes a child grant. A fresh standalone headless implementer can also start with baseline authority when that delegation is absent, as shown by aida-cli-lib/src/queue_cmd/work.rs:4025–4035 and aida-cli-lib/src/gate/seat_authority.rs:3458–3464,3503–3516. Pinned main b6e9552680fb562048ad9a6f2cd4be098da2cba6 has the same baseline fallback. The documented grant-bearing recipe is valid. This follow-up would help an operator choose the permissions the child needs.
+  created_at: 2026-12-17T18:30:51.568121912Z
+  modified_at: 2026-12-17T18:30:51.568121912Z
+  session_id: 01a285424edd
 history:
 - id: 01a284df-d805-7032-86d4-f7f690890216
   author: joe
