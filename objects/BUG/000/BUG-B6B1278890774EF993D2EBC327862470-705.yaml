@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-17T10:33:20.281304139Z
-modified_at: 2026-12-17T10:42:09.243589531Z
+modified_at: 2026-12-17T11:29:47.068076066Z
 req_type: Bug
 tags:
 - containment
@@ -29,6 +29,15 @@ comments:
   modified_at: 2026-12-17T10:37:30.687142231Z
   session_id: 01a28388-0cfc-7dd3-a2af-1e9f9b585186
   harness_version: 2.1.351 (Claude Code)
+- id: 01a283c3-f43c-73a3-b393-8519ed07ed5a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: af2d1aabd0b (PR 6221). Acceptance: the rest of the .claude folder of every write root is denied in both layers (T1, T2), including the link and its target (T3), a seat clone (T6), and a worktree below another root's .claude (T4). The new refusal is proven by the two-root list and by .claude -> .. (T5). All 5 new tests fail with the fix reverted. Probes: the refusal fails closed (an unresolvable root or .claude refuses); starts_with compares whole path components, so .claude-x does not match; a .claude link to / or to $HOME refuses. The only existing assertion I changed is the named settings-directory test, as the brief asks. Residual risk: bug_1929_linked_worktree_grants_its_own_main_only compares the exact denyWrite list and now fails because the list includes wt/.claude. I left it unchanged as the brief says, and it needs an advisor decision. The bug_2381 and bug_2151 resume_config failures happen in this lane with the fix reverted too (sandbox). T4 and T5 are merged into one test to stay within the line cap.
+  created_at: 2026-12-17T11:29:47.068076066Z
+  modified_at: 2026-12-17T11:29:47.068076066Z
+  session_id: 01a28397c369
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28393-e4c6-73f0-882a-686ab54ded83
   author: joe
