@@ -3,6 +3,7 @@ use std::fs;
 use std::os::unix::{fs::PermissionsExt, process::ExitStatusExt};
 
 const SPEC: &str = "objects/BUG/000/BUG-1.yaml";
+const SHIM_DIR: &str = "bug-2840-git-shim";
 
 fn run(repo: &Path, args: &[&str]) -> String {
     let result = git(repo, args).unwrap();
@@ -61,15 +62,18 @@ fn scratch(store: &Path) -> PathBuf {
     PathBuf::from(run(store, &["rev-parse", "--absolute-git-dir"])).join("aida-pull")
 }
 
-fn child(store: &Path, test: &str, action: &str) -> std::process::ExitStatus {
-    let bin = store.parent().unwrap();
+fn child(store: &Path, action: &str) -> std::process::ExitStatus {
+    let bin = store.parent().unwrap().join(SHIM_DIR);
+    fs::create_dir(&bin).unwrap();
     let shim = bin.join("git");
     fs::write(&shim, format!("#!/bin/sh\ncase \" $* \" in *' diff --name-only --diff-filter=U '*) {action};; esac\nexec /usr/bin/git \"$@\"\n")).unwrap();
     fs::set_permissions(&shim, fs::Permissions::from_mode(0o755)).unwrap();
-    let test = format!("git_ops::tests::bug_2840_private_rebase_tests::{test}");
-    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let test = "git_ops::tests::bug_2840_private_rebase_tests::pull_child";
+    let path =
+        std::env::join_paths([bin.as_path(), Path::new("/usr/bin"), Path::new("/bin")]).unwrap();
     Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", &test])
+        .args(["--ignored", "--exact", test])
+        .current_dir(bin)
         .env("PATH", path)
         .env("BUG_2840_CHILD_STORE", store)
         .status()
@@ -77,15 +81,21 @@ fn child(store: &Path, test: &str, action: &str) -> std::process::ExitStatus {
 }
 
 #[test]
+#[ignore = "subprocess entry point for the kill and moved-tip regressions"]
+fn pull_child() {
+    let bin = std::env::current_dir().unwrap();
+    assert_eq!(bin.file_name().unwrap(), SHIM_DIR);
+    let store = bin.with_file_name(".aida-store");
+    let error = pull(&store).unwrap_err().to_string();
+    assert!(error.contains("the store moved during the pull"), "{error}");
+}
+
+#[test]
 fn killed_pull() {
-    if let Some(store) = std::env::var_os("BUG_2840_CHILD_STORE") {
-        pull(Path::new(&store)).unwrap();
-        panic!("Git stand-in did not kill the pull");
-    }
     let dir = tempfile::tempdir().unwrap();
     let (store, _) = fixture(dir.path(), SPEC, true);
     let before = head_sha(&store).unwrap();
-    let killed = child(&store, "killed_pull", r#"kill -KILL "$PPID""#);
+    let killed = child(&store, r#"kill -KILL "$PPID""#);
     assert_eq!(killed.signal(), Some(libc::SIGKILL));
     assert_eq!(current_branch(&store).unwrap(), "aida-store");
     assert_eq!(head_sha(&store).unwrap(), before);
@@ -100,16 +110,11 @@ fn killed_pull() {
 
 #[test]
 fn refuses_moved_tip() {
-    if let Some(store) = std::env::var_os("BUG_2840_CHILD_STORE") {
-        let error = pull(Path::new(&store)).unwrap_err().to_string();
-        assert!(error.contains("the store moved during the pull"), "{error}");
-        return;
-    }
     let dir = tempfile::tempdir().unwrap();
     let (store, _) = fixture(dir.path(), SPEC, true);
     let moved = run(&store, &["rev-parse", "HEAD^"]);
     let action = r#"/usr/bin/git -C "$BUG_2840_CHILD_STORE" reset --keep HEAD^ || exit 1"#;
-    assert!(child(&store, "refuses_moved_tip", action).success());
+    assert!(child(&store, action).success());
     assert_eq!(head_sha(&store).unwrap(), moved);
 }
 
