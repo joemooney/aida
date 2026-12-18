@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T18:49:41.456991931Z
+modified_at: 2026-12-18T19:03:11.254006353Z
 req_type: Story
 tags:
 - adopter
@@ -662,6 +662,26 @@ comments:
   modified_at: 2026-12-18T18:49:41.456991931Z
   session_id: 01a28a4b-e920-7353-836c-0d25f893397f
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a89-6a96-70b3-a99b-6add997a8edc
+  author: joe
+  content: |
+    Stub & caller inventory notes for the post-Batch-8 removal of the legacy automated AI review engine from core `aida` (as invited by advisor ruling `09d5d59d`):
+
+    1. **`review-watch` coupling:** Zero — none of `review_watch*.rs` calls `review_prepare`.
+    2. **CLI delegation stub (`aida review prepare`):**
+       - Mirror the `aida review ui` -> `aida review workbench` extension pattern (`review_cmd.rs:69`): resolve the `aida-review-workbench` extension binary (e.g. via `AIDA_REVIEW_WORKBENCH_BIN` / `PATH`, or core's existing extension launcher), exec `aida-review-workbench prepare` forwarding raw arguments, and propagate its exit code unchanged.
+       - When the extension is absent, exit non-zero with a clear message that automated AI review (`aida review prepare`) requires the `aida-review-workbench` extension.
+       - `aida review propose-fixes` can follow the same extension delegation (or be removed alongside `launch/review_propose_fixes.rs`); `aida review waivers` operates on local review-sync metadata and can stay in core next to `aida review sync` if desired.
+       - Exit codes currently mapped in `orchestrator_leases.rs:903-913,1040-1057` (`PARTIAL_REVIEW_EXIT_CODE`, `NOTHING_TO_REVIEW_EXIT_CODE`, `UNREVIEWED_FILES_EXIT_CODE`) can be retired from core once `aida review prepare` delegates directly and returns the child exit code.
+    3. **Other core callers currently importing from `review_prepare::` (to decouple cleanly before deletion):**
+       - `pr_cmd/shipping.rs:98` and `ship_from_seat.rs:3160` call `review_pre_pr::pre_pr_review` (already best-effort warning-only when `[pre_pr_review]` is enabled in trusted review rules): can delegate to `aida-review-workbench prepare` when installed and emit a clear warning/skip when absent.
+       - `agent_rotation.rs:401,443` imports `review_prepare::{confined_dir, PinnedDir}` — pure filesystem-pinning helper; move to a small shared fs module.
+       - `review_hub.rs` (`aida review sync`) only uses `MAX_SARIF_INPUT_BYTES` and `git_user_identity`.
+       - `review_comments.rs` (`aida review comments`) uses `LinkedSpecAcceptance`, `COMMENT_CAP`, and `publication_work_items`.
+       - `launch/vendor_run.rs:691` test checks `DEADLINE_MAX == review_prepare::RUN_DEADLINE` (trivially inline `900s`).
+    4. **Core primitives to KEEP intact:** `aida vendor run` / `aida vendor list` (zero-tool `bwrap` runner used by `aida-review-workbench` at runtime), `aida review sync`, `aida review comments`, and PR gate/watch/verdict ledger commands (`gate/review_*`, `review_watch*`).
+  created_at: 2026-12-18T19:03:11.254006353Z
+  modified_at: 2026-12-18T19:03:11.254006353Z
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
