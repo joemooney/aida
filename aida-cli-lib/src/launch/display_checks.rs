@@ -75,12 +75,14 @@ pub(crate) struct Attended<'a> {
 }
 
 /// `ctx` with the display variables when every check holds, else unchanged.
-/// The only place that gives them to a contained seat.
+/// The only place that gives them to a contained seat. A refusal line goes
+/// to `notice` best-effort: a failed write never stops the launch.
 pub(crate) fn apply(
     mut ctx: LaunchContext,
     how: &Attended<'_>,
     probe: impl FnOnce(&LaunchContext) -> Probe,
     paste_images: impl FnOnce(&Path) -> bool,
+    notice: &mut dyn std::io::Write,
 ) -> LaunchContext {
     let worktree = ctx.cwd().to_path_buf();
     match check(&ctx, how, &worktree, probe, paste_images) {
@@ -88,7 +90,7 @@ pub(crate) fn apply(
         // trace:STORY-3597 | ai:claude
         Err(refusal) => {
             if let Some(line) = refusal.line() {
-                eprintln!("{line}");
+                let _ = writeln!(notice, "{line}");
             }
         }
     }

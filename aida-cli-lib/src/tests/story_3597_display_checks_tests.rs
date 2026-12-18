@@ -162,20 +162,82 @@ fn story_3597_the_off_line_is_printed_only_when_paste_was_wanted() {
     assert_eq!((NotAttended.line(), SettingOff.line()), (None, None));
 }
 
+/// A notice writer whose every write fails, as a full or closed stderr.
+struct Failing;
+
+impl std::io::Write for Failing {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::ErrorKind::StorageFull.into())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// `apply` writes one line for Settings and Probe, none for a seat that is
+/// no candidate or whose paste is off; a failed write keeps the launch.
+// trace:STORY-3597 | ai:claude
+#[test]
+fn story_3597_apply_writes_the_off_line_best_effort() {
+    let s = seat();
+    let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
+    let rows = [
+        (off, how(None, false), true, Refusal::Settings),
+        (argv(&s.2), how(None, false), true, Refusal::Probe),
+        (
+            argv(&s.2),
+            how(Some("reviewer"), false),
+            true,
+            Refusal::NotAttended,
+        ),
+        (argv(&s.2), how(None, false), false, Refusal::SettingOff),
+    ];
+    for (args, how, paste, refusal) in rows {
+        let mut out = Vec::new();
+        let got = apply(
+            ctx(&s, args, &DISPLAY),
+            &how,
+            |_| Probe::Unknown,
+            |_| paste,
+            &mut out,
+        );
+        assert!(!got.attended_display, "{refusal:?}");
+        let want = refusal.line().map(|l| format!("{l}\n")).unwrap_or_default();
+        assert_eq!(String::from_utf8(out).unwrap(), want, "{refusal:?}");
+    }
+    let main = envs(&spawn_agent(&ctx(&s, argv(&s.2), &DISPLAY)).unwrap());
+    let got = apply(
+        ctx(&s, argv(&s.2), &DISPLAY),
+        &how(None, false),
+        |_| Probe::Unknown,
+        |_| true,
+        &mut Failing,
+    );
+    assert_eq!(envs(&spawn_agent(&got).unwrap()), main);
+}
+
 #[test]
 fn story_3597_all_facts_and_a_blocked_probe_allow_the_display() {
     let s = seat();
     let fresh = || ctx(&s, argv(&s.2), &DISPLAY);
     let main = envs(&spawn_agent(&fresh()).unwrap());
     for probe in [Probe::Unknown, Probe::Open] {
-        let got = apply(fresh(), &how(None, false), move |_| probe, |_| true);
+        let sink = &mut std::io::sink();
+        let got = apply(fresh(), &how(None, false), move |_| probe, |_| true, sink);
         assert_eq!(envs(&spawn_agent(&got).unwrap()), main, "{probe:?}");
     }
     let mut want = main.clone();
     for (key, value) in DISPLAY {
         assert!(want.insert(key.into(), value.into()).is_none(), "{key}");
     }
-    let got = apply(fresh(), &how(None, false), |_| Probe::Blocked, |_| true);
+    let sink = &mut std::io::sink();
+    let got = apply(
+        fresh(),
+        &how(None, false),
+        |_| Probe::Blocked,
+        |_| true,
+        sink,
+    );
     assert_eq!(envs(&spawn_agent(&got).unwrap()), want);
 }
 
@@ -575,8 +637,10 @@ fn story_3597_a_stalled_branch_lookup_is_off_within_its_limit() {
         tx.send(paste_images_within(Some(&home), &root, limit))
             .unwrap();
     });
-    let got = rx.recv_timeout(limit + std::time::Duration::from_secs(5));
-    // Release a git still waiting on the FIFO; with no reader this fails.
+    // Well below the old fixed five seconds, with room for CI scheduling.
+    let got = rx.recv_timeout(std::time::Duration::from_secs(2));
+    // The cleanup watchdog, independent of the code under test: release a
+    // git still waiting on the FIFO; with no reader this fails.
     use std::os::unix::fs::OpenOptionsExt;
     let mut release = std::fs::OpenOptions::new();
     drop(

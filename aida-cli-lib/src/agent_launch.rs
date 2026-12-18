@@ -8047,7 +8047,8 @@ pub(crate) fn build_generation_command(
             posture,
         };
         // The probe comes in a later slice; until then paste stays off.
-        apply(ctx, &how, |_| Probe::Unknown, paste_images)
+        let stderr = &mut std::io::stderr();
+        apply(ctx, &how, |_| Probe::Unknown, paste_images, stderr)
     } else {
         ctx
     };
