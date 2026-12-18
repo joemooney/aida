@@ -1,5 +1,6 @@
 id: 01a28a50-cfd5-7023-9838-94d7eb6da34c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1097
+agreed_id: STORY-4393
 title: Support --channel <name> on aida agent new for cross-machine peer coordination
 description: |-
   Add transport-aware channel support (`--channel <SPEC>`, plus optional unified `aida channel` routing) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to communicate over the appropriate transport based on sender/receiver topology.
@@ -98,6 +99,12 @@ history:
       - Spawned agent environment exports `AIDA_CHANNEL`, `AIDA_CHANNEL_TRANSPORT`, and (for `msg`) `AIDA_MSG_CHANNEL`.
       - Launch prompt includes the matching transport brief and trust-boundary rules.
       - Unit tests cover spec parsing, transport auto-selection, validation errors, env propagation, and prompt injection.
+- id: 01a28a66-7c77-7921-93fc-538d954dd9bc
+  author: joe
+  timestamp: 2026-12-18T18:25:02.071060852Z
+  session_id: 01a28a48-084b-7ba0-a494-a0c28691f551
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
   branch: main
