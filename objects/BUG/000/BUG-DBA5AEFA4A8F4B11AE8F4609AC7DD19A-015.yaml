@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T02:50:53.091694166Z
+modified_at: 2026-12-18T03:28:36.613108153Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -366,6 +366,26 @@ comments:
   modified_at: 2026-12-18T02:34:07.778017219Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28731-c966-7f20-950b-016ff70f0cbf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6210796891b2098203d97bef97a822bc12348a3f and the native pending diff. The committed merge-base diff and untracked file list are empty. The four-file pending diff adds 106 lines.
+
+    AC3: [evidence: behavioral-test] `bug_2883_list_says_when_it_last_pulled` and `bug_2883_recreated_checkout_shows_no_old_stamp` cover the no-pull state, offline listing, age text, successful and failed pulls, and recreation with a byte-identical profile. The tests are at aida-cli/tests/task_3096_intake_transport.rs:196 and :230. The stamp write and display are at aida-cli-lib/src/intent_intake.rs:1215 and :2001. AC1, AC2 and AC4 are outside this slice.
+
+    The read and write use the same checkout-relative name and RFC3339 format. Consumers use `.messages`, and the list preserves zero, one or many rows. Branches all have to finish before the stamp advances, including a successful probe of an empty remote. The existing private-file checks handle links and replaced directories, and invalid data falls back to the no-pull display. The native pending diff preserves the initial creation block and safety checks byte for byte. The deliberately misplaced stamp reproduced the stale age after recreation.
+
+    The JSON change requires every caller to consume `.messages`. A stamp read or write failure can leave the age unavailable or stale while intake sync and message listing continue.
+
+    A manual smoke test against a temporary bare remote confirmed that a successful empty sync records a UTC timestamp, invalid UTF-8 and symlink stamps give the no-pull display, and a future timestamp prints without an age.
+
+    The complete intake integration target passed all 43 tests as the last Cargo test on frozen tree d2e1c3594af4ba3a591d1c624522bb66a831c72f. Both negative controls failed as expected. The production build check, 51 fast gates, JSON audit, CI guards, gate-path and registry tests, intake and relay unit tests, formatting, ratchets and Python checks passed. The Python relay suite used the lane-built AIDA_TEST_BIN and skipped its CI-only fixture.
+  created_at: 2026-12-18T03:28:36.613108153Z
+  modified_at: 2026-12-18T03:28:36.613108153Z
+  session_id: 01a2870f08d5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
