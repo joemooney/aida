@@ -15,11 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T20:17:11.004304411Z
+modified_at: 2026-12-18T21:32:16.687803805Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
 - deferred-comment:finding-hash:1043c9df
+- deferred-comment:finding-hash:145abe20
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
@@ -1996,6 +1997,18 @@ comments:
   created_at: 2026-12-18T19:59:16.497222505Z
   modified_at: 2026-12-18T19:59:16.497222505Z
   session_id: 01a28a792c18
+- id: 01a28b11-e9af-7440-8502-f9116e1579fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:145abe20
+
+    from-review:PR-6323
+    Reviewed sha: e42d2a0cb974f0f1b31a6357f0d036be248a2edc
+
+    Shared gate marker readers can block on non-regular files. Harden the mandate tombstone reader in gate/mandate.rs and the unchecked hold marker reader in gate/ledger/hold.rs for all callers. Preserve conservative stop or hold handling.
+  created_at: 2026-12-18T21:32:16.687799061Z
+  modified_at: 2026-12-18T21:32:16.687799061Z
+  session_id: 01a28b0f29ed
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
