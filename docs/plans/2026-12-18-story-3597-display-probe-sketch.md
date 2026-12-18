@@ -4,7 +4,7 @@
 
 Sketch for advisor signature before any code. Read at `origin/main` `7f61f9ecb9b`. Line numbers are at that commit.
 
-**Bottom line.** Claude Code 2.1.337 has no documented command that runs one shell command in its sandbox. Without a model call, the only way found to run a command in the seat's own sandbox is a local stand-in for the API (point 2). That has not been tried yet. So the first probe slice is a spike. Until the spike works, paste stays off by default (Joe's condition b) and production keeps passing a fixed `Unknown`.
+**Bottom line.** Claude Code 2.1.337 has no documented command that runs one shell command in its sandbox. Without a model call, the only way found to run a command in the seat's own sandbox is a local stand-in for the API (point 2). The spike of 2026-12-18 showed that it works (see the last section). Until the later slices are signed, paste stays off by default (Joe's condition b) and production keeps passing a fixed `Unknown`.
 
 ## 1. Is another order needed at all?
 
@@ -121,11 +121,37 @@ On the iMac (X11): run `aida agent display-probe`, then `aida agent new claude` 
 
 ## Open questions for the advisor
 
-1. Does `claude -p --bare` keep the `--settings` sandbox block and run Bash in the sandbox? Slice 1 answers this.
+1. Answered, see the last section: yes. Does `claude -p --bare` keep the `--settings` sandbox block and run Bash in the sandbox? Slice 1 answers this.
 2. Is a local API stand-in acceptable under Joe's condition b, or does it count as a model call? If not, the story keeps paste off for contained seats and closes its probe slices.
 3. 7 days as the maximum age, or less?
 4. May a launch start the probe in the background after the spawn, or only a person?
 5. Is it acceptable that a stalled read leaves a blocked helper thread, which can delay the exit of aida after the seat ends?
 6. Should `GIT_CONFIG_NOSYSTEM=1` and the removal of `GIT_EXEC_PATH` be added too? This sketch leaves them out to keep `safe.directory` and odd installs working.
 7. Is `LaunchContext` `Send`, or must `check` copy what it needs onto the helper thread? Not checked.
-8. Does the `sandbox` object carry per-seat paths (filesystem or network lists)? If so, every seat misses the cache and the key must hash only the fields that govern sockets. Not checked.
+8. Answered, see the last section: yes. Does the `sandbox` object carry per-seat paths (filesystem or network lists)? If so, every seat misses the cache and the key must hash only the fields that govern sockets. Not checked.
+
+## Result of slice 1 (spike, 2026-12-18)
+
+**The stand-in runs a sandboxed Bash command without a model call.** Claude Code 2.1.352 on the operator's Linux host (X11) ran with `-p`, `--setting-sources project`, a `--settings` document, an empty home directory, a dummy key and `ANTHROPIC_BASE_URL` pointing to a small server on loopback. The server answered the first request with one Bash tool call and ended the turn on the second. The probe's output came back in the tool result. Each run took about 1 second and two requests.
+
+The probe tried four AF_UNIX targets: the X11 socket by path and by abstract name, and a test listener by path and by abstract name.
+
+| Where and which `sandbox` object | AF_UNIX by path | AF_UNIX by abstract name |
+|---|---|---|
+| on the host, no Claude | connected | connected |
+| the four fixed fields that aida generates | `socket()` EPERM | `socket()` EPERM |
+| the same, plus paths A and one allowed domain | `socket()` EPERM | `socket()` EPERM |
+| the same, plus other paths B and two other domains | `socket()` EPERM | `socket()` EPERM |
+| control: the four fields plus `network.allowAllUnixSockets: true` | connected | ECONNREFUSED |
+| control: `enabled: false` | connected | connected |
+
+- Every row except the host row ran with and without `--bare`. The answers were the same, so `--bare` keeps the sandbox block (open question 1).
+- `socket(AF_INET)` worked in every row, so the probe itself ran.
+- The controls show that the probe sees an open socket when there is one.
+- One run under `strace -f` (`connect` and `sendto`) showed one internet destination: the stand-in on 127.0.0.1.
+
+**Which fields decide the answer (open question 8).** `enabled` and `network.allowAllUnixSockets` do. `filesystem.allowWrite`, `filesystem.denyWrite` and `network.allowedDomains` differ between seats and did not change the answer. In an earlier run with 2.1.351, a `network.allowUnixSockets` list had no effect on Linux either. So a cache key may leave out the paths and domains that belong to one seat. It must hold `enabled`, `failIfUnavailable`, `allowUnsandboxedCommands` and every `network` field except the domain list, and treat an unknown field as a miss.
+
+**Limits.** The settings were written by hand in the shape that aida generates, not taken from the launcher. Only `-p` was run, not an interactive seat. Wayland was not tested. The probe cannot run inside another sandbox. The stand-in speaks a wire format that can change with any Claude Code version, so every answer but the exact expected one must stay `Unknown`.
+
+Slices 2 to 6 are still not signed. Paste stays off for contained seats until they are.
