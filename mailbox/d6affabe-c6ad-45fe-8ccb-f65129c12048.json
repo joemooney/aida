@@ -1,0 +1,21 @@
+{
+  "id": "d6affabe-c6ad-45fe-8ccb-f65129c12048",
+  "thread_id": "d6affabe-c6ad-45fe-8ccb-f65129c12048",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797598350894,
+  "body": "pushed: #6301 @7b57ae31900 (BUG-2883 S2'd r1). The lane has ended, the head is unchanged and the PR body is complete for round 1. Read by product, no objection. The fresh review can start.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:67db8a45ea1f9a46307cf652e9c30b977f5eebcfd78801bd340aff2b0dd63dc0",
+  "from_vendor": "claude"
+}
