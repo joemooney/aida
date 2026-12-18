@@ -34,20 +34,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T08:44:26.226649864Z
+modified_at: 2026-12-18T08:48:21.605709828Z
 req_type: Story
 tags:
 - containment
 - deferred-comment:finding-hash:0e640a3c
 - deferred-comment:finding-hash:1d529179
 - deferred-comment:finding-hash:36aec38f
+- deferred-comment:finding-hash:42f3a333
+- deferred-comment:finding-hash:592aafb4
 - deferred-comment:finding-hash:646fafcc
 - deferred-comment:finding-hash:6b87ad0e
+- deferred-comment:finding-hash:6dbabeb7
 - deferred-comment:finding-hash:aaa3a85a
 - deferred-comment:finding-hash:b225894e
 - deferred-comment:finding-hash:b5ce9019
 - deferred-comment:finding-hash:bebba274
+- deferred-comment:finding-hash:c9868853
 - deferred-comment:finding-hash:cd5f09dc
+- deferred-comment:finding-hash:d37819a5
+- deferred-comment:finding-hash:e694070c
+- deferred-comment:finding-hash:f57d8fb9
+- deferred-comment:finding-hash:f7748b2a
 - launch
 - ux
 relationships:
@@ -786,6 +794,102 @@ comments:
   created_at: 2026-12-18T08:43:30.103870577Z
   modified_at: 2026-12-18T08:43:30.103870577Z
   session_id: 01a2883e47c4
+- id: 01a28856-8259-7e12-95e9-11a7b3cafbf1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f57d8fb9
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 27 and 120. The brief asks for X11 pathname, X11 abstract and Wayland coverage. On a Wayland-only host with no X11 socket, even a sandbox AF_UNIX denial plus a successful host Wayland connection yields Unknown because the rule always requires an X11 positive control. For a mixed session a single X11 host success does not validate the other applicable endpoint probes. Specify applicable endpoints and the host controls for each, distinguish absent endpoints from probe failures, and include a Wayland-only case and X11 abstract-socket verification.
+  created_at: 2026-12-18T08:48:20.569443798Z
+  modified_at: 2026-12-18T08:48:20.569443798Z
+  session_id: 01a28853d30d
+- id: 01a28856-82ed-7e82-8f8a-709dd3e98ba6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:592aafb4
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 29–37, 47 and 109–131. The 01:45 advisor ruling authorizes only the operator-run docs spike in principle. The sketch still proposes a background trigger, leaves the loopback decision open and omits the spike requirements to use no real credentials, show that no other host is contacted, and demonstrate matching AF_UNIX behavior across two different filesystem path configurations. Preserve the post-spike decision and stop rule alongside the experiment. Matching generated JSON alone is insufficient evidence that the effective print-mode sandbox under --bare matches the attended seat.
+  created_at: 2026-12-18T08:48:20.717487299Z
+  modified_at: 2026-12-18T08:48:20.717487299Z
+  session_id: 01a28853d30d
+- id: 01a28856-8380-7cd2-856e-417447ccf225
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6dbabeb7
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 37, 45–47 and 55–56. The whole-object cache hash includes variable filesystem entries emitted by contained_settings_json_with_boundary at pinned main. A result from one worktree can miss in the next even when their socket policy is identical. Separately, statting a pathname does not guarantee the subsequent spawn uses that file if the vendor binary is replaced between the two operations. Before wiring the cache, require evidence for which effective settings can be shared across seats and specify how cache credit stays bound to the binary that actually runs.
+  created_at: 2026-12-18T08:48:20.864489887Z
+  modified_at: 2026-12-18T08:48:20.864489887Z
+  session_id: 01a28853d30d
+- id: 01a28856-8415-73a2-bffb-65d112cad653
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e694070c
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 41–43 and 55–64. The permissions deny checks and lexical comparison of roots do not establish that the opened cache entry is outside all effective write roots through alternate path spellings. The cited bounded reader rejects final symlinks and nonregular files but returns a String and exposes no handle for the proposed uid and mode checks. Define trust checks against the actual resolved write boundary and same opened cache handle, and add an alias-path negative case before the cache can be trusted.
+  created_at: 2026-12-18T08:48:21.013531756Z
+  modified_at: 2026-12-18T08:48:21.013531756Z
+  session_id: 01a28853d30d
+- id: 01a28856-84ab-7901-8744-a9a6df6ce8af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9868853
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — The brief asks to show that every existing no-read refusal still comes first. Sketch lines 51–56 and 81–85 call the cache file the only read before a non-Blocked refusal, but row 2 puts binary stat and boot ID before the cache decision and the key also needs kernel release, absent from the inventory. T1 at line 93 expects zero reader calls for an eligible attended production launch, while slice 5 requires a cache lookup there. Distinguish fixed-Unknown production from active cache misses and key mismatches, inventory each cache/key operation with its applicable bound, and test zero cache reads on early refusal versus zero downstream reads on a miss.
+  created_at: 2026-12-18T08:48:21.163218596Z
+  modified_at: 2026-12-18T08:48:21.163218596Z
+  session_id: 01a28853d30d
+- id: 01a28856-853e-7f03-a255-8812490263d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7748b2a
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — The brief asks for the whole probe's time limit and which limits are enforceable. Sketch line 35 promises a 20-second whole-probe limit via command_output_with_timeout_capped, although the pinned runner starts timing after spawn and ultimately waits for the child at bounded_process.rs:296–301 and 628. It also does not own the loopback server lifecycle or its request buffers. State which wall-clock, I/O and cleanup bounds the design can enforce across the child and server. Rows 3–8 and slice 3 also need a stall test for the shared 5-second downstream budget itself; the separate 250 ms cache-worker test does not exercise that path.
+  created_at: 2026-12-18T08:48:21.310729219Z
+  modified_at: 2026-12-18T08:48:21.310729219Z
+  session_id: 01a28853d30d
+- id: 01a28856-85d2-72b2-ac5a-4202b9ced665
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d37819a5
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 95–105. Several listed must-fail mutations can survive their own setup. T10 still denies transport through GIT_ALLOW_PROTOCOL when only GIT_NO_LAZY_FETCH is removed. T11 supplies a real denial, so accepting ENOENT can still pass. T3's fstat mutation does not independently verify no-follow or the byte cap, and T13 combines missing tool evidence with timeout under one mutation. Add independent behavioral rows or controls for those cases, with a valid cache document for each trust refusal and separate successful and malformed probe responses. In T8 assert ref and blob Git calls each receive the intended environment, so a partial sanitization cannot pass.
+  created_at: 2026-12-18T08:48:21.458043403Z
+  modified_at: 2026-12-18T08:48:21.458043403Z
+  session_id: 01a28853d30d
+- id: 01a28856-8665-7a41-8f49-c9cda61ebec1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42f3a333
+
+    from-review:PR-6288
+    Reviewed sha: 73580380deb7641ecc546ae0b673ae48b6ec2edd
+
+    Deferred follow-up for STORY-3597 — Sketch lines 14 and 59–62. The comparison calls eleven Git commands an upper bound. In pinned trusted_config.rs:198–200 and 379–404 conventional lookup probes candidate refs and then repeats exact_commit for the selected ref. When earlier exact-ref hits fail to peel, the extra rev-parse calls plus the config fallback can exceed eleven. Count the repeated lookup and fallback or describe the aggregate deadline without a command-count ceiling.
+  created_at: 2026-12-18T08:48:21.605706078Z
+  modified_at: 2026-12-18T08:48:21.605706078Z
+  session_id: 01a28853d30d
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
