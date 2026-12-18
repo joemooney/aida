@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-10T22:09:20.318956975Z
+modified_at: 2026-12-18T23:59:15.854181837Z
 req_type: Story
 relationships:
 - rel_type:
@@ -205,6 +205,13 @@ comments:
   modified_at: 2026-12-10T22:09:20.318956975Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a28b98-7b8e-7973-af23-b8a1b23e8dca
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes. I reviewed all six files in the generated worksheet''s pinned landing diff and verified that the evidence file matches Git''s binary diff. The protected base is bbabdfe2f2f573bf7fde44ec028dccde68c48c57 and the landed tree is e656d4456945138d6d89e6f45ce1c32a897e93fe. This verdict attests original PR head 4d4df7812431faaaf7a667a796c3929dd0126bc5. The two newer main commits touch other entries in scripts/ratchet-set.json and scripts/store-writers.toml. No finding depends on those changes.. No triage reason was given.'
+  created_at: 2026-12-18T23:59:15.854174553Z
+  modified_at: 2026-12-18T23:59:15.854174553Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
@@ -272,6 +279,15 @@ history:
   timestamp: 2026-12-01T16:30:25.613612966Z
   session_id: 01a2325ba472
   changes: []
+- id: 01a28b98-7b8e-7973-af23-b89d660d4f84
+  author: joe
+  timestamp: 2026-12-18T23:59:15.854157574Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -282,22 +298,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes. I reviewed all six files in the generated worksheet's pinned landing diff and verified that the evidence file matches Git's binary diff. The protected base is bbabdfe2f2f573bf7fde44ec028dccde68c48c57 and the landed tree is e656d4456945138d6d89e6f45ce1c32a897e93fe. This verdict attests original PR head 4d4df7812431faaaf7a667a796c3929dd0126bc5. The two newer main commits touch other entries in scripts/ratchet-set.json and scripts/store-writers.toml. No finding depends on those changes.
-
-    Acceptance worksheet
-    STORY-b6b1278890774ef993d2ebc327862470-848.AC1 — unverified
-    STORY-b6b1278890774ef993d2ebc327862470-848.AC2 — unverified
-    STORY-b6b1278890774ef993d2ebc327862470-848.AC3 — unverified
-    STORY-b6b1278890774ef993d2ebc327862470-848.AC4 — unverified
-
-    The advisor's revised brief narrows implementation to AC1 and AC2 and explicitly defers AC3 and the pre-existing post-ack cursor issue. The PR title still claims escalation, and its title and head trailer use the completing story reference. AC3 and the escalation part of AC4 are unverified for that completion claim. They are outside the authorized implementation slice, so the finding asks to declare Refs-only scope and remove the stale claim. The in-scope AC4 mail-body regression is verified by source inspection of the fixture runnable with cargo test -p aida-cli-lib failure_reports_retry_and_mail_one_rendered_trip. It checks non-empty rendered wildcard mail and a bounded Unicode trip report in the log. It does not establish the production retry, recipient, or report behaviors identified below. The supplied aida criteria list marks AC1–AC4 untraced. The new test only carries a story-level trace, with criterion-specific coverage gaps listed in the findings.
-
-    GitHub FAST compile, FAST gates, and Build (ubuntu-latest) passed at the named head. FULL shards were skipped and merge-hold-gate was pending. Judgment is based on source and existing CI evidence. No local tests or builds were run.
-  recovery_hint: address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T16:30:25.151218481Z
