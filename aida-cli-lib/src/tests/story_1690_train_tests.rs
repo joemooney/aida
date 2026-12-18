@@ -8380,14 +8380,16 @@ fn story_3607_rerun_always_train_waits() {
 fn story_3607_omission_rule() {
     use crate::{ci_gate::HOLD_GATE_CHECK as HOLD, forge::tier_runs::fixture::{read, run, HEAD}};
     let failures: Vec<_> = ["omit", "missing Build", "pending Build", "FAST Build", "pending hold",
-                 "mixed holds", "quality path", "failed job", "inherited failure"].into_iter().filter_map(|case| {
+                 "mixed holds", "quality path", "failed job", "cancelled job", "inherited failure",
+                 "FAST Build, FULL Build not registered"].into_iter().filter_map(|case| {
         let job = |id, name, conclusion| serde_json::json!({"id":id,"name":name,"run_id":20,"head_sha":HEAD,
             "status":"completed","conclusion":conclusion});
         let mut full = run(20, "full", "in_progress");
         match case {
-            "missing Build" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success")]),
+            "missing Build" | "FAST Build, FULL Build not registered" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success")]),
             "quality path" => full["path"] = ".github/workflows/quality.yml".into(),
             "failed job" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success"), job(2, "CI (unit)", "failure")]),
+            "cancelled job" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success"), job(2, "CI (unit)", "cancelled")]),
             "inherited failure" => {
                 full["run_attempt"] = 2.into();
                 full["fixture_attempts"] = serde_json::json!({"1": [job(2, "CI (unit)", "failure")]});
@@ -8395,9 +8397,10 @@ fn story_3607_omission_rule() {
             _ => {}
         }
         let mut runs = vec![full];
-        if case == "FAST Build" { runs.push(run(10, "fast", "success")); }
+        let unregistered = case == "FAST Build, FULL Build not registered";
+        if case == "FAST Build" || unregistered { runs.push(run(10, "fast", "success")); }
         let selection = read(&runs).unwrap();
-        let required = &[HOLD.into(), TRAIN_CI_AGGREGATE.into()][..1 + usize::from(case.ends_with("Build"))];
+        let required = &[HOLD.into(), TRAIN_CI_AGGREGATE.into()][..1 + usize::from(case.ends_with("Build") || unregistered)];
         let mut rows = vec![bug2401_row(HOLD, if case == "pending hold" { "pending" } else { "pass" })];
         if case == "mixed holds" { rows.push(bug2401_row(HOLD, "pending")); }
         super::apply_train_selection(&mut rows, &selection).unwrap();
@@ -8418,8 +8421,13 @@ fn story_3607_omission_rule_at_the_exact_tip() {
         name: name.into(), outcome: CheckOutcome::Passed, run_id: id.map(String::from),
         workflow_id: None, cancelled: false, job_id: None, run_attempt: None, run_in_progress: false,
     };
+    let pending_raw = CommitCheck {
+        outcome: CheckOutcome::Pending,
+        ..passed("CI (unit)", Some("20"))
+    };
     for (case, checks, required) in [
-        ("omit", vec![passed(HOLD, None)], &[HOLD][..]),
+        ("omit", vec![passed(HOLD, None), pending_raw], &[HOLD][..]),
+        ("quality case mismatch", vec![passed(HOLD, None), passed("quality", None)], &[HOLD, "Quality"][..]),
         ("old Build", vec![passed(HOLD, None), passed(TRAIN_CI_AGGREGATE, Some("10"))], &[HOLD, TRAIN_CI_AGGREGATE][..]),
         ("old hold", vec![passed(HOLD, Some("10"))], &[HOLD][..]),
     ] {

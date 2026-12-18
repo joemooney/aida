@@ -1368,16 +1368,20 @@ fn apply_train_selection(
     Ok(())
 }
 
-/// A pending run keeps every row pending, so a required name it still owes
-/// is never clean, even when an older or faster run passed it.
+/// Proof requires an exact name from outside the selected ci.yml runs, whose
+/// required jobs may still be unregistered. Every case-insensitive match must pass.
 // trace:STORY-3607 | ai:codex
 #[rustfmt::skip]
 fn omittable_train_runs(rows: &[CheckRow], selection: &TierSelection, required: &[impl AsRef<str>]) -> Result<Vec<String>> {
     use crate::forge::tier_runs::{bucket, outcome};
+    let ci_ids: Vec<_> = selection.selected.iter()
+        .filter(|run| run.path == ".github/workflows/ci.yml")
+        .map(|run| run.id.to_string())
+        .collect();
     let clean = |name| {
-        let mut matching = rows.iter().filter(|row| check_name_eq(&row.name, name));
-        matching.next().is_some_and(|row| row.bucket == "pass")
-            && matching.all(|row| row.bucket == "pass")
+        rows.iter().any(|row| row.name == name && row.bucket == "pass"
+            && !row.run_id.as_ref().is_some_and(|id| ci_ids.contains(id)))
+            && rows.iter().filter(|row| check_name_eq(&row.name, name)).all(|row| row.bucket == "pass")
     };
     if !clean(HOLD_GATE_CHECK) || !required.iter().all(|name| clean(name.as_ref())) {
         return Ok(Vec::new());

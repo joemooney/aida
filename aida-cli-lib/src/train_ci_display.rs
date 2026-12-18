@@ -72,9 +72,12 @@ pub(in crate::pr_train) fn refresh(reuse: &mut Reuse, read: impl FnOnce() -> Reu
 pub(in crate::pr_train) fn skip_identical(
     root: &Path, train: &super::Built, change: &crate::forge::ChangeRef, api: super::TrialApi,
 ) -> Reuse {
-    use landing_policy::TrainCi::{Always, SkipDisjoint};
+    use landing_policy::TrainCi::{Always, SkipDisjoint, SkipIdentical};
     let policy = landing_policy::load_checked_at(root, &train.base).ok()?;
-    if matches!(policy.train_ci, SkipDisjoint | Always) { return None; }
+    match policy.train_ci {
+        SkipIdentical => {}
+        SkipDisjoint | Always => return None,
+    }
     let [car] = train.cars.as_slice() else { return None };
     let stack = (Some(train.base.clone()), Some(train.tip.clone()));
     let super::Member { pr, head, subject, .. } = &car.member;
