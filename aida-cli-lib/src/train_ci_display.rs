@@ -51,6 +51,53 @@ impl Display {
     }
 }
 
+pub(in crate::pr_train) type Reuse = Option<Result<Value, String>>;
+
+// trace:STORY-3607 | ai:codex
+pub(in crate::pr_train) fn refresh(reuse: &mut Reuse, read: impl FnOnce() -> Reuse) -> bool {
+    let Some(Ok(original)) = reuse else {
+        return false;
+    };
+    let reason = match read() {
+        Some(Ok(fresh)) if &fresh == original => return true,
+        Some(Err(reason)) => reason,
+        _ => "source CI proof changed or disappeared".into(),
+    };
+    *reuse = Some(Err(reason));
+    false
+}
+
+// trace:STORY-3607 | ai:codex
+pub(in crate::pr_train) fn skip_identical(
+    root: &Path,
+    train: &super::Built,
+    change: &crate::forge::ChangeRef,
+    api: super::TrialApi,
+) -> Reuse {
+    use landing_policy::TrainCi::{Always, SkipDisjoint, SkipIdentical};
+    let policy = landing_policy::load_checked_at(root, &train.base).ok()?;
+    let [car] = train.cars.as_slice() else {
+        return None;
+    };
+    match policy.train_ci {
+        SkipIdentical => (),
+        SkipDisjoint => return Some(Err("skip-disjoint is not available".into())),
+        Always => return None,
+    }
+    let stack = (Some(train.base.clone()), Some(train.tip.clone()));
+    let member = &car.member;
+    let source = (
+        member.pr,
+        Some(member.head.clone()),
+        Some(member.subject.clone()),
+    );
+    let deadline = crate::forge_lookup::forge_lookup_deadline();
+    let branch = change.base.clone();
+    let display = read(root.into(), (branch, stack), source, deadline, api);
+    let [(answer, reason), _] = display.answers;
+    Some(display.proof.filter(|_| answer == "skip").ok_or(reason))
+}
+
 pub(super) fn read(
     root: PathBuf,
     (branch, (tip, car)): (String, super::StackProof),

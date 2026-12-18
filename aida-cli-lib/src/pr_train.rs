@@ -817,6 +817,8 @@ impl DriftRouter for LiveDriftRouter<'_, '_> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CiVerdict {
     Green,
+    /// Green, with the train's own CI left running on a reused proof.
+    Skipped,
     /// Opening was refused after riders went stale. Requeue survivors without a CI run.
     Rebuild(Vec<Ejected>),
     /// Red on a test or gate failure, with where to look. Never rerun.
@@ -1068,8 +1070,9 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
                 }
                 other => other,
             };
+            use CiVerdict::{Green, Rebuild, Skipped};
             match verdict {
-                CiVerdict::Green | CiVerdict::Rebuild(_) => match match verdict {
+                Green | Skipped | Rebuild(_) => match match verdict {
                     CiVerdict::Rebuild(dropped) => Landing::Refused(dropped),
                     _ => rails.land(&train)?,
                 } {
@@ -1355,6 +1358,33 @@ fn apply_train_selection(
         rows.extend(run.rows()?);
     }
     Ok(())
+}
+
+// trace:STORY-3607 | ai:codex
+fn selected_run_has_red_job(selection: &crate::forge::tier_runs::TierSelection) -> Result<bool> {
+    use crate::forge::tier_runs::{bucket, outcome};
+    let mut red = false;
+    for job in selection.selected.iter().flat_map(|run| &run.jobs) {
+        red |= matches!(bucket(outcome(job)?), "fail" | "cancel");
+    }
+    Ok(red)
+}
+
+/// Leave pending CI running only after the hold passed and while no job failed, else poll until settlement (18:52 ruling).
+fn leave_train_ci_running(
+    rows: &mut Vec<crate::ci_gate::CheckRow>,
+    selection: &crate::forge::tier_runs::TierSelection,
+) -> Result<bool> {
+    use crate::ci_gate::{check_name_eq, HOLD_GATE_CHECK};
+    let hold = |row: &crate::ci_gate::CheckRow| check_name_eq(&row.name, HOLD_GATE_CHECK);
+    if !rows.iter().any(|row| hold(row) && row.bucket == "pass")
+        || selected_run_has_red_job(selection)?
+    {
+        return Ok(false);
+    }
+    let count = rows.len();
+    rows.retain(|row| row.workflow != "CI" || row.bucket != "pending" || hold(row));
+    Ok(rows.len() != count)
 }
 
 // trace:BUG-2401 | ai:codex
@@ -4386,7 +4416,7 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
     ) -> Result<TrainCiReadiness> {
-        self.train_ci_snapshot_at(change, tip, cars, None)
+        self.train_ci_snapshot_at(change, tip, cars, None, None)
     }
 
     /// The base's fresh required-check policy (protection + effective rules).
@@ -4410,6 +4440,12 @@ impl LiveTrainForge<'_> {
     ) -> Result<CiVerdict> {
         let settle_limit = crate::ci_idle_timeout::ci_absolute_ceiling_secs(&self.project_root);
         let mut policy: Option<Vec<String>> = None;
+        // trace:STORY-3607 | ai:codex
+        let root = self.main_worktree.clone();
+        use check::train_ci_display as display;
+        let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
+        let mut reuse = read();
+        let mut omitted = false;
         let snapshot = || {
             if policy.is_none() {
                 // A revoked authority ends the wait during a policy outage too.
@@ -4422,9 +4458,30 @@ impl LiveTrainForge<'_> {
                     }
                 })?);
             }
-            self.train_ci_snapshot_at(change, &train.tip, &train.cars, policy.as_deref())
+            let (tip, cars, policy) = (&*train.tip, &train.cars[..], policy.as_deref());
+            let mut snapshot = |omitted: Option<&mut bool>| {
+                self.train_ci_snapshot_at(change, tip, cars, policy, omitted)
+            };
+            omitted = false;
+            let state = snapshot(matches!(reuse, Some(Ok(_))).then_some(&mut omitted))?;
+            if omitted && !display::refresh(&mut reuse, read) {
+                omitted = false;
+                return snapshot(None);
+            }
+            Ok(state)
         };
-        wait_train_ci(change.id, settle_limit, snapshot, elapsed, sleep)
+        let verdict = wait_train_ci(change.id, settle_limit, snapshot, elapsed, sleep)?;
+        if let (true, CiVerdict::Green, Some(Ok(proof))) = (omitted, &verdict, reuse) {
+            println!(
+                "train PR #{} does not wait for CI: run {} attempt {} tested {}",
+                change.id,
+                proof["run_id"],
+                proof["attempt"],
+                proof["tested_merge"].as_str().unwrap_or_default()
+            );
+            return Ok(CiVerdict::Skipped);
+        }
+        Ok(verdict)
     }
 
     /// A snapshot judged against `policy` when given (the CI wait reads the
@@ -4436,10 +4493,11 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
         policy: Option<&[String]>,
+        omitted: Option<&mut bool>,
     ) -> Result<TrainCiReadiness> {
         let root = self.project_root.clone();
         let kind = self.forge.kind();
-        self.train_ci_snapshot_with(change, tip, cars, policy, |pr| {
+        self.train_ci_snapshot_with(change, tip, cars, policy, omitted, |pr| {
             journal::before("read member labels").map_err(|e| e.to_string())?;
             crate::merge_hold::fetch_pinned_change(&root, kind, pr).map_err(|e| e.to_string())
         })
@@ -4454,6 +4512,7 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
         policy: Option<&[String]>,
+        omitted: Option<&mut bool>,
         labels: impl FnMut(u64) -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String>,
     ) -> Result<TrainCiReadiness> {
         self.dispatch_check()?;
@@ -4512,6 +4571,9 @@ impl LiveTrainForge<'_> {
         // Green (BUG-2214's tolerance, decided once the others settle).
         // trace:BUG-2401 | ai:claude
         let admitted = hold_release_admitted(&rows, cars, labels);
+        if let Some(omitted) = omitted {
+            *omitted = leave_train_ci_running(&mut rows, &selection)?;
+        }
         let mut state = train_ci_readiness(&rows, required, &cfg, admitted, |row| {
             read_train_infrastructure_failure(&self.project_root, tip, row)
         })?;
@@ -5732,6 +5794,7 @@ impl Rails for ForgeRails<'_> {
             }
             if let Some(dir) = &self.journal_dir {
                 let result = match &v {
+                    CiVerdict::Skipped => "skipped",
                     CiVerdict::Red(_) => "red",
                     CiVerdict::InfraRed(_) => "infra-red",
                     CiVerdict::Green if !self.reconciled.contains(&change.id) => "green",
@@ -5765,7 +5828,7 @@ impl Rails for ForgeRails<'_> {
                          already retested, the train bisects, or ejects a lone member."
                     ),
                 )?;
-            } else {
+            } else if v != CiVerdict::Skipped {
                 self.green_times
                     .insert(change.id, (chrono::Utc::now(), timing::BUILD_END.take()));
                 println!(

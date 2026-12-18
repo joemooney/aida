@@ -2269,6 +2269,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     let error = wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || {
             reads.set(reads.get() + 1);
@@ -2291,6 +2292,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
         wait_exact_tip_ci(
             "tip",
             &["merge-hold-gate"],
+            None,
             180,
             || Ok((checks(sha, outcome), Default::default())),
             || 0,
@@ -2301,12 +2303,102 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || anyhow::bail!("unreadable CI"),
         || 0,
         || panic!("must refuse immediately"),
     )
     .unwrap_err();
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_exact_tip_refreshes_the_proof_before_leaving_ci_running() {
+    use crate::ci_gate::HOLD_GATE_CHECK as HOLD;
+    use crate::forge::tier_runs::fixture::{read, run, HEAD};
+    use crate::forge::{parse_gh_check_runs, CommitChecks};
+    let response = json!({"total_count":1,"check_runs":[
+        {"name":HOLD,"head_sha":HEAD,"status":"completed","conclusion":"success"}
+    ]});
+    let (_, checks) = parse_gh_check_runs(&response, HEAD).unwrap();
+    let checks = CommitChecks {
+        sha: HEAD.into(),
+        checks,
+    };
+    for (fresh, red, expected) in [
+        (false, false, (3, 1, false)),
+        (true, false, (1, 1, true)),
+        (true, true, (2, 0, false)),
+    ] {
+        let (mut polls, mut refreshes, mut omitted) = (0, 0, false);
+        let mut refresh = || {
+            refreshes += 1;
+            fresh
+        };
+        let snapshot = || {
+            polls += 1;
+            let state = match (red, polls) {
+                (true, 2..) => "failure",
+                (false, 3..) => "success",
+                _ => "in_progress",
+            };
+            let mut run = run(77, "full", state);
+            if red {
+                run["fixture_jobs"] = json!([
+                    {"id":1,"name":"ci-tier: full","run_id":77,"head_sha":HEAD,"status":"completed","conclusion":"success"},
+                    {"id":2,"name":"CI (unit)","run_id":77,"head_sha":HEAD,"status":"completed","conclusion":"failure"},
+                ]);
+            }
+            Ok((checks.clone(), read(&[run])?))
+        };
+        let reuse = Some((&mut omitted, &mut refresh as &mut dyn FnMut() -> bool));
+        let result = wait_exact_tip_ci(HEAD, &[HOLD], reuse, 180, snapshot, || 0, || {});
+        assert_eq!((polls, refreshes, omitted), expected, "{result:?}");
+        let refused = |e: &anyhow::Error| e.to_string().contains("not green");
+        assert_eq!(result.as_ref().err().map(refused), red.then_some(true));
+    }
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_refresh_keeps_only_the_same_proof() {
+    use check::train_ci_display::refresh;
+    let original = Some(Ok(json!({"attempt":1})));
+    let mut reuse = original.clone();
+    assert!(refresh(&mut reuse, || original.clone()));
+    assert_eq!(reuse, original);
+    let changed = "source CI proof changed or disappeared";
+    for (fresh, reason) in [
+        (Some(Ok(json!({"attempt":2}))), changed),
+        (None, changed),
+        (Some(Err("unreadable".into())), "unreadable"),
+    ] {
+        let mut reuse = original.clone();
+        assert!(!refresh(&mut reuse, || fresh));
+        assert_eq!(reuse, Some(Err(reason.into())));
+        assert!(!refresh(&mut reuse, || panic!("read refused proof")));
+    }
+    assert!(!refresh(&mut None, || panic!("read absent proof")));
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_always_makes_no_proof_reads() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let forge = GitHubForge::new(f.root());
+    let (mut train, change) = f.opened(&mut f.live(&forge));
+    train.cars.truncate(1);
+    let (send, reads) = std::sync::mpsc::channel();
+    let api = Box::new(move |_: &Path, _: &str| {
+        send.send(()).unwrap();
+        anyhow::bail!("unexpected proof read")
+    });
+    assert!(check::train_ci_display::skip_identical(f.root(), &train, &change, api).is_none());
+    assert_eq!(reads.try_iter().count(), 0);
 }
 
 // trace:BUG-2538 | ai:codex

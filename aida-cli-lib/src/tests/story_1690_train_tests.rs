@@ -1949,6 +1949,7 @@ struct FakeForge {
     rechecks: usize,
     merge_refused: bool,
     ci_unreadable: bool,
+    ci_skipped: bool,
     // trace:STORY-2401 | ai:codex
     confirmation: Option<crate::forge_observed::Confirmed>,
     // trace:BUG-2423 | ai:codex
@@ -2076,6 +2077,9 @@ impl TrainForge for FakeForge {
                 || clock.get(),
                 |secs| clock.set(clock.get() + secs),
             );
+        }
+        if self.ci_skipped {
+            return Ok(CiVerdict::Skipped);
         }
         Ok(CiVerdict::Green)
     }
@@ -4136,7 +4140,7 @@ esac
         wait_train_ci(
             change.id,
             0,
-            || host.train_ci_snapshot_with(&change, &tip, cars, None, held_labels),
+            || host.train_ci_snapshot_with(&change, &tip, cars, None, None, held_labels),
             || u64::from(polls.get()) * 400,
             |_| {
                 polls.set(polls.get() + 1);
@@ -8293,4 +8297,59 @@ fn story_3607_rerun_always_train_waits() {
             }
         }
     }
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_skip_keeps_polling_while_a_job_failed() {
+    use crate::ci_gate::HOLD_GATE_CHECK as HOLD;
+    use crate::forge::tier_runs::fixture::{read, run, HEAD};
+    use serde_json::json;
+    use TrainCiReadiness::{Green, Pending, Red};
+    let job = |id, name: &str, status: &str, conclusion: Option<&str>| json!({"id":id,"name":name,"run_id":20,"head_sha":HEAD,"status":status,"conclusion":conclusion});
+    let marker = job(1, "ci-tier: full", "completed", Some("success"));
+    let failed = job(2, "CI (unit)", "completed", Some("failure"));
+    let queued = job(3, TRAIN_CI_AGGREGATE, "queued", None);
+    let running = job(4, "CI (integration)", "in_progress", None);
+    let judge = |run: &serde_json::Value, hold, expected| {
+        let selection = read(std::slice::from_ref(run)).unwrap();
+        let mut rows = vec![bug2401_row(HOLD, hold)];
+        apply_train_selection(&mut rows, &selection).unwrap();
+        let omitted = leave_train_ci_running(&mut rows, &selection).unwrap();
+        assert_eq!(omitted, expected, "hold={hold}, run={run}");
+        train_ci_readiness(&rows, &[HOLD.into()], &Default::default(), false)
+    };
+    let mut rerun = run(20, "full", "in_progress");
+    rerun["run_attempt"] = 2.into();
+    rerun["fixture_attempts"] = json!({"1":[marker, failed]});
+    for jobs in [json!([queued]), json!([queued, running])] {
+        rerun["fixture_jobs"] = jobs;
+        assert!(matches!(judge(&rerun, "pass", false), Pending(_)));
+    }
+    let mut current = run(20, "full", "in_progress");
+    current["fixture_jobs"] = json!([marker, queued, running]);
+    assert_eq!(judge(&current, "pass", true), Green);
+    assert!(matches!(judge(&current, "pending", false), Pending(_)));
+    current["fixture_jobs"] = json!([marker, queued, failed]);
+    assert!(matches!(judge(&current, "pass", false), Pending(_)));
+    current["status"] = "completed".into();
+    current["conclusion"] = "failure".into();
+    current["fixture_jobs"] = json!([marker, failed]);
+    assert!(matches!(judge(&current, "pass", false), Red(_)));
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_a_skipped_train_lands_and_records_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut forge = FakeForge::mains(&["m0"]);
+    forge.ci_skipped = true;
+    let mut rails = ForgeRails::new(&mut forge, "t".into()).with_journal(dir.path());
+    let out = drive(&mut rails, fms(&[1])).unwrap();
+    assert_eq!(out.landed, [(1, "car1".into())]);
+    drop(rails);
+    assert_eq!(forge.merged.len(), 1);
+    let trial =
+        std::fs::read_to_string(dir.path().join(concat!("train-ci-", "trial.jsonl"))).unwrap();
+    assert!(trial.contains(r#""result":"skipped""#), "{trial}");
 }

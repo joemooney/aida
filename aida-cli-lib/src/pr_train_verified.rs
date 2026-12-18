@@ -396,9 +396,17 @@ fn collect(
     // wait passed. Every proof refresh must settle the exact commit too.
     // trace:BUG-2528 | ai:codex
     let clock = ExactTipCiClock::default();
+    // trace:STORY-3607 | ai:codex
+    use check::train_ci_display as display;
+    let root = live.main_worktree.clone();
+    let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
+    let mut reuse = read();
+    let mut omitted = false;
+    let eligible = matches!(reuse, Some(Ok(_)));
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
+        eligible.then_some((&mut omitted, &mut || display::refresh(&mut reuse, read))),
         180,
         || {
             live.dispatch_check()?;
@@ -910,6 +918,7 @@ impl ExactTipCiClock {
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
+    mut reuse: Option<(&mut bool, &mut dyn FnMut() -> bool)>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -919,8 +928,28 @@ fn wait_exact_tip_ci(
     mut sleep: impl FnMut(),
 ) -> Result<()> {
     loop {
-        let (checks, selection) = snapshot()?;
+        let (checks, mut selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
+        if let Some((omitted, refresh)) = &mut reuse {
+            **omitted = false;
+            use crate::ci_gate::{check_name_eq, HOLD_GATE_CHECK};
+            use crate::forge::{latest_per_name, CheckOutcome};
+            let hold_passed = latest_per_name(&checks.checks).iter().any(|row| {
+                row.outcome == CheckOutcome::Passed && check_name_eq(&row.name, HOLD_GATE_CHECK)
+            });
+            let pending = |run: &crate::forge::tier_runs::TierRun| run.bucket() == "pending";
+            if hold_passed
+                && selection.selected.iter().any(pending)
+                && !selected_run_has_red_job(&selection)?
+            {
+                if refresh() {
+                    selection.selected.retain(|run| !pending(run));
+                    **omitted = true;
+                } else {
+                    reuse = None;
+                }
+            }
+        }
         match selection.judge_commit_checks(checks, required)? {
             crate::forge::CommitCi::Green => return Ok(()),
             crate::forge::CommitCi::Pending(names) => {
