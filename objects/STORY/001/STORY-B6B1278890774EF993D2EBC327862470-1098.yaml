@@ -1,0 +1,48 @@
+id: 01a28a89-9594-7131-8c54-c6b56f745f42
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1098
+title: Remove the automated AI review engine from core; aida review prepare hands over to aida-review-workbench
+description: |
+  The automated AI review engine leaves core AIDA. It lives on in the private `aida-review-workbench`. Decided by Joe on 2026-12-18 12:02 MST in the advisor's terminal ("yes"), after the agy implementer seat had passed it on.
+
+  ## Starts only when both are true
+  1. Batch 8 of STORY-3183 is scored and the score is recorded there.
+  2. `aida-review-workbench` v0.29.0 is out, and its `prepare` command covers what the stub hands over.
+  Until then main's engine stays as it is: it is the comparison baseline.
+
+  ## What goes (paths on main, 2026-12-18)
+  - aida-cli-lib/src/review_prepare.rs and aida-cli-lib/src/review_prepare/
+  - aida-cli-lib/src/launch/review_challenger.rs, aida-cli-lib/src/launch/review_propose_fixes.rs
+  - aida-cli-lib/src/review_lockfile.rs, aida-cli-lib/src/review_path_check.rs
+  - the prompt and playbook sections of aida-core/src/review_engine.rs
+  Together about 1.2 MB of source, tests included.
+
+  ## What stays
+  `aida vendor run`, `aida review sync`, and the PR gate, watch and verdict-ledger code (gate/review_*, review_watch*).
+
+  ## First slice: a sketch with advisor signoff, no code
+  Modules that stay use parts of the engine files today: review_report, review_work_items, orchestrator_leases, review_cmd, review_hub, review_finder_bundle, review_comments, agent_rotation, ship_from_seat, review_pre_pr, pr_cmd/shipping, launch/vendor_run, launch/review_tuning, launch/review_runner. For each the sketch says: goes too, moves to a kept file, or is replaced. It lists every command and flag that disappears, every config key and CI gate that names these files, and cuts the removal into slices that each build.
+
+  ## Acceptance
+  - AC1. `aida review prepare` is a thin stub that hands its arguments to `aida-review-workbench prepare` and passes on its exit code, the way TASK-4385 did for `aida review ui`. Without the program installed it says in one line what to install and exits non-zero.
+  - AC2. The files under "What goes" are gone with their tests, and no kept module depends on them.
+  - AC3. The independent review that gates a landing works as before: review-watch, `aida queue work PR-N --role reviewer`, verdict recording and the merge gates, with their tests unchanged.
+  - AC4. The documentation and the CLI manual name the new place, and no ratchet baseline is raised.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T19:03:22.260460539Z
+modified_at: 2026-12-18T19:03:22.260460539Z
+req_type: Story
+tags:
+- core-scope
+- review
+filed_at:
+  code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 31b96cd0f8b
+  vendor: claude
+  session: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
