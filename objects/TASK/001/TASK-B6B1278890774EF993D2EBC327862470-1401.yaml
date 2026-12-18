@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-18T23:37:59.226717216Z
+modified_at: 2026-12-18T23:38:17.518031804Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -574,6 +574,13 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3895-mandate-dead-sweep` at head `614b3185c955e60730f5637ed349c3b9e8bbfde7`.'
   created_at: 2026-12-18T23:37:59.226710759Z
   modified_at: 2026-12-18T23:37:59.226710759Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28b85-482e-7e50-a051-b50c67b207cf
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3895-mandate-dead-sweep` at head `614b3185c955e60730f5637ed349c3b9e8bbfde7`.'
+  created_at: 2026-12-18T23:38:17.518025553Z
+  modified_at: 2026-12-18T23:38:17.518025553Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
 history:
