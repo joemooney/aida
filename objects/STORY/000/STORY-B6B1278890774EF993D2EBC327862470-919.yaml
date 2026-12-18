@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T00:12:14.648681944Z
+modified_at: 2026-12-18T01:10:39.156034567Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -576,6 +576,28 @@ comments:
   modified_at: 2026-12-18T00:06:05.795516107Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286b3-7c05-7a72-8d99-a73353384a69
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `c2710e29d5b` plus native-seat working diff SHA-256 `fa25199ae6544597207678aa4e61e7aa8e81d873e37f6f85247dd141a4b570d3`. Reviewed the merge-base diff and pending files. The host assigns the final commit SHA at publication.
+
+    - AC1: [evidence: behavioral-test] The recorded default-setting control exercises a one-car train and counts zero live waiver-proof reads. Unsupported skip-disjoint has one notice and follows the ordinary wait.
+    - AC2: [evidence: behavioral-test] The exact-tip test injects a stale proof during the wait. Exact SHAs, source attempt selection, source subjects, and the regenerated train tree still constrain reuse. The confirmation test covers a failed shard on an in-progress run.
+    - AC3: [evidence: behavioral-test] Existing `train_ci_decisions` coverage exercises the protected CI proof paths. The trust check remains in the same decision function.
+    - AC4: [evidence: behavioral-test] `story_3607_r1_green_train_keeps_same_proof` covers a green train at final refresh and refuses changed source coordinates. The verified path keeps its pinned base re-read, lease, and exact-head merge options. The separate base-movement fixture remains deferred by the signed brief.
+    - AC5: [evidence: behavioral-test] The main CI replay exercises an exact-history completed failure with an empty jobs page ahead of a green build. The attempt reader also refuses missing or malformed job pages.
+    - AC6: [evidence: behavioral-test] The check fixture verifies proof coordinates in text and JSON and the unmatched-subject reason. The audit test verifies a live proof read failure records a wait reason.
+    - AC7: [evidence: behavioral-test] The existing one-PR decision table covers multiple cars. The live path still requires exactly one car before reading source proof.
+
+    Adversarial probes covered exact subject case/whitespace, malformed or missing Actions rows, empty and multiple cars, pending-to-terminal transitions, and a change to the source attempt. An unsuccessful evidence refresh falls back to pinned train checks. Hold, approval, lease and transport checks still govern landing. The signed brief defers separate protected-path, multiple-car and moved-base fixtures. Landing requires the advisor's independent review.
+
+    Validation surfaced a platform-scoping issue in the main-CI fixture and a PATH-isolation issue in the default-setting fixture. The former uses the Linux gate for its shell replay, and the latter enters the isolated test child before constructing the fake forge.
+  created_at: 2026-12-18T01:10:39.156034567Z
+  modified_at: 2026-12-18T01:10:39.156034567Z
+  session_id: 01a2867dbce8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
