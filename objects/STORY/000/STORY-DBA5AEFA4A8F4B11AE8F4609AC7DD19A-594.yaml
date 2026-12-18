@@ -1,5 +1,6 @@
 id: 01a2866f-74ad-7193-892c-ad3d86fbdda3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-594
+agreed_id: STORY-4346
 title: 'Review PR-6254: [AI:codex] feat(train): a train skips its CI wait when the PR''s full run already tested the same files (STORY-3607)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28623`) for branch `story-3607-train-ci-skip-identical`.
@@ -38,6 +39,12 @@ history:
 - id: 01a28670-20f7-7771-8ef3-d0436f0ea4ab
   author: joe
   timestamp: 2026-12-17T23:57:05.143489202Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a28678-cd02-72c1-adc1-2a71119e5d6a
+  author: joe
+  timestamp: 2026-12-18T00:06:33.474750544Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
   changes: []
