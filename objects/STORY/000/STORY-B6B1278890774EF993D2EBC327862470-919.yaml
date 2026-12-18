@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T08:14:00.712753073Z
+modified_at: 2026-12-18T08:23:56.363751276Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -822,6 +822,12 @@ comments:
   modified_at: 2026-12-18T08:14:00.712753073Z
   session_id: 01a2880a04a9
   harness_version: codex-cli 0.167.0
+- id: 01a28840-2acb-78f2-840b-cca54e2c0bab
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3607-s4pb2a-train-uses-proof` at head `29d220476726a9e7b3c73219c9497bd89a4efe88`.'
+  created_at: 2026-12-18T08:23:56.363747480Z
+  modified_at: 2026-12-18T08:23:56.363747480Z
+  session_id: 01a2880a04a9
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
