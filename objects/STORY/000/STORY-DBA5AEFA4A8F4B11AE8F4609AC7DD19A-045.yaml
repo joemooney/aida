@@ -2,39 +2,58 @@ id: 01a24ec6-66f0-7c91-b2b3-0e2ad6598a47
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-045
 agreed_id: STORY-3597
 title: Image paste works by default in interactive Claude seats, contained ones included
-description: |
-  `aida agent new claude` in a person's terminal should allow pasting images like plain `claude` does, also when the seat is contained.
+description: '`aida agent new claude` in a person''s terminal should allow pasting images like plain `claude` does, also when the seat is contained.
+
 
   Joe, 2026-12-06 21:30 MST: "I guess for a user `aida agent new claude` is preferred over just `claude` but then the user experience is different, they cannot paste images and interact with a session the way they would expect. I guess if a new agent is started in an interactive terminal, then we should allow it by default? have a config option for that?"
 
-  BUG-2848 covers only attended seats without containment. This story covers contained and native-sandbox seats, the default and the setting. It also takes over BUG-2848's criterion "unless explicitly granted".
 
-  DESIGN FIRST: at most one page, advisor signoff before any code, and Joe's clear yes to the finished design, because display access by default loosens containment. Joe's message above was a question, not that yes.
+  BUG-2848 covers only attended seats without containment. This story covers contained and native-sandbox seats, the default and the setting. It also takes over BUG-2848''s criterion "unless explicitly granted".
+
+
+  DESIGN FIRST: at most one page, advisor signoff before any code, and Joe''s clear yes to the finished design, because display access by default loosens containment. Joe''s message above was a question, not that yes.
+
 
   ## Evidence so far
+
   - The Claude process reads the clipboard, not the commands it runs in its sandbox.
+
   - From a sandboxed Bash command in an uncontained seat on the iMac, connecting to the X11 socket fails with "Operation not permitted", by path and by abstract name. A contained seat and Wayland are not tested.
+
   - Leaving out DISPLAY is not a boundary in itself: the sandbox has to block the socket.
 
+
   ## The design must answer
-  - Hooks and MCP servers run outside the Bash sandbox. Which of them can come from the project or from an agent's own edits in a contained seat? Can the display variables be removed for them?
+
+  - Hooks and MCP servers run outside the Bash sandbox. Which of them can come from the project or from an agent''s own edits in a contained seat? Can the display variables be removed for them?
+
   - What can a contained seat reach today through XDG_RUNTIME_DIR, which is already forwarded and normally holds the Wayland socket?
-  - What happens when the socket test can't run on a host, or fails?
+
+  - What happens when the socket test can''t run on a host, or fails?
+
 
   ## Acceptance
-  - An interactive Claude seat with a person's terminal attached gets the display variables by default, contained ones included, but only where a sandboxed command in that seat provably can't connect to the display (X11 by path and abstract socket, and Wayland). If that can't be shown, a contained seat gets none.
+
+  - An interactive Claude seat with a person''s terminal attached gets the display variables by default, contained ones included, but only where a sandboxed command in that seat provably can''t connect to the display (X11 by path and abstract socket, and Wayland). If that can''t be shown, a contained seat gets none.
+
   - Headless, reviewer and background launches get none, and neither does a launch where a fact is unknown.
-  - One setting in the user's ~/.aida/agents.toml turns it on or off. A project file can only turn it off.
+
+  - One setting in the user''s ~/.aida/agents.toml turns it on or off. A project file can only turn it off.
+
   - Tests cover each case, and a real contained seat was checked.
 
+
   ## Not in this story
+
   Other variables that make the seat differ from plain `claude`, such as EDITOR, VISUAL, BROWSER and TERM_PROGRAM: the design lists them only. EDITOR and BROWSER name programs that get started, so they need their own look.
+
+  '
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T05:26:42.078141092Z
+created_at: 2026-12-07 04:32:35.056930+00:00
+modified_at: 2026-12-18 05:26:42.078141+00:00
 req_type: Story
 tags:
 - containment
@@ -53,594 +72,751 @@ tags:
 relationships:
 - rel_type: References
   target_id: 01a249bb-9213-7052-bc88-12b72ccf6de3
-  created_at: 2026-12-07T04:32:58.905187683Z
+  created_at: 2026-12-07 04:32:58.905187+00:00
   created_by: dirtlab
 comments:
 - id: 01a2560b-0d14-74d1-a2e6-4f0e33b956ac
   author: joe
-  content: |
-    JOE'S DECISION (2026-12-08 07:24 MST, "agreed", in answer to the product seat's question): contained Claude seats that a person starts in a terminal allow image paste by default, but only where sandboxed commands provably can't reach the display.
+  content: 'JOE''S DECISION (2026-12-08 07:24 MST, "agreed", in answer to the product seat''s question): contained Claude seats that a person starts in a terminal allow image paste by default, but only where sandboxed commands provably can''t reach the display.
 
-    This settles the direction. It is not yet the yes to a finished design: the one-page design comes next, then advisor signoff, then Joe's yes to that page, and only then code.
-  created_at: 2026-12-08T14:24:54.348141849Z
-  modified_at: 2026-12-08T14:24:54.348141849Z
+
+    This settles the direction. It is not yet the yes to a finished design: the one-page design comes next, then advisor signoff, then Joe''s yes to that page, and only then code.
+
+    '
+  created_at: 2026-12-08 14:24:54.348141+00:00
+  modified_at: 2026-12-08 14:24:54.348141+00:00
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
 - id: 01a25c45-a782-71b1-aa1a-3917e41846d1
   author: joe
-  content: |
-    DESIGN SKETCH (product seat aida-38, 2026-12-09 12:35 MST), STORY-3597: image paste in attended contained Claude seats. For advisor signoff, then Joe's yes. No code before both.
+  content: 'DESIGN SKETCH (product seat aida-38, 2026-12-09 12:35 MST), STORY-3597: image paste in attended contained Claude seats. For advisor signoff, then Joe''s yes. No code before both.
+
 
     ## What a contained Claude seat is today (main b62a66369a8)
-    - Posture "aida" for Claude = Claude Code's own sandbox: aida passes `--setting-sources project --settings <json>` (containment.rs ~774, ~1485): sandbox.enabled, failIfUnavailable, allowUnsandboxedCommands=false, no allowUnixSockets. Only Bash commands are sandboxed; the Claude process, its hooks and MCP servers run on the host.
+
+    - Posture "aida" for Claude = Claude Code''s own sandbox: aida passes `--setting-sources project --settings <json>` (containment.rs ~774, ~1485): sandbox.enabled, failIfUnavailable, allowUnsandboxedCommands=false, no allowUnixSockets. Only Bash commands are sandboxed; the Claude process, its hooks and MCP servers run on the host.
+
     - Probe from a Claude Code Bash sandbox on the iMac: `socket(AF_UNIX)` -> EPERM, AF_INET ok. So X11 (path /tmp/.X11-unix/X1 and abstract @/tmp/.X11-unix/X1), D-Bus, PipeWire, Pulse and any Wayland socket are all unreachable from sandboxed commands. Xorg runs -nolisten tcp. This host has no wayland-* socket.
+
     - Two other contained forms run the whole Claude process in bwrap: `os_wrap` (tmpfs /tmp, but NO net unshare, so the abstract X socket stays reachable) and the shared wrapper (`[contained.vendors] claude = "aida"`). #5347 already gives them nothing (program != claude binary).
 
+
     ## The answers the story asks for
-    1. Hooks and MCP. MCP is off by default (--strict-mcp-config). Hooks come from the worktree's `.claude/settings.json` and run outside the sandbox with Claude's env; aida cannot withhold variables from hooks alone. Withholding DISPLAY is not a boundary for them anyway: any host process of the user can connect to the abstract X socket and read /run/user/1000/gdm/Xauthority. The real gap: `write_allow_rules` (contained_boundary.rs ~94-108) lets a contained agent Edit/Write its own `.claude/settings.json` and `.mcp.json`, i.e. author a hook that runs unsandboxed. That is a containment hole TODAY, independent of display, and it is the precondition below.
+
+    1. Hooks and MCP. MCP is off by default (--strict-mcp-config). Hooks come from the worktree''s `.claude/settings.json` and run outside the sandbox with Claude''s env; aida cannot withhold variables from hooks alone. Withholding DISPLAY is not a boundary for them anyway: any host process of the user can connect to the abstract X socket and read /run/user/1000/gdm/Xauthority. The real gap: `write_allow_rules` (contained_boundary.rs ~94-108) lets a contained agent Edit/Write its own `.claude/settings.json` and `.mcp.json`, i.e. author a hook that runs unsandboxed. That is a containment hole TODAY, independent of display, and it is the precondition below.
+
     2. XDG_RUNTIME_DIR is forwarded to every seat (profile.rs ~96). Its sockets (bus, pipewire-0, pulse/native, gdm/Xauthority) are reachable by the Claude process and hooks today and unreachable from sandboxed Bash (no AF_UNIX). Forwarding the display variables adds no reachability for sandboxed commands.
+
     3. Socket test cannot run or fails: no display variables, and one launch line says why ("image paste off in this seat: <reason>").
 
+
     ## The rule (slice 1)
-    An attended Claude seat (same attended test as #5347: foreground TTY, fresh, not --bg/-p/reviewer/lane/headless) with posture "aida" via Claude Code's sandbox gets DISPLAY, WAYLAND_DISPLAY, XAUTHORITY only if ALL hold, checked at launch from the exact settings aida generates:
+
+    An attended Claude seat (same attended test as #5347: foreground TTY, fresh, not --bg/-p/reviewer/lane/headless) with posture "aida" via Claude Code''s sandbox gets DISPLAY, WAYLAND_DISPLAY, XAUTHORITY only if ALL hold, checked at launch from the exact settings aida generates:
+
     a. the generated settings have sandbox.enabled, failIfUnavailable, allowUnsandboxedCommands=false, and no allowUnixSockets/allowAllUnixSockets;
-    b. the worktree's `.claude/settings.json` and `.claude/settings.local.json` (what --setting-sources project loads) contain no sandbox.network unix-socket key and no sandbox.enabled=false;
+
+    b. the worktree''s `.claude/settings.json` and `.claude/settings.local.json` (what --setting-sources project loads) contain no sandbox.network unix-socket key and no sandbox.enabled=false;
+
     c. the generated permissions deny Edit/Write of `.claude/**` and `.mcp.json` (precondition S0);
-    d. a socket probe under Claude Code's sandbox runtime with these settings returns EPERM for AF_UNIX, cached per host + Claude Code version (re-run when either changes); if the runtime cannot be invoked directly, the fact is unknown.
+
+    d. a socket probe under Claude Code''s sandbox runtime with these settings returns EPERM for AF_UNIX, cached per host + Claude Code version (re-run when either changes); if the runtime cannot be invoked directly, the fact is unknown.
+
     Any unknown, error or mismatch: none. os_wrap, the shared wrapper, Codex and every non-attended launch: none (unchanged).
 
+
     ## Setting
+
     `~/.aida/agents.toml`: `[agents] paste_images = true|false`, default true. A project file can only turn it off, read from the trusted default branch (the bypass_confirm.rs ~30-80 pattern: a project `true` is ignored).
 
+
     ## Slices
-    - S0 (security, prerequisite, Claude lane): contained Claude seats deny Edit/Write to `.claude/**` and `.mcp.json`; test that a contained seat's generated permissions carry the deny and a write attempt is refused. Separate bug if the advisor prefers.
+
+    - S0 (security, prerequisite, Claude lane): contained Claude seats deny Edit/Write to `.claude/**` and `.mcp.json`; test that a contained seat''s generated permissions carry the deny and a write attempt is refused. Separate bug if the advisor prefers.
+
     - S1: rule a-d + the setting + launch notice; tests: attended contained on (all facts proven), each fact missing -> off, project off wins, project on ignored, headless/--bg/reviewer/os_wrap -> off.
+
     - S2: Joe pastes an image in a real `aida agent new claude` contained seat (X11 on the iMac); Wayland noted untested unless a host has it.
 
+
     ## Open (sketch for S1 must settle)
+
     - Does Claude Code merge a project `sandbox.network.allowUnixSockets` with the --settings JSON? Rule b refuses it either way.
-    - Does Claude Code reload settings mid-session? S0's deny makes it moot for agent edits.
-    - How to invoke Claude Code's sandbox runtime for probe d without a model call; if impossible, d is "unknown" and S1 must propose another proof or ship off.
+
+    - Does Claude Code reload settings mid-session? S0''s deny makes it moot for agent edits.
+
+    - How to invoke Claude Code''s sandbox runtime for probe d without a model call; if impossible, d is "unknown" and S1 must propose another proof or ship off.
+
     - Not in scope (listed only): EDITOR, VISUAL, BROWSER, TERM_PROGRAM.
-  created_at: 2026-12-09T19:26:38.269353128Z
-  modified_at: 2026-12-09T19:26:38.269353128Z
+
+    '
+  created_at: 2026-12-09 19:26:38.269353+00:00
+  modified_at: 2026-12-09 19:26:38.269353+00:00
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c46-e476-7181-ad08-c5457affdcaf
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 12:40 MST (advisor aida-1b) on the STORY-3597 design sketch (12:35): SIGNED with conditions. (1) S0 is its own spec, BUG-2911 (Approved, high, Claude lane), and must land before any S1 code. I checked: contained seats load project settings and write_allow_rules grants the whole worktree with no deny on .claude/** or .mcp.json. BUG-2911 must first prove whether Claude Code itself already blocks that write and hook load. (2) S1 is fail-closed exactly as sketched: display variables only when every listed proof holds; anything unknown gives none plus a one-line launch notice. (3) Open question (a), whether project allowUnixSockets merges with --settings: S1 settles it by test, not assumption. If it can''t be shown, S1 also denies Edit on the worktree''s .claude/** (that is already S0) and treats any project sandbox.network setting as unknown, so none. (4) Open question (b), the probe: if the AF_UNIX probe can''t run under the sandbox runtime without a model call, ship S1 with paste_images default OFF and the probe as a follow-up. Joe''s setting default on applies only once the probe exists. (5) Joe sees this with S0 named as the prerequisite. Each slice at most 300 lines, with a clean independent review (permissions/containment).'
-  created_at: 2026-12-09T19:27:59.400563454Z
-  modified_at: 2026-12-09T19:27:59.400563454Z
+  content: 'ADVISOR SIGNOFF 2026-12-09 12:40 MST (advisor aida-1b) on the STORY-3597 design sketch (12:35): SIGNED with conditions. (1) S0 is its own spec, BUG-2911 (Approved, high, Claude lane), and must land before any S1 code. I checked: contained seats load project settings and write_allow_rules grants the whole worktree with no deny on .claude/** or .mcp.json. BUG-2911 must first prove whether Claude Code itself already blocks that write and hook load. (2) S1 is fail-closed exactly as sketched: display variables only when every listed proof holds; anything unknown gives none plus a one-line launch notice. (3) Open question (a), whether project allowUnixSockets merges with --settings: S1 settles it by test, not assumption. If it can''t be shown, S1 also denies Edit on the worktree''s .claude/** (that is already S0) and treats any project sandbox.network setting as unknown, so none. (4) Open question (b), the probe: if the AF_UNIX probe can''t run under the sandbox runtime without a model
+    call, ship S1 with paste_images default OFF and the probe as a follow-up. Joe''s setting default on applies only once the probe exists. (5) Joe sees this with S0 named as the prerequisite. Each slice at most 300 lines, with a clean independent review (permissions/containment).'
+  created_at: 2026-12-09 19:27:59.400563+00:00
+  modified_at: 2026-12-09 19:27:59.400563+00:00
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c61-aee1-7c70-b859-17a8ba6f660f
   author: joe
-  content: |
-    JOE'S DECISION (2026-12-09 12:57 MST, "yes agreed to all", in answer to the product seat): Joe approves the STORY-3597 DESIGN SKETCH (product seat, 12:35) as signed by the advisor with conditions (aida-1b, 12:40). This is the yes to the finished design that the story required before code.
+  content: 'JOE''S DECISION (2026-12-09 12:57 MST, "yes agreed to all", in answer to the product seat): Joe approves the STORY-3597 DESIGN SKETCH (product seat, 12:35) as signed by the advisor with conditions (aida-1b, 12:40). This is the yes to the finished design that the story required before code.
+
     Binding as approved:
+
     - S0 = BUG-2911 (contained seats cannot edit settings, hooks, .mcp.json or their resolved targets) lands before any S1 code. Option B (trusted hooks/settings from the main checkout) is STORY-HOME-1010.
+
     - S1 is fail-closed: display variables only for attended contained Claude seats where the generated settings, the worktree project settings, the S0 deny and the AF_UNIX probe all prove that sandboxed commands cannot reach the display; anything unknown -> none, with one launch line.
+
     - Open (a): settle by test whether a project sandbox.network unix-socket allow merges with --settings; unprovable -> no display variables.
+
     - Open (b): if the probe needs a model call, S1 ships with paste_images default OFF and the probe as a follow-up; the default turns ON once the probe exists.
+
     - Setting: [agents] paste_images in ~/.aida/agents.toml; a project file can only turn it off.
+
     - S2: Joe pastes an image in a real contained seat.
-  created_at: 2026-12-09T19:57:15.106943779Z
-  modified_at: 2026-12-09T19:57:15.106943779Z
+
+    '
+  created_at: 2026-12-09 19:57:15.106943+00:00
+  modified_at: 2026-12-09 19:57:15.106943+00:00
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c61-f089-75a0-ac9b-eca6254f272e
   author: joe
   content: 'ADVISOR DISPOSITION 2026-12-09 13:02 MST (aida-1b): APPROVED on Joe''s 12:57 decision and the 12:40 signoff. Order: BUG-2911 (S0) lands first; the S1 brief follows, failing closed, with paste_images default OFF until the probe exists.'
-  created_at: 2026-12-09T19:57:31.862886597Z
-  modified_at: 2026-12-09T19:57:31.862886597Z
+  created_at: 2026-12-09 19:57:31.862886+00:00
+  modified_at: 2026-12-09 19:57:31.862886+00:00
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a2851b-f725-7932-b24c-5f1c0e939e8a
   author: joe
   content: 'Advisor ruling, 2026-12-17: STORY-3597 starts with S1a, on Joe''s yes of 2026-12-09. S1a adds the checks and the setting only; the probe''s answer is a fixed "unknown", so no launch changes. The whole task is the signed brief .aida/tmp/brief-STORY-3597-s1a-signed.md, sha256 b44c36aa2bd4, new branch story-3597-display-checks, Claude lane (claude-opus-5-5), Refs, cap 300, strict review. S1b (probe and launch line) and S2 (Joe''s test) follow.'
-  created_at: 2026-12-17T17:45:32.197453246Z
-  modified_at: 2026-12-17T17:45:32.197453246Z
+  created_at: 2026-12-17 17:45:32.197453+00:00
+  modified_at: 2026-12-17 17:45:32.197453+00:00
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
 - id: 01a28560-2bf2-7251-a6c2-5ad4c27f212a
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: c77e7a826a8 (branch story-3597-display-checks, S1a, Refs).
-    Acceptance evidence (S1a only): [evidence: behavioral-test] new tests in aida-cli-lib/src/tests/story_3597_display_checks_tests.rs. T1: Blocked allows and adds exactly DISPLAY, WAYLAND_DISPLAY, XAUTHORITY; Unknown and Open leave the env equal to main's. T2: one row per failed fact (a, b, c, e), each naming its reason. T3: the setting. T4: reviewer, bg, headless, lane, contained parent, os_wrap, shared wrapper and Codex are all NotAttended. T5: the real build_generation_command adds nothing for a contained seat.
+
+    Acceptance evidence (S1a only): [evidence: behavioral-test] new tests in aida-cli-lib/src/tests/story_3597_display_checks_tests.rs. T1: Blocked allows and adds exactly DISPLAY, WAYLAND_DISPLAY, XAUTHORITY; Unknown and Open leave the env equal to main''s. T2: one row per failed fact (a, b, c, e), each naming its reason. T3: the setting. T4: reviewer, bg, headless, lane, contained parent, os_wrap, shared wrapper and Codex are all NotAttended. T5: the real build_generation_command adds nothing for a contained seat.
+
     Must-fail runs (c checks only the first root; b accepts sandbox {}; Unknown treated as Blocked) each failed the named tests. Outputs are in the PR body.
+
     Probe findings and fixes: the vendor-literal ratchet rejected naming the Claude vendor, so fact 0 now uses the profile capability SandboxSupport::LegacyAndShared. The portability ratchet rejected a /tmp literal, and the git-maintenance ratchet rejected a raw git commit; T5 now uses test_git::commit_fixture.
+
     Fail-open sweep: every parse, read or type error and every unresolvable trusted ref refuses; there is no path from an error to allow. No existing test was changed.
-    Residual risks: the diff is about 670 lines against a cap of 300 (no fact or T2 row dropped). Fact b also checks the worktree, and fact c reads roots from every write-tool allow rule: both stricter than the brief. The trusted read uses local refs only. A malformed home agents.toml also means off.
-  created_at: 2026-12-17T19:00:02.162589807Z
-  modified_at: 2026-12-17T19:00:02.162589807Z
+
+    Residual risks: the diff is about 670 lines against a cap of 300 (no fact or T2 row dropped). Fact b also checks the worktree, and fact c reads roots from every write-tool allow rule: both stricter than the brief. The trusted read uses local refs only. A malformed home agents.toml also means off.'
+  created_at: 2026-12-17 19:00:02.162589+00:00
+  modified_at: 2026-12-17 19:00:02.162589+00:00
   session_id: 01a285229c46
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2856a-d6d1-73a0-b7c2-5bbac2e6ca49
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:0e640a3c
+  content: '## Deferred review finding — finding-hash:0e640a3c
+
 
     from-review:PR-6242
+
     Reviewed sha: c77e7a826a87e8d188707101b06ed6c56fa2ac51
 
-    The signed setting contract says ‘a malformed or unreadable trusted file means off.’ display_checks.rs:257–280 calls read_config_at_sha_for_merge, which decodes the blob lossily at trusted_config.rs:424–429, and then treats a present non-table agents value as absent. With home unset, invalid UTF-8 in an otherwise parseable comment, or a trusted file containing agents = false, should disable the gate. The resolver returns true. Use strict UTF-8 and require a table when agents is present. Protected main 377e777fe9b5 has no image-paste decision for contained seats, and this head still passes Unknown in production.
-  created_at: 2026-12-17T19:11:41.265501449Z
-  modified_at: 2026-12-17T19:11:41.265501449Z
+
+    The signed setting contract says ‘a malformed or unreadable trusted file means off.’ display_checks.rs:257–280 calls read_config_at_sha_for_merge, which decodes the blob lossily at trusted_config.rs:424–429, and then treats a present non-table agents value as absent. With home unset, invalid UTF-8 in an otherwise parseable comment, or a trusted file containing agents = false, should disable the gate. The resolver returns true. Use strict UTF-8 and require a table when agents is present. Protected main 377e777fe9b5 has no image-paste decision for contained seats, and this head still passes Unknown in production.'
+  created_at: 2026-12-17 19:11:41.265501+00:00
+  modified_at: 2026-12-17 19:11:41.265501+00:00
   session_id: 01a28567ce05
 - id: 01a2856a-d766-7123-a967-7e0463b252bd
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:6b87ad0e
+  content: '## Deferred review finding — finding-hash:6b87ad0e
+
 
     from-review:PR-6242
+
     Reviewed sha: c77e7a826a87e8d188707101b06ed6c56fa2ac51
 
-    The signed S1a brief caps the slice at 300 changed lines including tests. The landed diff changes 657 lines. The PR discloses the overage under the publish-anyway clause. Bring the slice within the cap while retaining all required refusal cases, or obtain an explicit scope exception from the advisor.
-  created_at: 2026-12-17T19:11:41.414560868Z
-  modified_at: 2026-12-17T19:11:41.414560868Z
+
+    The signed S1a brief caps the slice at 300 changed lines including tests. The landed diff changes 657 lines. The PR discloses the overage under the publish-anyway clause. Bring the slice within the cap while retaining all required refusal cases, or obtain an explicit scope exception from the advisor.'
+  created_at: 2026-12-17 19:11:41.414560+00:00
+  modified_at: 2026-12-17 19:11:41.414560+00:00
   session_id: 01a28567ce05
 - id: 01a2856e-1c7f-7673-a101-061867373b4c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `c77e7a826a87e8d188707101b06ed6c56fa2ac51`.'
-  created_at: 2026-12-17T19:15:15.711916595Z
-  modified_at: 2026-12-17T19:15:15.711916595Z
+  created_at: 2026-12-17 19:15:15.711916+00:00
+  modified_at: 2026-12-17 19:15:15.711916+00:00
   session_id: 01a285229c46
 - id: 01a2856e-d511-7332-bfb5-aff7f455999b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `unavailable`.'
-  created_at: 2026-12-17T19:16:02.961204960Z
-  modified_at: 2026-12-17T19:16:02.961204960Z
+  created_at: 2026-12-17 19:16:02.961204+00:00
+  modified_at: 2026-12-17 19:16:02.961204+00:00
   session_id: 01a285229c46
 - id: 01a28570-014b-7131-87d3-1b89b21130b8
   author: joe
   content: 'Advisor ruling, 2026-12-17 12:15 MST: STORY-3597 S1a r2, fix round on PR 6242 after the review of c77e7a826a8. Findings on the settings read (regular file only, strict parsing) and on the missing test rows are right and are fixed. Two are ruled: the production call gets its test in S1b, as a condition of S1b, because its answer is fixed here; the size of this slice is accepted as an exception. The whole task is the signed brief .aida/tmp/brief-STORY-3597-s1a-r2-signed.md, sha256 049930088822. Same branch, Claude (claude-opus-5-5), at most 120 added lines. Clean strict review.'
-  created_at: 2026-12-17T19:17:19.819122486Z
-  modified_at: 2026-12-17T19:17:19.819122486Z
+  created_at: 2026-12-17 19:17:19.819122+00:00
+  modified_at: 2026-12-17 19:17:19.819122+00:00
   session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
   harness_version: 2.1.351 (Claude Code)
 - id: 01a28570-26ab-7523-8cc4-9cefc1ff1d9a
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6242):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6242):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: c77e7a826a87
+
     Recorded: 2026-12-17T19:11:33.514813107+00:00
+
     Findings:
+
     1. The new home setting read can stall an otherwise valid contained launch. At display_checks.rs:249–255, std::fs::read_to_string opens before checking file kind or size. If the home agents.toml becomes a FIFO with no writer after launch configuration has loaded, for example between attended rotation generations, the new per-generation read blocks before reaching Probe::Unknown. Protected main 377e777fe9b5 builds the next child from the retained config and performs no image-setting read in build_generation_command. The landed path hangs instead of launching with image paste off. Use a bounded, nonblocking regular-file read and cover the refusal path without letting the test hang.
+
     2. The signed setting contract says ‘a malformed or unreadable trusted file means off.’ display_checks.rs:257–280 calls read_config_at_sha_for_merge, which decodes the blob lossily at trusted_config.rs:424–429, and then treats a present non-table agents value as absent. With home unset, invalid UTF-8 in an otherwise parseable comment, or a trusted file containing agents = false, should disable the gate. The resolver returns true. Use strict UTF-8 and require a table when agents is present. Protected main 377e777fe9b5 has no image-paste decision for contained seats, and this head still passes Unknown in production.
-    3. The new trusted setting read has no end-to-end precedence test with conflicting worktree and pinned default-branch policy. T3 injects strings into resolve_paste_images. T5 uses an empty Git commit and no competing config. Replacing the production pinned config read with a checkout read or dropping the project input could pass both, even though that would invalidate the new containment gate's trust evidence. Exercise the real loader with project false on the pinned default branch, an opposing worktree value, and a case where only the worktree requests opt-out.
+
+    3. The new trusted setting read has no end-to-end precedence test with conflicting worktree and pinned default-branch policy. T3 injects strings into resolve_paste_images. T5 uses an empty Git commit and no competing config. Replacing the production pinned config read with a checkout read or dropping the project input could pass both, even though that would invalidate the new containment gate''s trust evidence. Exercise the real loader with project false on the pinned default branch, an opposing worktree value, and a case where only the worktree requests opt-out.
+
     4. No T2 row independently rejects the forbidden bypass arguments in settings() at lines 137–146. Removing either --dangerously-skip-permissions or --permission-mode bypassPermissions check leaves the new display tests green. Add refusal rows with the Blocked probe, including separated and joined permission-mode values. Cover the supported equals forms of --settings and --setting-sources, duplicate --setting-sources, and the -- option boundary in the same argv table.
+
     5. T5 compares only child environment with production fixed to Unknown. Replacing the added call at agent_launch.rs:8040–8052 with a direct spawn still passes T5. It also leaves the signed ‘prints nothing new’ assertion untested. Exercise the production entry through an observable injected check or loader and assert that eligible launches consult it once, ineligible launches skip it, and the Unknown path preserves environment and output.
+
     6. The signed S1a brief caps the slice at 300 changed lines including tests. The landed diff changes 657 lines. The PR discloses the overage under the publish-anyway clause. Bring the slice within the cap while retaining all required refusal cases, or obtain an explicit scope exception from the advisor.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-17T19:17:29.387815012Z
-  modified_at: 2026-12-17T19:17:29.387815012Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-17 19:17:29.387815+00:00
+  modified_at: 2026-12-17 19:17:29.387815+00:00
   session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
   harness_version: 2.1.351 (Claude Code)
 - id: 01a28599-1672-7882-9612-45f8f23ad1ef
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:cd5f09dc
+  content: '## Deferred review finding — finding-hash:cd5f09dc
+
 
     from-review:PR-6242
+
     Reviewed sha: 7863a32602d3d2725ccab86228bb6a04e76f26bb
 
-    Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body's Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.
-  created_at: 2026-12-17T20:02:12.210506879Z
-  modified_at: 2026-12-17T20:02:12.210506879Z
+
+    Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body''s Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.'
+  created_at: 2026-12-17 20:02:12.210506+00:00
+  modified_at: 2026-12-17 20:02:12.210506+00:00
   session_id: 01a285961e9f
 - id: 01a285a5-cca4-7931-9b7e-072480832300
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 7863a32602d (S1a r2, PR #6242; one new commit, +114/-8, within the cap of 120).
+
     Acceptance evidence:
+
     - F1 [behavioral-test] story_3597_a_home_setting_that_is_no_regular_file_is_off_without_waiting: a FIFO home file gives off within a 60 s limit, a missing file gives on. Must-fail (read_to_string) timed out.
+
     - F2 [behavioral-test] agents = false rows for the home and project files; a trusted body with 0xFF in a comment, through the real git read, gives off.
+
     - F3 [behavioral-test] story_3597_the_project_setting_is_read_from_the_default_branch_only: the real loader with a conflicting checkout file. Must-fail (checkout read) fails.
+
     - F4 [behavioral-test] T2 argv rows with the Blocked probe: refused for skip-permissions, permission-mode in the separated and joined forms, and --setting-sources twice; allowed for the joined --settings/--setting-sources forms and for flags after --. Must-fail with each bypass check taken out, one at a time.
+
     Probe findings:
+
     - Fail-open: a missing home dir, a symlink (O_NOFOLLOW), a FIFO, an oversized file, non-UTF-8 bytes, a non-table agents value or a non-bool value all give off. No existing row was removed or weakened.
+
     Residual risks:
+
     - The U+FFFD rule also applies to the home file, so a literal U+FFFD there turns the setting off (stricter).
+
     - The permission-mode match is case-sensitive, as before.
+
     - F5 and F6 were ruled by the advisor; S1b must test the call through build_generation_command.
-    Gates: cargo check, fmt, ratchets --only-set, structural guards, ci-guards 57/57, registry/gate-paths 81/81, check-ci-fast rc=0. Final targeted run rc=0 (96 tests) on its second try; the first try hit an unrelated ETXTBSY flake in story_2326_control_child_survives_running_image_replacement.
-  created_at: 2026-12-17T20:16:05.284532498Z
-  modified_at: 2026-12-17T20:16:05.284532498Z
+
+    Gates: cargo check, fmt, ratchets --only-set, structural guards, ci-guards 57/57, registry/gate-paths 81/81, check-ci-fast rc=0. Final targeted run rc=0 (96 tests) on its second try; the first try hit an unrelated ETXTBSY flake in story_2326_control_child_survives_running_image_replacement.'
+  created_at: 2026-12-17 20:16:05.284532+00:00
+  modified_at: 2026-12-17 20:16:05.284532+00:00
   session_id: 01a285781f42
   harness_version: 2.1.337 (Claude Code)
 - id: 01a285ad-4ba0-7922-9bad-2a54d480a5d8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `7863a32602d3d2725ccab86228bb6a04e76f26bb`.'
-  created_at: 2026-12-17T20:24:16.544831357Z
-  modified_at: 2026-12-17T20:24:16.544831357Z
+  created_at: 2026-12-17 20:24:16.544831+00:00
+  modified_at: 2026-12-17 20:24:16.544831+00:00
   session_id: 01a285781f42
 - id: 01a285b0-5e69-7a40-88ad-32f6ada6a051
   author: joe
   content: 'Advisor ruling 2026-12-17 13:08 MST on PR 6242 at 7863a32602d (STORY-3597 S1a): one more small round, work order brief-STORY-3597-s1a-r3-signed.md, at most 60 added lines. The project setting is read from the host''s main checkout, not from the seat''s folder; without a known host main it is off. The PR body is brought up to date with the runs of rounds 2 and 3 and the advisor''s rulings. Nothing else changes. Clean independent review of the new head.'
-  created_at: 2026-12-17T20:27:37.961427652Z
-  modified_at: 2026-12-17T20:27:37.961427652Z
+  created_at: 2026-12-17 20:27:37.961427+00:00
+  modified_at: 2026-12-17 20:27:37.961427+00:00
   session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
   harness_version: 2.1.352 (Claude Code)
 - id: 01a285b0-9082-7021-abd0-ac4ec8485602
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6242):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6242):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 7863a32602d3
+
     Recorded: 2026-12-17T20:02:04.543357685+00:00
+
     Findings:
-    1. STORY-3597 — Use the host checkout for trusted project policy. agent_launch.rs:8040–8049 enters the new check for an attended legacy contained Claude generation. display_checks.rs:76–95 passes the seat cwd to the setting loader, and lines 263–266 resolve and read the purported trusted default branch there. In a default private-clone seat, the seat owns those refs and its Git config. A host default branch with paste_images=false and a divergent seat-local default ref without the setting must resolve to off under 'the project value is read only from the trusted default branch'. The new loader resolves to on with home unset. The fixed Unknown still strips the display variables. The active regression is that trusted_config.rs:122–143 starts unsandboxed Git against the seat-owned repository before that refusal, bypassing BUG-2169's host Git boundary and exposing host Git to seat-controlled configuration. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 builds the child without this lookup. Keep the seat cwd for checking project files, use the already-resolved LaunchContext::host_main() for policy, and fail closed when a trusted root is unavailable. Add a regression with separate host and seat repositories that proves the host opt-out wins and policy Git never runs against the seat repo.
-    2. Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body's Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-17T20:27:50.786206703Z
-  modified_at: 2026-12-17T20:27:50.786206703Z
+
+    1. STORY-3597 — Use the host checkout for trusted project policy. agent_launch.rs:8040–8049 enters the new check for an attended legacy contained Claude generation. display_checks.rs:76–95 passes the seat cwd to the setting loader, and lines 263–266 resolve and read the purported trusted default branch there. In a default private-clone seat, the seat owns those refs and its Git config. A host default branch with paste_images=false and a divergent seat-local default ref without the setting must resolve to off under ''the project value is read only from the trusted default branch''. The new loader resolves to on with home unset. The fixed Unknown still strips the display variables. The active regression is that trusted_config.rs:122–143 starts unsandboxed Git against the seat-owned repository before that refusal, bypassing BUG-2169''s host Git boundary and exposing host Git to seat-controlled configuration. Pinned main 377e777fe9b5d23c08c5da0c8bbcf89956f5abd2 builds the child without this
+    lookup. Keep the seat cwd for checking project files, use the already-resolved LaunchContext::host_main() for policy, and fail closed when a trusted root is unavailable. Add a regression with separate host and seat repositories that proves the host opt-out wins and policy Git never runs against the seat repo.
+
+    2. Deferred follow-up for STORY-3597 — The signed round-two brief requires must-fail outputs in the PR body''s Round 2 section and an Advisor rulings section for F5 and F6. At head 7863a32602d3 the body still contains the c77e7a826a8 test evidence and fast-gate marker and lacks both sections. The advisor ruling appears in a PR comment. Add the exact-head test and mutation outputs and the two rulings to the PR body.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-17 20:27:50.786206+00:00
+  modified_at: 2026-12-17 20:27:50.786206+00:00
   session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
   harness_version: 2.1.352 (Claude Code)
 - id: 01a285e8-9829-7943-a6d0-3c52997a97d3
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 009b91b9c17 (PR 6242, S1a round 3).
-    Acceptance evidence: the project setting is read from the host's main checkout (LaunchContext::host_main); with no host main the answer is SettingOff and the loader is not called (display_checks.rs check). The seat's folder is still the one whose project Claude files are checked. New test story_3597_the_project_setting_is_read_from_the_host_main_only uses two separate repositories and the real loader paste_images_at. Host false and seat nothing gives SettingOff. Host nothing and seat false gives Ok. No host main gives SettingOff with a panicking loader. In each row the loader saw only the host path.
-    Must-fail at this head: the loader given the seat's folder turns both rows red. Round-2 mutations rerun: checkout-file read, each bypass check removed. All went red as required; outputs are in the PR body.
-    Probe 5 (strict): the refusal path is tested (no host main, host opt-out). No fail-open found: unknown host main, an unreadable default branch or a malformed file all mean off. Production passes launcher_main() through agent_launch_context. No existing test was weakened; the existing rows pass the seat's folder as host main.
+
+    Acceptance evidence: the project setting is read from the host''s main checkout (LaunchContext::host_main); with no host main the answer is SettingOff and the loader is not called (display_checks.rs check). The seat''s folder is still the one whose project Claude files are checked. New test story_3597_the_project_setting_is_read_from_the_host_main_only uses two separate repositories and the real loader paste_images_at. Host false and seat nothing gives SettingOff. Host nothing and seat false gives Ok. No host main gives SettingOff with a panicking loader. In each row the loader saw only the host path.
+
+    Must-fail at this head: the loader given the seat''s folder turns both rows red. Round-2 mutations rerun: checkout-file read, each bypass check removed. All went red as required; outputs are in the PR body.
+
+    Probe 5 (strict): the refusal path is tested (no host main, host opt-out). No fail-open found: unknown host main, an unreadable default branch or a malformed file all mean off. Production passes launcher_main() through agent_launch_context. No existing test was weakened; the existing rows pass the seat''s folder as host main.
+
     Gates: cargo check, fmt, ratchets, structural guards, ci-guards (57), gate-path/registry/task_2032 (84) and make check-ci-fast all rc=0. Final targeted run: 97 passed, rc=0.
-    Residual risks: none new. Round 3 adds 60 lines, at the cap.
-  created_at: 2026-12-17T21:29:02.761102771Z
-  modified_at: 2026-12-17T21:29:02.761102771Z
+
+    Residual risks: none new. Round 3 adds 60 lines, at the cap.'
+  created_at: 2026-12-17 21:29:02.761102+00:00
+  modified_at: 2026-12-17 21:29:02.761102+00:00
   session_id: 01a285b8cbab
   harness_version: 2.1.337 (Claude Code)
 - id: 01a285f0-6b68-78d3-bc6e-5bd6136a041a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `009b91b9c17a78e336936984d3436328b7bf94cd`.'
-  created_at: 2026-12-17T21:37:35.592998622Z
-  modified_at: 2026-12-17T21:37:35.592998622Z
+  created_at: 2026-12-17 21:37:35.592998+00:00
+  modified_at: 2026-12-17 21:37:35.592998+00:00
   session_id: 01a285b8cbab
 - id: 01a285fe-e023-7512-8f2a-a08b5c176c5f
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:bebba274
+  content: '## Deferred review finding — finding-hash:bebba274
+
 
     from-review:PR-6242
+
     Reviewed sha: 009b91b9c17a78e336936984d3436328b7bf94cd
 
-    Deferred follow-up for STORY-3597 — The signed setting says “[agents] paste_images = true|false, default true” and treats malformed trusted files as off. With both settings absent and a valid UTF-8 TOML comment containing a literal U+FFFD, resolve_paste_images at aida-cli-lib/src/launch/display_checks.rs:280–282 turns the setting off. Decode the committed config strictly and accept a literal U+FFFD in valid TOML. The current fixed Unknown keeps production display access off in either case.
-  created_at: 2026-12-17T21:53:22.979532429Z
-  modified_at: 2026-12-17T21:53:22.979532429Z
+
+    Deferred follow-up for STORY-3597 — The signed setting says “[agents] paste_images = true|false, default true” and treats malformed trusted files as off. With both settings absent and a valid UTF-8 TOML comment containing a literal U+FFFD, resolve_paste_images at aida-cli-lib/src/launch/display_checks.rs:280–282 turns the setting off. Decode the committed config strictly and accept a literal U+FFFD in valid TOML. The current fixed Unknown keeps production display access off in either case.'
+  created_at: 2026-12-17 21:53:22.979532+00:00
+  modified_at: 2026-12-17 21:53:22.979532+00:00
   session_id: 01a285fbab24
 - id: 01a28600-afe4-72f1-8fc9-f0702334cd8b
   author: joe
   content: 'Advisor ruling 2026-12-17 15:02 MST on PR 6242 at 009b91b9c17 (STORY-3597 S1a): one last small round, work order brief-STORY-3597-s1a-r4-signed.md, at most 80 added lines. The project setting is read from local objects only, within 5 seconds; a missing object or an expired limit means off. The same read decodes strictly, so a valid comment with U+FFFD no longer turns the setting off (the second, deferred finding is done here too). Nothing else changes. Clean independent review of the new head.'
-  created_at: 2026-12-17T21:55:21.700776214Z
-  modified_at: 2026-12-17T21:55:21.700776214Z
+  created_at: 2026-12-17 21:55:21.700776+00:00
+  modified_at: 2026-12-17 21:55:21.700776+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28600-f027-7071-9770-f494f4c04ca0
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6242):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6242):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 009b91b9c17a
+
     Recorded: 2026-12-17T21:53:15.290852091+00:00
+
     Findings:
-    1. STORY-3597 — The new image-policy lookup can stall an otherwise valid attended contained launch. The slice promises “No launch changes,” and the PR claims this is a local-only read. In a host partial clone with the protected ref and commit present but its .aida/config.toml blob promised and missing, the call at aida-cli-lib/src/launch/display_checks.rs:266–271 reaches git show via trusted_config.rs:432–454. That Git command permits lazy fetch and has no active deadline on this launch path (forge_lookup.rs:96–104). If the promisor remote stops responding, generation blocks before Probe::Unknown can keep the display off. The expected outcome is an ordinary launch with display access off. At pinned main e7bf33801f232617230153fe343764a9690f2f3d, build_generation_command goes directly to spawn after terminal classification and performs no such lookup. A rotation generation with an already prepared seat and a newly advanced host tracking ref can hit this read after setup has finished. Use a bounded, local-only policy lookup that treats the missing object as unavailable, and cover a missing promised config blob. Round-three comparison against 7863a32602d3d2725ccab86228bb6a04e76f26bb: no for the host-only missing blob in a private-clone seat with complete policy objects in the seat repository. The preceding head passed the seat cwd at display_checks.rs:95 and read Git there at lines 263–266. The same unbounded read already existed against that different repository. This finding is independent of the base change to scripts/config-trust.toml.
+
+    1. STORY-3597 — The new image-policy lookup can stall an otherwise valid attended contained launch. The slice promises “No launch changes,” and the PR claims this is a local-only read. In a host partial clone with the protected ref and commit present but its .aida/config.toml blob promised and missing, the call at aida-cli-lib/src/launch/display_checks.rs:266–271 reaches git show via trusted_config.rs:432–454. That Git command permits lazy fetch and has no active deadline on this launch path (forge_lookup.rs:96–104). If the promisor remote stops responding, generation blocks before Probe::Unknown can keep the display off. The expected outcome is an ordinary launch with display access off. At pinned main e7bf33801f232617230153fe343764a9690f2f3d, build_generation_command goes directly to spawn after terminal classification and performs no such lookup. A rotation generation with an already prepared seat and a newly advanced host tracking ref can hit this read after setup has finished. Use
+    a bounded, local-only policy lookup that treats the missing object as unavailable, and cover a missing promised config blob. Round-three comparison against 7863a32602d3d2725ccab86228bb6a04e76f26bb: no for the host-only missing blob in a private-clone seat with complete policy objects in the seat repository. The preceding head passed the seat cwd at display_checks.rs:95 and read Git there at lines 263–266. The same unbounded read already existed against that different repository. This finding is independent of the base change to scripts/config-trust.toml.
+
     2. Deferred follow-up for STORY-3597 — The signed setting says “[agents] paste_images = true|false, default true” and treats malformed trusted files as off. With both settings absent and a valid UTF-8 TOML comment containing a literal U+FFFD, resolve_paste_images at aida-cli-lib/src/launch/display_checks.rs:280–282 turns the setting off. Decode the committed config strictly and accept a literal U+FFFD in valid TOML. The current fixed Unknown keeps production display access off in either case.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-17T21:55:38.151241889Z
-  modified_at: 2026-12-17T21:55:38.151241889Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-17 21:55:38.151241+00:00
+  modified_at: 2026-12-17 21:55:38.151241+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2862a-bc72-7483-be59-20006d6f9dbc
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:646fafcc
+  content: '## Deferred review finding — finding-hash:646fafcc
+
 
     from-review:PR-6242
+
     Reviewed sha: 325d51fbf7b1033152ba63059ea41439d0e09dcc
 
-    Deferred follow-up for STORY-3597 — The signed round-four brief requires a ‘complete and true’ PR body for the published head with a Round 4 section, must-fail outputs, and refreshed final runs. PR #6242 at 325d51fbf7b1033152ba63059ea41439d0e09dcc still has the Round 3 body and the fast-gate pass marker for 009b91b9c17a78e336936984d3436328b7bf94cd. Update the body for the next published head with its actual evidence and the requested scope statement once the time limit works.
-  created_at: 2026-12-17T22:41:17.426230325Z
-  modified_at: 2026-12-17T22:41:17.426230325Z
+
+    Deferred follow-up for STORY-3597 — The signed round-four brief requires a ‘complete and true’ PR body for the published head with a Round 4 section, must-fail outputs, and refreshed final runs. PR #6242 at 325d51fbf7b1033152ba63059ea41439d0e09dcc still has the Round 3 body and the fast-gate pass marker for 009b91b9c17a78e336936984d3436328b7bf94cd. Update the body for the next published head with its actual evidence and the requested scope statement once the time limit works.'
+  created_at: 2026-12-17 22:41:17.426230+00:00
+  modified_at: 2026-12-17 22:41:17.426230+00:00
   session_id: 01a286280d2c
 - id: 01a2862e-a386-7320-b475-719d269ac2a8
   author: joe
   content: 'Advisor ruling 2026-12-17 15:52 MST on PR 6242 at 325d51fbf7b (STORY-3597 S1a): one LAST round, brief-STORY-3597-s1a-r5-signed.md, at most 50 added lines. (1) While the probe answer is not Blocked, apply returns at once: no read, no git call, so this slice adds no read to any launch. (2) The real read deadline (with_forge_lookup_deadline; the r4 brief named the wrong helper, the advisor''s error). (3) The executable fixture uses test_exec (FAST red). The local-only ref lookup becomes a condition of S1b. The PR body is replaced completely. A blocking finding after this round: the PR is closed with the branch kept and S1a is re-sliced. Clean independent review of the new head.'
-  created_at: 2026-12-17T22:45:33.190332765Z
-  modified_at: 2026-12-17T22:45:33.190332765Z
+  created_at: 2026-12-17 22:45:33.190332+00:00
+  modified_at: 2026-12-17 22:45:33.190332+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2862e-ca72-7ae2-a54a-232b8e346768
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6242):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6242):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 325d51fbf7b1
+
     Recorded: 2026-12-17T22:41:03.487219357+00:00
+
     Findings:
-    1. STORY-3597 — Enforce the five-second budget across the entire Git policy lookup. The signed round-four brief requires the project part, ‘finding the default branch commit AND reading the config’, to run within five seconds and an expired limit to mean off. At aida-cli-lib/src/launch/display_checks.rs:268–275, with_forge_lookup_timeout sets only FORGE_LOOKUP_TIMEOUT, which forge_lookup_output reads (aida-cli-lib/src/forge_lookup.rs:63–76,139–148). Both trusted-config operations call deadline_output (aida-cli-lib/src/trusted_config.rs:147–148,454–462), which checks FORGE_LOOKUP_DEADLINE instead and uses an unbounded output call on this launch path. If a host Git read stalls, for example during local object access, an attended contained launch can remain blocked past five seconds before the fixed Unknown probe is reached. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 goes from terminal classification straight to command construction. Use one shared deadline for both ref resolution and policy read, and verify that the loader returns off if a Git operation exhausts it. The new missing-blob fixture exits immediately at its transport control and does not exercise expiry. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, that head had the same unbounded Git path without the ineffective timeout wrapper. Neither intervening base commit changes this path.
-    2. STORY-3597 — Make default-branch resolution local-only as well as the config read. The signed round-four brief requires ‘local objects only’ and a missing object to mean off. The restriction at aida-cli-lib/src/trusted_config.rs:454–459 is only used after display_checks.rs:270 resolves the branch. With an origin/HEAD target whose tip object is missing in the host promisor repository, local_trusted_default_branch_sha reaches exact_commit, whose git show-ref --verify --hash runs without either local-only environment setting (trusted_config.rs:198–200,379–404). Git 2.56 show-ref checks the ref target using ODB_HAS_OBJECT_FETCH_PROMISOR, which can ask the promisor remote before resolution fails or succeeds. The required outcome is off with no fetch. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 makes no such policy Git call. Apply the local-object restrictions during ref resolution too and cover a missing ref target in addition to the existing missing-blob case, which keeps the tip present. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, it used the same unrestricted ref resolver before reading the config. Neither intervening base commit changes this path. Git source: https://github.com/git/git/blob/v2.56.0/builtin/show-ref.c#L31-L40 and https://github.com/git/git/blob/v2.56.0/odb.c#L552-L558.
+
+    1. STORY-3597 — Enforce the five-second budget across the entire Git policy lookup. The signed round-four brief requires the project part, ‘finding the default branch commit AND reading the config’, to run within five seconds and an expired limit to mean off. At aida-cli-lib/src/launch/display_checks.rs:268–275, with_forge_lookup_timeout sets only FORGE_LOOKUP_TIMEOUT, which forge_lookup_output reads (aida-cli-lib/src/forge_lookup.rs:63–76,139–148). Both trusted-config operations call deadline_output (aida-cli-lib/src/trusted_config.rs:147–148,454–462), which checks FORGE_LOOKUP_DEADLINE instead and uses an unbounded output call on this launch path. If a host Git read stalls, for example during local object access, an attended contained launch can remain blocked past five seconds before the fixed Unknown probe is reached. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 goes from terminal classification straight to command construction. Use one shared deadline for both ref resolution
+    and policy read, and verify that the loader returns off if a Git operation exhausts it. The new missing-blob fixture exits immediately at its transport control and does not exercise expiry. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, that head had the same unbounded Git path without the ineffective timeout wrapper. Neither intervening base commit changes this path.
+
+    2. STORY-3597 — Make default-branch resolution local-only as well as the config read. The signed round-four brief requires ‘local objects only’ and a missing object to mean off. The restriction at aida-cli-lib/src/trusted_config.rs:454–459 is only used after display_checks.rs:270 resolves the branch. With an origin/HEAD target whose tip object is missing in the host promisor repository, local_trusted_default_branch_sha reaches exact_commit, whose git show-ref --verify --hash runs without either local-only environment setting (trusted_config.rs:198–200,379–404). Git 2.56 show-ref checks the ref target using ODB_HAS_OBJECT_FETCH_PROMISOR, which can ask the promisor remote before resolution fails or succeeds. The required outcome is off with no fetch. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 makes no such policy Git call. Apply the local-object restrictions during ref resolution too and cover a missing ref target in addition to the existing missing-blob case, which keeps the
+    tip present. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: yes, it used the same unrestricted ref resolver before reading the config. Neither intervening base commit changes this path. Git source: https://github.com/git/git/blob/v2.56.0/builtin/show-ref.c#L31-L40 and https://github.com/git/git/blob/v2.56.0/odb.c#L552-L558.
+
     3. STORY-3597 — Use the shared executable-fixture helper. The new fixture at aida-cli-lib/src/tests/story_3597_display_checks_tests.rs:463–464 writes the script and sets mode 0755 directly. At 325d51fbf7b1033152ba63059ea41439d0e09dcc, FAST job 154720453853 fails test_test_sources_do_not_set_executable_modes_directly on that exact line. Aggregate job 154729332154 fails because GATES is failure while COMPILE is success. Use crate::test_exec::write_executable or test_exec::mark_executable. Pinned main 0bf76cf225bb847011d20b62a32a0c68b259cff8 has the same ratchet and no offending fixture. Previous reviewed head 009b91b9c17a78e336936984d3436328b7bf94cd: no, the fixture and offending mode assignment first appear in this round. The two intervening base commits do not change the ratchet or fixture. CI: https://github.com/joemooney/aida/actions/runs/50171482916/job/154720453853.
+
     4. Deferred follow-up for STORY-3597 — The signed round-four brief requires a ‘complete and true’ PR body for the published head with a Round 4 section, must-fail outputs, and refreshed final runs. PR #6242 at 325d51fbf7b1033152ba63059ea41439d0e09dcc still has the Round 3 body and the fast-gate pass marker for 009b91b9c17a78e336936984d3436328b7bf94cd. Update the body for the next published head with its actual evidence and the requested scope statement once the time limit works.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-17T22:45:43.154364817Z
-  modified_at: 2026-12-17T22:45:43.154364817Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-17 22:45:43.154364+00:00
+  modified_at: 2026-12-17 22:45:43.154364+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2865b-b692-7131-a607-6ba920197d1c
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 11bf1d926d0 (PR 6242, S1a round 4).
+
     Acceptance evidence: [behavioral-test] story_3597_a_missing_config_blob_is_off_and_never_fetched (partial clone, missing blob, marker-writing upload-pack: off, never fetched; fixture self-check included); U+FFFD comment row in story_3597_the_project_setting_is_read_from_the_default_branch_only (on), 0xff row stays off. Must-fail (i) and (ii) red as required; outputs in the PR body. Final targeted run rc=0 (104 tests).
+
     Probe findings: the project setting is read from local objects, within a time limit. The brief named with_forge_lookup_timeout, but that only bounds forge CLI calls (FORGE_LOOKUP_TIMEOUT). The trusted_config git commands run through deadline_output, which reads FORGE_LOOKUP_DEADLINE, so I used with_forge_lookup_deadline(5s) to make the limit real; the doubt is recorded in the PR body. Fail-closed check: a missing object, an expired deadline, invalid UTF-8 or any git error is Err, which means off. Other readers (read_config_at_sha_for_merge, consent_config_at_sha) use the shared body with local_only=false and are unchanged. The home file is decoded strictly by read_regular_file_result_with_limit.
+
     Fixes during review: the executable fixture ratchet flagged a direct chmod; the test now uses test_exec::write_executable.
-    Residual risks: an in-process ETXTBSY flake in story_2326_control_child_survives_running_image_replacement (control.rs uses a bare spawn of a just-copied binary), widened by the parallel git spawns in the story_3597 fixtures. It does not occur under nextest; control.rs is out of scope and was not touched.
-  created_at: 2026-12-17T23:34:47.185958596Z
-  modified_at: 2026-12-17T23:34:47.185958596Z
+
+    Residual risks: an in-process ETXTBSY flake in story_2326_control_child_survives_running_image_replacement (control.rs uses a bare spawn of a just-copied binary), widened by the parallel git spawns in the story_3597 fixtures. It does not occur under nextest; control.rs is out of scope and was not touched.'
+  created_at: 2026-12-17 23:34:47.185958+00:00
+  modified_at: 2026-12-17 23:34:47.185958+00:00
   session_id: 01a2860a6f9d
   harness_version: 2.1.337 (Claude Code)
 - id: 01a28663-f1eb-7051-8050-f670b473d0d7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `11bf1d926d0f128ec24bff738e1282057e191879`.'
-  created_at: 2026-12-17T23:43:46.667550318Z
-  modified_at: 2026-12-17T23:43:46.667550318Z
+  created_at: 2026-12-17 23:43:46.667550+00:00
+  modified_at: 2026-12-17 23:43:46.667550+00:00
   session_id: 01a2860a6f9d
 - id: 01a28697-a083-71b2-914b-eba314ccf2e0
   author: dirtlab
-  content: |-
-    ## Round 5 (PR 6242, head 7cf8693cfc2)
-    apply returns ctx unchanged when the probe is not Blocked: no check, no read, no git call. Points 2 (with_forge_lookup_deadline) and 3 (test_exec::write_executable) were already at the published head 11bf1d926d0. The review cited 325d51fbf7b, which was superseded. Tests: story_3597_without_a_blocked_probe_nothing_is_read fails without point 1. story_3597_an_expired_read_deadline_is_off does NOT fail with with_forge_lookup_timeout back: the test's outer past deadline governs deadline_output either way. This is documented in the PR body. A test that tells the two helpers apart needs a stalling git read (the missing-ref-target test of the S1b condition). Final runs are green, including check-ci-fast (51 gates) and the targeted run (105 passed).
-  created_at: 2026-12-18T00:40:13.699868005Z
-  modified_at: 2026-12-18T00:40:13.699868005Z
+  content: '## Round 5 (PR 6242, head 7cf8693cfc2)
+
+    apply returns ctx unchanged when the probe is not Blocked: no check, no read, no git call. Points 2 (with_forge_lookup_deadline) and 3 (test_exec::write_executable) were already at the published head 11bf1d926d0. The review cited 325d51fbf7b, which was superseded. Tests: story_3597_without_a_blocked_probe_nothing_is_read fails without point 1. story_3597_an_expired_read_deadline_is_off does NOT fail with with_forge_lookup_timeout back: the test''s outer past deadline governs deadline_output either way. This is documented in the PR body. A test that tells the two helpers apart needs a stalling git read (the missing-ref-target test of the S1b condition). Final runs are green, including check-ci-fast (51 gates) and the targeted run (105 passed).'
+  created_at: 2026-12-18 00:40:13.699868+00:00
+  modified_at: 2026-12-18 00:40:13.699868+00:00
   session_id: 01a2867234f7
   harness_version: 2.1.337 (Claude Code)
 - id: 01a28697-b6d6-7222-bbf3-c716d175f374
   author: dirtlab
-  content: |-
-    ## Implementer self-review
-    Reviewed HEAD: 7cf8693cfc2. Evidence: 11 story_3597 tests pass. Must-fail for test a confirmed. The early return fails closed: no display without Blocked, and check is unchanged. No existing test was weakened. Residual risk: test b does not prove that paste_images_at sets its own deadline (see the PR body doubt). The ref lookup is not yet local-only, which is an S1b condition.
-  created_at: 2026-12-18T00:40:19.414015214Z
-  modified_at: 2026-12-18T00:40:19.414015214Z
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 7cf8693cfc2. Evidence: 11 story_3597 tests pass. Must-fail for test a confirmed. The early return fails closed: no display without Blocked, and check is unchanged. No existing test was weakened. Residual risk: test b does not prove that paste_images_at sets its own deadline (see the PR body doubt). The ref lookup is not yet local-only, which is an S1b condition.'
+  created_at: 2026-12-18 00:40:19.414015+00:00
+  modified_at: 2026-12-18 00:40:19.414015+00:00
   session_id: 01a2867234f7
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2869f-914a-7802-a162-3233077fb5aa
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-display-checks` at head `7cf8693cfc2f671fd06f153fc3f3f3f7bd107b8c`.'
-  created_at: 2026-12-18T00:48:54.090924586Z
-  modified_at: 2026-12-18T00:48:54.090924586Z
+  created_at: 2026-12-18 00:48:54.090924+00:00
+  modified_at: 2026-12-18 00:48:54.090924+00:00
   session_id: 01a2867234f7
 - id: 01a286a2-2d25-7422-bc77-cb73370ae0a3
   author: joe
   content: 'ADVISOR RULING (2026-12-17 17:53 MST), PR 6242 / STORY-3597 S1a r5 at 7cf8693cfc2: the lane''s stated gap is ACCEPTED. Test b (story_3597_an_expired_read_deadline_is_off) proves ''an expired deadline turns the lookup off and spawns no git''; it cannot distinguish whether paste_images_at sets its own 5 s deadline, because with_forge_lookup_deadline_at takes the min of inner and outer deadlines. That 5 s deadline is shown by the code and task_3792. The distinguishing test needs a stalled lazy fetch, and is ADDED to the existing S1b condition (ref lookup local-only: GIT_NO_LAZY_FETCH + empty GIT_ALLOW_PROTOCOL, with a missing-ref-target test): S1b must also prove the lookup''s own deadline with a stalled fetch. Not a blocker for S1a.'
-  created_at: 2026-12-18T00:51:44.818500584Z
-  modified_at: 2026-12-18T00:51:44.818500584Z
+  created_at: 2026-12-18 00:51:44.818500+00:00
+  modified_at: 2026-12-18 00:51:44.818500+00:00
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 - id: 01a286a6-8b33-7001-9b8b-84107cf47117
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:aaa3a85a
+  content: '## Deferred review finding — finding-hash:aaa3a85a
+
 
     from-review:PR-6242
+
     Reviewed sha: 7cf8693cfc2f671fd06f153fc3f3f3f7bd107b8c
 
-    Deferred follow-up for STORY-3597 — Correct the Round 5 PR body's claim that test b proves no Git command is spawned. In story_3597_display_checks_tests.rs:476–483, the only marker belongs to upload-pack. With no expired deadline, the missing config blob already yields false and leaves that same marker absent because the config read prohibits transport, as the preceding missing-blob test demonstrates. Running local Git can therefore satisfy both assertions. The pre-spawn behavior is supported by forge_lookup.rs:110–121. Describe the evidence accordingly and add observable Git invocation and a positive control with the already deferred S1b deadline test.
-  created_at: 2026-12-18T00:56:31.283992960Z
-  modified_at: 2026-12-18T00:56:31.283992960Z
+
+    Deferred follow-up for STORY-3597 — Correct the Round 5 PR body''s claim that test b proves no Git command is spawned. In story_3597_display_checks_tests.rs:476–483, the only marker belongs to upload-pack. With no expired deadline, the missing config blob already yields false and leaves that same marker absent because the config read prohibits transport, as the preceding missing-blob test demonstrates. Running local Git can therefore satisfy both assertions. The pre-spawn behavior is supported by forge_lookup.rs:110–121. Describe the evidence accordingly and add observable Git invocation and a positive control with the already deferred S1b deadline test.'
+  created_at: 2026-12-18 00:56:31.283992+00:00
+  modified_at: 2026-12-18 00:56:31.283992+00:00
   session_id: 01a286a381b3
 - id: 01a286a6-8b34-7f11-bd94-35ac9d9f7693
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:1d529179
+  content: '## Deferred review finding — finding-hash:1d529179
+
 
     from-review:PR-6242
+
     Reviewed sha: 7cf8693cfc2f671fd06f153fc3f3f3f7bd107b8c
 
-    Deferred follow-up for STORY-3597 — In the PR body's ATTENDED bullet, replace “no role” with “no reviewer role.” LaunchContext::attended_terminal at launch/context.rs:299 excludes reviewers case-insensitively. An otherwise eligible launch with an implementer role passes that condition, consistent with the shared attended rule.
-  created_at: 2026-12-18T00:56:31.284030718Z
-  modified_at: 2026-12-18T00:56:31.284030718Z
+
+    Deferred follow-up for STORY-3597 — In the PR body''s ATTENDED bullet, replace “no role” with “no reviewer role.” LaunchContext::attended_terminal at launch/context.rs:299 excludes reviewers case-insensitively. An otherwise eligible launch with an implementer role passes that condition, consistent with the shared attended rule.'
+  created_at: 2026-12-18 00:56:31.284030+00:00
+  modified_at: 2026-12-18 00:56:31.284030+00:00
   session_id: 01a286a381b3
 - id: 01a286a9-da7f-7582-b79e-3173da7f1c20
   author: joe
   content: 'Advisor 2026-12-17 18:10 MST: S1b SIGNED NARROWED (small-PR rule; product''s 350-line draft 4aa5dbdef00d): .aida/tmp/brief-STORY-3597-s1b-signed.md (9d717308edd3), CLAUDE, Refs, strict, at most 250 lines. S1b = check order with the probe as a closure (called only after every cheap fact holds; still Unknown), the ''image paste off in this seat: <reason>'' line, and the two conditions: local-only branch lookup (GIT_NO_LAZY_FETCH=1, empty GIT_ALLOW_PROTOCOL) and the lookup''s own deadline as a parameter, with tests P3/P4/P5. S1c = the probe module (draft step 2 with P1, P2, P6) from product''s draft text. S1d = the cache. Branch story-3597-s1b-probe is cut after PR 6242 lands.'
-  created_at: 2026-12-18T01:00:07.935453350Z
-  modified_at: 2026-12-18T01:00:07.935453350Z
+  created_at: 2026-12-18 01:00:07.935453+00:00
+  modified_at: 2026-12-18 01:00:07.935453+00:00
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 - id: 01a286d1-e12b-7a53-bbdf-23ea8dea9b87
   author: lane-recovery
   content: Reference merge `06fc21a4e5546c9ee2b25f537e35093940fdf884` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-18T01:43:51.339907311Z
-  modified_at: 2026-12-18T01:43:51.339907311Z
+  created_at: 2026-12-18 01:43:51.339907+00:00
+  modified_at: 2026-12-18 01:43:51.339907+00:00
 - id: 01a286d1-eee0-7bf2-96a2-bdb92b9a2e4f
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 06fc21a4e554
-    A reference merge (commit 06fc21a4e554, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-18T01:43:54.848017949Z
-  modified_at: 2026-12-18T01:43:54.848017949Z
+  content: '[aida:refs-landing] 06fc21a4e554
+
+    A reference merge (commit 06fc21a4e554, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-18 01:43:54.848017+00:00
+  modified_at: 2026-12-18 01:43:54.848017+00:00
 - id: 01a286d2-9816-7b73-bd9c-0ede1c5fd526
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] a79b6013bd9a
-    A reference merge (commit a79b6013bd9a, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-18T01:44:38.166313222Z
-  modified_at: 2026-12-18T01:44:38.166313222Z
+  content: '[aida:refs-landing] a79b6013bd9a
+
+    A reference merge (commit a79b6013bd9a, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-18 01:44:38.166313+00:00
+  modified_at: 2026-12-18 01:44:38.166313+00:00
 - id: 01a286d2-b7d6-7240-9c93-04e63039eb87
   author: joe
   content: 'ADVISOR RULING 18:46 MST: S1b launches now (#6242 S1a landed at a79b6013bd9). The signed brief is the whole task: .aida/tmp/brief-STORY-3597-s1b-signed.md (sha256 9d717308edd3), NARROWED to steps 1,3,4 + tests P3/P4/P5, Claude claude-opus-5-5, new branch story-3597-s1b-probe at a79b6013bd9, ONE commit, at most 250 added lines, Refs STORY-3597, LIGHT gate. S1c = the probe, S1d = the cache.'
-  created_at: 2026-12-18T01:44:46.294635842Z
-  modified_at: 2026-12-18T01:44:46.294635842Z
+  created_at: 2026-12-18 01:44:46.294635+00:00
+  modified_at: 2026-12-18 01:44:46.294635+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28702-3c69-74f2-a62f-a7fd0c908c09
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: ca116ab8643 (PR 6262, slice S1b, Refs).
-    Acceptance evidence: step 1 order [behavioral-test] story_3597_the_probe_runs_only_when_every_earlier_fact_holds plus the unattended rows counting 0 probe calls; step 3 line [behavioral-test] story_3597_the_off_line_is_printed_only_when_paste_was_wanted; step 4 local-only lookup [behavioral-test] P4 story_3597_a_missing_default_branch_commit_is_off_and_never_fetched, and the lookup's own deadline P5 story_3597_a_stalled_branch_lookup_is_off_within_its_limit (FIFO ref, no outer deadline, 300 ms limit). Must-fail runs: the probe called first, the local-only env removed, and no deadline each failed their tests (4 FAILED).
+
+    Acceptance evidence: step 1 order [behavioral-test] story_3597_the_probe_runs_only_when_every_earlier_fact_holds plus the unattended rows counting 0 probe calls; step 3 line [behavioral-test] story_3597_the_off_line_is_printed_only_when_paste_was_wanted; step 4 local-only lookup [behavioral-test] P4 story_3597_a_missing_default_branch_commit_is_off_and_never_fetched, and the lookup''s own deadline P5 story_3597_a_stalled_branch_lookup_is_off_within_its_limit (FIFO ref, no outer deadline, 300 ms limit). Must-fail runs: the probe called first, the local-only env removed, and no deadline each failed their tests (4 FAILED).
+
     Strict probes: no fail-open path was added. An Err or timeout in the lookup gives off. Fact failures print a line and never set attended_display. Production still passes Probe::Unknown, so paste stays off everywhere. The local-only flag is thread-local, restored on drop (including on panic), and set only in the paste_images caller.
+
     Residual risks: one S1a test whose premise step 1 reverses was replaced (see the PR body); the allow(dead_code) on Probe stays until S1c; the thread-local scope affects only repo_git calls on the same thread.
-    Gates: check-ci-fast 51 gates passed; ci-guards 58 passed; guard filters 81 passed; final targeted run 100 passed, rc=0.
-  created_at: 2026-12-18T02:36:40.425654634Z
-  modified_at: 2026-12-18T02:36:40.425654634Z
+
+    Gates: check-ci-fast 51 gates passed; ci-guards 58 passed; guard filters 81 passed; final targeted run 100 passed, rc=0.'
+  created_at: 2026-12-18 02:36:40.425654+00:00
+  modified_at: 2026-12-18 02:36:40.425654+00:00
   session_id: 01a286db173f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a28707-3d5b-7c80-b998-3788924df485
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:36aec38f
+  content: '## Deferred review finding — finding-hash:36aec38f
+
 
     from-review:PR-6262
+
     Reviewed sha: ca116ab8643cfbe071829bd092a5bcc950781d16
 
-    Deferred follow-up for STORY-3597. The signed brief says ‘anything missing, unknown, unreadable or late gives none’ and the local-only resolver promises a ref whose commit is missing resolves to nothing. In trusted_config.rs:216–224,239–248,413–417, an absent origin/HEAD together with an existing origin/main whose commit is missing skips the broken tracking ref and accepts a locally resolvable main. With the home setting absent and no opt-out in local main, paste_images_within returns true despite being unable to read the remote default policy. P4 covers a missing target behind a present origin/HEAD, a path without this fallback. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has the conventional fallback in the general resolver. The new local-only caller exposes the setting decision but production still refuses display on Unknown. Distinguish a missing ref from an existing unresolved tracking ref for this caller and test both cases.
-  created_at: 2026-12-18T02:42:08.347468303Z
-  modified_at: 2026-12-18T02:42:08.347468303Z
+
+    Deferred follow-up for STORY-3597. The signed brief says ‘anything missing, unknown, unreadable or late gives none’ and the local-only resolver promises a ref whose commit is missing resolves to nothing. In trusted_config.rs:216–224,239–248,413–417, an absent origin/HEAD together with an existing origin/main whose commit is missing skips the broken tracking ref and accepts a locally resolvable main. With the home setting absent and no opt-out in local main, paste_images_within returns true despite being unable to read the remote default policy. P4 covers a missing target behind a present origin/HEAD, a path without this fallback. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has the conventional fallback in the general resolver. The new local-only caller exposes the setting decision but production still refuses display on Unknown. Distinguish a missing ref from an existing unresolved tracking ref for this caller and test both cases.'
+  created_at: 2026-12-18 02:42:08.347468+00:00
+  modified_at: 2026-12-18 02:42:08.347468+00:00
   session_id: 01a28703d21e
 - id: 01a28707-3df9-73c0-9c9d-19dc88ef5fd6
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:b5ce9019
+  content: '## Deferred review finding — finding-hash:b5ce9019
+
 
     from-review:PR-6262
+
     Reviewed sha: ca116ab8643cfbe071829bd092a5bcc950781d16
 
-    Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method's allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.
-  created_at: 2026-12-18T02:42:08.505912438Z
-  modified_at: 2026-12-18T02:42:08.505912438Z
+
+    Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method''s allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.'
+  created_at: 2026-12-18 02:42:08.505912+00:00
+  modified_at: 2026-12-18 02:42:08.505912+00:00
   session_id: 01a28703d21e
 - id: 01a28708-137e-7ea0-a142-a3675a38d57a
   author: joe
-  content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
-  created_at: 2026-12-18T02:43:02.953334852Z
-  modified_at: 2026-12-18T02:43:02.953334852Z
+  content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main
+    fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
+  created_at: 2026-12-18 02:43:02.953334+00:00
+  modified_at: 2026-12-18 02:43:02.953334+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28708-19d7-7ac2-9b77-1a6a7c9c33bf
   author: joe
   content: 'FOLLOW-UPS from #6262 r0 review (deferred): (F2) home/project settings reads run outside the 5 s deadline, so a hung filesystem can hold an attended launch; give them a bounded path. (F5) local-only default-branch resolver: absent origin/HEAD + origin/main pointing to a missing commit falls back to a locally resolvable main; should resolve to nothing. (F6) narrow the enum-wide #[allow(dead_code)] on Probe to Open/Blocked and retire it in S1c.'
-  created_at: 2026-12-18T02:43:04.574074365Z
-  modified_at: 2026-12-18T02:43:04.574074365Z
+  created_at: 2026-12-18 02:43:04.574074+00:00
+  modified_at: 2026-12-18 02:43:04.574074+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28708-4a10-7e21-99f4-2cfc02be7dd4
   author: joe
-  content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
-  created_at: 2026-12-18T02:43:17.136644876Z
-  modified_at: 2026-12-18T02:43:17.136644876Z
+  content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main
+    fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
+  created_at: 2026-12-18 02:43:17.136644+00:00
+  modified_at: 2026-12-18 02:43:17.136644+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28708-7215-7910-b454-dc7621c95723
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6262):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6262):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: ca116ab8643c
+
     Recorded: 2026-12-18T02:42:00.510563923+00:00
+
     Findings:
-    1. STORY-3597, display_checks.rs:86–95. The signed brief says that when a fact is unknown, display variables are withheld and ‘the launch goes on.’ If an attended generation's stderr has become unwritable, for example a redirected log whose filesystem fills, eprintln! panics while writing the Probe refusal and build_generation_command never reaches spawn_agent. The attended test only requires terminal stdin and stdout, so redirected stderr is eligible. In pinned main 6210796891b2098203d97bef97a822bc12348a3f, apply returns before any stderr write with the same Unknown probe and command construction proceeds. Make the notice best-effort and exercise the failed-write path at command construction.
+
+    1. STORY-3597, display_checks.rs:86–95. The signed brief says that when a fact is unknown, display variables are withheld and ‘the launch goes on.’ If an attended generation''s stderr has become unwritable, for example a redirected log whose filesystem fills, eprintln! panics while writing the Probe refusal and build_generation_command never reaches spawn_agent. The attended test only requires terminal stdin and stdout, so redirected stderr is eligible. In pinned main 6210796891b2098203d97bef97a822bc12348a3f, apply returns before any stderr write with the same Unknown probe and command construction proceeds. Make the notice best-effort and exercise the failed-write path at command construction.
+
     2. STORY-3597, display_checks.rs:85–86,119–122,220–225,286–301. The signed brief says a late fact withholds the display and ‘the launch goes on.’ The five-second deadline covers only Git. The newly live home and project reads run synchronously outside it. For an already prepared attended generation with paste enabled and a settings file held up by its filesystem, open or read_to_end in seat_clone_detect.rs:67–83 can block indefinitely. O_NONBLOCK handles FIFO opens and the byte cap limits volume, but neither bounds regular-file I/O or pathname lookup. Pinned main 6210796891b2098203d97bef97a822bc12348a3f short-circuits before these reads with Unknown and builds the command. Give the file checks an enforceable deadline or another bounded refusal path, and verify that an unresponsive settings read still produces a command with no display variables.
+
     3. STORY-3597, story_3597_display_checks_tests.rs:155–162,375–392. The signed S1b brief requires a test that the launch line is printed for Settings and Probe and omitted for NotAttended and SettingOff. The line test only calls Refusal::line, while the command-construction test checks environment alone. Deleting the new emission at display_checks.rs:89–93 leaves both tests green. Pinned main 6210796891b2098203d97bef97a822bc12348a3f has no emission path. Exercise apply or build_generation_command with captured stderr or an injected writer and assert exactly one line for Settings and Probe and zero lines for both silent cases.
+
     4. STORY-3597, story_3597_display_checks_tests.rs:563–588. P5 must prove that the lookup honors the supplied short budget. The test passes 300 ms but accepts up to 5.3 s. Mutating display_checks.rs:295 to use the old hard-coded five seconds from pinned main 6210796891b2098203d97bef97a822bc12348a3f still kills the same stalled Git child, returns false, and can satisfy the assertion. The posted mutation only removes the deadline and therefore misses this regression in the new configurable path. Assert a completion bound clearly below five seconds with room for CI scheduling, preserve an independent cleanup watchdog, and show that ignoring the supplied limit fails P5.
+
     5. Deferred follow-up for STORY-3597. The signed brief says ‘anything missing, unknown, unreadable or late gives none’ and the local-only resolver promises a ref whose commit is missing resolves to nothing. In trusted_config.rs:216–224,239–248,413–417, an absent origin/HEAD together with an existing origin/main whose commit is missing skips the broken tracking ref and accepts a locally resolvable main. With the home setting absent and no opt-out in local main, paste_images_within returns true despite being unable to read the remote default policy. P4 covers a missing target behind a present origin/HEAD, a path without this fallback. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has the conventional fallback in the general resolver. The new local-only caller exposes the setting decision but production still refuses display on Unknown. Distinguish a missing ref from an existing unresolved tracking ref for this caller and test both cases.
-    6. Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method's allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-18T02:43:27.381275927Z
-  modified_at: 2026-12-18T02:43:27.381275927Z
+
+    6. Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method''s allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-18 02:43:27.381275+00:00
+  modified_at: 2026-12-18 02:43:27.381275+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2870a-4244-7181-9d1d-4d5a0c19856f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-s1b-probe` at head `ca116ab8643cfbe071829bd092a5bcc950781d16`.'
-  created_at: 2026-12-18T02:45:26.212731260Z
-  modified_at: 2026-12-18T02:45:26.212731260Z
+  created_at: 2026-12-18 02:45:26.212731+00:00
+  modified_at: 2026-12-18 02:45:26.212731+00:00
   session_id: 01a286db173f
 - id: 01a2870a-eca4-7142-97ed-3b4c422781e0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-s1b-probe` at head `unavailable`.'
-  created_at: 2026-12-18T02:46:09.828502326Z
-  modified_at: 2026-12-18T02:46:09.828502326Z
+  created_at: 2026-12-18 02:46:09.828502+00:00
+  modified_at: 2026-12-18 02:46:09.828502+00:00
   session_id: 01a286db173f
 - id: 01a28744-aa36-75c1-82ba-67feeabb59b3
   author: dirtlab
-  content: |-
-    ## Implementer self-review
-    Reviewed HEAD: 56e7e2ef420 (PR 6262, r1). Acceptance evidence: F1/F3 [behavioral-test] story_3597_apply_writes_the_off_line_best_effort drives apply with a captured Vec<u8> (one line for Settings and Probe, none for NotAttended/SettingOff) and a writer whose every write fails (StorageFull), still yielding the unchanged command env. F4 [behavioral-test] P5 waits at most 2 s for its 300 ms budget; FIFO release kept as independent cleanup. Must-fail: emission removed -> left "" vs one line; .unwrap() on the write -> panic Kind(StorageFull); hard-coded 5 s -> Err(Timeout) after 2.00s. Probes: notice is &mut dyn Write, write errors ignored (no fail-open: the display stays withheld on every refusal, asserted via !attended_display). Gates: cargo check (no --tests) rc=0; story_3597_display_checks x3 ok (0.32s each); aida-ci-guards 58 ok; story_1888/story_1728 81 ok; fmt ok; ratchets --only-set ok; structural guards ok; make check-ci-fast 51 gates rc=0; final story_3597 run 15 passed rc=0. Residual: F2, F5, F6 deferred per ruling. Correction to the commit body's log paste: the actual git log --format=%s origin/main..HEAD also lists the launcher merge 'Merge commit 6210796891b... into story-3597-s1b-probe' between the two Refs commits.
-  created_at: 2026-12-18T03:49:13.910028189Z
-  modified_at: 2026-12-18T03:49:13.910028189Z
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 56e7e2ef420 (PR 6262, r1). Acceptance evidence: F1/F3 [behavioral-test] story_3597_apply_writes_the_off_line_best_effort drives apply with a captured Vec<u8> (one line for Settings and Probe, none for NotAttended/SettingOff) and a writer whose every write fails (StorageFull), still yielding the unchanged command env. F4 [behavioral-test] P5 waits at most 2 s for its 300 ms budget; FIFO release kept as independent cleanup. Must-fail: emission removed -> left "" vs one line; .unwrap() on the write -> panic Kind(StorageFull); hard-coded 5 s -> Err(Timeout) after 2.00s. Probes: notice is &mut dyn Write, write errors ignored (no fail-open: the display stays withheld on every refusal, asserted via !attended_display). Gates: cargo check (no --tests) rc=0; story_3597_display_checks x3 ok (0.32s each); aida-ci-guards 58 ok; story_1888/story_1728 81 ok; fmt ok; ratchets --only-set ok; structural guards ok; make check-ci-fast 51 gates rc=0; final story_3597 run 15 passed rc=0. Residual:
+    F2, F5, F6 deferred per ruling. Correction to the commit body''s log paste: the actual git log --format=%s origin/main..HEAD also lists the launcher merge ''Merge commit 6210796891b... into story-3597-s1b-probe'' between the two Refs commits.'
+  created_at: 2026-12-18 03:49:13.910028+00:00
+  modified_at: 2026-12-18 03:49:13.910028+00:00
   session_id: 01a2871ac2a1
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2874c-50cd-7021-b57a-15c5e6693519
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-s1b-probe` at head `56e7e2ef42066657d8dc3e3bd5009ed3b6aeac9a`.'
-  created_at: 2026-12-18T03:57:35.309971689Z
-  modified_at: 2026-12-18T03:57:35.309971689Z
+  created_at: 2026-12-18 03:57:35.309971+00:00
+  modified_at: 2026-12-18 03:57:35.309971+00:00
   session_id: 01a2871ac2a1
 - id: 01a28750-058a-71b0-84a2-689c12386d2d
   author: joe
   content: 'ADVISOR RULING 2026-12-17 21:05 MST on #6262 @56e7e2ef420 (r1 CR, P1 unmet-claimed-ac: Probe-refusal notice can SIGPIPE-kill or stall an attended launch when stderr is a pipe; main reaches spawn_agent). Under the 12-06 one-fix-round rule this is a SHRINK round (r2, final), not a new fix round: write the refusal notice ONLY when stderr is a terminal (std::io::IsTerminal on stderr); when it is not, skip the notice and the launch goes on exactly as on main. Keep the injected-writer test seam; add one test that a non-terminal stderr gets no write and command construction still reaches the spawn step. Adds at most 30 lines. No child-process SIGPIPE harness required. Claude lane (head author vendor, containment area). Then a fresh clean review of the delta; if it still blocks, the PR closes with the branch kept.'
-  created_at: 2026-12-18T04:01:37.960331315Z
-  modified_at: 2026-12-18T04:01:37.960331315Z
+  created_at: 2026-12-18 04:01:37.960331+00:00
+  modified_at: 2026-12-18 04:01:37.960331+00:00
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28751-4076-73c3-874b-d58e6c0f3957
   author: joe
   content: 'Advisor ruling: .aida/tmp/ruling-6262-r2.md'
-  created_at: 2026-12-18T04:02:58.806856486Z
-  modified_at: 2026-12-18T04:02:58.806856486Z
+  created_at: 2026-12-18 04:02:58.806856+00:00
+  modified_at: 2026-12-18 04:02:58.806856+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
 - id: 01a28751-66d4-7893-9a1f-47e4e7739d23
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6262):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6262):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 56e7e2ef4206
+
     Recorded: 2026-12-18T03:44:23.089646924+00:00
+
     Findings:
-    1. STORY-3597 F1 — the refusal notice can still terminate an otherwise valid attended launch. The signed fix brief says ‘the notice is best-effort, the launch goes on.’ With stdin and stdout still attached to the foreground terminal, paste enabled, and stderr redirected to a pipe whose consumer exits before the Probe refusal, agent_launch.rs:8031–8055 passes the real stderr to display_checks.rs:91–94. The CLI installs SIGPIPE=SIG_DFL in cli_entry.rs:25–33,185, so the first write to that pipe terminates AIDA before spawn_agent. Ignoring the write's Result can handle StorageFull, as tested, but cannot prevent signal termination. Pinned main 6210796891b2098203d97bef97a822bc12348a3f short-circuits on the same Unknown probe before any notice and reaches spawn_agent. Make the production notice sink tolerate a disconnected reader and cover it with a bounded child-process regression using the CLI's default SIGPIPE disposition. The same synchronous write can also stall on a full pipe with a reader that has stopped draining it.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-18T04:03:08.628876093Z
-  modified_at: 2026-12-18T04:03:08.628876093Z
+
+    1. STORY-3597 F1 — the refusal notice can still terminate an otherwise valid attended launch. The signed fix brief says ‘the notice is best-effort, the launch goes on.’ With stdin and stdout still attached to the foreground terminal, paste enabled, and stderr redirected to a pipe whose consumer exits before the Probe refusal, agent_launch.rs:8031–8055 passes the real stderr to display_checks.rs:91–94. The CLI installs SIGPIPE=SIG_DFL in cli_entry.rs:25–33,185, so the first write to that pipe terminates AIDA before spawn_agent. Ignoring the write''s Result can handle StorageFull, as tested, but cannot prevent signal termination. Pinned main 6210796891b2098203d97bef97a822bc12348a3f short-circuits on the same Unknown probe before any notice and reaches spawn_agent. Make the production notice sink tolerate a disconnected reader and cover it with a bounded child-process regression using the CLI''s default SIGPIPE disposition. The same synchronous write can also stall on a full pipe with a
+    reader that has stopped draining it.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-18 04:03:08.628876+00:00
+  modified_at: 2026-12-18 04:03:08.628876+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2879d-25f4-73d1-b245-84c8f9d515ee
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:b225894e
+  content: '## Deferred review finding — finding-hash:b225894e
+
 
     from-review:PR-6262
+
     Reviewed sha: 080cb45e9f7c082be69eb75a4b3d21b5f4537ae4
 
-    Deferred follow-up for STORY-3597. The signed r2 brief says ‘paste that output and the green run.’ The Round 2 commit body at 080cb45e9f7c includes the must-fail output and commit subjects, but gives no exact-tree green run output. The PR body still presents the preceding round's evidence. Attach the requested green STORY-3597 run evidence for the reviewed tree.
-  created_at: 2026-12-18T05:25:52.756034545Z
-  modified_at: 2026-12-18T05:25:52.756034545Z
+
+    Deferred follow-up for STORY-3597. The signed r2 brief says ‘paste that output and the green run.’ The Round 2 commit body at 080cb45e9f7c includes the must-fail output and commit subjects, but gives no exact-tree green run output. The PR body still presents the preceding round''s evidence. Attach the requested green STORY-3597 run evidence for the reviewed tree.'
+  created_at: 2026-12-18 05:25:52.756034+00:00
+  modified_at: 2026-12-18 05:25:52.756034+00:00
   session_id: 01a2879abf62
 - id: 01a2879d-e786-7b21-b807-fb638f45f448
   author: joe
-  content: 'ADVISOR RULING 2026-12-17 22:30 MST: #6262 (STORY-3597 S1b) r2 @080cb45e9f7 still CHANGES REQUESTED (blocking: the r2 test hard-codes terminal_notice(false) and calls apply directly, so bypassing or miswiring the production IsTerminal predicate at agent_launch.rs:8051-8057 is not caught). Per the 21:05 ruling (shrink round was final): #6262 is CLOSED, branch story-3597 S1b KEPT at 080cb45e9f7. The production code is not faulted; only its proof. RE-SLICE S1b-prime (one PR, fresh review, Claude, containment area): cherry-pick the branch, plus ONE command-construction test with distinct stdout/stderr terminal observations and a captured writer: Settings and Probe refusals with nonterminal stderr are silent and still return a command; terminal stderr writes the notice (positive control); a must-fail showing that forcing the predicate true or observing stdout fails it. Paste the exact-tree green targeted run in the PR body (deferred F2). Adds at most 60 lines over the branch. Product briefs it; advisor signs.'
-  created_at: 2026-12-18T05:26:42.078141092Z
-  modified_at: 2026-12-18T05:26:42.078141092Z
+  content: 'ADVISOR RULING 2026-12-17 22:30 MST: #6262 (STORY-3597 S1b) r2 @080cb45e9f7 still CHANGES REQUESTED (blocking: the r2 test hard-codes terminal_notice(false) and calls apply directly, so bypassing or miswiring the production IsTerminal predicate at agent_launch.rs:8051-8057 is not caught). Per the 21:05 ruling (shrink round was final): #6262 is CLOSED, branch story-3597 S1b KEPT at 080cb45e9f7. The production code is not faulted; only its proof. RE-SLICE S1b-prime (one PR, fresh review, Claude, containment area): cherry-pick the branch, plus ONE command-construction test with distinct stdout/stderr terminal observations and a captured writer: Settings and Probe refusals with nonterminal stderr are silent and still return a command; terminal stderr writes the notice (positive control); a must-fail showing that forcing the predicate true or observing stdout fails it. Paste the exact-tree green targeted run in the PR body (deferred F2). Adds at most 60 lines over the branch. Product
+    briefs it; advisor signs.'
+  created_at: 2026-12-18 05:26:42.078141+00:00
+  modified_at: 2026-12-18 05:26:42.078141+00:00
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2879e-0559-7d43-8c1f-18ca37e6771e
+  author: dirtlab
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 080cb45e9f7 (PR 6262, round 2 shrink, +29 lines incl. test)
+
+    Evidence: the production call site in build_generation_command passes the real stderr to display_checks::apply only when std::io::IsTerminal says stderr is a terminal (terminal_notice); otherwise it passes io::sink(), so a launch with a piped stderr writes nothing and reaches spawn_agent the same way main does (no SIGPIPE, no stall on a full pipe). apply and the r1 tests are unchanged. New test story_3597_no_terminal_no_notice_and_the_launch_goes_on: for a Settings and a Probe refusal with no terminal, the writer gets nothing and the spawned environment equals main''s.
+
+    Must-fail: with the check removed (always write), the test failed at story_3597_display_checks_tests.rs:232 because the line ''image paste off in this seat: the sandbox settings...'' was written (exit 101). Green: story_3597 16 passed. cargo check without --tests rc=0; aida-ci-guards 58 ok; story_1888/1728 81 ok; fmt ok; ratchets --only-set ok; structural guards ok; check-ci-fast 51 gates passed.
+
+    Residual risk: a terminal stderr that is paused (XOFF) can still block the write, the same as any CLI output to a terminal. There is no child-process SIGPIPE harness, as the brief directs.'
+  created_at: 2026-12-18 05:26:49.945061+00:00
+  modified_at: 2026-12-18 05:26:49.945061+00:00
+  session_id: 01a2877e0875
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
-  timestamp: 2026-12-07T04:33:02.886632081Z
+  timestamp: 2026-12-07 04:33:02.886632+00:00
   changes: []
 - id: 01a2508a-27b0-72a0-ae0c-647c61ddb571
   author: joe
-  timestamp: 2026-12-07T12:46:01.136824937Z
+  timestamp: 2026-12-07 12:46:01.136824+00:00
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a25c61-e913-7b51-aa2a-f70a528d313c
   author: joe
-  timestamp: 2026-12-09T19:57:30.259908511Z
+  timestamp: 2026-12-09 19:57:30.259908+00:00
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
   changes:
@@ -649,20 +825,20 @@ history:
     new_value: Approved
 - id: 01a2851b-99de-7613-8693-c39d824e674b
   author: joe
-  timestamp: 2026-12-17T17:45:08.318853468Z
+  timestamp: 2026-12-17 17:45:08.318853+00:00
   session_id: 01a284fd-3b40-77e2-8dc8-87758968869e
   harness_version: 2.1.351 (Claude Code)
   changes: []
 - id: 01a28522-e8f2-7a71-a9c1-4e009e693e88
   author: aida-session-start
-  timestamp: 2026-12-17T17:53:07.314136654Z
+  timestamp: 2026-12-17 17:53:07.314136+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2856f-dbda-7303-a9b4-60b35a0e2ac0
   author: joe
-  timestamp: 2026-12-17T19:17:10.234551409Z
+  timestamp: 2026-12-17 19:17:10.234551+00:00
   session_id: 01a28548-1721-7191-b5f9-f2b5434922b6
   harness_version: 2.1.351 (Claude Code)
   changes:
@@ -671,14 +847,14 @@ history:
     new_value: Approved
 - id: 01a28578-57ef-7252-96fd-9dc87e87eea3
   author: aida-session-start
-  timestamp: 2026-12-17T19:26:26.287306648Z
+  timestamp: 2026-12-17 19:26:26.287306+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a285b0-855d-7541-82c6-00a10ff7e961
   author: joe
-  timestamp: 2026-12-17T20:27:47.933333803Z
+  timestamp: 2026-12-17 20:27:47.933333+00:00
   session_id: 01a28575-8154-7870-9517-f3fedaa5ceba
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -687,14 +863,14 @@ history:
     new_value: Approved
 - id: 01a285b9-1492-7221-a59c-d5628c6fae16
   author: aida-session-start
-  timestamp: 2026-12-17T20:37:08.882376757Z
+  timestamp: 2026-12-17 20:37:08.882376+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a28600-8313-7460-ad33-cedceec062ea
   author: joe
-  timestamp: 2026-12-17T21:55:10.227606049Z
+  timestamp: 2026-12-17 21:55:10.227606+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -703,14 +879,14 @@ history:
     new_value: Approved
 - id: 01a2860a-bd5f-7681-a1da-228f3e180788
   author: aida-session-start
-  timestamp: 2026-12-17T22:06:20.511541266Z
+  timestamp: 2026-12-17 22:06:20.511541+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2862e-7b9e-78a2-9967-b07063451f21
   author: joe
-  timestamp: 2026-12-17T22:45:22.974109889Z
+  timestamp: 2026-12-17 22:45:22.974109+00:00
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -719,7 +895,7 @@ history:
     new_value: Approved
 - id: 01a28664-279c-77b2-bc79-c0ded1d9cccd
   author: aida-pr-open
-  timestamp: 2026-12-17T23:44:00.412682431Z
+  timestamp: 2026-12-17 23:44:00.412682+00:00
   session_id: 01a2860a6f9d
   changes:
   - field_name: status
@@ -727,7 +903,7 @@ history:
     new_value: InProgress
 - id: 01a28668-4058-70c3-a875-e6369af49e26
   author: joe
-  timestamp: 2026-12-17T23:48:28.888368816Z
+  timestamp: 2026-12-17 23:48:28.888368+00:00
   session_id: 01a28643-560c-76a1-b227-d98449865cdf
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -736,34 +912,34 @@ history:
     new_value: Approved
 - id: 01a28672-771e-7ee2-b318-77f30a3480b0
   author: aida-session-start
-  timestamp: 2026-12-17T23:59:38.270509078Z
+  timestamp: 2026-12-17 23:59:38.270509+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a286d1-e12b-7a53-bbdf-23f8c543a3d9
   author: lane-recovery
-  timestamp: 2026-12-18T01:43:51.339914246Z
+  timestamp: 2026-12-18 01:43:51.339914+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a286d2-8162-7331-8cdd-cb556bb2b2ba
   author: joe
-  timestamp: 2026-12-18T01:44:32.354870248Z
+  timestamp: 2026-12-18 01:44:32.354870+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
   changes: []
 - id: 01a286db-5312-7e71-b3c5-086733116c99
   author: aida-session-start
-  timestamp: 2026-12-18T01:54:10.322347367Z
+  timestamp: 2026-12-18 01:54:10.322347+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a28708-2096-7c52-b7d3-d44cc0f4e2a2
   author: joe
-  timestamp: 2026-12-18T02:43:06.518562096Z
+  timestamp: 2026-12-18 02:43:06.518562+00:00
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -772,7 +948,7 @@ history:
     new_value: Approved
 - id: 01a2870a-c848-75d1-8742-29a21d0f80ea
   author: aida-pr-open
-  timestamp: 2026-12-18T02:46:00.520572546Z
+  timestamp: 2026-12-18 02:46:00.520572+00:00
   session_id: 01a286db173f
   changes:
   - field_name: status
@@ -780,13 +956,13 @@ history:
     new_value: InProgress
 - id: 01a2870b-cccf-7551-b056-d02cda90d5ac
   author: joe
-  timestamp: 2026-12-18T02:47:07.215182520Z
+  timestamp: 2026-12-18 02:47:07.215182+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
   changes: []
 - id: 01a2870c-c1ae-7651-b228-0dd3c1c433eb
   author: joe
-  timestamp: 2026-12-18T02:48:09.902195677Z
+  timestamp: 2026-12-18 02:48:09.902195+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -795,14 +971,14 @@ history:
     new_value: Approved
 - id: 01a2871b-08fe-7333-b13f-e94f82f05172
   author: aida-session-start
-  timestamp: 2026-12-18T03:03:45.662310519Z
+  timestamp: 2026-12-18 03:03:45.662310+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2874d-6d77-7371-84d3-9bb1722c45a2
   author: joe
-  timestamp: 2026-12-18T03:58:48.183580145Z
+  timestamp: 2026-12-18 03:58:48.183580+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -811,13 +987,13 @@ history:
     new_value: Approved
 - id: 01a28751-199e-7581-8b63-08ad13d395f8
   author: joe
-  timestamp: 2026-12-18T04:02:48.862538879Z
+  timestamp: 2026-12-18 04:02:48.862538+00:00
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
   changes: []
 - id: 01a2877e-6db7-7a30-a831-05212543b8c6
   author: aida-session-start
-  timestamp: 2026-12-18T04:52:19.511135349Z
+  timestamp: 2026-12-18 04:52:19.511135+00:00
   changes:
   - field_name: status
     old_value: Approved
