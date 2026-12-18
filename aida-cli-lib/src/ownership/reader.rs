@@ -548,6 +548,17 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
+    self::review_finished_within(root, lease, None)
+}
+
+/// `review_finished`, waiting for the session lease lock only until
+/// `deadline`; a busy lock then fails with an `io::ErrorKind::TimedOut`.
+// trace:BUG-2863 | ai:codex
+pub(crate) fn review_finished_within(
+    root: &Path,
+    lease: &crate::SessionLease,
+    deadline: Option<std::time::Instant>,
+) -> Result<()> {
     use super::store::{Expect, OwnershipStore};
     // Seat clones cannot publish host ownership evidence. trace:TASK-3777 | ai:codex
     anyhow::ensure!(
@@ -558,7 +569,7 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
         crate::pr_lease_takeover::reviewer_target(lease).is_some(),
         "not a review lease"
     );
-    crate::session::with_lease_write_lock(root, || {
+    crate::session::with_lease_write_lock_until(root, deadline, || {
         let current: crate::SessionLease = toml::from_str(&std::fs::read_to_string(
             crate::lease_path(root, &lease.id),
         )?)?;

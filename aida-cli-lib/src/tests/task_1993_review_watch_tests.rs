@@ -1838,6 +1838,132 @@ pub(crate) fn bug2498_review_worktree_release_allows_one_watch_setup_retry(
     ));
 }
 
+// A process identity that has provably exited. trace:BUG-2863 | ai:codex
+fn bug2863_dead() -> Identity {
+    let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+    let dead = Identity::child(&child).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    dead
+}
+
+// Every process gone; `lost` leaves it as a Running attempt whose dispatcher
+// died without a terminal receipt. trace:BUG-2863 | ai:codex
+fn bug2863_stop(store: &Store, key: &str, token: &str, dead: &Identity, lost: bool) {
+    store
+        .transaction(key, |state| {
+            let a = attempt_mut(state, key, token).unwrap();
+            a.phase = if lost {
+                Phase::Running
+            } else {
+                Phase::Superseding
+            };
+            a.supersede = Some(Supersede {
+                by: "f".repeat(40),
+                requested_at: chrono::Utc::now(),
+                term_at: None,
+                kill_at: None,
+                diagnostic: None,
+            });
+            a.identity = Some(dead.clone());
+            a.worker = Some(dead.clone());
+            a.reviewer = Some(dead.clone());
+            a.dispatcher = lost.then(|| dead.clone());
+            a.spawning = !lost;
+            a.reviewer_spawning = !lost;
+            Ok(())
+        })
+        .unwrap();
+}
+
+// A stalled lease writer never keeps admission.lock: the receipt is deferred,
+// the attempt untouched, and a waiter takes the lock within its bound.
+// trace:BUG-2863 | ai:codex
+pub(crate) fn bug2863_receipt_wait_never_holds_admission(root: &Path, lease: &crate::SessionLease) {
+    let (_temp, mut store) = fixture();
+    store.root = root.to_path_buf();
+    let mut c = change(2457, 1, false);
+    c.head = lease.pr_head_sha.clone().unwrap();
+    let key = c.key();
+    let token = dispatch(select(&store, &c, None, 1).unwrap()).token;
+    store
+        .transaction(&key, |state| {
+            let a = attempt_mut(state, &key, &token).unwrap();
+            a.phase = Phase::Running;
+            a.identity = Some(Identity::current()?);
+            a.spawning = true;
+            Ok(())
+        })
+        .unwrap();
+    store.record_reviewer(&key, &c.head, None).unwrap();
+    let stalled = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(
+            root.join(".aida/sessions")
+                .join(crate::session::LEASE_WRITE_LOCK),
+        )
+        .unwrap();
+    let dead = bug2863_dead();
+    let contend = |work: &(dyn Fn() -> Result<Option<String>> + Sync)| {
+        let attempt = || store.load().unwrap().entries[&key].attempts[0].clone();
+        let before = serde_json::to_value(attempt()).unwrap();
+        stalled.lock_exclusive().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (waiter, result) = std::thread::scope(|s| {
+            s.spawn(move || tx.send(work()));
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let waiter = store.dir.admission_lock("bug2863 waiter").map(drop);
+            let result = rx.recv_timeout(std::time::Duration::from_secs(3));
+            FileExt::unlock(&stalled).unwrap();
+            (waiter, result)
+        });
+        let after = attempt();
+        assert!(waiter.is_ok(), "waiter missed admission: {waiter:?}");
+        let cause = result.expect("receipt waited for the lease lock").unwrap();
+        assert_eq!(serde_json::to_value(&after).unwrap(), before);
+        assert!(after.review_lease.is_some() && after.diagnostic.is_none());
+        assert!(!crate::ownership::reader::review_lease_ended(root, lease));
+        cause
+    };
+    bug2863_stop(&store, &key, &token, &dead, false);
+    let cause = contend(&|| advance(&store, &key, &token)).unwrap();
+    assert!(cause.contains("session lease lock"), "{cause}");
+    bug2863_stop(&store, &key, &token, &dead, true);
+    assert_eq!(contend(&|| store.reconcile().map(|()| None)), None);
+}
+
+// Settlement and supersession still serialize on admission.lock.
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_settlement_still_waits_its_turn_for_admission() {
+    let (_temp, store) = fixture();
+    let dead = bug2863_dead();
+    let (lost, stopped) = (change(1, 1, false), change(2, 1, false));
+    let lost_token = dispatch(select(&store, &lost, None, 2).unwrap()).token;
+    let token = dispatch(select(&store, &stopped, None, 2).unwrap()).token;
+    bug2863_stop(&store, &lost.key(), &lost_token, &dead, true);
+    bug2863_stop(&store, &stopped.key(), &token, &dead, false);
+    let state = || std::fs::read(store.dir.path().join(STATE)).unwrap();
+    let bytes = state();
+    let holder = store.dir.admission_lock("bug2863 holder").unwrap();
+    let settle = store.reconcile();
+    let step = advance(&store, &stopped.key(), &token);
+    drop(holder);
+    assert!(is_busy(&settle.unwrap_err()));
+    assert!(is_busy(&step.unwrap_err()));
+    assert_eq!(state(), bytes);
+    store.reconcile().unwrap();
+    assert!(advance(&store, &stopped.key(), &token).unwrap().is_none());
+    let state = store.load().unwrap();
+    assert_eq!(state.entries[&lost.key()].attempts[0].phase, Phase::Exited);
+    assert_eq!(
+        state.entries[&stopped.key()].attempts[0].phase,
+        Phase::Superseded
+    );
+}
+
 // Exercise the production supersede transition, with a bound pre-spawn lease.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLease) {

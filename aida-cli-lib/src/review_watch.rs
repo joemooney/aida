@@ -1002,7 +1002,12 @@ impl Store {
                 let diagnostic = if attempt.phase == Phase::Running {
                     match confirm(attempt).map_err(anyhow::Error::msg)
                         .and_then(|()| finish_confirmed_review(&self.root, attempt)) {
-                        Ok(()) => diagnostic,
+                        Ok(Receipt::Done) => diagnostic,
+                        // The next pass retries. trace:BUG-2863 | ai:codex
+                        Ok(Receipt::Deferred) => {
+                            log_deferred_receipt(key, attempt);
+                            continue;
+                        }
                         Err(error) => bounded_diagnostic(&format!(
                             "{diagnostic}; review completion receipt refused; retained checkout requires recovery: {error:#}"
                         )),
@@ -2750,7 +2755,7 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
         else {
-            return Ok(None);
+            return Ok(Ok(None));
         };
         let cause = match confirm(a) {
             Ok(()) => {
@@ -2758,16 +2763,25 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
                 // ownership evidence cannot be recorded. Pickup still requires
                 // a valid receipt before retiring the retained checkout.
                 // trace:BUG-2498 | ai:codex
-                if let Err(error) = finish_confirmed_review(&store.root, a) {
-                    let diagnostic = bounded_diagnostic(&format!(
-                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
-                    ));
-                    eprintln!("{key}: {diagnostic}");
-                    a.diagnostic = Some(diagnostic);
+                match finish_confirmed_review(&store.root, a) {
+                    Ok(Receipt::Done) => {}
+                    // Untouched; it holds its slot until a later pass.
+                    // trace:BUG-2863 | ai:codex
+                    Ok(Receipt::Deferred) => {
+                        log_deferred_receipt(&key, a);
+                        return Ok(Err(RECEIPT_DEFERRED.to_string()));
+                    }
+                    Err(error) => {
+                        let diagnostic = bounded_diagnostic(&format!(
+                            "review completion receipt refused; retained checkout requires recovery: {error:#}"
+                        ));
+                        eprintln!("{key}: {diagnostic}");
+                        a.diagnostic = Some(diagnostic);
+                    }
                 }
                 a.review_lease = None;
                 a.phase = Phase::Superseded;
-                return Ok(None);
+                return Ok(Ok(None));
             }
             Err(cause) => cause,
         };
@@ -2791,8 +2805,12 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
             }
             _ => None,
         };
-        Ok(Some((signal, cause, killed, a.clone())))
+        Ok(Ok(Some((signal, cause, killed, a.clone()))))
     })?;
+    let claim = match claim {
+        Ok(claim) => claim,
+        Err(deferred) => return Ok(Some(deferred)),
+    };
     let Some((signal, cause, killed, attempt)) = claim else {
         return Ok(None);
     };
@@ -2830,7 +2848,7 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
 // still receives completion evidence after every process is confirmed gone.
 // Tree, remote coverage and merge-hold guards remain in the pickup path.
 // trace:BUG-2498 | ai:codex
-fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
+fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<Receipt> {
     // Callers have already confirmed all recorded processes gone.
     // trace:TASK-3777 | ai:codex
     if let Some(snapshot) = &attempt.review_lease {
@@ -2838,11 +2856,52 @@ fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
         if crate::lease_path(root, &lease.id).exists()
             && !crate::ownership::reader::review_lease_ended(root, &lease)
         {
-            crate::ownership::reader::review_finished(root, &lease)?;
+            // Callers hold admission.lock: never wait out a stalled lease
+            // writer here; leave the attempt as it is for the next pass.
+            // trace:BUG-2863 | ai:codex
+            let deadline = std::time::Instant::now() + RECEIPT_LOCK_WAIT;
+            match crate::ownership::reader::review_finished_within(root, &lease, Some(deadline)) {
+                Err(e) if lease_lock_timed_out(&e) => return Ok(Receipt::Deferred),
+                other => other?,
+            }
         }
     }
-    Ok(())
+    Ok(Receipt::Done)
 }
+
+/// How long a completion receipt waits for the session lease lock while its
+/// caller holds admission.lock; well below `lock()`'s ~1 s retry window.
+// trace:BUG-2863 | ai:codex
+const RECEIPT_LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// Whether a completion receipt was published, or deferred because the
+/// session lease lock stayed busy. trace:BUG-2863 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+enum Receipt {
+    Done,
+    Deferred,
+}
+
+// `TimedOut`, never `WouldBlock`: `is_busy` must not read a deferred receipt
+// as a busy watcher admission. trace:BUG-2863 | ai:codex
+fn lease_lock_timed_out(error: &anyhow::Error) -> bool {
+    error.chain().any(|e| {
+        e.downcast_ref::<std::io::Error>()
+            .is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut)
+    })
+}
+
+/// One visible line per deferred receipt; the attempt itself is untouched.
+// trace:BUG-2863 | ai:codex
+fn log_deferred_receipt(key: &str, attempt: &Attempt) {
+    eprintln!(
+        "{key}: attempt {}: {RECEIPT_DEFERRED} (waited {} ms)",
+        attempt.token,
+        RECEIPT_LOCK_WAIT.as_millis()
+    );
+}
+
+const RECEIPT_DEFERRED: &str = "completion receipt waits for the session lease lock";
 
 fn attempt_mut<'a>(state: &'a mut State, key: &str, token: &str) -> Option<&'a mut Attempt> {
     state
@@ -5701,7 +5760,7 @@ mod tests;
 #[cfg(test)]
 pub(crate) use tests::{
     bug2498_confirm_superseded, bug2498_review_worktree_release_allows_one_watch_setup_retry,
-    bug2521_assert_peer_waiting_backoff,
+    bug2521_assert_peer_waiting_backoff, bug2863_receipt_wait_never_holds_admission,
 };
 
 // Real process fixtures: Linux only. trace:TASK-1945 | ai:claude

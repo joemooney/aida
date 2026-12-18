@@ -794,6 +794,8 @@ fn bug_2469_bug_2966_dead_review_reclaimed_only_when_new_head_covers_recorded_an
             // Its watcher proves all recorded processes gone and closes the
             // captured lease before the failed next-head pickup retries.
             // trace:BUG-2498 | ai:codex
+            // trace:BUG-2863 | ai:codex
+            crate::review_watch::bug2863_receipt_wait_never_holds_admission(&fx.main, &lease);
             crate::review_watch::bug2498_confirm_superseded(&fx.main, &lease);
             std::fs::remove_file(tree.join("pending")).unwrap();
         },
