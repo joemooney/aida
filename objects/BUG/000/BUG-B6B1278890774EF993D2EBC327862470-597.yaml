@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T00:14:27.526060721Z
+modified_at: 2026-12-18T00:15:46.262940339Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
@@ -526,6 +526,13 @@ comments:
   created_at: 2026-12-18T00:14:27.526059832Z
   modified_at: 2026-12-18T00:14:27.526059832Z
   session_id: 01a2867ba529
+- id: 01a28681-3d3d-7433-b347-e45e43da9a80
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:22 MST), PR 6246 / BUG-2840 S1, review of a0992f5483b (round 2, after the one fix round; full CI 50184649938 green at that head). Class rulings, with facts the next reviewer must check in the code itself: (A) late HEAD-reflog failure after the branch update (private_rebase.rs publication): needs a store whose logs/HEAD cannot be appended while the branch reflog and refs stay writable, a damaged or hand-restricted store; on main the same store fails at the initial detach, so it does not work on main either; published content is intact and the skipped step is only the hypothesis-evidence lock commit. Ruled: robustness gap in a damaged store, NOT data loss, follow-up. (B) rebase.rebaseMerges set ONLY through includeIf onbranch:aida-store: a user-chosen config no AIDA store here has (same class as the 17:02 signing ruling); the replay flattens local merges, no content is lost. Ruled: compatibility follow-up, together with the signing one: carry the live store''s effective rebase/signing policy into the private replay. (C) AC1 hard kill of the publication child strands ref lockfiles: the reviewer notes main also has kill-time write obstructions and the PR is Refs, so the criterion stays open on the spec. Ruled: follow-up (S2 rollback/recovery slice). (D) non-UTF-8 per-worktree admin path with a materialized .gitmodules in the private replay: exotic path layout. Ruled: follow-up. None of A-D is lost work, a security or authority bypass, or a break of something that works on main in any store we run (Joe 12-06/12-07 rules). Per the 11:27 standing order the advisor admits ONE fresh independent review of a0992f5483b with --rereview; its verdict stands. A blocking finding there => close with branch kept and re-slice on Claude.'
+  created_at: 2026-12-18T00:15:46.262940339Z
+  modified_at: 2026-12-18T00:15:46.262940339Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
