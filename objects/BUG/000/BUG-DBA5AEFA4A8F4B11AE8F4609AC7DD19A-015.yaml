@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T07:39:31.772345426Z
+modified_at: 2026-12-18T07:39:48.874604575Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -790,6 +790,11 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"reopened_at_sha":"7f61f9ecb9b331ec6d0555ee84ea0166eefaf663"}'
     new_value: '{"implemented":false,"reopened_at_sha":"a79b6013bd9ad47d490991628582c03a92ab39d0"}'
+- id: 01a28817-c6e2-71e0-8910-9b57727d6af9
+  author: joe
+  timestamp: 2026-12-18T07:39:49.346327761Z
+  session_id: 01a288153423
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
@@ -805,11 +810,17 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Round 2, PR #6255, attests original head 0126d6ef210204c49300f8b17bc151943dc02122. Reviewed all of the landed diff from protected main a79b6013bd9ad47d490991628582c03a92ab39d0 to tree 9fb4c8011bb3ff9c472d60608792abfb34549386 and checked attribution against the merge base. The head is one commit behind. No finding depends on the intervening display-launch changes.
+    Request changes for PR 6283, round 1. BUG-2883 is partial. The enrollment tests cover the ordinary umask 0002 path, a setgid parent, a default ACL where supported, existing-directory refusal, failed init before directory creation, and checkout recreation. Source review found that the new chmod pass can also change directories AIDA did not create. The actual PR title and sole PR commit both use the completing trailer (BUG-2883), although the PR body describes an enrollment slice and proposes (Refs BUG-2883). The source spec is Approved.
 
-    BUG-2883 AC1 and AC2 PASS for the advisor-accepted slice from PR #6250 (34fec4acd0a4). Its previously deferred no-op publish reporting and retained-message retry wording remain tracked on BUG-2883. AC3 PASS for the signed scope. The shared sync stamps only after the enrolled branches succeed, and list reads local data and reports the timestamp or its absence in text and JSON. The integration cases cover the initial view, a populated pull, a three-day-old stamp and a refused pull. AC4 PARTIAL. The reported integration tests cover umask 0002 with ordinary and setgid parents, refusal without chmod for an independently created writable worktree, re-enrollment with a search-only worktree, and pull recovery from a missing checkout when Git init succeeds. An inherited default ACL still defeats private creation in the claimed case, and a one-time Git init failure turns a retryable missing worktree into a persistent refusal. The completing title and commit trailers therefore block. BUG-2883 currently reads Done; see the advisor follow-up for any partial landing. The bug protocol's test-file requirement is met.
+    Acceptance worksheet (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-015)
+    ac7bc4c4 unverified — source and the existing bug_2883_publish_reports_what_was_sent test expect published:true on an explicit duplicate with sent:0. There is no publish test change in this diff.
+    ac46b30e unverified — the existing refused-push test checks that the message is not saved. The error says to rerun with --file but does not name the file, and this diff has no retry-diagnostic assertion.
+    ac7c0d05 verified by the pinned-base bug_2883_list_says_when_it_last_pulled test, which covers missing, recent and old pull stamps in text and JSON and preservation on a failed pull. PR 6266 supplied the coverage. The generated untraced list still names this row, and this diff adds no criterion trace for the existing tests.
+    ac789d14 unverified — the new tests are evidence for ordinary enrollment and the unchanged-directory control, but the source shows a path replacement case in which the new chmod reaches a directory outside the initialized worktree. The existing-directory test also does not isolate a writable worktree root.
 
-    Findings are based on source comparison, including Git and Linux permission semantics. Implementer evidence reports 47 intake integration tests passed. CI pending at review time (FAST gates and compilation in progress at the exact reviewed head). No local tests were run.
+    BUG-2883 bug protocol — PR touches at least one test file: met. The landed diff adds five tests to aida-cli/tests/task_3096_intake_transport.rs. The author reports 48 passing transport tests with cargo test --profile agent -p aida-cli --test task_3096_intake_transport. I used source and existing evidence only. FAST gates and compile were pending at review time, with merge-hold-gate green.
+
+    Compared the full protected-base landed diff (main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663, landed tree 7088506e8ced59560a41b7f85c726dd3fed7ca68) with the merge-base diff and attested original head 4df93fe64329fd1a3775e257b8c7c298cdf7e65a. The two intervening base commits change train reporting and a plan. No finding depends on code changed by either commit.
   recovery_hint: address the review findings, move BUG-2883 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-18T02:02:13.075917760Z
+  shelved_at: 2026-12-18T07:39:48.874604575Z
