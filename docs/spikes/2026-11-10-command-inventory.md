@@ -1,5 +1,7 @@
 # SPIKE-714: command inventory baseline — 2026-11-10
 
+The command inventory, its generator and its test were deleted on 2026-12-18 under STORY-3962 and can be read at commit `e4fa1a08a55`.
+
 <!-- trace:SPIKE-714 | ai:codex -->
 
 Historical baseline. The generator and machine-readable snapshot were updated
