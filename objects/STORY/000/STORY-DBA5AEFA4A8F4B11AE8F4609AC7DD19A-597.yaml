@@ -1,5 +1,6 @@
 id: 01a286bf-115f-70d2-9496-ea05cd3930e9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-597
+agreed_id: STORY-4349
 title: 'Review PR-6257: [AI:claude] fix(store): a pull rebases in a private checkout and keeps the store locked until its last Git child has exited (Refs BUG-2840)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a28696`) for branch `bug-2840-s1p-held-writer`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T01:23:38.112828564Z
   session_id: 01a286961f7d
+  changes: []
+- id: 01a286c1-834d-75f0-b6cd-7a57a205a614
+  author: joe
+  timestamp: 2026-12-18T01:25:58.733046392Z
+  session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 34fec4acd0a4845c6cedfa56c63810777f09eb83
