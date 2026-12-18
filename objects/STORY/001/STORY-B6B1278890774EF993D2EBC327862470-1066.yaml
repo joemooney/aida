@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T13:40:44.694126672Z
+modified_at: 2026-12-18T13:45:01.182450155Z
 req_type: Story
 tags:
 - adopter
@@ -391,6 +391,20 @@ comments:
     A reference merge (commit 2a3652c901d9, `(Refs STORY-4150)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T13:21:21.052486663Z
   modified_at: 2026-12-18T13:21:21.052486663Z
+- id: 01a28966-2062-7f10-9b86-a668dc6e109f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1ca99bf0a19e6772d990973059779d73b9463621 and the pending native-seat diff on story-4150-s2d-callees-file.
+
+    AC2 (S2d): [evidence: manual-inspection] The parent at aida-cli-lib/src/review_prepare.rs:72 and new child at aida-cli-lib/src/review_prepare/callees.rs:1 match the extraction script exactly. The parent numstat is 4 additions and 638 deletions. The child has nine functions, seven with widened visibility, and its normalized block matches the 637 base lines byte for byte.
+
+    The cross-reference probe checked the relocated names, import, and visibility in the production build. The format, multiplicity, and adversarial probes found no changed parsing, iteration, or input handling because every executable line and the test-only attribute matched the base. No authority code changed. No defects required edits during self-review. The exact-tree targeted test and independent review are separate evidence.
+  created_at: 2026-12-18T13:45:01.182450155Z
+  modified_at: 2026-12-18T13:45:01.182450155Z
+  session_id: 01a28961f524
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
