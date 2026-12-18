@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T10:54:48.356836172Z
+modified_at: 2026-12-18T10:57:17.960074114Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -59,6 +59,7 @@ tags:
 - deferred-comment:finding-hash:ad7d9d3e
 - deferred-comment:finding-hash:afaf4414
 - deferred-comment:finding-hash:b0345c47
+- deferred-comment:finding-hash:b11ed1f5
 - deferred-comment:finding-hash:b37bcc6d
 - deferred-comment:finding-hash:b774c88f
 - deferred-comment:finding-hash:c0e8f21e
@@ -2087,6 +2088,18 @@ comments:
   created_at: 2026-12-18T10:53:24.977177448Z
   modified_at: 2026-12-18T10:53:24.977177448Z
   session_id: 01a2889df4e4
+- id: 01a288cc-9288-7b50-8242-c92c56a011d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b11ed1f5
+
+    from-review:PR-6294
+    Reviewed sha: 7a9371ad4bf3498c9ee61d3b861034d37f7fb61d
+
+    Narrow the Deferred documentation in aida-cli-lib/src/ownership/reader.rs:566–568 to say the call did not publish a new completion receipt. The pre-flock lease_record call at line 597 can replay an already-committed ownership batch through OwnershipStore::read_lock and recover in ownership/store.rs:412–487. For example, an unrelated pending batch can be replayed before a busy lease-write flock times out, so Deferred is compatible with writes to the ownership records and journal. The lease lock open can also create its sidecar before reporting expiry.
+  created_at: 2026-12-18T10:57:17.960070311Z
+  modified_at: 2026-12-18T10:57:17.960070311Z
+  session_id: 01a288ca3f57
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
