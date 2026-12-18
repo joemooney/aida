@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T07:55:30.661655487Z
+modified_at: 2026-12-18T08:00:40.582686894Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1957,6 +1957,13 @@ comments:
     R9 (de7946d3). The aged row also releases the flock inside the 200 ms window and asserts completion in that same tick, so one nonblocking try fails it. The unobservable-process control stays inside its existing backstop. Slice C.
   created_at: 2026-12-18T07:55:30.661655487Z
   modified_at: 2026-12-18T07:55:30.661655487Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2882a-df79-7ec0-8d81-94c92e023cee
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 01:03 MST (slice A brief signed): slice A is cut into A1 (receipt published once, adopted again, tried with a deadline; no caller changes) and A2 (whole-operation deadline and typed refusal in the ownership store); A2 is on main before slice B. Slice B frees the slot for a malformed lease on disk, with the diagnostic, as main does. Slice C''s one try for a recent attempt is a deadline 20 ms ahead, replacing ''zero wait''. review_finished keeps refusing a duplicate. Inventory and exclusion rows do not count toward the 300-line cap.'
+  created_at: 2026-12-18T08:00:40.582686894Z
+  modified_at: 2026-12-18T08:00:40.582686894Z
   session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
   harness_version: 2.1.352 (Claude Code)
 history:
