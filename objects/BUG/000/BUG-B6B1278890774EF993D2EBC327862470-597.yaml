@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T20:19:45.130314227Z
+modified_at: 2026-12-18T20:21:37.087382549Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -1063,6 +1063,17 @@ comments:
   created_at: 2026-12-18T20:19:45.130305182Z
   modified_at: 2026-12-18T20:19:45.130305182Z
   session_id: 01a28acbbcb8
+- id: 01a28ad1-39a2-7da3-81ba-b94a260e93f9
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 13:21 MST) on the review of PR 6328 at d803b21e56d (BUG-2840 S2b): request-changes. All four blocking findings are VALID and one class: copying settings never makes the private checkout equal to the live store. ONE fix round, Claude, same branch, brief .aida/tmp/brief-BUG-2840-s2b-r1-signed.md (sha256 7cb7b5811d47), at most 90 added lines.
+    New rule: nothing is copied. The private checkout is used only if signing is off and Git lists exactly the same settings there and in the live store. Every other store rolls back in place, exactly as on main. Accepted exception to AC1: a store with such special settings keeps main's exposure to a hard kill during a rollback.
+    If the next review finds a blocker, the PR is closed and this slice is dropped, not cut again.
+    Correction to the ruling of 2026-12-17 17:02 on PR 6246: it said that AIDA's own git calls switch commit signing off. That is wrong for store commits: git_ops::commit and commit_without_path follow the user's commit.gpgSign. The decision there (a follow-up, not a blocker) stays; its tracked follow-up for the pull is still valid.
+  created_at: 2026-12-18T20:21:37.087382549Z
+  modified_at: 2026-12-18T20:21:37.087382549Z
+  session_id: 01a28a94-55c7-7151-8cee-7a4c778e87c8
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
