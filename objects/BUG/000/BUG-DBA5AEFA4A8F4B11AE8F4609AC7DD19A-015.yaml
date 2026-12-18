@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T04:18:55.855074245Z
+modified_at: 2026-12-18T04:22:28.270560846Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -454,6 +454,19 @@ comments:
   modified_at: 2026-12-18T03:53:31.037195391Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28763-194d-75c1-8522-fd1ac27e8da6
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 50563130d3dc91843715d38d80a10fbbd8abe814, its merge-base diff against origin/main, and the pending native-seat patch. The only pending change is scripts/intent-loopback-test.py (9 added lines, 3 removed); there are no untracked additions.
+
+    - F1: [evidence: behavioral-test] The stale case crashed with TypeError on the pre-fix bare-array fixture. With the patch, the same fixture completes the case group and records GAP and “freshness missing” for the first case. The shared decoder at scripts/intent-loopback-test.py:85 is used by Clone.rows at line 230 and stale at line 474. Both shapes preserve zero, one or multiple rows. A legacy stderr freshness hint and a legacy array containing all waiting messages still hold. Object fixtures with a null or a timestamp hold, and a failed list is inconclusive.
+    - AC3: [evidence: behavioral-test] The branch's intake tests at aida-cli/tests/task_3096_intake_transport.rs:196 and :230 cover never-synced, post-sync, old and refused pulls, and checkout recreation. The previous implementer reported all 43 intake integration tests passing on the original patch tree. This fix is confined to the harness. The CLI emits the documented object at aida-cli-lib/src/intent_intake.rs:2005. AC1, AC2 and AC4 are outside this Refs slice.
+    - The two harness consumers share the response-shape handling and keep checksum comparisons exact. The CLI stamp reader and writer agree on the checkout-relative filename and RFC 3339 format. The bounded private-file reader and existing intake lock cover links, size, and concurrent AIDA access. The stamp is display data and does not feed routing, intake validation, or authorization. No test was weakened. The advisor deferred F2's timestamp validation and synced-clone scenario for the loopback harness.
+    - The installed protected-main binary identified itself as 6210796891b, but the full loopback stopped at its isolation preflight because the lane cannot write /var/tmp. The Python fixtures and git diff whitespace checks passed. PR #6266's prior CI head 4316e3443b59 failed CI (lib-1) on bounded_process::task_3792_tests::task_3792_exited_leader_with_inherited_pipes_is_bounded_and_killed, at bounded_process.rs:915 (“inherited-pipe child survived”). That file is outside the PR diff. The launcher LIGHT gate is running as j20261218T042009883-993525-0-12612a4869db.
+  created_at: 2026-12-18T04:22:28.270560846Z
+  modified_at: 2026-12-18T04:22:28.270560846Z
+  session_id: 01a2875f8088
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
