@@ -8,13 +8,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T00:15:46.262940339Z
+modified_at: 2026-12-18T00:23:33.131586229Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:00022694
 - deferred-comment:finding-hash:03ced2e3
+- deferred-comment:finding-hash:0b8c5a5f
+- deferred-comment:finding-hash:1444471b
 - deferred-comment:finding-hash:398128a3
 - deferred-comment:finding-hash:3d1b4ba2
+- deferred-comment:finding-hash:4d881172
+- deferred-comment:finding-hash:53d296a8
 - deferred-comment:finding-hash:610f6848
+- deferred-comment:finding-hash:6ea62fbf
+- deferred-comment:finding-hash:8d53b9e6
 - deferred-comment:finding-hash:9a32a73d
 - deferred-comment:finding-hash:dcfb0490
 - deferred-comment:finding-hash:eb571f4b
@@ -533,6 +540,90 @@ comments:
   modified_at: 2026-12-18T00:15:46.262940339Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28688-5c0b-7dc2-a7c9-c767e48f674c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d53b9e6
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred S2 follow-up per advisor ruling C. If both AIDA and the update-ref child are killed after prepare and before commit or abort, ref lockfiles can survive and block subsequent Git ref updates. Scratch flock retirement does not own them. This is distinct from the data-loss finding, where read-tree survives, update-ref aborts on EOF, and a second writer enters. Add publication recovery and cover cancellation of both processes.
+  created_at: 2026-12-18T00:23:33.131425724Z
+  modified_at: 2026-12-18T00:23:33.131425724Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c7766cbff208
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1444471b
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred damaged-store follow-up per advisor ruling A. A late write failure to logs/HEAD can leave the branch published while publish returns an error, so the callers skip their hypothesis-evidence finalization. On pinned main the same inaccessible HEAD reflog prevents the initial rebase detach, so this is not a working-main regression. Reconcile evidence on partial ref publication or expose a recoverable publication state.
+  created_at: 2026-12-18T00:23:33.131466120Z
+  modified_at: 2026-12-18T00:23:33.131466120Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c7802647e7ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53d296a8
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred configuration follow-up per advisor rulings B and 17:02. The detached replay does not see rebase.rebaseMerges supplied only through includeIf onbranch:aida-store, or signing policy supplied only by an exact live gitdir include. Project the effective live settings needed for replay and continuation and cover both include patterns.
+  created_at: 2026-12-18T00:23:33.131491063Z
+  modified_at: 2026-12-18T00:23:33.131491063Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c79a078122c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d881172
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred F5 follow-up per advisor ruling D. At git_ops.rs:366–369 and 459–474 the added private checkout probe converts a materialized .gitmodules path with to_string_lossy. A non-UTF-8 per-worktree admin path can therefore prevent reading the actual registry during replay. Pass OsStr through that probe and extend the linked override fixture to materialize a registry.
+  created_at: 2026-12-18T00:23:33.131516050Z
+  modified_at: 2026-12-18T00:23:33.131516050Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c7a47ede28af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ea62fbf
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred F4 evidence follow-up. The held-entry fixture compares the old .git pointer and registration after the second pull; it never observes and compares the new admin directory while both exist. The actual killed-parent fixture waits for the old lock to be free before retrying. Capture the active retry's admin slot and cover a surviving real replay child without removing the current positive controls.
+  created_at: 2026-12-18T00:23:33.131538769Z
+  modified_at: 2026-12-18T00:23:33.131538769Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c7b1a3afcb1b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b8c5a5f
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred cleanup follow-up. Ahead-only and fast-forward pulls bypass PrivateWorktree::allocate, the only caller that scans old scratch entries. A released entry can therefore remain registered indefinitely when subsequent pulls are all fast-forward or no-ops, despite the unqualified ‘a later pull removes it’ language in the fix-round brief. Document the divergent-retry trigger or add lock-checked retirement on those successful paths.
+  created_at: 2026-12-18T00:23:33.131562030Z
+  modified_at: 2026-12-18T00:23:33.131562030Z
+  session_id: 01a28682982e
+- id: 01a28688-5c0b-7dc2-a7c9-c7c6120cfe3b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00022694
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred diagnostics follow-up. At private_rebase.rs:176 the cleanup silently treats every lock-file open failure as an unowned entry, including genuine I/O or permissions errors. The fix-round brief asks that an error while cleaning an old entry be warned about. Preserve silent skips for missing or refused entry types and report genuine open failures.
+  created_at: 2026-12-18T00:23:33.131585397Z
+  modified_at: 2026-12-18T00:23:33.131585397Z
+  session_id: 01a28682982e
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
