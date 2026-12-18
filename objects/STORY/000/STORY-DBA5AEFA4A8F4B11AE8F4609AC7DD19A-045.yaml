@@ -672,6 +672,13 @@ comments:
   modified_at: 2026-12-18T06:04:28.730738889Z
   session_id: 01a287a4eec4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a287c5-deac-7813-a08d-fb7ee8382faa
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 23:14 MST on #6275 @25db8be0 (STORY-3597 S1b-prime): CHANGES REQUESTED again, both blocking findings are about the stderr refusal notice (a flow-controlled terminal stderr can stall the synchronous write; the test seam still bypasses the production descriptor selection). This is containment code, so it cannot land on a ruling, and the signed brief allows no further fix round: #6275 is CLOSED, branch story-3597-s1bp KEPT at 25db8be0. Every finding on S1b since 21:00 has been about writing that notice. DECISION: S1b-double-prime = the kept branch MINUS any stderr write on a display refusal (no notice; behaviour on refusal is identical to main: display variables withheld, launch goes on, nothing written). The ordered paste checks and the local branch lookup stay. The injected writer/notice seam is removed with it. One test: a Probe refusal and a Settings refusal return a command and write nothing (through build_generation_command, no writer parameter). Adds at most 30 hand-written lines over main-equivalent (deletions do not count). Claude, Refs, new PR, fresh review. The "say why paste is off" part of the spec is DEFERRED: a later slice reports the reason through a non-blocking channel (the launch record or aida launch status), never a synchronous write before spawn.'
+  created_at: 2026-12-18T06:10:21.258148572Z
+  modified_at: 2026-12-18T06:10:21.258148572Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 - id: 01a287c8-1459-7c32-8901-aaf598bb5219
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3597-s1bp` at head `25db8be0823f25dc683e088db034d280577deedf`.'
