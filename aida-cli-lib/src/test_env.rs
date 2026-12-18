@@ -74,7 +74,7 @@ mod tests {
     /// calls inside test files (`src/tests/**`, `tests/**`) and `#[cfg(...test...)]`
     /// blocks. Indirect cwd mutation through production code
     /// (`queue_cmd/work.rs::handle_queue_work`,
-    /// `session_start.rs:2516`, `agent_launch.rs`, `reconstitute.rs`,
+    /// `session_start.rs:2516`, `agent_launch.rs`,
     /// `lib_part1.rs`, `session_end.rs`, ...) is not detected; tests reaching
     /// those production paths in-process must opt into `run_path_isolated_test()`
     /// explicitly.

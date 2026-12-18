@@ -541,7 +541,7 @@ persistence.
 Declare evidence immediately after the criterion label: `AC1: [evidence: behavioral-test] ...`, `[evidence: configuration-validation]`, `[evidence: documentation-inspection]`, or `[evidence: manual-inspection]`. Omitted or unknown annotations retain the behavioral test requirement. Behavioral criteria require automated tests. For configuration validation, cite the configuration and validation command/result or routing analysis; for documentation inspection, cite the document and check its claims; for manual inspection, record the procedure, observed result and limitations. An annotation is not evidence of satisfaction. Reviewers must report missing evidence and behavioral requirements mislabeled as inspection, without demanding automated tests solely for documentation, configuration or manual criteria. Non-behavioral criteria appear as `inspection-required` with `evidence_type` in JSON; they are excluded from the untested done gate but remain mandatory reviewer checks. Use explicit AC labels to keep trace IDs stable when annotations change.
 
 
-**Reach for it when** — you want to audit a spec's test coverage at the criterion level, especially before reconstitution/harvest work. The report answers: which criteria have tests, which criteria are untested, and which tests trace a bare spec or an unknown criterion.
+**Reach for it when** — you want to audit a spec's test coverage at the criterion level, especially before harvest work. The report answers: which criteria have tests, which criteria are untested, and which tests trace a bare spec or an unknown criterion.
 
 **Don't reach for it when** — you want general source trace rot across all files (that's `aida trace check` / `aida doctor validate-trace-comments`), test-runner execution, or AST-complete discovery beyond these supported declaration shapes.
 
@@ -560,7 +560,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 **One line** — pull what a diff *established* back into the spec, so the store stays sufficient to rebuild the behavior.
 
-**Mental model.** `harvest` is the advisory half of the reconstitution loop. It hands a headless agent the diff plus the spec's contract (its acceptance criteria, linked decisions, prior micro-decisions) and asks for the observable, non-obvious facts the diff established that the store does not yet say. Candidates pass a strict selectivity filter, you confirm an **opt-in** checklist (Enter accepts nothing), and confirmed items land per kind: a new labeled line in `## Acceptance` (so `aida criteria` sees it), an `[aida:sem]` marked comment for a micro-decision, or a Draft decision spec linked back. Every run writes an `[aida:harvest]` ledger comment recording what ran, what landed, and what was skipped and why — nothing is dropped silently.
+**Mental model.** `harvest` hands a headless agent the diff plus the spec's contract (its acceptance criteria, linked decisions, prior micro-decisions) and asks for the observable, non-obvious facts the diff established that the store does not yet say. Candidates pass a strict selectivity filter, you confirm an **opt-in** checklist (Enter accepts nothing), and confirmed items land per kind: a new labeled line in `## Acceptance` (so `aida criteria` sees it), an `[aida:sem]` marked comment for a micro-decision, or a Draft decision spec linked back. Every run writes an `[aida:harvest]` ledger comment recording what ran, what landed, and what was skipped and why — nothing is dropped silently.
 
 **Reach for it when** — a branch or PR is finished and you want the spec to carry what the code now guarantees, before the knowledge lives only in the diff.
 
@@ -570,34 +570,13 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 - PR source — harvest a PR's diff instead of the current branch, for post-merge or review-time harvesting.
 - Base ref — compare against something other than the default branch when the branch stacks.
 - Accept-all — headless runs have no checklist; opt in to every filtered candidate explicitly (the filter still applies).
-- From file — confirm a ready candidate set (a `reconstitute` probe's divergence output) instead of running the agent; same filter, same checklist, same ledger.
+- From file — confirm a candidates file instead of running the agent; same filter, same checklist, same ledger.
 - Dry run — print the agent brief without launching anything.
 - JSON — machine summary of the run.
 
 **Gotchas.** The filter is configured under `[harvest]` in `.aida/config.toml` (`min_confidence` 0.7, `skip_conventional`, `deny_keywords`, `allow_keywords`); start strict and loosen on evidence. Harvest is advisory — it never blocks a merge. An empty candidate list is a valid, good answer.
 
 **Chains with** — `aida harvest <ID> --pr <N>` after review, then `aida criteria <ID>` to see the new criterion as untested, then a traced test for it.
-
----
-
-### `aida reconstitute`
-
-**One line** — measure whether a spec could be rebuilt from the store alone, and turn the gaps into harvest candidates.
-
-**Mental model.** `reconstitute` is the round-trip verifier of the reconstitution loop. A headless probe agent gets *store-only* context — the spec, its linked decisions, `[aida:sem]` micro-decisions, graph context and the *names* of the symbols its trace comments point at — and no source at all (it runs in an empty scratch directory outside the project and is told not to read anything). It regenerates the tests the criteria imply; a second pass judges, per criterion, whether each real traced test has a regenerated counterpart (matched / partial / missing, with a reason). The per-criterion divergence lines are the product. The probe also runs a **baseline arm (arm A)**: the same task given only what a project without AIDA keeps once the code is gone — git log subjects touching the relevant files (SPEC-IDs stripped), the README, and file and symbol names — and none of the spec, criteria, decisions, micro-decisions or graph. The result is the pair and the difference between them: arm A recall, arm B (store) recall, and the delta (B minus A, in percentage points), which is what AIDA added for this spec. Arm B is never shown alone. The report lists exactly what the baseline was given and withheld, and keeps its brief for audit. If either arm cannot be computed, it and the delta read "unknown", never zero. Recall is measured against what was captured, so **coverage** is reported next to it and never combined with it: the share of Rust tests carrying a trace, of open work specs with acceptance criteria, of criteria with a traced test, and of commits with a SPEC-ID trailer. The report names its validation subject; a run inside AIDA's own repository is labelled a lower bound, because that repository predates its own capture discipline. Recall scores are heuristic and are always labelled so. Real tests the store could not reproduce are written as harvest candidates; confirm them with `aida harvest <ID> --from <file>`. The probe never writes to the spec.
-
-**Reach for it when** — a spec has traced tests (`aida criteria` shows them) and you want to know how much of what the code guarantees actually lives in the store, or you want a trend line across releases.
-
-**Don't reach for it when** — the spec has no traced tests yet (trace tests to criteria first; the score would be 0/0), or you want a coverage audit of what is recorded (that is `aida criteria`).
-
-**Key options (rationale only).**
-- JSON — the full report (both arms, delta, baseline inputs, coverage, validation subject, matches, untested criteria, unanchored tests, candidates file) for scripts and trend tracking. The older `score_*` fields remain and hold arm B's numbers.
-- Dry run — print both probe briefs (store and baseline); useful to confirm neither carries source before spending an agent run.
-- Yes — confirm the agent runs when stdin is not a terminal. The command prints how many headless runs it plans (up to four) and refuses to launch them unattended without this flag.
-
-**Gotchas.** Up to four headless agent runs per probe (regenerate, then judge, for each arm). A failed run in either arm does not fail the report; that arm and the delta show as unknown. Store-probe failures remain visible even when there are no real traced tests to recall. A successful agent exit without readable, valid probe output is a failed arm; the reason names the output artifact and headless log for diagnosis. The README given to the baseline is first stripped of trace comments, SPEC-IDs, `[aida:…]` markers and `.aida` paths, so it carries nothing the baseline is meant to be denied. Judging is agent-based, so treat the score as a heuristic and read the reasons. Isolation is by construction of the brief plus an empty working directory, not a sandbox: a tool-using agent that ignores its instructions could still look around, so the guard is the brief (a test pins that it carries no test source). Probe artifacts live under `~/.aida/reconstitute/`; each run removes directories older than seven days and retains at most the newest 20 runs per machine. Harvest candidates live under the project's gitignored `.aida/harvest/` directory and are retained until manually reviewed because they may contain unconfirmed proposals.
-
-**Chains with** — `aida criteria <ID>` first, then `aida reconstitute <ID>`, then `aida harvest <ID> --from <candidates-file>` to land what the store was missing, then trace the new criteria from tests.
 
 ---
 

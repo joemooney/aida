@@ -401,12 +401,6 @@ before phase entry. Snapshot updates share a permanent write-lock sidecar so
 concurrent admission and cleanup retain sibling membership and tokens.
 <!-- trace:TASK-1603 | ai:codex -->
 
-Reconstitution can fail before vendor spawn when its empty scratch cwd cannot
-resolve the seat roster. Store-probe failures now also print to stderr; command
-exit 0 does not establish vendor success. See [launch investigation](docs/internal/testing/task-1327-reconstitution-launch.md)
-and TASK-1-224 for the authority-root repair awaiting triage.
-<!-- trace:TASK-1327 | ai:codex -->
-
 Required Ubuntu CI checks `aida-cli` with `--no-default-features` before the
 workspace build so feature-disabled stubs stay buildable. This check-only guard
 uses the existing full-CI filter and skips docs-only changes.
@@ -436,12 +430,6 @@ trailer do not grant completion credit. CLI/MCP rework and status edits record
 `reopened_at_sha` when reopening Done/Completed; live and replay scans reject
 evidence at or before that SHA. See [git lifecycle](docs/cli/04-git-lifecycle.md).
 <!-- trace:TASK-1600 | ai:codex -->
-
-Reconstitution preserves store-probe failures even with no traced-test denominator.
-Missing or invalid probe artifacts report their output and headless-log paths;
-a successful child exit alone does not establish a successful probe.
-See [reporting](docs/cli/08-reporting.md#aida-reconstitute).
-<!-- trace:TASK-1-216 | ai:codex -->
 
 Mirror code refs follow origin's confirmed tips. Pre-push hook proposals are
 mirrored only when origin already advertises the exact SHA; rejected or pending

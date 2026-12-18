@@ -1361,7 +1361,8 @@ fn run_done(
 // trace:STORY-1728 | ai:claude
 pub(crate) static DONE: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     name: "done",
-    help_after: "reconstitute",
+    // trace:STORY-3962 | ai:codex
+    help_after: "harvest",
     command: <DoneArgs as clap::CommandFactory>::command,
     policy: |_| crate::cmdkit::CmdPolicy {
         stakeholder: crate::stakeholder_role::StakeholderAction::Write,
