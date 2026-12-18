@@ -27,16 +27,26 @@ description: |
   - AC2. The files under "What goes" are gone with their tests, and no kept module depends on them.
   - AC3. The independent review that gates a landing works as before: review-watch, `aida queue work PR-N --role reviewer`, verdict recording and the merge gates, with their tests unchanged.
   - AC4. The documentation and the CLI manual name the new place, and no ratchet baseline is raised.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T19:03:22.260460539Z
-modified_at: 2026-12-18T19:03:22.260460539Z
+modified_at: 2026-12-18T19:04:01.551212177Z
 req_type: Story
 tags:
 - core-scope
 - review
+history:
+- id: 01a28a8a-2f0f-7c30-bfb1-d11440fcf5a8
+  author: joe
+  timestamp: 2026-12-18T19:04:01.551203189Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
   branch: main
