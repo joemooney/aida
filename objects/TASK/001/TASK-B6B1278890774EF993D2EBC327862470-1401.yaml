@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-18T23:38:17.518031804Z
+modified_at: 2026-12-18T23:38:34.124639044Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -581,6 +581,13 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `task-3895-mandate-dead-sweep` at head `614b3185c955e60730f5637ed349c3b9e8bbfde7`.'
   created_at: 2026-12-18T23:38:17.518025553Z
   modified_at: 2026-12-18T23:38:17.518025553Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28b85-8a29-73f3-9200-5d6368de6ba2
+  author: joe
+  content: 'The old seat has ended normally (no force, nothing discarded). Its two local commits 850bcb5ece4 and 614b3185c95 are now on origin as the NEW branch task-3895-mandate-dead-sweep-seat-1206. The older branch task-3895-mandate-dead-sweep stays at 67d86232be8. The two lines split after 706f6292701 (each then merged integration by itself), so neither contains the other. Bundle: .aida/salvage/task-3895-614b3185c95/full.bundle in the iMac primary. No PR was opened; PR 5182 stays closed; the status is unchanged. This is a note, not an order to continue.'
+  created_at: 2026-12-18T23:38:34.124639044Z
+  modified_at: 2026-12-18T23:38:34.124639044Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
 history:
