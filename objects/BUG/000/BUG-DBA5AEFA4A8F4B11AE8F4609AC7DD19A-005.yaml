@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T12:52:10.214016999Z
+modified_at: 2026-12-18T14:03:43.456144681Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2121,6 +2121,25 @@ comments:
     A reference merge (commit b397f55785a4, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T12:42:28.743183731Z
   modified_at: 2026-12-18T12:42:28.743183731Z
+- id: 01a28977-405d-7d62-9d35-47f8b562108f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b397f55785a44c4f2f241a1237316a83efc8a1c0, the origin/main merge base, plus the complete uncommitted native-seat diff. The host will create the publication commit.
+
+    - AC1 [evidence: behavioral-test] Both ownership flock modes reject late acquisitions and retain their fixed cap. The bounded receipt defers while the legacy call returns the original error. The writer and receipt tests exercise these paths and the earlier-of-two lease-write deadline.
+    - AC2 [evidence: behavioral-test] The staged write checks the deadline before publishing the pending batch. A held lock still permits committed replay. A receipt retry adopts the replayed receipt while the lease writer is busy.
+    - AC3 [evidence: documentation-inspection] The Deferred comment accounts for prior-batch replay and lock side-file creation. No production caller supplies a deadline in slice A.
+    - Deep pass [evidence: manual-inspection] Deadline classification uses the typed marker and keeps the legacy diagnostic chain. Pending-batch and lease formats are unchanged. The optional deadlines collapse to the earliest lease-write bound. Current-lease identity, holder, generation and contained-seat checks remain in force. Existing receipt tests changed only for the call signature. Git root resolution and stalled filesystem I/O remain outside the deadline guarantee.
+
+    Slice B and later acceptance criteria are outside this reference-only round.
+
+    All ten mutations produced their expected failure. Final exact-tree run, both CI guard runs, the production compile check and the fast, formatting, structural and ratchet gates passed. Final Cargo output: test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 16616 filtered out; finished in 14.97s
+  created_at: 2026-12-18T14:03:43.456144681Z
+  modified_at: 2026-12-18T14:03:43.456144681Z
+  session_id: 01a289357f0b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
