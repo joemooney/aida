@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T07:07:55.759519213Z
+modified_at: 2026-12-18T07:13:00.859467460Z
 req_type: Story
 tags:
 - containment
@@ -719,6 +719,13 @@ comments:
   modified_at: 2026-12-18T07:07:55.759519213Z
   session_id: 01a287cec2aa
   harness_version: 2.1.337 (Claude Code)
+- id: 01a287ff-3ca3-77d2-a587-44ee45f30167
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 00:16 MST on #6280 @fd185d2e (STORY-3597 S1b-double-prime): CHANGES REQUESTED, three P1 regressions against main: the reordered checks now run Git (GIT_TRACE can append to a trace file), read settings files synchronously (a stalled filesystem blocks command construction) and read the committed config blob with no output cap, all BEFORE the Unknown-probe refusal that main returns on first. Fourth failed round on S1b (#6262 r0/r1/r2, #6275, #6280). #6280 CLOSED, branch story-3597-s1bpp KEPT at fd185d2e. S1b STOPS: no further S1b slices. Main keeps its current order (Unknown probe returns before any read), which is correct and safe. If the ordered checks are still wanted, they need a SKETCH first answering: every launch-path read bounded in time and size, Git env sanitised (GIT_TRACE*, GIT_CONFIG_*), and no read before a refusal that main does without reading. That sketch is LOW priority (product seat schedules it only when nothing else is signed). STORY-3597 stays Approved for its other slices.'
+  created_at: 2026-12-18T07:13:00.859467460Z
+  modified_at: 2026-12-18T07:13:00.859467460Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
