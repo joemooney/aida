@@ -8,14 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-17T23:56:39.986474002Z
+modified_at: 2026-12-18T00:14:27.526060721Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ced2e3
+- deferred-comment:finding-hash:398128a3
 - deferred-comment:finding-hash:3d1b4ba2
 - deferred-comment:finding-hash:610f6848
 - deferred-comment:finding-hash:9a32a73d
+- deferred-comment:finding-hash:dcfb0490
 - deferred-comment:finding-hash:eb571f4b
+- deferred-comment:finding-hash:ff868c89
 - machinery
 - store
 relationships:
@@ -487,6 +490,42 @@ comments:
   modified_at: 2026-12-17T23:56:39.986474002Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28680-08c5-7b11-ab58-764a12616b0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff868c89
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    BUG-2840 AC1 and its signed publication exception say a kill can leave pending content under the old HEAD with “no write [blocked].” In the files backend, a hard kill of the pull and its Git child after prepare but before commit or abort strands live branch and HEAD lockfiles. The next ordinary store commit cannot update the ref. Scratch flock retirement does not own these files. Main also has kill-related write obstructions, so this is an unmet claimed criterion, not a separate P1 regression. The existing killed_pull fixture kills only the AIDA PID during private replay. Cover cancellation of the publication child and retain a recovery path for the live locks. https://github.com/git/git/blob/v2.43.0/refs/files-backend.c#L2585-L2604 https://github.com/git/git/blob/v2.43.0/builtin/update-ref.c#L446-L458
+  created_at: 2026-12-18T00:14:27.525981869Z
+  modified_at: 2026-12-18T00:14:27.525981869Z
+  session_id: 01a2867ba529
+- id: 01a28680-08c6-7560-9b42-063bd01e42f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcfb0490
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    BUG-2840 S1 F5 says “paths stay bytes” and the scope adds the private checkout's submodule names to the Git hardening options. At git_ops.rs:366–369,459–474 the new private call reaches the old lossy file probe. For a UTF-8 live checkout with a non-UTF-8 per-worktree admin path and a materialized .gitmodules in the private replay, the private --file argument addresses a different path with a replacement character. Git therefore does not read the actual checkout registry, while the same probe in pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83 uses the UTF-8 live path. Pass native path bytes to the probe and extend the existing non-UTF-8 fixture to cover a materialized registry.
+  created_at: 2026-12-18T00:14:27.526027018Z
+  modified_at: 2026-12-18T00:14:27.526027018Z
+  session_id: 01a2867ba529
+- id: 01a28680-08c6-7560-9b42-0646c058997e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:398128a3
+
+    from-review:PR-6246
+    Reviewed sha: a0992f5483b971b18430554ec60c1761172d593e
+
+    Deferred follow-up per the 17:02 advisor ruling. Carry the effective live-only Git signing settings into private replay and continuation, with a fixture for an exact live-gitdir include. The current scope projects committer identity only, so commit.gpgSign and its associated settings from that include do not reach replacement commits.
+  created_at: 2026-12-18T00:14:27.526059832Z
+  modified_at: 2026-12-18T00:14:27.526059832Z
+  session_id: 01a2867ba529
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
