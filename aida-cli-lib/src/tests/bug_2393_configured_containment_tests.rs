@@ -404,7 +404,6 @@ fn listed_headless_callers_resolve_configured_containment() {
         ("advisor_watch.rs", include_str!("../advisor_watch.rs")),
         ("questions.rs", include_str!("../questions.rs")),
         ("plan_intent.rs", include_str!("../plan_intent.rs")),
-        ("reconstitute.rs", include_str!("../reconstitute.rs")),
         ("burndown_run.rs", include_str!("../burndown_run.rs")),
         (
             "autopilot_intake.rs",

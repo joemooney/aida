@@ -409,15 +409,7 @@ pub fn audit_exposition(
     }
 
     // Check 4: Acronym and jargon density
-    let jargon_terms = [
-        "ast",
-        "serde",
-        "fnv1a",
-        "uuid",
-        "sha256",
-        "reconstitute",
-        "ts-rs",
-    ];
+    let jargon_terms = ["ast", "serde", "fnv1a", "uuid", "sha256", "ts-rs"];
     let mut jargon_count = 0usize;
     for term in &jargon_terms {
         if exposition_body.contains(term) {

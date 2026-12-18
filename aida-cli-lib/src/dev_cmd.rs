@@ -11,8 +11,8 @@
 use crate::process_retry::RetryEtxtbsy;
 use crate::{
     binary_embedded_sha, build_git_sha, classify_sha_match, current_branch_head_sha,
-    detect_distributed_store, eval_subcommand_hint, find_aida_repo_above, handle_dev_release,
-    is_aida_repo, parse_embedded_sha, DevCommand, ShaMatch,
+    eval_subcommand_hint, find_aida_repo_above, handle_dev_release, is_aida_repo,
+    parse_embedded_sha, DevCommand, ShaMatch,
 };
 use anyhow::{Context, Result};
 use colored::Colorize;

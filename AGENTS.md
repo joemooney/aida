@@ -440,7 +440,6 @@ evidence at or before that SHA. See [git lifecycle](docs/cli/04-git-lifecycle.md
 Reconstitution preserves store-probe failures even with no traced-test denominator.
 Missing or invalid probe artifacts report their output and headless-log paths;
 a successful child exit alone does not establish a successful probe.
-See [reporting](docs/cli/08-reporting.md#aida-reconstitute).
 <!-- trace:TASK-1-216 | ai:codex -->
 
 Mirror code refs follow origin's confirmed tips. Pre-push hook proposals are

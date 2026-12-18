@@ -14,7 +14,7 @@ use std::path::Path;
 // there). Main counted one queue call; the split counts six. No calls were
 // added: progress.rs contributes three, rework.rs and work.rs one each.
 // trace:TASK-3426 | ai:codex
-const BASELINE: usize = 174;
+const BASELINE: usize = 171;
 
 const MARKER: &str = "canonical-id";
 
