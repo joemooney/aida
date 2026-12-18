@@ -1,5 +1,6 @@
 id: 01a2883f-043d-7a72-8b1c-54b73c712653
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-613
+agreed_id: STORY-4366
 title: 'Review PR-6287: [AI:codex] feat(train): with skip-identical, a one-PR train stops waiting for its own CI when the PR''s full run proves the same tree (Refs STORY-3607)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2880a`) for branch `story-3607-s4pb2a-train-uses-proof`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T08:22:53.620325688Z
   session_id: 01a2880a04a9
+  changes: []
+- id: 01a28840-4692-7c70-b2d7-992b96736c97
+  author: joe
+  timestamp: 2026-12-18T08:24:03.474838593Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663
