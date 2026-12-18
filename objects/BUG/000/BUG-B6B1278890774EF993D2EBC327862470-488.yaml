@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T05:50:14.624124099Z
+modified_at: 2026-12-18T05:50:35.696963950Z
 req_type: Bug
 tags:
 - agreed-id
@@ -319,6 +319,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2727-mandate-agreed-ids` at head `3ca7118d81dd512f24a288b24a62e03a60a7cf9f`.'
   created_at: 2026-12-18T05:50:14.624107172Z
   modified_at: 2026-12-18T05:50:14.624107172Z
+  session_id: 01a2874d8637
+- id: 01a287b3-c6b0-7b72-a9a0-85ad7e2a3ee4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2727-mandate-agreed-ids` at head `unavailable`.'
+  created_at: 2026-12-18T05:50:35.696961124Z
+  modified_at: 2026-12-18T05:50:35.696961124Z
   session_id: 01a2874d8637
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
