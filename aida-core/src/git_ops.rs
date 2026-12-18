@@ -3688,7 +3688,7 @@ pub fn first_parent_sha(repo: &Path, sha: &str) -> Option<String> {
 /// `git rebase --onto <expected_sha>~1 <expected_sha>` so the peer's commit is
 /// preserved rather than erased by a blind `reset --hard HEAD~1`. If that
 /// rebase conflicts, aborts it and leaves `HEAD` untouched (`Ok(false)`).
-/// In a store that rebase runs in a private checkout and then moves the branch.
+/// An unsigned store with no special settings rebases in a private checkout.
 /// Non-conflict reset or rebase errors surface as `Err`.
 // trace:TASK-1930 | ai:agy
 // trace:TASK-1981 | ai:agy
@@ -3709,24 +3709,11 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
             }
             return Ok(true);
         }
-        // A store replays in a private checkout, so a kill leaves the live
-        // store untouched; true means replayed. trace:BUG-2840 | ai:claude
+        // A private replay leaves the live store untouched on a kill; true
+        // means replayed. trace:BUG-2840 | ai:claude
         let store = is_store_tree(repo);
-        let mut pin: Vec<String> = Vec::new();
-        if store {
-            pin.extend(["-c".into(), "rebase.updateRefs=false".into()]);
-            // The private checkout misses the live store's includeIf settings; copy them.
-            let keys = r"^(commit\.gpgsign|user\.signingkey|rebase\.rebasemerges|gpg\..*)$";
-            let live = git(repo, &["config", "-z", "--get-regexp", keys]);
-            for entry in live.iter().filter(|out| out.success) {
-                for e in entry.stdout.split('\0').filter(|e| !e.is_empty()) {
-                    pin.extend(["-c".into(), e.replacen('\n', "=", 1)]);
-                }
-            }
-        }
-        let pin: Vec<&str> = pin.iter().map(String::as_str).collect();
-        let replay = |repo: &Path| -> Result<bool> {
-            let onto = [&*pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
+        let replay = |repo: &Path, pin: &[&str]| -> Result<bool> {
+            let onto = [pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
             let rebased = git(repo, &onto)?;
             if rebased.success {
                 return Ok(true);
@@ -3769,17 +3756,23 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
         if !is_ancestor(repo, expected_sha, &current).unwrap_or(false) {
             return Ok(false);
         }
-        if !store {
-            // Preserve the existing bool contract: true means HEAD matched.
-            // trace:TASK-1981 | ai:codex
-            replay(repo)?;
-        } else if has_tracked_changes_checked(repo)? {
+        if store && has_tracked_changes_checked(repo)? {
             // A private checkout is never dirty; refuse as Git would in place.
             anyhow::bail!(
                 "git rebase --onto {parent} {expected_sha} failed without conflict while rolling back {expected_sha}: the store has uncommitted changes"
             );
-        } else {
-            private_rebase::replay_and_publish(repo, &current, replay)?;
+        }
+        // The private checkout is used only if signing is off and Git lists the
+        // same settings there as in the live store. Copying settings never makes
+        // the two equal, so every other store replays in place as on main.
+        // trace:BUG-2840 | ai:claude
+        let sign = git(repo, &["config", "--type=bool", "--get", "commit.gpgSign"]);
+        let unsigned = sign.is_ok_and(|s| s.code == Some(1) || (s.success && s.stdout == "false"));
+        let private = |path: &Path| replay(path, &["-c", "rebase.updateRefs=false"]);
+        if !(store && unsigned && private_rebase::replay_and_publish(repo, &current, private)?) {
+            // Preserve the existing bool contract: true means HEAD matched.
+            // trace:TASK-1981 | ai:codex
+            replay(repo, &[])?;
         }
         Ok(false)
     })

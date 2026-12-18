@@ -731,8 +731,10 @@ fn killed_rollback_leaves_the_live_store_untouched() {
     let root = scratch(&store);
     let entry = root.read_dir().unwrap().next().unwrap().unwrap().path();
     wait_for_lock(&entry.join("lock"));
+    let reflog = run(&store, &["reflog"]);
     assert!(!rollback_commit_if_head_matches(&store, &rejected).unwrap());
     assert_eq!(live_state(&store), before);
+    assert_eq!(run(&store, &["reflog"]), reflog, "retried in place");
     assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
     change(&store, "after", "after kill");
 }
@@ -759,13 +761,18 @@ fn rollback_drops_only_its_own_commit() {
 fn live_include(store: &Path, kind: &str, body: &str) {
     run(store, &["config", "commit.gpgSign", "true"]);
     run(store, &["config", "gpg.program", "/bin/false"]);
-    let file = store.with_file_name(format!("include-{kind}"));
-    fs::write(&file, body).unwrap();
     let on = match kind {
         "gitdir" => run(store, &["rev-parse", "--absolute-git-dir"]),
         _ => run(store, &["branch", "--show-current"]),
     };
-    let key = format!("includeIf.{kind}:{on}.path");
+    include(store, &format!("includeIf.{kind}:{on}"), body);
+}
+
+/// `section` (`include` or `includeIf.<condition>`) includes `body`.
+fn include(store: &Path, section: &str, body: impl AsRef<[u8]>) {
+    let file = store.with_file_name(format!("include-{}", uuid()));
+    fs::write(&file, body).unwrap();
+    let key = format!("{section}.path");
     run(store, &["config", "--add", &key, file.to_str().unwrap()]);
 }
 
@@ -802,4 +809,53 @@ fn rollback_signs_with_a_live_only_key() {
     let merge = run(&store, &["log", "-1", "--format=%P", "--grep", "merged"]);
     assert_eq!(merge.split(' ').count(), 2, "{log}");
     assert!(run(&store, &["status", "--porcelain"]).is_empty());
+}
+
+/// Each store differs from a private checkout, so it keeps main's result.
+// trace:BUG-2840 | ai:claude
+#[test]
+fn rollback_stays_in_place_where_git_settings_differ() {
+    use std::os::unix::ffi::OsStrExt;
+    for case in ["scratch", "backend", "signer"] {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, rejected) = rejected(dir.path(), false);
+        if case == "backend" {
+            // Main's live merge backend keeps an intentionally empty peer commit.
+            run(&store, &["commit", "--allow-empty", "-m", "empty peer"]);
+            run(&store, &["config", "rebase.backend", "apply"]);
+            include(
+                &store,
+                "includeIf.onbranch:aida-store",
+                "[rebase]\nbackend=merge\n",
+            );
+        } else if case == "scratch" {
+            let body = "[commit]\ngpgSign=true\n[gpg]\nprogram=/bin/false\n";
+            include(&store, "includeIf.gitdir:**/worktrees/?aida-store?*", body);
+            let other = store.with_file_name("x").join(".aida-store");
+            run(
+                &store,
+                &["worktree", "add", "--detach", other.to_str().unwrap()],
+            );
+            let list = ["config", "-z", "--list"];
+            assert_ne!(run(&store, &list), run(&other, &list));
+        } else {
+            // Relative to the live store, with a byte that is not UTF-8.
+            let signer = store.with_file_name(std::ffi::OsStr::from_bytes(b"signer\xff"));
+            fs::write(&signer, SIGNER).unwrap();
+            fs::set_permissions(&signer, fs::Permissions::from_mode(0o755)).unwrap();
+            let body =
+                b"[commit]\ngpgSign\n[user]\nsigningKey=live-key\n[gpg]\nprogram=../signer\xff\n";
+            include(&store, "include", body);
+        }
+        assert!(!rollback_commit_if_head_matches(&store, &rejected).expect(case));
+        let log = log(&store);
+        assert!(!log.contains("rejected") && log.contains("peer 2"), "{log}");
+        assert_eq!(log.contains("empty peer"), case == "backend", "{log}");
+        for text in ["peer 1", "peer 2"] {
+            let peer = run(&store, &["log", "-1", "--format=%H", "--grep", text]);
+            let signed = run(&store, &["cat-file", "commit", &peer]).contains("\ngpgsig ");
+            assert_eq!(signed, case == "signer", "{case}");
+        }
+        assert!(run(&store, &["status", "--porcelain"]).is_empty());
+    }
 }

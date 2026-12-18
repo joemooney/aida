@@ -79,19 +79,27 @@ impl PrivateWorktree<'_> {
 }
 
 /// Replay in a private checkout and publish its HEAD if `replay` says so.
+/// False if Git lists other settings there; a conflict is true, unpublished.
 // trace:BUG-2840 | ai:claude
 pub(super) fn replay_and_publish(
     repo: &Path,
     start: &str,
     replay: impl FnOnce(&Path) -> Result<bool>,
-) -> Result<()> {
+) -> Result<bool> {
     let branch = checked(repo, &["symbolic-ref", "HEAD"])?;
     let run = PrivateWorktree::allocate(repo)?;
-    let (result, replayed) = run.replay(start, replay)?;
-    if replayed {
-        publish(repo, "rollback", &branch, start, &result)?;
+    // Compared as bytes, so a value that is not UTF-8 cannot look equal.
+    let list = |at: &Path| checked(at, &["config", "-z", "--list"]).ok();
+    let (result, replayed) = run.replay(start, |path| {
+        let same = list(repo).is_some_and(|live| list(path) == Some(live));
+        same.then(|| replay(path)).transpose()
+    })?;
+    match replayed {
+        None => return Ok(false),
+        Some(true) => publish(repo, "rollback", &branch, start, &result)?,
+        Some(false) => {}
     }
-    Ok(())
+    Ok(true)
 }
 
 fn publish(repo: &Path, what: &str, branch: &[u8], start: &str, result: &str) -> Result<()> {
