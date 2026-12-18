@@ -1,5 +1,6 @@
 id: 01a28b73-6f9c-7170-b658-4229792fdd11
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-644
+agreed_id: STORY-4405
 title: 'Review PR-6336: [AI:codex] docs(plans): the display-probe design states what is proven, what is open and what the operator decides (Refs STORY-3597)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28b64`) for branch `story-3597-finished-design`.
@@ -25,6 +26,11 @@ feature: Uncategorized
 created_at: 2026-12-18T23:18:47.964664124Z
 modified_at: 2026-12-18T23:18:47.964664124Z
 req_type: Story
+history:
+- id: 01a28b73-b100-7b00-8f2d-9bc41405df4a
+  author: joe
+  timestamp: 2026-12-18T23:19:04.704138533Z
+  changes: []
 filed_at:
   code_sha: d412cc2c13259a516b87954379d2ad34c9bdfc60
   branch: main
