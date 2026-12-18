@@ -74,6 +74,16 @@ fn probe_health(
             anyhow::ensure!(at <= now, "checked_at heartbeat is in the future");
             Ok(now - at >= chrono::Duration::seconds(policy()?.stopped_after_secs.into()))
         });
+        use HealthOutcome::{Healthy, NoProgress, Stopped};
+        if matches!(receipt.supervisor, Healthy | NoProgress)
+            && !state.host_active
+            && !state.image_handoff
+        {
+            receipt.supervisor = Stopped;
+            receipt
+                .diagnostics
+                .push("supervisor: heartbeat withdrawn".into());
+        }
         Ok(())
     })();
     if let Err(error) = observed {
@@ -138,7 +148,12 @@ impl HealthReceipt {
                 category: "controller-health".into(),
                 id: self.service.into(),
                 summary: self.to_string(),
-                action: "Inspect aida advisor loops status".into(),
+                action: if TRAIN {
+                    "Inspect aida advisor loops train-status"
+                } else {
+                    "Inspect aida advisor loops status"
+                }
+                .into(),
                 safe_heal: false,
             })
     }
