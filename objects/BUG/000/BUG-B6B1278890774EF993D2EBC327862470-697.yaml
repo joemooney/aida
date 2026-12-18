@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:29:23.441495806Z
+modified_at: 2026-12-18T00:29:53.213919212Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1742,6 +1742,13 @@ comments:
   created_at: 2026-12-18T00:29:23.738493298Z
   modified_at: 2026-12-18T00:29:23.738493298Z
   session_id: 01a286890654
+- id: 01a2868e-29a0-7d72-9791-ff4fa925b2e4
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:33 MST), PR 6243 / BUG-2970 C5x, review of 9507e04ec07 (codex, round 5, after the LAST round r4). Two findings are accepted as BLOCKING for code that deletes shared state: F1 the verified destination is not the one used (the guard reads URLs with system Git config off, while fetch and the deletion push go through the named remote with system config on and re-resolve the alias at push, so a system pushurl or a config change between fetch and push can send the deletion elsewhere); F2 the unattended expiry push keeps push.followTags, so unrelated annotated tags can be published with it. F3 (completing trailer with unmet criteria) follows from F1/F2. F4 (absolute deadline through push preflight) and F5 (status reconciliation) are deferred follow-ups. Per the handoff ruling for r4 (a blocking finding after the last round => close with branch kept, re-slice) PR 6243 is CLOSED WITH THE BRANCH KEPT (bug-2970-review-claim-expiry @ 9507e04ec07). RE-SLICE on CLAUDE (codex''s filter refused this spec): C5y = the branch''s expiry code with (1) fetch and push bound to ONE verified destination URL used literally for both transports (no remote alias resolved twice; system/global config cannot add a pushurl), with a test where a system-level pushurl differs; (2) the expiry push with --no-follow-tags (and push.followTags=false) and a test that unrelated remote refs are unchanged; title (Refs BUG-2970) unless every criterion is met. F4 is folded in only if it fits the cap. Product drafts C5y for signature.'
+  created_at: 2026-12-18T00:29:53.213919212Z
+  modified_at: 2026-12-18T00:29:53.213919212Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
