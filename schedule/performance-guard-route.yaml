@@ -1,7 +1,7 @@
 job: performance-guard-route
-last_run: 2026-12-16T14:24:58.530298284Z
+last_run: 2026-12-18T21:03:01.491093101Z
 last_by:
   seat: advisor
-  session: 01a27eec-af65-7f50-9373-6bd20cdcf1fe
+  session: 01a28ad3-bd89-75f2-980d-30341f88f9d3
   vendor: claude
 result: done
