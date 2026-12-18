@@ -2028,7 +2028,7 @@ pub fn push_exact_outcome(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
-    self::push_exact_with_route(repo, remote, sha, branch, true)
+    self::push_exact_with_route(repo, remote, sha, branch, true, None)
 }
 
 /// Push to the named remote, refusing a store policy redirect so success
@@ -2041,7 +2041,22 @@ pub fn push_exact_to_remote(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
-    self::push_exact_with_route(repo, remote, sha, branch, false)
+    self::push_exact_with_route(repo, remote, sha, branch, false, None)
+}
+
+/// [`push_exact_to_remote`] with `remote`'s policy, but sent to the literal
+/// `url` the caller already verified, with no tag following the commit.
+// trace:BUG-2970 | ai:claude
+#[cfg(feature = "native")]
+pub fn push_exact_to_url(
+    repo: &Path,
+    remote: &str,
+    url: &str,
+    sha: &str,
+    branch: &str,
+) -> Result<PushOutcome> {
+    reject_option_like("url", url)?;
+    self::push_exact_with_route(repo, remote, sha, branch, false, Some(url))
 }
 
 /// Git was started, but the caller could not obtain a push result.
@@ -2066,6 +2081,7 @@ fn push_exact_with_route(
     sha: &str,
     branch: &str,
     allow_redirect: bool,
+    url: Option<&str>,
 ) -> Result<PushOutcome> {
     anyhow::ensure!(
         !crate::db::any_store_write_lock_held(),
@@ -2109,9 +2125,25 @@ fn push_exact_with_route(
     // libcurl's) messages to untranslated English. trace:BUG-1969 | ai:claude
     // A store push is bounded even outside the lock: a stalled post-verdict
     // publication push must not keep a finished launcher alive. trace:BUG-2824 | ai:claude
+    // A verified URL is the literal destination: no alias, no pushurl, and
+    // no tag the commit happens to reach. trace:BUG-2970 | ai:claude
+    let (cmd, target, no_tags): (_, _, &[&str]) = match url {
+        Some(url) => {
+            let mut cmd = host_git_command(repo);
+            cmd.args(["-c", "push.followTags=false"]);
+            (cmd, url, &["--no-follow-tags"])
+        }
+        None => (host_remote_git_command(repo, remote), remote, &[]),
+    };
+    let args = [
+        &["push"][..],
+        no_tags,
+        &["--end-of-options", target, refspec.as_str()],
+    ]
+    .concat();
     let result = run_git_result_with_deadline(
-        host_remote_git_command(repo, remote),
-        &["push", "--end-of-options", remote, &refspec],
+        cmd,
+        &args,
         &[("LC_ALL", "C"), ("LANGUAGE", "C")],
         locked_remote::deadline(),
     )
@@ -2170,7 +2202,16 @@ fn fetch_rebase_target_within(
     limit: Option<std::time::Duration>,
 ) -> Result<String> {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
-    let remote = &store_pull_remote(repo, remote, branch);
+    let remote = store_pull_remote(repo, remote, branch);
+    fetch_rebase_target_from(repo, &remote, branch, limit)
+}
+
+fn fetch_rebase_target_from(
+    repo: &Path,
+    remote: &str,
+    branch: &str,
+    limit: Option<std::time::Duration>,
+) -> Result<String> {
     reject_option_like("remote", remote)?;
     reject_option_like("branch", branch)?;
     let source = format!("refs/heads/{branch}");
@@ -2246,7 +2287,7 @@ pub use remote_credentials::{
 };
 
 #[cfg(feature = "native")]
-pub use remove_path::commit_without_path;
+pub use remove_path::commit_without_paths;
 
 /// Pull with rebase from remote.
 ///
@@ -2270,6 +2311,15 @@ pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String
         "refusing to fetch a publication retry tip while this thread holds a store write lock"
     );
     fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
+}
+
+/// Fetch from an already resolved hub and return its pinned branch tip.
+pub fn fetch_store_tip_from(repo: &Path, hub: &str, branch: &str) -> Result<String> {
+    anyhow::ensure!(
+        !crate::db::any_store_write_lock_held(),
+        "refusing to fetch a publication retry tip while this thread holds a store write lock"
+    );
+    fetch_rebase_target_from(repo, hub, branch, Some(locked_remote::deadline()))
 }
 
 /// The local half of [`pull_rebase`]: rebase onto an already-fetched commit

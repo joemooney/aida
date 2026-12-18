@@ -154,10 +154,19 @@ fn conflict_resolutions(text: &str) -> Option<std::result::Result<Vec<String>, S
 
 /// One git invocation in the store repository; `Err` carries git's stderr.
 // trace:BUG-2179 | ai:claude
-fn store_git(
+pub(crate) fn store_git(
     store_root: &Path,
     args: &[&str],
     stdin: Option<&[u8]>,
+) -> std::result::Result<Vec<u8>, String> {
+    store_git_within(store_root, args, stdin, store_history_timeout())
+}
+
+pub(crate) fn store_git_within(
+    store_root: &Path,
+    args: &[&str],
+    stdin: Option<&[u8]>,
+    budget: std::time::Duration,
 ) -> std::result::Result<Vec<u8>, String> {
     use std::io::{Seek, Write};
     let mut cmd = aida_core::git_ops::host_git_command(store_root);
@@ -187,7 +196,6 @@ fn store_git(
             .map_err(|e| format!("git input rewind: {e}"))?;
         cmd.stdin(std::process::Stdio::from(file));
     }
-    let budget = store_history_timeout();
     match crate::command_output_with_timeout_detail(cmd, budget) {
         crate::BoundedCommandOutput::Completed(out) => git_output(out),
         crate::BoundedCommandOutput::SpawnFailed => Err("git failed to run".to_string()),
@@ -412,7 +420,7 @@ fn full_walk_versions(
 /// One `git cat-file --batch` reply: `(Some(body), rest)` for a found object,
 /// `(None, rest)` for a missing one.
 // trace:BUG-2179 | ai:claude
-fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), String> {
+pub(crate) fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), String> {
     let nl = out
         .iter()
         .position(|&b| b == b'\n')
