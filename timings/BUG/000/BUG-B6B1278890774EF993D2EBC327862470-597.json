@@ -5,6 +5,10 @@
     {
       "at": "2026-12-18T21:26:56.184444656Z",
       "closed_by": "edit"
+    },
+    {
+      "at": "2026-12-18T21:28:26.595027795Z",
+      "closed_by": "edit"
     }
   ],
   "events": [
@@ -271,6 +275,25 @@
     },
     {
       "ts": "2026-12-18T21:26:55.921195412Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    },
+    {
+      "ts": "2026-12-18T21:28:26.213857302Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-18T21:28:26.286829201Z",
       "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
       "kind": {
         "event": "SpecCompleted",
