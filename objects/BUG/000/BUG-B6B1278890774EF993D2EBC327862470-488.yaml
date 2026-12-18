@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T08:52:38.919452849Z
+modified_at: 2026-12-18T08:53:47.300441187Z
 req_type: Bug
 tags:
 - agreed-id
@@ -512,6 +512,21 @@ comments:
   created_at: 2026-12-18T08:52:38.919449472Z
   modified_at: 2026-12-18T08:52:38.919449472Z
   session_id: 01a288576e91
+- id: 01a2885b-7f85-7fb0-afde-18f6fe482b26
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18, PR 6281 at 2ca48823873: CHANGES REQUESTED again after its one fix round; gate/ authority code, so it is CLOSED, branch bug-2727-s1p-local-labels KEPT (reference only).
+    CORRECTION of the earlier rulings: main's resolve_exclusion_specs (gate/mandate_ship.rs) ALREADY matches a whole label, case-insensitively, against spec_id and agreed_id. The local half of AC1 therefore holds on main; the refusals of 2026-11-23 are explained by a local store that was behind. The briefs asked for a resolution rewrite that was not needed, and every blocking finding of 6273 and 6281 came from such a rewrite.
+    NEW SLICE S1'' (AC2, text only), codex, Refs, new branch off main, at most 80 changed lines, tests included:
+    (1) When a mandate refuses because named IDs have no current record, the refusal names EVERY such named ID, and says: run aida pull and retry.
+    (2) It adds where the local store stands: one read of the store's HEAD made AFTER the refusal was decided, worded as 'The local store is now at <sha>'. If the store did not load or HEAD cannot be read, it says the local store could not be read and prints no sha. The read decides nothing.
+    (3) NOTHING else changes: not resolve_exclusion_specs, not the alias search, not history, not note_exclusions or its order, not collect_on_stable_store, not which case refuses. The text is added where the finished refusal is returned.
+    TESTS: T1 a trailer that names a spec only by its agreed label is covered (a guard; it passes on main, say so). T2 two missing IDs: both named, the sha and aida pull present, must fail on main. T3 an unreadable store prints no sha. A test that the same inputs give the same allow or refuse kind as before.
+    Still gate/ code: STRICT, clean independent review, one fix round. After it lands the advisor rules on completion; the 'refreshed' half of AC1 stays with the caller, who runs aida pull first.
+  created_at: 2026-12-18T08:53:47.300441187Z
+  modified_at: 2026-12-18T08:53:47.300441187Z
+  session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
