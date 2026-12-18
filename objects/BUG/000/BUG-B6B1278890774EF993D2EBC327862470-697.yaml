@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T03:21:36.647631068Z
+modified_at: 2026-12-18T03:37:09.449579865Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -17,6 +17,8 @@ tags:
 - deferred-comment:finding-hash:13973a60
 - deferred-comment:finding-hash:14367d57
 - deferred-comment:finding-hash:1651a15e
+- deferred-comment:finding-hash:19aae452
+- deferred-comment:finding-hash:22f90ddf
 - deferred-comment:finding-hash:30c5a4b7
 - deferred-comment:finding-hash:38f15e44
 - deferred-comment:finding-hash:3a3a9349
@@ -27,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:617d9ac7
 - deferred-comment:finding-hash:621b5197
 - deferred-comment:finding-hash:63e0c444
+- deferred-comment:finding-hash:75a34f96
 - deferred-comment:finding-hash:7e3933a8
 - deferred-comment:finding-hash:83c7ac82
 - deferred-comment:finding-hash:855c77e1
@@ -36,10 +39,13 @@ tags:
 - deferred-comment:finding-hash:930b6340
 - deferred-comment:finding-hash:94bcd1ad
 - deferred-comment:finding-hash:982cb7d4
+- deferred-comment:finding-hash:9ab3c339
 - deferred-comment:finding-hash:a9c497a7
 - deferred-comment:finding-hash:a9fe8ab3
+- deferred-comment:finding-hash:ab1ccd06
 - deferred-comment:finding-hash:b4baa311
 - deferred-comment:finding-hash:c181702f
+- deferred-comment:finding-hash:d3f88374
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
 - deferred-comment:finding-hash:ee69470d
@@ -1886,6 +1892,78 @@ comments:
   modified_at: 2026-12-18T03:21:36.647631068Z
   session_id: 01a286eefe8f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28739-9947-7441-8f0b-257d2fff0db6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75a34f96
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F3 [BUG-2970] A stale lease can hide a live matching holder. Under “a candidate is removable only when its holder is shown gone,” an aged shared claim with no lease ID and two same-scope leases should be kept if either could own it. At lines 32–35, find_scope_lease_conflict picks only the greatest started_at (leases.rs:4730–4738). If the newer attempt is stale and the older reviewer is live or dormant, hygiene deletes the shared claim. Preserve the claim when any matching lease is live, dormant or unknown, and cover the ambiguous table.
+  created_at: 2026-12-18T03:37:08.679966201Z
+  modified_at: 2026-12-18T03:37:08.679966201Z
+  session_id: 01a28735a157
+- id: 01a28739-99e0-7d01-a108-1a902b63a3cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:22f90ddf
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F4 [BUG-2970] An unmounted clone can be mistaken for an empty lease table. R1 says an absent mount must retain the claim. When the clone path is itself a mountpoint, unmounting leaves the mountpoint directory in place. Lines 27–35 take the exists branch, and list_leases_strict_all treats the missing sessions directory under the bare mountpoint as no leases. An aged claim is removed even though its actual clone is inaccessible. Require positive checkout evidence before using an empty lease table as proof that the holder is gone. Also retain indeterminate paths such as a dangling clone symlink.
+  created_at: 2026-12-18T03:37:08.832964094Z
+  modified_at: 2026-12-18T03:37:08.832964094Z
+  session_id: 01a28735a157
+- id: 01a28739-9a7b-7600-a99c-b2b14d050d7b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ab3c339
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F8 [BUG-2970] The promised expiry error summary is skipped when the claims directory cannot be read. At lines 50–53, read_dir errors and failed directory entries are flattened away, so a permission error can become Ok(0) and no claims line, instead of “kept, the next run tries again.” Treat a missing directory as empty and propagate other discovery errors to the existing summary path.
+  created_at: 2026-12-18T03:37:08.987116352Z
+  modified_at: 2026-12-18T03:37:08.987116352Z
+  session_id: 01a28735a157
+- id: 01a28739-9b15-78a1-9f60-3361a2aedb25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3f88374
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F9 [BUG-2970] Deferred follow-up. The store-writer inventory omits the new commit_paths call at review_expiry.rs:99. The scan recognizes git_ops::commit_paths but the new call uses the git alias, so a green inventory check does not enumerate the commit edge. Make the call visible to the existing scanner and record its lock and local-only disposition.
+  created_at: 2026-12-18T03:37:09.141404330Z
+  modified_at: 2026-12-18T03:37:09.141404330Z
+  session_id: 01a28735a157
+- id: 01a28739-9baf-7fc2-b0cf-4802a85cff1f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19aae452
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F10 [BUG-2970] The signed C5z R4 cap is 300 changed lines including tests and carried lines. The pinned diff has 339 insertions and 13 deletions, totaling 352 changed lines. Keep the required renewal protection together with expiry, and reduce the slice to the signed budget or obtain a revised scope. The PR body discloses the overage.
+  created_at: 2026-12-18T03:37:09.295624265Z
+  modified_at: 2026-12-18T03:37:09.295624265Z
+  session_id: 01a28735a157
+- id: 01a28739-9c49-7fe1-9d71-7270e5dd283c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab1ccd06
+
+    from-review:PR-6265
+    Reviewed sha: e2ceec6d13b102d5219f09552450a7a6f35af622
+
+    F11 [BUG-2970] Deferred follow-up. The hygiene paragraph says expiry errors do not affect exit status and then says a failed step exits nonzero. Qualify the exit-status sentence so an expiry failure is clearly summary-only. The PR body also says no remote URL is read and that individual claim reads have no size cap. The prescribed probe_remote does a local get-url lookup, and read_regular_file_result caps each claim at 64 KiB. Correct those descriptions while retaining the distinction that expiry performs no network I/O.
+  created_at: 2026-12-18T03:37:09.449576077Z
+  modified_at: 2026-12-18T03:37:09.449576077Z
+  session_id: 01a28735a157
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
