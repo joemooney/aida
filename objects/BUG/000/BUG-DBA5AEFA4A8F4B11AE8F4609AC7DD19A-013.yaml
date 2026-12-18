@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T22:42:50.101994213Z
+modified_at: 2026-12-18T23:11:19.075171604Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -474,6 +474,13 @@ comments:
     Next, in this order: (1) criterion 4 is measured on the iMac, three first pulls of 1,600 messages each on b7759d133a6 and on main d412cc2c132. (2) If the gain is real, the same diff is cut again as a new PR with two corrections: the time of every read-ahead is given back, whether it succeeds or fails, and the total that one command can gain is bounded; a malformed size line keeps nothing. (3) If the gain is small, the slice is dropped, and completing the bug with a named exception is decided then. No lane starts on this spec before that ruling.
   created_at: 2026-12-18T22:42:50.101994213Z
   modified_at: 2026-12-18T22:42:50.101994213Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28b6c-96ff-7931-a970-bc75a5f98f74
+  author: joe
+  content: 'RULING (advisor, 2026-12-18 16:11 MST): BUG-2877 S3b is CUT AGAIN as a new PR. Criterion 4, measured on the iMac (1,600 messages, three first pulls each, not interleaved): main d412cc2c132 22.8 s, 22.1 s, and one refusal at the 30 s deadline; b7759d133a6 10.1 s, 9.6 s, 10.3 s, under higher load. Pull again with nothing new: about 9 s on main, 0.2 s on the branch. Corrections for the new PR: one budget of 10 s for all read-aheads of a command, always given back to the 30 s check, on success and on failure; a malformed size line keeps nothing.'
+  created_at: 2026-12-18T23:11:19.075171604Z
+  modified_at: 2026-12-18T23:11:19.075171604Z
   session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
   harness_version: 2.1.353 (Claude Code)
 history:
