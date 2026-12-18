@@ -336,6 +336,157 @@ fn story_3181_stopped_mandate_refuses_at_final_merge() {
 }
 
 // trace:STORY-3181 | ai:codex
+struct MergeCheckpoint;
+
+impl MergeCheckpoint {
+    fn install(mut on_attempt: impl FnMut(usize) + 'static) -> Self {
+        let mut attempts = 0;
+        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| {
+            if label == "GitHub merge attempt" {
+                attempts += 1;
+                on_attempt(attempts);
+            }
+        })));
+        Self
+    }
+
+    fn stop_on(id: &str, attempt: usize) -> Self {
+        let tombstone = mandate::mandate_dir()
+            .unwrap()
+            .join(format!("{id}.stopped"));
+        Self::install(move |count| {
+            if count == attempt {
+                mandate::write_private(&tombstone, b"").unwrap();
+            }
+        })
+    }
+}
+
+impl Drop for MergeCheckpoint {
+    fn drop(&mut self) {
+        journal::AFTER_CHECKPOINT.set(None);
+    }
+}
+
+fn late_cover_merge(
+    f: &Fixture,
+    release: Option<MandateCover>,
+    before_merge: impl FnOnce(&Built),
+) -> Result<()> {
+    if ADVISOR_LOOP.get() {
+        prepare_scan(f);
+    }
+    let root = f.root();
+    let forge = GitHubForge::new(root);
+    let mut live = f.live(&forge);
+    let member = live.gate(11).unwrap();
+    let base = live.fetch_main().unwrap();
+    let mut train = live.build(&base, &[member]).unwrap();
+    let change = live.open(&train, "train/story3181-late").unwrap();
+    if let Some(cover) = release {
+        use crate::gate::merge_hold_core as hold;
+        let member = &mut train.cars[0].member;
+        assert!(member.cover.is_none());
+        let record = hold_on(11, &member.head);
+        hold::place_hold(root, &record).unwrap();
+        hold::release_hold_under_mandate(root, &record, &cover.principal, &cover.id, None).unwrap();
+        member.release = Some(cover);
+    }
+    let lease = live.lease(change.id).unwrap();
+    before_merge(&train);
+    live.merge_verified(&change, &train, lease.as_ref())
+}
+
+fn late_cover_refusal(result: Result<()>, reason: &str) {
+    let error = result.expect_err("expected late mandate refusal");
+    let why = format!("{error:#}");
+    assert!(
+        why.contains("car #11") && why.contains(reason) && why.contains("before the merge call"),
+        "{why}"
+    );
+}
+
+#[test]
+fn story_3181_late_cover_stops_an_automatic_train() {
+    drive_case(true, true, |f, id| {
+        let mut state = transport_state(f);
+        state["final_base"] = json!("main");
+        save(f.root(), &state);
+        let _hook = MergeCheckpoint::stop_on(id.unwrap(), 1);
+        late_cover_refusal(late_cover_merge(f, None, |_| {}), "expired, was revoked");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+#[test]
+fn story_3181_late_cover_stops_a_manual_train() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let cover = plant_mandate();
+    let _hook = MergeCheckpoint::stop_on(&cover.id, 1);
+    late_cover_refusal(
+        late_cover_merge(&f, Some(cover), |_| {}),
+        "expired, was revoked",
+    );
+    assert!(calls(f.root()).is_empty());
+}
+
+#[test]
+fn story_3181_late_cover_reads_again_on_a_retry() {
+    drive_case(true, true, |f, id| {
+        let gh = GH.replace("s['prs']['11']['headRefOid']='f'*40", "pass");
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
+        let mut state = transport_state(f);
+        state["retry"] = json!(true);
+        save(f.root(), &state);
+        let _hook = MergeCheckpoint::stop_on(id.unwrap(), 2);
+        late_cover_refusal(late_cover_merge(f, None, |_| {}), "expired, was revoked");
+        assert_eq!(calls(f.root()).len(), 1);
+    });
+}
+
+#[test]
+fn story_3181_late_cover_names_an_unreadable_record() {
+    drive_case(true, true, |f, id| {
+        let path = mandate::mandate_dir()
+            .unwrap()
+            .join(format!("{}.json", id.unwrap()));
+        let _hook = MergeCheckpoint::install(move |_| mandate::write_private(&path, b"{").unwrap());
+        late_cover_refusal(late_cover_merge(f, None, |_| {}), "could not be read");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+#[test]
+fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
+    drive_case(true, true, |f, _| {
+        struct ClearJournal;
+        impl Drop for ClearJournal {
+            fn drop(&mut self) {
+                journal::clear();
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let _clear = ClearJournal;
+        let attempts = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = attempts.clone();
+        let _hook = MergeCheckpoint::install(move |attempt| count.set(attempt));
+        late_cover_merge(f, None, |train| {
+            let entry = journal::Entry::new(train.clone(), "train/story3181-late".into());
+            journal::activate(dir.path(), entry).unwrap();
+        })
+        .unwrap();
+        assert_eq!(calls(f.root()).len(), 1);
+        assert_eq!(attempts.get(), 1, "merge checkpoint hook count");
+        let entries = journal::entries(dir.path()).unwrap();
+        assert_eq!(entries[0].call, "GitHub merge attempt");
+    });
+}
+
+// trace:STORY-3181 | ai:codex
 fn during_final_hold_history(f: &Fixture, change: impl FnOnce(u64, &str) + Send) -> String {
     use crate::gate::merge_hold_core as hold;
     use std::os::unix::fs::OpenOptionsExt;

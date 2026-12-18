@@ -29,6 +29,7 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     // trace:STORY-2905 | ai:claude
     cars: Vec<(u64, Vec<String>)>,
     // trace:STORY-3181 | ai:codex
+    built: &'a [Car],
     automatic_cars: Option<&'a [Car]>,
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
@@ -189,6 +190,31 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    // trace:STORY-3181 | ai:codex
+    pub(crate) fn check_at_transport(&self) -> Result<()> {
+        for car in self.built {
+            for cover in [&car.member.cover, &car.member.release]
+                .into_iter()
+                .flatten()
+            {
+                if crate::gate::mandate_ship::mandate_cover_still_active(cover) {
+                    continue;
+                }
+                let pr = car.member.pr;
+                // A second look only diagnoses the refusal.
+                if let Err(cause) = read_cover_record(&cover.id) {
+                    anyhow::bail!(
+                        "the mandate covering car #{pr} could not be read before the merge call ({cause})"
+                    );
+                }
+                anyhow::bail!(
+                    "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
+                );
+            }
+        }
+        Ok(())
+    }
+
     /// [`crate::gate::landing_merge::train_recheck`] over this merge's cars,
     /// landing snapshot and proof base.
     // trace:STORY-2905 | ai:claude
@@ -204,6 +230,25 @@ impl VerifiedTrainMerge<'_> {
         )
         .map_err(|(kind, why)| kind.error(why))
     }
+}
+
+fn read_cover_record(id: &str) -> Result<()> {
+    use crate::gate::mandate::{mandate_dir, Mandate};
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let path = mandate_dir()?.join(format!("{id}.json"));
+    let file = match std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    anyhow::ensure!(file.metadata()?.is_file(), "record is not a regular file");
+    serde_json::from_reader::<_, Mandate>(std::io::BufReader::new(file))?;
+    Ok(())
 }
 
 /// The sole constructor and consumer. Called from land with its actual guard;
@@ -296,6 +341,7 @@ fn verified<'a>(
         reached_forge: false,
         cars,
         // trace:STORY-3181 | ai:codex
+        built: train.cars.as_slice(),
         automatic_cars: ADVISOR_LOOP.with(|flag| flag.get().then_some(train.cars.as_slice())),
         landing,
         base_ref,

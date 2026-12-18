@@ -394,9 +394,25 @@ fn update(f: impl FnOnce(&mut Entry)) -> Result<()> {
         Ok(())
     })
 }
+
+// trace:STORY-3181 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(super) static AFTER_CHECKPOINT: RefCell<Option<Box<dyn FnMut(&str)>>> = RefCell::new(None);
+}
+
 /// Checkpoint even nested reads/polls, preserving the lifecycle intent.
 pub(super) fn before(call: &str) -> Result<()> {
-    update(|entry| entry.call = call.into())
+    update(|entry| entry.call = call.into())?;
+    #[cfg(test)]
+    AFTER_CHECKPOINT.with(|slot| {
+        let hook = slot.borrow_mut().take();
+        if let Some(mut hook) = hook {
+            hook(call);
+            *slot.borrow_mut() = Some(hook);
+        }
+    });
+    Ok(())
 }
 pub(super) fn skip_open() -> Result<()> {
     update(|entry| entry.step = Step::Done)
