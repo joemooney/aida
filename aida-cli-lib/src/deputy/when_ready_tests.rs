@@ -266,6 +266,7 @@ fn bug_2952_saturated_slots_neither_scan_nor_stamp_and_lose_no_verdict() {
 
 fn check_row(pr: u64, eligible: bool, evidence: crate::pr_train::Evidence) -> crate::pr_train::Row {
     crate::pr_train::Row {
+        subject: None,
         pr,
         eligible,
         head: eligible.then(|| SHA.to_string()),

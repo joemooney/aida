@@ -66,6 +66,7 @@ pub(crate) struct Row {
     pub eligible: bool,
     /// The head the train would carry, when eligible.
     pub head: Option<String>,
+    pub(crate) subject: Option<String>,
     /// The first step that stopped it.
     pub gate: Option<&'static str>,
     pub reason: Option<String>,
@@ -139,6 +140,7 @@ fn refused(pr: u64, gate: Gate, reason: String, evidence: Evidence) -> Row {
         pr,
         eligible: false,
         head: None,
+        subject: None,
         gate: Some(gate_token(gate)),
         remedy: Some(match evidence {
             Evidence::Read => remedy(gate, pr),
@@ -169,6 +171,7 @@ pub(crate) fn check_one(
                 pr,
                 eligible: false,
                 head: None,
+                subject: None,
                 gate: Some(gate_token(Gate::CulpritHold)),
                 reason: Some(why),
                 remedy: Some(remedy(Gate::CulpritHold, pr)),
@@ -178,6 +181,7 @@ pub(crate) fn check_one(
                 pr,
                 eligible: true,
                 head: Some(member.head),
+                subject: Some(member.subject),
                 gate: None,
                 reason: None,
                 remedy: None,
@@ -199,6 +203,7 @@ fn not_checked(pr: u64) -> Row {
         pr,
         eligible: false,
         head: None,
+        subject: None,
         gate: None,
         reason: Some("not checked: the time budget ran out".into()),
         remedy: Some("check again with fewer PRs or a longer --timeout".into()),
@@ -392,7 +397,7 @@ fn check_output(
             Some(train_ci_display::read(
                 main.unwrap(),
                 (base.unwrap().into(), stack),
-                (row.pr, row.head.clone()),
+                (row.pr, row.head.clone(), row.subject.clone()),
                 deadline,
                 api,
             ))
@@ -491,7 +496,8 @@ pub(super) fn record_train_start(
             line["answer"] = match core_left(&root, &mut api, deadline) {
                 _ if several => "run: several PRs".into(),
                 Some(left) if left >= 500 => {
-                    let pr = (car.member.pr, Some(car.member.head));
+                    let member = car.member;
+                    let pr = (member.pr, Some(member.head), Some(member.subject));
                     line["check"] =
                         train_ci_display::read(root, tips, pr, Some(deadline), api).json();
                     trial_answer(&line["check"]).into()
@@ -941,6 +947,7 @@ fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
         pr,
         eligible: false,
         head: None,
+        subject: None,
         gate: Some(STACKED_GATE),
         reason: Some(reason),
         remedy: Some(remedy),
@@ -1309,7 +1316,7 @@ mod task3924_waiter_tests {
         let display = train_ci_display::read(
             temp.path().into(),
             ("main".into(), StackProof::default()),
-            (4464, None),
+            (4464, None, None),
             Some(Instant::now()),
             |_, _| panic!("display read after deadline"),
         );
@@ -1372,6 +1379,7 @@ mod task3964_stacked_tests {
             pr,
             eligible: true,
             head: Some(head.into()),
+            subject: None,
             gate: None,
             reason: None,
             remedy: None,
@@ -1381,7 +1389,7 @@ mod task3964_stacked_tests {
 
     // trace:TASK-4347 | ai:codex
     #[test]
-    fn task_4347_recorded_check_output_task_4367_shared_deadline() {
+    fn story_3607_r1_check_proof_and_subject() {
         use crate::forge::{tier_runs::fixture, CI_AGGREGATOR_CHECK};
         use serde_json::{json, Value};
         use std::{os::unix::process::ExitStatusExt, process::Output, sync::mpsc};
@@ -1470,6 +1478,7 @@ mod task3964_stacked_tests {
             (&base, "all-open", [""; 2]),
             (&base, "ineligible", [""; 2]),
             (&base, "collect", [""; 2]),
+            (&base, "subject", ["run (source subject does not match)"; 2]),
         ];
         for (tip, case, expected) in cases {
             git(r, &["reset", "--hard", tip]);
@@ -1483,6 +1492,11 @@ mod task3964_stacked_tests {
                 git(r, &["config", "merge.relocate.driver", driver_cmd]);
             }
             let mut rows = vec![eligible(1, head)];
+            rows[0].subject = Some(if case == "subject" {
+                "unmatched".into()
+            } else {
+                git(r, &["show", "-s", "--format=%s", head])
+            });
             // As in production, a deadline moves the stack to a worker that
             // hands its proof back; without it every answer is unknown.
             let mut stack =
@@ -1611,6 +1625,12 @@ mod task3964_stacked_tests {
                 let summary = if json {
                     let mut report: Value = serde_json::from_str(&output).unwrap();
                     let ci = report.as_object_mut().unwrap().remove("train_ci").unwrap();
+                    if expected[0] == "skip (identical)" {
+                        let proof = &ci["proof"];
+                        assert_eq!(proof["run_id"], 10);
+                        assert_eq!(proof["attempt"], 1);
+                        assert_eq!(proof["tested_merge"], fixture::HEAD);
+                    }
                     let without_display = serde_json::to_string_pretty(&report).unwrap() + "\n";
                     assert_eq!(without_display, baseline);
                     let label = |key: &str| {
@@ -1622,6 +1642,11 @@ mod task3964_stacked_tests {
                     let setting = ci["setting"].as_str().unwrap_or("unknown");
                     format!("train CI: setting {setting}; skip-identical: {a}; skip-disjoint: {b};")
                 } else {
+                    if expected[0] == "skip (identical)" {
+                        assert!(
+                            output.contains(&format!("run 10 attempt 1 tested {}", fixture::HEAD))
+                        );
+                    }
                     output.strip_prefix(&baseline).unwrap().into()
                 };
                 for (mode, answer) in ["identical", "disjoint"].into_iter().zip(expected) {
@@ -1629,7 +1654,7 @@ mod task3964_stacked_tests {
                     let expected = format!("skip-{mode}: {detail}");
                     assert!(summary.contains(&expected), "{case}: {summary}");
                 }
-                if expected[0] != "unknown" {
+                if expected[0] != "unknown" && case != "subject" {
                     assert_eq!(requested, 8);
                     assert!(summary.starts_with("train CI: setting always;"));
                 }

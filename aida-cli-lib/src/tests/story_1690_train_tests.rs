@@ -4136,7 +4136,10 @@ esac
         wait_train_ci(
             change.id,
             0,
-            || host.train_ci_snapshot_with(&change, &tip, cars, None, None, held_labels),
+            || {
+                let mode = TrainCiRead::Wait;
+                host.train_ci_snapshot_with(&change, &tip, cars, None, mode, held_labels)
+            },
             || u64::from(polls.get()) * 400,
             |_| {
                 polls.set(polls.get() + 1);
@@ -7247,7 +7250,7 @@ fn bug2723_train_replaces_cancelled_fast_only_with_verified_full() {
         let mut row = bug2401_row(TRAIN_CI_AGGREGATE, "fail");
         row.run_id = Some("10".into());
         let mut rows = vec![row];
-        super::apply_train_selection(&mut rows, &selection, false).unwrap();
+        super::apply_train_selection(&mut rows, &selection, &TrainCiRead::Wait).unwrap();
         let required = [TRAIN_CI_AGGREGATE.into()];
         let cfg = Default::default();
         let mut state = train_ci_readiness(&rows, &required, &cfg, false);
@@ -8244,4 +8247,39 @@ fn story_3607_a_low_rate_limit_ship_records_not_measured_without_check_reads() {
         line,
         serde_json::from_str::<serde_json::Value>(expected).unwrap()
     );
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_r1_confirm_in_progress_failed_shard() {
+    use crate::forge::tier_runs::fixture::*;
+    use serde_json::json;
+    let mut running = run(77, "full", "in_progress");
+    let job = |id, name, outcome| {
+        json!({"id": id, "name": name, "run_id": 77,
+        "head_sha": HEAD, "status": "completed", "conclusion": outcome})
+    };
+    running["fixture_jobs"] = json!([
+        job(100, "ci-tier: full", "success"),
+        job(101, "CI (unit)", "failure")
+    ]);
+    let selection = read(&[running]).unwrap();
+    let mut omitted = false;
+    for read in [TrainCiRead::Reuse(&mut omitted), TrainCiRead::ConfirmRed] {
+        let mut rows = vec![bug2401_row(crate::ci_gate::HOLD_GATE_CHECK, "pass")];
+        apply_train_selection(&mut rows, &selection, &read).unwrap();
+        assert!(
+            matches!(
+                train_ci_readiness(&rows, &[], &Default::default(), false),
+                TrainCiReadiness::Red(_)
+            ),
+            "{rows:?}"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn story_3607_r1_failed_main_without_build() {
+    crate::main_ci_state::recorded_main_runs();
 }

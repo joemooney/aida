@@ -2249,7 +2249,7 @@ fn task3112_rework_hint_retains_owning_spec_beside_refs_metadata() {
 
 // trace:BUG-2528 | ai:codex
 #[test]
-fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
+fn story_3607_r1_refresh_candidate_during_exact_tip_wait() {
     use crate::forge::{CheckOutcome, CommitCheck, CommitChecks};
     let checks = |sha: &str, outcome| CommitChecks {
         sha: sha.into(),
@@ -2310,6 +2310,29 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
         || panic!("must refuse immediately"),
     )
     .unwrap_err();
+    use crate::forge::tier_runs::fixture::{read, run, HEAD};
+    let (mut polls, mut omitted) = (0, false);
+    wait_exact_tip_ci(
+        HEAD,
+        &[crate::ci_gate::HOLD_GATE_CHECK],
+        Some((&mut omitted, &mut || false)),
+        180,
+        || {
+            polls += 1;
+            let outcome = if polls == 1 {
+                CheckOutcome::Pending
+            } else {
+                CheckOutcome::Passed
+            };
+            let state = if polls < 3 { "in_progress" } else { "success" };
+            Ok((checks(HEAD, outcome), read(&[run(77, "full", state)])?))
+        },
+        || 0,
+        || {},
+    )
+    .unwrap();
+    assert_eq!(polls, 3);
+    assert!(!omitted);
 }
 
 // trace:BUG-2538 | ai:codex
@@ -3357,3 +3380,46 @@ fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
 // trace:STORY-3181 | ai:codex
 #[path = "story_3181_auto_train_knob_tests.rs"]
 mod story_3181_auto_train_knob_tests;
+
+#[test]
+fn story_3607_r1_green_train_keeps_same_proof() {
+    let proof = json!({"run_id": 77, "attempt": 1});
+    let original = json!({"tip": "pinned", "train_ci": proof});
+    let mut green = json!({"tip": "pinned", "train_ci": {"decision": "run", "candidate": proof}});
+    assert!(coverage_matches(&original, green.clone()));
+    green["train_ci"]["candidate"]["attempt"] = json!(2);
+    assert!(!coverage_matches(&original, green));
+}
+
+#[test]
+fn story_3607_r1_audit_records_wait() {
+    let reason = "proof: recorded API failure";
+    let audit = audit_train_ci(Some(Err(reason.into())), false).unwrap();
+    assert_eq!(audit, json!({"decision": "run", "reason": reason}));
+}
+
+// trace:STORY-3607 | ai:codex
+fixture_case!(
+    story_3607_r1_always_uses_no_proof_reads,
+    always_uses_no_proof_reads,
+    true
+);
+
+fn always_uses_no_proof_reads(bound: bool) {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(bound);
+    let forge = GitHubForge::new(f.root());
+    let (mut train, change) = f.opened(&mut f.live(&forge));
+    train.cars.truncate(1);
+    let (send, reads) = std::sync::mpsc::channel();
+    let api = Box::new(move |_: &Path, _: &str| {
+        send.send(()).unwrap();
+        anyhow::bail!("unexpected proof read")
+    });
+    assert!(
+        check::train_ci_display::skip_identical(f.root(), &train, &change, false, api).is_none()
+    );
+    assert_eq!(reads.try_iter().count(), 0);
+}

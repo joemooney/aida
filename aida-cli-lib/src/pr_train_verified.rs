@@ -57,7 +57,7 @@ impl VerifiedTrainMerge<'_> {
         self.authority(root, change)?;
         let (evidence, mapped) = (self.refresh)()?;
         anyhow::ensure!(
-            evidence == self.evidence && mapped == self.mapped,
+            coverage_matches(&self.evidence, evidence) && mapped == self.mapped,
             "train proof or original source review evidence changed; rebuild and retest"
         );
         // trace:BUG-2584 | ai:claude
@@ -303,6 +303,25 @@ fn verified<'a>(
     })
 }
 
+// trace:STORY-3607 | ai:codex
+fn coverage_matches(original: &Value, mut fresh: Value) -> bool {
+    let (prior, next) = (&original["train_ci"], &fresh["train_ci"]);
+    if next["decision"] == "run" && (prior["decision"] == "run" || prior == &next["candidate"]) {
+        fresh["train_ci"] = prior.clone();
+    }
+    original == &fresh
+}
+
+fn audit_train_ci(reuse: check::train_ci_display::Reuse, omitted: bool) -> Option<Value> {
+    Some(match reuse? {
+        Ok(proof) if omitted => proof,
+        Ok(proof) => {
+            json!({"decision": "run", "reason": "exact-tip train CI passed", "candidate": proof})
+        }
+        Err(reason) => json!({"decision": "run", "reason": reason}),
+    })
+}
+
 fn collect(
     live: &mut LiveTrainForge<'_>,
     change: &ChangeRef,
@@ -388,8 +407,10 @@ fn collect(
     // itself succeed; an API error is not an empty required-check policy.
     let required = crate::forge::github_required_checks(&live.project_root, change)?;
     use check::train_ci_display as ci;
-    let root = &live.main_worktree;
-    let proof = ci::skip_identical(root, train, change, false, live.trial_api());
+    let root = live.main_worktree.clone();
+    let read_reuse =
+        || ci::skip_identical(&root, train, change, false, Box::new(train_policy_read));
+    let mut reuse = read_reuse();
     let mut omitted = false;
     // Bind the live CI read and every refreshed proof to its workflow content.
     // trace:STORY-2401 | ai:codex
@@ -400,10 +421,12 @@ fn collect(
     // wait passed. Every proof refresh must settle the exact commit too.
     // trace:BUG-2528 | ai:codex
     let clock = ExactTipCiClock::default();
+    let eligible = matches!(reuse, Some(Ok(_)));
+    let mut refresh = || ci::refresh(&mut reuse, read_reuse);
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
-        proof.as_ref().map(|_| &mut omitted),
+        eligible.then_some((&mut omitted, &mut refresh as _)),
         180,
         || {
             live.dispatch_check()?;
@@ -701,8 +724,8 @@ fn collect(
         "change": change.id, "branch": change.branch, "base_ref": live.base,
         "base_tip": train.base, "tip": train.tip, "ci_key": ci_key, "cars": cars, "sources": sources,
         "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?});
-    if let Some(proof) = proof.filter(|_| omitted) {
-        evidence["train_ci"] = proof;
+    if let Some(audit) = audit_train_ci(reuse, omitted) {
+        evidence["train_ci"] = audit;
     }
     Ok((evidence, mapped))
 }
@@ -916,7 +939,7 @@ impl ExactTipCiClock {
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
-    mut omitted: Option<&mut bool>,
+    mut reuse: Option<(&mut bool, &mut dyn FnMut() -> bool)>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -928,9 +951,22 @@ fn wait_exact_tip_ci(
     loop {
         let (checks, selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
-        match selection.judge_commit_checks(checks, required, omitted.as_deref_mut())? {
-            crate::forge::CommitCi::Green => return Ok(()),
-            crate::forge::CommitCi::Pending(names) => {
+        use crate::forge::CommitCi;
+        let state = if let Some((omitted, refresh)) = reuse.as_mut() {
+            let state = selection.judge_commit_checks(checks.clone(), required, Some(omitted))?;
+            if (**omitted || state == CommitCi::Green) && !refresh() {
+                **omitted = false;
+                reuse = None;
+                selection.judge_commit_checks(checks, required, None)?
+            } else {
+                state
+            }
+        } else {
+            selection.judge_commit_checks(checks, required, None)?
+        };
+        match state {
+            CommitCi::Green => return Ok(()),
+            CommitCi::Pending(names) => {
                 let seconds = elapsed();
                 anyhow::ensure!(
                     seconds < limit_secs,
