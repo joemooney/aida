@@ -3,7 +3,7 @@
 version = 1
 complete = false
 source_commit = "bcb67e299d057c874734b01b13a665cbbbf7d4ee"
-registry_count = 167
+registry_count = 166
 
 [[command]]
 name = "_bg-fetch"
@@ -1651,21 +1651,6 @@ classification_evidence = "Requires production call-path review; policy and same
 lexical_crate_roots = ["cmdkit", "git_arg_guard", "git_backend_cmd", "glyph", "glyphs", "stakeholder_role", "test_git"]
 glob_sites = ["aida-cli-lib/src/rebase_cmd.rs:531"]
 same_file_writer_candidates = []
-helpers_to_widen = "unresolved: explicit re-exports, traits and globs require item-level review"
-move_stage = "unresolved"
-home_option = "advisor decision pending"
-
-[[command]]
-name = "reconstitute"
-registration = "reconstitute::RECONSTITUTE"
-source = "aida-cli-lib/src/reconstitute.rs:2181"
-handler = "run_reconstitute"
-dispatch = "Store"
-classification = "unresolved"
-classification_evidence = "Requires production call-path review; policy and same-file sinks are not proof."
-lexical_crate_roots = ["aida_exe_path", "cmdkit", "criteria", "git_backend_cmd", "glyph", "glyphs", "harvest", "headless_tee", "home_dir", "parse_trace_id_token", "process_retry", "session", "spec_arg", "stakeholder_role"]
-glob_sites = ["aida-cli-lib/src/reconstitute.rs:2114", "aida-cli-lib/src/reconstitute.rs:2123"]
-same_file_writer_candidates = ["aida-cli-lib/src/reconstitute.rs|handle_reconstitute_command|fs::create_dir_all", "aida-cli-lib/src/reconstitute.rs|handle_reconstitute_command|fs::write", "aida-cli-lib/src/reconstitute.rs|prune_scratch_runs|fs::remove_dir_all", "aida-cli-lib/src/reconstitute.rs|run_reconstitute|wrapper:aida_cli_lib::reconstitute::handle_reconstitute_command"]
 helpers_to_widen = "unresolved: explicit re-exports, traits and globs require item-level review"
 move_stage = "unresolved"
 home_option = "advisor decision pending"

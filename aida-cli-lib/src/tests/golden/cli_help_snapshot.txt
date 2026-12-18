@@ -26,10 +26,6 @@ Commands:
   harvest       Harvest what a diff established into the spec: a headless agent proposes missing
                 acceptance criteria / micro-decisions / ADRs, you confirm an opt-in checklist,
                 confirmed items land on the spec, every run is ledgered
-  reconstitute  Probe whether a spec could be rebuilt from the store alone: a headless agent
-                regenerates its tests from store context only, a second pass matches them against
-                the real traced tests, divergences become harvest candidates. The score is a
-                heuristic; the divergence report is the product
   done          Mark a spec done — the simple "I finished it". e.g. `aida done <SPEC>`. A
                 newcomer-friendly shortcut for completing a task without the `edit --status
                 completed` jargon
@@ -1429,8 +1425,7 @@ Arguments:
 
 Options:
       --from <FILE>
-          Confirm candidates from a file (e.g. a `reconstitute` probe's divergence output) instead
-          of running the harvest agent
+          Confirm candidates from a file instead of running the harvest agent
 
       --pr <PR>
           Harvest a PR's diff (`gh pr diff`) instead of the current branch
@@ -1446,44 +1441,6 @@ Options:
 
       --json
           Emit the run summary as JSON
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida reconstitute
-Probe whether a spec could be rebuilt from the store alone: a headless agent regenerates its tests
-from store context only, a second pass matches them against the real traced tests, divergences
-become harvest candidates. The score is a heuristic; the divergence report is the product
-
-Usage: aida reconstitute [OPTIONS] <SPEC>
-
-Arguments:
-  <SPEC>
-          Requirement ID (UUID or SPEC-ID) to probe
-
-Options:
-      --json
-          Emit the report as JSON
-
-      --dry-run
-          Print the probe briefs and exit without launching anything
-
-      --yes
-          Confirm launching the headless agent runs when stdin is not a terminal (unattended runs
-          refuse without it)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -35416,7 +35373,7 @@ Working on aida itself
       {
         "name": "from",
         "takes_value": true,
-        "help": "Confirm candidates from a file (e.g. a `reconstitute` probe's divergence output) instead of running the harvest agent"
+        "help": "Confirm candidates from a file instead of running the harvest agent"
       },
       {
         "name": "help",
@@ -35437,46 +35394,6 @@ Working on aida itself
         "name": "yes-all",
         "takes_value": false,
         "help": "Accept every filtered candidate without the checklist (headless use)"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "reconstitute"
-    ],
-    "about": "Probe whether a spec could be rebuilt from the store alone: a headless agent regenerates its tests from store context only, a second pass matches them against the real traced tests, divergences become harvest candidates. The score is a heuristic; the divergence report is the product",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "dry-run",
-        "takes_value": false,
-        "help": "Print the probe briefs and exit without launching anything"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "json",
-        "takes_value": false,
-        "help": "Emit the report as JSON"
-      },
-      {
-        "name": "yes",
-        "takes_value": false,
-        "help": "Confirm launching the headless agent runs when stdin is not a terminal (unattended runs refuse without it)"
       }
     ],
     "hidden": false

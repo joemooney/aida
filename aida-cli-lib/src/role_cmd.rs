@@ -369,7 +369,7 @@ fn handle_role_enter(
             &crate::current_user_id(None),
             "advisor",
         ) {
-            let prompt = "The advisor role spawns headless sub-launches (questions_clarify, intake, harvest, reconstitute) which require the `advisor` seat.
+            let prompt = "The advisor role spawns headless sub-launches (questions_clarify, intake, harvest) which require the `advisor` seat.
 Include it in the TTY-issued delegation set?";
             // inquire writes to stderr and reads from /dev/tty properly.
             // ?-exempt: cannot use confirm_with_context because it writes to stdout, breaking shell eval
