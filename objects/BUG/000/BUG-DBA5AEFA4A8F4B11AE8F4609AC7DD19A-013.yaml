@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T22:03:03.995095390Z
+modified_at: 2026-12-18T22:30:21.249632691Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -442,6 +442,19 @@ comments:
   created_at: 2026-12-18T22:03:03.995091401Z
   modified_at: 2026-12-18T22:03:03.995091401Z
   session_id: 01a28b2b8ea4
+- id: 01a28b47-1541-7c11-a5bf-a751b9b38be5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b7759d133a6a (PR 6330, fix round 1).
+    Evidence: R1/R2 fail the new unit test bug_2877_failed_read_ahead_gives_its_time_back; R3 fails broken_batch_changes_nothing on both size faults; R4 fails large_file_is_refused_before_it_is_read; M9/M10 still fail broken_batch. Final run task_3096_intake_transport 57/57 at b7759d1; check-ci-fast 51 gates ok.
+    Probes: fail-open: a bad size answer or a failed read-ahead only sets prefetch_failed; the loop reads every object singly with all checks, so nothing is skipped. Budget: the extension is bounded by the read-ahead's own 10 s kill (plus process teardown), once per command thanks to the flag. Multiplicity: want is never empty at the count check (early return). Format: an empty or out-of-order size line is an error; '<id> missing' is a single skip.
+    Fixes during self-review: the COUNT script change broke the noisy-probe text replace in pull_reads_the_history_in_two_processes; anchor adapted, assertions unchanged. M9 would have survived the new rule, so broken_batch bounds each pull at 25 s.
+    Residual risks: the 25 s bound is timing-based (a normal hang-fault pull takes about 11 s), which could flake on a very loaded host. Criterion 4 is still unmeasured (Refs).
+  created_at: 2026-12-18T22:30:21.249632691Z
+  modified_at: 2026-12-18T22:30:21.249632691Z
+  session_id: 01a28b0e7c33
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
