@@ -1,13 +1,14 @@
 //! Independent, clone-local observation transport. Envelope prose is data only.
 // trace:TASK-3096 | ai:codex
 use crate::observation_envelope::{self as envelope, ENVELOPE_LIMIT};
+use crate::review_envelope::Payload::Verdict;
 use aida_core::transport_policy::{self as transport_process, Private};
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
@@ -425,6 +426,67 @@ fn text(bytes: Vec<u8>) -> Result<String> {
     Ok(String::from_utf8(bytes)?.trim().to_string())
 }
 
+// trace:BUG-2877 | ai:codex
+type CheckedMessages = BTreeMap<(String, String), (&'static str, String, Option<String>)>;
+fn check_message(
+    cache: &mut CheckedMessages,
+    (folder, checksum): (&str, &str),
+    (oid, bytes): (&str, &[u8]),
+    branch: &str,
+    patterns: &[String],
+) -> Result<()> {
+    let (parsed_folder, parsed_checksum, node) = match cache.entry((folder.into(), oid.into())) {
+        Entry::Occupied(entry) => entry.into_mut(),
+        Entry::Vacant(entry) => {
+            let value = match folder {
+                "observations" => (
+                    "observations",
+                    envelope::parse(bytes, patterns)?.checksum,
+                    None,
+                ),
+                "receipts" => {
+                    let receipt: Receipt = serde_json::from_slice(bytes)
+                        .map_err(|_| anyhow::anyhow!("Invalid intake receipt schema or JSON"))?;
+                    let destination = &receipt.destination;
+                    if receipt.version != 1
+                        || uuid::Uuid::parse_str(&receipt.operation).is_err()
+                        || receipt.action == Action::Pending
+                        || matches!(receipt.action, Action::Create | Action::Comment)
+                            != destination.is_some()
+                        || destination
+                            .iter()
+                            .any(|d| uuid::Uuid::parse_str(d).is_err())
+                    {
+                        bail!("Invalid intake receipt fields");
+                    }
+                    ("receipts", receipt.checksum, None)
+                }
+                _ => {
+                    let review = crate::review_envelope::parse(bytes, patterns)?;
+                    let folder = review.folder();
+                    let node = match review.payload {
+                        Verdict(verdict) => Some(verdict.reviewer_node),
+                        _ => None,
+                    };
+                    (folder, review.checksum, node)
+                }
+            };
+            entry.insert(value)
+        }
+    };
+    if node.is_some() && node.as_deref() != branch.strip_prefix("refs/heads/aida-feedback-") {
+        bail!("Verdict node must match enrolled producer identity");
+    }
+    if *parsed_folder != folder || parsed_checksum != checksum {
+        bail!(match folder {
+            "observations" => "Intake digest filename mismatch",
+            "receipts" => "Invalid intake receipt fields",
+            _ => "Review digest filename or kind mismatch",
+        });
+    }
+    Ok(())
+}
+
 pub(super) struct Intake {
     pub private: Private,
     checkout: Private,
@@ -435,6 +497,7 @@ pub(super) struct Intake {
     _lock: fs::File,
     message_lock: Option<fs::File>,
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
+    checked: RefCell<CheckedMessages>,
 }
 
 impl Intake {
@@ -619,6 +682,7 @@ impl Intake {
             _lock: lock,
             message_lock,
             blobs: RefCell::new(BTreeMap::new()),
+            checked: RefCell::default(),
         })
     }
 
@@ -873,39 +937,14 @@ impl Intake {
                         self.ci_validate(path, &bytes)?;
                         deadline += started.elapsed();
                     }
-                } else if folder == "observations" {
-                    let value = envelope::parse(&bytes, &self.profile.deny_patterns)?;
-                    if value.checksum != checksum {
-                        bail!("Intake digest filename mismatch");
-                    }
-                } else if matches!(folder, "findings" | "review-verdicts") {
-                    let value = crate::review_envelope::parse(&bytes, &self.profile.deny_patterns)?;
-                    if let crate::review_envelope::Payload::Verdict(v) = &value.payload {
-                        if branch.strip_prefix("refs/heads/aida-feedback-")
-                            != Some(v.reviewer_node.as_str())
-                        {
-                            bail!("Verdict node must match enrolled producer identity");
-                        }
-                    }
-                    if value.folder() != folder || value.checksum != checksum {
-                        bail!("Review digest filename or kind mismatch");
-                    }
                 } else {
-                    let receipt: Receipt = serde_json::from_slice(&bytes)
-                        .map_err(|_| anyhow::anyhow!("Invalid intake receipt schema or JSON"))?;
-                    if receipt.version != 1
-                        || receipt.checksum != checksum
-                        || uuid::Uuid::parse_str(&receipt.operation).is_err()
-                        || receipt.action == Action::Pending
-                        || matches!(receipt.action, Action::Create | Action::Comment)
-                            != receipt.destination.is_some()
-                        || receipt
-                            .destination
-                            .as_ref()
-                            .is_some_and(|d| uuid::Uuid::parse_str(d).is_err())
-                    {
-                        bail!("Invalid intake receipt fields");
-                    }
+                    check_message(
+                        &mut self.checked.borrow_mut(),
+                        (folder, checksum),
+                        (parts[2], &bytes),
+                        branch,
+                        &self.profile.deny_patterns,
+                    )?;
                 }
                 if current.insert(path.to_string(), bytes).is_some() {
                     bail!("Duplicate intake path");
@@ -2072,6 +2111,15 @@ mod bug_2881_busy_tests {
 #[cfg(test)]
 mod bug_2881_git_lock_tests {
     use super::*;
+
+    #[test]
+    fn bug_2877_cached_checksum_must_match_filename() {
+        let key = ("observations".into(), "blob".into());
+        let mut cache = CheckedMessages::from([(key, ("observations", "sum".into(), None))]);
+        let path = ("observations", "different");
+        let error = check_message(&mut cache, path, ("blob", b""), "", &[]).unwrap_err();
+        assert_eq!(error.to_string(), "Intake digest filename mismatch");
+    }
 
     #[test]
     fn bug_2881_git_lock_recovery_requires_a_scoped_shell_quoted_path() {
