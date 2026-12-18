@@ -18,7 +18,7 @@ use crate::gate::mandate::MandateRefusal;
 use crate::gate::mandate_gates::{load_human_gates_for_base, HumanGates, ProtectedPaths};
 use crate::gate::train_generated::{ledger_entry, Tolerance, TrainEntry};
 #[path = "train_ci_display.rs"]
-mod train_ci_display;
+pub(super) mod train_ci_display;
 use std::time::{Duration, Instant};
 use train_ci_display::Display;
 
@@ -1387,11 +1387,105 @@ mod task3964_stacked_tests {
         }
     }
 
+    #[rustfmt::skip]
+    fn recorded_ci_replies(base: &str, head: &str, tree: &str, wrong_head: bool) -> serde_json::Value {
+        use crate::forge::{tier_runs::fixture, CI_AGGREGATOR_CHECK};
+        use serde_json::{json, Value};
+
+        let job = |id, run, sha: &str, name, steps| {
+            json!({
+                "id":id,"run_id":run,"head_sha":sha,"name":name,"steps":steps,"status":"completed","conclusion":"success"
+            })
+        };
+        let runs = |run| json!({"total_count":1,"workflow_runs":[run]});
+        let jobs = |jobs: &[Value]| json!({"total_count":jobs.len(),"jobs":jobs});
+        let mut pr = fixture::run(10, "full", "success");
+        pr["head_sha"] = json!(head);
+        let mut main = fixture::run(11, "full", "success");
+        main["event"] = json!("push");
+        main["head_branch"] = json!("main");
+        main["head_sha"] = json!(base);
+        json!({
+            "actions/runs": runs(pr.clone()),
+            "actions/runs/10/attempts/1/jobs": jobs(&[
+                job(1, 10, head, "ci-tier: full", json!([{"name":format!("ci-tested: {}", fixture::HEAD),"status":"completed","conclusion":"success"}])),
+                job(2, 10, head, CI_AGGREGATOR_CHECK, json!([])),
+            ]),
+            format!("git/commits/{}", fixture::HEAD): {
+                "sha":fixture::HEAD, "parents":[{"sha":base},{"sha":if wrong_head { base } else { head }}], "tree":{"sha":tree}
+            },
+            "branches/main/protection":{"required_status_checks":{"contexts":["merge-hold-gate"]}},
+            "rules/branches/main":[],
+            "actions/workflows/ci.yml/runs":runs(main.clone()),
+            "actions/runs/11/attempts/1/jobs": jobs(&[
+                job(1, 11, base, CI_AGGREGATOR_CHECK, json!([])),
+                job(2, 11, base, "ci-tier: full", json!([])),
+                job(3, 11, base, "CI (unit)", json!([{"name":"CI docs-only short-circuit","status":"completed","conclusion":"skipped"}])),
+            ]),
+        })
+    }
+
+    // trace:STORY-3607 | ai:codex
+    #[test]
+    #[rustfmt::skip]
+    fn story_3607_skip_identical_gives_the_recorded_proof() {
+        use std::{os::unix::process::ExitStatusExt, process::Output, sync::mpsc};
+        use crate::forge::tier_runs::fixture::HEAD;
+
+        let tmp = repo();
+        let r = tmp.path();
+        std::fs::create_dir(r.join(".aida")).unwrap();
+        let set_policy = |setting| {
+            std::fs::write(r.join(".aida/config.toml"), format!("[landing]\ntrain_ci = '{setting}'\n")).unwrap();
+            git(r, &["add", ".aida/config.toml"]);
+            git(r, &["commit", "-qm", setting]);
+            git(r, &["rev-parse", "HEAD"])
+        };
+        let base = set_policy("skip-identical");
+        let head = pr_branch(r, "feature", 17);
+        let tree = git(r, &["rev-parse", &format!("{head}^{{tree}}")]);
+        let tip = git(r, &["commit-tree", &tree, "-p", &base, "-m", "car"]);
+        let car = Car {
+            member: Member { pr: 1, head: head.clone(), subject: "feature".into(), ..Default::default() },
+            commit: tip.clone(), patch_id: String::new(), row_merged: Vec::new(),
+        };
+        let mut train = Built {
+            base: base.clone(), tip, cars: vec![car.clone()], dropped: Vec::new(),
+            regen: None, regen_refused: None,
+        };
+        let change = crate::forge::ChangeRef {
+            id: 1, base: "main".into(), branch: "feature".into(), title: None, url: String::new(),
+        };
+        let replies = recorded_ci_replies(&base, &head, &tree, false);
+        let proof = train_ci_display::skip_identical(r, &train, &change, Box::new(move |_, endpoint| {
+            let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
+            let path = path.split('?').next().unwrap();
+            Ok(Output { status: std::process::ExitStatus::from_raw(0),
+                stdout: replies.get(path).unwrap().to_string().into_bytes(), stderr: vec![] })
+        })).expect("eligible policy and one car").expect("recorded source proof");
+        assert_eq!((proof["run_id"].as_u64(), proof["attempt"].as_u64(), proof["tested_merge"].as_str()),
+            (Some(10), Some(1), Some(HEAD)));
+
+        train.cars.push(car);
+        let disjoint = set_policy("skip-disjoint");
+        for (case, policy_base) in [("two cars", base), ("skip-disjoint", disjoint), ("unreadable", HEAD.into())] {
+            train.base = policy_base;
+            let (sent, calls) = mpsc::channel();
+            let reuse = train_ci_display::skip_identical(r, &train, &change, Box::new(move |_, _| {
+                sent.send(()).unwrap();
+                anyhow::bail!("unexpected forge call");
+            }));
+            assert!(reuse.is_none(), "{case}: {reuse:?}");
+            assert_eq!(calls.try_iter().count(), 0, "{case}");
+            train.cars.truncate(1);
+        }
+    }
+
     // trace:TASK-4347 | ai:codex
     #[test]
     fn task_4347_recorded_check_output_task_4367_shared_deadline() {
-        use crate::forge::{tier_runs::fixture, CI_AGGREGATOR_CHECK};
-        use serde_json::{json, Value};
+        use crate::forge::tier_runs::fixture;
+        use serde_json::Value;
         use std::{os::unix::process::ExitStatusExt, process::Output, sync::mpsc};
 
         if crate::test_env::run_path_isolated_test() {
@@ -1451,14 +1545,7 @@ mod task3964_stacked_tests {
         let driver_moved = git(r, &["rev-parse", "HEAD"]);
         let driver_cmd = "awk '/^c$/ && ++seen == 2 { print; print \"X\"; next } { print }' %A > %A.new && mv %A.new %A";
         git(r, &["remote", "add", "origin", "."]);
-        let job = |id, run, sha: &str, name, steps| {
-            json!({
-                "id":id,"run_id":run,"head_sha":sha,"name":name,"steps":steps,"status":"completed","conclusion":"success"
-            })
-        };
         let roots = || Ok((r.into(), r.into()));
-        let runs = |run| json!({"total_count":1,"workflow_runs":[run]});
-        let jobs = |jobs: &[Value]| json!({"total_count":jobs.len(),"jobs":jobs});
         let driver = "run (the train's merge differs from a plain merge)";
         let cases = [
             (&base, "", ["skip (identical)", "skip (identical)"]),
@@ -1528,12 +1615,6 @@ mod task3964_stacked_tests {
                 "ineligible" => rows[0] = refused(1, Gate::Hold, "held".into(), Evidence::Read),
                 _ => (),
             }
-            let mut pr = fixture::run(10, "full", "success");
-            pr["head_sha"] = json!(head);
-            let mut main = fixture::run(11, "full", "success");
-            main["event"] = json!("push");
-            main["head_branch"] = json!("main");
-            main["head_sha"] = json!(base);
             for json in [false, true] {
                 let (sent, calls) = mpsc::channel();
                 let (release, blocked) = mpsc::channel::<()>();
@@ -1544,24 +1625,7 @@ mod task3964_stacked_tests {
                     skip_full_check: false,
                     timeout: Duration::from_secs(if case == "deadline" { 5 } else { 20 }),
                 };
-                let replies = json!({
-                    "actions/runs": runs(pr.clone()),
-                    "actions/runs/10/attempts/1/jobs": jobs(&[
-                        job(1, 10, head, "ci-tier: full", json!([{"name":format!("ci-tested: {}", fixture::HEAD),"status":"completed","conclusion":"success"}])),
-                        job(2, 10, head, CI_AGGREGATOR_CHECK, json!([])),
-                    ]),
-                    format!("git/commits/{}", fixture::HEAD): {
-                        "sha":fixture::HEAD, "parents":[{"sha":base},{"sha":if case == "wrong head" { base } else { head }}], "tree":{"sha":tree}
-                    },
-                    "branches/main/protection":{"required_status_checks":{"contexts":["merge-hold-gate"]}},
-                    "rules/branches/main":[],
-                    "actions/workflows/ci.yml/runs":runs(main.clone()),
-                    "actions/runs/11/attempts/1/jobs": jobs(&[
-                        job(1, 11, base, CI_AGGREGATOR_CHECK, json!([])),
-                        job(2, 11, base, "ci-tier: full", json!([])),
-                        job(3, 11, base, "CI (unit)", json!([{"name":"CI docs-only short-circuit","status":"completed","conclusion":"skipped"}])),
-                    ]),
-                });
+                let replies = recorded_ci_replies(base, head, tree, case == "wrong head");
                 std::fs::write(&trace, "").unwrap();
                 TEST_CHECK_ROWS.set(Some((
                     Some("main".into()),
