@@ -1,5 +1,6 @@
 id: 01a288c1-1b81-7731-af31-69639d300377
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-619
+agreed_id: STORY-4372
 title: 'Review PR-6297: [AI:codex] feat(train): a train''s CI verdict can be skipped, and such a train lands and resumes (Refs STORY-3607)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28894`) for branch `story-3607-s4pb2a1-skipped-verdict`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T10:45:03.603191935Z
   session_id: 01a288948217
+  changes: []
+- id: 01a288c4-9689-7990-b002-e84dd1b84a96
+  author: joe
+  timestamp: 2026-12-18T10:48:34.697580788Z
+  session_id: 01a288c3-9798-79c3-8514-72fca7ba36ed
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 14f001172c6145a151aaf1623f1f1d8191d20da6
