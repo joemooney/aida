@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-18T12:31:31.314083150Z
+modified_at: 2026-12-18T12:31:58.082771863Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -601,6 +601,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4361-c6d-hangup-sketch` at head `bba57ffcab048815a2e0ab7aca1c3766c70bb67e`.'
   created_at: 2026-12-18T12:31:31.314079212Z
   modified_at: 2026-12-18T12:31:31.314079212Z
+  session_id: 01a2890d636c
+- id: 01a28923-3e82-76f1-b6fd-2a0d74366c00
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4361-c6d-hangup-sketch` at head `unavailable`.'
+  created_at: 2026-12-18T12:31:58.082767467Z
+  modified_at: 2026-12-18T12:31:58.082767467Z
   session_id: 01a2890d636c
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
