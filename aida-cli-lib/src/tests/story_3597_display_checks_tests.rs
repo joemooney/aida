@@ -471,6 +471,36 @@ fn story_3597_generation_gives_a_contained_seat_no_display_yet() {
     assert_eq!(envs(&cmd), main);
 }
 
+/// Command construction reads stderr's terminal state, not stdout's: with
+/// stdin and stdout a terminal, a refusal notice is written only when stderr
+/// is one too, and the launch goes on either way.
+// trace:STORY-3597 | ai:claude
+#[test]
+fn story_3597_command_construction_notices_only_on_a_terminal_stderr() {
+    let s = seat();
+    crate::test_git::commit_fixture(&s.1[0]);
+    let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
+    for (args, refusal) in [(off, Refusal::Settings), (argv(&s.2), Refusal::Probe)] {
+        for tty in [false, true] {
+            let mut out = Vec::new();
+            let got = crate::agent_launch::build_generation_command_with(
+                ctx(&s, args.clone(), &DISPLAY),
+                Path::new("claude"),
+                false,
+                None,
+                "aida",
+                || (true, true, 42, 42),
+                || tty,
+                &mut out,
+            );
+            assert!(got.is_ok(), "{refusal:?} {tty}");
+            let line = refusal.line().map(|l| format!("{l}\n")).unwrap();
+            let want = if tty { line } else { String::new() };
+            assert_eq!(String::from_utf8(out).unwrap(), want, "{refusal:?} {tty}");
+        }
+    }
+}
+
 /// A repository whose `main` holds `committed` as `.aida/config.toml` and
 /// whose checkout then holds `checkout` there.
 fn repo(committed: Option<&[u8]>, checkout: Option<&str>) -> tempfile::TempDir {

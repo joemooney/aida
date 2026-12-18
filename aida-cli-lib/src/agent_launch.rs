@@ -8029,6 +8029,33 @@ pub(crate) fn build_generation_command(
     posture: &str,
     observe_terminal: impl FnOnce() -> (bool, bool, libc::pid_t, libc::pid_t),
 ) -> Result<std::process::Command> {
+    let stderr_tty = || std::io::IsTerminal::is_terminal(&std::io::stderr());
+    build_generation_command_with(
+        ctx,
+        binary,
+        background,
+        role,
+        posture,
+        observe_terminal,
+        stderr_tty,
+        &mut std::io::stderr(),
+    )
+}
+
+/// As [`build_generation_command`], with stderr's terminal state and the
+/// notice writer given, so a test can tell stderr from stdout.
+// trace:STORY-3597 | ai:claude
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build_generation_command_with(
+    ctx: crate::launch::LaunchContext,
+    binary: &std::path::Path,
+    background: bool,
+    role: Option<&str>,
+    posture: &str,
+    observe_terminal: impl FnOnce() -> (bool, bool, libc::pid_t, libc::pid_t),
+    stderr_tty: impl FnOnce() -> bool,
+    stderr: &mut dyn std::io::Write,
+) -> Result<std::process::Command> {
     let (stdin_tty, stdout_tty, terminal_group, process_group) = observe_terminal();
     let foreground = ctx.program() == binary.as_os_str()
         && stdin_tty
@@ -8048,8 +8075,7 @@ pub(crate) fn build_generation_command(
             posture,
         };
         // The probe comes in a later slice; until then paste stays off.
-        let stderr = &mut std::io::stderr();
-        let mut notice = terminal_notice(std::io::IsTerminal::is_terminal(&*stderr), stderr);
+        let mut notice = terminal_notice(stderr_tty(), stderr);
         apply(ctx, &how, |_| Probe::Unknown, paste_images, &mut notice)
     } else {
         ctx

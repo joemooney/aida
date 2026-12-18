@@ -345,7 +345,7 @@ const SPAWN_AGENT_BUILDERS: &[(&str, &str, SpawnAgentGuard)] = &[
     ),
     (
         "agent_launch.rs",
-        "build_generation_command",
+        "build_generation_command_with",
         SpawnAgentGuard::FinalizedBy("agent_launch.rs", "run_agent_generation_with_io"),
     ),
     (
