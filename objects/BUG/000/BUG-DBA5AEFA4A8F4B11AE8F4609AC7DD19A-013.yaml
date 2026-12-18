@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T15:56:32.412691829Z
+modified_at: 2026-12-18T16:42:11.969778844Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -257,6 +257,18 @@ comments:
   modified_at: 2026-12-18T15:53:33.916177853Z
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a08-5681-7f42-b08d-be85f55d425c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 25aeeed8f854 (PR 6315, fix round r1).
+    Acceptance evidence: F1 and F2 of the review of bb0d8af51ec are covered by bug_2877_unusable_checkpoint_never_stops_an_enrolled_reader (a: a 70,000-byte file at 0600, b: mode 0644, c: aida-intake folder at 0500 for list). N1, N2 (also part c alone), N3, M1, M4 and M9 each fail alone. The final targeted run passes 54/54; make check-ci-fast passes 51 gates; ci-guards 58/58 and story_1888/1728 81/81 pass.
+    Probes: version 1 still returns both the read error and the write error. Only the final private.write is ignored; ci_paths and enrollment errors are still returned. The bytes of a refused file are never used, and it is not touched.
+    Residual risks: (1) Private::read revalidates the folder first, so for version 2 a failed folder check while reading the checkpoint also means a full check. The profile, journal and lock reads still refuse on it, so this is not a fail-open. (2) Part c proves nothing as root (a comment says so). (3) tests/test_work_ci_relay.py cannot run in this sandbox (no target/debug/aida).
+  created_at: 2026-12-18T16:42:11.969778844Z
+  modified_at: 2026-12-18T16:42:11.969778844Z
+  session_id: 01a289de4643
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
