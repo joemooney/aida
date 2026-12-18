@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T02:13:26.455437191Z
+modified_at: 2026-12-18T02:16:53.369535560Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -748,6 +748,13 @@ comments:
   created_at: 2026-12-18T02:13:26.455432703Z
   modified_at: 2026-12-18T02:13:26.455432703Z
   session_id: 01a286d7f483
+- id: 01a286f0-2058-7d81-a226-85eaa0421c94
+  author: joe
+  content: 'ADVISOR NOTE 19:18 MST: #6257 r1 head 2ce0c5c04ab carries the F1 cfg(native) guard (+4/-1). The lane reports that cargo check -p aida-core --no-default-features is already red on main (63 errors, e.g. team.rs:422, gates.rs:20), so F1 fixed this PR''s one added error and did not break a CI-checked build (aida-cli --no-default-features, the CI check, passes). Follow-up candidate, not for this PR: either make aida-core --no-default-features build, or stop advertising it.'
+  created_at: 2026-12-18T02:16:53.369535560Z
+  modified_at: 2026-12-18T02:16:53.369535560Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
