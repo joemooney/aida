@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T08:22:10.058452203Z
+modified_at: 2026-12-18T08:34:30.910869090Z
 req_type: Story
 tags:
 - containment
@@ -750,6 +750,19 @@ comments:
   created_at: 2026-12-18T07:17:12.744864191Z
   modified_at: 2026-12-18T07:17:12.744864191Z
   session_id: 01a287cec2aa
+- id: 01a28849-d97e-7d63-8f4a-3a7435a70bd9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 73580380deb (PR #6288, docs only, one file, 131 lines, under the 200-line cap).
+    Acceptance evidence: [evidence: documentation-inspection] The sketch answers points 1-6 in order, then gives the test matrix (T1-T13, ADR-76 rows marked S), the slices, Joe's S2 steps and the open questions. Every path:line was checked against origin/main 7f61f9ecb9b: agent_launch.rs:8024/8041/8049, display_checks.rs:70/78/139/208/224/264, trusted_config.rs:122/153/322/369/379/389/399/449/480, bounded_process.rs:62/75/423, forge_lookup.rs:32/110, contained_boundary.rs:95/117, containment.rs:1463/1495, context.rs:258/279.
+    Probe findings: claude 2.1.337 --help shows no command that runs a shell command in its sandbox, so the sketch says this first and makes slice 1 a spike (a local API stand-in with claude -p --bare). Also found: run_bounded reaps a killed child (bounded_process.rs:423), so the Git deadline is not enforceable on a stalled filesystem without a helper thread. repo_git keeps GIT_CONFIG_* and the trace variables for 20+ callers, so the sketch adds a separate local_policy_git instead of changing it.
+    Residual risks: the stand-in, --bare together with --settings, whether LaunchContext is Send, and per-seat fields in the sandbox object are all unverified (open questions 1, 2, 7, 8).
+    Gates: structural guards OK; make check-ci-fast exit 0. untested=true (docs only).
+  created_at: 2026-12-18T08:34:30.910869090Z
+  modified_at: 2026-12-18T08:34:30.910869090Z
+  session_id: 01a2883e47c4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
