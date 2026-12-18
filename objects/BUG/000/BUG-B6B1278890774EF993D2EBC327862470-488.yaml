@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T10:26:35.839394903Z
+modified_at: 2026-12-18T10:36:36.448491753Z
 req_type: Bug
 tags:
 - agreed-id
@@ -547,6 +547,12 @@ comments:
   modified_at: 2026-12-18T10:26:35.839394903Z
   session_id: 01a288843562
   harness_version: codex-cli 0.167.0
+- id: 01a288b9-a0e0-7de2-9cff-37498b08ce66
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2727-s1pp-refusal-text` at head `d306321ee29041eef682c5be8ad2e29d49fca422`.'
+  created_at: 2026-12-18T10:36:36.448488026Z
+  modified_at: 2026-12-18T10:36:36.448488026Z
+  session_id: 01a288843562
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
