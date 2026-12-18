@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T00:51:12.928915375Z
+modified_at: 2026-12-18T01:21:40.059158402Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -674,6 +674,13 @@ comments:
   modified_at: 2026-12-18T00:51:12.928915375Z
   session_id: 01a286961f7d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a286bd-91b0-76c2-987c-e51b1dc6f5ff
+  author: joe
+  content: 'ADVISOR RULING 18:24 #6257 r1 (BUG-2840 S1'', Claude, one fix round, the round adds at most 60 lines). F1 BLOCKING, fix: store_hooks.rs:19 calls crate::git_ops unconditionally; guard the private-checkout probe with cfg(feature = "native") and verify with cargo check -p aida-core --no-default-features plus the native package. F2 NOT BLOCKING (a newline in a parent directory of the store''s Git dir is pathological): no change in this round; recorded as a follow-up on BUG-2840. Gate: LIGHT (one targeted cargo run + make check-ci-fast). Push to the same branch bug-2840-s1p-held-writer; do not widen scope.'
+  created_at: 2026-12-18T01:21:40.059158402Z
+  modified_at: 2026-12-18T01:21:40.059158402Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
