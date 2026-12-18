@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T15:31:30.644811608Z
+modified_at: 2026-12-18T15:32:45.360871330Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1075,6 +1075,17 @@ comments:
   created_at: 2026-12-18T15:28:04.395220448Z
   modified_at: 2026-12-18T15:28:04.395220448Z
   session_id: 01a28969e9ca
+- id: 01a289c8-c396-7342-aa8d-0746ccd3e5a2
+  author: joe
+  content: |-
+    ADVISOR RULING on the review of PR 6309 at fa8c00a324e (STORY-3607 S4'(b2a-2i), after its one fix round): changes requested. The finding is valid, but it concerns a test only: no case has a failed hold beside a passed one under hold tolerance. The reviewer confirms that the rule itself refuses correctly. This is landing code, so it does not land on a ruling. As announced, the PR closes, its branch stays, and the slice is cut again in two independent PRs with fresh reviews:
+    1. the omission rule (pr_train.rs and its tests) plus the missing case: .aida/tmp/brief-STORY-3607-s4pb2a2i-rule-signed.md, sha256 b3df0734c838, cap 150 lines;
+    2. the proof reuse (train_ci_display.rs, the display guard and tests), ported unchanged: .aida/tmp/brief-STORY-3607-s4pb2a2i-proof-signed.md, sha256 fe1cf4b79549, cap 240 lines.
+    S4'(b2a-2ii) waits for both.
+  created_at: 2026-12-18T15:32:45.360871330Z
+  modified_at: 2026-12-18T15:32:45.360871330Z
+  session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
