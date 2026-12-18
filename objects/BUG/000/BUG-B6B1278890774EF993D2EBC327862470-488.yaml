@@ -13,16 +13,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T10:39:41.674369441Z
+modified_at: 2026-12-18T10:40:06.399837959Z
 req_type: Bug
 tags:
 - agreed-id
 - deferred-comment:finding-hash:0cbec97d
+- deferred-comment:finding-hash:18fb943f
 - deferred-comment:finding-hash:19fef2d4
 - deferred-comment:finding-hash:64a98855
 - deferred-comment:finding-hash:837f79f6
 - deferred-comment:finding-hash:908cf7ff
 - deferred-comment:finding-hash:b320be39
+- deferred-comment:finding-hash:c88694d8
 - deferred-comment:finding-hash:e98e01da
 - deferred-comment:finding-hash:f8f7bd87
 - landing
@@ -559,6 +561,30 @@ comments:
   created_at: 2026-12-18T10:37:03.753374571Z
   modified_at: 2026-12-18T10:37:03.753374571Z
   session_id: 01a288843562
+- id: 01a288bc-d469-7ff1-b0ad-899f64169157
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c88694d8
+
+    from-review:PR-6296
+    Reviewed sha: d306321ee29041eef682c5be8ad2e29d49fca422
+
+    aida-cli-lib/src/gate/mandate_ship.rs:927 — AC2 requires “the store head it read”. Resolve TASK-404 as missing from store commit A, then advance the store to B (which adds TASK-404) after both snapshots and before refusal formatting. The new message lists TASK-404 beside B even though the lookup never considered B. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe refuses the same missing ID and provides no snapshot attribution. Carry the accepted lookup snapshot through to the refusal, and exercise a store advance between collection and formatting.
+  created_at: 2026-12-18T10:40:06.249321787Z
+  modified_at: 2026-12-18T10:40:06.249321787Z
+  session_id: 01a288ba0228
+- id: 01a288bc-d4ff-72e1-a768-73ba45817993
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18fb943f
+
+    from-review:PR-6296
+    Reviewed sha: d306321ee29041eef682c5be8ad2e29d49fca422
+
+    aida-cli-lib/src/gate/mandate_ship.rs:927 — AC2 requires “the store head it read”. With committed malformed Git-store metadata and a readable project legacy requirements store, dispatch_deps::load_store_for_lookup can fall back to the legacy store and return Some. For a named ID absent from that fallback, store_loaded is true and the refusal attributes the miss to the unreadable Git store's HEAD. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe gave no such attribution. Use the lookup source to establish that the captured Git head belongs to the source used. Add the corrupt-Git-store fixture with a readable legacy fallback.
+  created_at: 2026-12-18T10:40:06.399834232Z
+  modified_at: 2026-12-18T10:40:06.399834232Z
+  session_id: 01a288ba0228
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
