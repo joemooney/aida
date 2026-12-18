@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T01:27:27.640356595Z
+modified_at: 2026-12-18T02:18:00.893290045Z
 req_type: Story
 tags:
 - adopter
@@ -181,6 +181,25 @@ comments:
   modified_at: 2026-12-18T01:06:57.071559763Z
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286f1-279f-76d2-971e-9919caac44b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7701326d828fc0a68fcb3194c54c46b9c3753a9a and the four-file pending native-seat tree. The branch has no commits above the signed base before host handoff.
+
+    - AC2 (S2b) [evidence: behavioral-test and manual-inspection] `aida-cli-lib/src/review_prepare.rs:64` re-exports the new renderer in `aida-cli-lib/src/review_prepare/report.rs:4`. There are 15 moved functions and 4,081 matching tokens. The moved bytes match after removing the header and the 11 visibility words. The parent diff has four additions and 691 deletions. The outside caller at `aida-cli-lib/src/review_work_items.rs:1856` is covered by the passing `review_work_items` lane run.
+    - Block-comment follow-up [evidence: behavioral-test] The pre-fix assertion failed with rc=101 at `aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:176`. The fixed guard at line 164 counts real external module declarations from parsed parent items. The fixture for `scripts/check-portability.sh:260` produced no findings with a nested comment as the only declaration, then reported its test literal with a real gated declaration appended. The scanner is located relative to the checker itself so the isolated fixture suite can run it from a temporary Git root.
+    - Deep pass [evidence: manual-inspection] Both guards still require an adjacent exact `#[cfg(test)]` line and a single exact declaration. Probes covered absent, ungated, valid and comment-only declarations, including a nested block comment and a real declaration combined with the comment. The standalone guard crate also compiles the same source, so the Rust test uses the existing syn dependency in both crates.
+    - AC1's import guard passed with its existing inventory. AC3–AC5 remain subsequent extraction work.
+
+    Final targeted run (rc=0, tree 88a11a214c00cb9d8a52cdbcca7dd58a6bca76b3)
+
+    test result: ok. 139 passed; 0 failed; 0 ignored; 0 measured; 16556 filtered out; finished in 10.75s
+  created_at: 2026-12-18T02:18:00.893290045Z
+  modified_at: 2026-12-18T02:18:00.893290045Z
+  session_id: 01a286c2a318
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
