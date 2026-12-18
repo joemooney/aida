@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-18T12:33:11.361736035Z
+modified_at: 2026-12-18T12:33:19.459031375Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -608,6 +608,25 @@ comments:
   created_at: 2026-12-18T12:31:58.082767467Z
   modified_at: 2026-12-18T12:31:58.082767467Z
   session_id: 01a2890d636c
+- id: 01a28924-7d58-75e2-9a40-f2aa9c9f2ad6
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18, on the C6d sketch, PR 6306 at bba57ffcab0): the design is accepted. `hangup::Guard` is the one owner, and slice 1 arms it only around the wait on an owned rotating native Codex child.
+
+    Answers to the open questions:
+    1. Wait-only coverage is worth landing on its own. Nearly all of a session's time is spent in that wait. Cap 200 changed hand-written lines, title "(Refs TASK-4361)". The PTY test must first show the missed commit on main.
+    2. Restoring the action: a SIGHUP racing with the end of the wait is either caught and committed, or delivered under the restored action. It is never swallowed. A fixture with the signal at reaping and at restoration is required. If this cannot be done within the cap, stop and report it on the spec.
+    3. A later generation counts as started at admission to the fork attempt. d5224139 stays an accepted residual; the PR body states the limit.
+    4. Startup keeps the default action. No startup salvage. c76b3a53 stays an accepted residual.
+    5. No change to grant issuance or any authority code.
+
+    Later slices 1 to 3 of the sketch are NOT approved. The gaps before and between generations are short or idle, the files stay in the seat, and three rounds of wider coverage failed. After slice 1 lands, the advisor decides whether to complete the spec with those gaps as accepted residuals.
+
+    This is a ruling on the design. It is not a review approval of PR 6306.
+  created_at: 2026-12-18T12:33:19.459031375Z
+  modified_at: 2026-12-18T12:33:19.459031375Z
+  session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
