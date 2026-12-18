@@ -769,8 +769,23 @@ impl Intake {
         Ok(bytes)
     }
 
-    /// Fills `commits` and `blobs` with two Git processes. It decides nothing: what is
-    /// missing here is read singly and judged by the loop. All or nothing is kept.
+    // A failed read-ahead gives back its time (at most 10 s, once per command): it may
+    // make a pull slower, never make it refuse. The loop then reads singly what is missing.
+    // trace:BUG-2877 | ai:claude
+    fn read_ahead(&self, tip: &str, needed: &[&str], deadline: &mut Instant) {
+        if self.prefetch_failed.get() {
+            return;
+        }
+        let start = Instant::now();
+        let until = (*deadline).min(start + PREFETCH_LIMIT);
+        if self.prefetch(tip, needed, until).is_err() {
+            self.prefetch_failed.set(true);
+            *deadline += start.elapsed();
+        }
+    }
+
+    /// Fills `commits` and `blobs` with one `ls-tree` and two `cat-file` processes. It decides
+    /// nothing: the loop reads singly and judges what is missing. All or nothing is kept.
     // trace:BUG-2877 | ai:claude
     fn prefetch(&self, tip: &str, commits: &[&str], deadline: Instant) -> Result<()> {
         let run = |args: &[&str], input: &str, cap: usize| -> Result<Vec<u8>> {
@@ -800,10 +815,17 @@ impl Intake {
         }
         let ids: String = want.iter().map(|(id, _)| format!("{id}\n")).collect();
         let sizes = String::from_utf8(run(&["cat-file", "--batch-check"], &ids, CAP)?)?;
+        // One line per id, in order, each ended; `<id> missing` is left out singly.
+        anyhow::ensure!(
+            sizes.ends_with('\n') && sizes.lines().count() == want.len(),
+            "Intake read-ahead size answer is incomplete"
+        );
         let (mut kept, mut input, mut sum) = (vec![], String::new(), 0usize);
         for ((id, kind), line) in want.into_iter().zip(sizes.lines()) {
-            let size = line
-                .strip_prefix(&format!("{id} {kind} "))
+            let rest = line.strip_prefix(id).and_then(|r| r.strip_prefix(' '));
+            let rest = rest.context("Intake read-ahead size answer is out of order")?;
+            let size = rest
+                .strip_prefix(&format!("{kind} "))
                 .and_then(|size| size.parse::<usize>().ok())
                 .filter(|size| *size <= ENVELOPE_LIMIT && sum + size <= 32 * 1024 * 1024);
             if let Some(size) = size {
@@ -935,14 +957,7 @@ impl Intake {
             .filter_map(|line| line.split_whitespace().next())
             .skip_while(|id| checkpoint.as_deref().is_some_and(|tip| tip != *id))
             .collect();
-        // The error is dropped on purpose: the loop reads singly what is missing. One
-        // failure ends the attempts of this command, since each could cost 10 s.
-        // trace:BUG-2877 | ai:claude
-        if !self.prefetch_failed.get() {
-            let until = deadline.min(Instant::now() + PREFETCH_LIMIT);
-            self.prefetch_failed
-                .set(self.prefetch(tip, &needed, until).is_err());
-        }
+        self.read_ahead(tip, &needed, &mut deadline);
         for line in commits.lines() {
             if Instant::now() >= deadline {
                 bail!("Intake validation deadline exceeded");
@@ -2346,11 +2361,7 @@ mod bug_2881_git_lock_tests {
         Ok(())
     }
 
-    // trace:BUG-2877 | ai:claude
-    #[test]
-    fn bug_2877_expired_read_ahead_keeps_nothing() -> Result<()> {
-        let temp = tempfile::tempdir()?;
-        let intake = receipt_intake(temp.path())?;
+    fn one_receipt(intake: &Intake) -> Result<String> {
         let receipt = Receipt {
             version: 1,
             checksum: "1".repeat(64),
@@ -2359,13 +2370,41 @@ mod bug_2881_git_lock_tests {
             destination: None,
         };
         let path = format!("receipts/{}.json", receipt.checksum);
-        let tip = intake.build(None, &path, &serde_json::to_vec(&receipt)?)?;
+        intake.build(None, &path, &serde_json::to_vec(&receipt)?)
+    }
+
+    // trace:BUG-2877 | ai:claude
+    #[test]
+    fn bug_2877_expired_read_ahead_keeps_nothing() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let tip = one_receipt(&intake)?;
         let sizes = || (intake.commits.borrow().len(), intake.blobs.borrow().len());
         assert_eq!(sizes(), (1, 1));
         intake.commits.borrow_mut().clear();
         intake.blobs.borrow_mut().clear();
         assert!(intake.prefetch(&tip, &[&tip], Instant::now()).is_err());
         assert_eq!(sizes(), (0, 0));
+        Ok(())
+    }
+
+    // A failed read-ahead gives its time back once; a good one costs none. trace:BUG-2877 | ai:claude
+    #[test]
+    fn bug_2877_failed_read_ahead_gives_its_time_back() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let tip = one_receipt(&intake)?;
+        let (start, before) = (Instant::now() + Duration::from_secs(30), Instant::now());
+        let mut deadline = start;
+        intake.read_ahead(&"0".repeat(40), &[], &mut deadline);
+        assert!(deadline > start && deadline - start <= before.elapsed());
+        let failed = deadline;
+        intake.read_ahead(&"0".repeat(40), &[], &mut deadline);
+        assert!(intake.prefetch_failed.replace(false) && deadline == failed);
+        (intake.commits.take(), intake.blobs.take());
+        intake.read_ahead(&tip, &[&tip], &mut deadline);
+        let sizes = (intake.commits.borrow().len(), intake.blobs.borrow().len());
+        assert!(!intake.prefetch_failed.get() && deadline == failed && sizes == (1, 1));
         Ok(())
     }
 
