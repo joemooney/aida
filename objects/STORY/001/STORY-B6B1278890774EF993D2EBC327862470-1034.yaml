@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T05:03:33.152841116Z
+modified_at: 2026-12-18T05:05:59.979055605Z
 req_type: Story
 tags:
 - architecture
@@ -840,6 +840,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-17 22:10 MST: next STORY-3962 slice = SKETCH ONLY for first-wave item 2 (regeneration experiments: regen, reconstitute, the regen part of compete). Codex lane, docs-only PR, Refs, one commit: docs/plans/2026-12-18-story-3962-regen-out-of-core.md. It must state: (a) the destination under AC1 (own crate+program in this repo if it needs core code, else its own repository) with the caller evidence (rg) for each; (b) the one seam the digest and status line keep (a command with machine-readable output or a small shared crate; no copied core code, AC2); (c) what of compete.rs stays in core (the vendor adapter used by launch and review) and what moves; (d) a slice list, each <=300 changed hand-written lines, pure moves and deletions counted separately, in landing order, each with its must-fail check; (e) the CI check of AC3 for the new part. No code changes. Advisor signs the sketch before any code slice. Order after it: server/web (needs the Postgres decision: separate sketch), then aida dev last. The deferred one-line findings (dev_cmd.rs unused detect_distributed_store import from #6270, controls.rs:134 comment if still present) ride the first regen code slice, not their own PR.'
   created_at: 2026-12-18T05:03:33.152841116Z
   modified_at: 2026-12-18T05:03:33.152841116Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2878a-f3cf-7e91-bb82-39b1eb8f90eb
+  author: joe
+  content: 'ADVISOR SIGNED 22:08 MST: regen sketch brief .aida/tmp/brief-STORY-3962-regen-sketch-signed.md (sha256 37203ef32b96), codex, drive, docs-only, branch story-3962-regen-sketch, one commit, Refs. Change from the product draft: no cargo run (FASTTRACK). R1 a part with no usage evidence may be recommended for deletion instead of a move (ADR-602 e), stated per part. R2 the 250-line cap is soft.'
+  created_at: 2026-12-18T05:05:59.979055605Z
+  modified_at: 2026-12-18T05:05:59.979055605Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
 history:
