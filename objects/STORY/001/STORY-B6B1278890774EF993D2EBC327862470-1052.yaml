@@ -48,7 +48,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-18T23:42:22.979471783Z
+modified_at: 2026-12-18T23:52:23.760163551Z
 req_type: Story
 tags:
 - architecture
@@ -213,6 +213,12 @@ comments:
   modified_at: 2026-12-18T23:42:22.979471783Z
   session_id: 01a28b66d0b0
   harness_version: codex-cli 0.167.0
+- id: 01a28b92-31d0-78a0-9e96-9d1fdc4efd0f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4063-s1c-deferred` at head `14d5a3ab2f92204109c349c284728dd13976caca`.'
+  created_at: 2026-12-18T23:52:23.760159452Z
+  modified_at: 2026-12-18T23:52:23.760159452Z
+  session_id: 01a28b66d0b0
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
   author: joe
