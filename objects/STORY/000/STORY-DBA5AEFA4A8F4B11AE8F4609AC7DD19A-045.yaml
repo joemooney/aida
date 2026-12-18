@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T08:34:30.910869090Z
+modified_at: 2026-12-18T08:37:09.773700174Z
 req_type: Story
 tags:
 - containment
@@ -763,6 +763,17 @@ comments:
   modified_at: 2026-12-18T08:34:30.910869090Z
   session_id: 01a2883e47c4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2884c-472d-7fa1-90c5-5f928ba3962a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 01:45 MST on the display-probe sketch (PR 6288 at 73580380deb, docs only). The sketch may land as a record once its review is clean. ONLY SLICE 1 (the spike, docs only) is signed off in principle; slices 2-6 are NOT signed and get no brief before the spike's result is ruled on.
+    Q1: answered by the spike. Q2: yes, a loopback stand-in is not a model call, provided nothing leaves the host: dummy key, no real credential read or passed, and the spike shows that no other host is contacted. Q4: only a person starts the probe; the optional background start is dropped. Q3, Q5, Q6, Q7: decided after the spike.
+    Q8, read in the code at main: YES, the sandbox object carries per-seat paths (session/containment.rs, contained_settings_json_with_boundary: filesystem.denyWrite gets the store paths and the main checkout's git denies). A hash of the whole object, as point 3 proposes, would miss for nearly every seat. The spike must therefore also list which fields of the object govern AF_UNIX connects, and show by a second run with different filesystem paths that those paths do not change the answer. If that cannot be shown, the cache design falls.
+    STOP RULE: if the stand-in cannot run the seat's own sandbox, paste stays off for contained seats, slices 2-6 are dropped, and the story is cut to what main already has. No display access by default without the operator's yes to the finished design. Priority stays LOW: product schedules the spike only when nothing else signed is waiting.
+  created_at: 2026-12-18T08:37:09.773700174Z
+  modified_at: 2026-12-18T08:37:09.773700174Z
+  session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
