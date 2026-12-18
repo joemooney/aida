@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T03:53:20.742003682Z
+modified_at: 2026-12-18T03:53:31.248626919Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -437,6 +437,21 @@ comments:
   content: 'ADVISOR RULING 20:56 MST, #6266 r1 (BUG-2883 S2''a, codex, ONE fix round, adds at most 30 lines). F1 BLOCKING (small): scripts/intent-loopback-test.py:224 and :468-469 index the list response by ''messages'' unconditionally, so the harness crashes with TypeError when --aida (or PATH) selects a binary from before this PR, whose list emits a bare JSON array. FIX: one helper in the harness that accepts both shapes (a list = messages with no last_pull; an object = .messages and .last_pull) and is used at both sites; the stale-view case then reports ''freshness missing'' for the old binary instead of crashing. The CLI keeps emitting only the object. A must-fail: run the stale-view case against a fixture response shaped as a bare list. F2 (validate last_pull is a timestamp or null, and a synced-clone case) DEFERRED, noted on BUG-2883. Same branch bug-2883-s2pa-last-pulled, Refs BUG-2883, LIGHT gate, clean review after push. A blocking finding after this round: the advisor rules on it, no third round.'
   created_at: 2026-12-18T03:53:20.589695878Z
   modified_at: 2026-12-18T03:53:20.589695878Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28748-969d-7cf3-8668-969000767af5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6266):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4316e3443b59
+    Recorded: 2026-12-18T03:40:33.392558889+00:00
+    Findings:
+    1. The documented loopback --aida option can select the binary built from protected main 6210796891b2098203d97bef97a822bc12348a3f, including in --only stale runs. Main's intent list emits a top-level JSON array, which the base harness consumes and can report as a behavioral gap. This PR's scripts/intent-loopback-test.py:224 and :468–469 unconditionally index that array by the string 'messages', raising TypeError and aborting the report. The same occurs when PATH still points to the installed base build. Decode the two list response shapes inside the harness so it can compare binaries and report missing freshness on the base binary. The new CLI should continue emitting only the signed object format.
+    2. Deferred follow-up. The stale-view loopback case at scripts/intent-loopback-test.py:464–476 treats key presence as proof that list communicated freshness. With all three messages missing and empty stderr, an output such as {"messages":[],"last_pull":"garbage"} passes and is reported as held. The pinned base at 6210796891b2098203d97bef97a822bc12348a3f requires an explanatory stderr match when messages are missing. Validate that the value is a timestamp or the expected null for a never-synced clone, and exercise a previously synced clone so an always-null implementation cannot pass both scenarios.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T03:53:31.037195391Z
+  modified_at: 2026-12-18T03:53:31.037195391Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
