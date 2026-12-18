@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T08:27:52.104465950Z
+modified_at: 2026-12-18T08:54:50.275582794Z
 req_type: Story
 tags:
 - architecture
@@ -1031,6 +1031,20 @@ comments:
   modified_at: 2026-12-18T08:22:25.866726042Z
   session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2885c-752a-7593-8ba8-623da204d0c8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0f3732206be09a764a2dc45d3cc7f74d61f60e43 and the pending Round 1 tree 2274d5c1e2ee77942e2f78fc9861e998d12e4c3e.
+
+    AC4: [evidence: behavioral-test] The round covers the retired command and surviving harvest workflow. The regression at aida-cli-lib/src/tests/story_3962_reconstitute_removed_tests.rs:6 checks registry absence, confirms the populated file, verifies that the acceptance text reaches the edit command, and checks the consumed marker. Dropping every candidate failed at the edit assertion. The restored tree passed the 71-test targeted run.
+
+    Round 1 inspection verified that aida-cli-lib/src/exposition.rs matches origin/main byte for byte and that the remaining overview, agent and reporting guidance reflects the retired probe. Cross-reference and format checks matched the legacy wrapped JSON to the current parser. The fixture passes arguments literally to an isolated recording stub, and the assertion distinguishes the edit from the subsequent ledger comment. The focused path covers one candidate, with existing parser and filter tests covering empty and multiple entries. The round changes no authority boundary. The remaining story criteria are outside this Refs slice. Hosted CI and independent review are pending publication.
+  created_at: 2026-12-18T08:54:50.275582794Z
+  modified_at: 2026-12-18T08:54:50.275582794Z
+  session_id: 01a288437e56
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
