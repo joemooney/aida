@@ -262,6 +262,27 @@ comments:
   modified_at: 2026-12-18T00:41:59.784987968Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28699-665f-7fe1-af95-651023402391
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2883):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3248c51bc0d2
+    Recorded: 2026-12-18T00:40:08.920903157+00:00
+    Findings:
+    1. Restore recovery when a valid intake profile exists but the private worktree is absent. At aida-cli-lib/src/intent_intake.rs:583–608, an already enrolled clone whose first init was interrupted before the worktree was created, or whose empty intake cache was removed, now fails intent list or pull with ENOENT. Pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83, lines 560–580, initializes the missing independent checkout using the existing profile and continues. Keep fresh initialization distinct from permission repair of existing directories, preserve the clone's profile, and exercise retry with the normal pull entry point.
+    2. Preserve re-enrollment for a valid search-only worktree directory. With an owner-owned mode-0700 intake root and an otherwise valid enrolled repo, remove the owner's read bit from worktree (use 0311 under an unprivileged account). Pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83, lines 582–609, uses symlink_metadata on worktree and opens the readable .git by its known name, so repeated enroll succeeds. This head adds an O_RDONLY open of worktree at aida-cli-lib/src/intent_intake.rs:442–451 and returns its EACCES at line 638 even when all four directory modes already pass the baseline checks. Avoid requiring readable directory handles when no repair is needed and add a re-enrollment regression test.
+    3. AC4 says “AIDA creates its own folders with the permissions it needs, without changing folders it didn't create.” At aida-cli-lib/src/intent_intake.rs:440–456 and 606–625, an owner-owned 0700 intake root containing an independently initialized chmod-0775 worktree is sufficient to trigger chmod. The helper has no evidence AIDA created the directories and changes them even if the subsequent Git config validation refuses the repo. Pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83, lines 582–609, left the existing directories untouched. Restrict automatic repair to directories proven to be AIDA-created and cover refusal without mutation for independently created folders. Validate every ancestor's ownership before changing any child.
+    4. AC4 says “Enrolling works with umask 0002.” At aida-cli-lib/src/intent_intake.rs:474 and 445, a newly created intake root under a setgid Git common directory (for example mode 02775) inherits setgid on Linux, so its mode is 02700. The exact 0700 guard skips mode repair, leaving Git's new .git group-writable under umask 0002. The subsequent Private::open at line 608 refuses enrollment. Both pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83 and this head refuse this case. Exercise the setgid-parent fixture and ensure Git's fresh intake directories are created safely there while preserving the product Git directory's mode.
+    5. The PR title and sole commit subject at 3248c51bc0d2d5485142a190ee1791f515138c23 still use (BUG-2883) despite the unmet claimed enrollment criterion. Fix AC4 before completing BUG-2883, or use (Refs BUG-2883) in both the PR title and every applicable commit subject for a partial landing.
+    6. Deferred follow-up for the advisor. BUG-2883 currently reads Done. Before landing any partial (Refs BUG-2883) rework, restore In Progress so the BUG-2696 Refs reconciliation rule in aida-cli-lib/src/db_reconcile.rs cannot complete it. A fully corrected completion can retain Done.
+    7. Deferred follow-up for AC1 from unchanged slice 1. The generated untraced list is accurate for this completion diff. Pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83 and this head both return published:true with sent:0 for a repeated --file, despite the criterion's no-send JSON wording. The prior PR #6250 finding also covers a peer advancing the destination between the tip probe and push, which can produce a nonzero count for an up-to-date push. Both paths are unchanged at aida-cli-lib/src/intent_intake.rs:1134–1225 and 1945–1956. Make the flag and count reflect the actual ref transition, preserve the separate already-published text, and trace a regression test for both no-op cases.
+    8. Deferred follow-up for AC2 from unchanged slice 1. The completion diff adds no test tracing this criterion. The inherited regression test checks “is not saved here” but does not assert the retry-file instruction. In the already-deferred PR #6250 accepted-tip duplicate scenario, the current wrapper at aida-cli-lib/src/intent_intake.rs:1938–1939 still says the message is not saved even though the retained tip can be sent by bare publish. Pinned main 34fec4acd0a4845c6cedfa56c63810777f09eb83 does the same. Trace explicit tests for the fresh refusal's same-file guidance and the retained-tip retry, and keep the diagnostics accurate for each path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T00:42:09.887616818Z
+  modified_at: 2026-12-18T00:42:09.887616818Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
