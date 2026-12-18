@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T10:59:36.019543306Z
+modified_at: 2026-12-18T11:02:25.691663133Z
 req_type: Story
 tags:
 - architecture
@@ -40,6 +40,8 @@ tags:
 - deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
 - deferred-comment:finding-hash:944074d9
+- deferred-comment:finding-hash:a22a7917
+- deferred-comment:finding-hash:a379628a
 - deferred-comment:finding-hash:b022a99d
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
@@ -1106,6 +1108,30 @@ comments:
   created_at: 2026-12-18T10:59:36.019539737Z
   modified_at: 2026-12-18T10:59:36.019539737Z
   session_id: 01a288ae236f
+- id: 01a288d1-43ff-7932-a86e-9f77c575c8a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a22a7917
+
+    from-review:PR-6299
+    Reviewed sha: 1e00b21752b09682f54eb149c0b7fd998672e86c
+
+    The reason validator at scripts/check-help-golden-cochange.sh:39 accepts malformed spec IDs. For AC3’s requirement to refuse “a new top-level command in core without a stated reason,” the implementation documents a matching entry with a spec ID. Adding a new command with `grant-inspect: STORY-1A2 Reads active grants` passes the regex, even though the canonical ID parser in aida-core/src/object_store.rs:129–148 rejects `1A2` as the sequence. The expected result is a missing or invalid reason diagnostic. Match the supported ID shape and add a malformed-numeric-component fixture. Pinned main ee090071fe67090c6bc0f67551a160bd5a8d342d had no reason check.
+  created_at: 2026-12-18T11:02:25.535845352Z
+  modified_at: 2026-12-18T11:02:25.535845352Z
+  session_id: 01a288ce768c
+- id: 01a288d1-449b-7df2-afa5-bb0dce9572d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a379628a
+
+    from-review:PR-6299
+    Reviewed sha: 1e00b21752b09682f54eb149c0b7fd998672e86c
+
+    A stale reason can satisfy the requirement in STORY-3962 AC3 to refuse “a new top-level command in core without a stated reason.” Once a command entered with a reason is removed, the removal passes without touching the reason file. Later a different command can use that same name, so lines 33–39 see a new heading but accept the unchanged line for the retired command. Expected a reason for the newly introduced command. Require a fresh or changed entry for a new name, or enforce removal of obsolete entries, and cover removal followed by name reuse. Pinned main ee090071fe67090c6bc0f67551a160bd5a8d342d had no reason check.
+  created_at: 2026-12-18T11:02:25.691659402Z
+  modified_at: 2026-12-18T11:02:25.691659402Z
+  session_id: 01a288ce768c
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
