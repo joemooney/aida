@@ -1,10 +1,9 @@
 job: landing-drought
-last_run: 2026-12-18T19:03:53.313007301Z
+last_run: 2026-12-18T19:18:30.435722452Z
 last_by:
-  seat: advisor
-  session: 01a28a4b-e920-7353-836c-0d25f893397f
-  vendor: claude
-result: failed:1
+  seat: substrate
+  vendor: tick
+result: ok
 failure_trips:
 - trip_id: landing-drought@2026-12-16T00:30:08.977547321Z
   at: 2026-12-16T00:30:08.977547321Z
