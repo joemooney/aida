@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T19:28:21.446286689Z
+modified_at: 2026-12-18T19:30:32.938497628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -989,6 +989,13 @@ comments:
   created_at: 2026-12-18T19:28:21.446282333Z
   modified_at: 2026-12-18T19:28:21.446282333Z
   session_id: 01a28a9d73ab
+- id: 01a28aa2-7857-7d11-ac33-73ce22cdacca
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 12:41 MST) on the review of PR 6324 at 33fb092652c (BUG-2840 S2 after its only fix round): request-changes, the finding is VALID. A store whose signing key is set only for the live store rolls back on main and fails in the private checkout. As ruled before the round, the PR ends here, the branch stays, and the slice is cut again: branch bug-2840-s2b-live-settings at the same head, brief .aida/tmp/brief-BUG-2840-s2b-signed.md (sha256 9124904e9ecc), Claude, strict, Refs, one new commit of at most 60 lines. It copies the live store''s signing and rebase settings to the replay in general, which also covers the deferred rollback part (signing turned on only in the live store, rebaseMerges by branch). The same gap in the pull stays a follow-up.'
+  created_at: 2026-12-18T19:30:32.938497628Z
+  modified_at: 2026-12-18T19:30:32.938497628Z
+  session_id: 01a28a94-55c7-7151-8cee-7a4c778e87c8
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
