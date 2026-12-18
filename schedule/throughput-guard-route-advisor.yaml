@@ -5,3 +5,10 @@ last_by:
   session: 01a28a4b-e920-7353-836c-0d25f893397f
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6311 is approved at 99b93021 and has not landed for 240 min (approved at 99b930215906) -> land #6311 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6318 is approved at 483d65e6 but held, and has not landed for 64 min: rework hold: CHANGES REQUESTED for PR-6318 at 5370a7bb78a0 (covered specs are missing; human clear required) -> rule on the hold on #6318, then land it; [STUCK-MERGE] #6322 is approved at 013c4bd5 and has not landed for 66 min (approved at 013c4bd572c8) -> land #6322 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6325 is approved at 24228a91 and has not landed for 30 min (approved at 24228a9121aa) -> land #6325 (the reconciler shows READY: add to next train)'
+due_since: 2026-12-18T19:32:39.991028942Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-18T19:32:39Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6311 is approved at 99b93021 and has not landed for 240 min (approved at 99b930215906) -> land #6311 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6318 is approved at 483d65e6 but held, and has not landed for 64 min: rework hold: CHANGES REQUESTED for PR-6318 at 5370a7bb78a0 (covered specs are missing; human clear required) -> rule on the hold on #6318, then land it; [STUCK-MERGE] #6322 is approved at 013c4bd5 and has not landed for 66 min (approved at 013c4bd572c8) -> land #6322 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6325 is approved at 24228a91 and has not landed for 30 min (approved at 24228a9121aa) -> land #6325 (the reconciler shows READY: add to next train)'
