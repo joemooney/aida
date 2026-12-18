@@ -1,0 +1,25 @@
+id: 01a28995-5535-71b3-84c2-a082ecedbea7
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-706
+agreed_id: BUG-2979
+title: aida term collides between BUILTIN_TYPE_WORDS shorthand and external aida-term
+description: |-
+  Observed on aida 0.17.0 (21cc2282ce / 36f3ec23f0e) when aida-term (-> aida-herdr) is installed on PATH:
+  - 'aida --help' advertises 'term   external ~/.local/bin/aida-term'.
+  - 'aida term --version' and 'aida term --help' dispatch to external aida-term (aida-herdr).
+  - Bare 'aida term' (2 args) is rewritten earlier by rewrite_type_alias() in aida-cli-lib/src/argv_rewrite.rs:317-336 into 'aida list --type term' (because 'term' is in BUILTIN_TYPE_WORDS), printing 'No requirements found.' instead of launching aida-term.
+
+  Expected: consistent behavior and help output — either external_cmd::discover / aida --help should not advertise a name intercepted by rewrite_type_alias() (and warn/document using 'aida herdr'), OR bare 'aida term' should behave consistently with 'aida term <args>'.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T14:36:34.997363087Z
+modified_at: 2026-12-18T14:36:34.997363087Z
+req_type: Bug
+filed_at:
+  code_sha: 36f3ec23f0e60474392367385273335e9397a4dc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 36f3ec23f0e
+  vendor: antigravity
