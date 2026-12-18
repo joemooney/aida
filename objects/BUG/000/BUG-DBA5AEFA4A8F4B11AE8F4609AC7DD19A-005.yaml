@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T06:53:35.401958164Z
+modified_at: 2026-12-18T06:54:23.013535203Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1836,6 +1836,13 @@ comments:
   created_at: 2026-12-18T06:53:35.401954502Z
   modified_at: 2026-12-18T06:53:35.401954502Z
   session_id: 01a287e94768
+- id: 01a287ee-2e00-78f1-add9-2ed8272def30
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 23:58 MST on #6278 @c75ac5d0 (BUG-2863 S1c-prime): CHANGES REQUESTED with three blocking findings (the supervisor can hold admission.lock past a waiter deadline through OwnershipStore::read_lock and receipt I/O; ordinary lease teardown strands a confirmed-dead attempt in Superseding during a drain; no ADR-76 coverage for the receipt shortcut and aged branch). Per the 22:55 ruling: #6278 CLOSED, branch bug-2863-s1cp KEPT at c75ac5d0; NO further slices. BUG-2863 goes BACK TO THE SKETCH. Root cause across #5988, #6006, #6269 and #6278: receipt and ownership I/O run inside the admission transaction, and every fix moves that I/O around inside the lock. The amended sketch (docs-only lane, codex, Refs, amends docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md) must answer: (1) how receipt/ownership I/O leaves admission.lock entirely (e.g. admission records a durable settling intent and releases; a separate unlocked settler publishes receipts and then records the result under a short admission hold that does no I/O beyond state.json); (2) how a lease ended by ordinary teardown counts as settled (quiescence for provably ended leases); (3) the test matrix: waiter bound under a held ownership lock, teardown during a drain, receipt-present with a busy writer, aged vs recent. Max 200 lines. Advisor signs before any code. Operator mode stays (Joe merges). F-p2 deferrals (dropped deferral report, writer inventory) carry into the sketch.'
+  created_at: 2026-12-18T06:54:23.013535203Z
+  modified_at: 2026-12-18T06:54:23.013535203Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
