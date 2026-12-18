@@ -15,9 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T12:28:03.737743684Z
+modified_at: 2026-12-18T12:32:26.508968415Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:1043c9df
+- deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
 - deferred-comment:finding-hash:2e6ac113
@@ -27,11 +29,15 @@ tags:
 - deferred-comment:finding-hash:45b971a9
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:54f07cc3
+- deferred-comment:finding-hash:552f26dd
 - deferred-comment:finding-hash:6876068d
 - deferred-comment:finding-hash:6bc2cb5b
+- deferred-comment:finding-hash:7f7199b7
 - deferred-comment:finding-hash:87a31b4b
 - deferred-comment:finding-hash:8f838ed4
+- deferred-comment:finding-hash:94104a3b
 - deferred-comment:finding-hash:95cfa440
+- deferred-comment:finding-hash:9711f85c
 - deferred-comment:finding-hash:9c331719
 - deferred-comment:finding-hash:9ebbef57
 - deferred-comment:finding-hash:a25060fb
@@ -40,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:b47904ad
 - deferred-comment:finding-hash:bca765ca
+- deferred-comment:finding-hash:cbe1095e
 - deferred-comment:finding-hash:cc8ca5af
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
@@ -1657,6 +1664,90 @@ comments:
   modified_at: 2026-12-18T12:28:03.737743684Z
   session_id: 01a288c4-7a27-71f1-a6d4-72de2529c72a
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28923-a8b5-7803-a6f6-9177f30436ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f7199b7
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:57,121–140,157–158,165,177–200 — The published note still recommends B. The signed 05:30 MST ruling selects A and schedules the decision section for S3-1. Add A1–A7 there and mark the stored rows, source-switch/missing-row checks, automatic routing refusals and local retry/worker proposals as superseded. Update the active matrix and slice order. The late floor check applies across landing policies on automatic trains. Manual trains get the covered-car liveness check only, so the manual floor-lapse row conflicts with A3.
+  created_at: 2026-12-18T12:32:25.269187369Z
+  modified_at: 2026-12-18T12:32:25.269187369Z
+  session_id: 01a28920af32
+- id: 01a28923-a9d9-7481-81ac-c45f46e1faaa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1043c9df
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:93–106,159 — The moving-ref fixture changes the ref after capture. A reader that resolves origin/main at capture and saves its result can still pass, reproducing the evidence gap cited in the #6072 ruling. Move the tracking ref after the verified base SHA is established and before the relevant path read. Choose a car whose protected-path result differs against the decoy ref, preserve earlier base-gate success, and require the live-ref substitution to fail. Keep the safe-path and consenting manual controls and assert the protected automatic case withholds the merge.
+  created_at: 2026-12-18T12:32:25.561426893Z
+  modified_at: 2026-12-18T12:32:25.561426893Z
+  session_id: 01a28920af32
+- id: 01a28923-aa94-7681-8ef7-60db3cbec26b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9711f85c
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:71,160,169–175 — The matrix leaves 'later transport retry' ambiguous. A retry after a forge response already re-enters the attempt closure. The inner ETXTBSY retry at aida-term/src/process_retry.rs:25,81 can still reuse an earlier successful check. Add a production-path fixture that fails the first spawn before a child starts, lapses the cover during the retry delay, then expects zero launched children and the liveness refusal. The original cover and a stable retry control should pass the earlier gates.
+  created_at: 2026-12-18T12:32:25.748269041Z
+  modified_at: 2026-12-18T12:32:25.748269041Z
+  session_id: 01a28920af32
+- id: 01a28923-ab59-7c33-849e-caba0323750b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94104a3b
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:44–49,68–71,84–100,155 — Clarify how fresh mode eligibility is paired with an already-issued cover. A car that passed the final refresh as Drain can change to Drive before the new local read and have no existing cover to recheck. Iterating only existing covers is vacuously successful in that case. A Drive car can also acquire a human-only exclusion while its old mandate remains live. Document the refusal and test both cases. The existing member gate requires successful mandate coverage for supervised admission, and mandate_cover_still_active checks the mandate against the previously issued cover, so liveness alone is insufficient evidence for the changed car.
+  created_at: 2026-12-18T12:32:25.945409395Z
+  modified_at: 2026-12-18T12:32:25.945409395Z
+  session_id: 01a28920af32
+- id: 01a28923-ac10-76a0-a2cc-9d2803032744
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbe1095e
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:156,177–183 — The neutral-tag control edits before refresh, where main compares the whole TrainCoverage evidence including raw policy_specs (pr_train_verified.rs:58–62,538–543,650). A late check under signed A cannot make that control land if the old equality already refused it. Move the positive control to after the final refresh, or explicitly specify a change to the existing equality and its evidence contract.
+  created_at: 2026-12-18T12:32:26.128867087Z
+  modified_at: 2026-12-18T12:32:26.128867087Z
+  session_id: 01a28920af32
+- id: 01a28923-acc5-71b3-b4d5-30fcc9c166eb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:552f26dd
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:154,161 — The hold fixtures leave the injected evidence ambiguous. A placement that writes both a label and a canonical marker may still refuse with the target read deleted. Inject canonical-marker-only and forge-label-only state independently and distinguish source and train PRs. For Q5 keep the stable child reading the persisted merge-attempt checkpoint at spawn.
+  created_at: 2026-12-18T12:32:26.309152242Z
+  modified_at: 2026-12-18T12:32:26.309152242Z
+  session_id: 01a28920af32
+- id: 01a28923-ad8c-7d92-89a9-0f9ef1a23d34
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2554468d
+
+    from-review:PR-6305
+    Reviewed sha: c214751890c3bfb67c8cfd5a2ce5000cb7d0a4f0
+
+    docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:4,15,97–98,129–130,144 — Clarify the historical source anchor and the activation dependency in the decision update. PR #6297 is merged at pinned main 21cc2282ce0c91d79b521f33a6b2746150397bfd. It shifted the cited pr_train.rs line numbers and journal resume code, while the relevant transport and recovery behavior in this review still applies. Name BUG-2833 defect 2 explicitly, since BUG-2833 itself is Completed and checking its status alone would incorrectly satisfy the activation prerequisite.
+  created_at: 2026-12-18T12:32:26.508964267Z
+  modified_at: 2026-12-18T12:32:26.508964267Z
+  session_id: 01a28920af32
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
