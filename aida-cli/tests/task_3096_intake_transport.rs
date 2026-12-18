@@ -192,6 +192,7 @@ fn remote(temp: &TempDir) -> PathBuf {
     path
 }
 
+// trace:BUG-2883.ac7c0d05 | ai:codex
 #[test]
 fn bug_2883_list_says_when_it_last_pulled() {
     use chrono::{DateTime, TimeDelta, Utc};
@@ -226,6 +227,7 @@ fn bug_2883_list_says_when_it_last_pulled() {
     assert_eq!(list()["last_pull"], old);
 }
 
+// trace:BUG-2883.ac7c0d05 | ai:codex
 #[test]
 fn bug_2883_recreated_checkout_shows_no_old_stamp() {
     let (sender, f) = (Fixture::new(), Fixture::new());
@@ -1715,9 +1717,40 @@ fn push_hook_refusal_reports_diagnostic_once_and_keeps_accepted_checkpoint() {
     assert_eq!(fs::read(&checkpoint).unwrap(), accepted);
 }
 
-// trace:BUG-2883 | ai:codex
+// trace:BUG-2883.ac7bc4c4 | ai:codex
 #[test]
 fn bug_2883_publish_reports_what_was_sent() {
+    let temp = tempfile::tempdir().unwrap();
+    let remote = remote(&temp);
+    let f = Fixture::new();
+    f.enroll(&remote);
+    f.note("Accepted record");
+    let args = [
+        "intent",
+        "publish",
+        "--file",
+        "envelope.json",
+        "--reviewed",
+        "--json",
+    ];
+    let first = f.run(&args);
+    good(&first);
+    let first: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(first["published"], true);
+    assert_eq!(first["sent"], 1);
+    assert!(first.get("already_published").is_none());
+
+    let duplicate = f.run(&args);
+    good(&duplicate);
+    let duplicate: Value = serde_json::from_slice(&duplicate.stdout).unwrap();
+    assert_eq!(duplicate["published"], false);
+    assert_eq!(duplicate["sent"], 0);
+    assert_eq!(duplicate["already_published"], true);
+}
+
+// trace:BUG-2883.ac46b30e | ai:codex
+#[test]
+fn bug_2883_refused_push_names_the_file_as_data() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
@@ -1729,31 +1762,44 @@ fn bug_2883_publish_reports_what_was_sent() {
     let hook = remote.join("hooks/pre-receive");
     fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
-    let refused = f.publish();
+
+    let file = "a $HOME `id`.json";
+    fs::rename(f.root.join("envelope.json"), f.root.join(file)).unwrap();
+    let args = ["intent", "publish", "--file", file, "--reviewed", "--json"];
+    let refused = f.run(&args);
     bad(&refused, "Intake push refused:");
     bad(&refused, "is not saved here");
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        stderr.lines().any(|line| line == format!("File: {file}")),
+        "{stderr}"
+    );
+    assert!(
+        !stderr
+            .lines()
+            .any(|line| (line.contains("aida ") || line.contains("--file")) && line.contains(file)),
+        "{stderr}"
+    );
+
+    let control_file = "a\nsecond line.json";
+    fs::copy(f.root.join(file), f.root.join(control_file)).unwrap();
+    let control = f.run(&["intent", "publish", "--file", control_file, "--reviewed"]);
+    bad(&control, r"File: a\nsecond line.json");
+    assert!(!String::from_utf8_lossy(&control.stderr).contains(control_file));
 
     let bare = f.run(&["intent", "publish", "--json"]);
     good(&bare);
     let result: Value = serde_json::from_slice(&bare.stdout).unwrap();
     assert_eq!(result["published"], false);
     assert_eq!(result["sent"], 0);
+    assert!(result.get("already_published").is_none());
 
     fs::remove_file(hook).unwrap();
-    for sent in [1, 0] {
-        let out = f.run(&[
-            "intent",
-            "publish",
-            "--file",
-            "envelope.json",
-            "--reviewed",
-            "--json",
-        ]);
-        good(&out);
-        let result: Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(result["published"], true);
-        assert_eq!(result["sent"], sent);
-    }
+    let retried = f.run(&args);
+    good(&retried);
+    let result: Value = serde_json::from_slice(&retried.stdout).unwrap();
+    assert_eq!(result["published"], true);
+    assert_eq!(result["sent"], 1);
 }
 
 // trace:TASK-3096 | ai:codex
