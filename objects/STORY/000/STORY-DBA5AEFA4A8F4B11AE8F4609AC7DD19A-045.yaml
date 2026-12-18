@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T04:02:58.963973387Z
+modified_at: 2026-12-18T04:03:08.844042309Z
 req_type: Story
 tags:
 - containment
@@ -591,6 +591,20 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6262-r2.md'
   created_at: 2026-12-18T04:02:58.806856486Z
   modified_at: 2026-12-18T04:02:58.806856486Z
+  session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28751-66d4-7893-9a1f-47e4e7739d23
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6262):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 56e7e2ef4206
+    Recorded: 2026-12-18T03:44:23.089646924+00:00
+    Findings:
+    1. STORY-3597 F1 — the refusal notice can still terminate an otherwise valid attended launch. The signed fix brief says ‘the notice is best-effort, the launch goes on.’ With stdin and stdout still attached to the foreground terminal, paste enabled, and stderr redirected to a pipe whose consumer exits before the Probe refusal, agent_launch.rs:8031–8055 passes the real stderr to display_checks.rs:91–94. The CLI installs SIGPIPE=SIG_DFL in cli_entry.rs:25–33,185, so the first write to that pipe terminates AIDA before spawn_agent. Ignoring the write's Result can handle StorageFull, as tested, but cannot prevent signal termination. Pinned main 6210796891b2098203d97bef97a822bc12348a3f short-circuits on the same Unknown probe before any notice and reaches spawn_agent. Make the production notice sink tolerate a disconnected reader and cover it with a bounded child-process regression using the CLI's default SIGPIPE disposition. The same synchronous write can also stall on a full pipe with a reader that has stopped draining it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T04:03:08.628876093Z
+  modified_at: 2026-12-18T04:03:08.628876093Z
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
 history:
