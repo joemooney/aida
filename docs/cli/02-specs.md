@@ -594,8 +594,8 @@ Profile v2 pins `producer_branch` to `refs/heads/aida-feedback-<producer-id>` an
 a processor uses `process`. Both use `pull` then `list --all --json` to see the
 combined validated view. Only observations are admitted to producer histories,
 and only version-1 processing receipts to receipt histories. Each branch has its
-own parentless, linear, immutable history. V2 histories currently receive full
-validation on every read, without the legacy checkpoint optimization. Receipt
+own parentless, linear, immutable history. Each branch has its own checkpoint
+(`validated-tip-<branch>`), with the rules of the legacy section below. Receipt
 validation is standalone:
 a receipt for an observation not yet fetched is valid audit data, not a reason
 to import an observation or write the store. Listing shows local observations.
@@ -764,7 +764,7 @@ persisted. Authenticated destinations must use `ssh://` with SSH keys or an SSH
 agent; SSH runs in batch mode. Configure branch restrictions at the remote
 independently. Local validation does not certify sanitization or restrict raw Git
 clients.
-Enrollment works with umask `0002`, a setgid Git directory or an inherited default ACL, because AIDA makes the checkout, its `.git`, `objects` and `refs` with mode 0700 itself; an existing `.git`, `objects` or `refs` that is group- or other-writable is refused and not changed; a clone whose Git directory is on a filesystem that cannot rename without replacing, such as some NFS mounts, cannot enroll.
+Enrollment works with umask `0002`, a setgid Git directory or an inherited default ACL, because AIDA makes the checkout, its `.git`, `objects` and `refs` with mode 0700 itself; an existing `.git`, `objects` or `refs` that is group- or other-writable is refused and not changed; a clone whose Git directory is on a filesystem that cannot rename without replacing, such as some NFS mounts, cannot enroll. An already enrolled clone on such a filesystem whose intake checkout is missing cannot recreate it either: make a clone on a filesystem that supports this, enroll it with the same remote, and publish again any source files that were never published.
 
 The clone's common Git directory contains `aida-intake/profile.json`, a permanent
 lock, and `aida-intake/worktree/` with its own `.git`, index, objects and refs.
@@ -789,9 +789,15 @@ metadata, links, tampering, rewritten/deleted files, invalid receipts and denied
 text refuse, including in intermediate commits. Validation is bounded to 4096
 commits, 8192 files and 32 MiB of blob data, with a 30-second deadline checked
 between commits and blobs. An owner-only `validated-tip` checkpoint skips
-previously validated intermediate trees when its exact commit remains an ancestor
-and the compiled validator sources match;
-unrelated history receives full validation. Only accepted tips advance the
+previously validated intermediate trees. It counts only with the same compiled
+validator, the same enrollment and branch, and only if its commit is the accepted
+local tip or an ancestor of it; everything else means full validation.
+For an enrolled writer this includes a checkpoint file that cannot be read or
+written; a file with wrong permissions or size stays in place, and every read is
+a full check until it is removed.
+The checkpoint does not protect against a process of the same user: by editing
+the file it can only skip the repeated check of commits this clone has already
+accepted, and if it also moves the local intake branch it owns the whole folder. Only accepted tips advance the
 checkpoint; unpublished candidates and rejected incoming history do not. The checkpoint tree and all its live
 files are checked again, and blobs are reused within one command. Removing the
 checkpoint triggers full validation. Each Git call has a 30-second timeout and bounded
