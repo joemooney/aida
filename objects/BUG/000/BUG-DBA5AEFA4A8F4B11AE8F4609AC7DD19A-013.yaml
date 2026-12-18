@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T15:49:10.597970620Z
+modified_at: 2026-12-18T15:50:04.146922483Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -221,6 +221,13 @@ comments:
     One fix round r1 on the same PR, Claude (codex's filter refused this task), at most 75 added lines, brief .aida/tmp/brief-BUG-2877-s2-r1-signed.md sha256 17040543961f. Another blocker after it means: close and cut the slice again.
   created_at: 2026-12-18T15:49:05.928127134Z
   modified_at: 2026-12-18T15:49:05.928127134Z
+  session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a289d8-9d5a-72f2-8a7b-74a20bade377
+  author: joe
+  content: 'ADVISOR: the r1 brief of BUG-2877 S2 (PR 6315) has the final sha256 99591617f89e; it replaces 17040543961f. Only the stop condition and the time changed.'
+  created_at: 2026-12-18T15:50:04.146922483Z
+  modified_at: 2026-12-18T15:50:04.146922483Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
   harness_version: 2.1.352 (Claude Code)
 history:
