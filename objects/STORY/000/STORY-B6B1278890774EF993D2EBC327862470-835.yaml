@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T14:04:49.483828912Z
+modified_at: 2026-12-18T15:36:50.353976721Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1043c9df
@@ -1762,6 +1762,27 @@ comments:
     A reference merge (commit 60f9fd08c3a0, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T14:00:07.720468062Z
   modified_at: 2026-12-18T14:00:07.720468062Z
+- id: 01a289cc-8013-73d1-b4d8-54ad44bd3425
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 36f3ec23f0e60474392367385273335e9397a4dc, plus the pending native-seat diff. Diff SHA-256: 419856e73f48631b6ebe0d6f3a2587f30718586530810e0a7f78c1b3258332c3.
+
+    - AC1: [evidence: behavioral-test] Each transport attempt rechecks the built cars after the journal checkpoint. T1, T2 and T3 drive the live lease and merge path. M1 through M5 fail at their expected assertions. See aida-cli-lib/src/forge.rs:2503 and aida-cli-lib/src/pr_train_verified.rs:194.
+    - AC2: [evidence: behavioral-test] A malformed record produces the separate unreadable reason for the car. M6 preserves refusal and fails the diagnostic assertion. See aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:452.
+    - AC3: [evidence: behavioral-test] An active mandate permits one transport call and leaves the merge intent on disk. M7 fails the checkpoint count. See aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:464.
+    - AC4: [evidence: manual-inspection] The existing reached_forge marker still routes a late error through confirmation and recovery. See aida-cli-lib/src/pr_train_verified.rs:189 and the error wrapper in verified::merge.
+
+    I checked the exact checkpoint spelling, the canonical Mandate JSON parser, empty and multiple cover slots, and records that are missing, repaired, linked, or replaced after an inactive verdict. The diagnostic read uses a checked file handle and both diagnostic outcomes return a refusal. The earlier train gates and normal lease still control access to transport. The fast gate identified the diagnostic open as a new inventory site, now classified as read-only. The automatic test setup uses the fixture's existing forge-author preparation. The accepted ETXTBSY spawn retries can reuse the same mandate check for up to 250 ms.
+
+    The later story slices are outside S3-1.
+
+    The final frozen tree was `97213dd9ff78d702ac661585d5bb4b3867cc41bf`. All five focused tests, all 287 final targeted tests, and both CI guard suites passed. The production cargo check, formatting, ratchets, structural checks and check-ci-fast passed.
+  created_at: 2026-12-18T15:36:50.353976721Z
+  modified_at: 2026-12-18T15:36:50.353976721Z
+  session_id: 01a289780227
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
