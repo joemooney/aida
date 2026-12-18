@@ -1563,7 +1563,7 @@ impl HoldFacts {
 #[derive(Debug, Clone, Eq)]
 pub(crate) struct UnresolvedSpecs {
     pub ids: Vec<String>,
-    pub store_head: Option<String>,
+    pub store_head: Option<Result<String, ()>>,
 }
 
 // The missing subjects identify the refusal. HEAD is diagnostic context.
@@ -1675,7 +1675,11 @@ impl MandateRefusal {
                 } else {
                     format!("Unresolved spec IDs {}", ids.join(", "))
                 };
-                format!("{subject}. Local store HEAD {head}. Run `aida pull` and retry")
+                let store = match head {
+                    Ok(head) => format!("Local store HEAD {}", head.trim()),
+                    Err(()) => "The local store is unreadable".into(),
+                };
+                format!("{subject}. {store}. Run `aida pull` and retry")
             }
             Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()

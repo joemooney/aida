@@ -10,7 +10,20 @@
 use crate::gate::approval::ship_approval_policy;
 use crate::gate::dispatch_deps::load_store_for_lookup_with_path;
 use crate::pr_cmd::{fetch_change_info_via_resolved_forge, normalized_spec_ids, pr_gate_subject};
-use crate::pr_ship;
+use crate::{mandate::store_history_alias_map, pr_ship};
+use aida_core::Requirement;
+
+// trace:BUG-2727 | ai:codex
+fn literal_lookup(rows: &[Requirement], id: &str) -> Result<Option<Requirement>, ()> {
+    let mut hits = rows.iter().filter(|req| {
+        req.spec_id
+            .iter()
+            .chain(&req.agreed_id)
+            .any(|label| label.eq_ignore_ascii_case(id))
+    });
+    let first = hits.next();
+    hits.next().is_none().then(|| first.cloned()).ok_or(())
+}
 
 /// STORY-1698: who a fire-fighting mandate lets ship — the mandate id and the
 /// advisor principal it is bound to.
@@ -112,16 +125,7 @@ pub(crate) fn resolve_exclusion_specs(
 ) -> Vec<crate::gate::mandate::ShipSpec> {
     let mut history_keys_of: Vec<Vec<String>> = Vec::new();
     let mut specs = mandate_exclusion_specs(named, traced, |id, is_named| {
-        // PR subject collection expands node labels. Here require a stored ID.
-        // trace:BUG-2727 | ai:codex
-        let req = store.and_then(|store| {
-            store
-                .get_requirement_unambiguous(id)
-                .ok()
-                .flatten()
-                .filter(|req| req.matches_id_ignore_case(id))
-                .cloned()
-        });
+        let req = store.and_then(|store| literal_lookup(&store.requirements, id).ok().flatten());
         // TASK-1800: collect any recorded aliases (both spec_id and agreed_id)
         // so that an agreed_id resolves to its stored spec_id object path for
         // history, and the ledger check / note_exclusions cover both keys.
@@ -162,28 +166,23 @@ pub(crate) fn resolve_exclusion_specs(
         }
     });
     // trace:TASK-1800 | ai:claude
-    // A deleted spec has no current record to name its aliases, so find every
-    // object that ever carried its ID in store history. A history that cannot
-    // be searched refuses below; it never makes the ID dangling.
-    // BUG-2179: one search serves every deleted spec, and one walk plus one
-    // object read serves every spec's history, instead of a full-history
-    // `git log --all` per spec.
-    let deleted: Vec<String> = specs
-        .iter()
-        .filter(|spec| spec.current.is_none())
-        .map(|spec| spec.id.clone())
-        .collect();
-    let alias_search = crate::mandate::store_history_alias_map(store_root, &deleted, publish_index);
+    // A current label may also name former owners. Search every subject.
+    let ids: Vec<String> = specs.iter().map(|spec| spec.id.clone()).collect();
+    let alias_search = store_history_alias_map(store_root, &ids, publish_index);
     for (spec, keys) in specs.iter_mut().zip(history_keys_of.iter_mut()) {
-        if spec.current.is_some() {
-            continue;
-        }
         let found = match &alias_search {
             Ok(map) => map
                 .get(&spec.id.to_ascii_uppercase())
                 .cloned()
                 .unwrap_or_default(),
-            Err(_) => Vec::new(),
+            // A malformed alias invalidates its own subject.
+            Err(_) => match store_history_alias_map(store_root, &keys[..1], publish_index) {
+                Ok(mut map) => map.remove(&spec.id).unwrap_or_default(),
+                Err(why) => {
+                    spec.history = Err(why);
+                    continue;
+                }
+            },
         };
         for alias in found {
             if !spec.aliases.iter().any(|a| a.eq_ignore_ascii_case(&alias)) {
@@ -205,9 +204,7 @@ pub(crate) fn resolve_exclusion_specs(
         // STORY-1698 / TASK-1800: sticky exclusion reads every stored version
         // across the ID and any resolved alias object path.
         spec.history = (|| -> std::result::Result<Vec<aida_core::Requirement>, String> {
-            if spec.current.is_none() {
-                alias_search.as_ref().map_err(String::clone)?;
-            }
+            spec.history.as_ref().map_err(String::clone)?;
             let batch = batch.as_ref().map_err(String::clone)?;
             let mut all_versions = Vec::new();
             for key in keys {
@@ -224,10 +221,10 @@ pub(crate) fn resolve_exclusion_specs(
         // only for non-named Completed specs.
         // trace:TASK-2314 | ai:agy
         spec.shipped = !spec.named
-            && spec
-                .current
-                .as_ref()
-                .is_some_and(|req| matches!(req.status, aida_core::RequirementStatus::Completed))
+            && spec.current.as_ref().is_some_and(|req| {
+                matches!(req.status, aida_core::RequirementStatus::Completed)
+                    && spec.history.iter().flatten().all(|old| old.id == req.id)
+            })
             && crate::shipped_linkage::has_shipped_commit_on_default_branch(code_root, keys);
     }
     specs
@@ -729,7 +726,8 @@ fn collect_mandate_cover(
         return Err(MandateRefusal::GateConfigUnreadable(why.clone()));
     }
     let store_root = crate::store_sync::detect_distributed_store_from(project_root)
-        .ok_or_else(|| MandateRefusal::TraceEvidenceUnreadable("no git-canonical store".into()))?;
+        .filter(|root| root.join(".git").exists())
+        .ok_or_else(|| MandateRefusal::TraceEvidenceUnreadable("unreadable local store".into()))?;
     // BUG-2179: a live multi-agent store is written to while the evidence is
     // gathered. Rebuild every fact from a fresh snapshot a bounded number of
     // times; after the last attempt the change still refuses (fail closed).
@@ -768,22 +766,20 @@ fn collect_mandate_cover(
         Some(changed_paths.as_slice()),
         &crate::gate::mandate_gates::ProtectedPaths::of(&gates),
     );
-    let mut store_head = String::new();
+    let mut store_head = Err(());
     let (_, specs, ledger, supervised, _) = collect_on_stable_store(
         snapshot,
         stable,
         || {
             // trace:BUG-2727 | ai:codex
-            store_head = crate::gate::review_freshness::git(&store_root, &["rev-parse", "HEAD"])
-                .map(|head| head.trim().to_owned())
-                .unwrap_or_else(|_| "unavailable".into());
-            let store = load_store_for_lookup_with_path(project_root).map(|(store, source)| {
-                if !source.distributed || source.path != store_root {
-                    store_head = "unavailable".into();
-                }
-                store
-            });
-            let specs = resolve_exclusion_specs(
+            let probe = || super::review_freshness::git(&store_root, &["rev-parse", "HEAD"]).ok();
+            let before = probe();
+            let store = load_store_for_lookup_with_path(project_root)
+                .filter(|(_, source)| source.distributed && source.path == store_root)
+                .filter(|_| before.is_some() && before == probe())
+                .map(|(store, _)| store);
+            store_head = before.filter(|_| store.is_some()).ok_or(());
+            let mut specs = resolve_exclusion_specs(
                 store.as_ref(),
                 &store_root,
                 &ids,
@@ -815,6 +811,14 @@ fn collect_mandate_cover(
                             );
                         }
                     }
+                }
+            }
+            for spec in specs.iter_mut().filter(|spec| spec.current.is_none()) {
+                if store
+                    .as_ref()
+                    .is_some_and(|store| literal_lookup(&store.requirements, &spec.id).is_err())
+                {
+                    spec.history = Err("ambiguous current store label".into());
                 }
             }
             let ledger = match &mandate_dir {
