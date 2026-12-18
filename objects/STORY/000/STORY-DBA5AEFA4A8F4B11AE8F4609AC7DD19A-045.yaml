@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T02:43:17.293353925Z
+modified_at: 2026-12-18T02:43:27.583742798Z
 req_type: Story
 tags:
 - containment
@@ -531,6 +531,25 @@ comments:
   content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
   created_at: 2026-12-18T02:43:17.136644876Z
   modified_at: 2026-12-18T02:43:17.136644876Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28708-7215-7910-b454-dc7621c95723
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6262):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca116ab8643c
+    Recorded: 2026-12-18T02:42:00.510563923+00:00
+    Findings:
+    1. STORY-3597, display_checks.rs:86–95. The signed brief says that when a fact is unknown, display variables are withheld and ‘the launch goes on.’ If an attended generation's stderr has become unwritable, for example a redirected log whose filesystem fills, eprintln! panics while writing the Probe refusal and build_generation_command never reaches spawn_agent. The attended test only requires terminal stdin and stdout, so redirected stderr is eligible. In pinned main 6210796891b2098203d97bef97a822bc12348a3f, apply returns before any stderr write with the same Unknown probe and command construction proceeds. Make the notice best-effort and exercise the failed-write path at command construction.
+    2. STORY-3597, display_checks.rs:85–86,119–122,220–225,286–301. The signed brief says a late fact withholds the display and ‘the launch goes on.’ The five-second deadline covers only Git. The newly live home and project reads run synchronously outside it. For an already prepared attended generation with paste enabled and a settings file held up by its filesystem, open or read_to_end in seat_clone_detect.rs:67–83 can block indefinitely. O_NONBLOCK handles FIFO opens and the byte cap limits volume, but neither bounds regular-file I/O or pathname lookup. Pinned main 6210796891b2098203d97bef97a822bc12348a3f short-circuits before these reads with Unknown and builds the command. Give the file checks an enforceable deadline or another bounded refusal path, and verify that an unresponsive settings read still produces a command with no display variables.
+    3. STORY-3597, story_3597_display_checks_tests.rs:155–162,375–392. The signed S1b brief requires a test that the launch line is printed for Settings and Probe and omitted for NotAttended and SettingOff. The line test only calls Refusal::line, while the command-construction test checks environment alone. Deleting the new emission at display_checks.rs:89–93 leaves both tests green. Pinned main 6210796891b2098203d97bef97a822bc12348a3f has no emission path. Exercise apply or build_generation_command with captured stderr or an injected writer and assert exactly one line for Settings and Probe and zero lines for both silent cases.
+    4. STORY-3597, story_3597_display_checks_tests.rs:563–588. P5 must prove that the lookup honors the supplied short budget. The test passes 300 ms but accepts up to 5.3 s. Mutating display_checks.rs:295 to use the old hard-coded five seconds from pinned main 6210796891b2098203d97bef97a822bc12348a3f still kills the same stalled Git child, returns false, and can satisfy the assertion. The posted mutation only removes the deadline and therefore misses this regression in the new configurable path. Assert a completion bound clearly below five seconds with room for CI scheduling, preserve an independent cleanup watchdog, and show that ignoring the supplied limit fails P5.
+    5. Deferred follow-up for STORY-3597. The signed brief says ‘anything missing, unknown, unreadable or late gives none’ and the local-only resolver promises a ref whose commit is missing resolves to nothing. In trusted_config.rs:216–224,239–248,413–417, an absent origin/HEAD together with an existing origin/main whose commit is missing skips the broken tracking ref and accepts a locally resolvable main. With the home setting absent and no opt-out in local main, paste_images_within returns true despite being unable to read the remote default policy. P4 covers a missing target behind a present origin/HEAD, a path without this fallback. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has the conventional fallback in the general resolver. The new local-only caller exposes the setting decision but production still refuses display on Unknown. Distinguish a missing ref from an existing unresolved tracking ref for this caller and test both cases.
+    6. Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method's allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T02:43:27.381275927Z
+  modified_at: 2026-12-18T02:43:27.381275927Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
