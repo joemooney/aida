@@ -1644,7 +1644,8 @@ impl MandateRefusal {
                 "`--override-stale-approval` is never honoured under a mandate".to_string()
             }
             Self::SpecsUnresolved(Some(id)) => {
-                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title")
+                // trace:BUG-2727 | ai:codex
+                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title. The local store may be behind: run `aida pull` and retry")
             }
             Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()
