@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T06:51:40.058066231Z
+modified_at: 2026-12-18T07:01:10.513913477Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -791,6 +791,13 @@ comments:
     A reference merge (commit f32dfb1875ae, `(Refs STORY-3607)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T06:51:40.058060114Z
   modified_at: 2026-12-18T06:51:40.058060114Z
+- id: 01a287f4-65fb-7620-b7bf-7e0e09591680
+  author: joe
+  content: 'ADVISOR SIGNED 2026-12-18 00:06 MST: S4''(b2a) brief .aida/tmp/brief-STORY-3607-s4pb2a-signed.md (from product draft 2be953fcc238), codex, Refs, branch story-3607-s4pb2a-train-uses-proof, cap 300 (docs line moves to b2b first; at most 320 with a stated reason). Rulings: Q1 filter after apply_train_selection and drop pending runs before the unchanged judge (yes); Q2 only a PASSED hold counts; Q4/Q5 accepted; Q6 76c8f540 + 518e8e4f in b2b if it fits else comments, 294034ba (gate/train_ci.rs wording) stays a deferred comment for a separate gate/ slice and does not block completion. Queue: after BUG-2877 S1 and the reconstitute delete, ahead of the BUG-2863 sketch amendment.'
+  created_at: 2026-12-18T07:01:10.513913477Z
+  modified_at: 2026-12-18T07:01:10.513913477Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
