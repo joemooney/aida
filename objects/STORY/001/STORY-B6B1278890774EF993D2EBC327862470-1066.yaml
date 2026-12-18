@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T11:16:19.278545051Z
+modified_at: 2026-12-18T11:22:28.143589360Z
 req_type: Story
 tags:
 - adopter
@@ -299,6 +299,20 @@ comments:
     A reference merge (commit 56124117d897, `(Refs STORY-4150)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T05:12:16.636045063Z
   modified_at: 2026-12-18T05:12:16.636045063Z
+- id: 01a288e3-9e70-7dd2-953d-183b5110c54e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee090071fe67090c6bc0f67551a160bd5a8d342d, with the pending native-seat diff and its untracked module. The launcher will assign the publication commit SHA.
+
+    AC2, S2c: The module wiring is at aida-cli-lib/src/review_prepare.rs:68 and the sole exposed collector is at aida-cli-lib/src/review_prepare/conventions.rs:350. Exactly six functions moved, the token comparison returned 3512 3512 True, and the 645 moved lines match byte for byte apart from the collector visibility. The parent diff adds four lines and removes the moved block and one separator. The production cargo check passed.
+
+    I traced the parent and test calls to the new import, inspected the moved normalization and path resolution, and checked that empty, single, and multiple matches still follow the same code. The existing STORY-3120 fixture exercises base types, relative imports, project references, and sibling calls. No actionable defect surfaced. The remaining story slices are outside this extraction.
+  created_at: 2026-12-18T11:22:28.143589360Z
+  modified_at: 2026-12-18T11:22:28.143589360Z
+  session_id: 01a288ddabfd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
