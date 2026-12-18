@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T00:03:19.815503228Z
+modified_at: 2026-12-18T00:03:35.729252652Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -527,6 +527,12 @@ comments:
   created_at: 2026-12-18T00:03:19.815498895Z
   modified_at: 2026-12-18T00:03:19.815498895Z
   session_id: 01a286712884
+- id: 01a28676-17ec-7193-b730-4ee200d5a4c4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-18T00:03:36.044598151Z
+  modified_at: 2026-12-18T00:03:36.044598151Z
+  session_id: 01a286712884
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
@@ -630,6 +636,14 @@ history:
   timestamp: 2026-12-17T23:56:37.155576785Z
   session_id: 01a28623e481
   changes: []
+- id: 01a28676-17ec-7193-b730-4edf6c96c2c2
+  author: aida-orchestrator
+  timestamp: 2026-12-18T00:03:36.044591846Z
+  session_id: 01a286712884
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
@@ -640,3 +654,20 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 request changes for PR #6254 at d28eef86c21c496ee75ae6f0b554e706539c9409. Reviewed the entire generated diff as landed on protected main 34fec4acd0a4845c6cedfa56c63810777f09eb83 (tree 0ccec31b27377865ea9ae20c6e437d0afe2c07fe). The source head is two commits behind. Neither intervening commit changes the reviewed paths or the cited gate behavior. The signed slice covers skip-identical, keeps the ordinary train and drops the separate persistent stop-skips latch. The findings include reuse of stale source or main evidence, failure to reject an inadequately observed failed main run, two merge-train regressions, missing decision reporting and missing durable gate tests. STORY-3607 is Done, so an intentionally partial Refs publication also needs advisor status reconciliation before landing. At review time the exact head's FAST gates and compile jobs were pending. Reviewed source and existing evidence under the reviewer policy.
+
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC1 — verified by source inspection of the early return in train_ci_display.rs:55–64 and the existing no-proof exact-tip judge fixture. Durable live coverage is missing.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC2 — unverified. Exact-head newest-FULL and tree selection are present, but the final pass can reuse stale proof after polling.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC3 — verified by source inspection of ci_tested::compare and gate::train_ci::changes_proof over workflow, gate script and configuration paths, and the existing train_ci_decisions table. Durable live coverage is missing.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC4 — verified by source inspection of the lease-held base refreshes, stale rebuild, match_head, per-attempt verification and finish_landed first-parent warning. The advisor signoff removed the persistent stop-skips latch. The new skip-to-rebuild route has no committed fixture.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC5 — unverified. New red main evidence during polling and a failed completed run with incomplete job results can both leave reuse eligible.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC6 — unverified. The coverage audit carries proof coordinates when rows were omitted, but the check leaves them out and the ordinary landing audit omits the fallback reason.
+    STORY-b6b1278890774ef993d2ebc327862470-919.AC7 — verified by the exact-one-car match at train_ci_display.rs:65–67 and the existing train_ci_decisions table. Durable live coverage is missing.
+  recovery_hint: address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-18T00:03:35.729252652Z
