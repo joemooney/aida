@@ -192,24 +192,49 @@ impl VerifiedTrainMerge<'_> {
 
     // trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self) -> Result<()> {
+        use crate::gate::mandate::{load_valid, mandate_dir, operator_principal};
+        use chrono::Utc;
+
+        let mut covered = false;
         for car in self.built {
             for cover in [&car.member.cover, &car.member.release]
                 .into_iter()
                 .flatten()
             {
-                if crate::gate::mandate_ship::mandate_cover_still_active(cover) {
-                    continue;
-                }
+                covered = true;
                 let pr = car.member.pr;
-                // A second look only diagnoses the refusal.
-                if let Err(cause) = read_cover_record(&cover.id) {
-                    anyhow::bail!(
+                let active = crate::gate::mandate_ship::mandate_cover_still_active(cover);
+                let unreadable = |cause| {
+                    anyhow::anyhow!(
                         "the mandate covering car #{pr} could not be read before the merge call ({cause})"
-                    );
-                }
-                anyhow::bail!(
+                    )
+                };
+                let dir = mandate_dir().map_err(|error| unreadable(error.to_string()))?;
+                let (records, warnings) = load_valid(&dir, &operator_principal(), Utc::now());
+                let record = records
+                    .iter()
+                    .find(|record| record.id == cover.id)
+                    .ok_or_else(|| {
+                        let path = dir.join(format!("{}.json", cover.id));
+                        let prefix = format!("ignoring mandate record {}:", path.display());
+                        unreadable(
+                            warnings
+                                .into_iter()
+                                .find(|warning| warning.starts_with(&prefix))
+                                .unwrap_or_else(|| "no valid record".into()),
+                        )
+                    })?;
+                anyhow::ensure!(
+                    transport_cover_active(active, record, Utc::now()),
                     "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
                 );
+            }
+        }
+        if covered {
+            for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
+                if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
+                    return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
+                }
             }
         }
         Ok(())
@@ -232,23 +257,12 @@ impl VerifiedTrainMerge<'_> {
     }
 }
 
-fn read_cover_record(id: &str) -> Result<()> {
-    use crate::gate::mandate::{mandate_dir, Mandate};
-    use std::os::unix::fs::OpenOptionsExt;
-
-    let path = mandate_dir()?.join(format!("{id}.json"));
-    let file = match std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(path)
-    {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error.into()),
-    };
-    anyhow::ensure!(file.metadata()?.is_file(), "record is not a regular file");
-    serde_json::from_reader::<_, Mandate>(std::io::BufReader::new(file))?;
-    Ok(())
+fn transport_cover_active(
+    active: bool,
+    record: &crate::gate::mandate::Mandate,
+    now: chrono::DateTime<chrono::Utc>,
+) -> bool {
+    active && now < record.expires_at
 }
 
 /// The sole constructor and consumer. Called from land with its actual guard;

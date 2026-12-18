@@ -448,15 +448,112 @@ fn story_3181_late_cover_reads_again_on_a_retry() {
     });
 }
 
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_cover_reads_holds_last() {
+    use crate::gate::merge_hold_core as hold;
+    for pr in [11, 77] {
+        drive_case(true, true, |f, _| {
+            let root = f.root().to_owned();
+            let mut hook = None;
+            let result = late_cover_merge(f, None, |train| {
+                let head = if pr == 11 {
+                    &train.cars[0].member.head
+                } else {
+                    &train.tip
+                };
+                let record = hold_on(pr, head);
+                hook = Some(MergeCheckpoint::install(move |_| {
+                    hold::place_hold(&root, &record).unwrap();
+                }));
+            });
+            let why = format!("{:#}", result.expect_err("late canonical hold must refuse"));
+            assert!(
+                why.contains(&format!("refusing to merge PR-{pr}: supervised merge-hold")),
+                "{why}"
+            );
+            assert!(calls(f.root()).is_empty());
+        });
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_cover_judges_expiry_after_the_read() {
+    drive_case(true, true, |_, id| {
+        let dir = mandate::mandate_dir().unwrap();
+        let (records, _) =
+            mandate::load_valid(&dir, &mandate::operator_principal(), chrono::Utc::now());
+        let record = records
+            .iter()
+            .find(|record| Some(record.id.as_str()) == id)
+            .unwrap();
+        let before = record.expires_at - chrono::Duration::seconds(1);
+        assert!(transport_cover_active(true, record, before));
+        assert!(!transport_cover_active(true, record, record.expires_at));
+    });
+}
+
 #[test]
 fn story_3181_late_cover_names_an_unreadable_record() {
+    use std::os::unix::fs::PermissionsExt;
+    for bad_mode in [false, true] {
+        drive_case(true, true, |f, id| {
+            let path = mandate::mandate_dir()
+                .unwrap()
+                .join(format!("{}.json", id.unwrap()));
+            let _hook = MergeCheckpoint::install(move |_| {
+                if bad_mode {
+                    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+                } else {
+                    mandate::write_private(&path, b"{").unwrap();
+                }
+            });
+            let result = late_cover_merge(f, None, |_| {});
+            if bad_mode {
+                let why = format!("{:#}", result.as_ref().unwrap_err());
+                assert!(why.contains("mode"), "{why}");
+            }
+            late_cover_refusal(result, "could not be read");
+            assert!(calls(f.root()).is_empty());
+        });
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_cover_refusal_rearms_the_hold() {
+    use crate::gate::merge_hold_core as hold;
     drive_case(true, true, |f, id| {
-        let path = mandate::mandate_dir()
-            .unwrap()
-            .join(format!("{}.json", id.unwrap()));
-        let _hook = MergeCheckpoint::install(move |_| mandate::write_private(&path, b"{").unwrap());
-        late_cover_refusal(late_cover_merge(f, None, |_| {}), "could not be read");
-        assert!(calls(f.root()).is_empty());
+        ADVISOR_LOOP.set(false);
+        let root = f.root();
+        let mut state = transport_state(f);
+        state["land_for_real"] = json!(true);
+        state["prs"]["11"]["labels"] = json!([
+            {"name": "aida:merge-hold"}, {"name": "aida:merge-hold-recorded"}
+        ]);
+        save(root, &state);
+        let record = hold_on(11, state["prs"]["11"]["headRefOid"].as_str().unwrap());
+        hold::place_hold(root, &record).unwrap();
+        let forge = GitHubForge::new(root);
+        let mut live = f.live(&forge);
+        let member = live.gate(11).unwrap();
+        assert!(member.release.is_some());
+        let dir = tempfile::tempdir().unwrap();
+        let mut rails =
+            ForgeRails::new(&mut live, "story3181-rearm".into()).with_journal(dir.path());
+        let _hook = MergeCheckpoint::stop_on(id.unwrap(), 1);
+        let outcome = drive(&mut rails, vec![member]).unwrap();
+        let why = outcome.error.expect("expected late mandate refusal");
+        assert!(
+            why.contains("resume from journal") && why.contains("before the merge call"),
+            "{why}"
+        );
+        assert!(calls(root).is_empty());
+        assert!(hold::read_hold_record(root, 11).is_some());
+        let entries = journal::entries(dir.path()).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert!(matches!(entries[0].step, journal::Step::Merge));
     });
 }
 
@@ -470,12 +567,21 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
             }
         }
         let dir = tempfile::tempdir().unwrap();
+        let gh = GH.replace(
+            "if a[:2]==['pr','merge']:",
+            "if a[:2]==['pr','merge']:\n    (r/'journal-at-merge').write_bytes(pathlib.Path(s['journal']).read_bytes())",
+        );
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
         let _clear = ClearJournal;
         let attempts = std::rc::Rc::new(std::cell::Cell::new(0));
         let count = attempts.clone();
         let _hook = MergeCheckpoint::install(move |attempt| count.set(attempt));
         late_cover_merge(f, None, |train| {
             let entry = journal::Entry::new(train.clone(), "train/story3181-late".into());
+            let mut state = transport_state(f);
+            state["journal"] = json!(entry.path(dir.path()));
+            save(f.root(), &state);
             journal::activate(dir.path(), entry).unwrap();
         })
         .unwrap();
@@ -483,6 +589,9 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
         assert_eq!(attempts.get(), 1, "merge checkpoint hook count");
         let entries = journal::entries(dir.path()).unwrap();
         assert_eq!(entries[0].call, "GitHub merge attempt");
+        let at_merge: journal::Entry =
+            serde_json::from_slice(&fs::read(f.root().join("journal-at-merge")).unwrap()).unwrap();
+        assert_eq!(at_merge.call, "GitHub merge attempt");
     });
 }
 
