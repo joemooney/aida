@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T18:45:30.543961803Z
+modified_at: 2026-12-18T18:48:35.292013166Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -920,6 +920,18 @@ comments:
   created_at: 2026-12-18T18:47:03.835587641Z
   modified_at: 2026-12-18T18:47:03.835587641Z
   session_id: 01a28a730c8d
+- id: 01a28a7c-0e59-7ad1-be50-d22cbddef54d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 on PR 6324 at eee59ed7d71 (BUG-2840 S2): request-changes, one blocking finding, VALID (reproduced by the advisor). ONE fix round, Claude, same branch.
+    Brief SIGNED: .aida/tmp/brief-BUG-2840-s2-r1-signed.md (sha256 4682b10b9a25).
+    A store whose own include turns commit signing off rolls back on main, but the private checkout does not see that include, tries to sign and fails. The rollback now reads the live store's effective setting and passes commit.gpgSign=false to the replay when it is false. It never passes true, so every other case stays as it is at this head.
+    The deferred finding on live-only settings that turn signing ON, and on rebaseMerges by branch, stays deferred with the same follow-up as for the pull. The inventory text is corrected in this round.
+    If the next review still finds a blocker, the PR is closed and cut again.
+  created_at: 2026-12-18T18:48:35.292013166Z
+  modified_at: 2026-12-18T18:48:35.292013166Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
