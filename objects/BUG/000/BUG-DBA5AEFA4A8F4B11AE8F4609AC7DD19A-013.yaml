@@ -23,13 +23,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T20:44:00.539739681Z
+modified_at: 2026-12-18T20:49:44.821814023Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
 - deferred-comment:finding-hash:29272705
+- deferred-comment:finding-hash:5584d2f6
+- deferred-comment:finding-hash:5b614376
 - deferred-comment:finding-hash:840ad6da
 - deferred-comment:finding-hash:cac0c1e0
+- deferred-comment:finding-hash:d8a52161
 - intent
 comments:
 - id: 01a261fd-5834-71d0-80b3-6d80e721b222
@@ -353,6 +356,42 @@ comments:
   modified_at: 2026-12-18T20:44:00.539739681Z
   session_id: 01a28aa738d6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28aea-f83f-73e2-9c77-440823e9439a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5584d2f6
+
+    from-review:PR-6330
+    Reviewed sha: 43dcb6d31f845abdc274c5b8fdcf0e219791b98e
+
+    aida-cli-lib/src/intent_intake.rs:801–816 silently accepts a truncated or extra --batch-check response. If that child exits zero after writing only the first correct size line for a multi-object request, zip ends after one record, the next child reads that one object, and prefetch publishes it and reports success. Extra size lines are silently dropped as well. This misses the signed read-ahead rule that an incomplete or extra answer publishes nothing and may repeat the broken size probe on subsequent walks. Pinned main efbf8874f710b4c31ad945d447585215b46190e7 uses independent reads and has no size-batch response. Require a complete ordered size response, with a valid missing-object response treated as an individual skip, and add fault coverage at the size phase.
+  created_at: 2026-12-18T20:49:44.511081082Z
+  modified_at: 2026-12-18T20:49:44.511081082Z
+  session_id: 01a28ae805ef
+- id: 01a28aea-f8da-79f3-9fe4-881e8f56bf90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8a52161
+
+    from-review:PR-6330
+    Reviewed sha: 43dcb6d31f845abdc274c5b8fdcf0e219791b98e
+
+    aida-cli/tests/task_3096_intake_transport.rs:3255–3273 checks the size error and absence of a content read for the oversized blob, but never inspects the accepted ref or checkpoint. A command that moved the ref before reporting the error would pass this test. Extend the test to compare accepted state before and after the refusal, as required by the signed brief's large-object test row.
+  created_at: 2026-12-18T20:49:44.666701270Z
+  modified_at: 2026-12-18T20:49:44.666701270Z
+  session_id: 01a28ae805ef
+- id: 01a28aea-f975-7683-bdd6-1b38aab635dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b614376
+
+    from-review:PR-6330
+    Reviewed sha: 43dcb6d31f845abdc274c5b8fdcf0e219791b98e
+
+    aida-cli-lib/src/intent_intake.rs:772 says prefetch fills the caches with two Git processes, but a populated prefetch starts three: one ls-tree and two cat-file invocations. Describe the two cat-file invocations and the separate tree listing.
+  created_at: 2026-12-18T20:49:44.821810201Z
+  modified_at: 2026-12-18T20:49:44.821810201Z
+  session_id: 01a28ae805ef
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
