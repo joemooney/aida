@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T00:12:53.581681491Z
+modified_at: 2026-12-18T00:14:01.934169937Z
 req_type: Story
 tags:
 - adopter
@@ -156,6 +156,13 @@ comments:
   content: 'ADVISOR RULING (2026-12-17 17:15 MST), PR 6253 / STORY-4150 S2a, review of 7ef08ba7ed2 (round 2, after the ONE fix round). The move itself PASSED (122 test attributes, 62,907 tokens identical); the fix round PASSED for unreadable parents and line comments. The one remaining finding (a standalone ''mod tests;'' line inside a Rust BLOCK comment of review_prepare.rs makes both guards drop the exemption) is ruled MINOR: it fails closed (the guards then scan the tests as production and report MORE, never fewer), no such comment exists, no work is lost, no security or authority path, and nothing that works on main breaks for the real file. Under Joe''s 12-06/12-07 rules this PR LANDS ON THIS RULING, not on an approval, once full CI is green at the exact head. Follow-up (not a PR now): the two guards should skip Rust block comments when counting the declaration; fold it into S2b or a later S2 slice.'
   created_at: 2026-12-18T00:12:53.581681491Z
   modified_at: 2026-12-18T00:12:53.581681491Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2867f-a5b8-7540-839a-65d17072e945
+  author: joe
+  content: 'Advisor 2026-12-17 17:18 MST: S2b brief RE-SIGNED with product''s amendment (step 7 = the #6253 block-comment follow-up, at most 25 added lines, one must-fail assert). Signed file .aida/tmp/brief-STORY-4150-s2b-signed.md, sha 9991c2e2814f; the 16:36 signature df47e7868371 is void.'
+  created_at: 2026-12-18T00:14:01.934169937Z
+  modified_at: 2026-12-18T00:14:01.934169937Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
