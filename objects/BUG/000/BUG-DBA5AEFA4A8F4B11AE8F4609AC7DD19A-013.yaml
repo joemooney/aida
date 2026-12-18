@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T16:52:22.214074307Z
+modified_at: 2026-12-18T16:52:34.406695595Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -275,6 +275,22 @@ comments:
   created_at: 2026-12-18T16:50:27.706430502Z
   modified_at: 2026-12-18T16:50:27.706430502Z
   session_id: 01a289de4643
+- id: 01a28a11-d6d1-79e0-be36-f59952a71782
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18) on the review of PR 6315 at 25aeeed8f85 (BUG-2877 slice 2, after fix round r1). This is a ruling on one class of finding. It is not an approval.
+
+    Finding: for an enrolled (version 2) reader, an error of the extra git calls around the checkpoint (`ci_paths` when a checkpoint is written or reused, and the ancestry probe) is returned instead of ignored.
+
+    Ruled non-blocking, deferred to slice 3 of this spec. Reasons:
+    1. The signed r1 brief asked for exactly this: "errors of `ci_paths` and `enrollment` are still returned".
+    2. The trigger is a git process that fails to start or fails by chance. I found no lasting state that causes it: the calls read commits and trees of the same local repository that the history check reads with many git calls of its own, and an error of any of those already refuses the read on main.
+    3. The result is a refusal, and the next read starts again. No commit is accepted without its check, and no data is lost.
+    Slice 3 owes: no `ci_paths` call for version 2, and a failed ancestry probe means a full check.
+  created_at: 2026-12-18T16:52:34.406695595Z
+  modified_at: 2026-12-18T16:52:34.406695595Z
+  session_id: 01a289dc-851a-7993-b697-ce86743dddce
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
