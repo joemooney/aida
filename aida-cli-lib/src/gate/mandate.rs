@@ -1579,11 +1579,6 @@ pub(crate) enum MandateRefusal {
     },
     OverrideStale,
     SpecsUnresolved(Option<String>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
-    // trace:BUG-2727 | ai:codex
-    SpecsMissing {
-        ids: Vec<String>,
-        store_head: Option<String>,
-    },
     // trace:TASK-1790 | ai:codex
     TraceEvidenceUnreadable(String),
     // `source`: where the spec came from. trace:BUG-2947 | ai:claude
@@ -1649,21 +1644,11 @@ impl MandateRefusal {
                 "`--override-stale-approval` is never honoured under a mandate".to_string()
             }
             Self::SpecsUnresolved(Some(id)) => {
-                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title")
+                // trace:BUG-2727 | ai:codex
+                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title. The local store may be behind: run `aida pull` and retry")
             }
             Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()
-            }
-            Self::SpecsMissing { ids, store_head } => {
-                let label = if ids.len() == 1 { "ID" } else { "IDs" };
-                let store = store_head.as_ref().map_or_else(
-                    || "The local store could not be read".to_owned(),
-                    |sha| format!("The local store is now at {sha}"),
-                );
-                format!(
-                    "Unresolved spec {label} {}. {store}. Run `aida pull` and retry, or use full IDs in the branch name or PR title",
-                    ids.join(", ")
-                )
             }
             Self::TraceEvidenceUnreadable(why) => format!(
                 "the PR's mandate exclusion evidence could not be read ({why})"

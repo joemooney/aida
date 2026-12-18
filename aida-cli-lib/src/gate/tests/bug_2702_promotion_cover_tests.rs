@@ -274,29 +274,20 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
     fx.ship_cover("promote/integration-23", "Promotion (Refs STORY-7)")
         .unwrap();
 
-    let head = git(&store, &["rev-parse", "HEAD"]);
     let title = "Promotion (Refs STORY-1 STORY-998 STORY-999)";
+    let expected = MandateRefusal::SpecsUnresolved(Some("STORY-998, STORY-999".into()));
     let missing = fx.ship_cover("promote/integration-23", title).unwrap_err();
-    assert!(
-        matches!(&missing, MandateRefusal::SpecsMissing { ids, .. } if ids == &["STORY-998", "STORY-999"]),
-        "{missing:?}"
-    );
-    assert_eq!(
-        missing.message(42),
-        format!("PR-42: the fire-fighting mandate does not cover this ship: Unresolved spec IDs STORY-998, STORY-999. The local store is now at {head}. Run `aida pull` and retry, or use full IDs in the branch name or PR title")
-    );
-    let missing_one = |id: &str| {
-        Err(MandateRefusal::SpecsMissing {
-            ids: vec![id.into()],
-            store_head: Some(head.clone()),
-        })
-    };
+    assert_eq!(missing, expected, "T2");
+    let message = missing.message(42);
+    assert!(message.contains("Unresolved spec ID STORY-998, STORY-999."));
+    assert!(message.contains("`aida pull` and retry"), "T2: {message}");
+    assert!(!message.contains("STORY-1"));
 
     // (b) A spec-type branch token is still extracted, and an unresolvable
     // one still refuses (no demotion of branch-derived IDs).
     assert_eq!(
         fx.ship_cover("story-998-promo", PROMOTION_TITLE),
-        missing_one("STORY-998")
+        Err(MandateRefusal::SpecsUnresolved(Some("STORY-998".into())))
     );
 
     // (c) AC3 control: a TITLE naming an unknown spec still refuses.
@@ -305,16 +296,19 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
             "promote/integration-24",
             "[AI:claude] chore(integration): [promotion 24] (Refs STORY-1 STORY-999)",
         ),
-        missing_one("STORY-999")
+        Err(MandateRefusal::SpecsUnresolved(Some("STORY-999".into())))
     );
 
-    std::fs::write(store.join("metadata.yaml"), "[").unwrap();
-    git(&store, &["add", "metadata.yaml"]);
-    git(&store, &["commit", "-qm", "unreadable metadata"]);
+    // T2b: a dangling trace in the pinned PR diff is not a named miss.
+    let mut fx = fx;
+    let code = fx.root.join("code.rs");
+    let content = std::fs::read_to_string(&code).unwrap();
+    std::fs::write(&code, format!("// trace:STORY-997 | ai:codex\n{content}")).unwrap();
+    git(&fx.root, &["add", "code.rs"]);
+    git(&fx.root, &["commit", "--amend", "--no-edit", "-q"]);
+    fx.head = git(&fx.root, &["rev-parse", "HEAD"]);
+    fx.approve();
     let missing = fx.ship_cover("promote/integration-23", title).unwrap_err();
-    let message = missing.message(42);
-    let unreadable = "The local store could not be read";
-    assert!(message.contains(unreadable), "{message}");
-    assert!(!message.contains(&git(&store, &["rev-parse", "HEAD"])));
-    assert!(!message.contains(&head));
+    assert_eq!(missing, expected, "T2b");
+    assert!(!missing.message(42).contains("STORY-997"));
 }

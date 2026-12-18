@@ -772,7 +772,7 @@ fn collect_mandate_cover(
         Some(changed_paths.as_slice()),
         &crate::gate::mandate_gates::ProtectedPaths::of(&gates),
     );
-    let (store_loaded, specs, ledger, supervised, _) = collect_on_stable_store(
+    let (_, specs, ledger, supervised, _) = collect_on_stable_store(
         snapshot,
         stable,
         || {
@@ -917,18 +917,16 @@ fn collect_mandate_cover(
         ),
     })
     // trace:BUG-2727 | ai:codex
+    // The joined IDs are for display only.
     .map_err(|refusal| match refusal {
-        MandateRefusal::SpecsUnresolved(Some(_)) => MandateRefusal::SpecsMissing {
-            ids: specs
+        MandateRefusal::SpecsUnresolved(Some(_)) => MandateRefusal::SpecsUnresolved(Some(
+            specs
                 .iter()
                 .filter(|spec| spec.named && spec.current.is_none())
-                .map(|spec| spec.id.clone())
-                .collect(),
-            store_head: (store_loaded && store_root.join(".git").exists())
-                .then(|| crate::gate::review_freshness::git(&store_root, &["rev-parse", "HEAD"]))
-                .and_then(Result::ok)
-                .map(|sha| sha.trim().to_owned()),
-        },
+                .map(|spec| spec.id.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        )),
         refusal => refusal,
     })?;
     // trace:STORY-2771 | ai:claude
