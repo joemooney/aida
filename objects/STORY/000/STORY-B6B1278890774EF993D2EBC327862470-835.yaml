@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T23:19:21.044986572Z
+modified_at: 2026-12-18T23:21:24.624505206Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -2028,6 +2028,23 @@ comments:
     A reference merge (commit 72841c6b81ea, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T23:19:21.044965970Z
   modified_at: 2026-12-18T23:19:21.044965970Z
+- id: 01a28b75-d2dd-7c03-bb33-cddfe2ad6d0c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3181):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ab5ccc0bde25
+    Recorded: 2026-12-05T11:28:05.801815390+00:00
+    Findings:
+    1. STORY-3181 AC1 says the automatic cover uses “exactly the mandate's existing evidence rules (an attested independent approval at head + green required CI).” The signed sketch additionally excludes approvals from advisor sessions. In the new auto_train_decision (landed tree lines 1838–1851), a non-solo, revalidated human TTY approval from an independent reviewer at the exact head is refused solely because it has a receipt and no seat grant. The new test explicitly demonstrates this: human.decide() succeeds but auto returns AdvisorApproval (lines 4438–4444 of story_1698_mandate_tests.rs). Pinned main d0f141de accepts this receipt through the ordinary mandate rule and leaves the auto lane closed. Preserve eligible non-advisor receipt authority while failing closed on missing or ambiguous provenance, or obtain a requirement amendment authorizing reviewer-grant-only evidence.
+    2. STORY-3181's signed slice scope says “EVERY check on the head must be green (judge_commit_checks with all names), along with the configured required set.” The new auto_train_every_check_refusal (landed tree lines 2553–2563) passes an empty required set. For an exact-head GitHub workflow with a successful required job and a completed neutral, non-required job in the same run, the CI reader maps neutral to Skipped and judge_commit_checks returns Green. The helper returns None, though treating every effective check as required would refuse that neutral job. The added test only covers Failed and a different SHA. Pinned main d0f141de has no automatic supervised CI path and refuses the landing even with the knob on. Implement the signed all-checks policy explicitly and add a neutral/skipped regression test; if those conclusions should count as green, amend the signed scope to say so.
+    3. The PR body describes an immediate pre-merge recheck as implemented. The landed wiring reads each member's mandate inside collect (lines 380–424), then continues through source evidence, later cars, a base fetch, and VerifiedTrainMerge::enforce's corpus, forge head, and final authority checks (lines 55–146). A stop or renewal after the last mandate read can therefore escape this refresh once S4 opens the lane. The current tree still refuses activation. Correct the PR description to match the exact-head self-review's S4 deferral, and carry the final near-transport mandate recheck and post-release refusal/re-arm test into S4. Pinned main d0f141de also refuses automatic activation.
+    4. advisor_train_eligible (landed tree lines 5723–5730) resolves the main worktree and reads/parses the default-branch config on every automatic candidate, including ordinary unheld candidates and the deliberately inert knob-on/off cases. The pinned main d0f141de proceeds directly to train::eligible on that path. On the pinned base, the new call entails git worktree list and multiple trusted-config Git reads per candidate in pre-scan and the pass. Evaluate the lane policy lazily for held candidates, or reuse the already resolved main-worktree/policy inputs where freshness permits.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T23:21:24.445506743Z
+  modified_at: 2026-12-18T23:21:24.445506743Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
