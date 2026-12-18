@@ -71,7 +71,9 @@ pub(crate) use verified::VerifiedTrainMerge; // trace:BUG-2846 | ai:claude
 #[cfg(test)]
 pub(crate) use verified::verify_structure;
 
+use crate::ci_gate::{check_name_eq, CheckRow, HOLD_GATE_CHECK};
 use crate::forge::ChangeState;
+use crate::forge::{tier_runs::TierSelection, CommitChecks};
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -1364,6 +1366,62 @@ fn apply_train_selection(
         rows.extend(run.rows()?);
     }
     Ok(())
+}
+
+/// A pending run keeps every row pending, so a required name it still owes
+/// is never clean, even when an older or faster run passed it.
+// trace:STORY-3607 | ai:codex
+#[rustfmt::skip]
+fn omittable_train_runs(rows: &[CheckRow], selection: &TierSelection, required: &[impl AsRef<str>]) -> Result<Vec<String>> {
+    use crate::forge::tier_runs::{bucket, outcome};
+    let clean = |name| {
+        let mut matching = rows.iter().filter(|row| check_name_eq(&row.name, name));
+        matching.next().is_some_and(|row| row.bucket == "pass")
+            && matching.all(|row| row.bucket == "pass")
+    };
+    if !clean(HOLD_GATE_CHECK) || !required.iter().all(|name| clean(name.as_ref())) {
+        return Ok(Vec::new());
+    }
+    let mut red = false;
+    for job in selection.selected.iter().flat_map(|run| &run.jobs) {
+        red |= matches!(bucket(outcome(job)?), "fail" | "cancel");
+    }
+    Ok(selection.selected.iter()
+        .filter(|run| !red && run.path == ".github/workflows/ci.yml" && run.bucket() == "pending")
+        .map(|run| run.id.to_string())
+        .collect())
+}
+
+#[rustfmt::skip]
+#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
+fn leave_train_ci_running(rows: &mut Vec<CheckRow>, selection: &TierSelection, required: &[String]) -> Result<bool> {
+    let ids = omittable_train_runs(rows, selection, required)?;
+    rows.retain(|row| !row.run_id.as_ref().is_some_and(|id| ids.contains(id)));
+    Ok(!ids.is_empty())
+}
+
+#[rustfmt::skip]
+#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
+fn leave_exact_tip_ci_running(checks: &CommitChecks, selection: &mut TierSelection, required: &[&str]) -> Result<bool> {
+    use crate::forge::{latest_per_name, CheckOutcome};
+    let mut raw = checks.checks.clone();
+    raw.retain(|row| !selection.replaces_raw(row.run_id.as_deref()));
+    let mut rows: Vec<_> = latest_per_name(&raw).into_iter().map(|row| CheckRow {
+        name: row.name.clone(), workflow: String::new(), run_id: row.run_id.clone(), job_id: row.job_id,
+        bucket: match row.outcome {
+            CheckOutcome::Passed => "pass",
+            CheckOutcome::Skipped => "skipping",
+            CheckOutcome::Pending => "pending",
+            CheckOutcome::Failed if row.cancelled => "cancel",
+            CheckOutcome::Failed => "fail",
+        }.into(),
+    }).collect();
+    for run in &selection.selected {
+        rows.extend(run.rows()?);
+    }
+    let ids = omittable_train_runs(&rows, selection, required)?;
+    selection.selected.retain(|run| !ids.contains(&run.id.to_string()));
+    Ok(!ids.is_empty())
 }
 
 // trace:BUG-2401 | ai:codex

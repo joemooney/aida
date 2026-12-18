@@ -51,6 +51,40 @@ impl Display {
     }
 }
 
+pub(in crate::pr_train) type Reuse = Option<Result<Value, String>>;
+
+// trace:STORY-3607 | ai:codex
+#[rustfmt::skip]
+#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
+pub(in crate::pr_train) fn refresh(reuse: &mut Reuse, read: impl FnOnce() -> Reuse) -> bool {
+    let Some(Ok(original)) = reuse else { return false };
+    let reason = match read() {
+        Some(Ok(fresh)) if &fresh == original => return true,
+        Some(Err(reason)) => reason,
+        _ => "source CI proof changed or disappeared".into(),
+    };
+    *reuse = Some(Err(reason));
+    false
+}
+
+#[rustfmt::skip]
+#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
+pub(in crate::pr_train) fn skip_identical(
+    root: &Path, train: &super::Built, change: &crate::forge::ChangeRef, api: super::TrialApi,
+) -> Reuse {
+    use landing_policy::TrainCi::{Always, SkipDisjoint};
+    let policy = landing_policy::load_checked_at(root, &train.base).ok()?;
+    if matches!(policy.train_ci, SkipDisjoint | Always) { return None; }
+    let [car] = train.cars.as_slice() else { return None };
+    let stack = (Some(train.base.clone()), Some(train.tip.clone()));
+    let super::Member { pr, head, subject, .. } = &car.member;
+    let source = (*pr, Some(head.clone()), Some(subject.clone()));
+    let display = read(root.into(), (change.base.clone(), stack), source,
+        crate::forge_lookup::forge_lookup_deadline(), api);
+    let [(answer, reason), _] = display.answers;
+    Some(display.proof.filter(|_| answer == "skip").ok_or(reason))
+}
+
 pub(super) fn read(
     root: PathBuf,
     (branch, (tip, car)): (String, super::StackProof),

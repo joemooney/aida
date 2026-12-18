@@ -3746,12 +3746,26 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
     const ALLOWED_TRAIN_CI_CALLERS: &[&str] = &["aida-cli-lib/src/train_ci_display.rs"];
     let alias = r"\bmod(?:\s|/\*.*?\*/|//[^\n]*)+(?:r#)?train_ci_display\b";
     let display_module = regex::Regex::new(&format!(r"(?s){alias}|train_ci_display\.rs")).unwrap();
-    let public = regex::Regex::new(r"\bpub\b").unwrap();
+    let public = regex::Regex::new(r"\bpub\b(?:\(super\)|\(in crate::pr_train\))?").unwrap();
     assert!(display_module.is_match("#[rustfmt::skip] mod inner {\n#[test]\nfn fixture() {} #[path = \"train_ci_display.rs\"] mod alternate; }"));
+    #[rustfmt::skip]
+    fn reuse_mentions(tokens: proc_macro2::TokenStream) -> usize {
+        use proc_macro2::TokenTree;
+        tokens.into_iter().map(|token| match token {
+            TokenTree::Ident(id) => usize::from(id == "skip_identical" || id == "r#skip_identical"),
+            TokenTree::Group(group) => reuse_mentions(group.stream()),
+            _ => 0,
+        }).sum()
+    }
     for (path, source) in sources() {
+        let display = ALLOWED_TRAIN_CI_CALLERS.contains(&path.as_str());
+        if display || source.contains("skip_identical") {
+            let tokens = non_test_lines(&source).join("\n").parse().unwrap();
+            assert_eq!(reuse_mentions(tokens), usize::from(display), "{path}");
+        }
         let valid = match path.as_str() {
             "aida-cli-lib/src/train_ci_display.rs" => {
-                !public.is_match(&source.replace("pub(super)", ""))
+                !public.find_iter(&source).any(|m| m.as_str() == "pub")
                     && !display_module.is_match(&source)
             }
             "aida-cli-lib/src/pr_train_check.rs" => true,
