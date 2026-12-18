@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-17T05:59:45.743829613Z
+modified_at: 2026-12-18T20:17:25.909169725Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -464,6 +464,34 @@ comments:
   modified_at: 2026-12-17T05:59:43.969321620Z
   session_id: 01a28290-329e-7802-b9af-229c59457f72
   harness_version: 2.1.351 (Claude Code)
+- id: 01a28acd-647f-7413-8866-5b2b9019c7f8
+  author: joe
+  content: |
+    REVIEW COMPARISON, BATCH 8 (2026-12-18). Arm K1 = aida-review-workbench 7e72af015046. 13 new heads, one per PR, chosen at random from PRs the engine's team had not seen; all runs finished. Median time per head: K1 337 s, main 105 s. All findings were judged together by two new independent judges without labels; they agree on validity for 149 of 168.
+
+    | | findings | valid and new, both judges | of these missing tests | real or blocking, both judges | wrong (judge 1 / judge 2) |
+    |---|---|---|---|---|---|
+    | K1 | 71 | 37 | 10 | 7 | 10 / 12 |
+    | main engine | 39 | 19 | 6 | 7 | 7 / 9 |
+    | existing reviewer | 58 (11 about process) | 34 | 9 | 8 | 1 / 2 |
+
+    Duplicates inside one head count once. "New" = introduced by the change. Process findings count only in the first column.
+
+    Against the bar of 2026-12-16:
+    - At least one real or blocking problem that main misses: MET. One (a documentation problem), which the existing reviewer also found.
+    - None lost that main finds: NOT MET. K1 misses one real problem that main found. Six of the seven are shared.
+    - No more wrong claims than main: NOT MET by count (10 / 12 against 7 / 9). As a share of all its findings K1 is lower (14 to 17 % against 18 to 23 %).
+
+    Also seen:
+    - Both judges call one problem blocking; all three reviewers found it.
+    - The existing reviewer found three real problems that neither engine found. The engines found three that it missed (K1 two of them, main all three).
+    - K1 reports almost twice as many valid new findings as main; the extra ones are nearly all minor.
+    LIMITS: one run per engine and head, so a difference of one problem can be chance. K1 read the spec store as it was at each head's commit, main read the live store at its replay. 13 heads are few.
+    Conclusion: K1 does not pass the bar. It finds as many real problems as main, more minor ones, and takes about three times as long. The existing reviewer stays the gate.
+  created_at: 2026-12-18T20:17:25.909169725Z
+  modified_at: 2026-12-18T20:17:25.909169725Z
+  session_id: 01a28ac0-f7ae-7852-b2c8-4ec2e72e1b9e
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
