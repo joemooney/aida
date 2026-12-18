@@ -527,123 +527,6 @@ pub(crate) fn scan_tests_for_criteria(root: &Path, spec: &str) -> Result<Vec<Tra
     Ok(tests)
 }
 
-// TASK-1248: the source of one fn starting at `start_line` (1-based) in
-/// `path`, cut by brace balance. Used to show the matching agent the real
-/// traced test; empty when the file/line cannot be read.
-// trace:TASK-1248 | ai:claude
-pub(crate) fn extract_fn_source(path: &Path, start_line: usize) -> String {
-    let Ok(content) = std::fs::read_to_string(path) else {
-        return String::new();
-    };
-    if path.extension().and_then(|value| value.to_str()) == Some("py") {
-        return extract_python_test_source(&content, start_line);
-    }
-    let mut out = String::new();
-    let mut depth: isize = 0;
-    let mut started = false;
-    let mut braces = BraceScanner::for_path(path);
-    for (idx, line) in content.lines().enumerate() {
-        if idx + 1 < start_line {
-            continue;
-        }
-        out.push_str(line);
-        out.push('\n');
-        let delta = braces.delta(line);
-        depth += delta;
-        // A `{` only inside a literal or comment does not open the body.
-        // trace:TASK-b6b1278890774ef993d2ebc327862470-016 | ai:claude
-        if delta != 0 || braces.opened() {
-            started = true;
-        }
-        if started && depth <= 0 {
-            break;
-        }
-    }
-    out
-}
-
-fn extract_python_test_source(content: &str, start_line: usize) -> String {
-    let lines: Vec<&str> = content.lines().collect();
-    let Some(first) = lines.get(start_line.saturating_sub(1)) else {
-        return String::new();
-    };
-    let indent = first.len() - first.trim_start().len();
-    let mut out = String::new();
-    for (offset, line) in lines.iter().skip(start_line.saturating_sub(1)).enumerate() {
-        let trimmed = line.trim_start();
-        let line_indent = line.len() - trimmed.len();
-        if offset > 0 && !trimmed.is_empty() && !trimmed.starts_with('#') && line_indent <= indent {
-            break;
-        }
-        out.push_str(line);
-        out.push('\n');
-    }
-    out
-}
-
-// TASK-1248: names of the fns/structs/enums whose `trace:<spec>` comment sits
-/// directly above them (non-test source only) — the "public surface" the
-/// reconstitution probe is allowed to know about without seeing code.
-// trace:TASK-1248 | ai:claude
-pub(crate) fn symbols_traced_to_spec(root: &Path, spec: &str) -> Vec<String> {
-    let mut files = Vec::new();
-    collect_rust_files(root, &mut files);
-    let needle = format!("trace:{}", spec.to_ascii_uppercase());
-    let mut out = std::collections::BTreeSet::new();
-    for path in files {
-        if path.components().any(|c| c.as_os_str() == "tests") {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let lines: Vec<&str> = content.lines().collect();
-        for (i, line) in lines.iter().enumerate() {
-            if !line.to_ascii_uppercase().contains(&needle) {
-                continue;
-            }
-            for cand in lines.iter().skip(i + 1).take(4) {
-                let t = cand.trim_start();
-                if t.starts_with("//") || t.starts_with("#[") {
-                    continue;
-                }
-                if let Some(name) = item_name(t) {
-                    out.insert(name);
-                }
-                break;
-            }
-        }
-    }
-    out.into_iter().collect()
-}
-
-fn item_name(trimmed: &str) -> Option<String> {
-    let t = trimmed
-        .trim_start_matches("pub(crate) ")
-        .trim_start_matches("pub ")
-        .trim_start_matches("async ");
-    let (kind, rest) = if let Some(r) = t.strip_prefix("fn ") {
-        ("fn", r)
-    } else if let Some(r) = t.strip_prefix("struct ") {
-        ("struct", r)
-    } else if let Some(r) = t.strip_prefix("enum ") {
-        ("enum", r)
-    } else if let Some(r) = t.strip_prefix("const ") {
-        ("const", r)
-    } else {
-        return None;
-    };
-    let name: String = rest
-        .chars()
-        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-        .collect();
-    (!name.is_empty()).then(|| format!("{kind} {name}"))
-}
-
-pub(crate) fn collect_rust_files(root: &Path, out: &mut Vec<PathBuf>) {
-    collect_files(root, out, &["rs"]);
-}
-
 fn collect_test_files(root: &Path, out: &mut Vec<PathBuf>) {
     collect_files(
         root,
@@ -1018,14 +901,6 @@ impl BraceScanner {
             state: LiteralState::Code,
             rust: false,
             opened: false,
-        }
-    }
-
-    fn for_path(path: &Path) -> Self {
-        if path.extension().and_then(|value| value.to_str()) == Some("rs") {
-            Self::rust()
-        } else {
-            Self::c_like()
         }
     }
 
@@ -1451,21 +1326,6 @@ mod tests {
             by_name.get("next").cloned(),
             Some(vec!["T-1.AC2".to_string()])
         );
-    }
-
-    // A pre-body line whose only `{` sits in a string does not start the
-    // body, so the fn is not cut before its real opening brace.
-    // trace:TASK-b6b1278890774ef993d2ebc327862470-016 | ai:claude
-    #[test]
-    fn extract_fn_source_ignores_brace_in_pre_body_string() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("x.rs");
-        let src = "#[test]\n#[should_panic(expected = \"{oops\")]\nfn panics()\n{\n    let a = 1;\n    assert!(a == 2);\n}\nfn after() {}\n";
-        std::fs::write(&path, src).unwrap();
-        let body = super::extract_fn_source(&path, 2);
-        assert!(body.contains("assert!(a == 2);"), "{body}");
-        assert!(body.trim_end().ends_with('}'), "{body}");
-        assert!(!body.contains("fn after"), "{body}");
     }
 
     // trace:TASK-b6b1278890774ef993d2ebc327862470-016 | ai:claude
@@ -1907,15 +1767,6 @@ run_it
             assert!(test.path.starts_with("sample."), "{}", test.path);
             assert!(test.line > 0);
         }
-    }
-
-    #[test]
-    fn extracts_only_the_traced_python_test_body() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/fixtures/criteria");
-        let source = extract_fn_source(&root.join("sample.py"), 6);
-        assert!(source.contains("def test_python_inside"));
-        assert!(source.contains("trace:STORY-1.A2"));
-        assert!(!source.contains("test_python_untraced"));
     }
 }
 

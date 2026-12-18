@@ -134,7 +134,6 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::questions::QUESTIONS,
     &crate::queue_cmd::QUEUE,
     &crate::rebase_cmd::REBASE,
-    &crate::reconstitute::RECONSTITUTE,
     &crate::record_cmd::RECORD,
     &crate::regen::REGEN,
     &crate::relationship_cmd::REL,

@@ -1384,10 +1384,6 @@ rebase --dry-run	Write	false	false	false
 rebase --json	Write	false	false	false
 rebase --no-fetch	Write	false	false	false
 rebase --no-stash	Write	false	false	false
-reconstitute --dry-run TASK-1	Write	false	false	false
-reconstitute --json TASK-1	Write	false	false	false
-reconstitute --yes TASK-1	Write	false	false	false
-reconstitute TASK-1	Write	false	false	false
 record list	Write	false	false	false
 record prune	Write	false	false	false
 record prune --apply	Write	false	false	false
