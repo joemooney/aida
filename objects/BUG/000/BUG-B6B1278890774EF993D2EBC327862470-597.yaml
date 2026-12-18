@@ -1124,6 +1124,13 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2840-s2b-live-settings` at head `a9443327f923cd664850ed7f688a2fe5b052e81b`.'
   created_at: 2026-12-18T21:26:41.268567903Z
   modified_at: 2026-12-18T21:26:41.268567903Z
+- id: 01a28b0c-e9ed-7af2-ac96-b028acafc673
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 14:26 MST): PR 6328 is closed (branch bug-2840-s2b-live-settings kept) and slice S2b is dropped for good: the review at a9443327f92 found two blockers after the only fix round (relative merge driver; registration left behind when a parent path holds a newline). No new cut. BUG-2840 is COMPLETE with PR 6257 (b39332f0601): aida pull rebases in a private checkout, so it no longer leaves the live store in a rebase. Accepted exceptions: (1) the rollback of a rejected push still rebases in the live store as before; only a hard kill in that moment leaves an open rebase, and git rebase --abort in .aida-store ends it; (2) a hard kill of AIDA and its update-ref during the final ref move leaves lock files. AC2 and AC3 were dropped by earlier rulings.'
+  created_at: 2026-12-18T21:26:48.829490661Z
+  modified_at: 2026-12-18T21:26:48.829490661Z
+  session_id: 01a28ad3-bd89-75f2-980d-30341f88f9d3
+  harness_version: 2.1.352 (Claude Code)
 - id: 01a28b0d-0188-7590-bdcf-001dbbe81efb
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2840-s2b-live-settings` at head `a9443327f923cd664850ed7f688a2fe5b052e81b`.'
