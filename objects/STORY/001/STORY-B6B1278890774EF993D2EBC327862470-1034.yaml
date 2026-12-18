@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T10:59:01.259974140Z
+modified_at: 2026-12-18T10:59:36.019543306Z
 req_type: Story
 tags:
 - architecture
@@ -1099,6 +1099,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3962-guard-rails` at head `1e00b21752b09682f54eb149c0b7fd998672e86c`.'
   created_at: 2026-12-18T10:59:01.259951535Z
   modified_at: 2026-12-18T10:59:01.259951535Z
+  session_id: 01a288ae236f
+- id: 01a288ce-add3-7653-a7ee-5509e68c1ddf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3962-guard-rails` at head `unavailable`.'
+  created_at: 2026-12-18T10:59:36.019539737Z
+  modified_at: 2026-12-18T10:59:36.019539737Z
   session_id: 01a288ae236f
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
