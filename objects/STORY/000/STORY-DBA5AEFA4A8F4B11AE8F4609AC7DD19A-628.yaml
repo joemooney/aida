@@ -1,0 +1,34 @@
+id: 01a2897e-f1c0-7590-b0c8-af49dc97133e
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-628
+title: 'Review PR-6311: [AI:codex] fix(ownership): one deadline bounds every lock of a review completion receipt and the start of its write (Refs BUG-2863)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28935`) for branch `bug-2863-sa2-deadline`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6311>
+  - Branch: `bug-2863-sa2-deadline` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2863
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6311` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T14:12:07.744262253Z
+modified_at: 2026-12-18T14:12:07.744262253Z
+req_type: Story
+filed_at:
+  code_sha: 1ca99bf0a19e6772d990973059779d73b9463621
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1ca99bf0a19
+  session: 01a289357f0b
