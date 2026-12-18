@@ -19,12 +19,12 @@ description: |
   - Refused push, then a bare `publish`; `list` before the first pull and after an old one; enroll under umask 0002.
 
   Draft: no lane before the identity design on STORY-2652 is signed off.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T08:44:24.243745559Z
+modified_at: 2026-12-18T08:48:55.720906613Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -938,6 +938,13 @@ history:
   session_id: 01a28815-a4bd-7f42-bad5-9655440b5f21
   harness_version: 2.1.352 (Claude Code)
   changes: []
+- id: 01a28857-0ba8-7f93-8110-0a3016ba5c81
+  author: aida-session-start
+  timestamp: 2026-12-18T08:48:55.720903943Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
