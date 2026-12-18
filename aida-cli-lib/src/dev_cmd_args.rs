@@ -14,7 +14,7 @@ pub enum DevCleanMode {
     Full,
 }
 
-/// of an in-repo build, running dev servers, installing shell helpers).
+/// of an in-repo build, installing shell helpers).
 // trace:EPIC-1-001 | ai:claude
 #[derive(Subcommand, Debug)]
 pub enum DevCommand {
@@ -187,28 +187,6 @@ pub enum DevCommand {
     /// Emit shell code that undoes a previous `aida dev activate`.
     /// Use as: `eval "$(aida dev deactivate)"`.
     Deactivate,
-
-    /// Run aida-server (REST/gRPC) and the React dev server (vite) in the
-    /// foreground. Ctrl+C stops both. Defaults to serving the current
-    /// project's store; React dev server only starts when run from the
-    /// AIDA repo (since aida-web-react/ lives there).
-    Serve {
-        /// Override the REST/HTTP port for aida-server (default: 8080)
-        #[clap(long)]
-        rest_port: Option<u16>,
-
-        /// Override the gRPC port for aida-server (default: 50051)
-        #[clap(long)]
-        grpc_port: Option<u16>,
-
-        /// Override the vite dev server port (default: 5173)
-        #[clap(long)]
-        web_port: Option<u16>,
-
-        /// Skip starting the React dev server even when aida-web-react/ exists
-        #[clap(long)]
-        no_web: bool,
-    },
 
     /// Show current dev-activation state: is AIDA_DEV_ACTIVE set, what
     /// binary is being used, when was it built, what's the AIDA repo path.

@@ -1,5 +1,5 @@
 //! `aida dev` developer-workflow command cluster — the pyenv-style in-repo
-//! build activation (activate / deactivate / status / serve / shell-init) plus
+//! build activation (activate / deactivate / status / shell-init) plus
 //! the release passthrough and the pure auto-select binary picker.
 //!
 //! Extracted verbatim from main.rs (SPIKE-78 — pure movement, no behavior
@@ -12,8 +12,7 @@ use crate::process_retry::RetryEtxtbsy;
 use crate::{
     binary_embedded_sha, build_git_sha, classify_sha_match, current_branch_head_sha,
     detect_distributed_store, eval_subcommand_hint, find_aida_repo_above, handle_dev_release,
-    is_aida_repo, locate_aida_server_binary, parse_embedded_sha, spawn_log_pump, DevCommand,
-    ShaMatch,
+    is_aida_repo, parse_embedded_sha, DevCommand, ShaMatch,
 };
 use anyhow::{Context, Result};
 use colored::Colorize;
@@ -87,12 +86,6 @@ pub(crate) fn handle_dev_command(cmd: &DevCommand) -> Result<()> {
         DevCommand::CheckFresh { .. } => crate::dev_fresh::handle_check_fresh(cmd),
         DevCommand::Ps1 => handle_dev_ps1(),
         DevCommand::ShellInit { install } => handle_dev_shell_init(*install),
-        DevCommand::Serve {
-            rest_port,
-            grpc_port,
-            web_port,
-            no_web,
-        } => handle_dev_serve(*rest_port, *grpc_port, *web_port, *no_web),
         DevCommand::Release { bump } => handle_dev_release(bump),
         DevCommand::Patch => handle_dev_release("patch"),
     }
@@ -2463,149 +2456,8 @@ fn handle_dev_shell_init(install: bool) -> Result<()> {
     Ok(())
 }
 
-fn handle_dev_serve(
-    rest_port: Option<u16>,
-    grpc_port: Option<u16>,
-    web_port: Option<u16>,
-    no_web: bool,
-) -> Result<()> {
-    use std::process::Stdio;
-    use tokio::process::Command as TokioCommand;
-    use tokio::sync::mpsc;
-
-    let cwd = std::env::current_dir()?;
-    let repo_for_web = if !no_web && cwd.join("aida-web-react").is_dir() {
-        Some(cwd.clone())
-    } else {
-        None
-    };
-
-    // Locate the aida-server binary: prefer the in-repo build (since dev
-    // workflow), fall back to PATH.
-    let server_bin = locate_aida_server_binary(&cwd)?;
-
-    let rest = rest_port.unwrap_or(8080);
-    let grpc = grpc_port.unwrap_or(50051);
-    let web = web_port.unwrap_or(5173);
-
-    let store_path = detect_distributed_store().unwrap_or_else(|| cwd.clone());
-
-    println!("{}", "─── aida dev serve ───".bold());
-    println!("  REST/HTTP:  http://localhost:{}", rest);
-    println!("  gRPC:       localhost:{}", grpc);
-    if repo_for_web.is_some() {
-        println!("  React dev:  http://localhost:{}", web);
-    } else if no_web {
-        println!("  React dev:  skipped (--no-web)");
-    } else {
-        println!("  React dev:  skipped (no aida-web-react/ in cwd)");
-    }
-    println!("  Store:      {}", store_path.display());
-    println!("  Press Ctrl+C to stop");
-    println!();
-
-    // Run inside a tokio runtime so we can supervise children + signals.
-    let runtime = tokio::runtime::Runtime::new()?;
-    runtime.block_on(async move {
-        let (tx, mut rx) = mpsc::unbounded_channel::<()>();
-
-        // Start aida-server.
-        let mut server_child = TokioCommand::new(&server_bin)
-            .args([
-                "--host",
-                "0.0.0.0",
-                "--port",
-                &grpc.to_string(),
-                "--rest-port",
-                &rest.to_string(),
-                "--database",
-            ])
-            .arg(&store_path)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .with_context(|| format!("Failed to spawn aida-server at {}", server_bin.display()))?;
-
-        spawn_log_pump("server", server_child.stdout.take(), tx.clone());
-        spawn_log_pump("server", server_child.stderr.take(), tx.clone());
-
-        // Optionally start vite dev server.
-        let mut web_child = if let Some(repo) = repo_for_web {
-            let cwd = repo.join("aida-web-react");
-            if !cwd.join("node_modules").is_dir() {
-                eprintln!(
-                    "[web] note: aida-web-react/node_modules not found — run `npm install` first."
-                );
-            }
-            let child = TokioCommand::new("npm")
-                .args(["run", "dev", "--", "--port", &web.to_string()])
-                .current_dir(&cwd)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .kill_on_drop(true)
-                .spawn()
-                .context("Failed to spawn `npm run dev` for aida-web-react")?;
-            Some(child)
-        } else {
-            None
-        };
-
-        if let Some(ref mut w) = web_child {
-            spawn_log_pump("web", w.stdout.take(), tx.clone());
-            spawn_log_pump("web", w.stderr.take(), tx.clone());
-        }
-
-        // Helper future: wait for a child to exit naturally.
-        async fn wait_child(
-            child: &mut tokio::process::Child,
-        ) -> std::io::Result<std::process::ExitStatus> {
-            child.wait().await
-        }
-
-        // Race Ctrl+C against either child exiting.
-        tokio::select! {
-            _ = tokio::signal::ctrl_c() => {
-                eprintln!("\n[dev serve] Ctrl+C — stopping children...");
-            }
-            r = wait_child(&mut server_child) => {
-                eprintln!("\n[dev serve] aida-server exited unexpectedly: {:?}", r);
-            }
-            r = async {
-                if let Some(ref mut w) = web_child {
-                    wait_child(w).await
-                } else {
-                    std::future::pending().await
-                }
-            } => {
-                eprintln!("\n[dev serve] vite dev server exited unexpectedly: {:?}", r);
-            }
-        }
-
-        // Send SIGTERM (kill_on_drop fires SIGKILL on drop, but we want
-        // a chance for clean shutdown first).
-        let _ = server_child.start_kill();
-        if let Some(ref mut w) = web_child {
-            let _ = w.start_kill();
-        }
-        let _ = server_child.wait().await;
-        if let Some(mut w) = web_child {
-            let _ = w.wait().await;
-        }
-
-        // Drop the sender so log-pump tasks can exit cleanly.
-        drop(tx);
-        while rx.recv().await.is_some() {}
-
-        Ok::<_, anyhow::Error>(())
-    })?;
-
-    eprintln!("[dev serve] stopped.");
-    Ok(())
-}
-
 /// AIDA-developer-only commands: activate the in-repo dev binary,
-/// run dev servers, install shell helpers. End users don't need these.
+/// install shell helpers. End users don't need these.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "dev")]
 #[clap(hide = true)]
@@ -2615,8 +2467,6 @@ pub(crate) struct DevArgs {
 }
 
 // Handle dev commands before storage resolution — most need no DB.
-// (Dev::Serve does interact with storage but spawns aida-server which
-// handles that itself; the wrapper just supervises the children.)
 // trace:EPIC-1-001 | ai:claude
 fn run_dev(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
     let args = <DevArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
