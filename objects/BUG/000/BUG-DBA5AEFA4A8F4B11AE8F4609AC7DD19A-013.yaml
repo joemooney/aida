@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T09:35:23.712113920Z
+modified_at: 2026-12-18T09:46:07.288497917Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -145,6 +145,12 @@ comments:
   modified_at: 2026-12-18T09:35:23.712113920Z
   session_id: 01a2885db4d2
   harness_version: codex-cli 0.167.0
+- id: 01a2888b-6838-76c2-b754-53e2953f3acf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2877-s3a-memory-tests` at head `0ea9eae46342dce10ae5b49cec5c0edeaf26196a`.'
+  created_at: 2026-12-18T09:46:07.288493418Z
+  modified_at: 2026-12-18T09:46:07.288493418Z
+  session_id: 01a2885db4d2
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
