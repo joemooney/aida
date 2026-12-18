@@ -1,5 +1,6 @@
 id: 01a286ab-87f3-7822-b42b-0e5798a10a97
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-596
+agreed_id: STORY-4348
 title: 'Review PR-6256: [AI:codex] refactor(train): the parked recovery record that nothing writes is deleted (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28685`) for branch `story-3962-parked-record`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T01:02:24.831099259Z
   session_id: 01a286853bb1
+  changes: []
+- id: 01a286af-e6cd-7911-9957-4221054e61a1
+  author: joe
+  timestamp: 2026-12-18T01:06:44.557341017Z
+  session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 34fec4acd0a4845c6cedfa56c63810777f09eb83
