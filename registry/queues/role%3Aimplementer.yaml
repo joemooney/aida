@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a27162-f221-7613-af13-13455f943cdc
+  position: -2550000
+  added_by: role:implementer
+  added_at: 2026-12-18T17:42:40.434775931Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2186d-394a-7950-8758-d423ef8e4b62
   position: -2549000
   added_by: role:implementer
@@ -15,12 +21,6 @@
   position: -2546000
   added_by: role:implementer
   added_at: 2026-12-18T15:53:35.689358631Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a27162-f221-7613-af13-13455f943cdc
-  position: -2545000
-  added_by: role:implementer
-  added_at: 2026-12-18T15:39:50.334631337Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20737-9b05-7ee3-a52c-b8319d3e0e34
