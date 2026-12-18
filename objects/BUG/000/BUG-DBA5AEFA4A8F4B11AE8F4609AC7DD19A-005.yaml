@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T07:54:36.159545908Z
+modified_at: 2026-12-18T07:55:30.661655487Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1947,6 +1947,18 @@ comments:
   created_at: 2026-12-18T07:54:36.159541843Z
   modified_at: 2026-12-18T07:54:36.159541843Z
   session_id: 01a2882286dd
+- id: 01a28826-24d5-7951-92f0-90594da7bb31
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 00:58 MST on the four deferred findings of the PR 6284 review (approved at 31c7348b564). They go into the slice briefs; the sketch gets no further round.
+    R6 (4724a84f). Every slice brief quotes R1-R5 and states that they win over sketch lines 522, 621, 648-654 and 664-669.
+    R7 (fb1870f0, completes R4). An older binary can also promote a confirmed attempt from Superseding to Superseded without a receipt. Handled as on main today: the slot is free, the new settler does not reopen it, and the kept review checkout goes through the existing recovery. Slice B tests both rewrites: the dropped field, and the old promotion (a stale result changes nothing).
+    R8 (096481d4). The supervisor waiter row uses a retired grant and a present, matching lease file for the must-fail run on main, and repeats the new-path assertion without a retired grant. Slice D.
+    R9 (de7946d3). The aged row also releases the flock inside the 200 ms window and asserts completion in that same tick, so one nonblocking try fails it. The unobservable-process control stays inside its existing backstop. Slice C.
+  created_at: 2026-12-18T07:55:30.661655487Z
+  modified_at: 2026-12-18T07:55:30.661655487Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
