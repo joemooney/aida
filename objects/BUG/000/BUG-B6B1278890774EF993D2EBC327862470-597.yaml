@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T02:21:04.433459301Z
+modified_at: 2026-12-18T02:21:59.506620795Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -781,6 +781,13 @@ comments:
   created_at: 2026-12-18T02:21:04.433455380Z
   modified_at: 2026-12-18T02:21:04.433455380Z
   session_id: 01a286f04ef6
+- id: 01a286f4-cc3c-7e23-b91e-444a29ea7a7e
+  author: joe
+  content: 'ADVISOR RULING 19:24 MST, #6257 r2 (BUG-2840 S1'', Claude, FINAL round, adds at most 40 lines). The r1 review at 2ce0c5c04ab raised one NEW blocking finding on the carried private-replay code: private_rebase.rs:79-118 pipes the publication child''s stderr but drains it only after the update-ref protocol, so a child that writes more than one pipe buffer to stderr first (e.g. Trace2 event output to stderr) deadlocks while the store writer lock is held. Main drains both streams (Command::output). The trigger is rare, but a stuck writer lock stops every store writer on the host, so it blocks. FIX: drain stderr concurrently for the whole transaction (a reader thread started at spawn, joined after wait), no other change; a test with a child stub that writes > 128 KiB to stderr before answering finishes within a bounded time (must-fail: drain-after removed -> the test times out; bound the test with a timeout, never hang CI). F2 (newline path) and F3 (StoreWriteGuard thread affinity) are DEFERRED follow-ups on BUG-2840, not this round. A blocking finding after r2 closes the PR with the branch kept. Same branch bug-2840-s1p-held-writer, Refs BUG-2840, LIGHT gate, clean independent review after push.'
+  created_at: 2026-12-18T02:21:59.506620795Z
+  modified_at: 2026-12-18T02:21:59.506620795Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
