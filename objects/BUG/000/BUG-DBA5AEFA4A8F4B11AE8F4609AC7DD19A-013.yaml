@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T06:33:46.383876649Z
+modified_at: 2026-12-18T06:55:15.607434152Z
 req_type: Bug
 tags:
 - intent
@@ -58,6 +58,24 @@ comments:
   modified_at: 2026-12-17T22:11:18.284083146Z
   session_id: 01a285fa-0427-7962-828c-7e6466f76133
   harness_version: 2.1.352 (Claude Code)
+- id: 01a287ee-fb22-7f40-adf2-cb6f54b3de79
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 25360e0c90e366ffdce8949de95a13a74aa49007 and the native pending diff 2f0068bd383926bab5a64ee02b0fa9e82f005952. The merge-base diff is empty before the host commit. The pending diff has 120 additions across the two intake implementation files and no untracked additions.
+
+    AC1 [evidence: behavioral-test] The regex regression at observation_envelope.rs:375 observed 5 builds across 100 calls and two uncached invalid-rule attempts. The per-call compilation mutation built 500 and failed.
+
+    AC2 [evidence: behavioral-test] The extracted validator probe at intent_intake.rs:429 observed one check across 100 repeats, a second check for a different folder, and a refusal when moving a cached verdict to a different branch. Path-key and miss-only checksum mutations each failed. The persistent cached filename regression is at intent_intake.rs:2116.
+
+    AC3 [evidence: manual-inspection] Reviewed exact folder, checksum, and producer comparisons, and receipt schema and field guards. Cache hits preserve path and branch diagnostics, and the CI-validation call at intent_intake.rs:937 and surrounding history limits remain in the per-commit walk. No authority change found.
+
+    AC4 [evidence: behavioral-test] A local enrolled-writer fixture accepted three observations. A fourth fixed-form commit containing secret-42 was refused by deny pattern rule 1, and the accepted branch stayed at the third commit. The full per-blob probe and fourth-commit fixture ran locally. Permanent coverage for those cases beyond the filename regression remains outside the 120-line slice.
+  created_at: 2026-12-18T06:55:15.607434152Z
+  modified_at: 2026-12-18T06:55:15.607434152Z
+  session_id: 01a287db0c6a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
