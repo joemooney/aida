@@ -1,0 +1,21 @@
+{
+  "id": "bb2a66af-52d7-4e94-8cc1-1035cf711bed",
+  "thread_id": "bb2a66af-52d7-4e94-8cc1-1035cf711bed",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797587542367,
+  "body": "STORY-3607 S4'b2a-1 brief draft ready for signature: .aida/tmp/brief-STORY-3607-s4pb2a1-product-draft.md sha256 71b2cf00e621 (details in the session message). S4'b2a-2 draft follows.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:14bc8f4325232c8ba5d165e22eb5ccd9058e1e03edc7baa9a6201b7c088bc2be",
+  "from_vendor": "claude"
+}
