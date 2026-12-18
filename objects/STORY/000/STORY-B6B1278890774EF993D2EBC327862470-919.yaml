@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T08:30:57.648745704Z
+modified_at: 2026-12-18T08:31:12.332728380Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -839,6 +839,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-18 01:45 MST on PR 6287 at 29d22047672 (request-changes, six findings): all six stand and are addressed in ONE fix round, codex, same branch. Brief SIGNED: .aida/tmp/brief-STORY-3607-s4pb2a-r1-signed.md (sha256 2f329d6da533). The round adds at most 130 lines, tests included; the 320 total is raised for this round only, because finding 6 asks for tests of code already in the PR. F3 design: the final gate keeps its 180 s bound; when the proof is lost and CI is only pending, it returns the existing resumable TrainCiUnavailable, so the journal keeps the train and the resume runs the ordinary wait. Landing machinery: clean independent review, no landing on a ruling. If the next review still finds a blocker, the PR is closed and sliced again. S4''(b2b) must be drafted against the head of this round, not 29d22047672.'
   created_at: 2026-12-18T08:30:57.648745704Z
   modified_at: 2026-12-18T08:30:57.648745704Z
+  session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28846-d12e-7103-bc16-ff7f9e900eb6
+  author: joe
+  content: 'Advisor ruling: PR 6287 fix round r1: signed brief .aida/tmp/brief-STORY-3607-s4pb2a-r1-signed.md (sha256 2f329d6da533)'
+  created_at: 2026-12-18T08:31:12.174642463Z
+  modified_at: 2026-12-18T08:31:12.174642463Z
   session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
   harness_version: 2.1.352 (Claude Code)
 history:
