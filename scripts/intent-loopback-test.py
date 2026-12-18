@@ -82,6 +82,12 @@ class Result:
         return f"exit {self.code}: {self.text()[:limit]}"
 
 
+def decode_list(output):
+    # Older binaries emit just the rows. trace:BUG-2883 | ai:codex
+    view = json.loads(output)
+    return {"messages": view} if isinstance(view, list) else view
+
+
 class Clone:
     """One clone on one machine. `machine` selects HOME and identity."""
 
@@ -221,7 +227,7 @@ class Clone:
                 break
         if not r.ok:
             raise HarnessError(r.brief(800))
-        return {row["checksum"]: row for row in json.loads(r.out)["messages"]}
+        return {row["checksum"]: row for row in decode_list(r.out)["messages"]}
 
     def state(self, checksum):
         return self.rows().get(checksum, {}).get("state", "absent")
@@ -465,14 +471,14 @@ def stale(lab):
     work, home = lab.work, lab.home
     sums = [work.send(f"Stale {i}") for i in range(3)]
     listed = home.intent("list", "--json")
-    view = json.loads(listed.out) if listed.ok else {"messages": []}
+    view = decode_list(listed.out) if listed.ok else {"messages": []}
     shown = {row["checksum"] for row in view["messages"]}
     missing = len(set(sums) - shown)
     told = "last_pull" in view or re.search(r"\b(ago|stale|last (pull|updated)|run .*pull)\b", listed.err)
     lab.case("stale clone: list without pull",
              "list shows the messages, or says how old its view is",
              f"exit {listed.code}, {missing} of 3 waiting messages missing, "
-             f"stderr: {listed.err.strip() or 'empty'}",
+             f"freshness {'reported' if told else 'missing'}, stderr: {listed.err.strip() or 'empty'}",
              not missing or told, silent=yes(missing and not told), needs=[("list ran", listed.ok)])
     r = home.intent("process", sums[2], "--action", "dismiss")
     home.setup("pull")
