@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T02:31:38.353995452Z
+modified_at: 2026-12-18T02:32:28.446331353Z
 req_type: Story
 tags:
 - adopter
@@ -225,6 +225,13 @@ comments:
   created_at: 2026-12-18T02:31:38.353990979Z
   modified_at: 2026-12-18T02:31:38.353990979Z
   session_id: 01a286fa8ad8
+- id: 01a286fe-652a-7d70-92ec-03d5ef2779b4
+  author: joe
+  content: 'ADVISOR RULING 19:35 MST, #6261 r1 (STORY-4150 S2b, codex, ONE fix round, adds at most 60 lines). Both blocking findings are in CI guard tooling and both fixes go back to main''s conservative behaviour. F1: bug_1723_config_trust_tests.rs:171 counts only top-level syn::Item::Mod, so a second ''mod tests;'' emitted by a macro would exempt a production child. FIX: count declarations as main does (any uncommented ''mod tests;'' token sequence in the parent, comments and string literals excluded); the child is exempt only when EVERY declaration is test-gated; add the macro-declared regression. F2: scripts/check-portability.sh:261-263 loads scripts/check-store-writers.py with runpy before the guarded parent read and crashes when it is absent. FIX: when the helper cannot be loaded, do not crash; classify the child as production (conservative) and continue the scan; test the missing-helper case. F3 (block-comment fixture case) is DEFERRED, noted on STORY-4150. Same branch story-4150-s2b-report-file, Refs STORY-4150, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it (land with follow-up or close), no third round.'
+  created_at: 2026-12-18T02:32:28.446331353Z
+  modified_at: 2026-12-18T02:32:28.446331353Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
