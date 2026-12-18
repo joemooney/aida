@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T03:51:19.907021827Z
+modified_at: 2026-12-18T04:45:22.906459667Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1671,6 +1671,20 @@ comments:
   modified_at: 2026-12-18T03:47:16.747047984Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28778-125a-7e40-999c-63c27d76eac3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4868999be72 (PR 6269). Slice S1c, Refs only; W1 removed, W2 and W3 still deferred.
+    AC1 [evidence: behavioral-test]: bug2863_receipt_wait_never_holds_admission, called from bug_2469_bug_2966_dead_review_reclaimed. With the lease-write lock held, both advance and the settle path defer within 200 ms and a waiter gets admission.lock. Fails on main and with a 5 s wait (waiter missed admission, test still ends in ~6 s).
+    AC2 [evidence: behavioral-test]: bug2863_settlement_still_waits_its_turn_for_admission. reconcile and advance are refused (is_busy) with the state bytes unchanged while another holder has the lock; this also passes on main.
+    Probes: a deferral is TimedOut, not WouldBlock, so is_busy does not misreport it. The ownership-store timeout is not TimedOut, so it is never read as a deferral. With N lost attempts, one pass waits up to N x 200 ms. When the lease lock is free, the behaviour is the same as on main (bug2498_confirm_superseded unchanged).
+    Residual: a busy lease writer keeps the attempt in its slot until a later pass, so admission_quiescent reports it busy. The ownership-store lock (10 s bound) is still held under admission.
+    Gates: fmt, cargo check, ci-guards 58 passed, gate-paths/registry 81 passed, check-ci-fast 51 gates passed, final targeted run 36 passed.
+  created_at: 2026-12-18T04:45:22.906459667Z
+  modified_at: 2026-12-18T04:45:22.906459667Z
+  session_id: 01a287465a8f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
