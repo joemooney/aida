@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T00:05:55.532330473Z
+modified_at: 2026-12-18T00:06:06.459789418Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -552,6 +552,28 @@ comments:
   content: 'Advisor ruling: Fix round r1 of PR 6254: brief .aida/tmp/brief-STORY-3607-s4-r1-signed.md (2c6b92a999c7), codex, branch story-3607-train-ci-skip-identical. Ruling on the spec, 17:12 MST.'
   created_at: 2026-12-18T00:05:55.351684889Z
   modified_at: 2026-12-18T00:05:55.351684889Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28678-60e3-7622-b3d9-fa4de36e7c1e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3607):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d28eef86c21c
+    Recorded: 2026-12-18T00:03:11.077013944+00:00
+    Findings:
+    1. AC2 and AC5 require the newest exact-head proof and prohibit skips while main's newest finished run is red. collect at lines 392–421 reads the source proof and main CI once, then wait_exact_tip_ci at lines 916–946 can keep omitting checks with that same proof for up to 180 seconds. Suppose the initial coverage pass records proof A. In the final recheck, proof A is still green at entry, the hold check is pending, then the source starts a newer FULL attempt or main's latest run turns red while the hold check settles. The next poll can omit still-pending train CI, produce the same evidence A, and pass enforce's equality check at lines 55–59. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 required exact-tip train CI to settle in this scenario. Refresh eligibility before accepting a poll that omits CI, and fall back to the ordinary CI gate when current evidence refuses reuse.
+    2. AC5 says ‘While main's newest finished run is red, no run is skipped.’ The newly authoritative reuse at train_ci_display.rs:138–180 accepts main_ci_state::read's older-green result when a newer completed CI run reports conclusion failure and its jobs list is empty or contains only non-red rows with no usable Build. main_ci_state.rs:43–55 and :115–127 ignore that run-level failure unless a fetched job is red or the run itself is timed_out/startup_failure. A readable failed run with missing job details must close the skip gate. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 used the same reader only for display and still waited for the train's own CI. Reject failed or inconclusive newer finished runs as skip evidence and cover the run-level failure case.
+    3. A healthy train can be refused when CI finishes between the two coverage passes. collect at lines 697–707 records train_ci only if it dropped a pending row. If the first pass drops pending rows with proof A and the train run turns green before refresh, the second pass sees the same valid proof A and fully green exact-tip CI, but omits no row and leaves train_ci absent. enforce at lines 55–59 treats the changed audit shape as a changed proof and aborts. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 waits for the green train and merges in this scenario. Distinguish a source proof that changed from the same proof becoming unnecessary because the train run passed.
+    4. CI failure confirmation disagrees with the initial skip-aware read. With eligible proof and a passed hold, a failed shard in an in-progress FULL train run is exposed by preserve_red at pr_train.rs:4518–4547. ForgeRails::test at lines 5751–5761 confirms through observe_ci at :5181, which uses train_ci_snapshot with no proof and folds the same failed shard back into pending (forge_tier_runs.rs:330–353). The same stable failure now suspends the train as unavailable and skips normal red retirement or bisection. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 kept polling and reached its ordinary red verdict once the run settled. Use consistent observations for the failed row, or continue the existing polling flow until it can be confirmed.
+    5. AC6 says ‘The landing record and aida pr train --check N say which proof was used, or why a train run is needed.’ An eligible one-PR check with proof A displays only ‘skip (identical)’ and a tested base in JSON. Display::text and Display::json at lines 31–43 never render the run, attempt, or tested commit, and the preview does not apply the new subject guard at :69–78. With an unmatched subject and equal pre-regeneration trees it can predict a skip even though the live branch must wait. Show the candidate proof coordinates and the actual pre-run refusal reasons available to the preview.
+    6. AC6 calls for a reason in the landing record when the train must run. For an opt-in one-car train with an unreadable source proof or unmatched subject, skip_identical collapses the result to None (train_ci_display.rs:48–83). collect at pr_train_verified.rs:697–707 persists no decision or fallback reason when it waits for and gets green train CI. The trial is an asynchronous pre-regeneration prediction and cannot supply the actual final-gate reason. Preserve the live decision reason in the landing audit.
+    7. ADR-76 and the signed slice require durable tests for the newly authoritative path. The committed BUG-2723 assertions inject a boolean into the exact-tip filter and pass an empty required-check list. The guard counts call sites. Neither exercises a real proof into wait, re-gate, merge and audit. The supplied untraced list maps to these missing release-path cases: AC1 default/always makes zero proof reads and skip-disjoint waits with one notice; AC2 exact/newest and unreadable proof, regenerated tip, subject mismatch, hold absent or pending, and red/cancelled train jobs; AC3 protected workflow/script/config deltas; AC4 proof loss or base movement after the wait; AC5 completed red main; AC6 proof coordinates, wait reason and skipped trial result; AC7 multiple cars. Retain a recorded-forge regression, including the two signed mutation controls and the failure/settlement transitions above. The reported temporary replay of identical, regenerated and lost-proof cases is useful evidence, but its fixture is absent from the reviewed tree.
+    8. PR #6254's title and its sole commit at d28eef86c21c496ee75ae6f0b554e706539c9409 both use the completing (STORY-3607) trailer. AC2, AC5 and AC6 have concrete unmet cases. Fix them before completing, or use (Refs STORY-3607) in both the PR title and commit subject so an intentionally partial publication leaves the story open.
+    9. Deferred follow-up for a partial publication: aida show STORY-3607 reports Done. If the next head publishes with (Refs STORY-3607) while a criterion remains unmet, have the advisor move the story to In Progress before landing. BUG-2696 reconciliation can otherwise complete a Done story from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T00:06:05.795516107Z
+  modified_at: 2026-12-18T00:06:05.795516107Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
