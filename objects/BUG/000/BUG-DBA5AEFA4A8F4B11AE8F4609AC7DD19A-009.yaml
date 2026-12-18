@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-18T21:57:36.869834021Z
+modified_at: 2026-12-18T21:58:05.647384149Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3346,6 +3346,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-seat-lock-sketch` at head `448da363a4a8ffa902dee038cae3a7fbff85a64a`.'
   created_at: 2026-12-18T21:57:36.869830226Z
   modified_at: 2026-12-18T21:57:36.869830226Z
+  session_id: 01a28b172b4a
+- id: 01a28b29-8c4f-7733-a7b2-ba54ec04a7d2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-seat-lock-sketch` at head `unavailable`.'
+  created_at: 2026-12-18T21:58:05.647380794Z
+  modified_at: 2026-12-18T21:58:05.647380794Z
   session_id: 01a28b172b4a
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
