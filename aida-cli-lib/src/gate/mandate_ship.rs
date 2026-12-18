@@ -1155,7 +1155,7 @@ pub(crate) fn mandate_still_active(id: &str) -> bool {
 /// opt-in it relied on, or the supervised lift it was issued under, is gone.
 // trace:STORY-2733 | ai:codex
 // trace:STORY-2771 | ai:claude
-pub(in crate::gate) fn cover_active_in(
+pub(crate) fn cover_active_in(
     cover: &MandateCover,
     state: &crate::gate::mandate::MandateState,
 ) -> bool {
