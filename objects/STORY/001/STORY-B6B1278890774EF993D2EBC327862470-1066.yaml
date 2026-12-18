@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T02:32:32.369215332Z
+modified_at: 2026-12-18T02:32:43.954581232Z
 req_type: Story
 tags:
 - adopter
@@ -237,6 +237,13 @@ comments:
   content: 'FOLLOW-UP (deferred from #6261 r0 F3): tests/test_prose_classification_rule.py:303 lacks a block-comment case for the portability checker''s comment masking (scripts/check-portability.sh:266): add a gated declaration with a commented duplicate and a comment-only lookalike.'
   created_at: 2026-12-18T02:32:30.198257863Z
   modified_at: 2026-12-18T02:32:30.198257863Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a286fe-9ffe-7ff3-a4b2-e5b782ce482e
+  author: joe
+  content: 'ADVISOR RULING 19:35 MST, #6261 r1 (STORY-4150 S2b, codex, ONE fix round, adds at most 60 lines). Both blocking findings are in CI guard tooling and both fixes go back to main''s conservative behaviour. F1: bug_1723_config_trust_tests.rs:171 counts only top-level syn::Item::Mod, so a second ''mod tests;'' emitted by a macro would exempt a production child. FIX: count declarations as main does (any uncommented ''mod tests;'' token sequence in the parent, comments and string literals excluded); the child is exempt only when EVERY declaration is test-gated; add the macro-declared regression. F2: scripts/check-portability.sh:261-263 loads scripts/check-store-writers.py with runpy before the guarded parent read and crashes when it is absent. FIX: when the helper cannot be loaded, do not crash; classify the child as production (conservative) and continue the scan; test the missing-helper case. F3 (block-comment fixture case) is DEFERRED, noted on STORY-4150. Same branch story-4150-s2b-report-file, Refs STORY-4150, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it (land with follow-up or close), no third round.'
+  created_at: 2026-12-18T02:32:43.774200902Z
+  modified_at: 2026-12-18T02:32:43.774200902Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
