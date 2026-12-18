@@ -1,5 +1,6 @@
 id: 01a28838-88da-7712-8147-935f9f717f1a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-612
+agreed_id: STORY-4365
 title: 'Review PR-6286: [AI:codex] refactor(reconstitute): aida reconstitute, which nobody runs, is deleted (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a287fd`) for branch `story-3962-reconstitute-delete`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T08:15:47.672808678Z
   session_id: 01a287fda5fa
+  changes: []
+- id: 01a2883f-143c-7d11-8b32-52ba2c686773
+  author: joe
+  timestamp: 2026-12-18T08:22:45.052831372Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663
