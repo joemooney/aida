@@ -1,5 +1,6 @@
 id: 01a28a33-e61f-7af3-860b-971ee1c03b45
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1096
+agreed_id: STORY-4390
 title: 'aida msg: allow short sequence numbers (#seq) in show and save'
 description: |
   `aida msg show` and `aida msg save` currently require either `--last` or the full 26-character message ID (e.g. `20261218T160919Z-home-22525`), even though `aida msg audit`, `read`, and `log` display concise sequence numbers like `#411`.
@@ -15,6 +16,13 @@ feature: Uncategorized
 created_at: 2026-12-18T17:29:46.783834794Z
 modified_at: 2026-12-18T17:29:46.783834794Z
 req_type: Story
+history:
+- id: 01a28a3f-e88c-7110-90dc-fbe49f189cde
+  author: joe
+  timestamp: 2026-12-18T17:42:53.836409005Z
+  session_id: 01a289d9-e967-7843-aaa2-d641165304b6
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main

@@ -1,5 +1,6 @@
 id: 01a28a32-eb6f-7111-ba4f-19d37a5386c5
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1094
+agreed_id: STORY-4392
 title: 'vendor run: return server-reported model slug and token usage from CLI JSON output'
 description: |
   `aida vendor run` (request/response schema 1) currently returns `{ outcome, text, redacted, vendor, program, detail, sign_in, elapsed_ms }`. Downstream consumers (including provenance reporting and headless review runners) only know the CLI-requested `--model` and `--effort`, and must leave token counts unknown (`null`).
@@ -15,6 +16,13 @@ feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
 modified_at: 2026-12-18T17:28:42.607973239Z
 req_type: Story
+history:
+- id: 01a28a3f-ea12-75b3-961e-30e5d469a877
+  author: joe
+  timestamp: 2026-12-18T17:42:54.226477617Z
+  session_id: 01a289d9-e967-7843-aaa2-d641165304b6
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main
