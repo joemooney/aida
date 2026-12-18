@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T15:39:02.548908210Z
+modified_at: 2026-12-18T16:24:40.902444351Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1103,6 +1103,22 @@ comments:
   modified_at: 2026-12-18T15:34:30.616489301Z
   session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
   harness_version: 2.1.352 (Claude Code)
+- id: 01a289f8-4d29-7cf2-bb1e-d6f12cbfe601
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 913701467282903af23a27d51eddc8132a278df3 (native seat base), pending tree ee5e79a24adca3081f797f0da4d9efcd0715afa9.
+
+    - AC1: [evidence: manual-inspection] PASS for this slice. The helper entry points have only test callers. Reviewed `aida-cli-lib/src/pr_train.rs:1375` through the existing readiness entry point and searched for all three new symbols.
+    - AC2: [evidence: behavioral-test] PASS for the omission rule. `story_3607_omission_rule` covers required-check registration, selected workflow evidence, duplicate pending and failed holds, failed and cancelled jobs, and inherited failures. `story_3607_omission_rule_at_the_exact_tip` covers exact-name matching and superseded evidence. The final targeted run passed, and all four mutations failed.
+    - The remaining STORY-3607 acceptance work is outside this Refs slice.
+
+    Checked exact positive name matching against the shared case-insensitive comparator, zero and multiple matches, and the failed hold under tolerance. An empty caller-supplied list still requires the hold pass. Malformed selected job outcomes propagate an error. The helpers create no authority path, and existing tests were preserved. The production file matches the donor commit. The sole post-port edit adds the requested regression case.
+  created_at: 2026-12-18T16:24:40.902444351Z
+  modified_at: 2026-12-18T16:24:40.902444351Z
+  session_id: 01a289ce4552
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
