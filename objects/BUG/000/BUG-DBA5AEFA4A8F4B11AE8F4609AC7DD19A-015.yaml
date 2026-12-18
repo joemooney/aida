@@ -24,21 +24,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T07:34:47.511771904Z
+modified_at: 2026-12-18T07:39:31.772345426Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
 - deferred-comment:finding-hash:1fb31a5e
 - deferred-comment:finding-hash:2d71958e
 - deferred-comment:finding-hash:30fc3907
+- deferred-comment:finding-hash:3f32b448
 - deferred-comment:finding-hash:410071e8
 - deferred-comment:finding-hash:4b6837c0
 - deferred-comment:finding-hash:55b7b87a
+- deferred-comment:finding-hash:5dac20ca
 - deferred-comment:finding-hash:60c7df48
 - deferred-comment:finding-hash:62824df4
 - deferred-comment:finding-hash:9e9df7ae
+- deferred-comment:finding-hash:a37efe19
 - deferred-comment:finding-hash:afb35855
 - deferred-comment:finding-hash:e9b8419e
+- deferred-comment:finding-hash:ee584da9
 - deferred-comment:finding-hash:fb42e3a8
 - intent
 relationships:
@@ -556,6 +560,54 @@ comments:
   created_at: 2026-12-18T07:34:47.511768740Z
   modified_at: 2026-12-18T07:34:47.511768740Z
   session_id: 01a287d5741f
+- id: 01a28817-8080-76c3-b40b-aecc6cdf1ee9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5dac20ca
+
+    from-review:BUG-2883
+    Reviewed sha: 4df93fe64329fd1a3775e257b8c7c298cdf7e65a
+
+    Deferred follow-up for BUG-2883.ac7bc4c4. Publishing the same accepted file a second time with --json sends zero messages, yet aida-cli-lib/src/intent_intake.rs:1941 reports published:true. The criterion calls for no positive publication flag when nothing was sent. This is also the behavior on pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663. The existing test at aida-cli/tests/task_3096_intake_transport.rs:1905–1917 expects this result. Correct the zero-send response and the expectation in the publish slice.
+  created_at: 2026-12-18T07:39:31.328587041Z
+  modified_at: 2026-12-18T07:39:31.328587041Z
+  session_id: 01a288153423
+- id: 01a28817-8115-7ef1-a066-a12e19a87b37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a37efe19
+
+    from-review:BUG-2883
+    Reviewed sha: 4df93fe64329fd1a3775e257b8c7c298cdf7e65a
+
+    Deferred follow-up for BUG-2883.ac46b30e. For a rejected push of a named file, aida-cli-lib/src/intent_intake.rs:1932 reports that the message was not saved and asks to rerun with --file, but omits the original path. The existing test checks only the unsaved wording and later resubmits envelope.json itself. The publish code and test are unchanged from pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663. Include the supplied filename in the retry diagnostic and assert it in the refused-push test.
+  created_at: 2026-12-18T07:39:31.477303097Z
+  modified_at: 2026-12-18T07:39:31.477303097Z
+  session_id: 01a288153423
+- id: 01a28817-81a8-7821-bf1b-b53a44522074
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f32b448
+
+    from-review:BUG-2883
+    Reviewed sha: 4df93fe64329fd1a3775e257b8c7c298cdf7e65a
+
+    Deferred follow-up for BUG-2883.ac7c0d05. The generated untraced list still reports this criterion. The existing list tests at aida-cli/tests/task_3096_intake_transport.rs:357–419 cover the behavior, but neither carries a criterion trace and this diff adds none. Link the existing tests to the criterion so acceptance tooling can recognize the coverage.
+  created_at: 2026-12-18T07:39:31.624038314Z
+  modified_at: 2026-12-18T07:39:31.624038314Z
+  session_id: 01a288153423
+- id: 01a28817-823c-74e2-a859-26444eb304a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee584da9
+
+    from-review:BUG-2883
+    Reviewed sha: 4df93fe64329fd1a3775e257b8c7c298cdf7e65a
+
+    Deferred follow-up. docs/cli/02-specs.md:767 overstates the permission checks. If only the preexisting worktree root is group-writable and .git, objects and refs remain safe, Intake::open checks its owner and type at aida-cli-lib/src/intent_intake.rs:603–619 and proceeds. This also happens on pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663. The new refusal test changes all four modes, so the .git refusal masks that case. The mode-0700 statement should also name the directories normalized just after git init. The enclosing aida-intake directory is created separately and can retain inherited setgid. Scope the docs to the actual checks and initialization paths.
+  created_at: 2026-12-18T07:39:31.772341764Z
+  modified_at: 2026-12-18T07:39:31.772341764Z
+  session_id: 01a288153423
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
