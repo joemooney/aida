@@ -8,7 +8,7 @@
 //! their compatibility cutover. The policy itself performs no I/O.
 // trace:STORY-2326 | ai:claude
 
-use std::fmt;
+use std::{fmt, process::Command};
 
 // trace:TASK-3791 | ai:codex
 #[path = "launch_env_keys.rs"]
@@ -314,6 +314,23 @@ pub fn inherit_intake_lock(command: &mut std::process::Command, lock: &std::fs::
                 return Err(std::io::Error::last_os_error());
             }
             Ok(())
+        });
+    }
+}
+
+/// Hold the private replay lock through Git or probe exec.
+// trace:BUG-2840 | ai:codex
+#[cfg(unix)]
+pub(crate) fn inherit_lock(cmd: &mut Command, lock: std::sync::Arc<std::fs::File>) {
+    use std::os::{fd::AsRawFd, unix::process::CommandExt};
+
+    // SAFETY: the closure owns the fd and calls only async-signal-safe fcntl.
+    unsafe {
+        cmd.pre_exec(move || {
+            let result = libc::fcntl(lock.as_raw_fd(), libc::F_SETFD, 0);
+            (result != -1)
+                .then_some(())
+                .ok_or_else(std::io::Error::last_os_error)
         });
     }
 }

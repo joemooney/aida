@@ -1751,10 +1751,8 @@ pub(crate) fn maybe_sync_pull(store_path: &std::path::Path) -> Result<()> {
     if !aida_core::git_ops::probe_remote(store_path, "origin")? {
         return Ok(());
     }
-    // trace:TASK-1717 | ai:claude — the dirty check, the pull --rebase and
-    // the clean-up of a rebase THIS pull started run under the store write
-    // lock. A rebase that was already in progress (someone else's recovery)
-    // is reported and left alone, never aborted.
+    // trace:TASK-1717 | ai:claude — keep admission and the pull under one
+    // store write lock. Leave any manual rebase in progress alone.
     let pulled = aida_core::db::with_store_write_lock(store_path, || {
         if aida_core::git_ops::rebase_in_progress(store_path) {
             anyhow::bail!("store pull refused: rebase already in progress; resolve or abort it before retrying");
@@ -1774,18 +1772,7 @@ pub(crate) fn maybe_sync_pull(store_path: &std::path::Path) -> Result<()> {
         Ok(
             match aida_core::git_ops::pull_rebase(store_path, "origin", &branch) {
                 Ok(()) => SyncPull::Pulled,
-                Err(e) => {
-                    // pull --rebase aborts the rebase it started; if that abort
-                    // failed too, retry it once while still holding the lock —
-                    // the rebase is ours, since none was in progress when the
-                    // lock was taken. trace:STORY-78 | ai:claude
-                    if aida_core::git_ops::rebase_in_progress(store_path) {
-                        let _ = aida_core::git_ops::host_git_command(store_path)
-                            .args(["rebase", "--abort"])
-                            .output();
-                    }
-                    SyncPull::Failed(e)
-                }
+                Err(e) => SyncPull::Failed(e),
             },
         )
     });

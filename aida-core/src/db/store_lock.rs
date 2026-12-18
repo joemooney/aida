@@ -40,6 +40,10 @@ pub(crate) const STORE_WRITE_LOCK_FILE: &str = "store-write.lock";
 thread_local! {
     /// Per-thread hold count by canonical store root (re-entrancy).
     static HELD: RefCell<HashMap<PathBuf, usize>> = RefCell::new(HashMap::new());
+    /// Descriptor of the lock file the outermost guard owns, by store.
+    // trace:BUG-2840 | ai:claude
+    #[cfg(unix)]
+    static HELD_FD: RefCell<HashMap<PathBuf, std::os::fd::RawFd>> = RefCell::new(HashMap::new());
 }
 
 /// Process-wide count of `try_lock_exclusive` contention events (`EWOULDBLOCK`)
@@ -88,6 +92,8 @@ impl Drop for StoreWriteGuard {
         });
         if let Some((file, acquired_at)) = self.file.take() {
             use fs2::FileExt;
+            #[cfg(unix)] // trace:BUG-2840 | ai:claude
+            HELD_FD.with(|fds| fds.borrow_mut().remove(&self.key));
             let _ = std::fs::remove_file(holder_path(&self.key));
             let _ = FileExt::unlock(&file);
             drop(file);
@@ -628,6 +634,11 @@ fn acquire_until(
     ensure_lock_excluded(root);
     let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));
+    #[cfg(unix)] // trace:BUG-2840 | ai:claude
+    HELD_FD.with(|fds| {
+        let fd = std::os::fd::AsRawFd::as_raw_fd(&file);
+        fds.borrow_mut().insert(key.clone(), fd)
+    });
     let guard = StoreWriteGuard {
         key,
         file: Some((file, acquired_at)),
@@ -661,6 +672,11 @@ impl StoreWriteGuard {
 /// re-entrant on this thread), so `f` may call backend writers or nest this
 /// function. It is not handed to child processes: the lock file is opened
 /// close-on-exec, so a hook or `git` child neither holds nor inherits it.
+/// One exception: a store pull's publication (`update-index --refresh`,
+/// `update-ref --stdin`, `read-tree -m -u` on the live store, started only
+/// through the hardened store `git` builder) inherits a copy of it, so no
+/// writer starts while one of those children still changes the live store,
+/// even after AIDA itself is killed ([`held_store_write_lock`]).
 /// Do not run network pushes, forge calls or cache refreshes inside `f`.
 ///
 /// Before `f` changes anything, the outermost holder also refuses a hook
@@ -736,6 +752,18 @@ pub fn hold_store_write(root: &Path) -> Result<StoreWriteHold> {
 pub fn store_write_lock_held(root: &Path) -> bool {
     let key = lock_key(root);
     HELD.with(|held| held.borrow().get(&key).is_some_and(|n| *n > 0))
+}
+
+/// A new close-on-exec descriptor of the store write lock this thread holds
+/// for `root`, for store-pull publication only (see [`with_store_write_lock`]).
+// trace:BUG-2840 | ai:claude
+#[cfg(unix)]
+pub(crate) fn held_store_write_lock(root: &Path) -> Result<File> {
+    let fd = HELD_FD.with(|fds| fds.borrow().get(&lock_key(root)).copied());
+    let fd = fd.context("this thread does not hold the store write lock")?;
+    // SAFETY: HELD_FD names the fd only while this thread's outermost guard owns its File.
+    let held = unsafe { std::os::fd::BorrowedFd::borrow_raw(fd) };
+    Ok(File::from(held.try_clone_to_owned()?))
 }
 
 /// Whether this thread holds the store write lock for any store.
