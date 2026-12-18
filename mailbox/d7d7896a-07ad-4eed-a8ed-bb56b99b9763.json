@@ -1,0 +1,21 @@
+{
+  "id": "d7d7896a-07ad-4eed-a8ed-bb56b99b9763",
+  "thread_id": "d7d7896a-07ad-4eed-a8ed-bb56b99b9763",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797584967882,
+  "body": "pushed: #6286 @769fc59118cd718de2926a84773f7366278e7512 (STORY-3962 r1): lane ended, read by product, OK, body has Round 1, spec Approved. Ready for review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:fc98e075f5495dc24a5a5b384f9e8119d62097baae7b730d24af0cf8749f685f",
+  "from_vendor": "claude"
+}
