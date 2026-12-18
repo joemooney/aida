@@ -42,11 +42,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-17T23:58:05.695278045Z
+modified_at: 2026-12-18T00:03:19.815503228Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:11fc8181
+- deferred-comment:finding-hash:2243b495
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
+- deferred-comment:finding-hash:7c8bd878
 - deferred-comment:finding-hash:9f261cc3
 - deferred-comment:finding-hash:ac2466a1
 relationships:
@@ -488,6 +491,42 @@ comments:
   created_at: 2026-12-17T23:58:05.695274433Z
   modified_at: 2026-12-17T23:58:05.695274433Z
   session_id: 01a28623e481
+- id: 01a28675-d73e-7522-b5de-4a90f5f1350d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11fc8181
+
+    from-review:STORY-3607
+    Reviewed sha: d28eef86c21c496ee75ae6f0b554e706539c9409
+
+    AC6 says ‘The landing record and aida pr train --check N say which proof was used, or why a train run is needed.’ An eligible one-PR check with proof A displays only ‘skip (identical)’ and a tested base in JSON. Display::text and Display::json at lines 31–43 never render the run, attempt, or tested commit, and the preview does not apply the new subject guard at :69–78. With an unmatched subject and equal pre-regeneration trees it can predict a skip even though the live branch must wait. Show the candidate proof coordinates and the actual pre-run refusal reasons available to the preview.
+  created_at: 2026-12-18T00:03:19.486490061Z
+  modified_at: 2026-12-18T00:03:19.486490061Z
+  session_id: 01a286712884
+- id: 01a28675-d7e5-7211-a468-e1d3028277d2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2243b495
+
+    from-review:STORY-3607
+    Reviewed sha: d28eef86c21c496ee75ae6f0b554e706539c9409
+
+    AC6 calls for a reason in the landing record when the train must run. For an opt-in one-car train with an unreadable source proof or unmatched subject, skip_identical collapses the result to None (train_ci_display.rs:48–83). collect at pr_train_verified.rs:697–707 persists no decision or fallback reason when it waits for and gets green train CI. The trial is an asynchronous pre-regeneration prediction and cannot supply the actual final-gate reason. Preserve the live decision reason in the landing audit.
+  created_at: 2026-12-18T00:03:19.653361162Z
+  modified_at: 2026-12-18T00:03:19.653361162Z
+  session_id: 01a286712884
+- id: 01a28675-d887-75e0-b729-c70550e9f174
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7c8bd878
+
+    from-review:STORY-3607
+    Reviewed sha: d28eef86c21c496ee75ae6f0b554e706539c9409
+
+    Deferred follow-up for a partial publication: aida show STORY-3607 reports Done. If the next head publishes with (Refs STORY-3607) while a criterion remains unmet, have the advisor move the story to In Progress before landing. BUG-2696 reconciliation can otherwise complete a Done story from a Refs commit.
+  created_at: 2026-12-18T00:03:19.815498895Z
+  modified_at: 2026-12-18T00:03:19.815498895Z
+  session_id: 01a286712884
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
