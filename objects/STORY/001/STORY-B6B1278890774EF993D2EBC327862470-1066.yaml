@@ -24,7 +24,7 @@ description: |
   - AC3: an `aida-review` workspace crate builds with no dependency on the AIDA store, and AIDA's `aida review prepare` uses it with unchanged output.
   - AC4: the standalone binary reviews a diff and loads the repository's rules only from the trusted base ref; a test shows a PR-head rules change is ignored.
   - AC5: the standalone binary refuses to run a model CLI uncontained unless --uncontained is given, and says so loudly when it is; a test covers both.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -430,6 +430,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a288fe-077c-7a00-9eac-3a9e52b3d140
+  author: joe
+  timestamp: 2026-12-18T11:51:19.164449863Z
+  session_id: 01a288c3-9798-79c3-8514-72fca7ba36ed
+  harness_version: 2.1.352 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
