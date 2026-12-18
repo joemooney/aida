@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T17:59:03.840932397Z
+modified_at: 2026-12-18T18:36:55.702507026Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -873,6 +873,15 @@ comments:
   modified_at: 2026-12-18T17:53:02.214115461Z
   session_id: 01a28a48-084b-7ba0-a494-a0c28691f551
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a71-6016-7f01-af6f-8c4ef813202b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eee59ed7d71 (PR 6324, slice 2, Refs). Evidence: in a store, the rollback's rebase runs in a private checkout (private_rebase::replay_and_publish) and is published through the pull's publish(); a dirty store is refused first; the rebase is pinned with updateRefs=false. New tests: pull_equals_a_plain_rebase_and_runs_the_store_hooks, failed_/killed_rollback_leaves_the_live_store_untouched, rollback_drops_only_its_own_commit. All 7 must-fail mutations of the brief went red. Final run bug_2840 rollback_ db::store_lock: 45 passed. check-ci-fast: 51 gates passed. Probes: the pull's texts stay byte-identical (format with "pull"); a non-store keeps the in-place path with no pin; the lock is reentrant, so publish finds it. Residual risks: row 4 of the kill table (Git ref lock files after AIDA and update-ref are both killed hard) is an accepted exception; a detached store HEAD now errors before anything runs (AIDA never detaches the store); Err after the final ref update can hide a rollback that did take place (ruling A). 212 changed lines, cap 220.
+  created_at: 2026-12-18T18:36:55.702507026Z
+  modified_at: 2026-12-18T18:36:55.702507026Z
+  session_id: 01a28a4de600
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
