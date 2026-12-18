@@ -817,6 +817,13 @@ impl DriftRouter for LiveDriftRouter<'_, '_> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CiVerdict {
     Green,
+    /// The train's own CI was left running because an earlier run proves the same tree.
+    // trace:STORY-3607 | ai:codex
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "produced by the next slice of STORY-3607")
+    )]
+    Skipped,
     /// Opening was refused after riders went stale. Requeue survivors without a CI run.
     Rebuild(Vec<Ejected>),
     /// Red on a test or gate failure, with where to look. Never rerun.
@@ -1069,25 +1076,27 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
                 other => other,
             };
             match verdict {
-                CiVerdict::Green | CiVerdict::Rebuild(_) => match match verdict {
-                    CiVerdict::Rebuild(dropped) => Landing::Refused(dropped),
-                    _ => rails.land(&train)?,
-                } {
-                    Landing::Landed(_) => out
-                        .landed
-                        .extend(train.cars.iter().map(|c| (c.member.pr, c.commit.clone()))),
-                    Landing::Stale => requeue.push((members, infra_rerun_spent)),
-                    Landing::Refused(refused) => {
-                        let rest: Vec<Member> = members
-                            .into_iter()
-                            .filter(|m| !refused.iter().any(|e| e.pr == m.pr))
-                            .collect();
-                        out.ejected.extend(refused);
-                        if !rest.is_empty() {
-                            requeue.push((rest, false));
+                CiVerdict::Green | CiVerdict::Skipped | CiVerdict::Rebuild(_) => {
+                    match match verdict {
+                        CiVerdict::Rebuild(dropped) => Landing::Refused(dropped),
+                        _ => rails.land(&train)?,
+                    } {
+                        Landing::Landed(_) => out
+                            .landed
+                            .extend(train.cars.iter().map(|c| (c.member.pr, c.commit.clone()))),
+                        Landing::Stale => requeue.push((members, infra_rerun_spent)),
+                        Landing::Refused(refused) => {
+                            let rest: Vec<Member> = members
+                                .into_iter()
+                                .filter(|m| !refused.iter().any(|e| e.pr == m.pr))
+                                .collect();
+                            out.ejected.extend(refused);
+                            if !rest.is_empty() {
+                                requeue.push((rest, false));
+                            }
                         }
                     }
-                },
+                }
                 // A test red is never rerun with the same composition: every
                 // observed one was deterministic, so the rerun only spent a
                 // CI cycle. Unavailable CI is not a verdict and never reaches
@@ -5734,6 +5743,7 @@ impl Rails for ForgeRails<'_> {
                 let result = match &v {
                     CiVerdict::Red(_) => "red",
                     CiVerdict::InfraRed(_) => "infra-red",
+                    CiVerdict::Skipped => "skipped",
                     CiVerdict::Green if !self.reconciled.contains(&change.id) => "green",
                     _ => "unknown",
                 }; // trace:STORY-3607 | ai:claude
@@ -5765,7 +5775,7 @@ impl Rails for ForgeRails<'_> {
                          already retested, the train bisects, or ejects a lone member."
                     ),
                 )?;
-            } else {
+            } else if !matches!(v, CiVerdict::Skipped) {
                 self.green_times
                     .insert(change.id, (chrono::Utc::now(), timing::BUILD_END.take()));
                 println!(
