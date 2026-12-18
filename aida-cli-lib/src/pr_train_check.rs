@@ -1441,6 +1441,8 @@ mod task3964_stacked_tests {
             git(r, &["commit", "-qm", setting]);
             git(r, &["rev-parse", "HEAD"])
         };
+        let always = set_policy("always");
+        let disjoint = set_policy("skip-disjoint");
         let base = set_policy("skip-identical");
         let head = pr_branch(r, "feature", 17);
         let tree = git(r, &["rev-parse", &format!("{head}^{{tree}}")]);
@@ -1454,21 +1456,40 @@ mod task3964_stacked_tests {
             regen: None, regen_refused: None,
         };
         let change = crate::forge::ChangeRef {
-            id: 1, base: "main".into(), branch: "feature".into(), title: None, url: String::new(),
+            id: 2, base: "main".into(), branch: "train".into(), title: None, url: String::new(),
         };
-        let replies = recorded_ci_replies(&base, &head, &tree, false);
-        let proof = train_ci_display::skip_identical(r, &train, &change, Box::new(move |_, endpoint| {
-            let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
-            let path = path.split('?').next().unwrap();
-            Ok(Output { status: std::process::ExitStatus::from_raw(0),
-                stdout: replies.get(path).unwrap().to_string().into_bytes(), stderr: vec![] })
-        })).expect("eligible policy and one car").expect("recorded source proof");
+        let reuse = |train: &Built| {
+            // Run 10's recorded owner is the source PR (1).
+            let replies = recorded_ci_replies(&base, &head, &tree, false);
+            let source_runs = format!("actions/runs?head_sha={head}&per_page=100&page=1");
+            train_ci_display::skip_identical(r, train, &change, Box::new(move |_, endpoint| {
+                let path = endpoint.strip_prefix("repos/{owner}/{repo}/").unwrap();
+                let key = path.split('?').next().unwrap();
+                anyhow::ensure!(key != "actions/runs" || path == source_runs, "unexpected source query: {path}");
+                Ok(Output { status: std::process::ExitStatus::from_raw(0),
+                    stdout: replies.get(key).unwrap().to_string().into_bytes(), stderr: vec![] })
+            }))
+        };
+        let proof = reuse(&train).expect("eligible policy and one car").expect("recorded source proof");
         assert_eq!((proof["run_id"].as_u64(), proof["attempt"].as_u64(), proof["tested_merge"].as_str()),
             (Some(10), Some(1), Some(HEAD)));
 
+        std::fs::write(r.join("other"), "disjoint main change\n").unwrap();
+        git(r, &["add", "other"]);
+        git(r, &["commit", "-qm", "advance main"]);
+        let moved = git(r, &["rev-parse", "HEAD"]);
+        let moved_tree = git(r, &["merge-tree", "--write-tree", &moved, &head]);
+        train.tip = git(r, &["commit-tree", &moved_tree, "-p", &car.commit, "-m", "regenerated"]);
+        assert_eq!(reuse(&train), Some(Err("the train's merge differs from a plain merge".into())));
+
+        train.base = moved;
+        train.tip = git(r, &["commit-tree", &moved_tree, "-p", &train.base, "-m", "moved car"]);
+        train.cars[0].commit = train.tip.clone();
+        assert_eq!(reuse(&train), Some(Err("trees differ".into())));
+
         train.cars.push(car);
-        let disjoint = set_policy("skip-disjoint");
-        for (case, policy_base) in [("two cars", base), ("skip-disjoint", disjoint), ("unreadable", HEAD.into())] {
+        for (case, policy_base) in [("two cars", base), ("always", always),
+                                    ("skip-disjoint", disjoint), ("unreadable", HEAD.into())] {
             train.base = policy_base;
             let (sent, calls) = mpsc::channel();
             let reuse = train_ci_display::skip_identical(r, &train, &change, Box::new(move |_, _| {

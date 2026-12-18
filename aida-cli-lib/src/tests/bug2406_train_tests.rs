@@ -3360,12 +3360,20 @@ mod story_3181_auto_train_knob_tests;
 #[rustfmt::skip]
 fn story_3607_refresh_keeps_only_the_same_proof() {
     use check::train_ci_display::refresh;
-    let original = Some(Ok(json!({"attempt":1})));
+    let proof = json!({"run_id":10,"attempt":1,"tree":"1".repeat(40)});
+    let original = Some(Ok(proof.clone()));
     let mut reuse = original.clone();
     assert!(refresh(&mut reuse, || original.clone()));
     assert_eq!(reuse, original);
     let changed = "source CI proof changed or disappeared";
-    for (fresh, reason) in [(Some(Ok(json!({"attempt":2}))), changed), (None, changed),
+    let change = |field: &str, value| {
+        let mut fresh = proof.clone();
+        fresh[field] = value;
+        Some(Ok(fresh))
+    };
+    for (fresh, reason) in [(change("attempt", json!(2)), changed),
+                            (change("run_id", json!(11)), changed),
+                            (change("tree", json!("2".repeat(40))), changed), (None, changed),
                             (Some(Err("unreadable".into())), "unreadable")] {
         let mut reuse = original.clone();
         assert!(!refresh(&mut reuse, || fresh.clone()), "{fresh:?}");
