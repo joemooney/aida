@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T08:00:40.582686894Z
+modified_at: 2026-12-18T08:26:17.134606201Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1964,6 +1964,19 @@ comments:
   content: 'ADVISOR RULING 2026-12-18 01:03 MST (slice A brief signed): slice A is cut into A1 (receipt published once, adopted again, tried with a deadline; no caller changes) and A2 (whole-operation deadline and typed refusal in the ownership store); A2 is on main before slice B. Slice B frees the slot for a malformed lease on disk, with the diagnostic, as main does. Slice C''s one try for a recent attempt is a deadline 20 ms ahead, replacing ''zero wait''. review_finished keeps refusing a duplicate. Inventory and exclusion rows do not count toward the 300-line cap.'
   created_at: 2026-12-18T08:00:40.582686894Z
   modified_at: 2026-12-18T08:00:40.582686894Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28842-5185-7d63-8c56-113c0a898b5c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 01:32 MST on the slice A2 draft (b5ce4d387876):
+    A2-1. A2 is the deadline only: the caller's deadline bounds every ownership flock and the start of the commit, and a lock or deadline that runs out is Deferred. The separate Refused outcome, with its malformed-versus-unreadable rules, is dropped for good, not moved to another slice.
+    A2-2. Instead, slice B handles every Err from the receipt call in one way: keep the slot and the intent, record the diagnostic and the time of the first Err on the intent, try again on later ticks. Once 90 s have passed since that first Err, free the slot with the diagnostic. Main frees it at once on any error, so this is at most 90 s slower and never strands an attempt. Deferred is not an Err and does not start or end the 90 s.
+    A2-3. This holds for an uncertain commit too. A retry adopts a receipt that was published. If errors last 90 s the slot is freed, as on main; a batch replayed later only completes the receipt of a review that is already over.
+    A2-4. It replaces P4 of the A1 signing: a malformed lease is an Err like the others and frees the slot after at most 90 s. The same goes for a malformed ownership record or pending batch.
+    A2-5. Slice B checks for a vanished lease file before it calls the receipt operation (R1). A file that vanishes during the call gives an Err, and the next tick sees it gone.
+  created_at: 2026-12-18T08:26:17.134606201Z
+  modified_at: 2026-12-18T08:26:17.134606201Z
   session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
   harness_version: 2.1.352 (Claude Code)
 history:
