@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T17:59:59.665819987Z
+modified_at: 2026-12-18T22:57:01.973036377Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1404bb7f
@@ -43,6 +43,7 @@ tags:
 - deferred-comment:finding-hash:e140237f
 - deferred-comment:finding-hash:ed92b5de
 - deferred-comment:finding-hash:ef9f44b8
+- operator-held
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
   author: joe
@@ -869,6 +870,16 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28b5f-8386-76d0-abf5-af12b7bc9ee8
+  author: joe
+  timestamp: 2026-12-18T22:57:02.342680447Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-18T22:57:01.973036377Z
+deferred_until: manual:joe
+deferred_reason: Returned to Joe on 2026-12-13 after PR 5958 failed its last review; no lane until he rules on the scope. Branch story-4100-s1-local at 590cc74e is kept.
 execution_mode: guided
 filed_at:
   code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
