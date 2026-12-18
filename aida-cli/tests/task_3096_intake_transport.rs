@@ -325,6 +325,39 @@ fn bug_2883_failed_init_then_retry() {
     good(&f.run(&["intent", "list"])); // Also validates the exact intake Git config.
 }
 
+// trace:BUG-2883 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2883_replaced_intake_folder_is_not_changed() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    let bin = f._temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let shim = bin.join("git");
+    fs::write(
+        &shim,
+        "#!/bin/sh\nset -e\nfor arg do\n  if [ \"$arg\" = init ]; then\n    \"$REAL_GIT\" \"$@\"\n    mv ../aida-intake ../held-intake\n    mkdir -m 700 ../aida-intake\n    umask 022\n    mkdir -p ../aida-intake/worktree/.git/objects ../aida-intake/worktree/.git/refs\n    exit 0\n  fi\ndone\nexec \"$REAL_GIT\" \"$@\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&shim, fs::Permissions::from_mode(0o755)).unwrap();
+    let git = Command::new("sh")
+        .args(["-c", "command -v git"])
+        .output()
+        .unwrap();
+    good(&git);
+    let environment = aida_core::exec_context::Environment::capture();
+    let path = std::env::split_paths(environment.get("PATH").unwrap());
+    let path = std::env::join_paths(std::iter::once(bin).chain(path)).unwrap();
+    let mut cmd = enroll_cmd(&f, &remote);
+    let real = String::from_utf8(git.stdout).unwrap();
+    cmd.env("PATH", path).env("REAL_GIT", real.trim_end());
+    let out = under_umask_0002(cmd);
+    for dir in intake_dirs(&f) {
+        assert_eq!(mode(&dir), 0o755, "{}", dir.display());
+    }
+    bad(&out, "Transport private directory changed; refused");
+}
+
 #[test]
 fn bug_2883_existing_writable_worktree_refuses_unchanged() {
     let f = Fixture::new();
@@ -354,6 +387,7 @@ fn bug_2883_pull_recreates_missing_worktree() {
     assert_eq!(fs::read(profile).unwrap(), saved);
 }
 
+// trace:BUG-2883.ac7c0d05 | ai:claude
 #[test]
 fn bug_2883_list_says_when_it_last_pulled() {
     use chrono::{DateTime, TimeDelta, Utc};
@@ -388,6 +422,7 @@ fn bug_2883_list_says_when_it_last_pulled() {
     assert_eq!(list()["last_pull"], old);
 }
 
+// trace:BUG-2883.ac7c0d05 | ai:claude
 #[test]
 fn bug_2883_recreated_checkout_shows_no_old_stamp() {
     let (sender, f) = (Fixture::new(), Fixture::new());
@@ -1878,6 +1913,7 @@ fn push_hook_refusal_reports_diagnostic_once_and_keeps_accepted_checkpoint() {
 }
 
 // trace:BUG-2883 | ai:codex
+// trace:BUG-2883.ac7bc4c4 BUG-2883.ac46b30e | ai:claude
 #[test]
 fn bug_2883_publish_reports_what_was_sent() {
     use std::os::unix::fs::PermissionsExt;
@@ -1894,6 +1930,7 @@ fn bug_2883_publish_reports_what_was_sent() {
     let refused = f.publish();
     bad(&refused, "Intake push refused:");
     bad(&refused, "is not saved here");
+    bad(&refused, "--file \"envelope.json\"");
 
     let bare = f.run(&["intent", "publish", "--json"]);
     good(&bare);
@@ -1913,8 +1950,12 @@ fn bug_2883_publish_reports_what_was_sent() {
         ]);
         good(&out);
         let result: Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(result["published"], true);
+        assert_eq!(result["published"], sent > 0);
         assert_eq!(result["sent"], sent);
+        assert_eq!(
+            result["already_published"].as_bool(),
+            (sent == 0).then_some(true)
+        );
     }
 }
 

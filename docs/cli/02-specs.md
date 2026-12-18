@@ -764,7 +764,7 @@ persisted. Authenticated destinations must use `ssh://` with SSH keys or an SSH
 agent; SSH runs in batch mode. Configure branch restrictions at the remote
 independently. Local validation does not certify sanitization or restrict raw Git
 clients.
-Enrollment works with umask `0002`, a setgid Git directory or an inherited default ACL: AIDA sets mode 0700 on the intake folders it creates, and refuses, without changing them, existing intake folders that are group- or other-writable.
+Enrollment works with umask `0002`, a setgid Git directory or an inherited default ACL: AIDA sets mode 0700 on the intake checkout and its `.git`, `objects` and `refs` folders when it creates them, and refuses, without changing them, an existing `.git`, `objects` or `refs` folder that is group- or other-writable.
 
 The clone's common Git directory contains `aida-intake/profile.json`, a permanent
 lock, and `aida-intake/worktree/` with its own `.git`, index, objects and refs.

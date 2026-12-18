@@ -437,24 +437,6 @@ pub(super) struct Intake {
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
-// trace:BUG-2883 | ai:codex
-// Default ACLs override the umask and setgid is inherited, so set modes only on directories just created.
-fn private_new_dirs(path: &Path) -> Result<()> {
-    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-    if !fs::symlink_metadata(path)?.is_dir() {
-        return Ok(());
-    }
-    let dir = fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-        .open(path)?;
-    dir.set_permissions(fs::Permissions::from_mode(0o700))?;
-    for entry in fs::read_dir(path)? {
-        private_new_dirs(&entry?.path())?;
-    }
-    Ok(())
-}
-
 impl Intake {
     fn git(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
         run_git(&self.worktree, args, input, true)
@@ -579,6 +561,11 @@ impl Intake {
         envelope::check_patterns("", "", &profile.deny_patterns)?;
         let worktree = root.join("worktree");
         if !worktree.exists() {
+            // trace:BUG-2883 | ai:claude
+            // Checked through the held folder: a path that no longer names it is refused here.
+            if !matches!(private.read("worktree"), Ok(None)) {
+                bail!("Transport private directory changed; refused");
+            }
             // A wholly separate object database is stronger isolation than a
             // linked checkout: it cannot accidentally acquire product ancestry.
             git(
@@ -592,7 +579,10 @@ impl Intake {
                 ],
                 &[],
             )?;
-            private_new_dirs(&worktree)?; // trace:BUG-2883 | ai:codex
+            // Default ACLs override the umask and setgid is inherited, so set the modes
+            // of exactly the checked folders, through the held handle. trace:BUG-2883 | ai:claude
+            private.private_dirs(&["worktree", ".git"], &["objects", "refs"])?;
+            private.revalidate()?;
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(
                 worktree.join(".git/config"),
@@ -1929,17 +1919,18 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
                     bail!("Publication requires explicit --reviewed confirmation");
                 }
                 intake.append(&format!("{folder}/{checksum}.json"), &bytes).map_err(|error| {
-                    anyhow::anyhow!("{error:#}\nThis message is not saved here. Run the same command again with its --file; that is safe also if the message did arrive.")
+                    anyhow::anyhow!("{error:#}\nThis message is not saved here. Run the same command again with --file {file:?}; that is safe also if the message did arrive.")
                 })?
             } else {
                 intake.sync()?;
                 intake.push()?
             };
             if json {
-                println!(
-                    "{}",
-                    serde_json::json!({"published": sent > 0 || file.is_some(), "sent": sent, "branch": intake.profile.output_branch()})
-                );
+                let mut out = serde_json::json!({"published": sent > 0, "sent": sent, "branch": intake.profile.output_branch()});
+                if sent == 0 && file.is_some() {
+                    out["already_published"] = true.into(); // trace:BUG-2883 | ai:claude
+                }
+                println!("{out}");
             } else if sent > 0 {
                 let suffix = if sent == 1 { "" } else { "s" };
                 println!("Published {sent} intake record{suffix}.");

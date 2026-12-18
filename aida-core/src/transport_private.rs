@@ -75,6 +75,36 @@ impl Private {
         Ok(())
     }
 
+    // trace:BUG-2883 | ai:claude
+    /// Sets mode 0700 on each folder of `chain` (each inside the one before,
+    /// the first inside this folder) and on each of `leaves` inside the last,
+    /// opening every one from the handle of its parent, never by path.
+    pub fn private_dirs(&self, chain: &[&str], leaves: &[&str]) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let open = |parent: &File, name: &str| -> Result<File> {
+            let name = CString::new(name)?;
+            let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+            let fd = unsafe { libc::openat(parent.as_raw_fd(), name.as_ptr(), flags) };
+            if fd < 0 {
+                bail!("Transport private directory unavailable");
+            }
+            let dir = unsafe { File::from_raw_fd(fd) };
+            if dir.metadata()?.uid() != unsafe { libc::geteuid() } {
+                bail!("Transport private directory changed; refused");
+            }
+            dir.set_permissions(std::fs::Permissions::from_mode(0o700))?;
+            Ok(dir)
+        };
+        let mut parent = self.dir.try_clone()?;
+        for name in chain {
+            parent = open(&parent, name)?;
+        }
+        for name in leaves {
+            open(&parent, name)?;
+        }
+        Ok(())
+    }
+
     fn file(&self, name: &str, create: bool) -> Result<Option<File>> {
         let name = CString::new(name)?;
         let flags = libc::O_CLOEXEC
@@ -258,4 +288,38 @@ fn intake_refuses_replaced_message_lock() {
     std::fs::rename(dir.path().join("message.lock"), dir.path().join("old")).unwrap();
     drop(private.file("message.lock", true).unwrap());
     assert!(private.lock_message_file("message.lock", opened).is_err());
+}
+
+// trace:BUG-2883 | ai:claude
+#[cfg(test)]
+#[test]
+fn private_dirs_change_only_the_held_folder() {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    let temp = tempfile::tempdir().unwrap();
+    let (held, aside) = (temp.path().join("intake"), temp.path().join("aside"));
+    let names = ["", "/.git", "/.git/objects", "/.git/refs"].map(|n| format!("worktree{n}"));
+    let make = |root: &Path, mode: u32| {
+        std::fs::DirBuilder::new().mode(0o700).create(root).unwrap();
+        for name in &names {
+            std::fs::create_dir(root.join(name)).unwrap();
+            std::fs::set_permissions(root.join(name), std::fs::Permissions::from_mode(mode))
+                .unwrap();
+        }
+    };
+    let mode = |path: PathBuf| std::fs::metadata(path).unwrap().mode() & 0o7777;
+    make(&held, 0o775);
+    let private = Private::open(&held).unwrap();
+    std::fs::rename(&held, &aside).unwrap();
+    make(&held, 0o755);
+    private
+        .private_dirs(&["worktree", ".git"], &["objects", "refs"])
+        .unwrap();
+    for n in &names {
+        assert_eq!(
+            [mode(aside.join(n)), mode(held.join(n))],
+            [0o700, 0o755],
+            "{n}"
+        );
+    }
+    assert!(private.revalidate().is_err());
 }
