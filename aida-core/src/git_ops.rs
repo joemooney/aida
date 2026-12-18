@@ -3688,6 +3688,7 @@ pub fn first_parent_sha(repo: &Path, sha: &str) -> Option<String> {
 /// `git rebase --onto <expected_sha>~1 <expected_sha>` so the peer's commit is
 /// preserved rather than erased by a blind `reset --hard HEAD~1`. If that
 /// rebase conflicts, aborts it and leaves `HEAD` untouched (`Ok(false)`).
+/// In a store that rebase runs in a private checkout and then moves the branch.
 /// Non-conflict reset or rebase errors surface as `Err`.
 // trace:TASK-1930 | ai:agy
 // trace:TASK-1981 | ai:agy
@@ -3708,12 +3709,19 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
             }
             return Ok(true);
         }
-        if is_ancestor(repo, expected_sha, &current).unwrap_or(false) {
-            let rebased = git(repo, &["rebase", "--onto", &parent, expected_sha])?;
+        // A store replays in a private checkout, so a kill leaves the live
+        // store untouched; true means replayed. trace:BUG-2840 | ai:claude
+        let store = is_store_tree(repo);
+        let pin: &[&str] = if store {
+            &["-c", "rebase.updateRefs=false"]
+        } else {
+            &[]
+        };
+        let replay = |repo: &Path| -> Result<bool> {
+            let onto = [pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
+            let rebased = git(repo, &onto)?;
             if rebased.success {
-                // Preserve the existing bool contract: true means HEAD matched.
-                // trace:TASK-1981 | ai:codex
-                return Ok(false);
+                return Ok(true);
             }
             if rebase_in_progress(repo) {
                 // Rebase state also survives signing and other replay failures.
@@ -3749,6 +3757,21 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
                 "git rebase --onto {parent} {expected_sha} failed without conflict while rolling back {expected_sha}: {}",
                 rebased.stderr
             );
+        };
+        if !is_ancestor(repo, expected_sha, &current).unwrap_or(false) {
+            return Ok(false);
+        }
+        if !store {
+            // Preserve the existing bool contract: true means HEAD matched.
+            // trace:TASK-1981 | ai:codex
+            replay(repo)?;
+        } else if has_tracked_changes_checked(repo)? {
+            // A private checkout is never dirty; refuse as Git would in place.
+            anyhow::bail!(
+                "git rebase --onto {parent} {expected_sha} failed without conflict while rolling back {expected_sha}: the store has uncommitted changes"
+            );
+        } else {
+            private_rebase::replay_and_publish(repo, &current, replay)?;
         }
         Ok(false)
     })

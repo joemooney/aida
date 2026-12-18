@@ -38,6 +38,18 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
         (target.to_owned(), StorePullOutcome::Clean)
     } else {
         run = PrivateWorktree::allocate(repo)?;
+        run.replay(&start, |path| rebase_in_worktree(path, target, true))?
+    };
+
+    publish(repo, "pull", &branch, &start, &result)?;
+    Ok(outcome)
+}
+
+// trace:BUG-2840 | ai:claude
+impl PrivateWorktree<'_> {
+    /// Run `work` in a new private checkout at `start`; return its HEAD after.
+    fn replay<T>(&self, start: &str, work: impl FnOnce(&Path) -> Result<T>) -> Result<(String, T)> {
+        let (repo, run) = (self.repo, self);
         let path = run.entry.join(".aida-store");
         let lock = run.lock.as_ref().expect("new entry is locked");
         let mut add = host_git_command(repo);
@@ -60,24 +72,39 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
             fs::write(info.join("sparse-checkout"), "/.none\n")?;
             let read = ["-c", "core.sparseCheckout=true", "read-tree", "-mu", "HEAD"];
             checked(&path, &read)?;
-            let outcome = rebase_in_worktree(&path, target, true)?;
+            let outcome = work(&path)?;
             Ok((head_sha(&path)?, outcome))
-        })?
-    };
-
-    publish(repo, &branch, &start, &result)?;
-    Ok(outcome)
+        })
+    }
 }
 
-fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> {
-    const MOVED: &str = "store pull refused: the store moved during the pull; nothing was changed";
+/// Replay in a private checkout and publish its HEAD if `replay` says so.
+// trace:BUG-2840 | ai:claude
+pub(super) fn replay_and_publish(
+    repo: &Path,
+    start: &str,
+    replay: impl FnOnce(&Path) -> Result<bool>,
+) -> Result<()> {
+    let branch = checked(repo, &["symbolic-ref", "HEAD"])?;
+    let run = PrivateWorktree::allocate(repo)?;
+    let (result, replayed) = run.replay(start, replay)?;
+    if replayed {
+        publish(repo, "rollback", &branch, start, &result)?;
+    }
+    Ok(())
+}
+
+fn publish(repo: &Path, what: &str, branch: &[u8], start: &str, result: &str) -> Result<()> {
     // trace:BUG-2840 | ai:claude
+    let moved =
+        format!("store {what} refused: the store moved during the {what}; nothing was changed");
+    let reflog = format!("aida {what}");
     publication_git(repo)?
         .args(["update-index", "-q", "--refresh"])
         .output()?;
     let name = branch.strip_suffix(b"\n").context("missing branch name")?;
     let mut child = publication_git(repo)?
-        .args(["update-ref", "-m", "aida pull", "--stdin"])
+        .args(["update-ref", "-m", &reflog, "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -107,11 +134,11 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
             expect_reply("start: ok\n")?;
             expect_reply("prepare: ok\n")
         })()
-        .context(MOVED)?;
+        .context(moved.clone())?;
         checked(repo, &["symbolic-ref", "-q", "HEAD"])
             .ok()
             .filter(|now| now == branch)
-            .context(MOVED)
+            .context(moved.clone())
             .and_then(|_| {
                 let mut read = publication_git(repo)?; // trace:BUG-2840 | ai:claude
                 checked_command(read.args(["read-tree", "-m", "-u", start, result]))

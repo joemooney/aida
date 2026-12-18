@@ -113,7 +113,10 @@ fn pull_child() {
         gitmodules_submodule_names(&fs::canonicalize(&store).unwrap()).unwrap();
         crate::test_env::EnvVarGuard::set("PATH", path)
     });
-    if shim.contains(REPLAY) {
+    // trace:BUG-2840 | ai:claude
+    if let Some(rejected) = env.get("BUG_2840_ROLLBACK") {
+        rollback_commit_if_head_matches(&store, rejected.to_str().unwrap()).unwrap();
+    } else if shim.contains(REPLAY) {
         let error = pull(&store).unwrap_err().to_string();
         assert!(error.contains("the store moved during the pull"), "{error}");
     } else {
@@ -607,4 +610,131 @@ fn publication_drains_large_stderr() {
     };
     assert!(status.success());
     assert_eq!(run(&store, &["rev-parse", "HEAD^"]), target);
+}
+
+// trace:BUG-2840 | ai:claude
+const UNMERGED: &str = "*' ls-files --unmerged '*";
+
+fn peer_commit(store: &Path, file: &str, text: &str) {
+    fs::write(store.join(file), text).unwrap();
+    run(store, &["add", file]);
+    let peer = ["-c", "user.name=Peer", "-c", "user.email=peer@example.com"];
+    run(store, &[&peer[..], &["commit", "-m", text]].concat());
+}
+
+fn log(repo: &Path) -> String {
+    run(repo, &["log", "--format=%T %an <%ae> %aI %s"])
+}
+
+/// The rejected commit writes `e`; two peer commits by another author follow.
+fn rejected(root: &Path, conflict: bool) -> (PathBuf, String) {
+    let (store, _) = fixture(root, "new", false);
+    change(&store, "e", "rejected");
+    let rejected = head_sha(&store).unwrap();
+    for text in ["peer 1", "peer 2"] {
+        peer_commit(&store, if conflict { "e" } else { "p" }, text);
+    }
+    (store, rejected)
+}
+
+fn live_state(store: &Path) -> Vec<String> {
+    assert!(!rebase_in_progress(store), "open rebase in the live store");
+    let mut state: Vec<_> = [
+        &["rev-parse", "HEAD"][..],
+        &["symbolic-ref", "HEAD"],
+        &["ls-files", "--stage"],
+        &["status", "--porcelain"],
+    ]
+    .iter()
+    .map(|args| run(store, args))
+    .collect();
+    state.push(fs::read_to_string(store.join("e")).unwrap());
+    state
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn pull_equals_a_plain_rebase_and_runs_the_store_hooks() {
+    // No conflict on purpose: an auto-merge writes a history entry with a
+    // random id and the present time, so its tree never equals a second run.
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), "new", false);
+    change(&store, "local", "local 1");
+    peer_commit(&store, "local", "local 2");
+    let ordinary = ordinary_checkout(&store);
+    run(&ordinary, &["rebase", "upstream"]);
+    let trace = dir.path().join("trace.json");
+    let mut pull = child_command(&store, PUBLISH, ":", false);
+    pull.env("GIT_TRACE2_EVENT", &trace);
+    assert!(pull.status().unwrap().success());
+    assert_eq!(log(&store), log(&ordinary));
+    let hooks: Vec<String> = fs::read_to_string(&trace)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .filter(|event| event["child_class"] == "hook")
+        .filter(|event| event["argv"].to_string().contains("/aida-store-hooks-"))
+        .map(|event| event["hook_name"].as_str().unwrap().to_owned())
+        .collect();
+    let commit = ["prepare-commit-msg", "post-commit"];
+    assert_eq!(hooks, [commit, commit].concat());
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn failed_rollback_leaves_the_live_store_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, rejected) = rejected(dir.path(), false);
+    run(&store, &["config", "commit.gpgSign", "true"]);
+    run(&store, &["config", "gpg.program", "/bin/false"]);
+    refuses(&store, &rejected, "failed without conflict");
+    run(&store, &["config", "--unset", "commit.gpgSign"]);
+    fs::write(store.join("p"), "staged").unwrap();
+    run(&store, &["add", "p"]);
+    refuses(&store, &rejected, "uncommitted changes");
+}
+
+fn refuses(store: &Path, rejected: &str, text: &str) {
+    let before = live_state(store);
+    let error = rollback_commit_if_head_matches(store, rejected).unwrap_err();
+    assert!(format!("{error:#}").contains(text), "{error:#}");
+    assert_eq!(live_state(store), before);
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn killed_rollback_leaves_the_live_store_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, rejected) = rejected(dir.path(), true);
+    let before = live_state(&store);
+    let mut rollback = child_command(&store, UNMERGED, r#"kill -KILL "$PPID""#, false);
+    rollback.env("BUG_2840_ROLLBACK", &rejected);
+    let killed = rollback.status().unwrap();
+    assert_eq!(killed.signal(), Some(libc::SIGKILL));
+    assert_eq!(live_state(&store), before);
+    let root = scratch(&store);
+    let entry = root.read_dir().unwrap().next().unwrap().unwrap().path();
+    wait_for_lock(&entry.join("lock"));
+    assert!(!rollback_commit_if_head_matches(&store, &rejected).unwrap());
+    assert_eq!(live_state(&store), before);
+    assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
+    change(&store, "after", "after kill");
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn rollback_drops_only_its_own_commit() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, rejected) = rejected(dir.path(), false);
+    let ordinary = ordinary_checkout(&store);
+    let onto = format!("{rejected}~1");
+    run(&ordinary, &["rebase", "--onto", &onto, &rejected]);
+    run(&store, &["branch", "peer", "HEAD~1"]);
+    run(&store, &["config", "rebase.updateRefs", "true"]);
+    let peer = run(&store, &["rev-parse", "peer"]);
+    assert!(!rollback_commit_if_head_matches(&store, &rejected).unwrap());
+    assert_eq!(log(&store), log(&ordinary));
+    assert_eq!(run(&store, &["rev-parse", "peer"]), peer);
+    assert!(run(&store, &["status", "--porcelain"]).is_empty());
+    assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
 }
