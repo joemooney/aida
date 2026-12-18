@@ -27,6 +27,8 @@ const CI_HISTORY_REVALIDATION_ATTEMPTS: usize = 32;
 #[serde(deny_unknown_fields)]
 struct Checkpoint {
     validator: String,
+    // Binds the checkpoint to this profile and branch. trace:BUG-2877 | ai:claude
+    enrollment: String,
     tip: String,
     // One bit per lexically sorted CI path at tip; <=8192 bytes, well below
     // Private's 64-KiB cap even when every retained result has been verified.
@@ -758,6 +760,22 @@ impl Intake {
         Ok(bytes)
     }
 
+    // One checkpoint per branch; legacy keeps its name. trace:BUG-2877 | ai:claude
+    fn checkpoint_name(&self, branch: &str) -> String {
+        if self.profile.version == 1 {
+            "validated-tip".into()
+        } else {
+            format!("validated-tip-{}", branch.trim_start_matches("refs/heads/"))
+        }
+    }
+
+    // Profile (remote, deny patterns, writer, role, branches) and the branch read.
+    fn enrollment(&self, branch: &str) -> Result<String> {
+        use sha2::{Digest, Sha256};
+        let bytes = serde_json::to_vec(&(&self.profile, branch))?;
+        Ok(format!("{:x}", Sha256::digest(bytes)))
+    }
+
     /// Validate every reachable commit, including intermediate trees. Linear,
     /// additive history only; exact immutable bytes for observations/receipts.
     fn history(&self, tip: &str) -> Result<BTreeMap<String, Vec<u8>>> {
@@ -774,19 +792,35 @@ impl Intake {
         )?)?;
         // A checkpoint preserves the exact subset with inventory authority. A
         // validator change (including dirty sources) takes the same bounded cold path.
-        let checkpoint = self
-            .private
-            .read("validated-tip")?
+        // trace:BUG-2877 | ai:claude
+        let enrollment = self.enrollment(branch)?;
+        // A refused v2 file counts as no checkpoint (full check); v1 still refuses.
+        let stored = match self.private.read(&self.checkpoint_name(branch)) {
+            Err(_) if self.profile.version != 1 => None,
+            stored => stored?,
+        };
+        let mut checkpoint = stored
             .and_then(|bytes| serde_json::from_slice::<Checkpoint>(&bytes).ok())
             .filter(|c| {
-                self.profile.version == 1
-                    && c.validator == validator_prefix()
+                c.validator == validator_prefix()
+                    && c.enrollment == enrollment
+                    && (self.profile.version == 1 || c.verified_ci.is_empty())
                     && c.verified_ci.len() <= 8192
                     && c.verified_ci.bytes().all(|b| matches!(b, b'0' | b'1'))
                     && commits
                         .lines()
                         .any(|line| line.split_whitespace().next() == Some(c.tip.as_str()))
             });
+        // Skip only commits accepted before this pull; c.tip is a listed commit.
+        if let Some(c) = &checkpoint {
+            let accepted = match self.branch_tip(branch)? {
+                Some(accepted) => self.ancestor(&c.tip, &accepted)?,
+                None => false,
+            };
+            if !accepted {
+                checkpoint = None;
+            }
+        }
         self.verified_ci.borrow_mut().clear();
         if let Some(c) = &checkpoint {
             let paths = self.ci_paths(&c.tip)?;
@@ -1015,20 +1049,25 @@ impl Intake {
 
     // Candidate/quarantine validation never replaces proof of an accepted tip.
     // trace:TASK-3096 | ai:codex
-    fn checkpoint(&self, tip: &str) -> Result<()> {
+    fn checkpoint(&self, tip: &str, branch: &str) -> Result<()> {
         let verified_ci = self
             .ci_paths(tip)?
             .iter()
             .map(|path| if self.ci_verified(path) { '1' } else { '0' })
             .collect();
-        self.private.write(
-            "validated-tip",
-            &serde_json::to_vec(&Checkpoint {
-                validator: validator_prefix(),
-                tip: tip.to_owned(),
-                verified_ci,
-            })?,
-        )
+        let bytes = serde_json::to_vec(&Checkpoint {
+            validator: validator_prefix(),
+            enrollment: self.enrollment(branch)?,
+            tip: tip.to_owned(),
+            verified_ci,
+        })?;
+        let written = self.private.write(&self.checkpoint_name(branch), &bytes);
+        // A v2 checkpoint is a cache: without it the next read checks everything, and
+        // an older one that stays names a commit this clone accepted. trace:BUG-2877 | ai:claude
+        if self.profile.version == 1 {
+            written?;
+        }
+        Ok(())
     }
 
     pub(super) fn ci_verified(&self, path: &str) -> bool {
@@ -1039,7 +1078,7 @@ impl Intake {
         if !self.ci_verified(path) {
             self.ci_validate(path, bytes)?;
             if let Some(tip) = self.tip()? {
-                self.checkpoint(&tip)?;
+                self.checkpoint(&tip, self.profile.branch())?;
             }
         }
         Ok(())
@@ -1062,9 +1101,7 @@ impl Intake {
                         bail!("Conflicting intake paths across enrolled histories");
                     }
                 }
-                if self.profile.version == 1 {
-                    self.checkpoint(&tip)?;
-                }
+                self.checkpoint(&tip, branch)?;
             }
         }
         Ok(files)
@@ -1109,7 +1146,7 @@ impl Intake {
                     ],
                     &[],
                 )?;
-                self.checkpoint(&commit)?;
+                self.checkpoint(&commit, self.profile.branch())?;
                 // Materialize only validated files in the private checkout. No
                 // product checkout/index/ref is ever involved. Safely repeatable.
                 self.git(&["read-tree", "--reset", "-u", &commit], &[])?;
@@ -1300,7 +1337,7 @@ impl Intake {
         let old = self.branch_tip(branch)?;
         if let Some(old) = &old {
             if *old == incoming {
-                self.checkpoint(&incoming)?;
+                self.checkpoint(&incoming, branch)?;
                 return Ok(true);
             }
             // old is already accepted. Only incoming needs validation; proof
@@ -1323,7 +1360,7 @@ impl Intake {
             ],
             &[],
         )?;
-        self.checkpoint(&incoming)?;
+        self.checkpoint(&incoming, branch)?;
         self.git(&["read-tree", "--reset", "-u", &incoming], &[])?;
         Ok(true)
     }
