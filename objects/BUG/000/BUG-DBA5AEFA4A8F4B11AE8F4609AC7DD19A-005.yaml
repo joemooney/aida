@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T04:51:21.458584998Z
+modified_at: 2026-12-18T04:53:36.790779831Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1718,6 +1718,12 @@ comments:
   modified_at: 2026-12-18T04:51:21.458584998Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2877f-9b96-7091-bfcc-a4fb79f4804a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-review-watch-admission` at head `4868999be724c02cb640cc972202c0d8639f5b1b`.'
+  created_at: 2026-12-18T04:53:36.790776236Z
+  modified_at: 2026-12-18T04:53:36.790776236Z
+  session_id: 01a287465a8f
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
