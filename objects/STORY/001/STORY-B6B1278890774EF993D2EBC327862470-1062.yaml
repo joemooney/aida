@@ -18,12 +18,12 @@ description: |
   AC5: An adopter guide page "Two seats in a new project" covers the commands above, end to end, in under one screen.
 
   Slice before laning: each AC is its own small spec. AC3 touches the sandbox, so it is supervised.
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:04:10.095653474Z
-modified_at: 2026-12-18T22:56:52.636423619Z
+modified_at: 2026-12-18T22:56:54.459271988Z
 req_type: Story
 tags:
 - adopter-experience
@@ -125,6 +125,15 @@ history:
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a28b5f-64bb-76e1-b8b7-47dbbc605411
+  author: joe
+  timestamp: 2026-12-18T22:56:54.459266088Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -135,3 +144,6 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-18T22:56:54.294298355Z
