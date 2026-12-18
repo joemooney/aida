@@ -1385,16 +1385,6 @@ branch-protection-required checks always take precedence. Unlisted failures
 still block shipping. See [PR lifecycle](docs/cli/04-git-lifecycle.md).
 <!-- trace:TASK-1331 | ai:codex -->
 
-## Reconstitution launch limitation
-
-Store-probe failures are surfaced on stderr even when the recall denominator is
-empty. The current launcher resolves seat authority after entering the isolated
-scratch cwd, which cannot resolve a project roster and can refuse before vendor
-spawn. An exit-zero report therefore does not prove that an agent ran. See the
-[pinned live investigation](docs/internal/testing/task-1327-reconstitution-launch.md);
-TASK-1-224 tracks the authority/configuration-root repair for advisor triage.
-<!-- trace:TASK-1327 | ai:codex -->
-
 `aida pr ship` checks known review, mergeability, stale CI definition, and hold
 blockers before waiting for CI, and repeats the checks before merge. An optional
 `--wait <secs>` deadline covers registration and settlement; the default is
