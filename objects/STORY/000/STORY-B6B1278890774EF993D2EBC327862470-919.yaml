@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T23:01:45.527628374Z
+modified_at: 2026-12-18T23:04:01.376076269Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1631,6 +1631,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28b65-e860-7f70-b30e-cf0a30d73c83
+  author: joe
+  timestamp: 2026-12-18T23:04:01.376068884Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
