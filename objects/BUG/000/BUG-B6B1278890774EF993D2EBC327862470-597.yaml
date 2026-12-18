@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T01:21:40.059158402Z
+modified_at: 2026-12-18T01:21:43.115264458Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -679,6 +679,13 @@ comments:
   content: 'ADVISOR RULING 18:24 #6257 r1 (BUG-2840 S1'', Claude, one fix round, the round adds at most 60 lines). F1 BLOCKING, fix: store_hooks.rs:19 calls crate::git_ops unconditionally; guard the private-checkout probe with cfg(feature = "native") and verify with cargo check -p aida-core --no-default-features plus the native package. F2 NOT BLOCKING (a newline in a parent directory of the store''s Git dir is pathological): no change in this round; recorded as a follow-up on BUG-2840. Gate: LIGHT (one targeted cargo run + make check-ci-fast). Push to the same branch bug-2840-s1p-held-writer; do not widen scope.'
   created_at: 2026-12-18T01:21:40.059158402Z
   modified_at: 2026-12-18T01:21:40.059158402Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a286bd-9da8-7ea0-a246-742b0e5b56fc
+  author: joe
+  content: 'FOLLOW-UP (not blocking, from #6257 r0 review F2): private_rebase.rs cleanup (217-236) compares the porcelain worktree list line-by-line, so a Git dir with an embedded newline in a parent component strands the scratch registration. Fix later with an exact path lookup that handles native path bytes on Git 2.34/2.43, plus a negative control.'
+  created_at: 2026-12-18T01:21:43.115264458Z
+  modified_at: 2026-12-18T01:21:43.115264458Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
