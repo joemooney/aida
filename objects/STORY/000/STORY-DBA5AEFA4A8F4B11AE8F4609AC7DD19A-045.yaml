@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T02:42:08.505919243Z
+modified_at: 2026-12-18T02:43:02.953334852Z
 req_type: Story
 tags:
 - containment
@@ -512,6 +512,13 @@ comments:
   created_at: 2026-12-18T02:42:08.505912438Z
   modified_at: 2026-12-18T02:42:08.505912438Z
   session_id: 01a28703d21e
+- id: 01a28708-137e-7ea0-a142-a3675a38d57a
+  author: joe
+  content: 'ADVISOR RULING 19:47 MST, #6262 r1 (STORY-3597 S1b, Claude, ONE fix round, adds at most 80 lines). F1 BLOCKING: the refusal line uses eprintln!, which panics on an unwritable stderr and stops the launch. FIX together with F3: write the line through an injected writer (production passes stderr) with writeln! and ignore the write error, so the notice is best-effort and the launch goes on. F3 BLOCKING: test through apply (or build_generation_command) with a captured writer: exactly one line for Settings and Probe, none for NotAttended and SettingOff, and a failing writer still yields a command (that covers F1). F4 BLOCKING: P5 must assert completion clearly below 5 s (e.g. under 2 s for a 300 ms budget), keep an independent cleanup watchdog, and the must-fail is ''ignore the supplied limit'' (the hard-coded 5 s). F2 NOT BLOCKING: a settings file on a hung filesystem blocks the same launch elsewhere too (the seat reads those files itself); recorded as a follow-up. F5 (origin/main fallback in the local-only resolver) and F6 (enum-wide dead_code allow on Probe until S1c) are DEFERRED follow-ups. Same branch story-3597-s1b-probe, Refs STORY-3597, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it, no third round.'
+  created_at: 2026-12-18T02:43:02.953334852Z
+  modified_at: 2026-12-18T02:43:02.953334852Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
