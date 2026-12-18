@@ -7,8 +7,8 @@ use std::{path::Path, process::Command, time::Duration};
 const WORKFLOW: &str = ".github/workflows/ci.yml";
 #[derive(Debug)]
 pub(crate) struct TestedMerge {
-    #[cfg(test)]
     pub commit: String,
+    pub run: (u64, u64),
     pub base: String,
     pub tree: String,
     scratch: tempfile::TempDir,
@@ -113,8 +113,8 @@ fn read_with_scratch(
     let local = local.trim();
     ensure!(local == tree, "tested tree differs from local merge tree");
     Ok(TestedMerge {
-        #[cfg(test)]
         commit: merge.into(),
+        run: (run.id, run.attempt),
         base: base.into(),
         tree: tree.into(),
         scratch,
@@ -363,6 +363,7 @@ fn task_4347_git_comparison() {
     let rows = shell(scratch.path(), &["-ec", script]).unwrap();
     let mut proof = TestedMerge {
         commit: String::new(),
+        run: (0, 0),
         base: String::new(),
         tree: String::new(),
         scratch,
