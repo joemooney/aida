@@ -495,3 +495,10 @@
   note: 'operator hold retained; spec:BUG-2706=in-progress: met (BUG-2706 is in-progress)'
   added_at: 2026-12-17T19:11:44.110681007Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
+  position: 89000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:joe: manual (waiting on joe to decide)'
+  added_at: 2026-12-18T03:56:04.008386596Z
+  for_role: human
