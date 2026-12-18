@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T03:03:45.662313052Z
+modified_at: 2026-12-18T03:49:13.910028189Z
 req_type: Story
 tags:
 - containment
@@ -564,6 +564,15 @@ comments:
   created_at: 2026-12-18T02:46:09.828502326Z
   modified_at: 2026-12-18T02:46:09.828502326Z
   session_id: 01a286db173f
+- id: 01a28744-aa36-75c1-82ba-67feeabb59b3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 56e7e2ef420 (PR 6262, r1). Acceptance evidence: F1/F3 [behavioral-test] story_3597_apply_writes_the_off_line_best_effort drives apply with a captured Vec<u8> (one line for Settings and Probe, none for NotAttended/SettingOff) and a writer whose every write fails (StorageFull), still yielding the unchanged command env. F4 [behavioral-test] P5 waits at most 2 s for its 300 ms budget; FIFO release kept as independent cleanup. Must-fail: emission removed -> left "" vs one line; .unwrap() on the write -> panic Kind(StorageFull); hard-coded 5 s -> Err(Timeout) after 2.00s. Probes: notice is &mut dyn Write, write errors ignored (no fail-open: the display stays withheld on every refusal, asserted via !attended_display). Gates: cargo check (no --tests) rc=0; story_3597_display_checks x3 ok (0.32s each); aida-ci-guards 58 ok; story_1888/story_1728 81 ok; fmt ok; ratchets --only-set ok; structural guards ok; make check-ci-fast 51 gates rc=0; final story_3597 run 15 passed rc=0. Residual: F2, F5, F6 deferred per ruling. Correction to the commit body's log paste: the actual git log --format=%s origin/main..HEAD also lists the launcher merge 'Merge commit 6210796891b... into story-3597-s1b-probe' between the two Refs commits.
+  created_at: 2026-12-18T03:49:13.910028189Z
+  modified_at: 2026-12-18T03:49:13.910028189Z
+  session_id: 01a2871ac2a1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
