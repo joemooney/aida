@@ -48,7 +48,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T22:00:23.464520737Z
+modified_at: 2026-12-18T22:57:04.420216850Z
 req_type: Story
 tags:
 - architecture
@@ -186,6 +186,13 @@ comments:
   modified_at: 2026-12-12T22:00:23.464514888Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a28b5f-8c86-7080-8b90-3c46d5591751
+  author: joe
+  content: 'RULING (advisor, 2026-12-18 15:56 MST). S1b (automatic repair) is DROPPED. Since 2026-12-12 the S1a report has made 560 passes, and most of what it lists is parked on purpose: 7 of 11 specs now are deferred, one is an epic. S1b would have set parked specs back to Approved, where lanes pick them up; BUG-2868 was listed for five days while it was parked. S1c (signed) removes deferred specs and epics from the report. The part of AC2 that asks for restoring without a person falls away. S2a and later stay unsigned.'
+  created_at: 2026-12-18T22:57:04.420216850Z
+  modified_at: 2026-12-18T22:57:04.420216850Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
   author: joe
