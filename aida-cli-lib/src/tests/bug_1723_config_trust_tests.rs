@@ -162,10 +162,41 @@ fn detected_sites(root: &Path, crates: &[&str]) -> BTreeMap<String, usize> {
 
 // trace:STORY-4150 | ai:codex
 fn review_prepare_tests_are_gated(parent: Option<&str>) -> bool {
-    let lines = parent.unwrap_or_default().lines().map(str::trim_start);
-    let previous = std::iter::once("").chain(lines.clone());
-    let mut declarations = previous.zip(lines).filter(|entry| entry.1 == "mod tests;");
-    declarations.next() == Some(("#[cfg(test)]", "mod tests;")) && declarations.next().is_none()
+    use proc_macro2::{TokenStream, TokenTree};
+    use syn::ext::IdentExt;
+
+    fn all_gated(stream: TokenStream, gate: &str, found: &mut bool) -> bool {
+        let tokens: Vec<_> = stream.into_iter().collect();
+        for (i, window) in tokens.windows(3).enumerate() {
+            if matches!(window, [TokenTree::Ident(keyword), TokenTree::Ident(name), TokenTree::Punct(end)]
+                if keyword == "mod" && name.unraw() == "tests" && end.as_char() == ';')
+            {
+                *found = true;
+                let prefix = tokens[i.saturating_sub(2)..i]
+                    .iter()
+                    .cloned()
+                    .collect::<TokenStream>();
+                if prefix.to_string() != gate {
+                    return false;
+                }
+            }
+        }
+        // Descend into macro bodies and every other token group.
+        tokens.into_iter().all(|token| match token {
+            TokenTree::Group(group) => all_gated(group.stream(), gate, found),
+            _ => true,
+        })
+    }
+
+    let Some(source) = parent.filter(|source| syn::parse_file(source).is_ok()) else {
+        return false;
+    };
+    let Ok(tokens) = source.parse::<TokenStream>() else {
+        return false;
+    };
+    let gate = "#[cfg(test)]".parse::<TokenStream>().unwrap().to_string();
+    let mut found = false;
+    all_gated(tokens, &gate, &mut found) && found
 }
 
 #[test]
@@ -173,6 +204,12 @@ fn review_prepare_exemption_requires_a_test_declaration() {
     let gated = "// the mod tests; declaration\n#[cfg(test)]\nmod tests;\n";
     assert!(review_prepare_tests_are_gated(Some(gated)));
     assert!(!review_prepare_tests_are_gated(Some("mod tests;\n")));
+    assert!(!review_prepare_tests_are_gated(Some(
+        "/*\n#[cfg(test)]\nmod tests;\n*/\n"
+    )));
+    assert!(!review_prepare_tests_are_gated(Some(&format!(
+        "{gated}macro_rules! production {{ () => {{ mod tests; }} }}"
+    ))));
     assert!(!review_prepare_tests_are_gated(None));
 }
 
@@ -190,8 +227,6 @@ fn rs_files(dir: &Path) -> Vec<PathBuf> {
             }
             out.extend(rs_files(&path));
         } else if path.extension().is_some_and(|e| e == "rs") {
-            // This relocated module is test-only while its parent gates its
-            // sole declaration. If the declaration changes, scan it again.
             if path.ends_with("aida-cli-lib/src/review_prepare/tests.rs")
                 && review_prepare_tests_are_gated(
                     std::fs::read_to_string(dir.with_extension("rs"))
