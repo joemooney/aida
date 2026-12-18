@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T03:45:04.998786519Z
+modified_at: 2026-12-18T03:47:38.646414672Z
 req_type: Bug
 tags:
 - agreed-id
@@ -274,6 +274,13 @@ comments:
   content: 'ADVISOR RULING 20:55 MST on product''s draft b94d8a0f592e (not signed; redraft). AUTHORITY: the mandate keeps deciding on the LOCAL store only. Reading a spec record from the fetched tracking ref (origin''s copy) would let unmerged remote data decide a gate, and it misses modes inherited from origin-only parents, so it is refused. AC1 instead: before resolving trailer specs, the mandate ship path brings the local store up to date with the existing store pull (fast-forward only, time-bounded, through the existing pull entry point, no new git code in gate/); then it resolves through the store''s unambiguous resolver (agreed_id included). If the pull fails or a spec is still missing, refuse. AC2: the refusal lists EVERY missing ID plus the local and origin store heads, and says to run aida db sync --pull. COMPLETING (BUG-2727) if both ACs are met. Gate files: gate marker, clean independent review, no landing on a ruling; codex first, Claude if codex''s filter refuses. Size <=200 lines.'
   created_at: 2026-12-18T03:45:04.998786519Z
   modified_at: 2026-12-18T03:45:04.998786519Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28743-36ff-7050-97ad-c58642aa253c
+  author: joe
+  content: 'ADVISOR RULING 21:06 MST: brief SIGNED: .aida/tmp/brief-BUG-2727-signed.md (sha256 2c7a26fd7174). R1 only the fetch is time-bounded (5 s); the local ff may stay unbounded. R2 refresh ONLY when a trailer ID is missing locally (resolve local first, then bounded fetch + ff once, then resolve again); with all IDs present nothing is fetched, so a diverged store never blocks; a failed refresh refuses listing every missing ID + both heads + aida db sync --pull; preview never refreshes; extra test for the diverged-but-present case. R3 cap 250, completing, gate marker, clean review, no landing on a ruling, codex first.'
+  created_at: 2026-12-18T03:47:38.646414672Z
+  modified_at: 2026-12-18T03:47:38.646414672Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
