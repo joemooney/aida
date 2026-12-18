@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T08:56:38.399354687Z
+modified_at: 2026-12-18T09:35:23.712113920Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -128,6 +128,23 @@ comments:
     A reference merge (commit dfad87236ed3, `(Refs BUG-2877)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T08:36:23.950368254Z
   modified_at: 2026-12-18T08:36:23.950368254Z
+- id: 01a28881-96a2-7603-8fdc-8c34e4a66cd6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 97a2c0ee5246d5f2d28edf90da4872b0e2ffcbf0 and its pending 90-line native-seat diff. The reviewed intent_intake.rs has SHA-256 629f53f68ff6190acd018e07e0b1671da469f5c41ff8e8ef3d710a29121c4740.
+
+    - Finding 840ad6da [evidence: behavioral-test] PASS. At aida-cli-lib/src/intent_intake.rs:2166, four distinct receipts across four builds and two explicit history walks give four content checks. M9 produced 18. The final repository fixture uses owner-only directories and leaves the branch refs and checkpoint absent.
+    - Finding 0a7aada9 [evidence: behavioral-test] PASS. At aida-cli-lib/src/intent_intake.rs:2191, the same generated verdict is accepted on the original producer branch, refused with the exact identity error on a different valid branch, and accepted on the original again. The cache holds one entry and the counter records one check. M10 returned Ok for the other producer and failed the refusal assertion.
+    - Probes. The fixture uses the existing receipt and verdict schemas, canonical lowercase digests, and same-byte cache identity. Four distinct receipt blobs exercise multiplicity. The producer refusal uses the same valid verdict and a differently enrolled-looking branch suffix, so it isolates the identity comparison from parsing. The production authority and validation paths have no change.
+    - Scope. This Refs slice covers the two deferred tests. The checkpoint and read-ahead slices remain outside the reviewed diff.
+
+    The final targeted suite passed all 12 tests. Formatting, ratchet-set, structural guard, fast gate, both CI guard runs and the non-test build check all exited 0. The final lane runner logged a stale build-cache overlay diagnostic alongside the successful test result.
+  created_at: 2026-12-18T09:35:23.712113920Z
+  modified_at: 2026-12-18T09:35:23.712113920Z
+  session_id: 01a2885db4d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
