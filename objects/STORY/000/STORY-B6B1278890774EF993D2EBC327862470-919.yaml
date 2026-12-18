@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T13:49:30.263184776Z
+modified_at: 2026-12-18T15:18:24.538849926Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1052,6 +1052,23 @@ comments:
   modified_at: 2026-12-18T13:46:01.123224571Z
   session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
   harness_version: 2.1.352 (Claude Code)
+- id: 01a289bb-a07b-7983-bc43-503c3e06efd2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29d5de40b4d5ff2aa756e76947f724363da5f4e1, together with the native candidate diff SHA-256 61148ce767d3326fda803c3c423cbe5de9eafc23364b0e6a957e500143990f61.
+
+    - F1 [evidence: behavioral-test] The recorded fixture in `pr_train_check.rs` checks the exact proof coordinates for one car and checks for zero API calls across two cars, SkipDisjoint and an unreadable base. M12, M13 and M14 exercised the three changed branches.
+    - F2 and F3 [evidence: behavioral-test] The table tests in `story_1690_train_tests.rs` retain a cancelled run and exclude the raw pending row of an omitted run. M10 and M11 fail in those cases.
+    - F4 and F5 [evidence: behavioral-test] The same tables exercise the case-only required-name mismatch and the completed FAST Build beside a FULL run with only its tier marker. M9 and M8 reproduce the incorrect omission. M1 and M2 reconfirm the required-check vetoes.
+    - F6 [evidence: configuration-validation] The non-test build checks the exhaustive landing-policy match. The final target suite exercises the proof paths and the existing gate-path guard.
+
+    I compared case handling with the exact-tip judge, checked the unchanged check-row and policy formats, and traced run identity for superseded, omitted and multiple selected runs. A mixed-case duplicate still vetoes omission if its row is pending. Unreadable policy refuses reuse before any forge call, and a selected Actions run cannot supply the required proof. The adapters remain test-only callers of the omission rule and production has no path to request proof reuse. Live integration, the refresh snapshot and the landing record remain deferred under the signed slice plan.
+  created_at: 2026-12-18T15:18:24.538849926Z
+  modified_at: 2026-12-18T15:18:24.538849926Z
+  session_id: 01a28969e9ca
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe

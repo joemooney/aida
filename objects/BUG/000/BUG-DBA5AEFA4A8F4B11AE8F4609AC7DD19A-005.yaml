@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T14:23:49.231100862Z
+modified_at: 2026-12-18T15:18:33.697293608Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2187,6 +2187,26 @@ comments:
   modified_at: 2026-12-18T14:19:09.994657893Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
   harness_version: 2.1.352 (Claude Code)
+- id: 01a289bb-5e25-7551-9172-708c2c98e455
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d62cf00530f91b23da7228bbc4ec8936e5dd823b with the native-seat round r1 patch (diff SHA-256 2cf6365fd7910cebf4e4eb59c2ccfe93e8610f7b7be019736201196b4499c674, tested tree 3aeb039ac4e9e90d37c6d466bea13e1707b549d4). Reviewed the origin/main merge-base diff, the worktree diff and the untracked-file inventory.
+
+    - F1: [evidence: manual-inspection] aida-cli-lib/src/ownership/store.rs:170 clips the shared and exclusive polling delay to the same absolute deadline and checks it before the next poll. With no deadline, both paths still sleep for 20 ms and retain the existing fixed caps.
+    - F2: [evidence: behavioral-test] aida-cli-lib/src/ownership/writer_tests.rs:104 proves an interrupted flock keeps its kind and message after expiry. It also checks expiry for success and contention. N11 reproduces the masked diagnostic.
+    - F3: [evidence: behavioral-test] aida-cli-lib/src/ownership/receipt_tests.rs:305 covers the second read and write with independent flock fixtures, verified by N12 and N13. aida-cli-lib/src/ownership/writer_tests.rs:121 covers exclusive replay reacquisition and retention of the pending batch, verified by N14.
+
+    Cross-reference and format checks found consistent deadline and contention classification in both loops. The patch adds no parser or format change. The lock remains live through each call and drops on late acquisition, with the committed-batch replay path unchanged. The production wrapper still passes two None deadlines, and the existing containment refusal test covers the authority boundary. No existing tests were modified. No actionable findings in the requested slice. The full BUG-2863 remains open for later slices and the independent review is pending host publication.
+
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug2863 bug_2457 ownership::
+    test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 16620 filtered out; finished in 20.01s
+    exit 0
+  created_at: 2026-12-18T15:18:07.554387689Z
+  modified_at: 2026-12-18T15:18:33.697293520Z
+  session_id: 01a289895beb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
@@ -2589,6 +2609,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a289bb-ca23-79c0-b207-e064a58fa06a
+  author: dirtlab
+  timestamp: 2026-12-18T15:18:35.299217014Z
+  session_id: 01a289895beb
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: operator
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
