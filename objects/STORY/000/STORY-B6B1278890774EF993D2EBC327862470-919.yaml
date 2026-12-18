@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T01:31:26.709970415Z
+modified_at: 2026-12-18T01:32:14.171532172Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -642,6 +642,13 @@ comments:
   created_at: 2026-12-18T01:31:27.039014574Z
   modified_at: 2026-12-18T01:31:27.039014574Z
   session_id: 01a286c2c7cf
+- id: 01a286c7-3eeb-7a42-a860-4c5680dfa1ef
+  author: joe
+  content: 'ADVISOR RULING 18:33: #6254 (S4 r1) CLOSED, branch story-3607 S4 kept. Blocking: with the default ''always'', a failed shard inherited from attempt 1 is kept Red while its rerun at the same head is pending, so a train can retire or eject members; main keeps those rows pending. That is a default-behaviour regression in landing machinery. RE-SLICE S4'': (a) first a no-behaviour-change slice that keeps inherited failures pending until their own attempt finishes, with a regression test for the rerun-in-progress case under ''always''; (b) then the skip-identical proof, with the landing record persisting the proof used by the initial skip and the final gate outcome (deferred AC6 finding). Each slice <=300 lines, ''Refs STORY-3607'' until the last. STORY-3607 shown Done: returned to In Progress below. train_ci stays ''always''.'
+  created_at: 2026-12-18T01:32:14.171532172Z
+  modified_at: 2026-12-18T01:32:14.171532172Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
