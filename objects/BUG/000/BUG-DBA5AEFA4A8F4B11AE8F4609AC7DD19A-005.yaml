@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T15:32:48.201762005Z
+modified_at: 2026-12-18T17:54:58.770354457Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2219,6 +2219,17 @@ comments:
   created_at: 2026-12-18T15:32:48.201762005Z
   modified_at: 2026-12-18T15:32:48.201762005Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28a4a-f92b-7a13-ac2e-547304d0213c
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 10:54 MST) on BUG-2863 slice B, from product's draft a2f2a8724874. The slice is 639 lines as compiled code, so it is cut into three parts, one PR at a time, each safe alone, operator mode, clean independent review:
+    B1: the intent record in state.json and everything that respects it; nothing writes one yet. Signed brief 6e195d052b98 (.aida/tmp/brief-BUG-2863-sB1-signed.md), codex, cap 300, branch bug-2863-sb-intent. It starts when slice A2 (PR 6311) is on main.
+    B2: the writer; receipt work leaves admission.lock. B3: the tick limit of R3.
+    Answers: (1) B3 is split off, the cap of B2 stays 300. (2) An intent is live while its settler runs and its last try is less than 90 s old. (3) Hash, phase, target and expiry stay out of state.json; the settler stays after a try. (4) release refuses a live intent. (5) In B2 every try gets 200 ms for the lease-write flock. (6) review_lease_ended uses one shared rule and reads once.
+  created_at: 2026-12-18T17:54:58.770354457Z
+  modified_at: 2026-12-18T17:54:58.770354457Z
+  session_id: 01a289dc-851a-7993-b697-ce86743dddce
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
