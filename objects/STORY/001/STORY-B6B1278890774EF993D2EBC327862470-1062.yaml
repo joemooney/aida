@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:04:10.095653474Z
-modified_at: 2026-12-13T19:32:41.472600198Z
+modified_at: 2026-12-18T22:56:52.636423619Z
 req_type: Story
 tags:
 - adopter-experience
@@ -60,6 +60,13 @@ comments:
   modified_at: 2026-12-13T19:32:41.472600198Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+- id: 01a28b5f-5e79-7793-a570-19970b5ddef0
+  author: joe
+  content: 'COMPLETED BY HAND (advisor, 2026-12-18 15:56 MST). S1, S2, S4 and S5 are completed and cover acceptance 1, 2, 4 and 5. Named exception: acceptance 3, a contained implementer that can commit and push from its git worktree, is NOT done. TASK-4396 carries it alone, stays open and supervised, and keeps its priority for adopters.'
+  created_at: 2026-12-18T22:56:52.636423619Z
+  modified_at: 2026-12-18T22:56:52.636423619Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a270ce-84af-79d3-b424-1acc530258a1
   author: joe
