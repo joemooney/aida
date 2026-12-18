@@ -9,7 +9,8 @@ use aida_core::launch_policy::{LaunchKind, LaunchVendor};
 use serde_json::{json, Value};
 
 use super::{
-    apply, check, paste_images, paste_images_at, resolve_paste_images, Attended, Probe, Refusal,
+    apply, check, paste_images, paste_images_at, paste_images_within, resolve_paste_images,
+    Attended, Probe, Refusal,
 };
 use crate::contained_boundary::WRITE_TOOLS;
 use crate::launch::{spawn_agent, LaunchContext, LaunchRequest};
@@ -101,7 +102,7 @@ fn run(s: &Seat, args: Vec<String>, env: &[(&str, &str)]) -> Result<(), Refusal>
         &ctx(s, args, env),
         &how(None, false),
         &s.1[0],
-        Probe::Blocked,
+        |_| Probe::Blocked,
         |_| true,
     )
 }
@@ -113,17 +114,52 @@ fn envs(cmd: &std::process::Command) -> BTreeMap<OsString, OsString> {
     pairs.collect()
 }
 
-/// While the probe answer is not Blocked, nothing is read.
+/// The probe runs last: a launch that fails an earlier fact never starts it.
 // trace:STORY-3597 | ai:claude
 #[test]
-fn story_3597_without_a_blocked_probe_nothing_is_read() {
+fn story_3597_the_probe_runs_only_when_every_earlier_fact_holds() {
     let s = seat();
-    let fresh = || ctx(&s, argv(&s.2), &DISPLAY);
-    let main = envs(&spawn_agent(&fresh()).unwrap());
-    for probe in [Probe::Unknown, Probe::Open] {
-        let got = apply(fresh(), &how(None, false), probe, |_| panic!("read"));
-        assert_eq!(envs(&spawn_agent(&got).unwrap()), main, "{probe:?}");
+    let bad_settings = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
+    let rows = [
+        (bad_settings, DISPLAY[0], true, Some(Refusal::Settings)),
+        (
+            argv(&s.2),
+            ("DISPLAY", "host:0"),
+            true,
+            Some(Refusal::Display),
+        ),
+        (argv(&s.2), DISPLAY[0], false, Some(Refusal::SettingOff)),
+        (argv(&s.2), DISPLAY[0], true, None),
+    ];
+    for (args, display, setting, refusal) in rows {
+        let calls = std::cell::Cell::new(0);
+        let probe = |_: &LaunchContext| {
+            calls.set(calls.get() + 1);
+            Probe::Blocked
+        };
+        let got = check(
+            &ctx(&s, args, &[display]),
+            &how(None, false),
+            &s.1[0],
+            probe,
+            |_| setting,
+        );
+        assert_eq!(got, refusal.map_or(Ok(()), Err), "{refusal:?}");
+        assert_eq!(calls.get(), usize::from(refusal.is_none()), "{refusal:?}");
     }
+}
+
+/// The off line names the failed fact, except for a launch that is no
+/// candidate and for a user who turned paste off.
+// trace:STORY-3597 | ai:claude
+#[test]
+fn story_3597_the_off_line_is_printed_only_when_paste_was_wanted() {
+    use Refusal::{Display, EditDeny, NotAttended, ProjectFiles, SettingOff, Settings};
+    for refusal in [Settings, ProjectFiles, EditDeny, Display, Refusal::Probe] {
+        let want = format!("image paste off in this seat: {}", refusal.text());
+        assert_eq!(refusal.line(), Some(want));
+    }
+    assert_eq!((NotAttended.line(), SettingOff.line()), (None, None));
 }
 
 #[test]
@@ -132,14 +168,14 @@ fn story_3597_all_facts_and_a_blocked_probe_allow_the_display() {
     let fresh = || ctx(&s, argv(&s.2), &DISPLAY);
     let main = envs(&spawn_agent(&fresh()).unwrap());
     for probe in [Probe::Unknown, Probe::Open] {
-        let got = apply(fresh(), &how(None, false), probe, |_| true);
+        let got = apply(fresh(), &how(None, false), move |_| probe, |_| true);
         assert_eq!(envs(&spawn_agent(&got).unwrap()), main, "{probe:?}");
     }
     let mut want = main.clone();
     for (key, value) in DISPLAY {
         assert!(want.insert(key.into(), value.into()).is_none(), "{key}");
     }
-    let got = apply(fresh(), &how(None, false), Probe::Blocked, |_| true);
+    let got = apply(fresh(), &how(None, false), |_| Probe::Blocked, |_| true);
     assert_eq!(envs(&spawn_agent(&got).unwrap()), want);
 }
 
@@ -286,7 +322,7 @@ fn story_3597_paste_images_setting_can_only_be_turned_off_by_the_project() {
         &ctx(&s, argv(&s.2), &DISPLAY),
         &how(None, false),
         &s.1[0],
-        Probe::Blocked,
+        |_| Probe::Blocked,
         |_| false,
     );
     assert_eq!(off, Err(Refusal::SettingOff));
@@ -319,10 +355,20 @@ fn story_3597_unattended_wrapped_and_other_vendor_seats_are_refused() {
             how(None, false),
         ));
     }
+    let calls = std::cell::Cell::new(0);
     for (i, (ctx, how)) in seats.iter().enumerate() {
-        let got = check(ctx, how, &s.1[0], Probe::Blocked, |_| true);
+        let probe = |_: &LaunchContext| {
+            calls.set(calls.get() + 1);
+            Probe::Blocked
+        };
+        let got = check(ctx, how, &s.1[0], probe, |_| true);
         assert_eq!(got, Err(Refusal::NotAttended), "row {i}");
     }
+    assert_eq!(
+        calls.get(),
+        0,
+        "the probe ran for a seat that is no candidate"
+    );
 }
 
 #[test]
@@ -438,7 +484,7 @@ fn story_3597_the_project_setting_is_read_from_the_host_main_only() {
             &at(seat.path(), Some(host.path())),
             &how(None, false),
             seat.path(),
-            Probe::Blocked,
+            |_| Probe::Blocked,
             |p| {
                 seen.push(p.to_path_buf());
                 paste_images_at(Some(&missing), p)
@@ -451,7 +497,7 @@ fn story_3597_the_project_setting_is_read_from_the_host_main_only() {
         &at(&s.1[0], None),
         &how(None, false),
         &s.1[0],
-        Probe::Blocked,
+        |_| Probe::Blocked,
         |_| panic!("no host main, no read"),
     );
     assert_eq!(got, Err(Refusal::SettingOff));
@@ -481,6 +527,65 @@ fn story_3597_an_expired_read_deadline_is_off() {
     use crate::forge_lookup::with_forge_lookup_deadline_at as under;
     assert!(!under(past, read));
     assert!(!marker.exists(), "the remote was asked for the blob");
+}
+
+/// origin/HEAD names a ref whose commit is not in the partial clone: the
+/// branch lookup reads local objects only, so the remote is never asked.
+// trace:STORY-3597 | ai:claude
+#[cfg(unix)]
+#[test]
+fn story_3597_a_missing_default_branch_commit_is_off_and_never_fetched() {
+    let (tmp, clone, marker) = partial_clone(b"[agents]\npaste_images = true\n");
+    let gone = "refs/remotes/origin/gone";
+    std::fs::write(
+        clone.join(".git").join(gone),
+        format!("{}\n", "1".repeat(40)),
+    )
+    .unwrap();
+    let mut git = crate::test_git::git_command();
+    let head = git
+        .arg("-C")
+        .arg(&clone)
+        .args(["symbolic-ref", "refs/remotes/origin/HEAD", gone]);
+    assert!(head.status().unwrap().success());
+    assert!(!paste_images_at(
+        Some(&tmp.path().join("missing.toml")),
+        &clone
+    ));
+    assert!(!marker.exists(), "the remote was asked for the commit");
+}
+
+/// The branch lookup keeps its own time limit: a ref read that stalls (a
+/// FIFO in place of origin/HEAD), with no outer deadline, is off in time.
+// trace:STORY-3597 | ai:claude
+#[cfg(unix)]
+#[test]
+fn story_3597_a_stalled_branch_lookup_is_off_within_its_limit() {
+    let dir = repo(None, None);
+    let root = dir.path().to_path_buf();
+    let refs = root.join(".git/refs/remotes/origin");
+    std::fs::create_dir_all(&refs).unwrap();
+    let mode = rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR;
+    rustix::fs::mkfifoat(rustix::fs::CWD, &refs.join("HEAD"), mode).unwrap();
+    let limit = std::time::Duration::from_millis(300);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        assert_eq!(crate::forge_lookup::forge_lookup_deadline(), None);
+        let home = root.join("missing.toml");
+        tx.send(paste_images_within(Some(&home), &root, limit))
+            .unwrap();
+    });
+    let got = rx.recv_timeout(limit + std::time::Duration::from_secs(5));
+    // Release a git still waiting on the FIFO; with no reader this fails.
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut release = std::fs::OpenOptions::new();
+    drop(
+        release
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(refs.join("HEAD")),
+    );
+    assert_eq!(got, Ok(false), "the lookup overran its limit");
 }
 
 /// A partial clone of a `main` holding `body` as its config, its blob not

@@ -136,6 +136,9 @@ fn repo_git(project_root: &Path) -> Command {
     ] {
         cmd.env_remove(key);
     }
+    if LOCAL_ONLY.with(std::cell::Cell::get) {
+        cmd.envs(LOCAL_ONLY_ENV); // trace:STORY-3597 | ai:claude
+    }
     cmd.arg("-C").arg(project_root);
     cmd.args(["--no-replace-objects", "-c", "core.useReplaceRefs=false"]);
     cmd
@@ -198,6 +201,27 @@ pub fn read_trusted_config_toml_local(project_root: &Path) -> Option<String> {
 pub(crate) fn local_trusted_default_branch_sha(project_root: &Path) -> Option<String> {
     let branch_ref = local_default_branch_ref(project_root)?;
     exact_commit(project_root, &branch_ref)
+}
+
+/// No lazy fetch of a missing object and no transport protocol.
+const LOCAL_ONLY_ENV: [(&str, &str); 2] = [("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")];
+
+thread_local! {
+    static LOCAL_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// As [`local_trusted_default_branch_sha`], with every git read local-only:
+/// a ref whose commit is not in the local objects resolves to nothing.
+// trace:STORY-3597 | ai:claude
+pub(crate) fn local_only_trusted_default_branch_sha(project_root: &Path) -> Option<String> {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            LOCAL_ONLY.with(|cell| cell.set(self.0));
+        }
+    }
+    let _restore = Restore(LOCAL_ONLY.with(|cell| cell.replace(true)));
+    local_trusted_default_branch_sha(project_root)
 }
 
 /// Branch name for callers fetching the locally selected remote-tracking ref.
@@ -455,7 +479,7 @@ fn config_bytes_at_sha_with(
         let mut cmd = repo_git(project_root);
         if local_only {
             // trace:STORY-3597 | ai:claude
-            cmd.envs([("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")]);
+            cmd.envs(LOCAL_ONLY_ENV);
         }
         cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)

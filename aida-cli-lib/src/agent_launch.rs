@@ -8046,7 +8046,8 @@ pub(crate) fn build_generation_command(
             role,
             posture,
         };
-        apply(ctx, &how, Probe::Unknown, paste_images)
+        // The probe comes in a later slice; until then paste stays off.
+        apply(ctx, &how, |_| Probe::Unknown, paste_images)
     } else {
         ctx
     };

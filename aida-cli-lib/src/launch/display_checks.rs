@@ -13,8 +13,8 @@ use crate::contained_boundary::{
     path_deny_rules, write_allow_rules, HOOK_SETTINGS_MAX_READ, WRITE_TOOLS,
 };
 
-/// The answer of the display socket probe, passed in so tests can give each.
-/// Production passes `Unknown` until the probe exists.
+/// The answer of the display socket probe, given by a closure so tests can
+/// give each. Production answers `Unknown` until the probe exists.
 #[allow(dead_code)] // Blocked and Open come with the probe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Probe {
@@ -36,7 +36,16 @@ pub(crate) enum Refusal {
 }
 
 impl Refusal {
-    #[allow(dead_code)] // The launch line that prints it comes with the probe.
+    /// The line a launch prints when the setting is on and a check failed;
+    /// none for a launch that is no candidate or whose user turned paste off.
+    // trace:STORY-3597 | ai:claude
+    pub(crate) fn line(self) -> Option<String> {
+        match self {
+            Self::NotAttended | Self::SettingOff => None,
+            _ => Some(format!("image paste off in this seat: {}", self.text())),
+        }
+    }
+
     pub(crate) fn text(self) -> &'static str {
         match self {
             Self::NotAttended => "not a contained seat in the foreground of a terminal",
@@ -70,26 +79,28 @@ pub(crate) struct Attended<'a> {
 pub(crate) fn apply(
     mut ctx: LaunchContext,
     how: &Attended<'_>,
-    probe: Probe,
+    probe: impl FnOnce(&LaunchContext) -> Probe,
     paste_images: impl FnOnce(&Path) -> bool,
 ) -> LaunchContext {
-    // Without a blocked probe nothing is read: no check, no file, no git call.
-    // trace:STORY-3597 | ai:claude
-    if probe != Probe::Blocked {
-        return ctx;
-    }
     let worktree = ctx.cwd().to_path_buf();
-    if check(&ctx, how, &worktree, probe, paste_images).is_ok() {
-        ctx.attended_display = true;
+    match check(&ctx, how, &worktree, probe, paste_images) {
+        Ok(()) => ctx.attended_display = true,
+        // trace:STORY-3597 | ai:claude
+        Err(refusal) => {
+            if let Some(line) = refusal.line() {
+                eprintln!("{line}");
+            }
+        }
     }
     ctx
 }
 
+/// The cheap facts run first, in order; the probe runs only when all hold.
 pub(crate) fn check(
     ctx: &LaunchContext,
     how: &Attended<'_>,
     worktree: &Path,
-    probe: Probe,
+    probe: impl FnOnce(&LaunchContext) -> Probe,
     paste_images: impl FnOnce(&Path) -> bool,
 ) -> Result<(), Refusal> {
     let terminal = how.terminal && ctx.program() == how.binary.as_os_str();
@@ -117,7 +128,8 @@ pub(crate) fn check(
     if !display_ok(ctx.exec_context().environment().get("DISPLAY")) {
         return Err(Refusal::Display);
     }
-    match probe {
+    // trace:STORY-3597 | ai:claude
+    match probe(ctx) {
         Probe::Blocked => Ok(()),
         Probe::Open | Probe::Unknown => Err(Refusal::Probe),
     }
@@ -262,17 +274,26 @@ pub(crate) fn paste_images(host_main: &Path) -> bool {
 /// As [`paste_images`] with the home file at `home`. The home file is read
 /// once, without blocking, and only when it is a regular file under the limit.
 pub(crate) fn paste_images_at(home: Option<&Path>, host_main: &Path) -> bool {
+    paste_images_within(home, host_main, std::time::Duration::from_secs(5))
+}
+
+/// As [`paste_images_at`], with the project setting read within `limit`.
+pub(crate) fn paste_images_within(
+    home: Option<&Path>,
+    host_main: &Path,
+    limit: std::time::Duration,
+) -> bool {
     let read = aida_core::seat_clone_detect::read_regular_file_result_with_limit;
     let home = match home.map(|path| read(path, HOOK_SETTINGS_MAX_READ)) {
         None => Err(()),
         Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Some(read) => read.map(Some).map_err(drop),
     };
-    // The project setting is read from local objects, within a time limit.
+    // The project setting, and the branch it is read from, come from local
+    // objects only, within the time limit.
     // trace:STORY-3597 | ai:claude
-    let limit = std::time::Duration::from_secs(5);
     let project = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
-        crate::trusted_config::local_trusted_default_branch_sha(host_main)
+        crate::trusted_config::local_only_trusted_default_branch_sha(host_main)
             .ok_or(())
             .and_then(|sha| {
                 crate::trusted_config::read_local_config_at_sha(host_main, &sha).map_err(drop)
