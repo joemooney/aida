@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T18:25:26.589504538Z
+modified_at: 2026-12-18T18:49:41.456991931Z
 req_type: Story
 tags:
 - adopter
@@ -655,6 +655,13 @@ comments:
   created_at: 2026-12-18T18:25:26.589499512Z
   modified_at: 2026-12-18T18:25:26.589499512Z
   session_id: 01a28a6387de
+- id: 01a28a7d-10b2-7153-9e90-8cdad2fddf47
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 11:52 MST: PAUSED. No new slice (S2g included) is signed or launched. PR 6322 (S2f, a pure move, approved) still lands. Reason: the agy implementer seat passes on that Joe wants to remove the review engine from core after batch 8 of STORY-3183 is scored and the private workbench v0.29.0 is out. If that holds, moving the code inside core first is wasted work. The removal itself is NOT decided here: it waits for Joe''s own confirmation, and main''s engine stays as it is until batch 8 is scored. If Joe says no, S2g goes on from product''s trial.'
+  created_at: 2026-12-18T18:49:41.456991931Z
+  modified_at: 2026-12-18T18:49:41.456991931Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
