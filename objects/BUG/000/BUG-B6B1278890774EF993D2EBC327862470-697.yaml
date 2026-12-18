@@ -8,12 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T01:33:14.342054052Z
+modified_at: 2026-12-18T01:39:37.526689630Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
 - deferred-comment:finding-hash:075fb64d
 - deferred-comment:finding-hash:109f9cfc
+- deferred-comment:finding-hash:13973a60
 - deferred-comment:finding-hash:14367d57
 - deferred-comment:finding-hash:1651a15e
 - deferred-comment:finding-hash:30c5a4b7
@@ -41,6 +42,8 @@ tags:
 - deferred-comment:finding-hash:c181702f
 - deferred-comment:finding-hash:d7fbda29
 - deferred-comment:finding-hash:e02c670d
+- deferred-comment:finding-hash:ee69470d
+- deferred-comment:finding-hash:f0d63cc7
 - deferred-comment:finding-hash:f32da9cf
 - deferred-comment:finding-hash:f8640bfd
 - deferred-comment:finding-hash:fac137ee
@@ -1797,6 +1800,42 @@ comments:
   modified_at: 2026-12-18T01:33:14.342054052Z
   session_id: 01a286a2832d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a286ce-0060-7372-9761-564faf2f104a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13973a60
+
+    from-review:PR-6259
+    Reviewed sha: 501b33bcc6db9d3952efbd4670cb87064191860a
+
+    Dry run labels unverified local files as imminent removals. review_expiry.rs:37–51 returns the local count before the destination and hub checks, and session_hygiene.rs:273 calls the result 'would remove'. With one stale local file and a renewed record at the hub, dry run reports one removal and apply returns zero, as the tip-decides fixture's setup already demonstrates. Report the local count as candidates or perform a read-only remote preview.
+  created_at: 2026-12-18T01:39:37.184077521Z
+  modified_at: 2026-12-18T01:39:37.184077521Z
+  session_id: 01a286c9a261
+- id: 01a286ce-0116-7602-97c8-8acfd29e0ba1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0d63cc7
+
+    from-review:PR-6259
+    Reviewed sha: 501b33bcc6db9d3952efbd4670cb87064191860a
+
+    The byte cap can permanently starve removable claims. review_expiry.rs:117–149 takes the same lexicographic 16 MiB prefix before checking remote expiry on each run. With a stable prefix of large records that qualify locally but fail the remote eligibility check, a later eligible claim never gets scanned. Keep bounded work and resume beyond a retained prefix on subsequent runs. This limitation was acknowledged in the earlier port review and remains a follow-up here.
+  created_at: 2026-12-18T01:39:37.366788025Z
+  modified_at: 2026-12-18T01:39:37.366788025Z
+  session_id: 01a286c9a261
+- id: 01a286ce-01b6-7ca2-981c-434009f0b551
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee69470d
+
+    from-review:PR-6259
+    Reviewed sha: 501b33bcc6db9d3952efbd4670cb87064191860a
+
+    The inventory misses the new network mutation at its CLI call site. The direct seed in scripts/check-store-writers.py:33 recognizes push_exact_to_remote but excludes push_exact_to_url, and scripts/store-writers.toml adds only the core wrapper row. The review_expiry.rs:159 push edge therefore has no corresponding call-site row even though the commit builder is inventoried. Add the direct sink and regenerate the inventory so the scheduled network writer has an explicit disposition and regression coverage.
+  created_at: 2026-12-18T01:39:37.526685426Z
+  modified_at: 2026-12-18T01:39:37.526685426Z
+  session_id: 01a286c9a261
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
