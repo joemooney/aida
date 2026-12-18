@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-18T04:43:26.900909752Z
+last_run: 2026-12-18T05:11:26.389894191Z
 last_by:
   seat: advisor
   session: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6261 is approved at b1781223 and has not landed for 96 min (approved at b17812230879) -> land #6261 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6262 has changes requested at 56e7e2ef (round 2) and no lane or session on it for 85 min -> route rework of #6262 to a lane'
-due_since: 2026-12-18T05:09:40.721835166Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-18T05:09:40Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6261 is approved at b1781223 and has not landed for 96 min (approved at b17812230879) -> land #6261 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6262 has changes requested at 56e7e2ef (round 2) and no lane or session on it for 85 min -> route rework of #6262 to a lane'
