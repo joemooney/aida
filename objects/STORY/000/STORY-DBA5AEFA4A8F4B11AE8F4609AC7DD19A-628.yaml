@@ -1,5 +1,6 @@
 id: 01a2897e-f1c0-7590-b0c8-af49dc97133e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-628
+agreed_id: STORY-4383
 title: 'Review PR-6311: [AI:codex] fix(ownership): one deadline bounds every lock of a review completion receipt and the start of its write (Refs BUG-2863)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28935`) for branch `bug-2863-sa2-deadline`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T14:12:19.746668014Z
   session_id: 01a289357f0b
+  changes: []
+- id: 01a28982-aded-7212-b005-d9933811d273
+  author: joe
+  timestamp: 2026-12-18T14:16:12.525723354Z
+  session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 1ca99bf0a19e6772d990973059779d73b9463621

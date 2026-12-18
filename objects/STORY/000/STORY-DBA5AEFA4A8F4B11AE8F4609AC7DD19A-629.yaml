@@ -1,5 +1,6 @@
 id: 01a2897f-1e93-7561-bec3-6360f615a62b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-629
+agreed_id: STORY-4382
 title: 'Review PR-6312: [AI:codex] refactor(review): the called-helper lookup of review prepare moves to its own file (Refs STORY-4150)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28961`) for branch `story-4150-s2d-callees-file`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T14:12:34.209926585Z
   session_id: 01a28961f524
+  changes: []
+- id: 01a28982-acf8-7f21-92db-de1c650e8889
+  author: joe
+  timestamp: 2026-12-18T14:16:12.280758212Z
+  session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 1ca99bf0a19e6772d990973059779d73b9463621
