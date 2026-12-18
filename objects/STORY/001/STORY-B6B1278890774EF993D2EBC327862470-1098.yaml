@@ -1,5 +1,6 @@
 id: 01a28a89-9594-7131-8c54-c6b56f745f42
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1098
+agreed_id: STORY-4399
 title: Remove the automated AI review engine from core; aida review prepare hands over to aida-review-workbench
 description: |
   The automated AI review engine leaves core AIDA. It lives on in the private `aida-review-workbench`. Decided by Joe on 2026-12-18 12:02 MST in the advisor's terminal ("yes"), after the agy implementer seat had passed it on.
@@ -51,6 +52,12 @@ history:
 - id: 01a28a8a-3c19-7f40-9c71-70b9dc86f9b3
   author: joe
   timestamp: 2026-12-18T19:04:04.889780820Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a28a8a-897c-77d0-953a-0baa5bae7bef
+  author: joe
+  timestamp: 2026-12-18T19:04:24.700188189Z
   session_id: 01a28a4b-e920-7353-836c-0d25f893397f
   harness_version: 2.1.352 (Claude Code)
   changes: []
