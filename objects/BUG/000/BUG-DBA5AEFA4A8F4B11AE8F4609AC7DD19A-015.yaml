@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T03:44:48.370644365Z
+modified_at: 2026-12-18T03:53:00.924927200Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -416,6 +416,13 @@ comments:
   content: 'ADVISOR RULING 20:50 MST: S2''b brief SIGNED: .aida/tmp/brief-BUG-2883-s2pb-signed.md (sha256 fedb4d0bafbf), codex, branch bug-2883-s2pb-enroll-modes, launch ONLY after #6266 is on main, ONE commit, <=200 added, COMPLETING (BUG-2883) (last open AC4). R2 init-to-chmod window under the 0700 root accepted. R3 later-created ACL-inheriting folders out of scope (residual in PR body). R4 T2 skips without ACL support. R5 no auto-repair; PR body names what to remove.'
   created_at: 2026-12-18T03:44:48.370644365Z
   modified_at: 2026-12-18T03:44:48.370644365Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28748-2203-7550-a392-c04e444f259a
+  author: joe
+  content: 'ADVISOR RULING 20:56 MST, #6266 r1 (BUG-2883 S2''a, codex, ONE fix round, adds at most 30 lines). F1 BLOCKING (small): scripts/intent-loopback-test.py:224 and :468-469 index the list response by ''messages'' unconditionally, so the harness crashes with TypeError when --aida (or PATH) selects a binary from before this PR, whose list emits a bare JSON array. FIX: one helper in the harness that accepts both shapes (a list = messages with no last_pull; an object = .messages and .last_pull) and is used at both sites; the stale-view case then reports ''freshness missing'' for the old binary instead of crashing. The CLI keeps emitting only the object. A must-fail: run the stale-view case against a fixture response shaped as a bare list. F2 (validate last_pull is a timestamp or null, and a synced-clone case) DEFERRED, noted on BUG-2883. Same branch bug-2883-s2pa-last-pulled, Refs BUG-2883, LIGHT gate, clean review after push. A blocking finding after this round: the advisor rules on it, no third round.'
+  created_at: 2026-12-18T03:53:00.924927200Z
+  modified_at: 2026-12-18T03:53:00.924927200Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
