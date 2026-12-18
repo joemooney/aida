@@ -624,6 +624,9 @@ impl Intake {
         envelope::check_patterns("", "", &profile.deny_patterns)?;
         let worktree = root.join("worktree");
         if !worktree.exists() {
+            // A failed run leaves a worktree-new-* folder; none is deleted. trace:BUG-2883 | ai:claude
+            let new = format!("worktree-new-{}", uuid::Uuid::new_v4().simple());
+            private.create_dirs(&new, &["objects", "refs"])?;
             // A wholly separate object database is stronger isolation than a
             // linked checkout: it cannot accidentally acquire product ancestry.
             git(
@@ -633,16 +636,18 @@ impl Intake {
                     "--quiet",
                     "--template=",
                     "--initial-branch=aida-intent",
-                    "worktree",
+                    &new,
                 ],
                 &[],
             )?;
+            private.revalidate()?;
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(
-                worktree.join(".git/config"),
+                root.join(&new).join(".git/config"),
                 fs::Permissions::from_mode(0o600),
             )?;
-            Private::open(&worktree.join(".git"))?.write("config", REPO_CONFIG)?;
+            Private::open(&root.join(&new).join(".git"))?.write("config", REPO_CONFIG)?;
+            private.rename_into_place(&new, "worktree")?;
         }
         let meta = fs::symlink_metadata(&worktree)?;
         let git_meta = fs::symlink_metadata(worktree.join(".git"))?;

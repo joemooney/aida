@@ -5,6 +5,7 @@ mod support;
 mod test_git;
 use serde_json::{json, Value};
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use tempfile::TempDir;
@@ -192,6 +193,65 @@ fn remote(temp: &TempDir) -> PathBuf {
     path
 }
 
+// A git that runs ON_INIT for `git init`. trace:BUG-2883 | ai:claude
+const SHIM: &str = "#!/bin/sh\nPATH=${PATH#*:}\ncase \" $* \" in *' init '*) eval \"$ON_INIT\";; *) exec git \"$@\";; esac\n";
+const EMPTY: &str = "git \"$@\"; umask 022; mkdir worktree";
+const SWAP: &str = "git \"$@\"; cd ..; mv aida-intake held; mkdir -m 700 aida-intake; cd aida-intake; umask 022; mkdir -p worktree/.git/objects worktree/.git/refs";
+fn enroll_0002(f: &Fixture, on_init: &str) -> Output {
+    use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+    let tmp = f._temp.path();
+    git(tmp, &["init", "--bare", "-q", "remote.git"]);
+    fs::create_dir_all(tmp.join("bin")).unwrap();
+    fs::write(tmp.join("bin/git"), SHIM).unwrap();
+    fs::set_permissions(tmp.join("bin/git"), fs::Permissions::from_mode(0o755)).unwrap();
+    let mut path = tmp.join("bin:").into_os_string();
+    let env = aida_core::exec_context::Environment::capture();
+    path.push(env.get("PATH").unwrap());
+    let remote = tmp.join("remote.git").display().to_string();
+    let mut cmd = f.cmd(&["intent", "enroll", "--remote", &remote, "--reviewed"]);
+    cmd.env("PATH", path).env("ON_INIT", on_init);
+    unsafe { cmd.pre_exec(|| Ok(drop(libc::umask(0o002)))) };
+    cmd.output().unwrap()
+}
+fn modes(f: &Fixture) -> Vec<u32> {
+    let mode = |n| fs::symlink_metadata(f.intake().join(n)).unwrap().mode() & 0o7777;
+    ["", ".git", ".git/objects", ".git/refs"].map(mode).to_vec()
+}
+#[test]
+fn bug_2883_enroll_works_with_umask_0002() {
+    use std::os::unix::fs::PermissionsExt;
+    for parent in [0o700, 0o2775] {
+        let f = Fixture::new();
+        fs::set_permissions(f.root.join(".git"), fs::Permissions::from_mode(parent)).unwrap();
+        good(&enroll_0002(&f, "git \"$@\""));
+        let parent_mode = fs::metadata(f.root.join(".git")).unwrap().mode() & 0o7777;
+        assert_eq!((modes(&f), parent_mode), (vec![0o700; 4], parent));
+    }
+}
+#[test]
+fn bug_2883_failed_init_then_retry() {
+    for on_init in ["git \"$@\"; exit 1", "exit 1"] {
+        let f = Fixture::new();
+        bad(&enroll_0002(&f, on_init), "refused (init)");
+        assert!(!f.intake().exists(), "{on_init}");
+        good(&enroll_0002(&f, "git \"$@\""));
+        good(&f.run(&["intent", "list"]));
+    }
+}
+#[test]
+fn bug_2883_checkout_that_appears_is_not_changed() {
+    let f = Fixture::new();
+    bad(&enroll_0002(&f, EMPTY), "not be put in place");
+    let meta = fs::symlink_metadata(f.intake()).unwrap();
+    assert_eq!(meta.mode() & 0o7777, 0o755);
+    assert!(fs::read_dir(f.intake()).unwrap().next().is_none());
+}
+#[test]
+fn bug_2883_replaced_intake_folder_is_not_changed() {
+    let f = Fixture::new();
+    bad(&enroll_0002(&f, SWAP), "private directory changed; refused");
+    assert_eq!(modes(&f), [0o755; 4]);
+}
 // trace:BUG-2883.ac7c0d05 | ai:codex
 #[test]
 fn bug_2883_list_says_when_it_last_pulled() {
