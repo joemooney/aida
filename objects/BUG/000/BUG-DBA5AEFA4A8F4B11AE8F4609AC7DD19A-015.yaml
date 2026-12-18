@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T07:51:07.555126859Z
+modified_at: 2026-12-18T07:57:01.925688623Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -634,6 +634,12 @@ comments:
   modified_at: 2026-12-18T07:42:37.320955945Z
   session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28827-8865-7e70-b949-dec942b1f5de
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2883-s2pb-enroll-modes` at head `6ad1a0c9e37e2b473285c08d7b5be2e216e13525`.'
+  created_at: 2026-12-18T07:57:01.925685206Z
+  modified_at: 2026-12-18T07:57:01.925685206Z
+  session_id: 01a28821ccc2
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
