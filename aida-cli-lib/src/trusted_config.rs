@@ -429,9 +429,34 @@ pub(crate) fn read_config_at_sha_for_merge(
     Ok(body.map(|body| String::from_utf8_lossy(&body).into_owned()))
 }
 
+/// The project setting is read from local objects, within a time limit set by
+/// the caller: no lazy fetch and no transport protocol, and decoded as strict
+/// UTF-8. A missing object is an error.
+// trace:STORY-3597 | ai:claude
+pub(crate) fn read_local_config_at_sha(
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    let body = config_bytes_at_sha_with(project_root, sha, true)?;
+    let utf8 = body.map(String::from_utf8).transpose();
+    utf8.map_err(|e| format!("{CONFIG_RELPATH} at {sha} is not valid UTF-8: {e}"))
+}
+
 fn config_bytes_at_sha(project_root: &Path, sha: &str) -> Result<Option<Vec<u8>>, String> {
+    config_bytes_at_sha_with(project_root, sha, false)
+}
+
+fn config_bytes_at_sha_with(
+    project_root: &Path,
+    sha: &str,
+    local_only: bool,
+) -> Result<Option<Vec<u8>>, String> {
     let git = |args: &[&str]| {
         let mut cmd = repo_git(project_root);
+        if local_only {
+            // trace:STORY-3597 | ai:claude
+            cmd.envs([("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")]);
+        }
         cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
