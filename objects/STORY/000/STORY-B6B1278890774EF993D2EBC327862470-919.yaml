@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T22:09:10.016306703Z
+modified_at: 2026-12-18T22:52:44.970596921Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1271,6 +1271,23 @@ comments:
   modified_at: 2026-12-18T22:04:41.170123829Z
   session_id: 01a28b2b-6e34-7f10-ad28-c59a807459d8
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28b5b-9687-7b62-b23b-74a9f84ddaf8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8b9f551c1c6c841c8ca902372328b54fa409a930 plus the native seat's pending diff (SHA-256 `7d09a8ab14380cd9769107b15db43b9373660db5cab1d703d0c0c71a3b696338`). Inspected the merge-base diff and pending edits. This Refs round adds assertions in two existing tests.
+
+    - Cross-reference consistency. The fake Actions response names source PR 1, the requested SHA matches that PR's head, and its tested-tree field matches the real proof's `tree` key.
+    - Format and edge cases. The pinned TOML policy retains three actual setting values, the missing revision remains covered, and the refreshed proof uses valid SHA-shaped tree values.
+    - Multiplicity. The one-car cases exercise proof reuse and refusal. The existing two-car case still checks early refusal and zero forge reads.
+    - Adversarial and gate paths. The moved base distinguishes the identical and disjoint answers. The regenerated tip, foreign train PR, and same-attempt proof changes exercise separate refusals. The two changed files contain test-only edits, and the committed gate still constrains the adapter to its train module with no production caller in this slice. Each of the five mutations compiled and failed at its intended line. No test was ignored or removed.
+
+    The final targeted launcher run `j20261218T225002191-2-0-026d372135cd` passed 77 tests. Both Rust guard runs, the production check, formatting, the ratchet inventory, the structural guard tests and all 51 fast gates passed. Full CI and independent review are pending host publication.
+  created_at: 2026-12-18T22:52:44.970596921Z
+  modified_at: 2026-12-18T22:52:44.970596921Z
+  session_id: 01a28b336a19
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
