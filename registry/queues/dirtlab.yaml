@@ -164,3 +164,11 @@
   added_at: 2026-12-18T10:36:54.218805252Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a288c1-1b81-7731-af31-69639d300377
+  position: 3654000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a28894); covers 0 specs
+  added_at: 2026-12-18T10:45:05.674347967Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
