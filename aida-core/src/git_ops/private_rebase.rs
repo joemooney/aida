@@ -71,9 +71,12 @@ pub(super) fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StoreP
 
 fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> {
     const MOVED: &str = "store pull refused: the store moved during the pull; nothing was changed";
-    super::git(repo, &["update-index", "-q", "--refresh"])?;
+    // trace:BUG-2840 | ai:claude
+    publication_git(repo)?
+        .args(["update-index", "-q", "--refresh"])
+        .output()?;
     let name = branch.strip_suffix(b"\n").context("missing branch name")?;
-    let mut child = host_git_command(repo)
+    let mut child = publication_git(repo)?
         .args(["update-ref", "-m", "aida pull", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -101,7 +104,10 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
             .ok()
             .filter(|now| now == branch)
             .context(MOVED)
-            .and_then(|_| checked(repo, &["read-tree", "-m", "-u", start, result]))
+            .and_then(|_| {
+                let mut read = publication_git(repo)?; // trace:BUG-2840 | ai:claude
+                checked_command(read.args(["read-tree", "-m", "-u", start, result]))
+            })
             .inspect_err(|_| {
                 let _ = writeln!(input, "abort");
             })?;
@@ -117,6 +123,22 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
     })?;
     ensure!(output.status.success(), "update-ref failed: {stderr}");
     Ok(())
+}
+
+/// A Git child of publication on the live store. It inherits the store write
+/// lock this thread holds, so no writer starts before the child exits, even
+/// when AIDA is killed. Only these children get it, and only through the
+/// hardened store builder (fsmonitor off, hooks pinned to the verified set).
+// trace:BUG-2840 | ai:claude
+pub(super) fn publication_git(repo: &Path) -> Result<Command> {
+    let mut cmd = host_git_command(repo);
+    #[cfg(unix)]
+    {
+        let lock = crate::db::held_store_write_lock(repo)
+            .context("store pull refused: publication needs the store write lock")?;
+        super::inherit_lock(&mut cmd, Arc::new(lock));
+    }
+    Ok(cmd)
 }
 
 struct PrivateWorktree<'a> {
@@ -159,7 +181,7 @@ fn retire(repo: &Path, entry: &Path, wait: Duration) {
     }
 }
 
-fn cleanup(repo: &Path, entry: &Path, wait: Duration) -> Result<()> {
+pub(super) fn cleanup(repo: &Path, entry: &Path, wait: Duration) -> Result<()> {
     let name = entry.file_name().unwrap_or_default().as_encoded_bytes();
     if uuid::Uuid::try_parse_ascii(name).is_err() || !entry.symlink_metadata()?.is_dir() {
         return Ok(());
@@ -173,7 +195,9 @@ fn cleanup(repo: &Path, entry: &Path, wait: Duration) -> Result<()> {
     let mut options = OpenOptions::new();
     #[cfg(unix)]
     options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    let Ok(lock) = options.read(true).open(&lock_path) else {
+    // Read/write: Linux NFS refuses flock on a read-only descriptor.
+    // trace:BUG-2840 | ai:claude
+    let Ok(lock) = options.read(true).write(true).open(&lock_path) else {
         return Ok(());
     };
     if !lock.metadata()?.is_file() {
@@ -198,10 +222,13 @@ fn cleanup(repo: &Path, entry: &Path, wait: Duration) -> Result<()> {
     }
     // The missing checkout can be removed even when its .git was never
     // written. Double force clears an interrupted add's initializing lock.
-    let listed = checked(repo, &["worktree", "list", "--porcelain", "-z"])?;
-    if listed.split(|&b| b == 0).any(|record| {
-        record.strip_prefix(b"worktree ") == Some(path.as_os_str().as_encoded_bytes())
-    }) {
+    // No `-z` (Git 2.36): store admission also takes older Git. The path is
+    // AIDA's own `<uuid>/.aida-store` under the store's Git dir, which holds
+    // no newline, so its exact `worktree <path>` line identifies it.
+    // trace:BUG-2840 | ai:claude
+    let listed = checked(repo, &["worktree", "list", "--porcelain"])?;
+    let line = [b"worktree ", path.as_os_str().as_encoded_bytes()].concat();
+    if listed.split(|&b| b == b'\n').any(|record| record == line) {
         let mut remove = host_git_command(repo);
         checked_command(remove.args(["worktree", "remove", "-f", "-f"]).arg(path))?;
     }

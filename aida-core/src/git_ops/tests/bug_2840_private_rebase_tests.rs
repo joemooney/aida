@@ -487,3 +487,97 @@ fn pulls_linked_override_with_non_utf8_gitdir() {
     pull_rebase_fetched(&linked, &target).unwrap();
     assert!(is_ancestor(&linked, &target, &head_sha(&linked).unwrap()).unwrap());
 }
+
+fn try_store_lock(store: &Path) -> bool {
+    let file = fs::File::open(crate::db::store_write_lock_path(store)).unwrap();
+    FileExt::try_lock_exclusive(&file).is_ok()
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn killed_publication_keeps_store_locked_until_git_exits() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), SPEC, true);
+    let release = store.with_file_name("release");
+    let action = r#"kill -KILL "$PPID"; i=0
+        while [ ! -e ../release ] && [ $i -lt 600 ]; do sleep 0.05; i=$((i+1)); done"#;
+    let killed = child(&store, "*' read-tree -m -u '*", action, false);
+    assert_eq!(killed.signal(), Some(libc::SIGKILL));
+    assert!(
+        !try_store_lock(&store),
+        "a writer got the lock during read-tree"
+    );
+    fs::write(release, "").unwrap();
+    wait_for_lock(&crate::db::store_write_lock_path(&store));
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn retires_scratch_without_worktree_list_z() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), SPEC, true);
+    let action = r#"printf '%s\n' "$*" >> ../list-calls
+        case " $* " in *' -z '*) exit 1;; esac"#;
+    assert!(child(&store, "*' worktree list '*", action, false).success());
+    let calls = fs::read_to_string(store.with_file_name("list-calls")).unwrap();
+    assert!(calls.contains("worktree list --porcelain"), "{calls}");
+    assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
+    let listed = run(&store, &["worktree", "list", "--porcelain"]);
+    assert!(!listed.contains("aida-pull"), "{listed}");
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn cleanup_skips_symlink_and_fifo_locks() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), "new", false);
+    let root = scratch(&store);
+    let entry = |kind: &str| {
+        let entry = root.join(uuid());
+        fs::create_dir_all(entry.join(".aida-store")).unwrap();
+        let lock = entry.join("lock");
+        match kind {
+            "symlink" => std::os::unix::fs::symlink(dir.path().join("target"), &lock).unwrap(),
+            "fifo" => assert!(Command::new("mkfifo")
+                .arg(&lock)
+                .status()
+                .unwrap()
+                .success()),
+            _ => fs::write(&lock, "").unwrap(),
+        }
+        entry
+    };
+    fs::write(dir.path().join("target"), "").unwrap();
+    for kind in ["symlink", "fifo"] {
+        let entry = entry(kind);
+        private_rebase::cleanup(&store, &entry, Duration::ZERO).unwrap();
+        assert!(
+            entry.join(".aida-store").is_dir(),
+            "{kind} lock entry was removed"
+        );
+    }
+    let released = entry("file");
+    private_rebase::cleanup(&store, &released, Duration::ZERO).unwrap();
+    assert!(!released.exists());
+}
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn publication_git_is_hardened_and_lock_is_free_after_pull() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = fixture(dir.path(), SPEC, true);
+    assert!(private_rebase::publication_git(&store).is_err());
+    let hooks = resolve_store_hooks_dir(&store).unwrap().unwrap();
+    crate::db::with_store_write_lock(&store, || {
+        let cmd = private_rebase::publication_git(&store)?;
+        let args: Vec<_> = cmd.get_args().map(|a| a.to_str().unwrap()).collect();
+        assert!(args.contains(&"core.fsmonitor=false"), "{args:?}");
+        let pin = format!("core.hooksPath={}", hooks.display());
+        assert!(args.contains(&pin.as_str()), "{args:?}");
+        Ok(())
+    })
+    .unwrap();
+    pull(&store).unwrap();
+    assert!(try_store_lock(&store), "the lock outlived the pull");
+    crate::db::with_store_write_lock_bounded(&store, || Ok(())).unwrap();
+}
