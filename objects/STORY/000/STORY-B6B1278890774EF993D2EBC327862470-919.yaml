@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T07:25:15.164253992Z
+modified_at: 2026-12-18T08:14:00.712753073Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -798,6 +798,30 @@ comments:
   modified_at: 2026-12-18T07:01:10.513913477Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28837-14cc-78f1-818b-9b9197448acc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `7f61f9ecb9b331ec6d0555ee84ea0166eefaf663` plus the native seat's pending diff `630c1c402f961e3d4b0f1ff581981afb675dd235` (Git blob hash of `git diff HEAD`). The host creates the commit after the seat exits.
+
+    - AC1: [evidence: behavioral-test] `story_3607_always_makes_no_proof_reads` checks the default policy against an API read counter. The existing ordinary wait and inherited failure regressions exercise the original verdict rules.
+    - AC2: [evidence: behavioral-test] `story_3607_refresh_keeps_only_the_same_proof` checks proof equality, withdrawal, read errors, and sticky fallback. The two wait regressions cover inherited and current-attempt failures and keep polling to ordinary settlement. The existing pinned source-proof reader supplies the attempt and tested tree.
+    - AC3: [evidence: behavioral-test] The existing `train_ci_protects_workflow_scripts_and_tracked_manifests` rule still applies at both callers through `train_ci_display::read`.
+    - AC4: [evidence: behavioral-test] `story_3607_exact_tip_refreshes_the_proof_before_leaving_ci_running` checks refresh before omission, including the failed refresh and red settlement paths. `bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed` retains the SHA and timeout refusal coverage. Both proof collection passes still use the existing head, base, lease and workflow checks.
+    - AC5: [evidence: manual-inspection] `train_ci_display.rs` requires the existing main CI reader and decision on each initial and refreshed proof. Any withdrawn eligibility sends both waits through ordinary CI.
+    - AC6: N/A for landing-record persistence in this Refs slice. `story_3607_a_skipped_train_lands_and_records_skipped` covers the scoped trial result and landing branch. S4'(b2b) owns the durable proof and gate outcome, the skip-disjoint notice and the deferred configuration guide line.
+    - AC7: [evidence: manual-inspection] `train_ci_display.rs:71` checks for exactly one car before entering the proof reader. A missing or invalid pinned setting, an empty train, or a multi-car train retains ordinary CI.
+
+    The adversarial pass checked hold-name comparison, strict proof equality, zero/one/multiple car selection, malformed status and unreadable proof handling, and selected jobs from both current and inherited attempts. The exact-tip path still judges required checks and remaining rows after pending-run removal. The source display module exposes the two named production callers via the guarded visibility, and the journal uses the original readiness and revalidation flow on resume.
+
+    The mutation jobs returned exit 101 at the intended assertions for failed-job omission, refresh bypass, changed proof acceptance, the default-policy path, skipped trial recording, and skipped landing. Independent review is pending host publication.
+
+    The frozen tree `51033d7d7b2150cabc0fe8ef3274a32ed7504bb3` passed the final targeted run (81 tests, exit 0). The production check, formatting, structural tests, ratchet set, fast gate (51), CI guard crate (58) and CLI guard suite (81) passed. The pending diff totals 320 changed lines under the signed R3 exception.
+  created_at: 2026-12-18T08:14:00.712753073Z
+  modified_at: 2026-12-18T08:14:00.712753073Z
+  session_id: 01a2880a04a9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
