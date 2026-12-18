@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-17T23:59:38.270510965Z
+modified_at: 2026-12-18T00:40:19.414015214Z
 req_type: Story
 tags:
 - containment
@@ -383,6 +383,24 @@ comments:
   created_at: 2026-12-17T23:43:46.667550318Z
   modified_at: 2026-12-17T23:43:46.667550318Z
   session_id: 01a2860a6f9d
+- id: 01a28697-a083-71b2-914b-eba314ccf2e0
+  author: dirtlab
+  content: |-
+    ## Round 5 (PR 6242, head 7cf8693cfc2)
+    apply returns ctx unchanged when the probe is not Blocked: no check, no read, no git call. Points 2 (with_forge_lookup_deadline) and 3 (test_exec::write_executable) were already at the published head 11bf1d926d0. The review cited 325d51fbf7b, which was superseded. Tests: story_3597_without_a_blocked_probe_nothing_is_read fails without point 1. story_3597_an_expired_read_deadline_is_off does NOT fail with with_forge_lookup_timeout back: the test's outer past deadline governs deadline_output either way. This is documented in the PR body. A test that tells the two helpers apart needs a stalling git read (the missing-ref-target test of the S1b condition). Final runs are green, including check-ci-fast (51 gates) and the targeted run (105 passed).
+  created_at: 2026-12-18T00:40:13.699868005Z
+  modified_at: 2026-12-18T00:40:13.699868005Z
+  session_id: 01a2867234f7
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a28697-b6d6-7222-bbf3-c716d175f374
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7cf8693cfc2. Evidence: 11 story_3597 tests pass. Must-fail for test a confirmed. The early return fails closed: no display without Blocked, and check is unchanged. No existing test was weakened. Residual risk: test b does not prove that paste_images_at sets its own deadline (see the PR body doubt). The ref lookup is not yet local-only, which is an S1b condition.
+  created_at: 2026-12-18T00:40:19.414015214Z
+  modified_at: 2026-12-18T00:40:19.414015214Z
+  session_id: 01a2867234f7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
