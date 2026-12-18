@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T16:24:40.902444351Z
+modified_at: 2026-12-18T16:35:13.242138770Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1119,6 +1119,12 @@ comments:
   modified_at: 2026-12-18T16:24:40.902444351Z
   session_id: 01a289ce4552
   harness_version: codex-cli 0.167.0
+- id: 01a28a01-f2da-70c0-9d6e-d8966434968c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3607-omission-rule-v2` at head `5370a7bb78a0b08c49c1a51ea7241c0ae034006b`.'
+  created_at: 2026-12-18T16:35:13.242135478Z
+  modified_at: 2026-12-18T16:35:13.242135478Z
+  session_id: 01a289ce4552
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
