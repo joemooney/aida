@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T15:43:19.612369694Z
+modified_at: 2026-12-18T15:49:05.928127134Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -214,6 +214,15 @@ comments:
   modified_at: 2026-12-18T15:43:19.612369694Z
   session_id: 01a28992be77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a289d7-b9e7-7d93-b074-4cca6a86e878
+  author: joe
+  content: |-
+    ADVISOR RULING on the review of PR 6315 at bb0d8af51ec (BUG-2877 S2): changes requested, both findings are valid. The checkpoint of an enrolled writer is only a cache, so it must never make a command fail that works on main. An unreadable checkpoint means a full check; a failed write of it is ignored (version 2 only; the legacy profile stays as it is). The row "refusal in Private::read, as today" in my slice brief was wrong for version 2 and is replaced.
+    One fix round r1 on the same PR, Claude (codex's filter refused this task), at most 75 added lines, brief .aida/tmp/brief-BUG-2877-s2-r1-signed.md sha256 17040543961f. Another blocker after it means: close and cut the slice again.
+  created_at: 2026-12-18T15:49:05.928127134Z
+  modified_at: 2026-12-18T15:49:05.928127134Z
+  session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
