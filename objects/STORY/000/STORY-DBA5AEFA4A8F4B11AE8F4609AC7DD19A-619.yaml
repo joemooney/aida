@@ -1,0 +1,34 @@
+id: 01a288c1-1b81-7731-af31-69639d300377
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-619
+title: 'Review PR-6297: [AI:codex] feat(train): a train''s CI verdict can be skipped, and such a train lands and resumes (Refs STORY-3607)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28894`) for branch `story-3607-s4pb2a1-skipped-verdict`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6297>
+  - Branch: `story-3607-s4pb2a1-skipped-verdict` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3607
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6297` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T10:44:46.593310661Z
+modified_at: 2026-12-18T10:44:46.593310661Z
+req_type: Story
+filed_at:
+  code_sha: 14f001172c6145a151aaf1623f1f1d8191d20da6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 14f001172c6
+  session: 01a288948217
