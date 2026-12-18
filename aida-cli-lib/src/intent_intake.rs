@@ -794,9 +794,12 @@ impl Intake {
         // validator change (including dirty sources) takes the same bounded cold path.
         // trace:BUG-2877 | ai:claude
         let enrollment = self.enrollment(branch)?;
-        let mut checkpoint = self
-            .private
-            .read(&self.checkpoint_name(branch))?
+        // A refused v2 file counts as no checkpoint (full check); v1 still refuses.
+        let stored = match self.private.read(&self.checkpoint_name(branch)) {
+            Err(_) if self.profile.version != 1 => None,
+            stored => stored?,
+        };
+        let mut checkpoint = stored
             .and_then(|bytes| serde_json::from_slice::<Checkpoint>(&bytes).ok())
             .filter(|c| {
                 c.validator == validator_prefix()
@@ -1052,15 +1055,19 @@ impl Intake {
             .iter()
             .map(|path| if self.ci_verified(path) { '1' } else { '0' })
             .collect();
-        self.private.write(
-            &self.checkpoint_name(branch),
-            &serde_json::to_vec(&Checkpoint {
-                validator: validator_prefix(),
-                enrollment: self.enrollment(branch)?,
-                tip: tip.to_owned(),
-                verified_ci,
-            })?,
-        )
+        let bytes = serde_json::to_vec(&Checkpoint {
+            validator: validator_prefix(),
+            enrollment: self.enrollment(branch)?,
+            tip: tip.to_owned(),
+            verified_ci,
+        })?;
+        let written = self.private.write(&self.checkpoint_name(branch), &bytes);
+        // A v2 checkpoint is a cache: without it the next read checks everything, and
+        // an older one that stays names a commit this clone accepted. trace:BUG-2877 | ai:claude
+        if self.profile.version == 1 {
+            written?;
+        }
+        Ok(())
     }
 
     pub(super) fn ci_verified(&self, path: &str) -> bool {

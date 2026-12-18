@@ -3115,6 +3115,39 @@ fn bug_2877_changed_checkpoint_means_a_full_check() {
     fs::remove_dir_all(dir.join("worktree")).unwrap();
     good(&counted_pull(&home, &all));
 }
+// A checkpoint that cannot be read or written is a cache miss, never a refusal.
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_unusable_checkpoint_never_stops_an_enrolled_reader() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_work, home, _remote, c, r) = enrolled_pair();
+    let dir = home.root.join(".git/aida-intake");
+    let file = dir.join(format!("validated-tip-aida-feedback-{PRODUCER}"));
+    let accepted = fs::read(&file).unwrap();
+    let mode = |m: u32| fs::Permissions::from_mode(m);
+    let full = [&c[0], &c[1], &c[2], &r[1], &c[0], &c[1], &c[2], &r[1]];
+    let list = || home.run(&["intent", "list", "--all", "--json"]);
+    let big = vec![b' '; 70_000];
+    fs::write(&file, &big).unwrap();
+    good(&counted_pull(&home, &full));
+    good(&list());
+    assert_eq!(fs::read(&file).unwrap(), big);
+    fs::write(&file, &accepted).unwrap();
+    fs::set_permissions(&file, mode(0o644)).unwrap();
+    good(&counted_pull(&home, &full));
+    assert_eq!(fs::read(&file).unwrap(), accepted);
+    assert_eq!(fs::metadata(&file).unwrap().mode() & 0o777, 0o644);
+    fs::set_permissions(&file, mode(0o600)).unwrap();
+    good(&counted_pull(&home, &[&c[2], &r[1], &c[2], &r[1]]));
+    let before = list();
+    // As root a 0500 folder stays writable, so this part proves nothing there.
+    fs::set_permissions(&dir, mode(0o500)).unwrap();
+    let after = list();
+    fs::set_permissions(&dir, mode(0o700)).unwrap();
+    good(&before);
+    good(&after);
+    assert_eq!(after.stdout, before.stdout);
+}
 // A history adds then removes a foreign file; the checkpoint names its last
 // commit. trace:BUG-2877 | ai:claude
 fn forged_checkpoint(enrolled: bool, branch: &str, file: &str, reason: &str) {

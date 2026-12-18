@@ -792,6 +792,9 @@ between commits and blobs. An owner-only `validated-tip` checkpoint skips
 previously validated intermediate trees. It counts only with the same compiled
 validator, the same enrollment and branch, and only if its commit is the accepted
 local tip or an ancestor of it; everything else means full validation.
+For an enrolled writer this includes a checkpoint file that cannot be read or
+written; a file with wrong permissions or size stays in place, and every read is
+a full check until it is removed.
 The checkpoint does not protect against a process of the same user: by editing
 the file it can only skip the repeated check of commits this clone has already
 accepted, and if it also moves the local intake branch it owns the whole folder. Only accepted tips advance the
