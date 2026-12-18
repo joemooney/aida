@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T09:08:57.043632305Z
+modified_at: 2026-12-18T09:48:06.385174686Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1993,6 +1993,26 @@ comments:
     A reference merge (commit 97a2c0ee5246, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T08:55:08.878240613Z
   modified_at: 2026-12-18T08:55:08.878240613Z
+- id: 01a2888d-39e8-7d42-ba44-aafa657dfbc5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed base HEAD 97a2c0ee5246d5f2d28edf90da4872b0e2ffcbf0 and the full pending native-seat tree, including the new test module. This is a Refs-only A1 review.
+
+    - AC1 [evidence: behavioral-test] `ownership/reader.rs:514` requires a holder-free Closed review record and the existing receipt binding and worker veto. The exact, wrong-lease, and live-worker cases are exercised with a held flock in `bug2863_exact_receipt_is_adopted_past_a_busy_lease_writer`.
+    - AC2 [evidence: behavioral-test] `ownership/reader.rs:633` classifies only pre-body synthetic lease-writer timeouts as Deferred. `bug2863_timeout_inside_the_receipt_body_is_not_a_deferral` covers body entry and OS-numbered timeouts.
+    - AC3 [evidence: behavioral-test] `ownership/reader.rs:579` checks host posture and reviewer target before either read. The locked path compares the lease binding and holder, then uses generation CAS. The changed-lease, changed-holder, and contained-caller tests exercise the refusals.
+    - AC4 [evidence: behavioral-test] `ownership/reader.rs:552` preserves the old wait and duplicate refusal. The duplicate test asserts the exact legacy diagnostic, record equality, and a single journal entry. The legacy wait test releases a held flock after 600 ms.
+    - AC5 [evidence: configuration-validation] The store-writer inventory recognizes both wrapper sites and retains both callers. The fast gate checked the inventory.
+
+    The cross-reference and format probes found one shared comparison using the existing TOML digest, including its mail-field exclusions. The multiplicity and concurrency probes checked absent, exact, and replacement bindings and the ordering of flock, lease comparison, and generation CAS. The strict authority pass found that adoption returns evidence only, the host and review-target checks precede both paths, and every new write still requires the captured lease, holder, and generation. Existing tests are unchanged. Ownership-store waits and admission-lock migration remain outside A1.
+
+    All ten deliberate mutations failed. The final targeted run reported `test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 16682 filtered out; finished in 3.80s`.
+  created_at: 2026-12-18T09:48:06.385174686Z
+  modified_at: 2026-12-18T09:48:06.385174686Z
+  session_id: 01a2886915d3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
