@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T16:35:41.461726354Z
+modified_at: 2026-12-18T16:39:38.076440397Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1131,6 +1131,13 @@ comments:
   created_at: 2026-12-18T16:35:41.461722737Z
   modified_at: 2026-12-18T16:35:41.461722737Z
   session_id: 01a289ce4552
+- id: 01a28a05-fe44-7771-ba28-3471c1353c75
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 09:42 MST) on the review of PR 6318 at 5370a7bb78a (STORY-3607, omission rule): changes requested, and all six findings are valid. All six ask for missing test cases; none reports wrong behaviour. This is landing machinery, so it does not land on a ruling. One fix round r1, tests only, at most 130 added lines, codex: signed brief bd387066ff1d (.aida/tmp/brief-STORY-3607-s4pb2a2i-rule-r1-signed.md). It is the only fix round; after it the PR gets a fresh review.'
+  created_at: 2026-12-18T16:39:38.076440397Z
+  modified_at: 2026-12-18T16:39:38.076440397Z
+  session_id: 01a289dc-851a-7993-b697-ce86743dddce
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
