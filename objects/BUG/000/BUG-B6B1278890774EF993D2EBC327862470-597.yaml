@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T21:17:54.113267467Z
+modified_at: 2026-12-18T21:26:41.268572269Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -1119,6 +1119,11 @@ comments:
   modified_at: 2026-12-18T21:17:54.113267467Z
   session_id: 01a28ae6a855
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28b0c-cb74-7770-a4c1-372536e6d7f9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-s2b-live-settings` at head `a9443327f923cd664850ed7f688a2fe5b052e81b`.'
+  created_at: 2026-12-18T21:26:41.268567903Z
+  modified_at: 2026-12-18T21:26:41.268567903Z
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
