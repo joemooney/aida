@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T15:32:52.976044830Z
+modified_at: 2026-12-18T15:34:30.823904347Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1085,6 +1085,23 @@ comments:
   created_at: 2026-12-18T15:32:45.360871330Z
   modified_at: 2026-12-18T15:32:45.360871330Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a289ca-5dd8-7501-ae27-c8f0b2fb9335
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3607):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 578270e58790
+    Recorded: 2026-12-18T01:31:00.827522529+00:00
+    Findings:
+    1. AC1 says ‘With always, or without the setting, nothing changes.’ A train's FULL attempt 1 completes with a failed shard. During ForgeRails::test's confirmation backoff, a rerun starts at the same head, and attempt 2 is in progress before its replacement shard is listed. The hold check remains passed. forge_tier_runs.rs:185–217 carries absent names forward from attempt 1. The new TierRun::rows at :332–352 preserves their red buckets without checking their attempt, and pr_train.rs:5204–5210 uses ConfirmRed even under always. The earlier shard therefore confirms Red and can retire the train or bisect/eject its members while its replacement is pending. Protected main 7701326d828fc0a68fcb3194c54c46b9c3753a9a marks these rows pending and retains the train as unconfirmed. Opt-in readiness and exact-tip verification also use this preservation logic. Keep inherited failures pending while their replacement attempt is unsettled, preserve failures observed in the current attempt, and cover a two-attempt snapshot in the confirmation regression.
+    2. AC6 says ‘The landing record and aida pr train --check N say which proof was used, or why a train run is needed.’ In a one-car skip-identical train with valid proof A, wait_github_ci (pr_train.rs:4462–4468) uses A to skip the wait and returns only CiVerdict::Skipped. If train CI finishes before the first collect, and the source proof API is then temporarily unavailable, both coverage passes can land on green exact-tip train CI while audit_train_ci (pr_train_verified.rs:252–274, :315–322, :723–730) records only the later read failure and ‘run’. The trial result (pr_train_check.rs:581–589) carries ‘skipped’ without proof coordinates, and its earlier, asynchronous prediction may be unmeasured. Persist the proof actually used by the initial skip and the final gate outcome so the landed record explains both observations. The signed F6 audit test checks a synthetic refusal value and misses this transition.
+    3. The PR title and both feature commit subjects at 578270e58790 carry the completing (STORY-3607) trailer while AC1 and AC6 have concrete unmet cases. The signed fix round claims completion. Satisfy those criteria before landing with the completing trailer. For any intentionally partial publication, use (Refs STORY-3607) in the title and publication commit subject under the project's partial-completion policy.
+    4. STORY-3607 is Done. If this work is published as partial with (Refs STORY-3607), have the advisor return the story to In Progress before landing. BUG-2696 reconciliation can complete an already-Done spec from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T15:34:30.616489301Z
+  modified_at: 2026-12-18T15:34:30.616489301Z
+  session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
