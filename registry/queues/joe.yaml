@@ -22,11 +22,3 @@
   added_by: joe
   added_at: 2026-11-05T02:57:13.316633961Z
   for_role: advisor
-- user_id: joe
-  requirement_id: 01a28739-8127-70c3-80de-334b9f648e74
-  position: 452000
-  added_by: joe
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-18T04:43:51.183806853Z
-  for_role: reviewer
-  added_by_machine: imac
