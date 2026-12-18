@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T08:31:12.332728380Z
+modified_at: 2026-12-18T08:31:22.437413547Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -846,6 +846,25 @@ comments:
   content: 'Advisor ruling: PR 6287 fix round r1: signed brief .aida/tmp/brief-STORY-3607-s4pb2a-r1-signed.md (sha256 2f329d6da533)'
   created_at: 2026-12-18T08:31:12.174642463Z
   modified_at: 2026-12-18T08:31:12.174642463Z
+  session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28846-f86b-7982-bbce-2afdaa12ec1b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6287):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 29d220476726
+    Recorded: 2026-12-18T08:28:11.569121044+00:00
+    Findings:
+    1. 1. Bind omission to the proved workflow. The signed AC2 scope says the proof replaces only the CI workflow's rows. pr_train.rs:1385–1386 filters by the workflow display name, and pr_train_verified.rs:940–946 drops every selected pending run. A separate existing workflow can share the display name CI and report a tier marker, which forge_tier_runs.rs:232–285 accepts from any workflow path. With its independent quality job pending, an otherwise valid proof from ci.yml can remove both workflows from both waits. Pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663 kept that job pending and would refuse if it failed. Omit only rows from the selected, pinned .github/workflows/ci.yml run and retain unrelated rows at both gates.
+    2. 2. Recheck train jobs after refreshing the source proof. pr_train.rs:4466–4471 and pr_train_verified.rs:931–953 sample train jobs, then perform a separate proof refresh that can take up to 20 seconds (train_ci_display.rs:115–116), and accept the earlier snapshot when the refresh succeeds. In the final recheck, let the hold pass and the train shard be running at the snapshot, then let that shard fail while the source refresh is in progress. The proof can still match and the final judge drops the train run without observing its failure. This contradicts the signed AC2 condition that a train job that failed prevents skipping. Pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663 would keep polling this pending run and refuse its failed result. Refresh source eligibility and then re-read the pinned train checks and selected jobs before allowing omission. Cover a shard that fails during the refresh.
+    3. 3. Losing the proof after the initial skip does not restore the ordinary train wait. AC2 says ‘Without proof, the normal train runs.’ If wait_github_ci returns Skipped and the source proof becomes unreadable before collect (or during its refresh), pr_train_verified.rs:389–420 and :948–968 give the still-running train only the 180-second final gate budget. An otherwise healthy train finishing green five minutes later aborts this invocation under pr_train.rs:6075–6118; at pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663 it finishes in the ordinary settlement wait before the final gate. Return this case to ordinary settlement for the same train, then rerun the lease-bound checks. Preserve the bound on the final gate and avoid holding the merge lease for the full settlement window.
+    4. 4. Preserve checks required by the final gate's policy snapshot. In collect, github_required_checks at pr_train_verified.rs:389 and the proof reader's separate protection/rules read at train_ci_display.rs:162–165 can disagree during a live policy change. If collect reads Build as required and protection drops it before the proof reads, a clean pending run becomes eligible for reuse. The code drops its pending Build row at pr_train_verified.rs:945–953, then immediately refuses MissingRequired against the earlier list. On pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663, the pending row survives and an attempt that finishes green within the final gate's budget passes with that same earlier list. If the effective required sets disagree or omission would remove a context in required, keep the original selection and judge it normally.
+    5. 5. An admitted but pending hold can still trigger the initial skip with duplicate hold rows. The signed AC2 scope requires a passed hold and explicitly keeps admission-only holds on the ordinary wait. When both a successful same-name check run and a pending merge-hold-gate status are present for an eligible held member, pr_train.rs:1380 accepts any pass and :4573–4577 passes admitted=true to the readiness judge. ci_gate.rs:322–327 then suppresses the pending hold row. With the train CI rows removed this returns Skipped and moves on to hold release. Pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663 keeps the train CI rows pending and waits. Resolve effective hold evidence before omission; if a live hold row is still pending or red, admission alone must not allow reuse. Test the mixed hold rows.
+    6. 6. The new merge-gate wiring is untested on the production paths. The fixture at tests/bug2406_train_tests.rs:2317 injects a boolean refresh into wait_exact_tip_ci and :2387 exercises only the default policy. tests/story_1690_train_tests.rs:8304 calls the omission helper directly and the landing fixture at :8341 manufactures CiVerdict::Skipped. Neutralizing the live reuse arguments at pr_train.rs:4466 and pr_train_verified.rs:410 can leave all five added fixtures green, even though the feature would never skip; the new resume branch at pr_train_journal.rs:735 also lacks skipped-path evidence. Pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663 had no proof-fed landing path. Add recorded coverage through the actual initial wait and final gate with a valid source proof, withdrawal during the final gate, and resumed landing of the same skipped train. Demonstrate mutations at the production call sites fail.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T08:31:22.219619206Z
+  modified_at: 2026-12-18T08:31:22.219619206Z
   session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
   harness_version: 2.1.352 (Claude Code)
 history:
