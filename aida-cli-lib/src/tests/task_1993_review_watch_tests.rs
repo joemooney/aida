@@ -1935,9 +1935,8 @@ pub(crate) fn bug2863_receipt_wait_never_holds_admission(root: &Path, lease: &cr
 }
 
 // trace:BUG-2863 | ai:codex
-pub(crate) fn bug2863_receipt_settlement(root: &Path, lease: &crate::SessionLease, lost: bool) {
-    let (_temp, mut store) = fixture();
-    store.root = root.into();
+pub(crate) fn bug2863_settle(root: &Path, lease: &crate::SessionLease, lost: bool, drain: bool) {
+    let store = Store::open(root, "github:github.com/owner/repo").unwrap();
     let mut c = change(2457, 1, false);
     c.head = lease.pr_head_sha.clone().unwrap();
     let key = c.key();
@@ -1945,12 +1944,25 @@ pub(crate) fn bug2863_receipt_settlement(root: &Path, lease: &crate::SessionLeas
     bug2863_stop(&store, &key, &token, &bug2863_dead(), lost);
     store
         .transaction(&key, |state| {
-            attempt_mut(state, &key, &token).unwrap().review_lease = Some(toml::to_string(lease)?);
+            let a = attempt_mut(state, &key, &token).unwrap();
+            a.review_lease = Some(toml::to_string(lease)?);
+            a.pgid = drain.then(|| a.identity.as_ref().unwrap().pid);
             Ok(())
         })
         .unwrap();
     let attempt = || store.load().unwrap().entries[&key].attempts[0].clone();
     let ended = || crate::ownership::reader::review_lease_ended(root, lease);
+    if drain {
+        assert!(!ended());
+        crate::admission_drain::fixture_drain(root, "joe", "fixture", 600, chrono::Utc::now())
+            .unwrap();
+        service::bug2863_tick_drained(root, &store.dir).unwrap();
+        let quiescent = admission_quiescent(root);
+        assert_eq!(attempt().phase, Phase::Superseded, "{quiescent:?}");
+        assert!(ended() && quiescent.is_ok(), "{quiescent:?}");
+        crate::admission_drain::fixture_resume(root, "joe").unwrap();
+        return;
+    }
     let closed = BTreeSet::new();
     crate::session::with_lease_write_lock(root, || {
         if !lost {

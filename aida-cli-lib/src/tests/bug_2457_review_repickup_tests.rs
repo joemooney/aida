@@ -796,8 +796,8 @@ fn bug_2469_bug_2966_dead_review_reclaimed_only_when_new_head_covers_recorded_an
             // trace:BUG-2498 | ai:codex
             // trace:BUG-2863 | ai:codex
             crate::review_watch::bug2863_receipt_wait_never_holds_admission(&fx.main, &lease);
-            for lost in [true, false] {
-                crate::review_watch::bug2863_receipt_settlement(&fx.main, &lease, lost);
+            for (lost, draining) in [(true, false), (false, false), (false, true)] {
+                crate::review_watch::bug2863_settle(&fx.main, &lease, lost, draining);
                 save(&lease);
             }
             crate::review_watch::bug2498_confirm_superseded(&fx.main, &lease);

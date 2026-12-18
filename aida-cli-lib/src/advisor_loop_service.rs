@@ -1146,6 +1146,18 @@ fn tick_with_launcher(
     tick_with(root, deputy, host_valid, child, launch, reap)
 }
 
+#[cfg(test)]
+pub(super) fn bug2863_tick_drained(root: &Path, dir: &Directory) -> Result<Option<u32>> {
+    let state = serde_json::json!({
+        "version": 1, "deputy": "default", "host_active": true, "retry_after": Utc::now(),
+        "binding": {"grant": "fixture", "subject": "fixture", "principal": "fixture",
+                    "issued_at": Utc::now(), "delegations": []},
+        "retired_grants": [uuid::Uuid::new_v4().to_string()],
+    });
+    dir.write(SERVICE, &serde_json::to_vec(&state)?)?;
+    tick(root, "default", true, &mut None)
+}
+
 /// [`tick_with_launcher`] over an injected reaper for a worker this process
 /// holds no handle for (given its PID and start ticks).
 // trace:BUG-2830 | ai:claude
@@ -1517,9 +1529,10 @@ pub(super) fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<Vec<Stri
     let mut state = store.load()?;
     let before = serde_json::to_vec(&state)?;
     let reports = store.reconcile_lost_dispatchers(&mut state);
-    // Captured receipts settle through watcher advance. trace:BUG-2863 | ai:codex
+    // trace:BUG-2863 | ai:codex
     for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
-        if attempt.phase == Phase::Superseding && attempt.review_lease.is_none() && confirm(attempt).is_ok() {
+        if attempt.phase == Phase::Superseding && confirm(attempt).is_ok()
+            && supersede_receipt_ready(root, attempt) {
             attempt.phase = Phase::Superseded;
         }
     }
@@ -1528,6 +1541,21 @@ pub(super) fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<Vec<Stri
         dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
     }
     Ok(reports)
+}
+
+fn supersede_receipt_ready(root: &Path, attempt: &Attempt) -> bool {
+    use crate::ownership::{reader, OwnerVerdict};
+    use std::time::{Duration, Instant};
+    const SUPERSEDE_OWNER_BOUND: chrono::Duration = chrono::Duration::seconds(90);
+    let Some(snapshot) = &attempt.review_lease else { return true };
+    let Ok(lease) = toml::from_str(snapshot) else { return false };
+    let owner = reader::LeaseReader::new(root).pickup_owner(&lease, reader::LegacyRule::Review);
+    if matches!(owner, OwnerVerdict::Dead { proof } if proof == "lease-bound review completion") {
+        return true;
+    }
+    let old = attempt.supersede.as_ref().is_some_and(|s| Utc::now() - s.requested_at >= SUPERSEDE_OWNER_BOUND);
+    let wait = if old { RECEIPT_LOCK_WAIT } else { Duration::from_millis(2) };
+    matches!(reader::review_finished_within(root, &lease, Some(Instant::now() + wait)), Ok(Receipt::Done))
 }
 
 /// The trusted launcher calls this only after issuing the new advisor grant.
