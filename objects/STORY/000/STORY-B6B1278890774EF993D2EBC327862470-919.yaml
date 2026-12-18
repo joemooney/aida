@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T02:01:21.631596189Z
+modified_at: 2026-12-18T02:34:49.701458095Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -663,6 +663,22 @@ comments:
   modified_at: 2026-12-18T01:48:09.455135475Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28700-8c48-7b30-9033-26ba4b403914
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a79b6013bd9ad47d490991628582c03a92ab39d0 plus the pending native-seat diff (SHA-256 c76f19fda32ed94fc4af3bc3d94d075c45d4c7329f749dd88e131db0bf27d581). The launcher creates the publication commit after exit.
+
+    S4'(a) [evidence: behavioral-test] — `aida-cli-lib/src/forge_tier_runs.rs:687` exercises the selected FULL run and commit verdict. `aida-cli-lib/src/tests/story_1690_train_tests.rs:8237` exercises train readiness with a passed hold check and both hold-tolerance settings. Both cover absent and rerunning shards, followed by both completed results. The PR 6254 mutation produced `Failed` and `Red` for the inherited `CI (unit)` row, then the production conditional was restored.
+
+    Reviewed check names and IDs across attempts, explicit null conclusions for active jobs, replacement of the inherited row when the new job is listed, and verdict precedence with a queued Build row. No actionable issues found. The only production addition is the allowed comment. This slice leaves skip-identical and the attempt-aware read to S4'(b).
+
+    Validation passed on the restored tree. The final targeted run recorded 2 passed on frozen tree `1285a0b8d3d932a86499ab22ec79df6bf251e79d`, after 8 existing rerun tests, 58 CI guard tests, 81 application guard tests, production cargo check, formatting, the ratchet manifest, 11 structural tests, and 51 FAST gates. The lane reported its build-cache overlay became stale, with successful exits for the production check and final test.
+  created_at: 2026-12-18T02:34:49.701458095Z
+  modified_at: 2026-12-18T02:34:49.701458095Z
+  session_id: 01a286e1a5b2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
