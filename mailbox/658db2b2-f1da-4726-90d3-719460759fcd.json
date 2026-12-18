@@ -1,0 +1,21 @@
+{
+  "id": "658db2b2-f1da-4726-90d3-719460759fcd",
+  "thread_id": "658db2b2-f1da-4726-90d3-719460759fcd",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797595034116,
+  "body": "BUG-2883: please set it to Approved yourself. Product is refused: needs-attention -> approved needs advisor authority. S2'd r1 (94e98827c0c8) is queued and the launcher holds it until then.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:219024c97dec822b5127aac60161496c371c3bfaa7e987614f267bdb289f92e0",
+  "from_vendor": "claude"
+}
