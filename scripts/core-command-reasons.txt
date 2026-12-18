@@ -1,0 +1,3 @@
+# New top-level commands since STORY-3962 slice 1, and why each is engine (ADR-602 point 7).
+# One line each: <command>: <SPEC-ID> <why it is engine>
+# trace:STORY-3962.AC3 | ai:codex
