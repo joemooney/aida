@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T10:40:06.399837959Z
+modified_at: 2026-12-18T10:41:46.481383929Z
 req_type: Bug
 tags:
 - agreed-id
@@ -585,6 +585,18 @@ comments:
   created_at: 2026-12-18T10:40:06.399834232Z
   modified_at: 2026-12-18T10:40:06.399834232Z
   session_id: 01a288ba0228
+- id: 01a288be-5cc5-7533-ae83-057632c0b395
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 03:41 MST on PR 6296 (BUG-2727 S1'') at d306321ee29: request-changes, three blocking and two deferred findings. ONE fix round, codex, same branch. Brief SIGNED: .aida/tmp/brief-BUG-2727-s1pp-r1-signed.md (sha256 f0c46b89fedb). It mostly removes code; the whole PR has at most 60 changed lines afterwards.
+    Findings 1 to 3 (a Git call without a time limit, a sha newer than the lookup, a sha of a store that was not used) all come from printing the store's HEAD. The sha is DROPPED, and with it the new variant and the change in pr_train.rs (finding 4).
+    AC2 IS AMENDED: when resolution fails, the refusal names each unresolved ID and says to run aida pull and retry. This serves the criterion's purpose: an ID that is still missing after the pull does not exist. The store head is no longer asked for.
+    Finding 5 (a dangling trace ID must not be listed) is valid and gets a test.
+    If the next review still finds a blocker, the PR is closed.
+  created_at: 2026-12-18T10:41:46.481383929Z
+  modified_at: 2026-12-18T10:41:46.481383929Z
+  session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
