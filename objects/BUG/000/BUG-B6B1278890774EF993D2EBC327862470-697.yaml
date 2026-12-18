@@ -8,13 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:16:58.983833541Z
+modified_at: 2026-12-18T00:29:06.434382206Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
 - deferred-comment:finding-hash:075fb64d
 - deferred-comment:finding-hash:109f9cfc
 - deferred-comment:finding-hash:14367d57
+- deferred-comment:finding-hash:1651a15e
 - deferred-comment:finding-hash:30c5a4b7
 - deferred-comment:finding-hash:38f15e44
 - deferred-comment:finding-hash:3a3a9349
@@ -23,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:5b283f19
 - deferred-comment:finding-hash:5bd1fac7
 - deferred-comment:finding-hash:617d9ac7
+- deferred-comment:finding-hash:621b5197
 - deferred-comment:finding-hash:63e0c444
 - deferred-comment:finding-hash:7e3933a8
 - deferred-comment:finding-hash:83c7ac82
@@ -1710,6 +1712,30 @@ comments:
   created_at: 2026-12-18T00:16:58.983828047Z
   modified_at: 2026-12-18T00:16:58.983828047Z
   session_id: 01a2864eb8a7
+- id: 01a2868d-7202-7b40-844c-e4391d2c78af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1651a15e
+
+    from-review:BUG-2970
+    Reviewed sha: 9507e04ec07972ccbd55049d1930fe3c25dd4d59
+
+    F4 [BUG-2970] Deferred follow-up under the configured policy. The signed budget says “the push starts before 200 s and ends before 260 s.” review_expiry.rs:131 checks before entering the wrapper, but git_ops.rs:2089–2117 still does the policy check, scans for embedded repositories, reads the commit tree and prepares credentials before the transport gets a fresh 60-second timeout. If preparation begins just before 200 seconds and takes even a few seconds, the actual push starts after the stated cutoff. Carry an absolute deadline through preflight to transport startup and cover expiry during preparation. The already-expired fixture returns before these steps. The same wrapper gap is present at review_expiry.rs:123–124 of the previous reviewed head.
+  created_at: 2026-12-18T00:29:06.434337093Z
+  modified_at: 2026-12-18T00:29:06.434337093Z
+  session_id: 01a286890654
+- id: 01a2868d-7202-7b40-844c-e447fa5e69b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:621b5197
+
+    from-review:BUG-2970
+    Reviewed sha: 9507e04ec07972ccbd55049d1930fe3c25dd4d59
+
+    F5 [BUG-2970] Deferred follow-up. aida show BUG-2970 reports Done. If this lands as a partial (Refs BUG-2970) slice, the advisor should return BUG-2970 to In Progress before landing. The BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can complete a Done spec on a Refs landing.
+  created_at: 2026-12-18T00:29:06.434381271Z
+  modified_at: 2026-12-18T00:29:06.434381271Z
+  session_id: 01a286890654
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
