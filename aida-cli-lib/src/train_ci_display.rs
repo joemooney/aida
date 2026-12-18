@@ -19,6 +19,7 @@ pub(super) struct Display {
     tip: Option<String>,
     tested_base: Option<String>,
     answers: [Answer; 2],
+    proof: Option<Value>,
 }
 
 impl Display {
@@ -29,15 +30,23 @@ impl Display {
     pub(super) fn text(&self) -> String {
         let [a, b] = self.answers.each_ref();
         let reason = |a: &Answer| a.1.split_whitespace().collect::<Vec<_>>().join(" ");
+        let coordinates = self.proof.as_ref().map_or_else(String::new, |p| {
+            format!(
+                "; run {} attempt {} tested {}",
+                p["run_id"],
+                p["attempt"],
+                p["tested_merge"].as_str().unwrap_or_default()
+            )
+        });
         format!(
-            "train CI: setting {}; skip-identical: {} ({}); skip-disjoint: {} ({}); compared before the train regenerates files; information only\n",
+            "train CI: setting {}; skip-identical: {} ({}); skip-disjoint: {} ({}){coordinates}; compared before the train regenerates files; information only\n",
             self.setting.unwrap_or("unknown"), a.0, reason(a), b.0, reason(b)
         )
     }
 
     pub(super) fn json(&self) -> Value {
         let answer = |a: &Answer| json!({"answer": a.0, "reason": a.1});
-        json!({"setting": self.setting, "tip": self.tip, "tested_base": self.tested_base,
+        json!({"setting": self.setting, "tip": self.tip, "tested_base": self.tested_base, "proof": self.proof,
             "skip_identical": answer(&self.answers[0]), "skip_disjoint": answer(&self.answers[1])})
     }
 }
@@ -45,7 +54,7 @@ impl Display {
 pub(super) fn read(
     root: PathBuf,
     (branch, (tip, car)): (String, super::StackProof),
-    (pr, head): (u64, Option<String>),
+    (pr, head, subject): (u64, Option<String>, Option<String>),
     deadline: Option<Instant>,
     mut api: impl FnMut(&Path, &str) -> Result<Output> + Send + 'static,
 ) -> Display {
@@ -53,6 +62,7 @@ pub(super) fn read(
         setting: None,
         tip,
         tested_base: None,
+        proof: None,
         answers: [(); 2].map(|()| ("unknown", "read deadline expired".into())),
     };
     let cap = Instant::now() + Duration::from_secs(20);
@@ -83,6 +93,19 @@ pub(super) fn read(
                 landing_policy::load_checked_at(&root, &tip).map_err(|e| anyhow!("{e}"))
             );
             display.setting = Some(policy.train_ci.as_str());
+            // trace:STORY-3607 | ai:codex
+            let range = format!("{tip}..{head}");
+            let args = ["--no-replace-objects", "log", "--format=%s", &range, "--"];
+            let log = stage!("source subjects", super::git_raw(&root, &args));
+            ensure!(log.status.success(), "source subjects unreadable");
+            if !std::str::from_utf8(&log.stdout)
+                .context("source subjects")?
+                .split_terminator('\n')
+                .any(|s| !s.is_empty() && Some(s) == subject.as_deref())
+            {
+                display.both("run", "source subject does not match");
+                return Ok(());
+            }
             let read_proof = |path: &str| api_bytes(&mut api, path);
             let proof = stage!(
                 "proof",
@@ -132,6 +155,11 @@ pub(super) fn read(
                 Decision::Skip(reason) => ("skip", reason.into()),
             };
             display.answers = [TrainCi::SkipIdentical, TrainCi::SkipDisjoint].map(predict);
+            if let Some((_, reason)) = display.answers.iter().find(|answer| answer.0 == "skip") {
+                display.proof = Some(json!({"reason": reason, "run_id": proof.run.0,
+                    "attempt": proof.run.1, "tested_merge": proof.commit, "tested_base": proof.base,
+                    "tree": proof.tree, "train_tip": car, "train_base": tip}));
+            }
             Ok::<_, anyhow::Error>(())
         });
         if let Err(error) = result {
