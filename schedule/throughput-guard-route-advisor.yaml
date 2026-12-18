@@ -5,3 +5,10 @@ last_by:
   session: 01a28b1c-7b1f-7e70-8a42-d90be038843d
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6323 is approved at e42d2a0c and has not landed for 62 min (approved at e42d2a0cb974) -> land #6323 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6331 is approved at 89ec4642 but held, and has not landed for 53 min: supervision hold: BUG-2863 is operator mode: Joe decides this landing (hold has no arming verdict reference) -> rule on the hold on #6331, then land it; [STUCK-MERGE] #6333 is approved at 448da363 and has not landed for 30 min (approved at 448da363a4a8) -> land #6333 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6330 has changes requested at b7759d13 (round 2) and no lane or session on it for 32 min -> route rework of #6330 to a lane'
+due_since: 2026-12-18T22:34:56.680906616Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-18T22:34:56Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6323 is approved at e42d2a0c and has not landed for 62 min (approved at e42d2a0cb974) -> land #6323 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6331 is approved at 89ec4642 but held, and has not landed for 53 min: supervision hold: BUG-2863 is operator mode: Joe decides this landing (hold has no arming verdict reference) -> rule on the hold on #6331, then land it; [STUCK-MERGE] #6333 is approved at 448da363 and has not landed for 30 min (approved at 448da363a4a8) -> land #6333 (the reconciler shows READY: add to next train); [STUCK-REWORK] #6330 has changes requested at b7759d13 (round 2) and no lane or session on it for 32 min -> route rework of #6330 to a lane'
