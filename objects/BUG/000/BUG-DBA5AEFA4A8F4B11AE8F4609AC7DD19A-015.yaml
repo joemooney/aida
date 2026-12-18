@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T09:39:29.946255676Z
+modified_at: 2026-12-18T09:39:44.643673117Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -754,6 +754,13 @@ comments:
   created_at: 2026-12-18T09:39:29.946251576Z
   modified_at: 2026-12-18T09:39:29.946251576Z
   session_id: 01a28882b118
+- id: 01a28885-925b-72f3-af46-e5d2f749944c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 02:39 MST on the #6291 review (approved at 9a68627808cc, two minor findings). (1) Two file names that differ only by a real newline and a literal backslash-n, or by non-UTF-8 bytes, print the same File line: ACCEPTED, no code. The sender just named that file on the command line, and such names do not occur in practice. (2) docs/cli/02-specs.md:780-783 promises a File line for every refused file publication, but a malformed or missing file is refused before that: correct the sentence to ''a validated file whose push is refused'' in the next slice of this spec that may edit that page.'
+  created_at: 2026-12-18T09:39:44.643673117Z
+  modified_at: 2026-12-18T09:39:44.643673117Z
+  session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
