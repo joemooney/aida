@@ -8,16 +8,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T20:19:15.214397356Z
+modified_at: 2026-12-18T20:19:45.130314227Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
 - deferred-comment:finding-hash:03ced2e3
+- deferred-comment:finding-hash:0b196129
 - deferred-comment:finding-hash:0b8c5a5f
 - deferred-comment:finding-hash:0bd893ed
 - deferred-comment:finding-hash:1444471b
 - deferred-comment:finding-hash:192dde7c
 - deferred-comment:finding-hash:398128a3
+- deferred-comment:finding-hash:3b399ad2
 - deferred-comment:finding-hash:3d1b4ba2
 - deferred-comment:finding-hash:4d881172
 - deferred-comment:finding-hash:53d296a8
@@ -1037,6 +1039,30 @@ comments:
   created_at: 2026-12-18T20:16:39.615267708Z
   modified_at: 2026-12-18T20:16:39.615267708Z
   session_id: 01a28aaa1a8c
+- id: 01a28acf-82ca-7b31-9548-fdc7e2ff36d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b399ad2
+
+    from-review:PR-6328
+    Reviewed sha: d803b21e56d5abd1165afe363f4360bfb4196c2d
+
+    Deferred follow-up. The new config pins are rendered verbatim by run_git_result if launching the private rebase fails (git_ops.rs:126-132 and 3719-3730). The signed brief says to print no value. For example, a long list of matching config entries can exceed the process argument limit, then the error returned to callers includes every projected signing value. Keep config values out of the command error and exercise a spawn failure.
+  created_at: 2026-12-18T20:19:44.970764052Z
+  modified_at: 2026-12-18T20:19:44.970764052Z
+  session_id: 01a28acbbcb8
+- id: 01a28acf-836a-7cc1-ae1c-3a1e5a8a99b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b196129
+
+    from-review:PR-6328
+    Reviewed sha: d803b21e56d5abd1165afe363f4360bfb4196c2d
+
+    Deferred follow-up. Correct the PR body note that a detached store previously ran the rebase in place. At pinned main efbf8874f710b4c31ad945d447585215b46190e7, with_store_write_lock already calls ensure_store_write_safe and rejects detached HEAD before invoking the rollback closure (store_lock.rs:687-697 and git_ops.rs store_worktree_issue). The new symbolic-ref is an additional check during publication setup.
+  created_at: 2026-12-18T20:19:45.130305182Z
+  modified_at: 2026-12-18T20:19:45.130305182Z
+  session_id: 01a28acbbcb8
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
