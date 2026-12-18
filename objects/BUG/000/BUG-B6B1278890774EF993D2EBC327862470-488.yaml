@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T07:24:45.530906638Z
+modified_at: 2026-12-18T07:25:38.257788298Z
 req_type: Bug
 tags:
 - agreed-id
@@ -448,6 +448,13 @@ comments:
   created_at: 2026-12-18T07:24:45.530902413Z
   modified_at: 2026-12-18T07:24:45.530902413Z
   session_id: 01a28806cc0e
+- id: 01a2880a-cbb3-73d1-b4a1-5d31c8ef7bc0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 00:29 MST on #6281 @5b055a8d (BUG-2727 S1-prime r0 CR, gate/). Both security-authority-bypass findings come from one choice: resolving labels through the NUMERIC lookup (TASK-0176 == TASK-176 == TASK-00176). ONE fix round (r1, codex, head-author vendor), adds at most 80 lines, then land on a clean review or close: (a) an agreed_id label resolves ONLY on an exact case-insensitive string match of the whole label (no numeric or zero-padding normalisation); a label that also matches another current object exactly is ambiguous and refuses. (b) Resolving a label never skips main history-alias search: run store_history_alias_map as main does for every named and traced ID, and record and refuse on its sticky exclusions in addition to (never instead of) the current object. (c) The refusal prints the store head of the SAME load the resolution used; if the store was unreadable it says so and prints no SHA. (d) Tests through the mandate collector: a padded variant (TASK-0176 vs TASK-176) does NOT resolve; a deleted object that once carried the exact label with a security tag still refuses and its exclusion is recorded; an unreadable store prints no SHA. The forge-vs-store diagnostic (p3) stays deferred.'
+  created_at: 2026-12-18T07:25:38.257788298Z
+  modified_at: 2026-12-18T07:25:38.257788298Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
