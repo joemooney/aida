@@ -1,0 +1,25 @@
+id: 01a28a33-6cc3-7e81-a4ea-9e024c253422
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1095
+title: 'vendor confinement: surface active credential and network isolation tier explicitly'
+description: |
+  In `aida vendor run`, Linux bubblewrap (`bwrap`) filesystem confinement enforces snapshot/repository read isolation, but credential and network isolation differ by auth mode:
+  - Host API-key proxy mode keeps real credentials strictly on the host behind a loopback nonce proxy.
+  - Subscription/OAuth mode (e.g. Codex `~/.codex/auth.json`) mounts the auth file read-only inside `bwrap` (`--ro-bind-try`) and runs with `--share-net` (no host domain egress allowlist), relying on `RunGuard` output redaction rather than host-only credential isolation.
+
+  Goal:
+  - Surface the exact active isolation tier explicitly in `aida vendor list` and `aida vendor run` structured output (e.g. filesystem isolation, credential isolation tier `host-proxy` vs `sandbox-ro-bind`, and network boundary `share-net` vs `loopback-proxy`), so operators and audit trails never conflate sandbox filesystem isolation with host-only credential or egress isolation.
+  - Design/evaluate a follow-on host-side inference proxy path for subscription/OAuth tokens so credentials need not be mounted inside `bwrap`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T17:29:15.715206695Z
+modified_at: 2026-12-18T17:29:15.715206695Z
+req_type: Story
+filed_at:
+  code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: '91370146728'
+  vendor: antigravity
