@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T15:50:41.932207074Z
+modified_at: 2026-12-18T15:52:04.922231206Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1834,6 +1834,15 @@ comments:
   created_at: 2026-12-18T15:50:41.932203027Z
   modified_at: 2026-12-18T15:50:41.932203027Z
   session_id: 01a289d5dcde
+- id: 01a289da-7566-7eb2-a44f-b6966ac9b416
+  author: joe
+  content: |-
+    ADVISOR RULING on the review of PR 6316 at ab0be1efc3e (STORY-3181 S3-1): changes requested. F1 (holds read last), F4 (expiry judged after the read), F5 (a refused record is named as unreadable) and F6 (evidence at the spawn and for the re-arm) are valid. F2 (floor and grant) belongs to S3-2 by the signed order A2; the rest of that moment is residual A5. F3 (the "text file busy" respawn) is the residual signed as point 3 of the slice brief, which is later than A1.
+    One fix round r1 on the same PR, codex, at most 170 added lines, brief .aida/tmp/brief-STORY-3181-s3-1-r1-signed.md sha256 c8147dd370c2. Another blocker after it means: close and cut the slice again.
+  created_at: 2026-12-18T15:52:04.922231206Z
+  modified_at: 2026-12-18T15:52:04.922231206Z
+  session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
