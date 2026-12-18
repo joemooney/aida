@@ -1,0 +1,21 @@
+{
+  "id": "ffa390af-afbd-48cb-81c4-da882c57d03e",
+  "thread_id": "ffa390af-afbd-48cb-81c4-da882c57d03e",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797572151070,
+  "body": "STORY-3597 S1b' LAUNCHED 22:34 (Claude, brief 8758c5744471, branch story-3597-s1bp from 080cb45e9f7, new PR). Spec set to Approved after the r2 lane exited 22:30 (no publish: PR closed). dell1 3/4: BUG-2727, BUG-2863 r1, STORY-3597 S1b'; slot 4 waits #6270 for the regen sketch.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:fa48ee59c73903563c95fe7d7cd89b01e3daca4401d492627cf2b4e55fdde465",
+  "from_vendor": "claude"
+}
