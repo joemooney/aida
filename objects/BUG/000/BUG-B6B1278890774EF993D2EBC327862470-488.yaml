@@ -13,13 +13,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T08:50:11.992130814Z
+modified_at: 2026-12-18T08:52:38.919452849Z
 req_type: Bug
 tags:
 - agreed-id
 - deferred-comment:finding-hash:0cbec97d
+- deferred-comment:finding-hash:19fef2d4
 - deferred-comment:finding-hash:64a98855
 - deferred-comment:finding-hash:837f79f6
+- deferred-comment:finding-hash:908cf7ff
 - deferred-comment:finding-hash:b320be39
 - deferred-comment:finding-hash:e98e01da
 - deferred-comment:finding-hash:f8f7bd87
@@ -486,6 +488,30 @@ comments:
   created_at: 2026-12-18T08:48:30.521841079Z
   modified_at: 2026-12-18T08:48:30.521841079Z
   session_id: 01a2881984b4
+- id: 01a2885a-72f1-7271-aeba-aa303929c0d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:908cf7ff
+
+    from-review:PR-6281
+    Reviewed sha: 2ca4882387309eb7317004ce0476d72bfcb0ebe0
+
+    Deferred follow-up under the configured tier policy. BUG-2727 signed (c) says 'If the store was unreadable, the refusal says so and prints NO SHA.' At lines 775–781 and 929–940 a successful GitBackend load is treated as proof the subject records were readable. Commit a malformed canonical object at the named subject's path with valid metadata and a steady HEAD. load_all_objects_with_fingerprints warns and skips that object, but still returns a store. The collector reports the ID unresolved with a SHA instead of marking the subject evidence unreadable, because judge_exclusion_spec handles the absent current record before its history error. Pinned main dfad87236ed3 reports a missing ID without a SHA. The new metadata test exercises a whole-load failure only.
+  created_at: 2026-12-18T08:52:38.769213666Z
+  modified_at: 2026-12-18T08:52:38.769213666Z
+  session_id: 01a288576e91
+- id: 01a2885a-7387-7f92-9b24-92f981fd1a66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19fef2d4
+
+    from-review:PR-6281
+    Reviewed sha: 2ca4882387309eb7317004ce0476d72bfcb0ebe0
+
+    Deferred follow-up from the prior review, still present at lines 929–940. A forge subject read failure with every locally known ID resolved still yields a store recovery instruction. Pinned main dfad87236ed3 gives a generic refusal. Distinguish unavailable forge evidence from a missing store label so the recovery instruction addresses the actual dependency.
+  created_at: 2026-12-18T08:52:38.919449472Z
+  modified_at: 2026-12-18T08:52:38.919449472Z
+  session_id: 01a288576e91
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
