@@ -1,0 +1,21 @@
+{
+  "id": "0f79d0f3-2372-4f70-86f9-0e45bff8da54",
+  "thread_id": "0f79d0f3-2372-4f70-86f9-0e45bff8da54",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797579995519,
+  "body": "STORY-3962 guard-rails brief ready for signature: .aida/tmp/brief-STORY-3962-guard-rails-product-draft.md sha 7a05281fa2d8 (about 65 lines, codex, Refs; launch after the reconstitute delete lands). 4 open points at its end. BUG-2883 r1 queued.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:5fa8b6535cfffee5eed66465343a54c7111f2fe955aad89a07bda8cebbfe5a21",
+  "from_vendor": "claude"
+}
