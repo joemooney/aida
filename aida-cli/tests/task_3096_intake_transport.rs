@@ -284,9 +284,21 @@ fn bug_2883_enroll_under_default_acl() {
         return eprintln!("skipped: no setfacl or no default ACLs: {err}");
     }
     good(&set);
-    let acl = || sh("getfacl -cp \"$1\"").stdout;
+    let acl = || {
+        let out = sh("getfacl -cp \"$1\"");
+        good(&out);
+        out.stdout
+    };
     let state = || (fs::metadata(&parent).unwrap().mode() & 0o7777, acl());
     let before = state();
+    let text = String::from_utf8_lossy(&before.1).into_owned();
+    for line in [
+        "default:user::rwx",
+        "default:group::rwx",
+        "default:other::r-x",
+    ] {
+        assert!(text.lines().any(|l| l == line), "{line} missing: {text}");
+    }
     good(&enroll_0002(&f, "git \"$@\""));
     assert_eq!((modes(&f), state()), (vec![0o700; 4], before));
 }
@@ -603,7 +615,9 @@ fn unpublishable_receipt_retries_without_a_second_spec_write() {
         return;
     }
     good(&home.run(&["intent", "pull"]));
-    let checkpoint = home.root.join(".git/aida-intake/validated-tip");
+    let checkpoint = home.root.join(format!(
+        ".git/aida-intake/validated-tip-aida-feedback-{PRODUCER}"
+    ));
     let accepted = fs::read(&checkpoint).unwrap();
     let failed = home.run(&["intent", "process", &checksum, "--action", "create"]);
     assert_eq!(fs::read(&checkpoint).unwrap(), accepted);
@@ -2967,4 +2981,178 @@ fn untrusted_review_receipt_retry_recovers_same_finding() {
         .root
         .join(format!(".git/aida-intake/operation-{checksum}.json"))
         .exists());
+}
+
+// Pulls once; asserts the commits checked (one `ls-tree -rtz` each), in order.
+// trace:BUG-2877 | ai:claude
+const COUNT: &str = "#!/bin/sh\necho \"git $*\" >> 'LOG'\nPATH=${PATH#*:}\nexec git \"$@\"\n";
+#[track_caller]
+fn counted_pull(f: &Fixture, expected: &[&String]) -> Output {
+    use aida_core::exec_context::Environment;
+    use std::os::unix::fs::PermissionsExt;
+    let (dir, env) = (f._temp.path().join("count"), Environment::capture());
+    let log = dir.join("log");
+    if !dir.exists() {
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("git"), COUNT.replace("LOG", log.to_str().unwrap())).unwrap();
+        fs::set_permissions(dir.join("git"), fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fs::write(&log, "").unwrap();
+    let path = format!(
+        "{}:{}",
+        dir.display(),
+        env.get("PATH").unwrap().to_str().unwrap()
+    );
+    let out = f
+        .cmd(&["intent", "pull"])
+        .env("PATH", path)
+        .output()
+        .unwrap();
+    let log = fs::read_to_string(&log).unwrap();
+    let checked: Vec<&str> = log
+        .lines()
+        .filter(|l| l.contains(" ls-tree -rtz --full-tree "))
+        .filter_map(|l| l.split_whitespace().last())
+        .collect();
+    let expected: Vec<&str> = expected.iter().map(|s| s.as_str()).collect();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(checked, expected, "{err}");
+    out
+}
+fn producer_ref() -> String {
+    format!("refs/heads/aida-feedback-{PRODUCER}")
+}
+// Producer commits c0 c1 c2 and receipt commits r0 r1, all pulled by `home`.
+// trace:BUG-2877 | ai:claude
+fn enrolled_pair() -> (Fixture, Fixture, PathBuf, Vec<String>, Vec<String>) {
+    let (work, home) = (Fixture::new(), Fixture::new());
+    let remote = remote(&work._temp);
+    good(&enroll_writer(&work, &remote, false));
+    good(&enroll_writer(&home, &remote, true));
+    let mut sums = vec![];
+    for title in ["one", "two", "three"] {
+        sums.push(work.note(title));
+        good(&work.publish());
+    }
+    good(&home.run(&["intent", "pull"]));
+    for sum in &sums[..2] {
+        good(&home.run(&["intent", "process", sum, "--action", "dismiss"]));
+    }
+    good(&home.run(&["intent", "pull"]));
+    let commits = |r: &str| -> Vec<String> {
+        let list = git(&remote, &["rev-list", "--reverse", r]);
+        list.lines().map(String::from).collect()
+    };
+    let c = commits(&producer_ref());
+    let r = commits(&format!("refs/heads/aida-feedback-receipts-{PROCESSOR}"));
+    (work, home, remote, c, r)
+}
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_enrolled_pull_checks_only_new_commits() {
+    let (work, home, remote, c, r) = enrolled_pair();
+    good(&counted_pull(&home, &[&c[2], &r[1], &c[2], &r[1]]));
+    work.note("four");
+    good(&work.publish());
+    let n = git(&remote, &["rev-parse", &producer_ref()]);
+    good(&counted_pull(&home, &[&c[2], &n, &r[1], &n, &r[1]]));
+    git(&remote, &["update-ref", &producer_ref(), &c[0]]);
+    let third = Fixture::new();
+    good(&enroll_writer(&third, &remote, false));
+    third.note("rewritten");
+    good(&third.publish());
+    let x = git(&remote, &["rev-parse", &producer_ref()]);
+    let file = format!(".git/aida-intake/validated-tip-aida-feedback-{PRODUCER}");
+    let state = || {
+        let accepted = git(&home.intake(), &["rev-parse", &producer_ref()]);
+        (fs::read(home.root.join(&file)).unwrap(), accepted)
+    };
+    let before = state();
+    bad(&counted_pull(&home, &[&c[0], &x]), "Intake diverged");
+    assert_eq!(state(), before);
+}
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_changed_checkpoint_means_a_full_check() {
+    let (_work, home, _remote, c, r) = enrolled_pair();
+    let dir = home.root.join(".git/aida-intake");
+    let file = dir.join(format!("validated-tip-aida-feedback-{PRODUCER}"));
+    let accepted = fs::read(&file).unwrap();
+    let good_json: Value = serde_json::from_slice(&accepted).unwrap();
+    let edit = |key: &str, value: Value| {
+        let mut changed = good_json.clone();
+        changed[key] = value;
+        serde_json::to_vec(&changed).unwrap()
+    };
+    let mut missing = good_json.clone();
+    missing.as_object_mut().unwrap().remove("enrollment");
+    let cases = [
+        b"{".to_vec(),
+        serde_json::to_vec(&missing).unwrap(),
+        edit("enrollment", json!("0".repeat(64))),
+        edit("validator", json!("v1:0:")),
+        edit("verified_ci", json!("1")),
+        edit("tip", json!("f".repeat(40))),
+        edit("unknown", json!(1)),
+    ];
+    for case in cases {
+        fs::write(&file, &case).unwrap();
+        good(&counted_pull(
+            &home,
+            &[&c[0], &c[1], &c[2], &r[1], &c[2], &r[1]],
+        ));
+        assert_eq!(fs::read(&file).unwrap(), accepted);
+    }
+    let receipts = dir.join(format!("validated-tip-aida-feedback-receipts-{PROCESSOR}"));
+    fs::write(&receipts, edit("tip", json!(r[1]))).unwrap();
+    good(&counted_pull(&home, &[&c[2], &r[0], &r[1], &c[2], &r[1]]));
+    let profile = dir.join("profile.json");
+    let mut value: Value = serde_json::from_slice(&fs::read(&profile).unwrap()).unwrap();
+    value["deny_patterns"] = json!(["matches-no-message-bug-2877"]);
+    fs::write(&profile, serde_json::to_vec(&value).unwrap()).unwrap();
+    let all = [&c[0], &c[1], &c[2], &r[0], &r[1], &c[2], &r[1]];
+    good(&counted_pull(&home, &all));
+    fs::remove_dir_all(dir.join("worktree")).unwrap();
+    good(&counted_pull(&home, &all));
+}
+// A history adds then removes a foreign file; the checkpoint names its last
+// commit. trace:BUG-2877 | ai:claude
+fn forged_checkpoint(enrolled: bool, branch: &str, file: &str, reason: &str) {
+    let (work, home) = (Fixture::new(), Fixture::new());
+    let remote = remote(&work._temp);
+    if enrolled {
+        good(&enroll_writer(&work, &remote, false));
+        good(&enroll_writer(&home, &remote, true));
+    } else {
+        work.enroll(&remote);
+        home.enroll(&remote);
+    }
+    work.note("one");
+    good(&work.publish());
+    good(&home.run(&["intent", "pull"]));
+    let accepted = git(&home.intake(), &["rev-parse", branch]);
+    let wt = work.intake();
+    git(&wt, &["symbolic-ref", "HEAD", branch]);
+    fs::write(wt.join("leak.txt"), "private").unwrap();
+    git(&wt, &["add", "leak.txt"]);
+    git(&wt, &["commit", "-qm", "Record reviewed intake data"]);
+    git(&wt, &["rm", "-q", "leak.txt"]);
+    git(&wt, &["commit", "-qm", "Record reviewed intake data"]);
+    let refspec = format!("HEAD:{branch}");
+    git(&wt, &["push", "-q", remote.to_str().unwrap(), &refspec]);
+    let path = home.root.join(".git/aida-intake").join(file);
+    let mut value: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    value["tip"] = json!(git(&wt, &["rev-parse", "HEAD"]));
+    fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+    bad(&home.run(&["intent", "pull"]), reason);
+    assert_eq!(accepted, git(&home.intake(), &["rev-parse", branch]));
+}
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_forged_checkpoint_cannot_skip_incoming_commits() {
+    let legacy = "refs/heads/aida-intent";
+    forged_checkpoint(false, legacy, "validated-tip", "Unexpected intake path");
+    let file = format!("validated-tip-aida-feedback-{PRODUCER}");
+    let reason = "Path is forbidden for this intake branch role";
+    forged_checkpoint(true, &producer_ref(), &file, reason);
 }
