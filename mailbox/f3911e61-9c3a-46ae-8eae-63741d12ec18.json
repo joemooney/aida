@@ -1,0 +1,21 @@
+{
+  "id": "f3911e61-9c3a-46ae-8eae-63741d12ec18",
+  "thread_id": "f3911e61-9c3a-46ae-8eae-63741d12ec18",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797579767167,
+  "body": "BUG-2883 S2'b r1 signed for #6283: .aida/tmp/brief-BUG-2883-s2pb-r1-signed.md (42d3092f03dc), codex, existing branch bug-2883-s2pb-enroll-modes, at most 130 lines. Queue it after BUG-2727 r1.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:a472dffe82efa3f88c475a10003cc6a70518b2e87a037dba824152d98467f916",
+  "from_vendor": "claude"
+}
