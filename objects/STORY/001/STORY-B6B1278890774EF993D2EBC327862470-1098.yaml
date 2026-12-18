@@ -33,12 +33,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T19:03:22.260460539Z
-modified_at: 2026-12-18T19:04:04.090078111Z
+modified_at: 2026-12-18T19:40:18.280342943Z
 req_type: Story
 tags:
 - core-scope
 - operator-held
 - review
+relationships:
+- rel_type: Supersedes
+  target_id: 01a27162-f221-7613-af13-13455f943cdc
+  created_at: 2026-12-18T19:40:18.104963466Z
+  created_by: joe
 history:
 - id: 01a28a8a-2f0f-7c30-bfb1-d11440fcf5a8
   author: joe
@@ -59,6 +64,12 @@ history:
   author: joe
   timestamp: 2026-12-18T19:04:24.700188189Z
   session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a28aab-6ff9-7f22-9d0c-c3ad3dc3d5bf
+  author: joe
+  timestamp: 2026-12-18T19:40:20.857157833Z
+  session_id: 01a28a94-55c7-7151-8cee-7a4c778e87c8
   harness_version: 2.1.352 (Claude Code)
   changes: []
 deferred: true
