@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T23:22:35.774284182Z
+modified_at: 2026-12-18T23:30:18.951595456Z
 req_type: Story
 tags:
 - containment
@@ -43,6 +43,7 @@ tags:
 - deferred-comment:finding-hash:1d529179
 - deferred-comment:finding-hash:36aec38f
 - deferred-comment:finding-hash:42f3a333
+- deferred-comment:finding-hash:51c357f4
 - deferred-comment:finding-hash:592aafb4
 - deferred-comment:finding-hash:61c37420
 - deferred-comment:finding-hash:646fafcc
@@ -57,6 +58,7 @@ tags:
 - deferred-comment:finding-hash:c9868853
 - deferred-comment:finding-hash:cd5f09dc
 - deferred-comment:finding-hash:d37819a5
+- deferred-comment:finding-hash:dfdca1ab
 - deferred-comment:finding-hash:e694070c
 - deferred-comment:finding-hash:f57d8fb9
 - deferred-comment:finding-hash:f7748b2a
@@ -1022,6 +1024,30 @@ comments:
   created_at: 2026-12-18T23:20:35.439620354Z
   modified_at: 2026-12-18T23:20:35.439620354Z
   session_id: 01a28b648dce
+- id: 01a28b7d-f9f3-7e51-8ba3-caa216ca3501
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51c357f4
+
+    from-review:PR-6336
+    Reviewed sha: 72e46dc397a063acd92834f8b837103edc8ddedb
+
+    docs/plans/2026-12-18-story-3597-display-probe-sketch.md:9–14. The new decision block says a Yes would let people paste in a contained seat and highlights the current Blocked probe, but leaves the attended Claude restriction and remaining eligibility checks implicit. Read on its own, it describes a wider operator approval than §§1 and 6 and leaves the timing of enablement unclear. Say that Yes authorizes the design for attended Claude seats, with enablement after the remaining slices are signed and the launch checks pass.
+  created_at: 2026-12-18T23:30:18.739325198Z
+  modified_at: 2026-12-18T23:30:18.739325198Z
+  session_id: 01a28b7b1543
+- id: 01a28b7d-fac7-7383-82f5-4667b46ed752
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dfdca1ab
+
+    from-review:PR-6336
+    Reviewed sha: 72e46dc397a063acd92834f8b837103edc8ddedb
+
+    docs/plans/2026-12-18-story-3597-display-probe-sketch.md:161. The revised trace sentence says it showed only the stand-in. The artifact also has local AF_NETLINK activity. Report loopback as the sole observed internet destination. The follow-up sentence also says repeating the trace will settle the condition. Scope the repeat to the proposed bare invocation and make clear that evidence must cover network egress and credential sources for that invocation, since repeating only the same two traced calls plus file opens does not establish the whole condition.
+  created_at: 2026-12-18T23:30:18.951590808Z
+  modified_at: 2026-12-18T23:30:18.951590808Z
+  session_id: 01a28b7b1543
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
