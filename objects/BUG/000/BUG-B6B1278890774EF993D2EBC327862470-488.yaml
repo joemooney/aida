@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T05:55:50.496421053Z
+modified_at: 2026-12-18T05:56:44.592682590Z
 req_type: Bug
 tags:
 - agreed-id
@@ -378,6 +378,13 @@ comments:
   created_at: 2026-12-18T05:55:33.242195190Z
   modified_at: 2026-12-18T05:55:33.242195190Z
   session_id: 01a287b3c6ca
+- id: 01a287b9-6889-7ea3-b5be-c9268162316a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 23:02 MST on #6273 @3ca7118d81d (BUG-2727 r0 CR): six blocking findings (data-loss: ship-time ff-only can overwrite ignored local files; two security-authority-bypass: sticky exclusions lost on refresh failure / tracking-ref force-update, and refreshed Covers re-applied to filtered known_ids; test gap; completing trailer instead of Refs) on 406+ lines of gate/ authority code against a 250-line cap. Most of the risk comes from one design choice: fetching and fast-forwarding the store INSIDE the mandate gate. A fix round would grow it. #6273 is CLOSED, branch kept at 3ca7118d81d (reference only). RE-SLICE S1-prime, NEW branch off main, codex, Refs, STRICT review, at most 150 changed hand-written lines: (AC1, local half) the mandate maps agreed_id labels to their store objects using the LOCAL store as read (no fetch, no fast-forward, no tracking-ref change in gate/ or pr_train_store_refresh); (AC2) an unresolved ID refusal names EVERY unresolved ID and the store HEAD of the SAME snapshot used for resolution, and says to run aida pull and retry. Exclusion recording (note_exclusions) runs before any refusal exactly as on main. Tests: an agreed_id-label-only trailer resolving to a distinct canonical object (label committed in the local store), and a refusal naming two missing IDs plus the snapshot head. The (refreshed to) half of AC1 is DEFERRED: the caller (advisor/deputy ship script) runs aida pull first; a separate spec only if that proves insufficient. Set BUG-2727 Approved (not Done) before the lane; spec stays open via Refs.'
+  created_at: 2026-12-18T05:56:44.592682590Z
+  modified_at: 2026-12-18T05:56:44.592682590Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
