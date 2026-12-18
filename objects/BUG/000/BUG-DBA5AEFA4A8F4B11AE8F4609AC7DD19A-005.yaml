@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T21:38:45.479742138Z
+modified_at: 2026-12-18T21:41:29.432276719Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -67,9 +67,11 @@ tags:
 - deferred-comment:finding-hash:c6fc731c
 - deferred-comment:finding-hash:cb4e11b5
 - deferred-comment:finding-hash:d1c2fd00
+- deferred-comment:finding-hash:d50d5c0e
 - deferred-comment:finding-hash:de7946d3
 - deferred-comment:finding-hash:ec65de93
 - deferred-comment:finding-hash:f15f0c07
+- deferred-comment:finding-hash:f3600e8c
 - deferred-comment:finding-hash:fb1870f0
 - deferred-comment:finding-hash:fc64db14
 - locking
@@ -2283,6 +2285,30 @@ comments:
   created_at: 2026-12-18T21:38:45.479738011Z
   modified_at: 2026-12-18T21:38:45.479738011Z
   session_id: 01a28aaf0fae
+- id: 01a28b1a-583e-7101-adbd-61423f3ba245
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f3600e8c
+
+    from-review:PR-6331
+    Reviewed sha: 89ec4642f56f58a9f3dd69776b3e8380d3a4720e
+
+    aida-cli-lib/src/review_watch.rs:372: Settle::live ignores its in-flight nonce. With an owed receipt whose nonce is absent between tries and whose last settler is still alive, manual release refuses and supervisor promotion stays blocked for up to 90 seconds despite there being no in-flight try. Check the nonce when deciding whether a settler is active and cover the no-nonce case alongside the live-owner case.
+  created_at: 2026-12-18T21:41:29.278821611Z
+  modified_at: 2026-12-18T21:41:29.278821611Z
+  session_id: 01a28b17b114
+- id: 01a28b1a-58d8-7220-a5b8-9b5f2e94fd4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d50d5c0e
+
+    from-review:PR-6331
+    Reviewed sha: 89ec4642f56f58a9f3dd69776b3e8380d3a4720e
+
+    aida-cli-lib/src/review_watch.rs:376: Settle::valid accepts an unusable settler identity. A positive PID with the current boot ID and an empty start value passes deserialization and Identity::alive can count it as live via the unknown-process backstop. That can hold supervisor promotion and manual release for the full settlement window. Validate the strict persisted process identity and add malformed identity cases to the serializer test.
+  created_at: 2026-12-18T21:41:29.432272276Z
+  modified_at: 2026-12-18T21:41:29.432272276Z
+  session_id: 01a28b17b114
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
