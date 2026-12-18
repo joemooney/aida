@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The mandate's spec resolution for a PR's trailer IDs maps agreed_id labels (e.g. TASK-3835) to their store objects, using the store at (or refreshed to) origin/aida-store. A test: a PR whose trailer names agreed_id labels present only via the label map resolves.
   - AC2: When resolution fails, the refusal names each unresolved ID and the store head it read (so stale-cache cases are distinguishable from missing specs).
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T05:50:35.696963950Z
+modified_at: 2026-12-18T05:52:23.551461198Z
 req_type: Bug
 tags:
 - agreed-id
@@ -472,6 +472,15 @@ history:
   timestamp: 2026-12-18T05:49:17.817141494Z
   session_id: 01a2874d8637
   changes: []
+- id: 01a287b5-6bff-7a33-a1ed-b7a0b43964ca
+  author: joe
+  timestamp: 2026-12-18T05:52:23.551453914Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
+  harness_version: 2.1.352 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a16f3592f015e06580a94c1f7879ea9c877c088e
@@ -480,3 +489,6 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: ca95624cadf
   vendor: claude
+implementation_info:
+  implemented: false
+  reopened_at_sha: 56124117d897b0eac18a4fff38e14d9a05afcd4b
