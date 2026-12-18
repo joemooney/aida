@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T07:25:38.257788298Z
+modified_at: 2026-12-18T07:28:24.336960334Z
 req_type: Bug
 tags:
 - agreed-id
@@ -454,6 +454,13 @@ comments:
   created_at: 2026-12-18T07:25:38.257788298Z
   modified_at: 2026-12-18T07:25:38.257788298Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2880d-514a-7b83-8dd9-0eede5067720
+  author: joe
+  content: 'Advisor ruling: r1 of PR 6281 per ADVISOR RULING 00:29 MST: brief .aida/tmp/brief-BUG-2727-s1p-r1-signed.md (73de43b9d552), codex, (a)-(d) only, adds at most 80 lines, ONE commit on bug-2727-s1p-local-labels.'
+  created_at: 2026-12-18T07:28:23.882244568Z
+  modified_at: 2026-12-18T07:28:23.882244568Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
