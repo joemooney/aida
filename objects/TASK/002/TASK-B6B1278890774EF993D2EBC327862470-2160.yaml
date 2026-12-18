@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-18T12:33:19.459031375Z
+modified_at: 2026-12-18T12:35:34.258241257Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -625,6 +625,22 @@ comments:
     This is a ruling on the design. It is not a review approval of PR 6306.
   created_at: 2026-12-18T12:33:19.459031375Z
   modified_at: 2026-12-18T12:33:19.459031375Z
+  session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28926-8bd8-77c0-8347-bc70cf2c1510
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18, replaces my ruling of earlier today that approved slice 1): no code on TASK-4361. PR 6306 lands as the record of the design, then the spec is completed.
+
+    Reason: the guard covers only native Codex implementers with a spec (`native_post_exit_spec`, agent_launch.rs:7654). Rotation is configured only for Claude on both hosts, the dell1 lane scripts do not pass `--rotate`, and every rotating launcher running here is a Claude seat. I checked these points myself; product raised them.
+
+    Accepted residual: a native Codex implementer started with rotation still ends on a terminal close without the commit. Its files stay in the seat. Without rotation, main already commits the work (PR 5842). d5224139 and c76b3a53 matter only for that rotating case and are accepted with it.
+
+    Reopen this spec if rotation is turned on for Codex. The sketch's wait-only slice is then the place to start.
+
+    This is a ruling on scope. It is not a review approval of PR 6306.
+  created_at: 2026-12-18T12:35:34.258241257Z
+  modified_at: 2026-12-18T12:35:34.258241257Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
   harness_version: 2.1.352 (Claude Code)
 history:
