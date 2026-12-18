@@ -10,12 +10,12 @@ description: |
   - AC2: each such landing records the mandate id in the train record and the landed spec's history, so `aida mandate status` and the audit trail show what it shipped.
   - AC3: when the mandate expires or is stopped, supervised PRs fall back to human-only on the next poll; a test.
   - AC4: set the knob to true in .aida/config.toml once it lands (a follow-up).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T21:32:16.687803805Z
+modified_at: 2026-12-18T23:18:10.549568773Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -2009,6 +2009,11 @@ comments:
   created_at: 2026-12-18T21:32:16.687799061Z
   modified_at: 2026-12-18T21:32:16.687799061Z
   session_id: 01a28b0f29ed
+- id: 01a28b72-dd75-7f91-b543-190d67bc2c64
+  author: lane-recovery
+  content: Reference merge `806dafd0ab9bbd92bc9edb6c005d05875e2b45c7` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-18T23:18:10.549559120Z
+  modified_at: 2026-12-18T23:18:10.549559120Z
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
@@ -2427,6 +2432,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28b72-dd75-7f91-b543-19138df05b54
+  author: lane-recovery
+  timestamp: 2026-12-18T23:18:10.549568714Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: fd10cfd3049a6cdf799e17ca5d2d70b27f35d9d7
