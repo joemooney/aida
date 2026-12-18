@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T02:22:16.060747433Z
+modified_at: 2026-12-18T02:22:26.146514940Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -800,6 +800,22 @@ comments:
   content: 'ADVISOR RULING 19:24 MST, #6257 r2 (BUG-2840 S1'', Claude, FINAL round, adds at most 40 lines). The r1 review at 2ce0c5c04ab raised one NEW blocking finding on the carried private-replay code: private_rebase.rs:79-118 pipes the publication child''s stderr but drains it only after the update-ref protocol, so a child that writes more than one pipe buffer to stderr first (e.g. Trace2 event output to stderr) deadlocks while the store writer lock is held. Main drains both streams (Command::output). The trigger is rare, but a stuck writer lock stops every store writer on the host, so it blocks. FIX: drain stderr concurrently for the whole transaction (a reader thread started at spawn, joined after wait), no other change; a test with a child stub that writes > 128 KiB to stderr before answering finishes within a bounded time (must-fail: drain-after removed -> the test times out; bound the test with a timeout, never hang CI). F2 (newline path) and F3 (StoreWriteGuard thread affinity) are DEFERRED follow-ups on BUG-2840, not this round. A blocking finding after r2 closes the PR with the branch kept. Same branch bug-2840-s1p-held-writer, Refs BUG-2840, LIGHT gate, clean independent review after push.'
   created_at: 2026-12-18T02:22:15.899958106Z
   modified_at: 2026-12-18T02:22:15.899958106Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a286f5-3288-7e21-b270-9b21ced7422a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6257):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2ce0c5c04ab6
+    Recorded: 2026-12-18T02:20:56.668460260+00:00
+    Findings:
+    1. Store pulls can deadlock while holding the writer lock when Git fills the publication child's stderr pipe. On a clean fast-forward pull with Git Trace2 event diagnostics directed to stderr and selected config diagnostics exceeding one pipe buffer, Git 2.43 emits the config diagnostics before processing the update-ref protocol. The parent pipes stderr at private_rebase.rs:79–84 and waits for stdout at lines 85–100. It drains stderr only at line 118, after the protocol completes. Git blocks writing stderr, the parent blocks waiting for the acknowledgement, and other store writers cannot acquire the lock. Pinned main 6210796891b2098203d97bef97a822bc12348a3f runs rebase through Command::output() at git_ops.rs:118–123 and 2432–2442, which drains both streams. The fetch and rebase can finish under the same diagnostic settings. Drain stderr concurrently throughout the transaction and add a bounded regression covering diagnostics larger than the pipe buffer before the first reply. Source comparison only. [Git built-in startup](https://github.com/git/git/blob/v2.43.0/git.c#L440-L449), [Trace2 output](https://github.com/git/git/blob/v2.43.0/trace2/tr2_dst.c#L292-L316), [Trace2 config event](https://github.com/git/git/blob/v2.43.0/trace2/tr2_tgt_event.c#L450-L465).
+    2. Deferred follow-up per the advisor's PR 6257 round-one ruling, already tracked on BUG-2840. A newline in an ancestor directory of the Git dir splits the porcelain worktree path. The match at private_rebase.rs:217–236 misses the registration after deleting the checkout, then deletes the lock marker. Preserve native path bytes and test exact retirement with an unrelated registration as a negative control.
+    3. Deferred hardening follow-up. StoreWriteGuard is Send, while the new HELD_FD map stores an unowned raw descriptor in the acquiring thread. If a future crate-internal caller moves and drops the raw guard on another thread, that thread removes its own map entry and closes the file, leaving the original thread with a stale descriptor that held_store_write_lock can borrow. Current production callers keep the raw guard on the acquiring thread, and the public StoreWriteHold is already thread-bound through Admission. Encode the thread affinity in StoreWriteGuard or replace the thread-local raw descriptor with safely owned state.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T02:22:25.928105369Z
+  modified_at: 2026-12-18T02:22:25.928105369Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
