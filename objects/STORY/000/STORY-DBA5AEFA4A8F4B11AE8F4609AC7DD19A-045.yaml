@@ -29,12 +29,12 @@ description: |
 
   ## Not in this story
   Other variables that make the seat differ from plain `claude`, such as EDITOR, VISUAL, BROWSER and TERM_PROGRAM: the design lists them only. EDITOR and BROWSER name programs that get started, so they need their own look.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T01:00:07.935453350Z
+modified_at: 2026-12-18T01:43:51.339914366Z
 req_type: Story
 tags:
 - containment
@@ -447,6 +447,11 @@ comments:
   modified_at: 2026-12-18T01:00:07.935453350Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286d1-e12b-7a53-bbdf-23ea8dea9b87
+  author: lane-recovery
+  content: Reference merge `06fc21a4e5546c9ee2b25f537e35093940fdf884` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-18T01:43:51.339907311Z
+  modified_at: 2026-12-18T01:43:51.339907311Z
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
@@ -561,6 +566,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a286d1-e12b-7a53-bbdf-23f8c543a3d9
+  author: lane-recovery
+  timestamp: 2026-12-18T01:43:51.339914246Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
