@@ -29,14 +29,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T14:16:24.653629841Z
+modified_at: 2026-12-18T14:17:05.430718421Z
 req_type: Story
 tags:
 - adopter
 - deferred-comment:finding-hash:0825b455
+- deferred-comment:finding-hash:2b6b7b8c
+- deferred-comment:finding-hash:2b7e4fde
 - deferred-comment:finding-hash:37388a9e
 - deferred-comment:finding-hash:4b8315da
+- deferred-comment:finding-hash:65153f71
+- deferred-comment:finding-hash:9c2fc5f0
+- deferred-comment:finding-hash:ad6cc359
 - deferred-comment:finding-hash:aedbbb11
+- deferred-comment:finding-hash:d810b1c7
+- deferred-comment:finding-hash:e20b7a40
 - deferred-comment:finding-hash:f5b8ea4f
 - extraction
 - review
@@ -417,6 +424,90 @@ comments:
   created_at: 2026-12-18T14:14:36.874553765Z
   modified_at: 2026-12-18T14:14:36.874553765Z
   session_id: 01a28961f524
+- id: 01a28983-7919-7253-8cd6-17e3a7a2633f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b6b7b8c
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:24–65, :498–505. A one-line Rust caller such as `pub fn run() { refresh_summary(); }` is treated as a declaration of `refresh_summary` because the detector accepts any `pub`-prefixed line containing the name. The candidate is then dropped before the real sibling definition can be looked up. Match the declared identifier and cover one-line callers.
+  created_at: 2026-12-18T14:17:04.537040144Z
+  modified_at: 2026-12-18T14:17:04.537040144Z
+  session_id: 01a289808aea
+- id: 01a28983-79ae-7943-a178-3126ce9af03c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d810b1c7
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:267–283. A Python helper ending before the next top-level definition can include those unrelated subsequent definitions in its helper block because extraction has no indentation-based end for brace-free bodies. Stop at the next declaration at the same or enclosing indentation for indentation-delimited bodies.
+  created_at: 2026-12-18T14:17:04.686345701Z
+  modified_at: 2026-12-18T14:17:04.686345701Z
+  session_id: 01a289808aea
+- id: 01a28983-7a43-7cf2-9100-3a32ec556218
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b7e4fde
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:469–482, :530–562. A root-level caller never contributes a search directory because its parent is the empty path. For non-root callers the directory pathspec includes descendants, so `src/nested/helpers.go` can be labeled a same-package callee for `src/main.go`. Keep the bounded search and restrict eligible hits to the caller’s actual directory, including root-level siblings.
+  created_at: 2026-12-18T14:17:04.835104770Z
+  modified_at: 2026-12-18T14:17:04.835104770Z
+  session_id: 01a289808aea
+- id: 01a28983-7ad7-7b00-b4c5-a7533607131c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad6cc359
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:512–557. Three literal hits in comments above a real helper definition exhaust Git’s per-file match allowance before declaration filtering. The lookup then returns no helper for that file. Keep the byte/time bounds and apply the match quota after filtering definitions.
+  created_at: 2026-12-18T14:17:04.983933568Z
+  modified_at: 2026-12-18T14:17:04.983933568Z
+  session_id: 01a289808aea
+- id: 01a28983-7b6d-7cf3-8e17-e5c26c7c0478
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c2fc5f0
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:28–33, :512–515. An inferred TypeScript call `buildSummary(value)` cannot find a sibling declaration `export function buildSummary<T>(value: T) { ... }` when that file contains no literal `buildSummary(`. The definition filter recognizes `name<`, but Git’s search never supplies it. Include the generic declaration form in the bounded search.
+  created_at: 2026-12-18T14:17:05.133663997Z
+  modified_at: 2026-12-18T14:17:05.133663997Z
+  session_id: 01a289808aea
+- id: 01a28983-7c02-7cd0-97db-273a6b82c095
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e20b7a40
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:538–562, :597–609. For a sibling file over 80 lines, a second called helper well outside the first helper’s snippet is discarded once the path has one accepted match, even when both declarations are in the grep results and the byte budget can fit both. Keep the file cap while allowing multiple bounded, distinct snippets from the same file.
+  created_at: 2026-12-18T14:17:05.282360506Z
+  modified_at: 2026-12-18T14:17:05.282360506Z
+  session_id: 01a289808aea
+- id: 01a28983-7c96-7361-bedc-e3694e7d9bf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65153f71
+
+    from-review:PR-6312
+    Reviewed sha: bcdbbb8311129d64935e568926f30cfbfffac08b
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/callees.rs:285–299, :623–636. An oversized single helper causes truncation to slice the rendered block inside its Markdown code fence and then append the truncation marker after consuming the remaining budget. Subsequent prompt sections can render as code and the result exceeds the stated block budget. Truncate the snippet before fencing and reserve bytes for the closing fence and marker.
+  created_at: 2026-12-18T14:17:05.430714963Z
+  modified_at: 2026-12-18T14:17:05.430714963Z
+  session_id: 01a289808aea
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
