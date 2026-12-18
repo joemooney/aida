@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T07:21:20.905844751Z
+modified_at: 2026-12-18T07:21:57.673508485Z
 req_type: Bug
 tags:
 - agreed-id
@@ -415,6 +415,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2727-s1p-local-labels` at head `5b055a8dbfbd0d72526707c46cf61c573722b70f`.'
   created_at: 2026-12-18T07:21:20.905841472Z
   modified_at: 2026-12-18T07:21:20.905841472Z
+  session_id: 01a287c37ac6
+- id: 01a28807-6ca9-7542-8574-8ddfa4ea17e9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2727-s1p-local-labels` at head `unavailable`.'
+  created_at: 2026-12-18T07:21:57.673505176Z
+  modified_at: 2026-12-18T07:21:57.673505176Z
   session_id: 01a287c37ac6
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
