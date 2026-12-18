@@ -2722,51 +2722,48 @@ fn bug_2490_db_sync_preserves_unmerged_modify_delete_object() {
 
 // ── Section 7 gaps ─────────────────────────────────────────────────────────
 
-/// Group 1: the rebase this sync started conflicts and its automatic abort
-/// FAILS. Both failures are reported, the rebase state is kept as git left
-/// it, the next writer refuses it without changing anything, and manual
-/// recovery restores the local commit.
+/// Group 1: the rebase this sync started conflicts. The conflict is reported,
+/// and the live store is as before the pull: the rebase ran in a private
+/// worktree, which is gone, also from git's list. No `rebase --abort` runs, so
+/// none can fail: the hook would refuse it and leave a mark.
+// trace:BUG-2840 | ai:claude
 #[test]
-fn owned_rebase_abort_failure_is_reported_and_preserved() {
+fn owned_rebase_conflict_needs_no_abort_and_leaves_the_store_usable() {
     let fx = fixture();
     fx.peer_push("clash.txt", "origin side\n");
     fx.write_store_file("notes/clash.txt", "local side\n");
     git(&fx.store, &["add", "-A"]);
     git(&fx.store, &["commit", "-qm", "chore: local clash"]);
     let local = fx.head();
+    let aborted = fx.base.join("abort-ran");
     install(
         &fx.hooks.join("reference-transaction"),
-        "#!/bin/sh\n[ \"$1\" = prepared ] || exit 0\ncase \"$(ps -o args= -p $PPID)\" in *rebase*--abort*) echo T1717-ABORT-BLOCKED >&2; exit 1;; esac\nexit 0\n",
+        &format!(
+            "#!/bin/sh\n[ \"$1\" = prepared ] || exit 0\ncase \"$(ps -o args= -p $PPID)\" in *rebase*--abort*) : > '{}'; echo T1717-ABORT-BLOCKED >&2; exit 1;; esac\nexit 0\n",
+            aborted.display()
+        ),
     );
     let out = fx.run(&["db", "sync", "--pull"]);
     let t = text(&out);
     assert!(!out.status.success(), "{t}");
-    assert!(t.contains("rebase --abort` also failed"), "{t}");
     assert!(
         t.contains("notes/clash.txt"),
         "original conflict missing: {t}"
     );
-    assert!(
-        t.contains("T1717-ABORT-BLOCKED"),
-        "abort diagnostic missing: {t}"
-    );
+    assert!(!aborted.exists(), "a rebase abort ran: {t}");
     let git_dir = PathBuf::from(git(&fx.store, &["rev-parse", "--absolute-git-dir"]));
-    assert!(
-        git_dir.join("rebase-merge").exists() || git_dir.join("rebase-apply").exists(),
-        "{t}"
-    );
-    let kept = snapshot(&fx);
-    let edit = fx.run(&["edit", "TASK-1", "--title", "onto a broken rebase"]);
-    assert!(!edit.status.success(), "{}", text(&edit));
-    assert!(
-        text(&edit).contains("rebase in progress"),
-        "{}",
-        text(&edit)
-    );
-    assert_eq!(snapshot(&fx), kept, "the refused writer changed nothing");
-    std::fs::remove_file(fx.hooks.join("reference-transaction")).unwrap();
-    git(&fx.store, &["rebase", "--abort"]);
     assert_eq!(fx.head(), local, "the local commit survives");
+    assert!(!git_dir.join("rebase-merge").exists(), "{t}");
+    assert!(!git_dir.join("rebase-apply").exists(), "{t}");
+    assert_eq!(git(&fx.store, &["status", "--porcelain"]), "", "{t}");
+    let left: Vec<_> = std::fs::read_dir(git_dir.join("aida-pull"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert!(left.is_empty(), "private checkout left behind: {left:?}");
+    let listed = git(&fx.store, &["worktree", "list", "--porcelain"]);
+    assert!(!listed.contains("aida-pull"), "{listed}");
+    fx.run_ok(&["edit", "TASK-1", "--title", "after a failed pull"]);
 }
 
 /// Group 4: a configured but unreachable origin is not "no origin": `add`
