@@ -2,7 +2,9 @@
 use super::*;
 use crate::ownership::store::{Expect, OwnershipStore};
 use crate::test_env::AmbientGuard;
+use std::cell::RefCell;
 use std::fs::{self, File};
+use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -297,6 +299,42 @@ fn bug2863_busy_ownership_defers_only_a_call_with_deadlines() {
         "lease wait exceeded deadline"
     );
     assert_eq!(outcome.unwrap(), ReceiptOutcome::Deferred);
+}
+
+#[test]
+fn bug2863_later_ownership_locks_keep_the_deadline() {
+    for shared in [false, true] {
+        let (tmp, _ambient, lease) = fixture();
+        let root = tmp.path();
+        let ownership = store(root);
+        let held = Rc::new(RefCell::new(None));
+        let seam_lock = Rc::clone(&held);
+        let seam_store = store(root);
+        BEFORE_RECEIPT_FLOCK.with(|slot| {
+            slot.replace(Some(Box::new(move || {
+                let file = if shared {
+                    let file = File::open(seam_store.dir().join(".lock")).unwrap();
+                    fs2::FileExt::try_lock_shared(&file).unwrap();
+                    file
+                } else {
+                    seam_store.lock(Duration::ZERO).unwrap()
+                };
+                seam_lock.replace(Some(file));
+            })));
+        });
+        let start = Instant::now();
+        let until = Some(start + Duration::from_secs(2));
+        let outcome = review_finished_until(root, &lease, until, until);
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed < Duration::from_secs(8),
+            "shared={shared}: receipt took {elapsed:?}"
+        );
+        assert_eq!(outcome.unwrap(), ReceiptOutcome::Deferred);
+        drop(held.take().expect("receipt seam held the ownership lock"));
+        assert_eq!(receipt_count(root), 0);
+        assert!(!ownership.dir().join(".pending.json").exists());
+    }
 }
 
 #[test]

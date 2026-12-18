@@ -101,6 +101,48 @@ fn store() -> (tempfile::TempDir, OwnershipStore) {
 
 // trace:BUG-2863 | ai:codex
 #[test]
+fn bug2863_real_lock_error_survives_the_deadline() {
+    use super::store::WaitExpired;
+    let (_dir, store) = store();
+    let expired = store.until(Some(Instant::now()));
+    let interrupted = std::io::Error::new(std::io::ErrorKind::Interrupted, "flock interrupted");
+    let error = expired.checked(Err(interrupted)).unwrap().unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::Interrupted);
+    assert_eq!(error.to_string(), "flock interrupted");
+    assert!(expired.checked(Ok(())).unwrap_err().is::<WaitExpired>());
+    assert!(expired
+        .checked(Err(fs2::lock_contended_error()))
+        .unwrap_err()
+        .is::<WaitExpired>());
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_replay_after_a_read_keeps_the_deadline() {
+    use super::store::WaitExpired;
+    let (dir, store) = store();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+    drop(store.lock(Duration::ZERO).unwrap());
+    let pending = store.dir().join(".pending.json");
+    let key = spec(1);
+    let mut record = rec(key.clone(), Some(holder("owner")), Phase::Leased);
+    record.generation = 1;
+    let batch = serde_json::json!({"records": [record], "journal": "", "journal_offset": 0});
+    std::fs::write(&pending, batch.to_string()).unwrap();
+    let lock = std::fs::File::open(store.dir().join(".lock")).unwrap();
+    fs2::FileExt::try_lock_shared(&lock).unwrap();
+
+    let start = Instant::now();
+    let result = store.until(Some(start + Duration::from_secs(2))).load(&key);
+    let elapsed = start.elapsed();
+    assert!(elapsed < Duration::from_secs(8), "replay took {elapsed:?}");
+    let error = result.unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+    assert!(pending.exists());
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
 fn bug2863_passed_deadline_starts_neither_read_nor_replay() {
     use super::store::WaitExpired;
     let (dir, store) = store();

@@ -158,6 +158,23 @@ impl OwnershipStore {
         Ok(())
     }
 
+    /// A lock won late is dropped. A real lock error survives expiry.
+    // trace:BUG-2863 | ai:codex
+    pub(super) fn checked(&self, locked: std::io::Result<()>) -> Result<std::io::Result<()>> {
+        if !matches!(&locked, Err(e) if !aida_core::file_lock::is_lock_contended(e)) {
+            self.in_time()?;
+        }
+        Ok(locked)
+    }
+
+    fn poll_lock(&self) -> Result<()> {
+        let wait = self.until.map_or(LOCK_POLL, |until| {
+            LOCK_POLL.min(until.saturating_duration_since(Instant::now()))
+        });
+        std::thread::sleep(wait);
+        self.in_time()
+    }
+
     pub(crate) fn dir(&self) -> &Path {
         &self.dir
     }
@@ -497,9 +514,7 @@ impl OwnershipStore {
             .open(self.dir.join(LOCK_FILE))?;
         let deadline = Instant::now() + LOCK_TIMEOUT;
         loop {
-            let locked = FileExt::try_lock_shared(&file);
-            self.in_time()?;
-            match locked {
+            match self.checked(FileExt::try_lock_shared(&file))? {
                 Ok(()) => {
                     if !self.dir.join(".pending.json").try_exists()? {
                         return Ok(file);
@@ -519,7 +534,7 @@ impl OwnershipStore {
                 Err(e)
                     if aida_core::file_lock::is_lock_contended(&e) && Instant::now() < deadline =>
                 {
-                    std::thread::sleep(LOCK_POLL)
+                    self.poll_lock()?
                 }
                 Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
                     return Err(e)
@@ -542,9 +557,7 @@ impl OwnershipStore {
             .with_context(|| format!("opening {}", path.display()))?;
         let deadline = Instant::now() + timeout;
         loop {
-            let locked = file.try_lock_exclusive();
-            self.in_time()?;
-            match locked {
+            match self.checked(file.try_lock_exclusive())? {
                 Ok(()) => return Ok(file),
                 Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
                     if Instant::now() >= deadline {
@@ -554,7 +567,7 @@ impl OwnershipStore {
                             timeout.as_secs()
                         ))));
                     }
-                    std::thread::sleep(LOCK_POLL);
+                    self.poll_lock()?;
                 }
                 Err(e) => return Err(e).with_context(|| format!("locking {}", path.display())),
             }
