@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T09:17:23.327081089Z
+modified_at: 2026-12-18T09:18:03.579633516Z
 req_type: Story
 tags:
 - containment
@@ -897,6 +897,13 @@ comments:
     A reference merge (commit 4db31979c0b8, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T09:17:23.327074385Z
   modified_at: 2026-12-18T09:17:23.327074385Z
+- id: 01a28871-b73b-7101-b6aa-341ade0da855
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 14f001172c61
+    A reference merge (commit 14f001172c61, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-18T09:18:03.579626685Z
+  modified_at: 2026-12-18T09:18:03.579626685Z
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
