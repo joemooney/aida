@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T00:23:33.131586229Z
+modified_at: 2026-12-18T00:24:03.827249718Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -624,6 +624,13 @@ comments:
   created_at: 2026-12-18T00:23:33.131585397Z
   modified_at: 2026-12-18T00:23:33.131585397Z
   session_id: 01a28682982e
+- id: 01a28688-d4cf-7493-9b40-2bb804fd6c44
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:28 MST), PR 6246 / BUG-2840 S1: the one fresh review admitted at 17:22 (codex, round 3, a0992f5483b) BLOCKS on a data-loss finding the advisor accepts: if AIDA dies during live publication, the read-tree child runs on without the store writer exclusion, and a lock-respecting AIDA edit can write its YAML and then be overwritten (main refuses that edit because the live rebase marker exists). Two further regressions are accepted as blocking: cleanup uses ''git worktree list --porcelain -z'' (Git >= 2.36) on a Git that store admission still allows (2.34 leaks every scratch registration), and cleanup opens the scratch lock read-only, which an exclusive flock on Linux NFS refuses (every divergent pull leaks its checkout). Per the 12-06 rule (one fix round, then land, shrink or close) PR 6246 is CLOSED WITH THE BRANCH KEPT (bug-2840-pull-scope @ a0992f5483b). RE-SLICE on CLAUDE (codex''s cyber filter refused this spec): S1'' = the private replay of PR 6246 + (1) writer exclusion held until the last live mutation child has exited, with a parent-death-during-publication process test; (2) a scratch retirement that works on every Git that store admission allows; (3) a read/write cleanup descriptor keeping the no-follow and regular-file checks. Everything else in the three reviews (rulings A-D and 17:02, kill-time ref locks, evidence fixture for the active admin slot, fast-forward retirement, cleanup diagnostics) is DEFERRED to S2 or later slices as recorded. Product drafts S1'' for signature; reuse the branch''s code, small-PR rule waived only for carrying the existing replay.'
+  created_at: 2026-12-18T00:24:03.827249718Z
+  modified_at: 2026-12-18T00:24:03.827249718Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
