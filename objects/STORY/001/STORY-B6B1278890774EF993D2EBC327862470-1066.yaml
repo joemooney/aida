@@ -29,11 +29,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T11:49:17.316648378Z
+modified_at: 2026-12-18T11:52:12.130916708Z
 req_type: Story
 tags:
 - adopter
+- deferred-comment:finding-hash:0825b455
 - deferred-comment:finding-hash:37388a9e
+- deferred-comment:finding-hash:4b8315da
+- deferred-comment:finding-hash:aedbbb11
+- deferred-comment:finding-hash:f5b8ea4f
 - extraction
 - review
 relationships:
@@ -325,6 +329,54 @@ comments:
   created_at: 2026-12-18T11:49:17.316644776Z
   modified_at: 2026-12-18T11:49:17.316644776Z
   session_id: 01a288ddabfd
+- id: 01a288fe-d49c-75e2-9435-5a3a7c7f6216
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aedbbb11
+
+    from-review:PR-6302
+    Reviewed sha: 133c46336ddebed3950a35074adcb80f60ad3c3d
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/conventions.rs:276 checks for a dot anywhere in the normalized path when deciding whether to try source extensions. An extensionless ./base import from src/v1.2/service.ts looks up only src/v1.2/base and misses the tracked src/v1.2/base.ts. Check the final path component for an extension and add coverage for a dotted directory.
+  created_at: 2026-12-18T11:52:11.676944087Z
+  modified_at: 2026-12-18T11:52:11.676944087Z
+  session_id: 01a288fc17d1
+- id: 01a288fe-d533-7e90-9547-6d82e598838d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0825b455
+
+    from-review:PR-6302
+    Reviewed sha: 133c46336ddebed3950a35074adcb80f60ad3c3d
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/conventions.rs:323–340 takes one ProjectReference Include per line. A line containing two valid ProjectReference elements supplies only the first target to convention lookup. Collect each element on the line and cover both targets in the fixture.
+  created_at: 2026-12-18T11:52:11.827689132Z
+  modified_at: 2026-12-18T11:52:11.827689132Z
+  session_id: 01a288fc17d1
+- id: 01a288fe-d5ca-75a0-a203-9d5e8575578a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b8315da
+
+    from-review:PR-6302
+    Reviewed sha: 133c46336ddebed3950a35074adcb80f60ad3c3d
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/conventions.rs:415–438 can accumulate nine reference files despite using MAX_IMPORT_FILES + 2 (six) as the reference limit. With four direct imports and five eligible unique base imports from the first direct import, that first expansion fills all six slots and the remaining three direct imports are still appended. Reserve slots for pending direct imports before expanding transitive ones.
+  created_at: 2026-12-18T11:52:11.978981963Z
+  modified_at: 2026-12-18T11:52:11.978981963Z
+  session_id: 01a288fc17d1
+- id: 01a288fe-d662-7212-80f3-aef6eeb106f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f5b8ea4f
+
+    from-review:PR-6302
+    Reviewed sha: 133c46336ddebed3950a35074adcb80f60ad3c3d
+
+    Deferred follow-up for STORY-4150. aida-cli-lib/src/review_prepare/conventions.rs:539–553, :579–591 and :622–633 can exceed the nominal snippet and section byte limits. For oversized ASCII text, the code reserves the full 4,096-byte snippet or remaining section budget for source bytes and appends the omission marker afterward. Count marker bytes within the limits while retaining the current UTF-8 boundary handling.
+  created_at: 2026-12-18T11:52:12.130913246Z
+  modified_at: 2026-12-18T11:52:12.130913246Z
+  session_id: 01a288fc17d1
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
