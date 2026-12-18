@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T04:34:10.803087054Z
+modified_at: 2026-12-18T17:51:04.781396449Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -847,6 +847,15 @@ comments:
     A reference merge (commit b39332f06017, `(Refs BUG-2840)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T04:34:10.803079172Z
   modified_at: 2026-12-18T04:34:10.803079172Z
+- id: 01a28a47-672d-71c3-9d9a-44634d8a7078
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 10:51 MST) on BUG-2840: slice 2 (the rollback of a rejected push leaves the live store alone) is signed, brief 51afb7e59780 (.aida/tmp/brief-BUG-2840-s2-signed.md), Claude, cap 220, strict, Refs, branch bug-2840-s2-private-rollback.
+    AC1 gets one more accepted exception. If AIDA and its git update-ref child are both killed hard inside the final move, Git's own lock files (HEAD.lock, ORIG_HEAD.lock, refs/heads/aida-store.lock) stay, and store commits fail until a person removes them. Nothing is lost, and no rebase is open. Any git commit that is killed hard has the same window, and the cure would be core code that deletes foreign lock files. So there is no slice 3. When slice 2 has landed after a clean review, the advisor checks the criteria and completes the spec.
+  created_at: 2026-12-18T17:51:04.781396449Z
+  modified_at: 2026-12-18T17:51:04.781396449Z
+  session_id: 01a289dc-851a-7993-b697-ce86743dddce
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
