@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T13:57:22.019978415Z
+modified_at: 2026-12-18T14:02:59.747672797Z
 req_type: Story
 tags:
 - architecture
@@ -35,11 +35,13 @@ tags:
 - crate-split
 - deferred-comment:finding-hash:070e6d9b
 - deferred-comment:finding-hash:1d2a67ff
+- deferred-comment:finding-hash:1e0beda0
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
+- deferred-comment:finding-hash:8c2d7b32
 - deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:a22a7917
 - deferred-comment:finding-hash:a379628a
@@ -1220,6 +1222,30 @@ comments:
   modified_at: 2026-12-18T13:57:22.019978415Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28976-9523-7491-a166-eedd0b54a7d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c2d7b32
+
+    from-review:PR-6310
+    Reviewed sha: 492e375cf6058c6d2ff49c68074d9e7f3c306b04
+
+    docs/plans/2026-12-18-story-3962-regen-out-of-core.md:162 and :190 still describe the retired TOML snapshot as the command guard input. In the next STORY-3962 documentation update, name the golden CLI help snapshot, scripts/core-command-reasons.txt, and scripts/check-help-golden-cochange.sh as the inputs and implementation of the existing guard.
+  created_at: 2026-12-18T14:02:59.747634406Z
+  modified_at: 2026-12-18T14:02:59.747634406Z
+  session_id: 01a28974094d
+- id: 01a28976-9523-7491-a166-eeeea61624fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e0beda0
+
+    from-review:PR-6310
+    Reviewed sha: 492e375cf6058c6d2ff49c68074d9e7f3c306b04
+
+    docs/spikes/2026-11-10-command-inventory.md:3 points to e4fa1a08a55, which correctly contains the 167-row report baseline. The snapshot deleted by this PR has 166 rows after the reconstitute removal. In the next STORY-3962 documentation update, distinguish the report baseline from the final snapshot at 1ca99bf0a19 and qualify the reproduction instructions as historical so readers use the archived checkout.
+  created_at: 2026-12-18T14:02:59.747671805Z
+  modified_at: 2026-12-18T14:02:59.747671805Z
+  session_id: 01a28974094d
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
