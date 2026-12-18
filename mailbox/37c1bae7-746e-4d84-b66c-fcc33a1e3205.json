@@ -1,0 +1,21 @@
+{
+  "id": "37c1bae7-746e-4d84-b66c-fcc33a1e3205",
+  "thread_id": "37c1bae7-746e-4d84-b66c-fcc33a1e3205",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797594730987,
+  "body": "pushed: #6302 @133c46336dd (STORY-4150 S2c), lane ended, spec Approved. Both files are byte-identical to the output of the brief's script on ee090071fe6.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:219024c97dec822b5127aac60161496c371c3bfaa7e987614f267bdb289f92e0",
+  "from_vendor": "claude"
+}
