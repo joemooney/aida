@@ -1,0 +1,32 @@
+id: 01a28692-bacb-71d0-b94a-dcba65ac91bf
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-595
+title: 'Review PR-6255: [AI:codex] fix(intent): list says when it last pulled, and enrolling works with umask 0002 (BUG-2883)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28668`) for branch `bug-2883-list-age-and-umask`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6255>
+  - Branch: `bug-2883-list-age-and-umask` → `main`
+
+  ## Covers
+
+  - BUG-2883
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6255` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T00:34:52.747722361Z
+modified_at: 2026-12-18T00:34:52.747722361Z
+req_type: Story
+filed_at:
+  code_sha: 34fec4acd0a4845c6cedfa56c63810777f09eb83
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 34fec4acd0a
+  session: 01a286681a31
