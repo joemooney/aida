@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-18T23:59:15.854181837Z
+modified_at: 2026-12-18T23:59:18.450919096Z
 req_type: Story
 relationships:
 - rel_type:
@@ -210,6 +210,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes. I reviewed all six files in the generated worksheet''s pinned landing diff and verified that the evidence file matches Git''s binary diff. The protected base is bbabdfe2f2f573bf7fde44ec028dccde68c48c57 and the landed tree is e656d4456945138d6d89e6f45ce1c32a897e93fe. This verdict attests original PR head 4d4df7812431faaaf7a667a796c3929dd0126bc5. The two newer main commits touch other entries in scripts/ratchet-set.json and scripts/store-writers.toml. No finding depends on those changes.. No triage reason was given.'
   created_at: 2026-12-18T23:59:15.854174553Z
   modified_at: 2026-12-18T23:59:15.854174553Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28b98-86b0-7cf0-8146-29e9c813a6dd
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 17:00 MST): slice B signed, brief sha256 49e18be96c4a; it completes the story. Needs Attention -> Approved on that signature. One change to the 12-10 sketch: one report file for each job, replaced at each failure, so there is no deletion code. TASK-4018 is rejected after slice B lands.'
+  created_at: 2026-12-18T23:59:18.450919096Z
+  modified_at: 2026-12-18T23:59:18.450919096Z
   session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
   harness_version: 2.1.353 (Claude Code)
 history:
