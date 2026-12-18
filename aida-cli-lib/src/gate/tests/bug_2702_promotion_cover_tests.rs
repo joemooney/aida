@@ -260,6 +260,29 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
         "{covered:?}"
     );
 
+    // trace:BUG-2727 | ai:codex
+    let mut story = aida_core::Requirement::new("Aliased story".into(), "fixture".into());
+    story.req_type = aida_core::RequirementType::Story;
+    story.execution_mode = Some(aida_core::ExecutionMode::Drive);
+    story.spec_id = Some("STORY-1-7".into());
+    story.agreed_id = Some("STORY-7".into());
+    let path = store.join(aida_core::object_store::relative_object_path("STORY-1-7").unwrap());
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, serde_yaml::to_string(&story).unwrap()).unwrap();
+    git(&store, &["add", "-A"]);
+    git(&store, &["commit", "-qm", "aliased story"]);
+    fx.ship_cover("promote/integration-23", "Promotion (Refs STORY-7)")
+        .unwrap();
+
+    let title = "Promotion (Refs STORY-1 STORY-998 STORY-999)";
+    let expected = MandateRefusal::SpecsUnresolved(Some("STORY-998, STORY-999".into()));
+    let missing = fx.ship_cover("promote/integration-23", title).unwrap_err();
+    assert_eq!(missing, expected, "T2");
+    let message = missing.message(42);
+    assert!(message.contains("Unresolved spec ID STORY-998, STORY-999."));
+    assert!(message.contains("`aida pull` and retry"), "T2: {message}");
+    assert!(!message.contains("STORY-1"));
+
     // (b) A spec-type branch token is still extracted, and an unresolvable
     // one still refuses (no demotion of branch-derived IDs).
     assert_eq!(
@@ -275,4 +298,17 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
         ),
         Err(MandateRefusal::SpecsUnresolved(Some("STORY-999".into())))
     );
+
+    // T2b: a dangling trace in the pinned PR diff is not a named miss.
+    let mut fx = fx;
+    let code = fx.root.join("code.rs");
+    let content = std::fs::read_to_string(&code).unwrap();
+    std::fs::write(&code, format!("// trace:STORY-997 | ai:codex\n{content}")).unwrap();
+    git(&fx.root, &["add", "code.rs"]);
+    git(&fx.root, &["commit", "--amend", "--no-edit", "-q"]);
+    fx.head = git(&fx.root, &["rev-parse", "HEAD"]);
+    fx.approve();
+    let missing = fx.ship_cover("promote/integration-23", title).unwrap_err();
+    assert_eq!(missing, expected, "T2b");
+    assert!(!missing.message(42).contains("STORY-997"));
 }
