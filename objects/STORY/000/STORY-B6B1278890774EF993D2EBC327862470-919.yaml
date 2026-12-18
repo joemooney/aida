@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T09:56:28.218892696Z
+modified_at: 2026-12-18T10:36:28.569713307Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -921,6 +921,25 @@ comments:
   modified_at: 2026-12-18T09:53:12.155748097Z
   session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
   harness_version: 2.1.352 (Claude Code)
+- id: 01a288b9-827c-7ca2-bee7-e237889b3f57
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 14f001172c6145a151aaf1623f1f1d8191d20da6. The merge-base commit diff was empty in the native seat. I reviewed all three pending files against HEAD and checked for untracked additions. The reviewed and tested binary diff SHA-256 is 06dd20f67852ea4fc1235a053a6c9966d257e4d7baed42434b9682e68b30fad9.
+
+    - D1 [evidence: configuration-validation] The expectation is scoped to the variant at pr_train.rs:820. The build without --tests exited 0 without a lint expectation warning.
+    - D2 and D3 [evidence: behavioral-test] T1 at story_1690_train_tests.rs:7945 checks a landed member, one merge, the skipped trial result and an empty green-time map. M3 exposed the erroneous green timestamp.
+    - D4 [evidence: behavioral-test] T2 at story_1690_train_tests.rs:7968 checks suspension before any merge or retirement, the original journal member head, and a second wait followed by merging the same saved change and tip. M1 blocked that merge and M2 ejected the member.
+    - D5 [evidence: manual-inspection] Audited every CiVerdict variant use and the trial report. The explicit skipped patterns agree across landing, recovery and the result writer, and the report counts only red results.
+
+    Probes covered the exact verdict and result names, existing JSON serialization with opaque head and tip strings, the existing zero/one/many car handling, and stale or unavailable evidence reaching the existing landing refusal before a merge. The new match arms share land(), so its final verification and recovery checks still apply. No actionable defect found in the scoped diff. The final targeted run passed 38 tests, both CI guard runs passed, and the FAST gate passed 51 checks.
+
+    Deferred by this Refs slice are the live proof reads at the waits and the landing audit. The tests inject the verdict through FakeForge. Independent review remains for the published head.
+  created_at: 2026-12-18T10:36:28.569713307Z
+  modified_at: 2026-12-18T10:36:28.569713307Z
+  session_id: 01a288948217
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
