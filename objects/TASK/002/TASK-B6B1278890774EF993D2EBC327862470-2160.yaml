@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-18T12:08:23.489777432Z
+modified_at: 2026-12-18T12:14:23.118296359Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:c76b3a53
@@ -580,6 +580,22 @@ comments:
   modified_at: 2026-12-15T03:44:03.222403327Z
   session_id: 01a277bb-f063-71d2-a21d-40dd73fe630d
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28913-25f1-7081-8833-e0bda1a4ee0b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD and pinned origin/main `21cc2282ce0c91d79b521f33a6b2746150397bfd`. The native seat has no new commit yet. The reviewed addition has SHA-256 `8bea8673731dd62dded58a9e22df20f7bf91f0378ed908d0bea65bd348aa92d2`.
+
+    Sketch acceptance [evidence: documentation-inspection]. The sole pending file is the 127-line C6d plan. I checked all six answers, the ordered generation table, the mutation matrix, the first slice, later landing order and the advisor questions. Every cited path and line was reopened at the recorded SHA. AC1–AC3 remain behavioral requirements for future implementation. This Refs publication claims the docs work only.
+
+    Probe findings. Cross-reference and format checks cover the pinned SHA, trace marker, outcome names, ordered headings and table rendering. The generation trace includes generation 1, later generations and the grant-expiry retry. I cross-checked ignored SIGHUP, the held startup lease lock, bind success and refusal, a dirty reused seat, and a signal at restoration. I clarified that lock budgets bound lock acquisition rather than surrounding I/O and added a mutation for a signal caught during the wait handoff. The document contains no authority code changes. The proposed later issuance seam keeps delegation validation, preserves ordinary refusals and forbids starting preflight after cancellation.
+
+    Residual risks. The first implementation slice depends on a synchronized signal handoff and a bounded caught teardown. It covers the supervised live wait only. Full gap coverage needs evidence for bounded issuance and cleanup. d5224139 and c76b3a53 remain deferred, and no behavioral validation is claimed for the sketch.
+  created_at: 2026-12-18T12:14:23.118296359Z
+  modified_at: 2026-12-18T12:14:23.118296359Z
+  session_id: 01a2890d636c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
