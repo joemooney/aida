@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T11:02:25.691663133Z
+modified_at: 2026-12-18T11:03:22.277108031Z
 req_type: Story
 tags:
 - architecture
@@ -1132,6 +1132,18 @@ comments:
   created_at: 2026-12-18T11:02:25.691659402Z
   modified_at: 2026-12-18T11:02:25.691659402Z
   session_id: 01a288ce768c
+- id: 01a288d2-22d1-7783-8506-3982446de226
+  author: joe
+  content: |-
+    Advisor ruling (2026-12-18) on the review of PR 6299 at 1e00b21752b, three findings, no code change:
+    1. Short reasons refused (NF >= 5, so at least three words): by design. The signed brief fixes this rule and its must-fail mutation. The cost of a refusal is that the author writes a longer sentence; three words are the least that can say why a command is engine. The example "Reads grants" says what a command does, not why it belongs in core. AC3 asks CI to refuse a command without a stated reason, and it does.
+    2. A malformed spec ID such as STORY-1A2 passes: accepted. The check is a guard against forgetting, the pull request review reads the ID. No follow-up.
+    3. A stale line satisfies a later command of the same name: accepted. It needs a removal and a later reuse of the name, and both show in a reviewed diff. No follow-up.
+    One fresh review of the unchanged head is admitted. This ruling is not an approval; the verdict of that review stands.
+  created_at: 2026-12-18T11:03:22.277108031Z
+  modified_at: 2026-12-18T11:03:22.277108031Z
+  session_id: 01a288c4-7a27-71f1-a6d4-72de2529c72a
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
