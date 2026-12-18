@@ -112,7 +112,7 @@ impl Fixture {
     }
 
     /// Point the forge stub at PR 42 with this head ref and title.
-    fn forge(&self, head_ref: &str, title: &str) {
+    pub(super) fn forge(&self, head_ref: &str, title: &str) {
         let json = serde_json::json!({
             "baseRefName": "main",
             "headRefName": head_ref,
@@ -262,17 +262,17 @@ fn bug_2702_promotion_pr_is_covered_and_unknown_spec_ids_still_refuse() {
 
     // (b) A spec-type branch token is still extracted, and an unresolvable
     // one still refuses (no demotion of branch-derived IDs).
-    assert_eq!(
+    assert!(matches!(
         fx.ship_cover("story-998-promo", PROMOTION_TITLE),
-        Err(MandateRefusal::SpecsUnresolved(Some("STORY-998".into())))
-    );
+        Err(MandateRefusal::SpecsMissing { ids, .. }) if ids == ["STORY-998"]
+    ));
 
     // (c) AC3 control: a TITLE naming an unknown spec still refuses.
-    assert_eq!(
+    assert!(matches!(
         fx.ship_cover(
             "promote/integration-24",
             "[AI:claude] chore(integration): [promotion 24] (Refs STORY-1 STORY-999)",
         ),
-        Err(MandateRefusal::SpecsUnresolved(Some("STORY-999".into())))
-    );
+        Err(MandateRefusal::SpecsMissing { ids, .. }) if ids == ["STORY-999"]
+    ));
 }

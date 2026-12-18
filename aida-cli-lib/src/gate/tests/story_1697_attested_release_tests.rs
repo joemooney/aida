@@ -218,6 +218,7 @@ impl Case {
                         now: Utc::now(),
                         grant: Some(self.seat),
                         specs: &specs,
+                        store_heads: None,
                         specs_resolved: true,
                         candidates: &self.candidates,
                         policy: &self.policy,

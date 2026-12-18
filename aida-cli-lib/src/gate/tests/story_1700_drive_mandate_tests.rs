@@ -1109,6 +1109,7 @@ fn ship_check<'a>(
         now: now_clock(),
         grant: Some(("advisor", "joe")),
         specs: &[],
+        store_heads: None,
         specs_resolved: true,
         candidates: &[],
         policy,

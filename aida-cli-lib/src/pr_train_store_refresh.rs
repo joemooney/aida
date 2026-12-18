@@ -1,10 +1,18 @@
-//! Fetch the canonical store branch without advancing its checkout.
+//! Bounded canonical-store fetch for the train and conditional mandate sync.
 // trace:BUG-2750 | ai:codex
 
+use crate::gate::mandate::StoreHeads;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-pub(super) fn pre_pass(root: &Path) {
+pub(crate) fn pre_pass(root: &Path) {
+    if let Err(error) = fetch(root) {
+        eprintln!("train: {error}; continuing with cached store");
+    }
+}
+
+// trace:BUG-2727 | ai:codex
+pub(crate) fn fetch(root: &Path) -> anyhow::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(5);
     let root = root.to_owned();
     // The preflight is thread-local. Capture it before spawning the worker.
@@ -15,11 +23,58 @@ pub(super) fn pre_pass(root: &Path) {
                 .map_or(Ok(()), |store| refresh(&store, deadline, armed))
         })
     });
-    if Instant::now() >= deadline {
-        eprintln!("train: store refresh timed out; continuing with cached store");
-    } else if let Err(error) = result {
-        eprintln!("train: {error}; continuing with cached store");
+    anyhow::ensure!(Instant::now() < deadline, "store refresh timed out");
+    result
+}
+
+// trace:BUG-2727 | ai:codex
+pub(crate) fn heads(store: &Path) -> StoreHeads {
+    use aida_core::git_ops;
+    let branch = git_ops::current_branch(store).unwrap_or_default();
+    let target = format!("refs/remotes/origin/{branch}^{{commit}}");
+    let origin = crate::orchestrator_leases::git_output_checked(
+        store,
+        &["rev-parse", "--verify", "--quiet", &target],
+    )
+    .ok();
+    StoreHeads {
+        local: git_ops::head_sha(store).ok(),
+        origin,
+        branch,
     }
+}
+
+// trace:BUG-2727 | ai:codex
+pub(crate) fn fast_forward_from_origin(root: &Path) -> Result<StoreHeads, (String, StoreHeads)> {
+    use aida_core::git_ops;
+    let Some(store) = aida_core::store_locate::detect_distributed_store_from(root) else {
+        return Ok(StoreHeads::default());
+    };
+    let result = (|| {
+        if !git_ops::probe_remote(&store, "origin")? {
+            return Ok(());
+        }
+        let branch = git_ops::current_branch(&store)?;
+        fetch(root)?;
+        aida_core::db::with_store_write_lock(&store, || {
+            anyhow::ensure!(
+                git_ops::current_branch(&store)? == branch,
+                "store branch changed during fetch"
+            );
+            let target = format!("refs/remotes/origin/{branch}");
+            if !git_ops::is_ancestor_with_timeout(&store, &target, "HEAD", Duration::ZERO)? {
+                anyhow::ensure!(
+                    !git_ops::has_tracked_changes_checked(&store)?,
+                    "the store has uncommitted changes"
+                );
+                git_ops::fast_forward_store(&store, &target)?;
+            }
+            Ok(())
+        })
+    })();
+    result
+        .map(|()| heads(&store))
+        .map_err(|error| (format!("{error:#}"), heads(&store)))
 }
 
 fn before_deadline(

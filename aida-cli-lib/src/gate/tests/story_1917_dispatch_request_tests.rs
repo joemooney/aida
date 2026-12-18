@@ -224,6 +224,7 @@ fn mandate_start_scope_dispatch_is_explicit_and_not_default() {
         now,
         override_stale_approval: false,
         hold: &ship_hold,
+        store_heads: None,
         specs_resolved: true,
         specs: &[],
         ledger: &ship_ledger,

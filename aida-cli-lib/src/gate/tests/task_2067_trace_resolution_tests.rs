@@ -255,8 +255,14 @@ fn bug_056_an_agreed_id_named_spec_scopes_its_canonical_object() {
     store.requirements = aida_core::object_store::load_all_objects(&root.join("objects")).unwrap();
     let ids = crate::pr_service::ship_gate_known_ids(root, "task-home-2139", None, None);
     let specs = resolve_exclusion_specs(Some(&store), root, &ids, Default::default(), false);
+    assert!(specs[0].current.is_some());
     let refusal = judge_exclusion_spec(&specs[0], &Default::default(), false).unwrap_err();
-    assert!(matches!(&refusal, MandateRefusal::SpecsUnresolved(Some(_))));
-    let message = refusal.message(42);
-    assert!(message.contains("TASK-HOME-2139. Use full ID in branch name or PR title"));
+    assert!(matches!(
+        &refusal,
+        MandateRefusal::HistoryUnreadable { spec, why }
+            if spec == "TASK-HOME-2139" && why.contains("no version")
+    ));
+    assert!(refusal
+        .message(42)
+        .contains("TASK-HOME-2139's store history"));
 }

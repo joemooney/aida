@@ -112,20 +112,10 @@ pub(crate) fn resolve_exclusion_specs(
 ) -> Vec<crate::gate::mandate::ShipSpec> {
     let mut history_keys_of: Vec<Vec<String>> = Vec::new();
     let mut specs = mandate_exclusion_specs(named, traced, |id, is_named| {
-        let req = store.and_then(|store| {
-            store
-                .requirements
-                .iter()
-                .find(|r| {
-                    r.spec_id
-                        .as_deref()
-                        .is_some_and(|s| s.eq_ignore_ascii_case(id))
-                        || r.agreed_id
-                            .as_deref()
-                            .is_some_and(|s| s.eq_ignore_ascii_case(id))
-                })
-                .cloned()
-        });
+        // trace:BUG-2727 | ai:codex
+        let req = store
+            .and_then(|store| store.get_requirement_unambiguous(id).ok().flatten())
+            .cloned();
         // TASK-1800: collect any recorded aliases (both spec_id and agreed_id)
         // so that an agreed_id resolves to its stored spec_id object path for
         // history, and the ledger check / note_exclusions cover both keys.
@@ -682,8 +672,41 @@ fn collect_mandate_cover(
         )
     });
     let head = head();
-    let (ids, branch, forge_resolved, authorship_ids) =
-        pr_gate_subject(main_worktree, pr, known_ids, head_branch);
+    let subject = || pr_gate_subject(main_worktree, pr, known_ids, head_branch);
+    let (mut ids, mut branch, mut forge_resolved, mut authorship_ids) = subject();
+    // trace:BUG-2727 | ai:codex
+    let mut store_heads = None;
+    if record_exclusions
+        && prove_carry_over
+        && !ids.is_empty()
+        && matches!((&state, &grant), (MandateState::Active(m), Some((seat, principal)))
+            if seat == crate::gate::mandate::MANDATE_SEAT && principal == &m.principal)
+    {
+        let missing = || {
+            let store = load_store_for_lookup(project_root);
+            ids.iter()
+                .filter(|id| {
+                    store
+                        .as_ref()
+                        .and_then(|s| s.get_requirement_unambiguous(id).ok().flatten())
+                        .is_none()
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        if !missing().is_empty() {
+            store_heads = Some(
+                crate::pr_train_store_refresh::fast_forward_from_origin(project_root).map_err(
+                    |(why, heads)| MandateRefusal::SpecsMissing {
+                        ids: missing(),
+                        heads,
+                        refresh: Some(why),
+                    },
+                )?,
+            );
+            (ids, branch, forge_resolved, authorship_ids) = subject();
+        }
+    }
     let candidates = crate::gate::ship::merge_gate_verdict_candidates(
         &[project_root, main_worktree],
         pr,
@@ -884,11 +907,15 @@ fn collect_mandate_cover(
         hold => hold,
     };
     let protected = crate::gate::mandate_gates::ProtectedPaths::of(&gates);
+    if store_heads.is_none() && specs.iter().any(|s| s.named && s.current.is_none()) {
+        store_heads = Some(crate::pr_train_store_refresh::heads(&store_root));
+    }
     let id = decide(&ShipCheck {
         state: &state,
         now: chrono::Utc::now(),
         grant: grant.as_ref().map(|(s, p)| (s.as_str(), p.as_str())),
         specs: &specs,
+        store_heads: store_heads.as_ref(),
         specs_resolved: forge_resolved && !ids.is_empty(),
         candidates: &candidates,
         policy: &policy,
@@ -1199,6 +1226,10 @@ mod task_2067_trace_resolution_tests;
 #[cfg(test)]
 #[path = "tests/bug_2702_promotion_cover_tests.rs"]
 mod bug_2702_promotion_cover_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_2727_mandate_store_pull_tests.rs"]
+mod bug_2727_mandate_store_pull_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_2704_conflicted_history_tests.rs"]

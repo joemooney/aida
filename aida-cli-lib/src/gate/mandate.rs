@@ -1453,6 +1453,15 @@ pub(crate) fn field_change_versions(req: &aida_core::Requirement) -> Vec<aida_co
     out
 }
 
+/// Local and tracking commit IDs for missing-spec diagnostics.
+// trace:BUG-2727 | ai:codex
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct StoreHeads {
+    pub local: Option<String>,
+    pub origin: Option<String>,
+    pub branch: String,
+}
+
 /// Everything the mandate ship decision weighs, gathered by the caller.
 // trace:STORY-1698 | ai:claude
 pub(crate) struct ShipCheck<'a> {
@@ -1461,6 +1470,7 @@ pub(crate) struct ShipCheck<'a> {
     /// `(seat, principal)` of the caller's VALIDATED seat grant.
     pub grant: Option<(&'a str, &'a str)>,
     pub specs: &'a [ShipSpec],
+    pub store_heads: Option<&'a StoreHeads>,
     /// Did the forge confirm what the PR ships?
     pub specs_resolved: bool,
     pub candidates: &'a [crate::gate::review_verdict::RecordedVerdict],
@@ -1579,6 +1589,12 @@ pub(crate) enum MandateRefusal {
     },
     OverrideStale,
     SpecsUnresolved(Option<String>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
+    // trace:BUG-2727 | ai:codex
+    SpecsMissing {
+        ids: Vec<String>,
+        heads: StoreHeads,
+        refresh: Option<String>,
+    },
     // trace:TASK-1790 | ai:codex
     TraceEvidenceUnreadable(String),
     // `source`: where the spec came from. trace:BUG-2947 | ai:claude
@@ -1648,6 +1664,20 @@ impl MandateRefusal {
             }
             Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()
+            }
+            Self::SpecsMissing { ids, heads, refresh } => {
+                let local = heads.local.as_deref().unwrap_or("none");
+                let origin = heads.origin.as_deref().unwrap_or("not fetched");
+                let tips = format!("local store {local:.12}, origin/{} {origin:.12}", heads.branch);
+                let retry = "Run `aida db sync --pull`, then retry";
+                if ids.is_empty() {
+                    let why = refresh.as_deref().unwrap_or("unknown refresh error");
+                    format!("The store could not be brought up to date ({why}; {tips}). {retry}.")
+                } else {
+                    let ids = ids.iter().map(|id| aida_core::node_alias::display_spec_id(id)).collect::<Vec<_>>().join(", ");
+                    let failure = refresh.as_ref().map_or_else(String::new, |why| format!("; store pull failed: {why}"));
+                    format!("Unresolved spec IDs {ids} ({tips}{failure}). {retry}; name specs by their full ID in the branch name or PR title.")
+                }
             }
             Self::TraceEvidenceUnreadable(why) => format!(
                 "the PR's mandate exclusion evidence could not be read ({why})"
@@ -2015,6 +2045,20 @@ fn hold_cover<'a>(c: &ShipCheck<'a>) -> std::result::Result<&'a Mandate, Mandate
     }
     if !c.specs_resolved || !c.specs.iter().any(|s| s.named) {
         return Err(MandateRefusal::SpecsUnresolved(None));
+    }
+    // trace:BUG-2727 | ai:codex
+    let ids: Vec<_> = c
+        .specs
+        .iter()
+        .filter(|s| s.named && s.current.is_none())
+        .map(|s| s.id.clone())
+        .collect();
+    if !ids.is_empty() {
+        return Err(MandateRefusal::SpecsMissing {
+            ids,
+            heads: c.store_heads.cloned().unwrap_or_default(),
+            refresh: None,
+        });
     }
     let ledger = c
         .ledger

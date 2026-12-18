@@ -59,9 +59,7 @@ pub(crate) use status::{
 };
 #[path = "pr_train_promotion.rs"]
 pub(crate) mod promotion;
-// trace:BUG-2750 | ai:codex
-#[path = "pr_train_store_refresh.rs"]
-mod store_refresh;
+use crate::pr_train_store_refresh as store_refresh;
 #[path = "pr_train_verified.rs"]
 mod verified;
 #[cfg(test)]
@@ -3271,6 +3269,7 @@ impl MemberChecks for LiveChecks<'_> {
                     | LedgerUnreadable(_)
                     | HistoryUnreadable { .. }
                     | SpecsUnresolved(_)
+                    | SpecsMissing { .. }
                     | ChangedPathsUnresolved => MemberGateError::Unavailable(message),
                     _ => MemberGateError::Refused(message),
                 };

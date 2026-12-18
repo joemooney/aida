@@ -9,7 +9,6 @@ use crate::mandate::{
     emit_changed, statusline_segment, store_history_alias_ids, store_history_alias_map,
     store_history_versions, store_history_versions_optional, StoreHistoryBatch,
 };
-use MandateRefusal::SpecsUnresolved;
 
 const HEAD: &str = "1aca4e3e9251aaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OLD: &str = "08834c6045a9bbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -161,6 +160,7 @@ impl Case {
             now: self.now,
             grant: self.grant,
             specs: &self.specs,
+            store_heads: None,
             specs_resolved: self.specs_resolved,
             candidates: &self.candidates,
             policy: &self.policy,
@@ -430,7 +430,9 @@ fn unresolved_specs_fail_closed() {
         current: None,
         history: Ok(Vec::new()),
     }];
-    assert_eq!(c.decide(), Err(SpecsUnresolved(Some("TASK-404".into()))));
+    assert!(
+        matches!(c.decide(), Err(MandateRefusal::SpecsMissing { ids, .. }) if ids == ["TASK-404"])
+    );
 }
 
 // ── Acceptance: stop takes effect immediately; ledger entries exist ────────
@@ -1705,6 +1707,7 @@ fn a_solo_self_approval_never_covers_a_mandate_ship_or_release() {
         now: c.now,
         grant: c.grant,
         specs: &c.specs,
+        store_heads: None,
         specs_resolved: c.specs_resolved,
         candidates: &c.candidates,
         policy: &c.policy,
@@ -1739,7 +1742,7 @@ fn task_1800_dangling_trace_id_is_allowed_while_named_unknown_still_refuses() {
     });
     assert_eq!(c.decide(), Ok(active(false).id));
 
-    // A named ID with no current version still fails closed with SpecsUnresolved.
+    // A named ID with no current version still fails closed with SpecsMissing.
     let mut c = Case::ok();
     c.specs.push(ShipSpec {
         id: "TASK-404".into(),
@@ -1749,7 +1752,9 @@ fn task_1800_dangling_trace_id_is_allowed_while_named_unknown_still_refuses() {
         current: None,
         history: Ok(Vec::new()),
     });
-    assert_eq!(c.decide(), Err(SpecsUnresolved(Some("TASK-404".into()))));
+    assert!(
+        matches!(c.decide(), Err(MandateRefusal::SpecsMissing { ids, .. }) if ids == ["TASK-404"])
+    );
 
     // Unreadable history on a trace-derived ID still fails closed.
     let mut c = Case::ok();
@@ -2744,6 +2749,7 @@ fn bug_2214_the_rework_release_path_never_accepts_a_cleared_hold() {
         now: c.now,
         grant: c.grant,
         specs: &c.specs,
+        store_heads: None,
         specs_resolved: c.specs_resolved,
         candidates: &c.candidates,
         policy: &c.policy,

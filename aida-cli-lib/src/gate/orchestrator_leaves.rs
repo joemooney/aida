@@ -214,6 +214,9 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::pr_cmd::pr_gate_subject",
             "crate::pr_cmd::ship_unlabel_failure",
             "crate::pr_ship",
+            // trace:BUG-2727 | ai:codex — store transport and diagnostic Git metadata.
+            "crate::pr_train_store_refresh::fast_forward_from_origin",
+            "crate::pr_train_store_refresh::heads",
             "crate::shipped_linkage::has_shipped_commit_on_default_branch",
             "crate::store_sync::detect_distributed_store_from",
         ],

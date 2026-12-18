@@ -713,6 +713,8 @@ mod pr_rebase;
 mod pr_ship;
 mod pr_ship_batch;
 mod pr_train;
+// trace:BUG-2727 | ai:codex — shared store I/O, below the train and mandate callers.
+mod pr_train_store_refresh;
 mod presence;
 mod presence_cmd;
 mod process_probe;
