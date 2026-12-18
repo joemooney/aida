@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T20:21:37.087382549Z
+modified_at: 2026-12-18T20:22:52.350955284Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -1073,6 +1073,25 @@ comments:
   created_at: 2026-12-18T20:21:37.087382549Z
   modified_at: 2026-12-18T20:21:37.087382549Z
   session_id: 01a28a94-55c7-7151-8cee-7a4c778e87c8
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28ad2-5da7-7fb0-aec2-c564859155dd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6328):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d803b21e56d5
+    Recorded: 2026-12-18T20:19:36.987219020+00:00
+    Findings:
+    1. The private rollback can silently drop an unrelated peer commit when it loses the live rebase backend (git_ops.rs:3719-3730, private_rebase.rs:58-75). With shared rebase.backend=apply, a live onbranch include overriding it to merge, and an intentionally empty peer commit after the rejected commit, pinned main efbf8874f710b4c31ad945d447585215b46190e7 runs the merge backend and retains the peer commit. The new detached replay misses the backend override and publishes the apply result. Git rebase documents that apply drops intentionally empty commits and merge keeps them by default. Preserve the effective live backend and cover an empty peer commit in a rollback fixture.
+    2. Copying present keys does not preserve the live default for an absent signing key setting (git_ops.rs:3719-3725, private_rebase.rs:58-75). In a standalone .aida-store with no live commit.gpgSign, let an existing gitdir include for linked-worktree admin directories set commit.gpgSign=true and a signer unavailable for the store. Pinned main efbf8874f710b4c31ad945d447585215b46190e7 performs the rollback unsigned. The detached linked checkout reads that include and the non-projected commit.gpgSign remains active, so rollback fails and leaves the rejected commit on the branch. Preserve the effective live signing default as well as explicit live overrides. Cover the case with a scratch-only include.
+    3. A relative signing program is resolved from the wrong checkout (git_ops.rs:3719-3730, private_rebase.rs:53-75). With live commit.gpgSign=true and gpg.program=../signer naming a working signer next to the live store, pinned main efbf8874f710b4c31ad945d447585215b46190e7 invokes the signer from the live checkout and succeeds. The PR copies ../signer verbatim and runs Git from the nested private checkout, so that signer is absent there and rollback fails. Preserve the live path resolution for supported signer configuration and exercise a relative signer in the signing fixture.
+    4. The signing configuration copy changes valid Linux path bytes (git_ops.rs:3719-3724 and run_git_result at line 136). With commit.gpgSign enabled and a valid absolute gpg.program path containing a non-UTF-8 filename byte set by a live-only gitdir include, pinned main efbf8874f710b4c31ad945d447585215b46190e7 lets Git consume the original bytes and sign. The new git config read converts that byte to U+FFFD before constructing the private rebase argument. The configured executable cannot be found, leaving the rejected commit in place. Read the NUL-delimited output as bytes and carry OS-string arguments, with a byte-preserving fixture.
+    5. Deferred follow-up. The new config pins are rendered verbatim by run_git_result if launching the private rebase fails (git_ops.rs:126-132 and 3719-3730). The signed brief says to print no value. For example, a long list of matching config entries can exceed the process argument limit, then the error returned to callers includes every projected signing value. Keep config values out of the command error and exercise a spawn failure.
+    6. Deferred follow-up. Correct the PR body note that a detached store previously ran the rebase in place. At pinned main efbf8874f710b4c31ad945d447585215b46190e7, with_store_write_lock already calls ensure_store_write_safe and rejects detached HEAD before invoking the rollback closure (store_lock.rs:687-697 and git_ops.rs store_worktree_issue). The new symbolic-ref is an additional check during publication setup.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T20:22:52.071549372Z
+  modified_at: 2026-12-18T20:22:52.071549372Z
+  session_id: 01a28ac0-f7ae-7852-b2c8-4ec2e72e1b9e
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
