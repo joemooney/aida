@@ -34,12 +34,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-18T22:03:03.189817697Z
+modified_at: 2026-12-18T22:04:28.897284936Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
 - deferred-comment:finding-hash:022ddf9e
 - deferred-comment:finding-hash:0f27f471
+- deferred-comment:finding-hash:0f42f212
 - deferred-comment:finding-hash:1bd8de56
 - deferred-comment:finding-hash:1bd9f8e0
 - deferred-comment:finding-hash:1e447f6b
@@ -62,12 +63,14 @@ tags:
 - deferred-comment:finding-hash:84ced9fd
 - deferred-comment:finding-hash:87963f1b
 - deferred-comment:finding-hash:9457988f
+- deferred-comment:finding-hash:945d10b4
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
 - deferred-comment:finding-hash:9db9be57
 - deferred-comment:finding-hash:a1bf8f6d
 - deferred-comment:finding-hash:a30a27ae
+- deferred-comment:finding-hash:a959ece0
 - deferred-comment:finding-hash:a9b41305
 - deferred-comment:finding-hash:aee5ce13
 - deferred-comment:finding-hash:af3cfb2f
@@ -3365,6 +3368,42 @@ comments:
   modified_at: 2026-12-18T22:03:03.189817697Z
   session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28b2f-6391-7461-afa1-030bb0bfb076
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:945d10b4
+
+    from-review:PR-6333
+    Reviewed sha: 448da363a4a8ffa902dee038cae3a7fbff85a64a
+
+    Deferred follow-up — BUG-2868, sketch lines 115–129. Assign AC2 reporting to an explicit slice and add output assertions for both the missing-folder pickup message and a partial cleanup. Slice 5 lists session_end.rs and seat_clone.rs, but the unconditional clean-and-covered message it identifies is emitted in queue_cmd/work.rs:6732–6738 before end runs. Correct outcomes inside end alone would leave that message in place.
+  created_at: 2026-12-18T22:04:28.433468470Z
+  modified_at: 2026-12-18T22:04:28.433468470Z
+  session_id: 01a28b2c51fb
+- id: 01a28b2f-6486-7fb0-a51b-751aaa43e326
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a959ece0
+
+    from-review:PR-6333
+    Reviewed sha: 448da363a4a8ffa902dee038cae3a7fbff85a64a
+
+    Deferred follow-up — BUG-2868, sketch lines 92–108 and 124–129. Make the participating teardown guards explicit prerequisites for enabling automatic cleanup and resolve or justify the outer receipt rollback deferral at that boundary. The plan calls slices 3 and 4 worthwhile and gives the receipt rollback no implementation slice. session_start.rs:1791–1801 still releases a pin outside the proposed guard, so the plan cannot rely on the guard plus pin OID alone as exclusive ownership evidence. Add a receipt-path test or specify the separate identity fence that permits the deferral.
+  created_at: 2026-12-18T22:04:28.678908503Z
+  modified_at: 2026-12-18T22:04:28.678908503Z
+  session_id: 01a28b2c51fb
+- id: 01a28b2f-6561-7d53-977d-845031dc5c3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f42f212
+
+    from-review:PR-6333
+    Reviewed sha: 448da363a4a8ffa902dee038cae3a7fbff85a64a
+
+    Deferred follow-up — BUG-2868, sketch lines 98–108 and 121–129. Before releasing implementation of slice 5, carry forward the spec's advisor-signoff gate and spell out who can publish the lease-bound intent, what makes its write committed before removal, and how a retry refuses partial, stale or foreign intent. Confirm the published-origin route as a Refs-only slice at signoff because AC3 explicitly requires complete salvage proof for the full bug. A record described only as durable and bound to the seat and lease leaves these acceptance and authority decisions open.
+  created_at: 2026-12-18T22:04:28.897281061Z
+  modified_at: 2026-12-18T22:04:28.897281061Z
+  session_id: 01a28b2c51fb
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
