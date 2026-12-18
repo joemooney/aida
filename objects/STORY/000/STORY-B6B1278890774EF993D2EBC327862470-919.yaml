@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T02:45:04.643842093Z
+modified_at: 2026-12-18T03:35:49.272834662Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -691,6 +691,13 @@ comments:
   created_at: 2026-12-18T02:45:04.643838377Z
   modified_at: 2026-12-18T02:45:04.643838377Z
   session_id: 01a286e1a5b2
+- id: 01a28738-6408-7d80-91e9-8587a52a8012
+  author: joe
+  content: 'ADVISOR RULING 20:41 MST: S4''(b1) brief SIGNED: .aida/tmp/brief-STORY-3607-s4pb1-signed.md (sha256 a2f5dbecd57c), codex, branch story-3607-s4pb1-check-display, launch after #6263 lands, <=300 (est 130), Refs, clean review, no landing on a ruling. R1 b1 may land meeting no AC alone (display/evidence only). R2 one branch per slice. R3 b2 hard cap 300; split by behaviour with tests beside their code, never code and tests apart. R4 final gate outcome = one train_ci.gate record at collect beside train_ci.initial. R5 record-only thread-local keyed by train tip accepted (a struct field would touch gate/); cleared at train end; nothing decides on it.'
+  created_at: 2026-12-18T03:35:49.272834662Z
+  modified_at: 2026-12-18T03:35:49.272834662Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
