@@ -4,6 +4,7 @@
 //! fact that is missing, unreadable or of an unexpected type fails.
 // trace:STORY-3597 | ai:claude
 
+use std::io::{sink, Write};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -95,6 +96,12 @@ pub(crate) fn apply(
         }
     }
     ctx
+}
+
+/// Only a terminal stderr: a gone or stalled pipe reader must not kill or block the launch.
+// trace:STORY-3597 | ai:claude
+pub(crate) fn terminal_notice(on: bool, w: &mut dyn Write) -> Box<dyn Write + '_> {
+    on.then_some(w).map_or(Box::new(sink()), |w| Box::new(w))
 }
 
 /// The cheap facts run first, in order; the probe runs only when all hold.

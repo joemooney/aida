@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::{
     apply, check, paste_images, paste_images_at, paste_images_within, resolve_paste_images,
-    Attended, Probe, Refusal,
+    terminal_notice, Attended, Probe, Refusal,
 };
 use crate::contained_boundary::WRITE_TOOLS;
 use crate::launch::{spawn_agent, LaunchContext, LaunchRequest};
@@ -214,6 +214,23 @@ fn story_3597_apply_writes_the_off_line_best_effort() {
         &mut Failing,
     );
     assert_eq!(envs(&spawn_agent(&got).unwrap()), main);
+}
+
+/// With stderr no terminal, a refusal writes nothing and the launch goes on.
+// trace:STORY-3597 | ai:claude
+#[test]
+fn story_3597_no_terminal_no_notice_and_the_launch_goes_on() {
+    let s = seat();
+    let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
+    for args in [off, argv(&s.2)] {
+        let main = envs(&spawn_agent(&ctx(&s, args.clone(), &DISPLAY)).unwrap());
+        let (mut out, how, at) = (Vec::new(), how(None, false), ctx(&s, args, &DISPLAY));
+        let mut notice = terminal_notice(false, &mut out);
+        let got = apply(at, &how, |_| Probe::Unknown, |_| true, &mut notice);
+        drop(notice);
+        assert_eq!(envs(&spawn_agent(&got).unwrap()), main);
+        assert!(out.is_empty(), "{}", String::from_utf8_lossy(&out));
+    }
 }
 
 #[test]

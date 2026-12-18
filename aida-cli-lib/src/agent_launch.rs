@@ -8037,7 +8037,8 @@ pub(crate) fn build_generation_command(
     let ctx = ctx.with_display_terminal(Some(foreground), background, role, Some(posture));
     // A contained Claude seat gets the display only through these checks.
     // trace:STORY-3597 | ai:claude
-    use crate::launch::display_checks::{apply, own_sandbox, paste_images, Attended, Probe};
+    use crate::launch::display_checks::{apply, Attended, Probe};
+    use crate::launch::display_checks::{own_sandbox, paste_images, terminal_notice};
     let ctx = if posture == "aida" && own_sandbox(&ctx) {
         let how = Attended {
             binary,
@@ -8048,7 +8049,8 @@ pub(crate) fn build_generation_command(
         };
         // The probe comes in a later slice; until then paste stays off.
         let stderr = &mut std::io::stderr();
-        apply(ctx, &how, |_| Probe::Unknown, paste_images, stderr)
+        let mut notice = terminal_notice(std::io::IsTerminal::is_terminal(&*stderr), stderr);
+        apply(ctx, &how, |_| Probe::Unknown, paste_images, &mut notice)
     } else {
         ctx
     };
