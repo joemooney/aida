@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T05:49:14.765793901Z
+modified_at: 2026-12-18T05:50:14.624124099Z
 req_type: Bug
 tags:
 - agreed-id
@@ -313,6 +313,12 @@ comments:
   content: Implementer push 3ca7118d81dd declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-18T05:48:29.659490555Z
   modified_at: 2026-12-18T05:48:29.659490555Z
+  session_id: 01a2874d8637
+- id: 01a287b3-7460-7b62-a4ad-5016f0f503fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2727-mandate-agreed-ids` at head `3ca7118d81dd512f24a288b24a62e03a60a7cf9f`.'
+  created_at: 2026-12-18T05:50:14.624107172Z
+  modified_at: 2026-12-18T05:50:14.624107172Z
   session_id: 01a2874d8637
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
