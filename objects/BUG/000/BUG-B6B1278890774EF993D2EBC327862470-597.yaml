@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T18:54:01.125496461Z
+modified_at: 2026-12-18T19:17:42.726665377Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -948,6 +948,15 @@ comments:
   modified_at: 2026-12-18T18:49:49.672642452Z
   session_id: 01a28a70-5cb5-73e0-a05c-3be3251fd895
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a96-b6c6-71e1-9e17-e4a9915cf89b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 33fb092652c (PR 6324, fix round r1). Change: the store rollback reads the live store's effective commit.gpgSign and passes -c commit.gpgSign=false to the private replay only when it is false; it never passes true, and a failed read adds nothing. The inventory rows for PrivateWorktree::replay name both entry points. Evidence: the new test rollback_keeps_a_live_only_unsigned_setting (the fixture proves live=false and ordinary worktree=true). Must-fail runs: S1 never-add fails the new test, S2 always-add fails failed_rollback_leaves_the_live_store_untouched, and the updateRefs mutation fails rollback_drops_only_its_own_commit. Probes: --type=bool canonicalizes the value; an invalid value makes the read fail, so nothing is added; when signing is unset everywhere, adding false matches the default; a non-store repository is unchanged. Residual risk: deferred as ruled, a live-only include that turns signing ON and rebaseMerges set per branch are not projected into the private checkout.
+  created_at: 2026-12-18T19:17:42.726665377Z
+  modified_at: 2026-12-18T19:17:42.726665377Z
+  session_id: 01a28a80acfa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
