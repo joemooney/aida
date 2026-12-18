@@ -1,0 +1,21 @@
+{
+  "id": "9cc32064-a7fc-4473-8db3-5f8159fe3e93",
+  "thread_id": "9cc32064-a7fc-4473-8db3-5f8159fe3e93",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797595082097,
+  "body": "pushed: #6303 @08177212634 (STORY-2859 P1c, codex), lane ended, spec Approved, read OK against db6323cc002b (70 added lines, cap 70). dell1 is empty now: S2'd r1 waits for BUG-2883 to be Approved; the rest waits for PRs on main.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:219024c97dec822b5127aac60161496c371c3bfaa7e987614f267bdb289f92e0",
+  "from_vendor": "claude"
+}
