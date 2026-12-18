@@ -5,3 +5,10 @@ last_by:
   session: 01a28974-05db-71a0-adcb-22b688fbb635
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6311 is approved at 99b93021 but held, and has not landed for 85 min: rework hold: CHANGES REQUESTED for PR-6311 at 19433648a02d (covered specs are missing; human clear required) -> rule on the hold on #6311, then land it; [STUCK-MERGE] #6317 is approved at 773065fc and has not landed for 33 min (approved at 773065fc3c67) -> land #6317 (the reconciler shows READY: add to next train)'
+due_since: 2026-12-18T16:57:00.389964005Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-18T16:57:00Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6311 is approved at 99b93021 but held, and has not landed for 85 min: rework hold: CHANGES REQUESTED for PR-6311 at 19433648a02d (covered specs are missing; human clear required) -> rule on the hold on #6311, then land it; [STUCK-MERGE] #6317 is approved at 773065fc and has not landed for 33 min (approved at 773065fc3c67) -> land #6317 (the reconciler shows READY: add to next train)'
