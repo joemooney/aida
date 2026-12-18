@@ -915,6 +915,19 @@ fn collect_mandate_cover(
             &gates,
             crate::gate::mandate_gates::GateOp::HoldClear,
         ),
+    })
+    // trace:BUG-2727 | ai:codex
+    // The joined IDs are for display only.
+    .map_err(|refusal| match refusal {
+        MandateRefusal::SpecsUnresolved(Some(_)) => MandateRefusal::SpecsUnresolved(Some(
+            specs
+                .iter()
+                .filter(|spec| spec.named && spec.current.is_none())
+                .map(|spec| spec.id.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        )),
+        refusal => refusal,
     })?;
     // trace:STORY-2771 | ai:claude
     let issued_supervised = matches!(&state, MandateState::Active(m) if m.include_supervised);

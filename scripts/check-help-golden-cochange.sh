@@ -3,7 +3,8 @@
 # help snapshot. The snapshot test (help_surface_matches_golden_snapshot) needs
 # a cargo build, so the LIGHT gate never runs it and a stale golden used to
 # surface only as a red CI run. This is the no-build proxy: it compares which
-# files the branch touched, nothing more.
+# files the branch touched.
+# Also require a stated reason for each new top-level command in the golden snapshot.
 #
 # Usage: scripts/check-help-golden-cochange.sh <base-ref>
 #
@@ -21,6 +22,30 @@ merge_base="$(git merge-base "$base" HEAD 2>/dev/null)" || {
   echo "check-help-golden-cochange: cannot resolve a merge base with '$base'; fetch it first" >&2
   exit 2
 }
+
+# A new top-level command needs a stated reason why it belongs in core
+# (ADR-602 point 7). The golden snapshot lists hidden commands too. Read
+# working-tree additions even when a commit has a `Help-Golden: unchanged`
+# trailer. trace:STORY-3962.AC3 | ai:codex
+reasons="scripts/core-command-reasons.txt"
+top_level() { sed -nE 's/^===== aida ([^ ]+)$/\1/p' | LC_ALL=C sort -u; }
+if git cat-file -e "$merge_base:$golden" 2>/dev/null; then
+  base_names="$(git show "$merge_base:$golden" | top_level)"
+  head_names="$(top_level <"$golden")"
+  new_names="$(LC_ALL=C comm -13 <(printf '%s\n' "$base_names") <(printf '%s\n' "$head_names"))"
+  unexplained=""
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    awk -v n="$name:" '$1 == n && $2 ~ /^[A-Z]+-[A-Z0-9-]*[0-9]+$/ && NF >= 5 { ok = 1 } END { exit !ok }' \
+      "$reasons" 2>/dev/null || unexplained="$unexplained $name"
+  done <<<"$new_names"
+  if [ -n "$unexplained" ]; then
+    echo "check-help-golden-cochange: new top-level command without a stated reason:$unexplained" >&2
+    echo "Core holds only the engine. Make it a subcommand or an aida-<name> extension," >&2
+    echo "or add '<command>: <SPEC-ID> <why it is engine>' to $reasons." >&2
+    exit 1
+  fi
+fi
 
 changed="$(git diff --name-only "$merge_base" HEAD)"
 surface="$(printf '%s\n' "$changed" | grep -E '^aida-cli-lib/src/([^/]+_args\.rs|command_registry\.rs)$' || true)"
