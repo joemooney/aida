@@ -42,15 +42,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T04:56:32.460991841Z
+modified_at: 2026-12-18T04:59:14.725566822Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
 - deferred-comment:finding-hash:1d8aab7b
 - deferred-comment:finding-hash:2243b495
+- deferred-comment:finding-hash:294034ba
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
+- deferred-comment:finding-hash:518e8e4f
 - deferred-comment:finding-hash:5a1b379a
+- deferred-comment:finding-hash:76c8f540
 - deferred-comment:finding-hash:7c8bd878
 - deferred-comment:finding-hash:9f261cc3
 - deferred-comment:finding-hash:ac2466a1
@@ -738,6 +741,42 @@ comments:
   created_at: 2026-12-18T04:56:32.460988804Z
   modified_at: 2026-12-18T04:56:32.460988804Z
   session_id: 01a28753773c
+- id: 01a28784-c262-7301-a7e7-7ea2c5d50e43
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:294034ba
+
+    from-review:PR-6271
+    Reviewed sha: 0f487b5ab67bf049903ed01b522be5fd9fda5902
+
+    Deferred follow-up — STORY-3607 AC6 says the check should say ‘why a train run is needed.’ With an otherwise skippable PR, an older green main build and a newer completed failed main workflow whose jobs page is empty, main_ci_state.rs:55–56 and train_ci_display.rs:148–152 forward workflow failure through newer_red_job. gate/train_ci.rs:96–97 consequently prints ‘newer red job on main’ in the check and trial despite having no failed job. At pinned main b39332f0601 this case incorrectly showed a possible skip, so the decision improves while its explanation remains inaccurate. Use a reason that covers workflow failure as well as job failure and assert it at the output boundary.
+  created_at: 2026-12-18T04:59:14.402961496Z
+  modified_at: 2026-12-18T04:59:14.402961496Z
+  session_id: 01a287824189
+- id: 01a28784-c2f9-7ea2-89c3-5eb6bc8c0f92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76c8f540
+
+    from-review:PR-6271
+    Reviewed sha: 0f487b5ab67bf049903ed01b522be5fd9fda5902
+
+    Deferred follow-up — main_ci_state.rs:116 adds a preview-only red classification for a cancelled workflow with a successful Build. The cancelled fixture hardcodes Build to failure, and the reported combined M1 mutation fails on the independent finished-failure cases. Removing just the cancelled/green-Build branch leaves the checked fixtures unchanged. Add a cancelled attempt with a green Build, no failed shard, and an older green run so the signed rule is exercised on its own.
+  created_at: 2026-12-18T04:59:14.553521756Z
+  modified_at: 2026-12-18T04:59:14.553521756Z
+  session_id: 01a287824189
+- id: 01a28784-c3a5-74c2-a2f1-a9ebf44d8a08
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:518e8e4f
+
+    from-review:PR-6271
+    Reviewed sha: 0f487b5ab67bf049903ed01b522be5fd9fda5902
+
+    Deferred follow-up — pr_train_check.rs:181–184 and :499–503 add production subject forwarding to the preview and trial. The preview regression populates Row.subject directly and the trial recorder regression exits at the rate-limit guard. A mutation that drops the real Member.subject at either entry point survives those fixtures. Extend recorded coverage across both entry points and assert the full advertised JSON proof, including the disjoint-only case and the tested/train tree coordinates. The paths are informational in this slice.
+  created_at: 2026-12-18T04:59:14.725563035Z
+  modified_at: 2026-12-18T04:59:14.725563035Z
+  session_id: 01a287824189
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
