@@ -114,4 +114,43 @@ if (cd "$TMP" && bash "$CHECK" no-such-ref) >"$TMP/.out" 2>&1; then
   exit 1
 fi
 
+# (i) A new top-level command needs a reason; trailers and subcommands differ.
+# trace:STORY-3962.AC3 | ai:codex
+REASONS="scripts/core-command-reasons.txt"
+mkdir -p "$TMP/scripts"
+g checkout -q main
+printf '===== aida \n===== aida list\n===== aida zed\n' >"$TMP/$GOLDEN"
+commit "golden with commands"
+branch i
+printf '===== aida \n===== aida list\n===== aida list sub\n===== aida zed\n' >"$TMP/$GOLDEN"
+commit "add a subcommand"
+expect_pass "a subcommand was treated as a top-level command"
+printf '===== aida \n===== aida land\n===== aida list\n===== aida zed\n' >"$TMP/$GOLDEN"
+expect_fail "an uncommitted unexplained command was not caught"
+commit $'add a command\n\nHelp-Golden: unchanged'
+expect_fail "an unexplained command was not caught"
+grep -F "without a stated reason: land" "$TMP/.out" >/dev/null
+for bad in '# land: STORY-1 decides what may land' 'landing: STORY-1 decides what may land' \
+  'land: decides what may land on main' 'land: STORY-1'; do
+  printf '%s\n' "$bad" >"$TMP/$REASONS"
+  expect_fail "accepted as a reason: $bad"
+done
+printf 'land: STORY-1 decides what may land\n' >"$TMP/$REASONS"
+expect_pass "a stated reason was refused"
+commit "state the reason"
+
+# (j) Removing a command needs no reason.
+branch j
+printf '===== aida \n===== aida list\n' >"$TMP/$GOLDEN"
+commit "remove a command"
+expect_pass "a removal was flagged"
+
+# (k) The trailer waives the surface co-change check only.
+branch k
+printf 'pub struct A; // shared parser\n' >"$TMP/aida-cli-lib/src/queue_args.rs"
+commit $'refactor args\n\nHelp-Golden: unchanged'
+printf '===== aida zzz\n' >>"$TMP/$GOLDEN"
+expect_fail "the trailer waived the reason check"
+grep -F "without a stated reason: zzz" "$TMP/.out" >/dev/null
+
 echo "check-help-golden-cochange fixtures: ok"
