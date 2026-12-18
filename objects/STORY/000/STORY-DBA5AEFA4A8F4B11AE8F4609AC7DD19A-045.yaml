@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T06:20:19.551692205Z
+modified_at: 2026-12-18T07:07:55.759519213Z
 req_type: Story
 tags:
 - containment
@@ -710,6 +710,15 @@ comments:
   created_at: 2026-12-18T06:13:31.736179086Z
   modified_at: 2026-12-18T06:13:31.736179086Z
   session_id: 01a287a4eec4
+- id: 01a287fa-93ef-7821-ab86-50fe44769956
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fd185d2e9da (PR 6280, S1b''). Acceptance evidence: story_3597_a_display_refusal_builds_the_command_with_paste_off. Through build_generation_command, a Settings refusal and a Probe refusal each return Ok(Command) with the main (paste-off) environment. It failed under both brief mutations (Probe leaves paste on; refusal returns Err). The final targeted story_3597 task_2708 run has 55 passed. Fixes: the refusal notice is removed (apply's writer, terminal_notice, Refusal::line, build_generation_command_with). task_2708's inventory line goes back to main's text. Probes: no writer is left on the refusal path; no test was weakened beyond deleting notice-only tests. Residual risk: on a contained attended launch the ordered checks still read settings and a local git ref (capped at 5s) before the probe refuses, where main read nothing. The brief keeps that. Saying why paste is off is deferred.
+  created_at: 2026-12-18T07:07:55.759519213Z
+  modified_at: 2026-12-18T07:07:55.759519213Z
+  session_id: 01a287cec2aa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
