@@ -7,7 +7,7 @@ use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
@@ -497,6 +497,9 @@ fn check_message(
     Ok(())
 }
 
+// The read-ahead may not eat the time of the check itself. trace:BUG-2877 | ai:claude
+const PREFETCH_LIMIT: Duration = Duration::from_secs(10);
+
 pub(super) struct Intake {
     pub private: Private,
     checkout: Private,
@@ -507,6 +510,10 @@ pub(super) struct Intake {
     _lock: fs::File,
     message_lock: Option<fs::File>,
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
+    // Raw commits, apart from files: a tree entry must never find a commit's bytes.
+    // trace:BUG-2877 | ai:claude
+    commits: RefCell<BTreeMap<String, Vec<u8>>>,
+    prefetch_failed: Cell<bool>,
     checked: RefCell<CheckedMessages>,
 }
 
@@ -697,6 +704,8 @@ impl Intake {
             _lock: lock,
             message_lock,
             blobs: RefCell::new(BTreeMap::new()),
+            commits: RefCell::default(),
+            prefetch_failed: Cell::default(),
             checked: RefCell::default(),
         })
     }
@@ -760,6 +769,76 @@ impl Intake {
         Ok(bytes)
     }
 
+    /// Fills `commits` and `blobs` with two Git processes. It decides nothing: what is
+    /// missing here is read singly and judged by the loop. All or nothing is kept.
+    // trace:BUG-2877 | ai:claude
+    fn prefetch(&self, tip: &str, commits: &[&str], deadline: Instant) -> Result<()> {
+        let run = |args: &[&str], input: &str, cap: usize| -> Result<Vec<u8>> {
+            let mut cmd = git_command(&self.worktree);
+            cmd.args(args);
+            let (status, bytes) = transport_process::bounded(cmd, input.as_bytes(), cap, deadline)?;
+            anyhow::ensure!(status.success(), "Intake read-ahead failed");
+            Ok(bytes)
+        };
+        // Histories only add files, so the newest tree names every valid one.
+        let tree = run(&["ls-tree", "-rz", "--full-tree", tip], "", CAP)?;
+        let tree = String::from_utf8(tree)?;
+        let mut seen = BTreeSet::new();
+        let mut want: Vec<(&str, &str)> = commits
+            .iter()
+            .filter(|id| !self.commits.borrow().contains_key(**id))
+            .map(|id| (*id, "commit"))
+            .collect();
+        want.extend(
+            tree.split('\0')
+                .filter_map(|e| e.strip_prefix("100644 blob ")?.split_once('\t'))
+                .filter(|(id, _)| !self.blobs.borrow().contains_key(*id) && seen.insert(*id))
+                .map(|(id, _)| (id, "blob")),
+        );
+        if want.is_empty() {
+            return Ok(());
+        }
+        let ids: String = want.iter().map(|(id, _)| format!("{id}\n")).collect();
+        let sizes = String::from_utf8(run(&["cat-file", "--batch-check"], &ids, CAP)?)?;
+        let (mut kept, mut input, mut sum) = (vec![], String::new(), 0usize);
+        for ((id, kind), line) in want.into_iter().zip(sizes.lines()) {
+            let size = line
+                .strip_prefix(&format!("{id} {kind} "))
+                .and_then(|size| size.parse::<usize>().ok())
+                .filter(|size| *size <= ENVELOPE_LIMIT && sum + size <= 32 * 1024 * 1024);
+            if let Some(size) = size {
+                sum += size;
+                input += &format!("{id}\n");
+                kept.push((id, kind, size));
+            }
+        }
+        if kept.is_empty() {
+            return Ok(());
+        }
+        let cap = sum + 128 * kept.len();
+        let bytes = run(&["cat-file", "--batch", "--buffer"], &input, cap)?;
+        let (mut rest, mut read) = (bytes.as_slice(), vec![]);
+        for (id, kind, size) in kept {
+            let header = format!("{id} {kind} {size}\n");
+            rest = rest
+                .strip_prefix(header.as_bytes())
+                .filter(|rest| rest.get(size) == Some(&b'\n'))
+                .context("Intake read-ahead is incomplete")?;
+            read.push((id, kind, rest[..size].to_vec()));
+            rest = &rest[size + 1..];
+        }
+        anyhow::ensure!(rest.is_empty(), "Intake read-ahead is too long");
+        for (id, kind, bytes) in read {
+            let memory = if kind == "commit" {
+                &self.commits
+            } else {
+                &self.blobs
+            };
+            memory.borrow_mut().insert(id.to_owned(), bytes);
+        }
+        Ok(())
+    }
+
     // One checkpoint per branch; legacy keeps its name. trace:BUG-2877 | ai:claude
     fn checkpoint_name(&self, branch: &str) -> String {
         if self.profile.version == 1 {
@@ -813,16 +892,24 @@ impl Intake {
             });
         // Skip only commits accepted before this pull; c.tip is a listed commit.
         if let Some(c) = &checkpoint {
-            let accepted = match self.branch_tip(branch)? {
-                Some(accepted) => self.ancestor(&c.tip, &accepted)?,
-                None => false,
-            };
-            if !accepted {
+            let accepted = self.branch_tip(branch).and_then(|accepted| match accepted {
+                Some(accepted) => self.ancestor(&c.tip, &accepted),
+                None => Ok(false),
+            });
+            // For v2 a failed probe is a cache miss too; v1 still refuses.
+            if !accepted.or_else(|e| {
+                if self.profile.version == 1 {
+                    Err(e)
+                } else {
+                    Ok(false)
+                }
+            })? {
                 checkpoint = None;
             }
         }
         self.verified_ci.borrow_mut().clear();
-        if let Some(c) = &checkpoint {
+        // V2 histories hold no CI results. trace:BUG-2877 | ai:claude
+        if let Some(c) = checkpoint.as_ref().filter(|_| self.profile.version == 1) {
             let paths = self.ci_paths(&c.tip)?;
             if paths.len() != c.verified_ci.len() {
                 bail!("Invalid CI checkpoint verification set");
@@ -842,6 +929,19 @@ impl Intake {
         let mut parent: Option<&str> = None;
         if commits.lines().count() > 4096 {
             bail!("Intake history exceeds 4096 commits");
+        }
+        let needed: Vec<&str> = commits
+            .lines()
+            .filter_map(|line| line.split_whitespace().next())
+            .skip_while(|id| checkpoint.as_deref().is_some_and(|tip| tip != *id))
+            .collect();
+        // The error is dropped on purpose: the loop reads singly what is missing. One
+        // failure ends the attempts of this command, since each could cost 10 s.
+        // trace:BUG-2877 | ai:claude
+        if !self.prefetch_failed.get() {
+            let until = deadline.min(Instant::now() + PREFETCH_LIMIT);
+            self.prefetch_failed
+                .set(self.prefetch(tip, &needed, until).is_err());
         }
         for line in commits.lines() {
             if Instant::now() >= deadline {
@@ -863,7 +963,11 @@ impl Intake {
                 &["ls-tree", "-rtz", "--full-tree", fields[0]],
                 &[],
             )?;
-            let raw_commit = git(&self.worktree, &["cat-file", "commit", fields[0]], &[])?;
+            let known = self.commits.borrow().get(fields[0]).cloned();
+            let raw_commit = match known {
+                Some(bytes) => bytes,
+                None => git(&self.worktree, &["cat-file", "commit", fields[0]], &[])?,
+            };
             let raw_commit = std::str::from_utf8(&raw_commit).context("Invalid intake commit")?;
             let (headers, message) = raw_commit
                 .split_once("\n\n")
@@ -1050,8 +1154,12 @@ impl Intake {
     // Candidate/quarantine validation never replaces proof of an accepted tip.
     // trace:TASK-3096 | ai:codex
     fn checkpoint(&self, tip: &str, branch: &str) -> Result<()> {
-        let verified_ci = self
-            .ci_paths(tip)?
+        let paths = if self.profile.version == 1 {
+            self.ci_paths(tip)?
+        } else {
+            vec![]
+        };
+        let verified_ci = paths
             .iter()
             .map(|path| if self.ci_verified(path) { '1' } else { '0' })
             .collect();
@@ -2207,6 +2315,8 @@ mod bug_2881_git_lock_tests {
             },
             message_lock: None,
             blobs: RefCell::default(),
+            commits: RefCell::default(),
+            prefetch_failed: Cell::default(),
             checked: RefCell::default(),
         })
     }
@@ -2233,6 +2343,29 @@ mod bug_2881_git_lock_tests {
         intake.history(&tip)?;
         intake.history(&tip)?;
         assert_eq!(CONTENT_CHECKS.get(), 4);
+        Ok(())
+    }
+
+    // trace:BUG-2877 | ai:claude
+    #[test]
+    fn bug_2877_expired_read_ahead_keeps_nothing() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let receipt = Receipt {
+            version: 1,
+            checksum: "1".repeat(64),
+            action: Action::Dismiss,
+            operation: uuid::Uuid::from_u128(1).to_string(),
+            destination: None,
+        };
+        let path = format!("receipts/{}.json", receipt.checksum);
+        let tip = intake.build(None, &path, &serde_json::to_vec(&receipt)?)?;
+        let sizes = || (intake.commits.borrow().len(), intake.blobs.borrow().len());
+        assert_eq!(sizes(), (1, 1));
+        intake.commits.borrow_mut().clear();
+        intake.blobs.borrow_mut().clear();
+        assert!(intake.prefetch(&tip, &[&tip], Instant::now()).is_err());
+        assert_eq!(sizes(), (0, 0));
         Ok(())
     }
 
