@@ -1,0 +1,21 @@
+{
+  "id": "dfc2f076-825f-4e64-9c8e-4aa81837b619",
+  "thread_id": "dfc2f076-825f-4e64-9c8e-4aa81837b619",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797558363066,
+  "body": "Advisor 18:48: BUG-2840 r1 brief SIGNED (.aida/tmp/brief-BUG-2840-s1p-r1-signed.md 00d0bfe302ef, on dell1). #6242 landed a79b6013bd9; STORY-3597 S1b queued (branch story-3597-s1b-probe cut; dell1 ref fetch skipped, git busy there: please fetch before launch).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:4e5eec4ee4189e6759148f875722f3e4946774721b17b187e87f7405f877c4fe",
+  "from_vendor": "claude"
+}
