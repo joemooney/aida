@@ -428,6 +428,12 @@ fn text(bytes: Vec<u8>) -> Result<String> {
 
 // trace:BUG-2877 | ai:codex
 type CheckedMessages = BTreeMap<(String, String), (&'static str, String, Option<String>)>;
+
+// trace:BUG-2877 | ai:codex
+#[cfg(test)]
+thread_local! {
+    static CONTENT_CHECKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 fn check_message(
     cache: &mut CheckedMessages,
     (folder, checksum): (&str, &str),
@@ -438,6 +444,8 @@ fn check_message(
     let (parsed_folder, parsed_checksum, node) = match cache.entry((folder.into(), oid.into())) {
         Entry::Occupied(entry) => entry.into_mut(),
         Entry::Vacant(entry) => {
+            #[cfg(test)]
+            CONTENT_CHECKS.with(|count| count.set(count.get() + 1));
             let value = match folder {
                 "observations" => (
                     "observations",
@@ -2130,6 +2138,88 @@ mod bug_2881_git_lock_tests {
         assert_eq!(error.to_string(), "Intake digest filename mismatch");
     }
 
+    fn receipt_intake(root: &Path) -> Result<Intake> {
+        let worktree = root.join("intake/worktree");
+        let git_dir = worktree.join(".git");
+        let mut dirs = fs::DirBuilder::new();
+        dirs.mode(0o700).recursive(true).create(&git_dir)?;
+        git(&worktree, &["init", "--quiet", "--template="], &[])?;
+        let private = Private::open(&root.join("intake"))?;
+        let writer = "a".repeat(32);
+        Ok(Intake {
+            _lock: private.lock()?,
+            private,
+            checkout: Private::open(&git_dir)?,
+            worktree,
+            ci_snapshot: RefCell::default(),
+            verified_ci: RefCell::default(),
+            profile: Profile {
+                version: 2,
+                remote: root.join("remote").display().to_string(),
+                deny_patterns: vec![],
+                inbox: false,
+                role: Some(IntakeRole::Processor),
+                producer_branch: Some(format!("refs/heads/aida-feedback-{}", "b".repeat(32))),
+                receipt_branches: vec![format!("refs/heads/aida-feedback-receipts-{writer}")],
+                writer_id: Some(writer),
+            },
+            message_lock: None,
+            blobs: RefCell::default(),
+            checked: RefCell::default(),
+        })
+    }
+
+    // trace:BUG-2877 | ai:codex
+    #[test]
+    fn bug_2877_repeated_files_are_checked_once() -> Result<()> {
+        CONTENT_CHECKS.set(0);
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let mut tip = None;
+        for n in 1..=4 {
+            let receipt = Receipt {
+                version: 1,
+                checksum: format!("{n:064x}"),
+                action: Action::Dismiss,
+                operation: uuid::Uuid::from_u128(n).to_string(),
+                destination: None,
+            };
+            let path = format!("receipts/{}.json", receipt.checksum);
+            tip = Some(intake.build(tip.as_deref(), &path, &serde_json::to_vec(&receipt)?)?);
+        }
+        let tip = tip.unwrap();
+        intake.history(&tip)?;
+        intake.history(&tip)?;
+        assert_eq!(CONTENT_CHECKS.get(), 4);
+        Ok(())
+    }
+
+    // trace:BUG-2877 | ai:codex
+    #[test]
+    fn bug_2877_cached_verdict_stays_bound_to_its_producer() -> Result<()> {
+        CONTENT_CHECKS.set(0);
+        let reviewer = "a".repeat(32);
+        let input = serde_json::json!({
+            "version": 1, "kind": "review-verdict", "checksum": "",
+            "payload": {"pr": 7, "head_sha": "b".repeat(40), "decision": "approved",
+                        "blocking_findings": [], "reviewer_node": &reviewer}
+        });
+        let bytes = crate::review_envelope::generate(&serde_json::to_vec(&input)?, &[])?;
+        let verdict: crate::review_envelope::Envelope = serde_json::from_slice(&bytes)?;
+        let producer = format!("refs/heads/aida-feedback-{reviewer}");
+        let other = format!("refs/heads/aida-feedback-{}", "c".repeat(32));
+        let mut cache = CheckedMessages::new();
+        let path = (verdict.folder(), verdict.checksum.as_str());
+        let blob = ("verdict-blob", bytes.as_slice());
+        check_message(&mut cache, path, blob, &producer, &[])?;
+        let error = check_message(&mut cache, path, blob, &other, &[]).unwrap_err();
+        let expected = "Verdict node must match enrolled producer identity";
+        assert_eq!(error.to_string(), expected);
+        check_message(&mut cache, path, blob, &producer, &[])?;
+        assert_eq!(cache.len(), 1);
+        assert_eq!(CONTENT_CHECKS.get(), 1);
+        Ok(())
+    }
     #[test]
     fn bug_2881_git_lock_recovery_requires_a_scoped_shell_quoted_path() {
         let temp = tempfile::tempdir().unwrap();
