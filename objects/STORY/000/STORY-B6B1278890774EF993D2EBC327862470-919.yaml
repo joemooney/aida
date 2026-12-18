@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T08:45:25.486407900Z
+modified_at: 2026-12-18T09:36:03.733392773Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -867,6 +867,26 @@ comments:
   modified_at: 2026-12-18T08:31:22.219619206Z
   session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28882-32f5-7fb2-9f8c-f7e85d80a9f6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 53d80542f4b plus the pending native-seat diff c0cb15d7609eeec96f0315556cd973cca55b1b79a0c6e55ec52767fa11cff8e7. Reviewed the merge-base diff and all pending changes for the Refs-only round.
+
+    AC1: [evidence: behavioral-test] story_3607_always_makes_no_proof_reads and bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed exercise the default proof read and exact-tip timeout behavior.
+
+    AC2: [evidence: behavioral-test] story_3607_recorded_proof_at_both_waits drives live-shaped forge responses through wait_github_ci and collect. The independent hold and required-name table in story_3607_skip_keeps_polling_while_a_job_failed covers omissions that must be refused. The final error keeps its TrainCiUnavailable downcast through context.
+
+    AC4: [evidence: behavioral-test] The recorded fixture puts a failing job between source proof refresh and the deciding observations in both waits. The final observation remains behind the existing lease and pinned-head reads. AC3 and AC5–AC7 are outside this fix round's acceptance scope.
+
+    Deep pass covered workflow path case and exact run IDs, duplicate hold contexts, missing and changing proof, current required-check policy, and a failed shard during refresh. The initial wait decides readiness. The merge caller acquires the lease and collect checks its scope and the pinned head. The temporary M1–M5 mutations all failed at their intended assertions and were removed. The existing journal resume path re-tests the pinned entry before taking the merge lease again. The recorded same-journal retention and resumed-landing assertion remains outside this 130-added-line patch.
+
+    The final targeted run exited 0. test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16621 filtered out; finished in 11.90s The non-test build check and all pre-final guards exited 0.
+  created_at: 2026-12-18T09:36:03.733392773Z
+  modified_at: 2026-12-18T09:36:03.733392773Z
+  session_id: 01a288538e42
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
