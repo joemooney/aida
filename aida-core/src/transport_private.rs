@@ -82,7 +82,7 @@ impl Private {
             let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
             let fd = match unsafe { libc::mkdirat(at, name.as_ptr(), 0o700) } {
                 0 => unsafe { libc::openat(at, name.as_ptr(), flags) },
-                _ => bail!("Intake folder could not be created; nothing was changed"),
+                _ => bail!("Intake folder could not be created; a partly made folder may remain"),
             };
             anyhow::ensure!(fd >= 0, "Intake folder changed");
             let dir = unsafe { File::from_raw_fd(fd) };
@@ -104,17 +104,19 @@ impl Private {
             unsafe { libc::syscall(libc::SYS_renameat2, fd, a, fd, b, libc::RENAME_NOREPLACE) };
         #[cfg(target_vendor = "apple")]
         let rc = unsafe { libc::renameatx_np(fd, a, fd, b, libc::RENAME_EXCL) };
-        let errno = std::io::Error::last_os_error().raw_os_error();
-        let moved = rc == 0
-            || matches!(errno, Some(libc::ENOSYS | libc::EINVAL)) && {
-                // Only without the flag: `to` must be absent, checked through the handle.
-                let mut st = std::mem::MaybeUninit::<libc::stat>::uninit();
-                (unsafe { libc::fstatat(fd, b, st.as_mut_ptr(), libc::AT_SYMLINK_NOFOLLOW) }) != 0
-                    && std::io::Error::last_os_error().raw_os_error() == Some(libc::ENOENT)
-                    && unsafe { libc::renameat(fd, a, fd, b) } == 0
-            };
-        anyhow::ensure!(moved, "The intake checkout could not be put in place");
-        Ok(self.dir.sync_all()?)
+        // No fallback: an absence check before a plain rename races. trace:BUG-2883 | ai:claude
+        #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+        let err = (rc != 0).then(std::io::Error::last_os_error);
+        #[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+        let err = {
+            let _ = (fd, a, b); // No no-replace rename known here.
+            Some(std::io::Error::from_raw_os_error(libc::ENOSYS))
+        };
+        match err.as_ref().and_then(std::io::Error::raw_os_error) {
+            None => Ok(self.dir.sync_all()?),
+            Some(libc::ENOSYS | libc::EINVAL) => bail!("The filesystem cannot rename without replacing, so the intake checkout was not put in place"),
+            Some(_) => bail!("The intake checkout could not be put in place"),
+        }
     }
 
     fn file(&self, name: &str, create: bool) -> Result<Option<File>> {
@@ -291,6 +293,7 @@ impl Private {
     }
 }
 
+// trace:BUG-2883.ac789d14 | ai:claude
 #[cfg(test)]
 #[test]
 fn create_dirs_refuses_an_existing_folder() {
@@ -312,6 +315,9 @@ fn create_dirs_refuses_an_existing_folder() {
     private.create_dirs("new", &["objects"]).unwrap();
     assert_eq!(mode(aside.join("new/.git/objects")), 0o700);
     assert!(!held.join("new").exists());
+    assert!(private.rename_into_place("new", "worktree").is_err());
+    assert!(aside.join("new").exists());
+    assert!(!aside.join("worktree").exists() && !held.join("worktree").exists());
 }
 #[cfg(test)]
 #[test]

@@ -195,7 +195,8 @@ fn remote(temp: &TempDir) -> PathBuf {
 
 // A git that runs ON_INIT for `git init`. trace:BUG-2883 | ai:claude
 const SHIM: &str = "#!/bin/sh\nPATH=${PATH#*:}\ncase \" $* \" in *' init '*) eval \"$ON_INIT\";; *) exec git \"$@\";; esac\n";
-const EMPTY: &str = "git \"$@\"; umask 022; mkdir worktree";
+const EMPTY: &str = "git \"$@\"; umask 022; mkdir worktree; ls -di worktree > ../ino";
+const FULL: &str = "git \"$@\"; umask 022; mkdir -p worktree/.git/objects worktree/.git/refs";
 const SWAP: &str = "git \"$@\"; cd ..; mv aida-intake held; mkdir -m 700 aida-intake; cd aida-intake; umask 022; mkdir -p worktree/.git/objects worktree/.git/refs";
 fn enroll_0002(f: &Fixture, on_init: &str) -> Output {
     use std::os::unix::{fs::PermissionsExt, process::CommandExt};
@@ -217,6 +218,7 @@ fn modes(f: &Fixture) -> Vec<u32> {
     let mode = |n| fs::symlink_metadata(f.intake().join(n)).unwrap().mode() & 0o7777;
     ["", ".git", ".git/objects", ".git/refs"].map(mode).to_vec()
 }
+// trace:BUG-2883.ac789d14 | ai:claude
 #[test]
 fn bug_2883_enroll_works_with_umask_0002() {
     use std::os::unix::fs::PermissionsExt;
@@ -228,6 +230,7 @@ fn bug_2883_enroll_works_with_umask_0002() {
         assert_eq!((modes(&f), parent_mode), (vec![0o700; 4], parent));
     }
 }
+// trace:BUG-2883.ac789d14 | ai:claude
 #[test]
 fn bug_2883_failed_init_then_retry() {
     for on_init in ["git \"$@\"; exit 1", "exit 1"] {
@@ -238,19 +241,72 @@ fn bug_2883_failed_init_then_retry() {
         good(&f.run(&["intent", "list"]));
     }
 }
+// trace:BUG-2883.ac789d14 | ai:claude
 #[test]
 fn bug_2883_checkout_that_appears_is_not_changed() {
     let f = Fixture::new();
     bad(&enroll_0002(&f, EMPTY), "not be put in place");
     let meta = fs::symlink_metadata(f.intake()).unwrap();
-    assert_eq!(meta.mode() & 0o7777, 0o755);
+    let ino = fs::read_to_string(f.intake().join("../../ino")).unwrap();
+    let ino: u64 = ino.split_whitespace().next().unwrap().parse().unwrap();
+    assert_eq!((meta.mode() & 0o7777, meta.ino()), (0o755, ino));
     assert!(fs::read_dir(f.intake()).unwrap().next().is_none());
+    let f = Fixture::new();
+    bad(&enroll_0002(&f, FULL), "not be put in place");
+    assert_eq!(modes(&f), [0o755; 4]);
 }
+// trace:BUG-2883.ac789d14 | ai:claude
 #[test]
 fn bug_2883_replaced_intake_folder_is_not_changed() {
     let f = Fixture::new();
     bad(&enroll_0002(&f, SWAP), "private directory changed; refused");
     assert_eq!(modes(&f), [0o755; 4]);
+}
+// trace:BUG-2883.ac789d14 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2883_enroll_under_default_acl() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    let parent = f.root.join(".git");
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o2775)).unwrap();
+    let sh = |c: &str| {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", c, "sh"]).arg(&parent).env("LC_ALL", "C");
+        cmd.output().unwrap()
+    };
+    let set = sh("setfacl -d -m g::rwx,o::rx \"$1\"");
+    let err = String::from_utf8_lossy(&set.stderr);
+    if ["not found", "not supported", "not implemented"]
+        .iter()
+        .any(|e| err.contains(e))
+    {
+        return eprintln!("skipped: no setfacl or no default ACLs: {err}");
+    }
+    good(&set);
+    let acl = || sh("getfacl -cp \"$1\"").stdout;
+    let state = || (fs::metadata(&parent).unwrap().mode() & 0o7777, acl());
+    let before = state();
+    good(&enroll_0002(&f, "git \"$@\""));
+    assert_eq!((modes(&f), state()), (vec![0o700; 4], before));
+}
+// trace:BUG-2883.ac789d14 | ai:claude
+#[test]
+fn bug_2883_existing_writable_worktree_refuses_unchanged() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    good(&enroll_0002(&f, "git \"$@\""));
+    for dir in ["", ".git", ".git/objects", ".git/refs"] {
+        fs::set_permissions(f.intake().join(dir), fs::Permissions::from_mode(0o775)).unwrap();
+    }
+    let remote = f._temp.path().join("remote.git").display().to_string();
+    for args in [
+        &["intent", "enroll", "--remote", &remote, "--reviewed"][..],
+        &["intent", "list"],
+    ] {
+        bad(&f.run(args), "not group- or other-writable");
+        assert_eq!(modes(&f), [0o775; 4]);
+    }
 }
 // trace:BUG-2883.ac7c0d05 | ai:codex
 #[test]
