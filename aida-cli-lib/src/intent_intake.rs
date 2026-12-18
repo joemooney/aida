@@ -437,24 +437,33 @@ pub(super) struct Intake {
 }
 
 // trace:BUG-2883 | ai:codex
-fn repair_enrollment_modes(root: &Path) -> Result<()> {
-    use rustix::fs::{fchmod, fstat, open, openat, Mode, OFlags};
-    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-    let root = open(root, flags, Mode::empty())?;
-    let owner = fstat(&root)?;
-    if owner.st_mode & 0o7777 != 0o700 || owner.st_uid != unsafe { libc::geteuid() } {
-        return Ok(());
-    }
-    let worktree = openat(&root, "worktree", flags, Mode::empty())?;
-    let git = openat(&worktree, ".git", flags, Mode::empty())?;
-    let objects = openat(&git, "objects", flags, Mode::empty())?;
-    let refs = openat(&git, "refs", flags, Mode::empty())?;
-    for dir in [&worktree, &git, &objects, &refs] {
-        let meta = fstat(dir)?;
-        if meta.st_uid == owner.st_uid && meta.st_mode & 0o022 != 0 {
-            fchmod(dir, Mode::from_bits_truncate(meta.st_mode & !0o022))?;
-        }
-    }
+fn init_worktree(worktree: &Path) -> Result<()> {
+    let mut cmd = git_command(worktree);
+    cmd.args(["init", "-q", "--template=", "-b", "aida-intent"]);
+    // Set permissions at creation, including when directories inherit setgid.
+    crate::launch::parent::set_child_umask(&mut cmd, 0o077);
+    let (status, _, stderr) = transport_process::bounded_with_stderr(
+        cmd,
+        &[],
+        CAP,
+        Instant::now() + Duration::from_secs(30),
+    )?;
+    anyhow::ensure!(
+        status.success(),
+        "Intake Git init refused: {}",
+        String::from_utf8_lossy(&stderr)
+    );
+    Ok(())
+}
+
+fn check_intake_dir(path: &Path) -> Result<()> {
+    let meta =
+        fs::symlink_metadata(path).with_context(|| format!("Inspecting {}", path.display()))?;
+    anyhow::ensure!(
+        meta.is_dir() && meta.uid() == unsafe { libc::geteuid() } && meta.mode() & 0o022 == 0,
+        "Intake private directory {} must be owned by you and not group- or other-writable",
+        path.display()
+    );
     Ok(())
 }
 
@@ -476,7 +485,9 @@ impl Intake {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e.into()),
         }
-        let private = Private::open(&root)?;
+        let private = Private::open(&root).with_context(|| {
+            format!("Intake private directory unavailable or unsafe: {} must be owned by you and not group- or other-writable", root.display())
+        })?;
         let message_lock = match command {
             IntakeCommand::Process { checksum, .. } => {
                 anyhow::ensure!(digest(checksum), "Supply the full lowercase SHA-256 digest");
@@ -570,7 +581,6 @@ impl Intake {
             if proposed.inbox {
                 check_inbox_urls(&proposed.remote, &canonical_store_path()?)?;
             }
-            private.write(PROFILE, &serde_json::to_vec(&proposed)?)?;
             proposed
         } else {
             serde_json::from_slice::<Profile>(&private.read(PROFILE)?.context(
@@ -581,49 +591,26 @@ impl Intake {
         profile.validate()?;
         envelope::check_patterns("", "", &profile.deny_patterns)?;
         let worktree = root.join("worktree");
-        let enroll = matches!(command, IntakeCommand::Enroll { .. });
-        let initialize = enroll && !worktree.exists();
+        let initialize = match fs::DirBuilder::new().mode(0o700).create(&worktree) {
+            Ok(()) => true,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => false,
+            Err(e) => return Err(e.into()),
+        };
+        check_intake_dir(&worktree)?;
         if initialize {
-            // A wholly separate object database is stronger isolation than a
-            // linked checkout: it cannot accidentally acquire product ancestry.
-            git(
-                &root,
-                &[
-                    "init",
-                    "--quiet",
-                    "--template=",
-                    "--initial-branch=aida-intent",
-                    "worktree",
-                ],
-                &[],
-            )?;
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(
-                worktree.join(".git/config"),
-                fs::Permissions::from_mode(0o600),
-            )?;
+            init_worktree(&worktree)?;
         }
-        let repair = enroll.then(|| repair_enrollment_modes(&root)).transpose();
+        let git_dir = worktree.join(".git");
+        check_intake_dir(&git_dir)?;
+        let repo_private = Private::open(&git_dir)?;
         if initialize {
-            Private::open(&worktree.join(".git"))?.write("config", REPO_CONFIG)?;
+            repo_private.write("config", REPO_CONFIG)?;
         }
-        let meta = fs::symlink_metadata(&worktree)?;
-        let git_meta = fs::symlink_metadata(worktree.join(".git"))?;
-        if !meta.is_dir() || !git_meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } {
-            bail!("Unsafe intake worktree");
-        }
-        let repo_private = Private::open(&worktree.join(".git"))?;
         if repo_private.read("config")?.as_deref() != Some(REPO_CONFIG) {
             bail!("Intake Git configuration changed; refusing routing or helper overrides");
         }
         for name in ["objects", "refs"] {
-            let meta = fs::symlink_metadata(worktree.join(".git").join(name))?;
-            if !meta.is_dir()
-                || meta.uid() != unsafe { libc::geteuid() }
-                || meta.mode() & 0o022 != 0
-            {
-                bail!("Unsafe intake object or reference directory");
-            }
+            check_intake_dir(&git_dir.join(name))?;
         }
         for forbidden in [
             "commondir",
@@ -635,7 +622,9 @@ impl Intake {
                 bail!("Intake repository must have an independent complete object database");
             }
         }
-        repair?;
+        if matches!(command, IntakeCommand::Enroll { .. }) {
+            private.write(PROFILE, &serde_json::to_vec(&profile)?)?;
+        }
         Ok(Self {
             private,
             worktree,

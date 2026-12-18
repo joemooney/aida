@@ -231,13 +231,24 @@ fn bug_2883_list_says_when_it_last_pulled() {
 
 #[test]
 fn bug_2883_enroll_works_with_umask_0002() {
+    enroll_with_private_modes(0o775);
+}
+
+#[test]
+fn bug_2883_enroll_under_setgid_parent() {
+    enroll_with_private_modes(0o2775);
+}
+
+fn enroll_with_private_modes(parent_mode: u32) {
     use std::os::unix::{fs::PermissionsExt, process::CommandExt};
     let f = Fixture::new();
     let remote = remote(&f._temp);
     let chmod =
         |path: &Path, mode| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
-    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
-    chmod(&f.root.join(".git"), 0o775);
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o7777;
+    let parent = f.root.join(".git");
+    chmod(&parent, parent_mode);
+    assert_eq!(mode(&parent), parent_mode);
     let mut cmd = f.enroll_cmd(&remote);
     unsafe {
         cmd.pre_exec(|| {
@@ -247,8 +258,8 @@ fn bug_2883_enroll_works_with_umask_0002() {
     }
     good(&cmd.output().unwrap());
     let dirs = ["", ".git", ".git/objects", ".git/refs"].map(|name| f.intake().join(name));
-    assert!(dirs.iter().all(|path| mode(path) & 0o022 == 0));
-    assert_eq!(mode(&f.root.join(".git")), 0o775);
+    assert!(dirs.iter().all(|path| mode(path) & 0o777 == 0o700));
+    assert_eq!(mode(&parent), parent_mode);
     f.enroll(&remote);
     for path in &dirs {
         chmod(path, 0o775);
@@ -266,8 +277,55 @@ fn bug_2883_enroll_works_with_umask_0002() {
     chmod(&root, 0o700);
     bad(&f.run(&["intent", "list"]), "private directory");
     assert!(dirs.iter().all(|path| mode(path) == 0o775));
+    let out = f.enroll_cmd(&remote).output().unwrap();
+    bad(&out, "private directory");
+    assert!(dirs.iter().all(|path| mode(path) == 0o775));
+}
+
+#[test]
+fn bug_2883_pull_recreates_missing_worktree() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
     f.enroll(&remote);
-    assert!(dirs.iter().all(|path| mode(path) & 0o022 == 0));
+    let profile = f.intake().with_file_name("profile.json");
+    let saved = fs::read(&profile).unwrap();
+    fs::remove_dir_all(f.intake()).unwrap();
+    good(&f.run(&["intent", "pull"]));
+    assert!(f.intake().join(".git").is_dir());
+    assert_eq!(fs::read(profile).unwrap(), saved);
+}
+
+#[test]
+fn bug_2883_enroll_refuses_independent_writable_worktree() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    f.enroll(&remote);
+    let worktree = f.intake();
+    fs::remove_dir_all(&worktree).unwrap();
+    fs::create_dir(&worktree).unwrap();
+    git(&worktree, &["init", "-q"]);
+    fs::set_permissions(&worktree, fs::Permissions::from_mode(0o775)).unwrap();
+    let out = f.enroll_cmd(&remote).output().unwrap();
+    let mode = fs::metadata(&worktree).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o775);
+    bad(&out, worktree.to_str().unwrap());
+    bad(&out, "not group- or other-writable");
+}
+
+#[test]
+fn bug_2883_reenroll_search_only_worktree() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    f.enroll(&remote);
+    let worktree = f.intake();
+    fs::set_permissions(&worktree, fs::Permissions::from_mode(0o311)).unwrap();
+    let out = f.enroll_cmd(&remote).output().unwrap();
+    let mode = fs::metadata(&worktree).unwrap().permissions().mode() & 0o777;
+    fs::set_permissions(&worktree, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(mode, 0o311);
+    good(&out);
 }
 
 #[test]

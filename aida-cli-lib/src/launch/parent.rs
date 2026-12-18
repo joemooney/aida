@@ -1,6 +1,18 @@
 use std::io;
 use std::process::{Child, Command};
 
+// trace:BUG-2883 | ai:codex
+pub(crate) fn set_child_umask(cmd: &mut Command, mode: libc::mode_t) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: umask is async-signal-safe and affects only the child here.
+    unsafe {
+        cmd.pre_exec(move || {
+            libc::umask(mode);
+            Ok(())
+        });
+    }
+}
+
 /// Arm and judge processes must die even if compete is killed without cleanup.
 /// Arm before exec and recheck the parent to close the fork/prctl race.
 // trace:BUG-2439 | ai:codex
