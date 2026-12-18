@@ -34,18 +34,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T18:55:53.684321153Z
+modified_at: 2026-12-18T19:01:30.638054507Z
 req_type: Story
 tags:
 - containment
 - deferred-comment:finding-hash:0e640a3c
+- deferred-comment:finding-hash:1786b0b4
 - deferred-comment:finding-hash:1d529179
 - deferred-comment:finding-hash:36aec38f
 - deferred-comment:finding-hash:42f3a333
 - deferred-comment:finding-hash:592aafb4
+- deferred-comment:finding-hash:61c37420
 - deferred-comment:finding-hash:646fafcc
 - deferred-comment:finding-hash:6b87ad0e
 - deferred-comment:finding-hash:6dbabeb7
+- deferred-comment:finding-hash:8b2ba7ab
+- deferred-comment:finding-hash:9addf3c7
 - deferred-comment:finding-hash:aaa3a85a
 - deferred-comment:finding-hash:b225894e
 - deferred-comment:finding-hash:b5ce9019
@@ -930,6 +934,54 @@ comments:
   created_at: 2026-12-18T18:55:53.684317397Z
   modified_at: 2026-12-18T18:55:53.684317397Z
   session_id: 01a28a7293f6
+- id: 01a28a87-df15-7212-af92-86d933cc4816
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b2ba7ab
+
+    from-review:PR-6325
+    Reviewed sha: 24228a9121aa167cf3a564e27d9029ba64457903
+
+    Deferred follow-up for STORY-3597 — Reconcile the Q1 and Q8 status in docs/plans/2026-12-18-story-3597-display-probe-sketch.md:29,124,131. Q1 now has a reported positive result, while section 2 still calls it unknown. Q8 is marked answered and still ends with 'Not checked'. Replace the stale language and identify the tested Claude version and print mode at the point of the answer.
+  created_at: 2026-12-18T19:01:30.005252993Z
+  modified_at: 2026-12-18T19:01:30.005252993Z
+  session_id: 01a28a855bf8
+- id: 01a28a87-dff3-76a3-a233-16fd4faff8a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9addf3c7
+
+    from-review:PR-6325
+    Reviewed sha: 24228a9121aa167cf3a564e27d9029ba64457903
+
+    Deferred follow-up for STORY-3597 — The spike report at docs/plans/2026-12-18-story-3597-display-probe-sketch.md:135,151 establishes a dummy key, an empty home and one reported loopback-only connect/sendto trace. It does not document which environment and credential sources the traced invocation actually inherited or which matrix configuration was traced. Before closing the advisor's credential and egress condition, record the sanitized invocation context and tie the trace to it, or leave that condition unresolved in the sketch.
+  created_at: 2026-12-18T19:01:30.227164405Z
+  modified_at: 2026-12-18T19:01:30.227164405Z
+  session_id: 01a28a855bf8
+- id: 01a28a87-e0be-7132-9043-22028cb168a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61c37420
+
+    from-review:PR-6325
+    Reviewed sha: 24228a9121aa167cf3a564e27d9029ba64457903
+
+    Deferred follow-up for STORY-3597 — The table at docs/plans/2026-12-18-story-3597-display-probe-sketch.md:137–150 collapses four targets into two columns. In particular, the allowAllUnixSockets abstract ECONNREFUSED result does not identify whether it came from X11, the test listener, or both, or distinguish socket creation from connection in every control. Preserve per-target syscall outcomes and the matching host control before using the table to establish behavior at each endpoint.
+  created_at: 2026-12-18T19:01:30.430500440Z
+  modified_at: 2026-12-18T19:01:30.430500440Z
+  session_id: 01a28a855bf8
+- id: 01a28a87-e18e-7ae1-a0e6-0b24054e54ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1786b0b4
+
+    from-review:PR-6325
+    Reviewed sha: 24228a9121aa167cf3a564e27d9029ba64457903
+
+    Deferred follow-up for STORY-3597 — The new cache-key recommendation at docs/plans/2026-12-18-story-3597-display-probe-sketch.md:153 overgeneralizes the tested matrix and conflicts with the whole-object hash at lines 37 and 45. Rows A and B vary paths and domains together in hand-built print-mode settings, and the record does not establish equivalence for launcher-generated settings or attended seats. Limit the conclusion to the tested configurations, mark the key proposal provisional, and reconcile both descriptions when the later design is signed.
+  created_at: 2026-12-18T19:01:30.638050229Z
+  modified_at: 2026-12-18T19:01:30.638050229Z
+  session_id: 01a28a855bf8
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
