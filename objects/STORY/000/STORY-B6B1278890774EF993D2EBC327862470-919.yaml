@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T04:05:48.398013877Z
+modified_at: 2026-12-18T04:32:18.763256237Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -712,6 +712,20 @@ comments:
     A reference merge (commit b95286bbb16c, `(Refs STORY-3607)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T03:53:10.550506950Z
   modified_at: 2026-12-18T03:53:10.550506950Z
+- id: 01a2876c-1bcd-7703-b0ef-07bd6b09877b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b95286bbb16c4bba1295f6f2f67b96435c7c1d96 and the pending native-seat patch (SHA-256 2a7d7e3406b96b64a8f335a7964ff9650544710d5503a15a73c456c3ff07c7b0).
+
+    AC6: [evidence: behavioral-test] S4′(b1) covers the preview half. The recorded check test verifies run 10, attempt 1, and the tested merge in text and JSON, and a subject mismatch requires a run without a forge read. The main CI replay verifies the missing-Build and empty-jobs failures. The landing record half and the remaining criteria are deferred under the signed Refs brief.
+
+    Probes covered exact non-empty matching against Git subjects, missing subject and multiple commits, failed or non-UTF-8 Git reads, and recorded failure with missing job evidence. Grouped and refused rows carry no subject into the display. The caller audit places the decision in the one-PR check and trial recorder. All three mutation controls failed at the intended assertions and were restored. Independent review is pending host publication.
+  created_at: 2026-12-18T04:32:18.763256237Z
+  modified_at: 2026-12-18T04:32:18.763256237Z
+  session_id: 01a28753773c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
