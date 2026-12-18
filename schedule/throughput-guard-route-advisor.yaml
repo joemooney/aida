@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-18T17:23:47.671021581Z
+last_run: 2026-12-18T17:52:27.160533498Z
 last_by:
   seat: advisor
   session: 01a289dc-851a-7993-b697-ce86743dddce
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6311 is approved at 99b93021 but held, and has not landed for 138 min: rework hold: CHANGES REQUESTED for PR-6311 at 19433648a02d (covered specs are missing; human clear required) -> rule on the hold on #6311, then land it; [STUCK-MERGE] #6315 is approved at 25aeeed8 and has not landed for 50 min (approved at 25aeeed8f854) -> land #6315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6319 is approved at db9ffe61 and has not landed for 62 min (approved at db9ffe61829e) -> land #6319 (the reconciler shows STALE-CI-BASE: update branch from base)'
-due_since: 2026-12-18T17:50:37.190168669Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-18T17:50:37Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6311 is approved at 99b93021 but held, and has not landed for 138 min: rework hold: CHANGES REQUESTED for PR-6311 at 19433648a02d (covered specs are missing; human clear required) -> rule on the hold on #6311, then land it; [STUCK-MERGE] #6315 is approved at 25aeeed8 and has not landed for 50 min (approved at 25aeeed8f854) -> land #6315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6319 is approved at db9ffe61 and has not landed for 62 min (approved at db9ffe61829e) -> land #6319 (the reconciler shows STALE-CI-BASE: update branch from base)'
