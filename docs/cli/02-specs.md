@@ -763,7 +763,7 @@ HTTPS URLs containing userinfo (including embedded tokens) refuse before being
 persisted. Authenticated destinations must use `ssh://` with SSH keys or an SSH
 agent; SSH runs in batch mode. Configure branch restrictions at the remote
 independently. Local validation does not certify sanitization or restrict raw Git
-clients.
+clients. Enrollment works with umask `0002` by tightening permissions only on the intake directories AIDA creates.
 
 The clone's common Git directory contains `aida-intake/profile.json`, a permanent
 lock, and `aida-intake/worktree/` with its own `.git`, index, objects and refs.
@@ -834,6 +834,7 @@ a force push).
 `pull` and every write then refuse and leave the accepted branch unchanged.
 Review both histories with an advisor.
 
+`list` fetches nothing. JSON contains `messages` and `last_pull` (the UTC time of the last successful intake sync, or `null`).
 `list` defaults to pending; `--all` includes processed entries. Pending performs
 no spec write and creates no receipt. Dismiss creates a receipt only. Create
 explicitly creates a draft task, while comment appends the title and body to an

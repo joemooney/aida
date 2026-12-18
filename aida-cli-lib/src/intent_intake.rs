@@ -3,6 +3,7 @@
 use crate::observation_envelope::{self as envelope, ENVELOPE_LIMIT};
 use aida_core::transport_policy::{self as transport_process, Private};
 use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -435,6 +436,28 @@ pub(super) struct Intake {
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
+// trace:BUG-2883 | ai:codex
+fn repair_enrollment_modes(root: &Path) -> Result<()> {
+    use rustix::fs::{fchmod, fstat, open, openat, Mode, OFlags};
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let root = open(root, flags, Mode::empty())?;
+    let owner = fstat(&root)?;
+    if owner.st_mode & 0o7777 != 0o700 || owner.st_uid != unsafe { libc::geteuid() } {
+        return Ok(());
+    }
+    let worktree = openat(&root, "worktree", flags, Mode::empty())?;
+    let git = openat(&worktree, ".git", flags, Mode::empty())?;
+    let objects = openat(&git, "objects", flags, Mode::empty())?;
+    let refs = openat(&git, "refs", flags, Mode::empty())?;
+    for dir in [&worktree, &git, &objects, &refs] {
+        let meta = fstat(dir)?;
+        if meta.st_uid == owner.st_uid && meta.st_mode & 0o022 != 0 {
+            fchmod(dir, Mode::from_bits_truncate(meta.st_mode & !0o022))?;
+        }
+    }
+    Ok(())
+}
+
 impl Intake {
     fn git(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
         run_git(&self.worktree, args, input, true)
@@ -558,7 +581,9 @@ impl Intake {
         profile.validate()?;
         envelope::check_patterns("", "", &profile.deny_patterns)?;
         let worktree = root.join("worktree");
-        if !worktree.exists() {
+        let enroll = matches!(command, IntakeCommand::Enroll { .. });
+        let initialize = enroll && !worktree.exists();
+        if initialize {
             // A wholly separate object database is stronger isolation than a
             // linked checkout: it cannot accidentally acquire product ancestry.
             git(
@@ -577,6 +602,9 @@ impl Intake {
                 worktree.join(".git/config"),
                 fs::Permissions::from_mode(0o600),
             )?;
+        }
+        let repair = enroll.then(|| repair_enrollment_modes(&root)).transpose();
+        if initialize {
             Private::open(&worktree.join(".git"))?.write("config", REPO_CONFIG)?;
         }
         let meta = fs::symlink_metadata(&worktree)?;
@@ -607,6 +635,7 @@ impl Intake {
                 bail!("Intake repository must have an independent complete object database");
             }
         }
+        repair?;
         Ok(Self {
             private,
             worktree,
@@ -1209,6 +1238,9 @@ impl Intake {
         for branch in self.profile.branches() {
             found |= self.sync_branch(branch)?;
         }
+        // Display only. trace:BUG-2883 | ai:codex
+        let now = Utc::now().to_rfc3339();
+        let _ = self.private.write("last-pull", now.as_bytes());
         Ok(found)
     }
 
@@ -1992,9 +2024,30 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
                     rows.push(serde_json::json!({"label": format!("INTENT-{}", &checksum[..12]), "checksum": checksum, "kind": folder, "title": title, "state": if receipt.is_some() {"processed"} else {"pending"}, "receipt": receipt.as_ref().map(|r| receipt_view(r, store.as_ref())).transpose()?}));
                 }
             }
+            let stamp = intake.private.read("last-pull").ok().flatten();
+            let last_pull = stamp.and_then(|b| DateTime::parse_from_rfc3339(&text(b).ok()?).ok());
             if json {
-                println!("{}", serde_json::to_string(&rows)?);
+                let last_pull = last_pull.map(|time| time.to_rfc3339());
+                let view = serde_json::json!({"last_pull": last_pull, "messages": rows});
+                println!("{view}");
             } else {
+                if let Some(time) = last_pull {
+                    let age = Utc::now().signed_duration_since(time);
+                    let time = time.to_rfc3339();
+                    if age < chrono::TimeDelta::zero() {
+                        eprintln!("Last pull: {time}.");
+                    } else {
+                        let (count, unit) = match age.num_hours() {
+                            0 => (age.num_minutes(), "minute"),
+                            1..=23 => (age.num_hours(), "hour"),
+                            _ => (age.num_days(), "day"),
+                        };
+                        let plural = if count == 1 { "" } else { "s" };
+                        eprintln!("Last pull: {time} ({count} {unit}{plural} ago).");
+                    }
+                } else {
+                    eprintln!("No pull in this clone yet; run `aida intent pull` to see waiting messages.");
+                }
                 for row in rows {
                     println!(
                         "{} {} {} {}{}",

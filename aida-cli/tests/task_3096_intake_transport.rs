@@ -97,13 +97,16 @@ impl Fixture {
         self.root.join(".git/aida-intake/worktree")
     }
     fn enroll(&self, remote: &Path) {
-        good(&self.run(&[
+        good(&self.enroll_cmd(remote).output().unwrap());
+    }
+    fn enroll_cmd(&self, remote: &Path) -> Command {
+        self.cmd(&[
             "intent",
             "enroll",
             "--remote",
             remote.to_str().unwrap(),
             "--reviewed",
-        ]));
+        ])
     }
     fn note(&self, title: &str) -> String {
         fs::write(
@@ -193,6 +196,81 @@ fn remote(temp: &TempDir) -> PathBuf {
 }
 
 #[test]
+fn bug_2883_list_says_when_it_last_pulled() {
+    use chrono::{DateTime, TimeDelta, Utc};
+    let start = Utc::now();
+    let (sender, receiver) = (Fixture::new(), Fixture::new());
+    let remote = remote(&sender._temp);
+    sender.enroll(&remote);
+    receiver.enroll(&remote);
+    sender.note("Waiting observation");
+    good(&sender.publish());
+    let list = || {
+        let out = receiver.run(&["intent", "list", "--json"]);
+        good(&out);
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    assert_eq!(list(), json!({"last_pull": null, "messages": []}));
+    let out = receiver.run(&["intent", "list"]);
+    good(&out);
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("No pull in this clone yet"));
+    good(&receiver.run(&["intent", "pull"]));
+    let pulled = list();
+    assert!(DateTime::parse_from_rfc3339(pulled["last_pull"].as_str().unwrap()).unwrap() >= start);
+    assert_eq!(pulled["messages"].as_array().unwrap().len(), 1);
+    let old = (Utc::now() - TimeDelta::days(3)).to_rfc3339();
+    fs::write(receiver.intake().with_file_name("last-pull"), &old).unwrap();
+    let out = receiver.run(&["intent", "list"]);
+    good(&out);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("3 days ago"));
+    fs::rename(&remote, remote.with_file_name("moved.git")).unwrap();
+    bad(&receiver.run(&["intent", "pull"]), "refused");
+    assert_eq!(list()["last_pull"], old);
+}
+
+#[test]
+fn bug_2883_enroll_works_with_umask_0002() {
+    use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    let chmod =
+        |path: &Path, mode| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    chmod(&f.root.join(".git"), 0o775);
+    let mut cmd = f.enroll_cmd(&remote);
+    unsafe {
+        cmd.pre_exec(|| {
+            libc::umask(0o002);
+            Ok(())
+        });
+    }
+    good(&cmd.output().unwrap());
+    let dirs = ["", ".git", ".git/objects", ".git/refs"].map(|name| f.intake().join(name));
+    assert!(dirs.iter().all(|path| mode(path) & 0o022 == 0));
+    assert_eq!(mode(&f.root.join(".git")), 0o775);
+    f.enroll(&remote);
+    for path in &dirs {
+        chmod(path, 0o775);
+    }
+    let root = f.intake().with_file_name("");
+    for root_mode in [0o770, 0o755] {
+        chmod(&root, root_mode);
+        bad(
+            &f.enroll_cmd(&remote).output().unwrap(),
+            "private directory",
+        );
+        assert_eq!(mode(&root), root_mode);
+        assert!(dirs.iter().all(|path| mode(path) == 0o775));
+    }
+    chmod(&root, 0o700);
+    bad(&f.run(&["intent", "list"]), "private directory");
+    assert!(dirs.iter().all(|path| mode(path) == 0o775));
+    f.enroll(&remote);
+    assert!(dirs.iter().all(|path| mode(path) & 0o022 == 0));
+}
+
+#[test]
 fn round_trip_receipts_duplicates_and_product_store_index_isolation() {
     let temp = tempfile::tempdir().unwrap();
     let remote = remote(&temp);
@@ -221,7 +299,7 @@ fn round_trip_receipts_duplicates_and_product_store_index_isolation() {
     good(&receiver.run(&["intent", "pull"]));
     let out = receiver.run(&["--format", "json", "intent", "list"]);
     good(&out);
-    let rows: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rows = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"];
     assert_eq!(rows[0]["state"], "pending");
     assert_eq!(rows[0]["checksum"], checksum);
     good(&receiver.run(&["intent", "process", &checksum, "--action", "pending"]));
@@ -238,13 +316,13 @@ fn round_trip_receipts_duplicates_and_product_store_index_isolation() {
     let out = receiver.run(&["intent", "list", "--json"]);
     good(&out);
     assert_eq!(
-        serde_json::from_slice::<Value>(&out.stdout).unwrap(),
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"],
         json!([])
     );
     let out = receiver.run(&["intent", "list", "--all", "--json"]);
     good(&out);
     assert_eq!(
-        serde_json::from_slice::<Value>(&out.stdout).unwrap()[0]["state"],
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"][0]["state"],
         "processed"
     );
     good(&sender.run(&["intent", "pull"]));
@@ -352,7 +430,7 @@ fn two_site_process_and_publication_interleave_without_divergence() {
     good(&home.run(&["intent", "pull"]));
     let out = home.run(&["intent", "list", "--json"]);
     good(&out);
-    let rows: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rows = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"];
     assert_eq!(rows.as_array().unwrap().len(), 1);
     assert_eq!(rows[0]["checksum"], second);
     good(&home.run(&["intent", "process", &second, "--action", "dismiss"]));
@@ -1306,7 +1384,7 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
     good(&f.run(&["intent", "process", &refused, "--action", "create"]));
     let out = f.run(&["intent", "list", "--all", "--json"]);
     good(&out);
-    let rows: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rows = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"];
     let destination = rows[0]["receipt"]["destination"].as_str().unwrap();
     assert!(destination.starts_with("TASK-"));
     let store_path = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
@@ -1741,8 +1819,7 @@ fn moved_remote_tip_retries_publication_after_an_actual_push_race() {
     let out = first.run(&["intent", "list", "--json"]);
     good(&out);
     assert_eq!(
-        serde_json::from_slice::<Value>(&out.stdout)
-            .unwrap()
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"]
             .as_array()
             .unwrap()
             .len(),
@@ -2327,7 +2404,7 @@ fn per_writer_round_trip_separates_orphans_and_preserves_product_store_refs() {
     good(&work.run(&["intent", "pull"]));
     let list = work.run(&["intent", "list", "--all", "--json"]);
     good(&list);
-    let rows: Value = serde_json::from_slice(&list.stdout).unwrap();
+    let rows = &serde_json::from_slice::<Value>(&list.stdout).unwrap()["messages"];
     assert_eq!(rows[0]["checksum"], checksum);
     assert_eq!(rows[0]["state"], "processed");
     assert_eq!(rows[0]["receipt"]["action"], "dismiss");
@@ -2475,7 +2552,7 @@ fn per_writer_receipt_retry(hold_store_lock: bool) {
     let rows = work.run(&["intent", "list", "--all", "--json"]);
     good(&rows);
     assert_eq!(
-        serde_json::from_slice::<Value>(&rows.stdout).unwrap()[0]["state"],
+        serde_json::from_slice::<Value>(&rows.stdout).unwrap()["messages"][0]["state"],
         "processed"
     );
 }
@@ -2651,7 +2728,7 @@ fn untrusted_review_verdict_is_pending_data_and_node_bound() {
     good(&home.run(&["intent", "pull"]));
     let out = home.run(&["intent", "list", "--json"]);
     good(&out);
-    let rows: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rows = &serde_json::from_slice::<Value>(&out.stdout).unwrap()["messages"];
     assert_eq!(rows[0]["state"], "pending");
     assert_eq!(rows[0]["kind"], "review-verdicts");
     bad(
