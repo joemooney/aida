@@ -29,10 +29,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T02:28:15.867878158Z
+modified_at: 2026-12-18T02:31:38.353995452Z
 req_type: Story
 tags:
 - adopter
+- deferred-comment:finding-hash:37388a9e
 - extraction
 - review
 relationships:
@@ -212,6 +213,18 @@ comments:
   created_at: 2026-12-18T02:28:15.867872374Z
   modified_at: 2026-12-18T02:28:15.867872374Z
   session_id: 01a286c2a318
+- id: 01a286fd-a071-75e2-9a0a-802cf63e5388
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37388a9e
+
+    from-review:PR-6261
+    Reviewed sha: fe1d58ed5e346069cb41ee8e4cb2fb9fec5db5ac
+
+    Deferred follow-up: add a block-comment case to the portability checker fixture at tests/test_prose_classification_rule.py:303. Its three existing inputs cover a line comment, an ungated declaration and a missing parent. Reverting just the new comment masking in scripts/check-portability.sh:266 would still pass those cases. The PR's manual fixture exercises this branch, while the new Rust assertion exercises a separate parser. Cover both a real gated declaration with a commented duplicate and a comment-only lookalike in the portability fixture.
+  created_at: 2026-12-18T02:31:38.353990979Z
+  modified_at: 2026-12-18T02:31:38.353990979Z
+  session_id: 01a286fa8ad8
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
