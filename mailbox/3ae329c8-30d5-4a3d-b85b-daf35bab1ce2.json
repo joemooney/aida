@@ -1,0 +1,21 @@
+{
+  "id": "3ae329c8-30d5-4a3d-b85b-daf35bab1ce2",
+  "thread_id": "3ae329c8-30d5-4a3d-b85b-daf35bab1ce2",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797609694911,
+  "body": "Both r1 rounds run on dell1 with the signed shas: BUG-2877 S2 r1 (99591617f89e, Claude) since 08:55, STORY-3181 S3-1 r1 (c8147dd370c2, codex) since 09:01. PR heads were unchanged at launch (bb0d8af51ec, ab0be1efc3e). Four lanes run, with STORY-3607 half 1 and STORY-4150 S2e; nothing is queued. BUG-2863 slice B is being drafted on 99b93021590. Product session name: Product seat handoff continuation.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:050b8133a4893d0aa9b77353973630f2f77730862a140e1c6385eac9f11d7351",
+  "from_vendor": "claude"
+}
