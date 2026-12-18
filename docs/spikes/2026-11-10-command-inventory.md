@@ -1,6 +1,9 @@
 # SPIKE-714: command inventory baseline — 2026-11-10
 
-The command inventory, its generator and its test were deleted on 2026-12-18 under STORY-3962 and can be read at commit `e4fa1a08a55`.
+The command inventory, its generator and its test were deleted on 2026-12-18
+under STORY-3962. Commit `e4fa1a08a55` contains the 167-row snapshot described
+in this report. Commit `1ca99bf0a19` contains the last version before deletion,
+with 166 rows after the removal of `reconstitute`.
 
 <!-- trace:SPIKE-714 | ai:codex -->
 
@@ -17,7 +20,7 @@ unresolved rather than presenting lexical matches as proven call paths.
 ## Snapshot and reproduction
 
 Source: `eb1b39c30c9f9f6ce3f5ccf1c5ffd8966e5f8a23`. Run
-`python3 scripts/command-inventory.py` from this checkout. It reads the bounded
+`python3 scripts/command-inventory.py` in a checkout of `e4fa1a08a55`. It reads the bounded
 `command_registry::REGISTRY` initializer, resolves each referenced static (including
 nested-module re-exports), extracts the command name and handler, and joins source
 file paths against version 2 of `scripts/store-writers.toml`. It emits one row per
