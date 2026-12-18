@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T08:20:53.919342783Z
+modified_at: 2026-12-18T08:22:16.010243865Z
 req_type: Story
 tags:
 - architecture
@@ -1008,6 +1008,13 @@ comments:
   created_at: 2026-12-18T08:20:53.919338501Z
   modified_at: 2026-12-18T08:20:53.919338501Z
   session_id: 01a2883a177a
+- id: 01a2883e-a236-75d0-9df1-e1d87db3138c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 01:30 MST, PR 6286, review of 0f3732206be (codex, round 1). BLOCKING, fixed in the ONE fix round: ''reconstitute'' goes back into the jargon list of exposition.rs; the first brief wrongly called it a command list. Folded in because full CI has not started yet: the harvest test uses real candidates (b022a99d), and the guides stop describing the retired probe (070e6d9b). Brief .aida/tmp/brief-STORY-3962-reconstitute-r1-signed.md (aa2c687f5d29), codex, at most 70 added lines.'
+  created_at: 2026-12-18T08:22:15.862065928Z
+  modified_at: 2026-12-18T08:22:15.862065928Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
