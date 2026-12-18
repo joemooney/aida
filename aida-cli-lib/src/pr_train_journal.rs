@@ -405,6 +405,13 @@ thread_local! {
 pub(super) fn before(call: &str) -> Result<()> {
     update(|entry| entry.call = call.into())?;
     #[cfg(test)]
+    run_checkpoint_hook(call);
+    Ok(())
+}
+
+// trace:STORY-3181 | ai:codex
+#[cfg(test)]
+pub(super) fn run_checkpoint_hook(call: &str) {
     AFTER_CHECKPOINT.with(|slot| {
         let hook = slot.borrow_mut().take();
         if let Some(mut hook) = hook {
@@ -412,7 +419,6 @@ pub(super) fn before(call: &str) -> Result<()> {
             *slot.borrow_mut() = Some(hook);
         }
     });
-    Ok(())
 }
 pub(super) fn skip_open() -> Result<()> {
     update(|entry| entry.step = Step::Done)

@@ -480,6 +480,44 @@ fn story_3181_late_cover_reads_holds_last() {
 
 // trace:STORY-3181 | ai:codex
 #[test]
+fn story_3181_late_cover_expires_during_the_hold_reads() {
+    use chrono::{Duration, Utc};
+    use std::{cell::Cell, rc::Rc};
+
+    drive_case(true, true, |f, id| {
+        let path = mandate::mandate_dir()
+            .unwrap()
+            .join(format!("{}.json", id.unwrap()));
+        let reached = Rc::new(Cell::new(false));
+        let reached_in_hook = reached.clone();
+        let mut expiry = None;
+        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| match label {
+            "GitHub merge attempt" => {
+                let mut record: mandate::Mandate =
+                    serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                record.expires_at = Utc::now() + Duration::seconds(2);
+                mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
+                expiry = Some(record.expires_at);
+            }
+            "late hold reads done" => {
+                reached_in_hook.set(true);
+                let expiry = expiry.expect("merge checkpoint set the expiry");
+                while let Ok(remaining) = (expiry - Utc::now()).to_std() {
+                    std::thread::sleep(remaining);
+                }
+            }
+            _ => {}
+        })));
+        let _hook = MergeCheckpoint;
+        let result = late_cover_merge(f, None, |_| {});
+        assert!(reached.get(), "the late hold reads must finish");
+        assert!(calls(f.root()).is_empty(), "gh merge started after expiry");
+        late_cover_refusal(result, "expired, was revoked");
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
 fn story_3181_late_cover_judges_expiry_after_the_read() {
     use TransportCover::{Active, Ended};
     if crate::test_env::run_path_isolated_test() {
