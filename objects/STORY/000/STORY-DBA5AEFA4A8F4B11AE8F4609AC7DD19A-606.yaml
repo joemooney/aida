@@ -1,5 +1,6 @@
 id: 01a287cc-2ac1-7e31-b8d7-471ea9171cd5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-606
+agreed_id: STORY-4359
 title: 'Review PR-6276: [AI:codex] docs(plans): a sketch for moving the regeneration experiments out of core (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a287ba`) for branch `story-3962-regen-sketch`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T06:17:25.540194540Z
   session_id: 01a287ba551c
+  changes: []
+- id: 01a287d0-cbb7-71f0-95bd-0c42ce60be8a
+  author: joe
+  timestamp: 2026-12-18T06:22:17.527118534Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 56124117d897b0eac18a4fff38e14d9a05afcd4b
