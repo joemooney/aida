@@ -333,10 +333,7 @@ impl<'a> LeaseReader<'a> {
         // It grants no authority over a replacement holder or mismatched receipt.
         // trace:TASK-3420 | ai:codex
         if let Ok(Some(record)) = &record {
-            if matches!(record.key, WorkKey::Review { .. })
-                && record.holder.is_none()
-                && matches!(&record.phase, Phase::Closed { why } if review_completion_matches(lease, why))
-            {
+            if review_receipt_recorded(lease, record) {
                 return OwnerVerdict::Dead {
                     proof: "lease-bound review completion".into(),
                 };
@@ -479,10 +476,7 @@ pub(crate) fn review_lease_ended(root: &Path, lease: &crate::SessionLease) -> bo
         return false;
     }
     if let Ok(Some(record)) = lease_record(root, lease) {
-        if matches!(record.key, WorkKey::Review { .. })
-            && matches!(&record.phase, Phase::Closed { why } if review_completion_matches(lease, why))
-            && record.holder.is_none()
-        {
+        if review_receipt_recorded(lease, &record) {
             return true;
         }
     }
@@ -514,6 +508,13 @@ fn review_finished_reason(lease: &crate::SessionLease) -> Result<String> {
 fn review_completion_matches(lease: &crate::SessionLease, why: &str) -> bool {
     review_finished_reason(lease).is_ok_and(|expected| why == expected)
         && finished_review_worker_is_gone(lease)
+}
+
+// trace:BUG-2863 | ai:codex
+fn review_receipt_recorded(lease: &crate::SessionLease, record: &Ownership) -> bool {
+    matches!(record.key, WorkKey::Review { .. })
+        && record.holder.is_none()
+        && matches!(&record.phase, Phase::Closed { why } if review_completion_matches(lease, why))
 }
 
 /// After supervised exit, veto cleanup when the recorded worker remains
@@ -548,6 +549,40 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
+    match self::review_finished_until(root, lease, None)? {
+        ReceiptOutcome::Published => Ok(()),
+        // Preserve the legacy refusal of a duplicate receipt.
+        _ => anyhow::bail!("review ownership changed before completion receipt"),
+    }
+}
+
+// trace:BUG-2863 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum ReceiptOutcome {
+    Published,
+    /// The receipt proves completion for the captured lease. The lease file
+    /// may have changed since capture. This outcome grants no cleanup permission.
+    AlreadyPublished,
+    /// The deadline passed before this call got the lease-write flock, and no
+    /// writes occurred. The first ownership read may have used up the time
+    /// even if the flock was free.
+    Deferred,
+}
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_RECEIPT_FLOCK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Publish or adopt a lease-bound receipt. A future deadline bounds only the
+/// lease-write flock. Call that form outside admission.lock because ownership
+/// reads and writes have separate bounds. `None` preserves the legacy wait.
+// trace:BUG-2863 | ai:codex
+pub(crate) fn review_finished_until(
+    root: &Path,
+    lease: &crate::SessionLease,
+    lease_until: Option<std::time::Instant>,
+) -> Result<ReceiptOutcome> {
     use super::store::{Expect, OwnershipStore};
     // Seat clones cannot publish host ownership evidence. trace:TASK-3777 | ai:codex
     anyhow::ensure!(
@@ -558,7 +593,18 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
         crate::pr_lease_takeover::reviewer_target(lease).is_some(),
         "not a review lease"
     );
-    crate::session::with_lease_write_lock(root, || {
+    if lease_until.is_some()
+        && lease_record(root, lease)?.is_some_and(|record| review_receipt_recorded(lease, &record))
+    {
+        return Ok(ReceiptOutcome::AlreadyPublished);
+    }
+    #[cfg(test)]
+    if let Some(publish) = BEFORE_RECEIPT_FLOCK.with(|slot| slot.borrow_mut().take()) {
+        publish();
+    }
+    let mut entered = false;
+    let result = crate::session::with_lease_write_lock_until(root, lease_until, || {
+        entered = true;
         let current: crate::SessionLease = toml::from_str(&std::fs::read_to_string(
             crate::lease_path(root, &lease.id),
         )?)?;
@@ -568,6 +614,9 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
         );
         let record = lease_record(root, lease)?
             .ok_or_else(|| anyhow::anyhow!("review ownership missing"))?;
+        if review_receipt_recorded(lease, &record) {
+            return Ok(ReceiptOutcome::AlreadyPublished);
+        }
         anyhow::ensure!(
             matches!(record.key, WorkKey::Review { .. })
                 && matches!(record.phase, Phase::Reviewing { .. })
@@ -586,8 +635,25 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
                 Expect::Generation(record.generation),
                 |cur| super::ops::release(cur, &lease.id, &why),
             )?;
-        Ok(())
-    })
+        Ok(ReceiptOutcome::Published)
+    });
+    classify_receipt(entered, result)
+}
+
+// trace:BUG-2863 | ai:codex
+fn classify_receipt(entered: bool, result: Result<ReceiptOutcome>) -> Result<ReceiptOutcome> {
+    use std::io::{Error, ErrorKind::TimedOut};
+    match result {
+        Err(error)
+            if !entered
+                && error
+                    .downcast_ref::<Error>()
+                    .is_some_and(|io| io.kind() == TimedOut && io.raw_os_error().is_none()) =>
+        {
+            Ok(ReceiptOutcome::Deferred)
+        }
+        result => result,
+    }
 }
 
 /// Journal cleanup of a disposable review tree, accepting bound completion
@@ -599,9 +665,7 @@ pub(crate) fn journal_review_reclaim(root: &Path, lease: &crate::SessionLease) -
     // Lease-bound supervisor completion already records its release. It
     // needs no death journal entry; tree safety remains the caller's job.
     // trace:BUG-2498 | ai:codex
-    if matches!(record.key, WorkKey::Review { .. })
-        && matches!(&record.phase, Phase::Closed { why } if review_completion_matches(lease, why))
-        && record.holder.is_none()
+    if review_receipt_recorded(lease, &record)
         && crate::pr_lease_takeover::reviewer_target(lease).is_some()
     {
         return Ok(());
@@ -717,6 +781,10 @@ pub(crate) fn lease_retained(root: &Path, lease: &crate::SessionLease) -> bool {
 pub(crate) fn stamped_agent_gone(lease: &crate::SessionLease) -> Option<bool> {
     crate::leases::lease_owner_gone(lease)
 }
+
+#[cfg(test)]
+#[path = "receipt_tests.rs"]
+mod receipt_tests;
 
 #[cfg(test)]
 mod tests {
