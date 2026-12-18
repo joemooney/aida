@@ -29,6 +29,7 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     // trace:STORY-2905 | ai:claude
     cars: Vec<(u64, Vec<String>)>,
     // trace:STORY-3181 | ai:codex
+    built: &'a [Car],
     automatic_cars: Option<&'a [Car]>,
     landing: crate::gate::landing_merge::Entry,
     base_ref: String,
@@ -189,6 +190,54 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    // trace:STORY-3181 | ai:codex
+    pub(crate) fn check_at_transport(&self) -> Result<()> {
+        use crate::gate::mandate::{load_valid, mandate_dir, operator_principal};
+        use chrono::Utc;
+
+        let mut covered = false;
+        for car in self.built {
+            for cover in [&car.member.cover, &car.member.release]
+                .into_iter()
+                .flatten()
+            {
+                covered = true;
+                let pr = car.member.pr;
+                let unreadable = |cause| {
+                    anyhow::anyhow!(
+                        "the mandate covering car #{pr} could not be read before the merge call ({cause})"
+                    )
+                };
+                let dir = mandate_dir().map_err(|error| unreadable(error.to_string()))?;
+                let (records, warnings) = load_valid(&dir, &operator_principal(), Utc::now());
+                match judge_transport_cover(cover, &records, Utc::now()) {
+                    TransportCover::Unreadable => {
+                        let path = dir.join(format!("{}.json", cover.id));
+                        let prefix = format!("ignoring mandate record {}:", path.display());
+                        return Err(unreadable(
+                            warnings
+                                .into_iter()
+                                .find(|warning| warning.starts_with(&prefix))
+                                .unwrap_or_else(|| "no valid record".into()),
+                        ));
+                    }
+                    TransportCover::Ended => anyhow::bail!(
+                        "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
+                    ),
+                    TransportCover::Active => {}
+                }
+            }
+        }
+        if covered {
+            for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
+                if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
+                    return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// [`crate::gate::landing_merge::train_recheck`] over this merge's cars,
     /// landing snapshot and proof base.
     // trace:STORY-2905 | ai:claude
@@ -203,6 +252,30 @@ impl VerifiedTrainMerge<'_> {
             &self.base_tip,
         )
         .map_err(|(kind, why)| kind.error(why))
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum TransportCover {
+    Unreadable,
+    Ended,
+    Active,
+}
+
+pub(super) fn judge_transport_cover(
+    cover: &crate::gate::mandate_ship::MandateCover,
+    records: &[crate::gate::mandate::Mandate],
+    now: chrono::DateTime<chrono::Utc>,
+) -> TransportCover {
+    use crate::gate::{mandate::state_at, mandate_ship::cover_active_in};
+
+    if !records.iter().any(|record| record.id == cover.id) {
+        TransportCover::Unreadable
+    } else if cover_active_in(cover, &state_at(records, now)) {
+        TransportCover::Active
+    } else {
+        TransportCover::Ended
     }
 }
 
@@ -296,6 +369,7 @@ fn verified<'a>(
         reached_forge: false,
         cars,
         // trace:STORY-3181 | ai:codex
+        built: train.cars.as_slice(),
         automatic_cars: ADVISOR_LOOP.with(|flag| flag.get().then_some(train.cars.as_slice())),
         landing,
         base_ref,
