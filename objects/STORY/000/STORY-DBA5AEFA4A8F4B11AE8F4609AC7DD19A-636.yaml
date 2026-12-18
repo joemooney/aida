@@ -1,5 +1,6 @@
 id: 01a28a6a-f3c1-7ab1-b083-e023f4dc822e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-636
+agreed_id: STORY-4396
 title: 'Review PR-6323: [AI:codex] fix(train): a mandate that ends during the merge checkpoint stops the merge (Refs STORY-3181)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28a1d`) for branch `story-3181-s3-1-late-cover-v2`.
@@ -40,6 +41,12 @@ history:
 - id: 01a28a6c-e62a-7cb2-861a-9e8a01577ba2
   author: joe
   timestamp: 2026-12-18T18:32:02.346905280Z
+  session_id: 01a28a48-084b-7ba0-a494-a0c28691f551
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a28a6e-36c8-7dc1-a973-44dc6c5298b7
+  author: joe
+  timestamp: 2026-12-18T18:33:28.520096800Z
   session_id: 01a28a48-084b-7ba0-a494-a0c28691f551
   harness_version: 2.1.352 (Claude Code)
   changes: []
