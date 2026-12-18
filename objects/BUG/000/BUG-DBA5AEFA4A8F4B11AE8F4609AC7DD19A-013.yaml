@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-18T19:36:25.830444519Z
+modified_at: 2026-12-18T20:44:00.539739681Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -340,6 +340,19 @@ comments:
   modified_at: 2026-12-18T19:30:36.067167703Z
   session_id: 01a28a94-55c7-7151-8cee-7a4c778e87c8
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28ae5-b89b-73a2-8f4b-df304449ecf4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 43dcb6d31f8; slice 3b (read-ahead in two processes), published as Refs.
+    Acceptance evidence: [evidence: behavioral-test] the four new tests (unit expired_read_ahead_keeps_nothing; pull_reads_the_history_in_two_processes; large_file_is_refused_before_it_is_read; broken_batch_changes_nothing). Final run of task_3096_intake_transport: 57 passed. Mutations M1-M12 (M11 as two runs) each fail in the test the brief names.
+    Probe findings: the loop's size limits and 32 MiB total still apply to objects from memory (blob() checks limit on a hit; read_bytes is summed in the loop). Headers are matched by id, kind and size, with the trailing newline checked and no bytes left over; nothing is stored before the whole answer is checked. A missing object answers in a form that does not match and is left out. The batch cap is sum + 128 per object (a header is at most ~84 bytes).
+    No fixes: the tree is byte-identical to the signed reference diff (280 lines).
+    Residual risks: criterion 4 is NOT measured. The lane builds into a sandbox overlay the seat cannot read (cargo --target-dir is refused in a lane job; aida dev build exceeds the tool limit), so bench-2877.py and test_work_ci_relay.py could not run with this build. Per the brief this publishes as Refs; the 1,600-message measurement still needs a host with the built binary.
+  created_at: 2026-12-18T20:44:00.539739681Z
+  modified_at: 2026-12-18T20:44:00.539739681Z
+  session_id: 01a28aa738d6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
