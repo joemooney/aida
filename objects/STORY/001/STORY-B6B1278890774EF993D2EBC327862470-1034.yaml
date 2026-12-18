@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T08:22:16.010243865Z
+modified_at: 2026-12-18T08:22:26.081154828Z
 req_type: Story
 tags:
 - architecture
@@ -1013,6 +1013,22 @@ comments:
   content: 'ADVISOR RULING 2026-12-18 01:30 MST, PR 6286, review of 0f3732206be (codex, round 1). BLOCKING, fixed in the ONE fix round: ''reconstitute'' goes back into the jargon list of exposition.rs; the first brief wrongly called it a command list. Folded in because full CI has not started yet: the harvest test uses real candidates (b022a99d), and the guides stop describing the retired probe (070e6d9b). Brief .aida/tmp/brief-STORY-3962-reconstitute-r1-signed.md (aa2c687f5d29), codex, at most 70 added lines.'
   created_at: 2026-12-18T08:22:15.862065928Z
   modified_at: 2026-12-18T08:22:15.862065928Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a2883e-c94a-71f3-856b-c2b5bfbd5b07
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6286):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0f3732206be0
+    Recorded: 2026-12-18T08:20:46.147251169+00:00
+    Findings:
+    1. Preserve the surviving aida explain audit. AC4 requires the slice to land as a move or deletion 'without a change of behaviour'. The signed brief calls exposition.rs:418 a command-list entry, but it is audit_exposition's jargon dictionary. On pinned main 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663, a freshly generated offline exposition whose summary contains 'AST, serde, FNV1a, UUID, reconstitute' and has no other findings reports 50% jargon, 50% readability, a high-jargon finding and NEEDS REVISION. The landing diff removes that term from the live audit at exposition.rs:412. The same input then reports 40% jargon, 88% readability and PASSED with no jargon finding. Restore the dictionary entry independently of the registry deletion.
+    2. Deferred follow-up: Mark the retired probe as historical in the current guides. OVERVIEW.md:1388–1395 and AGENTS.md:404–407 and :440–442 describe an operational launcher and its probe diagnostics in present tense after this PR removes that launcher, and docs/cli/08-reporting.md:544 and :563 still refer readers to reconstitution as part of the current workflow. Remove or date those descriptions while retaining the historical investigation and plan.
+    3. Deferred follow-up: Preserve coverage of a populated legacy candidate file through harvest. The new test uses an empty candidates array and asserts the consumed marker with /bin/true as the write stub. The removed divergence_feeds_harvest_candidates test on pinned main exercised a populated producer-format payload. The surviving parser unit tests still cover nonempty candidates, but the new file-path regression can pass if harvest ignores every entry and marks the file consumed. Use a populated legacy-shaped fixture and assert that harvest confirms a candidate and emits the expected edit or ledger content.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T08:22:25.866726042Z
+  modified_at: 2026-12-18T08:22:25.866726042Z
   session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
   harness_version: 2.1.352 (Claude Code)
 history:
