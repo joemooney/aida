@@ -549,7 +549,7 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
-    match self::review_finished_until(root, lease, None)? {
+    match self::review_finished_until(root, lease, None, None)? {
         ReceiptOutcome::Published => Ok(()),
         // Preserve the legacy refusal of a duplicate receipt.
         _ => anyhow::bail!("review ownership changed before completion receipt"),
@@ -563,9 +563,8 @@ pub(crate) enum ReceiptOutcome {
     /// The receipt proves completion for the captured lease. The lease file
     /// may have changed since capture. This outcome grants no cleanup permission.
     AlreadyPublished,
-    /// The deadline passed before this call got the lease-write flock, and no
-    /// writes occurred. The first ownership read may have used up the time
-    /// even if the flock was free.
+    /// A lock wait or deadline expired and this call published no new receipt.
+    /// It may have replayed an earlier batch or created a lock side file.
     Deferred,
 }
 
@@ -574,16 +573,22 @@ thread_local! {
     static BEFORE_RECEIPT_FLOCK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Publish or adopt a lease-bound receipt. A future deadline bounds only the
-/// lease-write flock. Call that form outside admission.lock because ownership
-/// reads and writes have separate bounds. `None` preserves the legacy wait.
+/// Publish or adopt a lease-bound receipt. `until` bounds every lock and the
+/// start of publication. `lease_until` can further shorten the lease-write
+/// wait. Pass both deadlines outside admission.lock. Two `None` preserve
+/// the legacy waits.
 // trace:BUG-2863 | ai:codex
 pub(crate) fn review_finished_until(
     root: &Path,
     lease: &crate::SessionLease,
     lease_until: Option<std::time::Instant>,
+    until: Option<std::time::Instant>,
 ) -> Result<ReceiptOutcome> {
-    use super::store::{Expect, OwnershipStore};
+    use super::store::{Expect, WaitExpired};
+    let defer = |e: anyhow::Error| match until {
+        Some(_) if e.is::<WaitExpired>() => Ok(ReceiptOutcome::Deferred),
+        _ => Err(e),
+    };
     // Seat clones cannot publish host ownership evidence. trace:TASK-3777 | ai:codex
     anyhow::ensure!(
         !crate::session::process_contained(),
@@ -593,11 +598,16 @@ pub(crate) fn review_finished_until(
         crate::pr_lease_takeover::reviewer_target(lease).is_some(),
         "not a review lease"
     );
-    if lease_until.is_some()
-        && lease_record(root, lease)?.is_some_and(|record| review_receipt_recorded(lease, &record))
-    {
-        return Ok(ReceiptOutcome::AlreadyPublished);
+    if until.is_some() {
+        match receipt_record(root, lease, until) {
+            Ok(Some((_, record))) if review_receipt_recorded(lease, &record) => {
+                return Ok(ReceiptOutcome::AlreadyPublished);
+            }
+            Ok(_) => {}
+            Err(e) => return defer(e),
+        }
     }
+    let lease_until = [lease_until, until].into_iter().flatten().min();
     #[cfg(test)]
     if let Some(publish) = BEFORE_RECEIPT_FLOCK.with(|slot| slot.borrow_mut().take()) {
         publish();
@@ -612,7 +622,7 @@ pub(crate) fn review_finished_until(
             review_finished_reason(&current)? == review_finished_reason(lease)?,
             "review lease changed before completion receipt"
         );
-        let record = lease_record(root, lease)?
+        let (store, record) = receipt_record(root, lease, until)?
             .ok_or_else(|| anyhow::anyhow!("review ownership missing"))?;
         if review_receipt_recorded(lease, &record) {
             return Ok(ReceiptOutcome::AlreadyPublished);
@@ -627,17 +637,29 @@ pub(crate) fn review_finished_until(
             "review ownership changed before completion receipt"
         );
         let why = review_finished_reason(lease)?;
-        OwnershipStore::for_project(root)?
-            .ok_or_else(|| anyhow::anyhow!("ownership store unavailable"))?
-            .update(
-                &record.key,
-                "review_finished",
-                Expect::Generation(record.generation),
-                |cur| super::ops::release(cur, &lease.id, &why),
-            )?;
+        let expect = Expect::Generation(record.generation);
+        store.update(&record.key, "review_finished", expect, |cur| {
+            super::ops::release(cur, &lease.id, &why)
+        })?;
         Ok(ReceiptOutcome::Published)
     });
-    classify_receipt(entered, result)
+    classify_receipt(entered, result).or_else(defer)
+}
+
+// trace:BUG-2863 | ai:codex
+fn receipt_record(
+    root: &Path,
+    lease: &crate::SessionLease,
+    until: Option<std::time::Instant>,
+) -> Result<Option<(super::store::OwnershipStore, Ownership)>> {
+    let Some(key) = LeaseReader::new(root).key(lease)? else {
+        return Ok(None);
+    };
+    let Some(store) = super::store::OwnershipStore::for_project(root)? else {
+        return Ok(None);
+    };
+    let store = store.until(until);
+    Ok(store.load(&key)?.map(|record| (store, record)))
 }
 
 // trace:BUG-2863 | ai:codex
