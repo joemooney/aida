@@ -95,6 +95,13 @@ impl Envelope {
     }
 }
 
+// trace:BUG-2877 | ai:codex
+thread_local! {
+    static DENY_REGEXES: std::cell::RefCell<std::collections::BTreeMap<String, regex::Regex>> = Default::default();
+    #[cfg(test)]
+    static REGEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub(super) fn check_patterns(title: &str, body: &str, patterns: &[String]) -> Result<()> {
     if patterns.len() > 256 {
         bail!("At most 256 deny patterns are supported");
@@ -104,11 +111,23 @@ pub(super) fn check_patterns(title: &str, body: &str, patterns: &[String]) -> Re
         if pattern.is_empty() || pattern.len() > 256 {
             bail!("Deny pattern rule {rule} must contain 1 to 256 bytes");
         }
-        let regex = regex::RegexBuilder::new(pattern)
-            .size_limit(1024 * 1024)
-            .build()
-            .map_err(|_| anyhow::anyhow!("Invalid deny pattern rule {rule}"))?;
-        if regex.is_match(title) || regex.is_match(body) {
+        let matched = DENY_REGEXES.with_borrow_mut(|cache| -> Result<bool> {
+            if !cache.contains_key(pattern) {
+                if cache.len() == 256 {
+                    cache.clear();
+                }
+                #[cfg(test)]
+                REGEX_BUILDS.set(REGEX_BUILDS.get() + 1);
+                let regex = regex::RegexBuilder::new(pattern)
+                    .size_limit(1024 * 1024)
+                    .build()
+                    .map_err(|_| anyhow::anyhow!("Invalid deny pattern rule {rule}"))?;
+                cache.insert(pattern.clone(), regex);
+            }
+            let regex = &cache[pattern];
+            Ok(regex.is_match(title) || regex.is_match(body))
+        })?;
+        if matched {
             bail!("Sensitive content refused by deny pattern rule {rule}");
         }
     }
@@ -352,6 +371,21 @@ pub(crate) fn local_entry() -> Option<Result<()>> {
 #[cfg(test)]
 mod task3112_tests {
     use super::*;
+    #[test]
+    fn bug_2877_regexes_compile_once_and_invalid_rules_retry() {
+        let mut patterns = (0..5).map(|n| format!("unused-{n}")).collect::<Vec<_>>();
+        for _ in 0..100 {
+            check_patterns("title", "body", &patterns).unwrap();
+        }
+        assert_eq!(REGEX_BUILDS.get(), 5);
+        patterns[1] = "[".into();
+        for _ in 0..2 {
+            let error = check_patterns("", "", &patterns).unwrap_err();
+            assert_eq!(error.to_string(), "Invalid deny pattern rule 2");
+        }
+        assert_eq!(REGEX_BUILDS.get(), 7);
+    }
+
     // trace:TASK-3112 | ai:codex
     #[test]
     fn task3112_open_errors_distinguish_missing_and_symlink_without_paths() {
