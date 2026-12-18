@@ -2457,7 +2457,7 @@ fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome>
         // `--continue` may surface a fresh batch of conflicts (one rebased
         // commit at a time), so loop until the rebase is no longer in progress.
         loop {
-            let conflicted = unmerged_paths(repo)?;
+            let mut conflicted = unmerged_paths(repo)?;
             if conflicted.is_empty() {
                 // No conflicts right now but still mid-rebase — let git advance.
                 // trace:BUG-2490 | ai:codex — continuation can create a store commit.
@@ -2489,6 +2489,7 @@ fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome>
             // collision). Anything else (agreed_counters, blocks, nodes) → bail to
             // the manual path; we never force-resolve files without a known union
             // rule.
+            keep_hub_claims(repo, &mut conflicted, &mut notes)?;
             for path in &conflicted {
                 if !is_spec_object_path(path)
                     && !is_oplog_path(path)
@@ -2759,6 +2760,29 @@ pub fn commit_pending_store_changes_on_host(store_path: &Path) -> Result<bool> {
 #[cfg(feature = "native")]
 fn rebase_completed_ok(repo: &Path) -> bool {
     !rebase_in_progress(repo)
+}
+
+/// Keep the hub's file for each claim a replayed local expiry deleted while
+/// the hub kept it (index stages 1 and 2 only; in a rebase stage 2 is the hub):
+/// a newer claim beats an expiry. Any other conflict shape stays as it was.
+// trace:BUG-2970 | ai:claude
+#[cfg(feature = "native")]
+fn keep_hub_claims(repo: &Path, paths: &mut Vec<String>, notes: &mut Vec<String>) -> Result<()> {
+    let out = git(repo, &["ls-files", "-u", "--", "coordination/leases/"])?;
+    anyhow::ensure!(out.success, "git ls-files failed: {}", out.stderr);
+    let mut stages = std::collections::BTreeMap::<&str, String>::new();
+    for (meta, path) in out.stdout.lines().filter_map(|l| l.split_once('\t')) {
+        *stages.entry(path).or_default() += &meta[meta.len() - 1..];
+    }
+    stages.retain(|_, s| s == "12");
+    for path in stages.keys() {
+        let out = git(repo, &["checkout", "--ours", "--", path])?;
+        anyhow::ensure!(out.success, "git checkout --ours failed: {}", out.stderr);
+        stage_resolved_paths(repo, &[path])?;
+        notes.push(format!("{path}: the hub's newer claim kept over an expiry"));
+    }
+    paths.retain(|p| !stages.contains_key(p.as_str()));
+    Ok(())
 }
 
 /// List the currently-unmerged (conflicted) paths, relative to the repo root.

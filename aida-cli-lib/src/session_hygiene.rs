@@ -17,6 +17,7 @@
 //!    `--idle-hours` (default 24), with every `aida worktree reclaim` rail
 //!    on: no live lease, no open PR, no main checkout, no store, and no agent
 //!    scratch (job `tmp/` and session scratch are not regenerable).
+//! 4. **Expire** this host's day-old review claims whose holder is gone (local commit).
 //!
 //! It never commits, stashes or deletes uncommitted work. A salvageable tree
 //! (dead process, dirty worktree) is only *reported*.
@@ -44,6 +45,7 @@ use std::{collections::HashSet, ffi::OsString};
 
 use anyhow::Result;
 
+use crate::coordination::review_expiry::expire_review_claims;
 use crate::dispatch_health_ps::{self, DispatchState};
 use crate::session_reap::{self, clone_cache_name};
 use crate::worktree_reclaim::{self, human_bytes, ReclaimOptions};
@@ -56,6 +58,8 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// The scheduler's kill budget for this job is
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
+// trace:BUG-2970 | ai:claude — lock admission and a local commit end before the 300 s kill.
+const CLAIM_EXPIRY_START_LIMIT: Duration = Duration::from_secs(240);
 const DETECTION_BUDGET: Duration = Duration::from_secs(20);
 const PIN_BUDGET: Duration = Duration::from_secs(30);
 pub(super) const CURSOR: &str = ".aida/hygiene-reap-cursor";
@@ -122,6 +126,9 @@ pub(crate) struct HygieneOutcome {
     pub scan_skipped: Vec<crate::session_reap::ReapRow>,
     /// Agent-registry rows removed, or why gc failed.
     pub agent_gc: Option<Result<usize, String>>,
+    // trace:BUG-2970 | ai:claude
+    pub expired_claims: Option<Result<usize, String>>,
+    pub expiry_skipped: bool,
     /// Caches deleted (or, on a dry run, that would be).
     pub reclaimed: Vec<(PathBuf, u64)>,
     pub reclaim_failed: Vec<(PathBuf, String)>,
@@ -262,6 +269,19 @@ pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String 
         )),
         Some(Err(e)) => out.push_str(&format!("agent gc  : FAILED — {e}\n")),
         None => out.push_str("agent gc  : not run\n"),
+    }
+    // trace:BUG-2970 | ai:claude
+    let claims = match &outcome.expired_claims {
+        _ if outcome.expiry_skipped => "skipped — no time left in this run".into(),
+        Some(Ok(n)) if *n > 0 && dry_run => {
+            format!("{n} candidate review claim(s) (at most 500 removed per run)")
+        }
+        Some(Ok(n)) if *n > 0 => format!("removed {n} expired review claim(s) in the local store; the next store sync publishes it"),
+        Some(Err(e)) => format!("kept, the next run tries again: {}", e.replace('\n', " ")),
+        _ => String::new(),
+    };
+    if !claims.is_empty() {
+        out.push_str(&format!("claims    : {claims}\n"));
     }
     if let Some(why) = &outcome.reclaim_skipped {
         out.push_str(&format!("reclaim   : skipped — {why}\n"));
@@ -474,14 +494,12 @@ pub(super) fn finish_hygiene(
     mut outcome: HygieneOutcome,
 ) -> Result<()> {
     outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
-    if started.elapsed() >= SOFT_BUDGET && outcome.visited.as_ref().is_none_or(|v| v.complete) {
-        outcome.reclaim_skipped = Some(format!(
-            "the {}s budget was spent on reap; deferred to the next run",
-            SOFT_BUDGET.as_secs()
-        ));
-    } else {
-        reclaim(root, opts, started + SOFT_BUDGET, &mut outcome);
-    }
+    after_reap(
+        started,
+        &mut outcome,
+        |deadline, outcome| reclaim(root, opts, deadline, outcome),
+        || expire_review_claims(&root.join(".aida-store"), chrono::Utc::now(), opts.dry_run),
+    );
     print!("{}", render_summary(&outcome, opts.dry_run));
     let items = keep_items(&outcome, opts.idle_hours);
     if items.is_empty() {
@@ -492,6 +510,27 @@ pub(super) fn finish_hygiene(
     }
     // The scheduler routes the child's last stderr line; the error is it.
     anyhow::bail!("{}", route_line(&items))
+}
+
+/// Reclaim first, then claim expiry if it can still start. trace:BUG-2970 | ai:claude
+pub(crate) fn after_reap(
+    started: Instant,
+    outcome: &mut HygieneOutcome,
+    reclaim: impl FnOnce(Instant, &mut HygieneOutcome),
+    expire: impl FnOnce() -> Result<usize>,
+) {
+    if started.elapsed() >= SOFT_BUDGET && outcome.visited.as_ref().is_none_or(|v| v.complete) {
+        outcome.reclaim_skipped = Some(format!(
+            "the {}s budget was spent on reap; deferred to the next run",
+            SOFT_BUDGET.as_secs()
+        ));
+    } else {
+        reclaim(started + SOFT_BUDGET, outcome);
+    }
+    outcome.expiry_skipped = started.elapsed() >= CLAIM_EXPIRY_START_LIMIT;
+    if !outcome.expiry_skipped {
+        outcome.expired_claims = Some(expire().map_err(|e| format!("{e:#}")));
+    }
 }
 
 // trace:TASK-3902 | ai:codex
