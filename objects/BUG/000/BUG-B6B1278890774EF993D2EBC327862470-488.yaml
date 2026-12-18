@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T13:21:18.450151561Z
+modified_at: 2026-12-18T18:28:21.590030005Z
 req_type: Bug
 tags:
 - agreed-id
@@ -651,6 +651,13 @@ comments:
     A reference merge (commit cdcede90764b, `(Refs BUG-2727)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T13:21:18.450142963Z
   modified_at: 2026-12-18T13:21:18.450142963Z
+- id: 01a28a69-8967-7eb3-845e-8d82c458d078
+  author: joe
+  content: 'ADVISOR 2026-12-18 11:36 MST: COMPLETED by hand. On main with cdcede90764 (PR 6296, final review at 7e04ef3b001 approved with no findings). AC1: resolve_exclusion_specs matches a whole label against spec_id and agreed_id (ruling of 01:53 MST), guarded by T1; the refreshed half stays with the caller, who runs aida pull first, as ruled. AC2 as amended 03:41 MST: the refusal names every unresolved named ID and says to run aida pull and retry (T2, T2b). The store head is not printed, by that ruling. The refs landings could not complete the spec because it was never marked Done.'
+  created_at: 2026-12-18T18:28:21.590030005Z
+  modified_at: 2026-12-18T18:28:21.590030005Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
