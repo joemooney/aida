@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T15:52:08.096617280Z
+modified_at: 2026-12-18T15:58:22.637247635Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1842,6 +1842,26 @@ comments:
   created_at: 2026-12-18T15:52:04.922231206Z
   modified_at: 2026-12-18T15:52:04.922231206Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a289e0-36ba-7260-b017-58c6f8bbb9f7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6316):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ab0be1efc3ee
+    Recorded: 2026-12-18T15:50:33.549484467+00:00
+    Findings:
+    1. The new post-checkpoint mandate scan widens the canonical merge-hold race. forge.rs:2503–2517 calls check_at_transport after the last train/source hold reads (pr_train_verified.rs:160–175). The new method scans the home mandate directory and parses records once per cover via mandate.rs:572–617,652–667. In a covered train, let the checkpoint finish, then place a canonical hold while that added read is in flight, with the mandate otherwise valid. The new path still launches gh using the old hold decision. Pinned main 913701467282903af23a27d51eddc8132a278df3 starts gh directly after that same checkpoint, before this later hold placement. Keep canonical holds as the final local gate after the added reads and cover a source-only hold placed during the new read.
+    2. The same added filesystem work runs after the final caller-floor and advisor grant checks. For a covered train with a valid mandate and a caller grant/floor that is still valid when the checkpoint returns, let the grant/floor expire while the new mandate scan is in flight. pr_train_verified.rs:178–215 only checks mandate cover after that point, and forge.rs:2505–2517 still launches. Pinned main 913701467282903af23a27d51eddc8132a278df3 launches directly after the checkpoint while caller authority is valid in this ordering. Revalidate the applicable local caller authority after the added scans, without another forge wait, and exercise expiry inside the added interval.
+    3. Signed S3 A1 requires a check ‘before EVERY spawn, retries included.’ forge.rs:2505–2517 checks once outside output_at_launch. aida-term/src/process_retry.rs:24–32,81–88 can wait and retry a failed ETXTBSY spawn internally. If the first spawn is refused by the kernel and cover lapses during that retry delay, a later spawn can start gh with expired authority. The new retry test only retries after gh has already run and returned a transient forge response. Pinned main 913701467282903af23a27d51eddc8132a278df3 has the same inner spawn loop and no post-checkpoint check. Route every actual spawn retry back through the checked checkpoint boundary and test zero child launches after a lapse during the inner retry. The PR body lists the reuse as a residual, while the signed A1 ruling explicitly includes spawn retries.
+    4. The last mandate read can itself age past expiry before it returns. check_at_transport (pr_train_verified.rs:194–215) relies on current_state_reporting (gate/mandate.rs:652–667), which captures Utc::now() before load_valid scans and parses the entire directory, then uses that same time for the final Active decision. Let an otherwise valid cover expire during that scan. The returned state is Active and gh can launch after expiry even though the check just returned. Pinned main 913701467282903af23a27d51eddc8132a278df3 has no additional scan after the checkpoint and starts gh before expiry in that ordering. Judge expiry with a fresh clock after the I/O used to establish cover, and exercise expiry during the scan, in addition to the existing stop-at-checkpoint case.
+    5. The claimed separate unreadable-record refusal is inferred from a second, weaker read. On a covered car, change the mandate record from mode 0600 to 0644 at the checkpoint while leaving valid JSON. gate/mandate.rs:597,1282–1298 rejects the evidence; pr_train_verified.rs:235–250 accepts its regular file and JSON and reports ‘expired, was revoked, or was narrowed’ at line 210. A transient read refusal followed by a successful reread has the same misdiagnosis. The attempt still refuses. Preserve the access/validation failure from the same authoritative observation and test an authority-invalid but parseable record as well as malformed JSON. This diagnostic is introduced by the PR.
+    6. The journal fixtures miss the required Q5 observation at gh spawn. story_3181_auto_train_knob_tests.rs:464–486 checks Entry.call in the parent after merge_verified has returned. A checkpoint moved to after cmd.output_at_launch would still satisfy that stable control; removing the checkpoint entirely (M7) is a different mutation. The refusal fixtures at lines 410–460 install the callback without activating the journal, so journal::before can run it after a no-op save, and the manual release fixture never reaches land's hold re-arm or recovery assertions. Have the child fixture read the persisted checkpoint when it starts, require a post-spawn checkpoint mutation to fail, and run a late refusal with an active journal and an assertion that the released hold is re-armed and the attempt can be resumed. This gap concerns evidence for the new transport gate, which pinned main does not have.
+    7. Deferred follow-up for STORY-3181. The signed 05:30 MST ruling assigns the S3-1 PR a short Decision section recording A1–A7. The landed diff leaves docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md recommending the stored proof (design B) and the abandoned routing and budget proposals. Add the decision and mark those proposals superseded so the next slice implements approved design A.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T15:58:22.394839644Z
+  modified_at: 2026-12-18T15:58:22.394839644Z
+  session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
