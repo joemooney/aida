@@ -581,3 +581,30 @@ fn publication_git_is_hardened_and_lock_is_free_after_pull() {
     assert!(try_store_lock(&store), "the lock outlived the pull");
     crate::db::with_store_write_lock_bounded(&store, || Ok(())).unwrap();
 }
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn publication_drains_large_stderr() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, target) = fixture(dir.path(), SPEC, true);
+    let action = "head -c 200000 /dev/zero >&2";
+    let mut pull = child_command(
+        &store,
+        "*' update-ref -m aida pull --stdin '*",
+        action,
+        false,
+    )
+    .spawn()
+    .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while pull.try_wait().unwrap().is_none() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let Some(status) = pull.try_wait().unwrap() else {
+        let _ = pull.kill();
+        let _ = pull.wait();
+        panic!("pull did not finish in 60s: update-ref stderr was not drained");
+    };
+    assert!(status.success());
+    assert_eq!(run(&store, &["rev-parse", "HEAD^"]), target);
+}

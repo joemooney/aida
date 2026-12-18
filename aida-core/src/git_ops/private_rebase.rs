@@ -11,7 +11,7 @@ use super::{
 use anyhow::{ensure, Context, Result};
 use fs2::FileExt;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, ErrorKind, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 #[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -82,6 +82,14 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
+    // Drain stderr for the whole transaction so a chatty child cannot block
+    // on a full pipe while we wait for its reply. trace:BUG-2840 | ai:claude
+    let mut errors = child.stderr.take().expect("piped stderr");
+    let drain = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = errors.read_to_end(&mut bytes);
+        bytes
+    });
     let mut input = child.stdin.take().expect("piped stdin");
     let mut replies = BufReader::new(child.stdout.as_mut().expect("piped stdout"));
     let mut expect_reply = |expected: &str| -> Result<()> {
@@ -115,8 +123,9 @@ fn publish(repo: &Path, branch: &[u8], start: &str, result: &str) -> Result<()> 
         expect_reply("commit: ok\n")
     })();
     drop(input);
-    let output = child.wait_with_output()?;
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let output = child.wait_with_output()?; // drains stdout, then waits
+    let errors = drain.join().unwrap_or_default(); // trace:BUG-2840 | ai:claude
+    let stderr = String::from_utf8_lossy(&errors);
     publication.map_err(|err| match stderr.trim() {
         "" => err,
         text => anyhow::anyhow!("{err:#}: {text}"),
