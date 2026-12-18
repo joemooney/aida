@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:32:17.670341237Z
+modified_at: 2026-12-18T00:32:31.248578927Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1768,6 +1768,24 @@ comments:
   content: 'Advisor ruling: C5y per the 17:33 ruling: brief .aida/tmp/brief-BUG-2970-c5y-signed.md (6e12441f5c22), CLAUDE claude-opus-5-5, fresh branch bug-2970-c5y-one-destination from main.'
   created_at: 2026-12-18T00:32:17.508113490Z
   modified_at: 2026-12-18T00:32:17.508113490Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28690-9130-7d33-b92e-655bf36413ea
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9507e04ec079
+    Recorded: 2026-12-18T00:28:59.255551649+00:00
+    Findings:
+    1. F1 [BUG-2970] The destination checked can differ from the destination used for deletion. The signed round-4 criterion says the step removes nothing unless fetch and push use exactly one identical address. review_expiry.rs:61–72 checks URLs via mandate.rs:176–180 with system Git config disabled. The fetch and push at review_expiry.rs:72,132 use the named remote via host_remote_git_command, which leaves system config enabled. With a system-configured push URL different from the ordinary fetch URL, the guard can see only the fetch address and approve, then the push can update a second repository if it accepts the commit. The alias is also resolved again at push, so a config change after the pre-fetch check can invalidate the same proof. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 runs no expiry fetch or deletion push. Previous head 4d0570f4850bc8184c2eb79da12df7f03b77f173: yes, review_expiry.rs:53–55,124 used the same mutable alias and had no effective-destination check. Bind both transports to the same verified destination, keep the AIDA policy recheck, and cover the effective configuration and a changed route between fetch and push. The current two-bare-repo test exercises checkout-local push URLs only. Git configuration and remote URL semantics: https://git-scm.com/docs/git and https://git-scm.com/docs/git-remote.
+    2. F2 [BUG-2970] Expiry can publish unrelated annotated tags along with the removal commit. The claimed publication is “one exact push” of the deletion on the fetched tip. review_expiry.rs:132 adds an unattended call to push_exact_to_remote. Its command at aida-core/src/git_ops.rs:2109–2117 supplies an explicit branch refspec but leaves push.followTags active. With that setting enabled, a local-only annotated tag on a commit reachable from the store tip is sent to the hub as well. Main 34fec4acd0a4845c6cedfa56c63810777f09eb83 performs no such publication from hygiene. Previous head 4d0570f4850bc8184c2eb79da12df7f03b77f173: yes, review_expiry.rs:124 invoked the same push implementation. Disable automatic tag publication for the expiry push and assert that unrelated remote refs remain unchanged. Git push semantics: https://git-scm.com/docs/git-push#Documentation/git-push.txt---follow-tags.
+    3. F3 [BUG-2970] The PR still declares completion while the exact-destination and exact-push criteria are unmet. At 9507e04ec07972ccbd55049d1930fe3c25dd4d59, the PR title and all five change subjects (e622bcbce9a, 3cae88d0d5e, 0afb1e19d49, 4d0570f4850, 9507e04ec07) have (BUG-2970). Resolve the claimed acceptance failures or use (Refs BUG-2970) in the PR title and change subjects for a partial landing. Previous head 4d0570f4850bc8184c2eb79da12df7f03b77f173: yes, the earlier title and four change subjects also declared completion while the same destination and push-scope scenarios failed.
+    4. F4 [BUG-2970] Deferred follow-up under the configured policy. The signed budget says “the push starts before 200 s and ends before 260 s.” review_expiry.rs:131 checks before entering the wrapper, but git_ops.rs:2089–2117 still does the policy check, scans for embedded repositories, reads the commit tree and prepares credentials before the transport gets a fresh 60-second timeout. If preparation begins just before 200 seconds and takes even a few seconds, the actual push starts after the stated cutoff. Carry an absolute deadline through preflight to transport startup and cover expiry during preparation. The already-expired fixture returns before these steps. The same wrapper gap is present at review_expiry.rs:123–124 of the previous reviewed head.
+    5. F5 [BUG-2970] Deferred follow-up. aida show BUG-2970 reports Done. If this lands as a partial (Refs BUG-2970) slice, the advisor should return BUG-2970 to In Progress before landing. The BUG-2696 reconciliation rule in aida-cli-lib/src/db_reconcile.rs can complete a Done spec on a Refs landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T00:32:31.024521698Z
+  modified_at: 2026-12-18T00:32:31.024521698Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
