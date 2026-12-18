@@ -34,15 +34,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T02:36:40.425654634Z
+modified_at: 2026-12-18T02:42:08.505919243Z
 req_type: Story
 tags:
 - containment
 - deferred-comment:finding-hash:0e640a3c
 - deferred-comment:finding-hash:1d529179
+- deferred-comment:finding-hash:36aec38f
 - deferred-comment:finding-hash:646fafcc
 - deferred-comment:finding-hash:6b87ad0e
 - deferred-comment:finding-hash:aaa3a85a
+- deferred-comment:finding-hash:b5ce9019
 - deferred-comment:finding-hash:bebba274
 - deferred-comment:finding-hash:cd5f09dc
 - launch
@@ -486,6 +488,30 @@ comments:
   modified_at: 2026-12-18T02:36:40.425654634Z
   session_id: 01a286db173f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28707-3d5b-7c80-b998-3788924df485
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36aec38f
+
+    from-review:PR-6262
+    Reviewed sha: ca116ab8643cfbe071829bd092a5bcc950781d16
+
+    Deferred follow-up for STORY-3597. The signed brief says ‘anything missing, unknown, unreadable or late gives none’ and the local-only resolver promises a ref whose commit is missing resolves to nothing. In trusted_config.rs:216–224,239–248,413–417, an absent origin/HEAD together with an existing origin/main whose commit is missing skips the broken tracking ref and accepts a locally resolvable main. With the home setting absent and no opt-out in local main, paste_images_within returns true despite being unable to read the remote default policy. P4 covers a missing target behind a present origin/HEAD, a path without this fallback. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has the conventional fallback in the general resolver. The new local-only caller exposes the setting decision but production still refuses display on Unknown. Distinguish a missing ref from an existing unresolved tracking ref for this caller and test both cases.
+  created_at: 2026-12-18T02:42:08.347468303Z
+  modified_at: 2026-12-18T02:42:08.347468303Z
+  session_id: 01a28703d21e
+- id: 01a28707-3df9-73c0-9c9d-19dc88ef5fd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5ce9019
+
+    from-review:PR-6262
+    Reviewed sha: ca116ab8643cfbe071829bd092a5bcc950781d16
+
+    Deferred follow-up for STORY-3597. Signed step 3 says ‘Remove the two #[allow(dead_code)].’ At display_checks.rs:18, Probe still carries an enum-wide allow after the Refusal method's allow was removed. The PR body discloses that Open and Blocked remain unused in production until S1c. Confirm that exception explicitly or narrow the allowance to the two deferred variants and retire it when S1c uses them. Pinned main 6210796891b2098203d97bef97a822bc12348a3f already has this allowance.
+  created_at: 2026-12-18T02:42:08.505912438Z
+  modified_at: 2026-12-18T02:42:08.505912438Z
+  session_id: 01a28703d21e
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
