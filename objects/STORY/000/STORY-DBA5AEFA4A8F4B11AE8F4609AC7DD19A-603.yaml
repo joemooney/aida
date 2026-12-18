@@ -1,5 +1,6 @@
 id: 01a2877f-cc61-7fd1-a9a3-41a76610d075
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-603
+agreed_id: STORY-4356
 title: 'Review PR-6269: [AI:codex] fix(review): review-watch defers a completion receipt instead of waiting for the session lease lock under admission (Refs BUG-2863)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a28746`) for branch `bug-2863-review-watch-admission`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T04:54:06.927110276Z
   session_id: 01a287465a8f
+  changes: []
+- id: 01a28782-94db-7093-a5f3-b19735664da2
+  author: joe
+  timestamp: 2026-12-18T04:56:51.675256133Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: b95286bbb16c4bba1295f6f2f67b96435c7c1d96

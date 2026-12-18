@@ -1,5 +1,6 @@
 id: 01a28780-ddf7-7c83-b913-9bf71fcb8990
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-604
+agreed_id: STORY-4355
 title: 'Review PR-6271: [AI:codex] feat(train): the train check names the full run it would reuse and waits on an unmatched subject or a failed main run (Refs STORY-3607)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28753`) for branch `story-3607-s4pb1-check-display`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T04:55:10.699374621Z
   session_id: 01a28753773c
+  changes: []
+- id: 01a28782-93b7-7a22-abd5-3dfb20cbbe04
+  author: joe
+  timestamp: 2026-12-18T04:56:51.383596137Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: b95286bbb16c4bba1295f6f2f67b96435c7c1d96
