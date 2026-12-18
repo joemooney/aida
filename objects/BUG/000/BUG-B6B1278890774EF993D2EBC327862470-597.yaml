@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T19:26:03.809722957Z
+modified_at: 2026-12-18T19:28:21.446286689Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -27,6 +27,8 @@ tags:
 - deferred-comment:finding-hash:9a32a73d
 - deferred-comment:finding-hash:9a64d191
 - deferred-comment:finding-hash:b0eda820
+- deferred-comment:finding-hash:c700b8cb
+- deferred-comment:finding-hash:d8b8d9c3
 - deferred-comment:finding-hash:dcfb0490
 - deferred-comment:finding-hash:eb571f4b
 - deferred-comment:finding-hash:ff868c89
@@ -963,6 +965,30 @@ comments:
   created_at: 2026-12-18T19:26:03.809719634Z
   modified_at: 2026-12-18T19:26:03.809719634Z
   session_id: 01a28a80acfa
+- id: 01a28aa0-74f9-71e1-a6f6-2b0a9648bac4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c700b8cb
+
+    from-review:PR-6324
+    Reviewed sha: 33fb092652c93881aa8a49814df977c62c8d1b77
+
+    Deferred follow-up already tracked on BUG-2840 under finding-hash:0bd893ed and retained by the advisor. A live-only include that enables signing and the branch-scoped rebase.rebaseMerges setting are absent during the detached private rollback. Include the rollback entry point in the existing configuration follow-up, with a local merge in the replay range.
+  created_at: 2026-12-18T19:28:21.241673094Z
+  modified_at: 2026-12-18T19:28:21.241673094Z
+  session_id: 01a28a9d73ab
+- id: 01a28aa0-75c6-7982-be2b-531cd2ac3302
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8b8d9c3
+
+    from-review:PR-6324
+    Reviewed sha: 33fb092652c93881aa8a49814df977c62c8d1b77
+
+    Deferred follow-up. The publish|write_all inventory row at scripts/store-writers.toml:3243 still calls the operation host-only store pull. The rollback now calls the same publication transaction at private_rebase.rs:92 under the writer lock. Name both call paths in the row.
+  created_at: 2026-12-18T19:28:21.446282333Z
+  modified_at: 2026-12-18T19:28:21.446282333Z
+  session_id: 01a28a9d73ab
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
