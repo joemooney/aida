@@ -1230,7 +1230,7 @@ external_refs?: Array<string>,
  */
 implementation_info?: ImplementationInfo | null,
 /**
- * The last AI evaluation requested in the web app.
+ * The last stored AI evaluation, made on request, normally in the web app.
  * Changes to the spec do not refresh this evaluation.
  */
 ai_evaluation?: StoredAiEvaluation | null,
