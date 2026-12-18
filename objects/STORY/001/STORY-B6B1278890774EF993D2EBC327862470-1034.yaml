@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T10:24:22.570924418Z
+modified_at: 2026-12-18T10:47:06.570844994Z
 req_type: Story
 tags:
 - architecture
@@ -1078,6 +1078,22 @@ comments:
     A reference merge (commit 0e4a709bcca0, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T10:20:49.461888691Z
   modified_at: 2026-12-18T10:20:49.461888691Z
+- id: 01a288c3-3eac-7433-a601-2d11b5c5f949
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0e4a709bcca073fab7ba8b34e33bf83813f382fe with the pending native-seat edits. The host will create the commit.
+
+    AC3: [evidence: behavioral-test] The guard at scripts/check-help-golden-cochange.sh:26 compares golden headings with the merge base before every successful exit. The fixtures at tests/test_check_help_golden_cochange.sh:117 cover missing and malformed reasons, a valid reason, subcommands, removals and the trailer. The base script and each of the six requested mutations failed as expected. A temporary zzz heading in the real snapshot was refused and then removed.
+
+    Checked exact command matching, the heading and reason formats, empty and nonempty name sets, and refusal before the co-change exemptions. A missing reasons file refused. I changed the proposed comparison to propagate comm failure and confirmed the refusal with an injected error. The reason requirement is lexical. This slice covers the command-admission half of AC3. The dependency half is deferred and the PR-head guard remains subject to independent review.
+
+    The shell fixtures, direct origin/main guard, 21 Python tests and all 51 fast gates passed. The final targeted Cargo job j20261218T104029496-12-0-30d975c56d84 is running with a 2400-second timeout.
+  created_at: 2026-12-18T10:47:06.570844994Z
+  modified_at: 2026-12-18T10:47:06.570844994Z
+  session_id: 01a288ae236f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
