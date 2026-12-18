@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T15:18:33.697293608Z
+modified_at: 2026-12-18T15:28:21.353053121Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2207,6 +2207,12 @@ comments:
   modified_at: 2026-12-18T15:18:33.697293520Z
   session_id: 01a289895beb
   harness_version: codex-cli 0.167.0
+- id: 01a289c4-bb69-7f71-bf46-a0c1b33a1705
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-sa2-deadline` at head `99b9302159066116790f4fc88b00dd3e615a83ff`.'
+  created_at: 2026-12-18T15:28:21.353043275Z
+  modified_at: 2026-12-18T15:28:21.353043275Z
+  session_id: 01a289895beb
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
