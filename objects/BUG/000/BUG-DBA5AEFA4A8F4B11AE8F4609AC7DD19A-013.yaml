@@ -157,6 +157,20 @@ comments:
   created_at: 2026-12-18T09:47:07.108928247Z
   modified_at: 2026-12-18T09:47:07.108928247Z
   session_id: 01a2885db4d2
+- id: 01a2888d-dae3-71a0-8eed-f79b536542a2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 02:48 MST on the #6292 review at 0ea9eae46342 (one finding: the added tests change the fingerprint of version 1 checkpoints).
+    The facts in the finding are right. It does not block this PR, for these reasons:
+    1. validator_prefix() hashes whole source files on purpose. The comment in branch_history says it: "A validator change (including dirty sources) takes the same bounded cold path." Every earlier change of intent_intake.rs on main had this same effect once per new binary (#6282, #6266, #6250, #6096 and others). #6291, approved and landing now, changes the same file. #6292 adds no new kind of effect.
+    2. The effect is in the safe direction: messages are checked again, never accepted unchecked.
+    3. A history too long for the cold check within 30 seconds is the open problem of BUG-2877 itself (first check of 1,600 messages). Slice S3b handles it; this PR does not claim it.
+    A fingerprint that covers only the production code is not wanted in a test-only slice: it would change what makes a checkpoint valid.
+    One fresh review of the unchanged head is admitted with this ruling as context. Its verdict stands, whatever it is.
+  created_at: 2026-12-18T09:48:47.484256840Z
+  modified_at: 2026-12-18T09:48:47.484256840Z
+  session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
