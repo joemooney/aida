@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T18:40:10.413399426Z
+modified_at: 2026-12-18T18:41:42.214245642Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1956,6 +1956,21 @@ comments:
   created_at: 2026-12-18T18:40:10.413399426Z
   modified_at: 2026-12-18T18:40:10.413399426Z
   session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28a75-bdcc-7b72-8284-b5cd97cc5df8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6323):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 09f9028aee45
+    Recorded: 2026-12-18T18:38:20.214755984+00:00
+    Findings:
+    1. The transport can launch with an expired mandate while completing newly added local gate reads. pr_train_verified.rs:212–228 accepts the cover at the time immediately after its record load, then lines 231–237 read and fold the train and member hold ledgers before forge.rs:2517 launches gh. For a covered manual train with an imminent expiry and clear holds, the mandate can be active at line 213 and expire while the last hold ledger is being read. The attempt still starts gh. Pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f starts gh directly after the checkpoint, while that same mandate is still active in this ordering. The expiry occurs during added local I/O, before the A5 window after the last local read. Retain the expiry from each accepted validated snapshot and compare all expiries with one fresh clock after the final hold read, without reloading mandates. Add a fixture that advances the clock during the final hold read and asserts zero merge starts.
+    2. The new post-checkpoint reads can block the covered train indefinitely on non-regular evidence and skip the ordinary refusal and hold re-arm. At pr_train_verified.rs:212 the mandate loader uses gate/mandate.rs:461–472, which follows a stopped-marker path with an ordinary blocking read even though existence is enough to establish revocation. At pr_train_verified.rs:233 the legacy hold reader in gate/ledger/hold.rs:129–148 also uses a blocking read for a newer marker. If a marker that is a FIFO appears during the checkpoint after the earlier gate reads, either new read can wait indefinitely for a writer. Pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f makes neither post-checkpoint read and reaches the merge invocation under the same ordering. The new local gate needs to refuse non-regular evidence without blocking, using the existing stop or unreadable-hold refusal and preserving the resume path. Add a watchdog-backed test at the late boundary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T18:41:41.836194658Z
+  modified_at: 2026-12-18T18:41:41.836194658Z
+  session_id: 01a28a70-5cb5-73e0-a05c-3be3251fd895
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
