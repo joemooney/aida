@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T10:41:46.481383929Z
+modified_at: 2026-12-18T10:42:41.720207465Z
 req_type: Bug
 tags:
 - agreed-id
@@ -596,6 +596,24 @@ comments:
   created_at: 2026-12-18T10:41:46.481383929Z
   modified_at: 2026-12-18T10:41:46.481383929Z
   session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a288bf-32eb-70c1-82a6-b5f2ec7c4e91
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6296):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d306321ee290
+    Recorded: 2026-12-18T10:39:58.593367692+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/mandate_ship.rs:927 — The new diagnostic runs `git rev-parse HEAD` via review_freshness::git, which uses blocking Command::output without the scoped deadline. If that last Git call stalls after the store snapshots succeed, read-only `aida pr train --check --timeout` can hang on this missing-ID path rather than report unavailable evidence within the budget. At protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe, the refusal returns without this subprocess, and the snapshot Git calls use the deadline-aware local transport. Reuse the captured snapshot evidence and remove the late subprocess.
+    2. aida-cli-lib/src/gate/mandate_ship.rs:927 — AC2 requires “the store head it read”. Resolve TASK-404 as missing from store commit A, then advance the store to B (which adds TASK-404) after both snapshots and before refusal formatting. The new message lists TASK-404 beside B even though the lookup never considered B. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe refuses the same missing ID and provides no snapshot attribution. Carry the accepted lookup snapshot through to the refusal, and exercise a store advance between collection and formatting.
+    3. aida-cli-lib/src/gate/mandate_ship.rs:927 — AC2 requires “the store head it read”. With committed malformed Git-store metadata and a readable project legacy requirements store, dispatch_deps::load_store_for_lookup can fall back to the legacy store and return Some. For a named ID absent from that fallback, store_loaded is true and the refusal attributes the miss to the unreadable Git store's HEAD. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe gave no such attribution. Use the lookup source to establish that the captured Git head belongs to the source used. Add the corrupt-Git-store fixture with a readable legacy fallback.
+    4. aida-cli-lib/src/pr_train.rs:3274 — ADR-76 coverage gap for the new train-preview path. Removing just the SpecsMissing match arm leaves the new ship-cover fixture passing while mapping the same named-ID miss to Refused/read policy evidence instead of Unavailable. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe mapped SpecsUnresolved to Unavailable. Add a read-only train assertion that a production missing-named-ID refusal stays ineligible with unavailable evidence and retains the diagnostic.
+    5. aida-cli-lib/src/gate/mandate_ship.rs:924 — ADR-76 coverage gap for aggregating unresolved names. The new multi-ID fixture has no unresolved trace-only subject, so deleting `spec.named &&` from the filter leaves it passing. With a dangling trace-only ID and a missing title ID in the same PR, that mutation would tell the operator to resolve the trace-only ID. Protected main 0e4a709bcca073fab7ba8b34e33bf83813f382fe diagnosed only the first missing named ID. Add an unresolved trace-only ID to the production cover fixture and assert it is omitted from the list of named misses.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T10:42:41.515132870Z
+  modified_at: 2026-12-18T10:42:41.515132870Z
+  session_id: 01a2888f-3cf2-78f1-a3b8-4c3283c7690e
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
