@@ -69,7 +69,7 @@ fn pull_merges_concurrent_spec_edits_with_upstream_scalars() {
     // trace:BUG-2501 | ai:codex
     let before = head_sha(&second).unwrap();
     let hook = second.join(".git/hooks/prepare-commit-msg");
-    std::fs::write(&hook, "#!/bin/sh\nn=0\n[ ! -f .git/hook-count ] || n=$(cat .git/hook-count)\nn=$((n + 1))\necho $n > .git/hook-count\n[ $n -gt 2 ]\n").unwrap();
+    std::fs::write(&hook, "#!/bin/sh\nn=0\ncount=$(git rev-parse --git-common-dir)/hook-count\n[ ! -f \"$count\" ] || n=$(cat \"$count\")\nn=$((n + 1))\necho $n > \"$count\"\n[ $n -gt 2 ]\n").unwrap();
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
