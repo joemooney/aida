@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T12:26:59.399336947Z
+modified_at: 2026-12-18T12:28:03.737743684Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2740d9e0
@@ -1639,6 +1639,24 @@ comments:
   created_at: 2026-12-18T12:25:36.099751332Z
   modified_at: 2026-12-18T12:25:36.099751332Z
   session_id: 01a289098a21
+- id: 01a2891f-ac23-7f21-a2b9-ad42c9380423
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 05:30 MST) on the S3 design note (PR 6305 at c214751890c). SIGNED, with design A instead of the recommended B.
+    Q2: fresh eligibility alone is sufficient. The only thing B catches and A does not is a switch to another store or mode that is equally allowed to land. That is no wrong landing: every rule that decides about landing holds at the last read. Three closed rounds failed on the stored proof. The capture work (stored row, source binding, source-switch tests) is dropped for good. This replaces Q2 of the 2026-12-14 05:08 signoff; Q1, Q3, Q4 and the Q5 correction stand.
+    A1. One method, check_at_transport, called in the attempt closure of GitHubForge::merge_checked AFTER the "GitHub merge attempt" checkpoint and before EVERY spawn, retries included. It stores nothing. The test for it runs the production path (merge, verified, collect, merge_checked) and goes red when the call is removed.
+    A2. Order for automatic trains: forge labels of the train and the cars (through a read that does not overwrite the merge checkpoint in the journal), then effective mode and draft-only by the member gate's own evaluator against the verified train.base SHA and the car head, then floor and, where the policy asks for it, seat and grant, then live covers, then canonical holds LAST.
+    A3. Manual trains: covered cars get the live-cover check only (Q1). Everything else of a manual train, legacy stores included, is as on main.
+    A4. Failed reads: labels 5 s with one retry; each local read one try. "Could not read" is a refusal with its own reason that names the car and the read; it never counts as "no change" or "no hold". No worker threads for local reads: a slow local disk is an accepted residual. The table of budgets in section 5 is not adopted beyond this.
+    A5. Accepted residuals: a label-only hold placed after its label read; the moment between the last local read and the merge on the forge. aida merge-hold writes the canonical marker, which is read last.
+    A6. Cars from several stores: as on main, no new routing rule and no new refusal.
+    A7. BUG-2833 must be solved before the setting is turned on. Its sketch is separate.
+    SLICES: S3-1 late live-cover check after the checkpoint, automatic and manual covered cars, at most 250 changed lines, safe alone with the setting off. S3-2 the rest of A2 and A4, automatic trains only, at most 300. S3-3 configuration guide. Then BUG-2833. Then the setting, in its own PR. Each code slice is landing machinery: clean independent review, one fix round, no landing on a ruling.
+    The S3-1 PR also adds a short "Decision" section at the top of the design note that states A1 to A7, so that the document does not recommend B alone.
+  created_at: 2026-12-18T12:28:03.737743684Z
+  modified_at: 2026-12-18T12:28:03.737743684Z
+  session_id: 01a288c4-7a27-71f1-a6d4-72de2529c72a
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
