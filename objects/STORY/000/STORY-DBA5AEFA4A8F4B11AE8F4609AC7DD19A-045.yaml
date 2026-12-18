@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T01:44:38.166321765Z
+modified_at: 2026-12-18T01:44:46.452719818Z
 req_type: Story
 tags:
 - containment
@@ -466,6 +466,13 @@ comments:
     A reference merge (commit a79b6013bd9a, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T01:44:38.166313222Z
   modified_at: 2026-12-18T01:44:38.166313222Z
+- id: 01a286d2-b7d6-7240-9c93-04e63039eb87
+  author: joe
+  content: 'ADVISOR RULING 18:46 MST: S1b launches now (#6242 S1a landed at a79b6013bd9). The signed brief is the whole task: .aida/tmp/brief-STORY-3597-s1b-signed.md (sha256 9d717308edd3), NARROWED to steps 1,3,4 + tests P3/P4/P5, Claude claude-opus-5-5, new branch story-3597-s1b-probe at a79b6013bd9, ONE commit, at most 250 added lines, Refs STORY-3597, LIGHT gate. S1c = the probe, S1d = the cache.'
+  created_at: 2026-12-18T01:44:46.294635842Z
+  modified_at: 2026-12-18T01:44:46.294635842Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
