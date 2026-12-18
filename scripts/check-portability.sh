@@ -61,10 +61,11 @@ if [[ -n "$BASE_REF" ]]; then
   fi
 fi
 
-python3 - "$ROOT" "$ALLOWLIST" "$RULES" "$PRINT_FINDINGS" <<'PY'
+python3 - "$ROOT" "$ALLOWLIST" "$RULES" "$PRINT_FINDINGS" "${BASH_SOURCE[0]}" <<'PY'
 import json
 import pathlib
 import re
+import runpy
 import subprocess
 import sys
 
@@ -257,11 +258,16 @@ def scan() -> list[tuple[str, str, int, str, str]]:
         test_file = "/tests/" in f"/{rel}" or path.name.endswith(("_tests.rs", "_test.rs"))
         if rel == "aida-cli-lib/src/review_prepare/tests.rs":
             # trace:STORY-4150 | ai:codex
+            script_dir = pathlib.Path(sys.argv[5]).resolve().parent
+            mask_rust = runpy.run_path(str(script_dir / "check-store-writers.py"))["mask_rust"]
             try:
-                parent = path.parent.with_suffix(".rs").read_text().splitlines()
-            except (OSError, UnicodeError):
-                parent = []
-            declarations = [i for i, line in enumerate(parent) if line.lstrip() == "mod tests;"]
+                source = path.parent.with_suffix(".rs").read_text()
+                parent = source.split("\n")
+                code = mask_rust(source).split("\n")
+            except (OSError, ValueError):
+                parent = code = []
+            declarations = [i for i, line in enumerate(code)
+                            if line.lstrip() == parent[i].lstrip() == "mod tests;"]
             if len(declarations) == 1 and declarations[0] > 0:
                 test_file = parent[declarations[0] - 1].lstrip() == "#[cfg(test)]"
         if not test_file and not test_scoped and not HAS_PRODUCTION_RULES:

@@ -162,10 +162,18 @@ fn detected_sites(root: &Path, crates: &[&str]) -> BTreeMap<String, usize> {
 
 // trace:STORY-4150 | ai:codex
 fn review_prepare_tests_are_gated(parent: Option<&str>) -> bool {
-    let lines = parent.unwrap_or_default().lines().map(str::trim_start);
+    let source = parent.unwrap_or_default();
+    let Ok(file) = syn::parse_file(source) else {
+        return false;
+    };
+    let lines = source.lines().map(str::trim_start);
     let previous = std::iter::once("").chain(lines.clone());
-    let mut declarations = previous.zip(lines).filter(|entry| entry.1 == "mod tests;");
-    declarations.next() == Some(("#[cfg(test)]", "mod tests;")) && declarations.next().is_none()
+    let mut declarations = file.items.iter().filter_map(|item| match item {
+        syn::Item::Mod(m) if m.ident == "tests" => m.semi.map(|s| s.spans[0].start().line - 1),
+        _ => None,
+    });
+    let gated = declarations.next().and_then(|i| previous.zip(lines).nth(i));
+    gated == Some(("#[cfg(test)]", "mod tests;")) && declarations.next().is_none()
 }
 
 #[test]
@@ -173,6 +181,9 @@ fn review_prepare_exemption_requires_a_test_declaration() {
     let gated = "// the mod tests; declaration\n#[cfg(test)]\nmod tests;\n";
     assert!(review_prepare_tests_are_gated(Some(gated)));
     assert!(!review_prepare_tests_are_gated(Some("mod tests;\n")));
+    assert!(!review_prepare_tests_are_gated(Some(
+        "/*\n#[cfg(test)]\nmod tests;\n*/\n"
+    )));
     assert!(!review_prepare_tests_are_gated(None));
 }
 
