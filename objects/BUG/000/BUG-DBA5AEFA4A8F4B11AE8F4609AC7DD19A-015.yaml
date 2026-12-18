@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T12:54:48.946728472Z
+modified_at: 2026-12-18T12:55:41.130732400Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -999,6 +999,17 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, PR 6301 at 7b57ae31900c9e1a7086be39dde8ab2e1f84aaf7. Reviewed landed tree 6935d2c4c92b920ac6e91a2f9b6ba4533d626572 against protected main 21cc2282ce0c91d79b521f33a6b2746150397bfd and verified the supplied diff byte for byte. The head is one commit behind. The intervening main commit changes train code. Neither finding depends on it.. No triage reason was given.'
   created_at: 2026-12-18T12:54:48.946722270Z
   modified_at: 2026-12-18T12:54:48.946722270Z
+  session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28938-f62e-73b1-981e-128febd3341b
+  author: joe
+  content: |
+    ADVISOR (2026-12-18): PR 6301 is approved at 7b57ae31900. Two non-blocking findings are owed after the landing, as one small change:
+    1. docs/cli/02-specs.md:767: the sentence about filesystems without a no-replace rename also covers an already enrolled clone whose intake checkout is missing, and names the recovery path (a clone on a supporting filesystem, the same remote, send again what was never published).
+    2. aida-cli/tests/task_3096_intake_transport.rs:286: the default-ACL test checks that both getfacl calls succeeded and that the expected default entries are there before it compares them.
+    The trace note of the review needs no change: the criteria have their traces under the agreed ID.
+  created_at: 2026-12-18T12:55:41.130732400Z
+  modified_at: 2026-12-18T12:55:41.130732400Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
   harness_version: 2.1.352 (Claude Code)
 history:
