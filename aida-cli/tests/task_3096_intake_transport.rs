@@ -1165,10 +1165,9 @@ fn intake_human_and_json_renderings_are_distinct() {
     assert!(String::from_utf8_lossy(&published.stdout).starts_with("Published "));
     let published = f.run(&["intent", "publish", "--json"]);
     good(&published);
-    assert_eq!(
-        serde_json::from_slice::<Value>(&published.stdout).unwrap()["published"],
-        true
-    );
+    let result: Value = serde_json::from_slice(&published.stdout).unwrap();
+    assert_eq!(result["published"], false);
+    assert_eq!(result["sent"], 0);
     let pulled = f.run(&["intent", "pull"]);
     good(&pulled);
     assert!(String::from_utf8_lossy(&pulled.stdout).starts_with("Pulled "));
@@ -1652,6 +1651,47 @@ fn push_hook_refusal_reports_diagnostic_once_and_keeps_accepted_checkpoint() {
     assert_eq!(fs::read(&checkpoint).unwrap(), accepted);
 }
 
+// trace:BUG-2883 | ai:codex
+#[test]
+fn bug_2883_publish_reports_what_was_sent() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let remote = remote(&temp);
+    let f = Fixture::new();
+    f.enroll(&remote);
+    f.note("Accepted record");
+    good(&f.publish());
+    f.note("Retry this record");
+    let hook = remote.join("hooks/pre-receive");
+    fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    let refused = f.publish();
+    bad(&refused, "Intake push refused:");
+    bad(&refused, "is not saved here");
+
+    let bare = f.run(&["intent", "publish", "--json"]);
+    good(&bare);
+    let result: Value = serde_json::from_slice(&bare.stdout).unwrap();
+    assert_eq!(result["published"], false);
+    assert_eq!(result["sent"], 0);
+
+    fs::remove_file(hook).unwrap();
+    for sent in [1, 0] {
+        let out = f.run(&[
+            "intent",
+            "publish",
+            "--file",
+            "envelope.json",
+            "--reviewed",
+            "--json",
+        ]);
+        good(&out);
+        let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(result["published"], true);
+        assert_eq!(result["sent"], sent);
+    }
+}
+
 // trace:TASK-3096 | ai:codex
 #[test]
 fn moved_remote_tip_retries_publication_after_an_actual_push_race() {
@@ -2000,6 +2040,12 @@ fn sync_failures_preserve_git_stderr_and_local_ahead_push_keeps_policy_error() {
     bad(&out, "ahead policy denied");
     assert!(!String::from_utf8_lossy(&out.stderr).contains("Retry;"));
     assert_eq!(tip, git(&f.intake(), &["rev-parse", "HEAD"]));
+    fs::remove_file(hook).unwrap();
+    let out = f.run(&["intent", "publish", "--json"]);
+    good(&out);
+    let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["published"], true);
+    assert_eq!(result["sent"], 1);
 }
 
 // trace:STORY-2652 | ai:codex
