@@ -2,30 +2,102 @@ id: 01a28a50-cfd5-7023-9838-94d7eb6da34c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1097
 title: Support --channel <name> on aida agent new for cross-machine peer coordination
 description: |-
-  Add an optional `--channel <NAME>` flag (and optional `--msg-hub <HUB>`) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to an isolated `aida msg --channel <NAME>` coordination channel.
+  Add transport-aware channel support (`--channel <SPEC>`, plus optional unified `aida channel` routing) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to communicate over the appropriate transport based on sender/receiver topology.
 
   Motivation:
-  When setting up or troubleshooting a second machine across environments, maintainers frequently run an agent on each machine and coordinate over an isolated `aida msg --channel <NAME>` channel. Today each agent has to be manually prompted with the channel name, comms-check command, reactive `read --wait` pattern, alias conventions, and trust-boundary rules.
+  Agents coordinate across very different topologies:
+  - Same machine / shared `.aida-store` (e.g. `seat:dev` <-> `seat:reviewer`, `person:joe`): `aida mailbox` is native, fast, and needs no external git hub.
+  - Cross-machine / cross-network / private-body (e.g. home <-> work, separate repos, or reversible `<<KEY>>` sensitive-string aliases): `aida msg --channel <NAME>` (or `--hub <HUB>`) keeps bodies out of `.aida-store` and works across hosts.
+  - Future transports (e.g. local IPC, team hubs, external chat bridges).
+
+  Today each agent has to be manually prompted with the transport, channel name, comms-check command, reactive waiting pattern, alias conventions, and trust-boundary rules.
 
   Proposed behavior:
-  1. Validate `<NAME>` using the same channel regex as `aida msg` (`^[A-Za-z0-9._-]{1,60}$`).
-  2. Export `AIDA_MSG_CHANNEL=<NAME>` (and `AIDA_MSG_HUB=<HUB>` if provided) into the spawned agent process environment.
-  3. Inject the peer coordination brief into the initial launch context / system prompt (calling `aida msg --channel <NAME> brief` when available on PATH, with a built-in fallback template) so the agent immediately knows how to announce via comms-check, listen reactively with `aida msg --channel <NAME> read --wait`, preserve `<<KEY>>` alias placeholders, and obey peer-vs-operator trust boundaries.
-  4. Optional follow-up: allow turn/notification hooks to surface unread message counts on `$AIDA_MSG_CHANNEL` without printing raw bodies or triggering automatic execution.
-  5. Record the channel metadata on the live agent registry entry so `aida agent list` can show which channel a seat is attached to.
+  1. Transport-aware channel spec (`--channel <SPEC>`, optional `--transport auto|msg|mailbox`):
+     - Explicit prefix forms: `msg:<name>`, `msg:<hub>/<name>`, `mailbox:<seat-or-thread>`.
+     - Bare `<name>` with `--transport auto`: select transport automatically based on sender/receiver topology and local configuration:
+       - If targeting local seats/handles in the current `.aida-store` (or no `aida-msg` hub is configured): route via `aida mailbox`.
+       - If cross-machine, named `aida msg` channel, or an `aida-msg` hub/channel is active: route via `aida msg --channel <name>` (never leaking private bodies into `.aida-store`).
+     - Validate channel names cleanly (`^[A-Za-z0-9._-]{1,60}$`).
+  2. Environment propagation:
+     - Export `AIDA_CHANNEL=<SPEC>`, `AIDA_CHANNEL_TRANSPORT=<msg|mailbox|...>`, and when using `msg`, `AIDA_MSG_CHANNEL=<NAME>` (plus `AIDA_MSG_HUB=<HUB>` if set) into the spawned agent process environment.
+  3. Initial launch brief injection:
+     - Inject a transport-appropriate peer coordination brief into the launch context (calling `aida msg --channel <NAME> brief` for `msg` transport, or a built-in `aida mailbox` brief for `mailbox` transport) covering comms-check, reactive waiting (`read --wait` / `mailbox inbox --peek`), preserving `<<KEY>>` alias placeholders, and strict peer-vs-operator trust boundaries.
+  4. Optional unified `aida channel` CLI facade (`send`, `read`, `brief`, `status`):
+     - Dispatches transparently to `aida mailbox` or `aida msg` based on resolved channel transport so skills and agents can speak one uniform interface.
+  5. Registry & hooks:
+     - Record channel + resolved transport on the live agent registry entry (`aida agent list`) and allow turn hooks to surface unread counts without leaking raw bodies or auto-executing peer instructions.
 
   Acceptance criteria:
-  - `aida agent new --channel <NAME>` and `aida agent new {claude,codex,agy} --channel <NAME>` parse and validate `--channel`.
-  - Spawned agent environment contains `AIDA_MSG_CHANNEL=<NAME>`.
-  - Launch prompt includes the channel coordination brief (preferring `aida msg --channel <NAME> brief`).
-  - Unit tests cover flag parsing, validation errors on invalid channel names, env propagation, and prompt injection.
+  - `aida agent new --channel <SPEC>` and `aida agent new {claude,codex,agy} --channel <SPEC>` parse and validate channel specs and optional `--transport`.
+  - Auto-selection chooses `mailbox` for same-store seats and `msg` for cross-machine/private channels, with explicit `msg:` / `mailbox:` override always honored.
+  - Spawned agent environment exports `AIDA_CHANNEL`, `AIDA_CHANNEL_TRANSPORT`, and (for `msg`) `AIDA_MSG_CHANNEL`.
+  - Launch prompt includes the matching transport brief and trust-boundary rules.
+  - Unit tests cover spec parsing, transport auto-selection, validation errors, env propagation, and prompt injection.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-18T18:01:21.621605371Z
+modified_at: 2026-12-18T18:04:33.065376446Z
 req_type: Story
+history:
+- id: 01a28a53-bba9-7db2-a020-7bdbca078dc9
+  author: joe
+  timestamp: 2026-12-18T18:04:33.065375785Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Add an optional `--channel <NAME>` flag (and optional `--msg-hub <HUB>`) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to an isolated `aida msg --channel <NAME>` coordination channel.
+
+      Motivation:
+      When setting up or troubleshooting a second machine across environments, maintainers frequently run an agent on each machine and coordinate over an isolated `aida msg --channel <NAME>` channel. Today each agent has to be manually prompted with the channel name, comms-check command, reactive `read --wait` pattern, alias conventions, and trust-boundary rules.
+
+      Proposed behavior:
+      1. Validate `<NAME>` using the same channel regex as `aida msg` (`^[A-Za-z0-9._-]{1,60}$`).
+      2. Export `AIDA_MSG_CHANNEL=<NAME>` (and `AIDA_MSG_HUB=<HUB>` if provided) into the spawned agent process environment.
+      3. Inject the peer coordination brief into the initial launch context / system prompt (calling `aida msg --channel <NAME> brief` when available on PATH, with a built-in fallback template) so the agent immediately knows how to announce via comms-check, listen reactively with `aida msg --channel <NAME> read --wait`, preserve `<<KEY>>` alias placeholders, and obey peer-vs-operator trust boundaries.
+      4. Optional follow-up: allow turn/notification hooks to surface unread message counts on `$AIDA_MSG_CHANNEL` without printing raw bodies or triggering automatic execution.
+      5. Record the channel metadata on the live agent registry entry so `aida agent list` can show which channel a seat is attached to.
+
+      Acceptance criteria:
+      - `aida agent new --channel <NAME>` and `aida agent new {claude,codex,agy} --channel <NAME>` parse and validate `--channel`.
+      - Spawned agent environment contains `AIDA_MSG_CHANNEL=<NAME>`.
+      - Launch prompt includes the channel coordination brief (preferring `aida msg --channel <NAME> brief`).
+      - Unit tests cover flag parsing, validation errors on invalid channel names, env propagation, and prompt injection.
+    new_value: |-
+      Add transport-aware channel support (`--channel <SPEC>`, plus optional unified `aida channel` routing) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to communicate over the appropriate transport based on sender/receiver topology.
+
+      Motivation:
+      Agents coordinate across very different topologies:
+      - Same machine / shared `.aida-store` (e.g. `seat:dev` <-> `seat:reviewer`, `person:joe`): `aida mailbox` is native, fast, and needs no external git hub.
+      - Cross-machine / cross-network / private-body (e.g. home <-> work, separate repos, or reversible `<<KEY>>` sensitive-string aliases): `aida msg --channel <NAME>` (or `--hub <HUB>`) keeps bodies out of `.aida-store` and works across hosts.
+      - Future transports (e.g. local IPC, team hubs, external chat bridges).
+
+      Today each agent has to be manually prompted with the transport, channel name, comms-check command, reactive waiting pattern, alias conventions, and trust-boundary rules.
+
+      Proposed behavior:
+      1. Transport-aware channel spec (`--channel <SPEC>`, optional `--transport auto|msg|mailbox`):
+         - Explicit prefix forms: `msg:<name>`, `msg:<hub>/<name>`, `mailbox:<seat-or-thread>`.
+         - Bare `<name>` with `--transport auto`: select transport automatically based on sender/receiver topology and local configuration:
+           - If targeting local seats/handles in the current `.aida-store` (or no `aida-msg` hub is configured): route via `aida mailbox`.
+           - If cross-machine, named `aida msg` channel, or an `aida-msg` hub/channel is active: route via `aida msg --channel <name>` (never leaking private bodies into `.aida-store`).
+         - Validate channel names cleanly (`^[A-Za-z0-9._-]{1,60}$`).
+      2. Environment propagation:
+         - Export `AIDA_CHANNEL=<SPEC>`, `AIDA_CHANNEL_TRANSPORT=<msg|mailbox|...>`, and when using `msg`, `AIDA_MSG_CHANNEL=<NAME>` (plus `AIDA_MSG_HUB=<HUB>` if set) into the spawned agent process environment.
+      3. Initial launch brief injection:
+         - Inject a transport-appropriate peer coordination brief into the launch context (calling `aida msg --channel <NAME> brief` for `msg` transport, or a built-in `aida mailbox` brief for `mailbox` transport) covering comms-check, reactive waiting (`read --wait` / `mailbox inbox --peek`), preserving `<<KEY>>` alias placeholders, and strict peer-vs-operator trust boundaries.
+      4. Optional unified `aida channel` CLI facade (`send`, `read`, `brief`, `status`):
+         - Dispatches transparently to `aida mailbox` or `aida msg` based on resolved channel transport so skills and agents can speak one uniform interface.
+      5. Registry & hooks:
+         - Record channel + resolved transport on the live agent registry entry (`aida agent list`) and allow turn hooks to surface unread counts without leaking raw bodies or auto-executing peer instructions.
+
+      Acceptance criteria:
+      - `aida agent new --channel <SPEC>` and `aida agent new {claude,codex,agy} --channel <SPEC>` parse and validate channel specs and optional `--transport`.
+      - Auto-selection chooses `mailbox` for same-store seats and `msg` for cross-machine/private channels, with explicit `msg:` / `mailbox:` override always honored.
+      - Spawned agent environment exports `AIDA_CHANNEL`, `AIDA_CHANNEL_TRANSPORT`, and (for `msg`) `AIDA_MSG_CHANNEL`.
+      - Launch prompt includes the matching transport brief and trust-boundary rules.
+      - Unit tests cover spec parsing, transport auto-selection, validation errors, env propagation, and prompt injection.
 filed_at:
   code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
   branch: main
