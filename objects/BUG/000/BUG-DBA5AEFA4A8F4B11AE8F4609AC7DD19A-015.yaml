@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T07:33:11.169789Z
+modified_at: 2026-12-18T07:34:24.959526729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -543,6 +543,12 @@ comments:
   content: Implementer push 4df93fe64329 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-18T07:32:24.042223644Z
   modified_at: 2026-12-18T07:32:24.042223644Z
+  session_id: 01a287d5741f
+- id: 01a28812-d3bf-7df2-9f42-d73d2b147c3a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2883-s2pb-enroll-modes` at head `4df93fe64329fd1a3775e257b8c7c298cdf7e65a`.'
+  created_at: 2026-12-18T07:34:24.959522307Z
+  modified_at: 2026-12-18T07:34:24.959522307Z
   session_id: 01a287d5741f
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
