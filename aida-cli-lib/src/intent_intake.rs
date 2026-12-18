@@ -3,6 +3,7 @@
 use crate::observation_envelope::{self as envelope, ENVELOPE_LIMIT};
 use aida_core::transport_policy::{self as transport_process, Private};
 use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -426,6 +427,7 @@ fn text(bytes: Vec<u8>) -> Result<String> {
 
 pub(super) struct Intake {
     pub private: Private,
+    checkout: Private,
     pub worktree: PathBuf,
     ci_snapshot: RefCell<Option<crate::ci_relay::Snapshot>>,
     verified_ci: RefCell<BTreeSet<String>>,
@@ -609,6 +611,7 @@ impl Intake {
         }
         Ok(Self {
             private,
+            checkout: repo_private,
             worktree,
             ci_snapshot: RefCell::new(None),
             verified_ci: RefCell::new(BTreeSet::new()),
@@ -1209,6 +1212,9 @@ impl Intake {
         for branch in self.profile.branches() {
             found |= self.sync_branch(branch)?;
         }
+        // Display only. trace:BUG-2883 | ai:codex
+        let now = Utc::now().to_rfc3339();
+        let _ = self.checkout.write("aida-last-pull", now.as_bytes());
         Ok(found)
     }
 
@@ -1992,9 +1998,30 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
                     rows.push(serde_json::json!({"label": format!("INTENT-{}", &checksum[..12]), "checksum": checksum, "kind": folder, "title": title, "state": if receipt.is_some() {"processed"} else {"pending"}, "receipt": receipt.as_ref().map(|r| receipt_view(r, store.as_ref())).transpose()?}));
                 }
             }
+            let stamp = intake.checkout.read("aida-last-pull").ok().flatten();
+            let last_pull = stamp.and_then(|b| DateTime::parse_from_rfc3339(&text(b).ok()?).ok());
             if json {
-                println!("{}", serde_json::to_string(&rows)?);
+                let last_pull = last_pull.map(|time| time.to_rfc3339());
+                let view = serde_json::json!({"last_pull": last_pull, "messages": rows});
+                println!("{view}");
             } else {
+                if let Some(time) = last_pull {
+                    let age = Utc::now().signed_duration_since(time);
+                    let time = time.to_rfc3339();
+                    if age < chrono::TimeDelta::zero() {
+                        eprintln!("Last pull: {time}.");
+                    } else {
+                        let (count, unit) = match age.num_hours() {
+                            0 => (age.num_minutes(), "minute"),
+                            1..=23 => (age.num_hours(), "hour"),
+                            _ => (age.num_days(), "day"),
+                        };
+                        let plural = if count == 1 { "" } else { "s" };
+                        eprintln!("Last pull: {time} ({count} {unit}{plural} ago).");
+                    }
+                } else {
+                    eprintln!("No pull in this clone yet; run `aida intent pull` to see waiting messages.");
+                }
                 for row in rows {
                     println!(
                         "{} {} {} {}{}",
