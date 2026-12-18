@@ -1,0 +1,34 @@
+id: 01a287cc-2ac1-7e31-b8d7-471ea9171cd5
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-606
+title: 'Review PR-6276: [AI:codex] docs(plans): a sketch for moving the regeneration experiments out of core (Refs STORY-3962)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a287ba`) for branch `story-3962-regen-sketch`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6276>
+  - Branch: `story-3962-regen-sketch` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3962
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6276` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T06:17:14.177170840Z
+modified_at: 2026-12-18T06:17:14.177170840Z
+req_type: Story
+filed_at:
+  code_sha: 56124117d897b0eac18a4fff38e14d9a05afcd4b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 56124117d89
+  session: 01a287ba551c
