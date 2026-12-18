@@ -14,8 +14,10 @@ const HOOKS: &[(&str, &str)] = &[
 
 // trace:BUG-2750.AC1 | ai:codex
 pub(crate) fn probe_output(
-    mut cmd: std::process::Command,
+    #[cfg_attr(not(feature = "native"), allow(unused_mut))] mut cmd: std::process::Command,
 ) -> std::io::Result<std::process::Output> {
+    // git_ops exists only with `native`. trace:BUG-2840 | ai:claude
+    #[cfg(feature = "native")]
     crate::git_ops::protect_private_checkout_probe(&mut cmd);
     #[cfg(all(unix, feature = "native"))]
     if let Some(deadline) = crate::git_ops::CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
