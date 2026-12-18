@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T05:34:41.655511202Z
+modified_at: 2026-12-18T06:04:28.730738889Z
 req_type: Story
 tags:
 - containment
@@ -663,6 +663,15 @@ comments:
   content: Reference merge `a79b6013bd9ad47d490991628582c03a92ab39d0` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-18T05:29:38.318308999Z
   modified_at: 2026-12-18T05:29:38.318308999Z
+- id: 01a287c0-7cba-78f0-969d-f43bda6446cd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 25db8be0823 (PR 6275, S1b'). Acceptance evidence: story_3597_command_construction_notices_only_on_a_terminal_stderr calls build_generation_command_with with stdin and stdout as a terminal and stderr not one: Settings and Probe refusals write nothing and return Ok(Command). With stderr as a terminal, the notice is written (positive control). Must-fail: predicate forced true -> FAILED; stdout fed for stderr -> FAILED. Final run: story_3597 17 passed on the pushed tree. Gates: check-ci-fast (51 gates), ci-guards, 1888/1728/2708, fmt, ratchets, structural guards: all green. Probes: production is unchanged (same fd 2, observed lazily only in the contained branch). The spawn_agent call moved into the _with fn, so the task_2708 inventory entry was renamed; that guard still passes. Residual risk: the stderr observation in the wrapper itself is not unit-tested. It is a one-line is_terminal on std::io::stderr().
+  created_at: 2026-12-18T06:04:28.730738889Z
+  modified_at: 2026-12-18T06:04:28.730738889Z
+  session_id: 01a287a4eec4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
