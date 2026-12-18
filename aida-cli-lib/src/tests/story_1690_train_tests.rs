@@ -8373,3 +8373,73 @@ fn story_3607_rerun_always_train_waits() {
         }
     }
 }
+
+// trace:STORY-3607 | ai:codex
+#[test]
+#[rustfmt::skip]
+fn story_3607_omission_rule() {
+    use crate::{ci_gate::HOLD_GATE_CHECK as HOLD, forge::tier_runs::fixture::{read, run, HEAD}};
+    let failures: Vec<_> = ["omit", "missing Build", "pending Build", "FAST Build", "pending hold",
+                 "mixed holds", "failed hold beside a passed one", "quality path", "failed job", "cancelled job", "inherited failure",
+                 "FAST Build, FULL Build not registered"].into_iter().filter_map(|case| {
+        let job = |id, name, conclusion| serde_json::json!({"id":id,"name":name,"run_id":20,"head_sha":HEAD,
+            "status":"completed","conclusion":conclusion});
+        let mut full = run(20, "full", "in_progress");
+        match case {
+            "missing Build" | "FAST Build, FULL Build not registered" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success")]),
+            "quality path" => full["path"] = ".github/workflows/quality.yml".into(),
+            "failed job" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success"), job(2, "CI (unit)", "failure")]),
+            "cancelled job" => full["fixture_jobs"] = serde_json::json!([job(1, "ci-tier: full", "success"), job(2, "CI (unit)", "cancelled")]),
+            "inherited failure" => {
+                full["run_attempt"] = 2.into();
+                full["fixture_attempts"] = serde_json::json!({"1": [job(2, "CI (unit)", "failure")]});
+            }
+            _ => {}
+        }
+        let mut runs = vec![full];
+        let unregistered = case == "FAST Build, FULL Build not registered";
+        if case == "FAST Build" || unregistered { runs.push(run(10, "fast", "success")); }
+        let selection = read(&runs).unwrap();
+        let required = &[HOLD.into(), TRAIN_CI_AGGREGATE.into()][..1 + usize::from(case.ends_with("Build") || unregistered)];
+        let mut rows = vec![bug2401_row(HOLD, if case == "pending hold" { "pending" } else { "pass" })];
+        if case == "mixed holds" { rows.push(bug2401_row(HOLD, "pending")); }
+        let tolerate_hold = case == "failed hold beside a passed one";
+        if tolerate_hold { rows.push(bug2401_row(HOLD, "fail")); }
+        super::apply_train_selection(&mut rows, &selection).unwrap();
+        let omitted = super::leave_train_ci_running(&mut rows, &selection, required).unwrap();
+        let state = train_ci_readiness(&rows, required, &Default::default(), tolerate_hold);
+        let verdict_matches = matches!((omitted, &state), (true, TrainCiReadiness::Green) | (false, TrainCiReadiness::Pending(_)));
+        (!verdict_matches || omitted != (case == "omit")).then(|| format!("{case}: omitted={omitted}, {state:?}"))
+    }).collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+#[rustfmt::skip]
+fn story_3607_omission_rule_at_the_exact_tip() {
+    use crate::{ci_gate::HOLD_GATE_CHECK as HOLD, forge::{tier_runs::fixture::{read, run, HEAD},
+        CheckOutcome, CommitCheck, CommitChecks, CommitCi}};
+    let passed = |name: &str, id: Option<&str>| CommitCheck {
+        name: name.into(), outcome: CheckOutcome::Passed, run_id: id.map(String::from),
+        workflow_id: None, cancelled: false, job_id: None, run_attempt: None, run_in_progress: false,
+    };
+    let pending_raw = CommitCheck {
+        outcome: CheckOutcome::Pending,
+        ..passed("CI (unit)", Some("20"))
+    };
+    for (case, checks, required) in [
+        ("omit", vec![passed(HOLD, None), pending_raw], &[HOLD][..]),
+        ("quality case mismatch", vec![passed(HOLD, None), passed("quality", None)], &[HOLD, "Quality"][..]),
+        ("old Build", vec![passed(HOLD, None), passed(TRAIN_CI_AGGREGATE, Some("10"))], &[HOLD, TRAIN_CI_AGGREGATE][..]),
+        ("old hold", vec![passed(HOLD, Some("10"))], &[HOLD][..]),
+    ] {
+        let mut pending = run(20, "full", "in_progress");
+        pending["fixture_jobs"] = serde_json::json!([{"id":1,"name":"ci-tier: full","run_id":20,
+            "head_sha":HEAD,"status":"completed","conclusion":"success"}]);
+        let mut selection = read(&[run(10, "full", "success"), pending]).unwrap();
+        let checks = CommitChecks { sha: HEAD.into(), checks };
+        let omitted = super::leave_exact_tip_ci_running(&checks, &mut selection, required).unwrap();
+        let state = selection.judge_commit_checks(checks, required).unwrap();
+        assert!(matches!((omitted, &state), (true, CommitCi::Green) | (false, CommitCi::Pending(_))) && omitted == (case == "omit"), "{case}: omitted={omitted}, {state:?}");
+    }
+}
