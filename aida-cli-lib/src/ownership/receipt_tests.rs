@@ -2,7 +2,9 @@
 use super::*;
 use crate::ownership::store::{Expect, OwnershipStore};
 use crate::test_env::AmbientGuard;
+use std::cell::RefCell;
 use std::fs::{self, File};
+use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -121,7 +123,8 @@ const READY: Duration = Duration::from_secs(30);
 const BUSY: Duration = Duration::from_millis(50);
 
 fn try_receipt(root: &Path, lease: &crate::SessionLease, wait: Duration) -> Result<ReceiptOutcome> {
-    review_finished_until(root, lease, Some(Instant::now() + wait))
+    let until = Some(Instant::now() + wait);
+    review_finished_until(root, lease, until, until)
 }
 
 fn publish(root: &Path, lease: &crate::SessionLease) {
@@ -181,7 +184,7 @@ fn bug2863_second_publication_adopts_the_first() {
     publish(root, &lease);
     let recorded = lease_record(root, &lease).unwrap().unwrap();
     assert_eq!(
-        review_finished_until(root, &lease, None).unwrap(),
+        review_finished_until(root, &lease, None, None).unwrap(),
         ReceiptOutcome::AlreadyPublished
     );
     assert_eq!(
@@ -200,7 +203,7 @@ fn bug2863_changed_lease_or_holder_is_refused() {
     changed.active_pid = Some(std::process::id());
     write_lease(root, &changed);
     assert_eq!(
-        review_finished_until(root, &lease, None)
+        review_finished_until(root, &lease, None, None)
             .unwrap_err()
             .to_string(),
         "review lease changed before completion receipt"
@@ -210,7 +213,7 @@ fn bug2863_changed_lease_or_holder_is_refused() {
     set_holder(root, &changed);
     let replacement = lease_record(root, &lease).unwrap();
     assert_eq!(
-        review_finished_until(root, &lease, None)
+        review_finished_until(root, &lease, None, None)
             .unwrap_err()
             .to_string(),
         "review ownership changed before completion receipt"
@@ -261,5 +264,111 @@ fn bug2863_old_callers_still_wait_for_the_lease_writer() {
     let result = review_finished(root, &lease);
     release.join().unwrap();
     result.unwrap();
+    assert_eq!(receipt_count(root), 1);
+}
+
+#[test]
+fn bug2863_busy_ownership_defers_only_a_call_with_deadlines() {
+    use crate::ownership::store::WaitExpired;
+    let (tmp, _ambient, lease) = fixture();
+    let root = tmp.path();
+    let lock = store(root).lock(Duration::ZERO).unwrap();
+    let start = Instant::now();
+    let outcome = try_receipt(root, &lease, Duration::from_millis(100));
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "ownership wait exceeded deadline"
+    );
+    assert_eq!(outcome.unwrap(), ReceiptOutcome::Deferred);
+
+    let error = review_finished(root, &lease).unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+    assert_eq!(error.to_string(), "locking ownership evidence for reading");
+    drop(lock);
+
+    let _writer = hold_writer(root);
+    let now = Instant::now();
+    let outcome = review_finished_until(
+        root,
+        &lease,
+        Some(now + READY),
+        Some(now + Duration::from_millis(100)),
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(25),
+        "lease wait exceeded deadline"
+    );
+    assert_eq!(outcome.unwrap(), ReceiptOutcome::Deferred);
+}
+
+#[test]
+fn bug2863_later_ownership_locks_keep_the_deadline() {
+    for shared in [false, true] {
+        let (tmp, _ambient, lease) = fixture();
+        let root = tmp.path();
+        let ownership = store(root);
+        let held = Rc::new(RefCell::new(None));
+        let seam_lock = Rc::clone(&held);
+        let seam_store = store(root);
+        BEFORE_RECEIPT_FLOCK.with(|slot| {
+            slot.replace(Some(Box::new(move || {
+                let file = if shared {
+                    let file = File::open(seam_store.dir().join(".lock")).unwrap();
+                    fs2::FileExt::try_lock_shared(&file).unwrap();
+                    file
+                } else {
+                    seam_store.lock(Duration::ZERO).unwrap()
+                };
+                seam_lock.replace(Some(file));
+            })));
+        });
+        let start = Instant::now();
+        let until = Some(start + Duration::from_secs(2));
+        let outcome = review_finished_until(root, &lease, until, until);
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed < Duration::from_secs(8),
+            "shared={shared}: receipt took {elapsed:?}"
+        );
+        assert_eq!(outcome.unwrap(), ReceiptOutcome::Deferred);
+        drop(held.take().expect("receipt seam held the ownership lock"));
+        assert_eq!(receipt_count(root), 0);
+        assert!(!ownership.dir().join(".pending.json").exists());
+    }
+}
+
+#[test]
+fn bug2863_published_batch_is_adopted_after_a_crash() {
+    use crate::ownership::store::JournalEntry;
+    let (tmp, _ambient, lease) = fixture();
+    let root = tmp.path();
+    let store = store(root);
+    let current = lease_record(root, &lease).unwrap().unwrap();
+    let why = review_finished_reason(&lease).unwrap();
+    let (mut receipt, note) = super::super::ops::release(Some(&current), &lease.id, &why).unwrap();
+    receipt.generation = current.generation + 1;
+    let entry = JournalEntry {
+        at: Utc::now(),
+        op: "review_finished".into(),
+        key: receipt.key.clone(),
+        from_generation: Some(current.generation),
+        to_generation: receipt.generation,
+        pid: std::process::id(),
+        note,
+    };
+    let pending = store.dir().join(".pending.json");
+    let batch = serde_json::json!({
+        "records": [receipt],
+        "journal": serde_json::to_string(&entry).unwrap() + "\n",
+        "journal_offset": fs::metadata(store.journal_path()).unwrap().len(),
+    });
+    fs::write(&pending, batch.to_string()).unwrap();
+    let _writer = hold_writer(root);
+    assert_eq!(
+        try_receipt(root, &lease, Duration::from_secs(2)).unwrap(),
+        ReceiptOutcome::AlreadyPublished
+    );
+    assert!(!pending.exists());
+    assert_eq!(store.peek_record(&receipt.key).unwrap(), Some(receipt));
     assert_eq!(receipt_count(root), 1);
 }
