@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-697
 agreed_id: BUG-2970
 title: A lane that exits 0 and publishes leaves its shared claim behind (holder Unknown), so the next lane for the same spec is refused
 description: 'Seen twice on 2026-12-14 on dell1: STORY-4170 S1a-A refused at 04:50 on lease 01a2741244c8 (earlier S1a lane exited 0 at 11:05Z, holder pids dead, seat gone); TASK-4400 F1 r1 refused at 05:29 on lease 01a274552f2f (F1 lane exited 0 and published #6030, creator pid 1768635 dead). Each needed a hand heal (doctor heal stale-leases --id ...). Expected: a clean lane exit (rc 0, published) releases or ends its shared claim, OR the next launch for the same spec treats a claim whose creator pid is dead and whose session ended as released. BUG-2655 (TTL-expired non-process claim) is Completed but does not cover this path. Every fix round and next slice pays this cost.'
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:29:06.434382206Z
+modified_at: 2026-12-18T00:29:23.441495806Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1736,6 +1736,12 @@ comments:
   created_at: 2026-12-18T00:29:06.434381271Z
   modified_at: 2026-12-18T00:29:06.434381271Z
   session_id: 01a286890654
+- id: 01a2868d-b59a-7452-bc69-c90443431bed
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-18T00:29:23.738493298Z
+  modified_at: 2026-12-18T00:29:23.738493298Z
+  session_id: 01a286890654
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -2277,6 +2283,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2868d-b59a-7452-bc69-c8ff2df61fb2
+  author: aida-orchestrator
+  timestamp: 2026-12-18T00:29:23.738481442Z
+  session_id: 01a286890654
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: d1e8caf545273010998fffda89f743202696ce4d
@@ -2290,3 +2304,39 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: cbc8b8aa693d9442728ceebc5bddd9019ac5a25a
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 5 full sweep requests changes for BUG-2970. Reviewed original PR head 9507e04ec07972ccbd55049d1930fe3c25dd4d59 as landed tree 7b90a7b1941367248aae72c2ff90c328e7831f54 on protected main 34fec4acd0a4845c6cedfa56c63810777f09eb83. Merge base 2c793dde8b592a2f25879f705195fbad2e685b8a. All ten changed files reviewed. The base-only commit changes intent publication and its docs/tests, so none of the findings depends on the intervening base change. Reviewed with the generated worksheet, BUG-2970 description and signed C5x briefs through round 4 (90694cfb82cd). The advisor accepted the fixed prefix’s possible repeated deferral, the same-host overlap after 24 hours, and local copies persisting until the next pull.
+
+    Exact-head FAST gates, compile and Build (ubuntu-latest) passed. merge-hold-gate was pending. Full test shards were skipped by FAST. Behavioral evidence is from the implementer’s targeted run and must-fail outputs, plus source inspection. No local build or tests were run.
+
+    Blocking comparison against previous reviewed head 4d0570f4850bc8184c2eb79da12df7f03b77f173: F1 yes, the branch used the same alias with no destination check. F2 yes, the same push helper allowed configured follow-tags. F3 yes, the title and subjects declared completion while both scenarios failed. F4 is an unmet deadline criterion under the configured policy. BUG-2970 is Done, so a partial landing would require the advisor to restore In Progress (F5).
+
+    Acceptance worksheet
+    - Original spec’s normal restart for this clone’s ended claim — verified by protected-base change 2dbfa1fd62d and bug_2970_claim_record_tests source. The advisor’s C5x brief covers the remaining expiry slice.
+    - Original spec’s alternative of removing the claim at clean session exit — not-applicable-because normal restart is the alternative in the spec and the signed C5x scope explicitly adds no session-end behavior.
+    - Expire only same-host, nonempty-host, review-verb, non-process-backed, unbound numeric PR claims with both RFC 3339 timestamps strictly older than 24 hours — verified by expired in review_expiry.rs:7–21 and the 14-row retention table.
+    - Inspect only readable regular .toml claim files and retain links, directories, malformed records and other scopes — verified by review_expiry.rs:38–48, the bounded no-follow regular-file reader, the retention table and the offline fixture with a symlink and directory.
+    - Require a standalone store with origin and host-side write eligibility — verified by review_expiry.rs:29–34 and bug_2970_legacy_store_cannot_use_enclosing_origin, with the original must-fail output in e622bcbce9a.
+    - No candidates skip network fetch and dry run reports the local count without expiry writes — verified by review_expiry.rs:50–52, the unreachable no-candidate fixture and bug_2970_batch_and_dry_run.
+    - Resolve the AIDA hub once for fetch and recheck policy before publication — verified by fetch_store_tip_from, push_exact_to_remote and bug_2902_redirected_release_names_the_accepting_hub with origin advanced before the policy edit.
+    - Fetch and push use exactly one identical effective destination, otherwise report refusal without deletion — unverified — F1. The round-4 local split and multi-push URL mutation evidence is present, but system configuration and alias changes are outside the check’s proof.
+    - Only regular blobs at the fetched tip decide eligibility, with one batch by object ID and bad replies failing closed — verified by review_expiry.rs:76–121, bug_2970_the_tip_decides and the wrong-bytes must-fail output in 0afb1e19d49.
+    - Retain remote blobs larger than 64 KiB and limit the sorted prefix to 16 MiB of blob bodies — verified by review_expiry.rs:76–104, the oversized-claim test and its must-fail output in 4d0570f4850.
+    - Keep young remote claims and local-only claims, and remove eligible remote claims whose local bytes differ — verified by bug_2970_the_tip_decides.
+    - One commit on the real fetched parent contains exactly the selected deletions, sorted and capped at 500 — verified by bug_2970_batch_and_dry_run and the private-index diff proof in remove_path.rs.
+    - No replacement objects affect private index construction or proof — verified by remove_path.rs:32–62 and bug_2970_removal_ignores_replacement_objects, including current-head must-fail output.
+    - Preserve checkout HEAD, index and claim files, including dirty, offline and push-refused stores — verified by bug_2970_the_tip_decides and bug_2970_hygiene_refusals_preserve_routing_and_store. The dirty-store case intentionally permits the remote deletion.
+    - Publish only the removal commit through one exact push of the store branch — unverified — F2. Configured follow-tags can update unrelated remote refs.
+    - A competing newer hub tip refuses the non-fast-forward batch, and refusal leaves retry to later hygiene — verified by the unforced SHA-to-branch push, the rejection arm and the receive-hook refusal fixture. The advisor accepted manual remote rewind as an existing store-writer behavior.
+    - Start expiry before 120 seconds and bound both blob reads by the remaining publication budget — verified by session_hygiene.rs:60–65,495–503 and review_expiry.rs:55–62,76,104. The expired-deadline fixture verifies early refusal.
+    - Begin the actual push before 200 seconds and finish before 260 seconds — unverified — F4. The clock check precedes local publication preparation.
+    - Report count, dry-run bound and uncertain removal, with no zero row and no change to keep items, exit status or advisor route when expiry returns an error — verified by session_hygiene.rs:274–286,494–521 and bug_2970_hygiene_refusals_preserve_routing_and_store.
+    - Docs, trace, writer inventory and existing command boundaries — verified by the landed docs and inventory diff, BUG-2970 traces and use of the existing finish_hygiene entry point. The round-4 patch adds 70 lines in its three scoped files.
+    - Completion title and every change subject match acceptance at this head — unverified — F3. The completing trailers remain while claimed criteria are unmet.
+  recovery_hint: address the review findings, move BUG-2970 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-18T00:29:23.441495806Z
