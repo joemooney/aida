@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T06:18:53.600564257Z
+modified_at: 2026-12-18T06:23:51.402930613Z
 req_type: Story
 tags:
 - architecture
@@ -893,6 +893,13 @@ comments:
   created_at: 2026-12-18T06:18:53.600560075Z
   modified_at: 2026-12-18T06:18:53.600560075Z
   session_id: 01a287ba551c
+- id: 01a287d2-3b6e-7b90-bb5a-e3e27bd985e2
+  author: joe
+  content: 'ADVISOR SKETCH SIGNOFF 2026-12-17 23:30 MST for #6276 @67e22a3f0f9 (docs/plans/2026-12-18-story-3962-regen-out-of-core.md): APPROVED, with these answers to its open questions. Q1 reconstitute, legacy report, consensus --file: no recorded use (usage log, scripts, templates, sibling repos) and Joe 12-14 "shrink core, never ask": DELETE, not move. Reconstitute goes in ONE deletion PR (replaces slices 8-10b; ~120 hand / ~2,195 deleted; check: registry entry absent, harvest still accepts a fixture). consensus --file and the legacy report go with slice 7. Source stays in git history; nothing is copied to the reference. Q2 parity baseline: the core main SHA at the moment slice 6 is briefed, pinned in that brief; aida-regen slices 2-6 are scheduled by the product seat as aida-regen lanes and never block core work. Q3 arm contract: compete stays in core unchanged; slices 11-13 are NOT scheduled until a separate spec for the source-visible runner is approved. Q4 digest/status summary: not built; no consumer. CORE ORDER NOW: (1) reconstitute deletion slice, codex, Refs, drive; (2) slice 1 guard rails (AC3); (3) slice 7 only after slice 6 parity lands in aida-regen. The deferred one-liners (dev_cmd.rs unused import, controls.rs:134 comment) ride slice (1) the reconstitute deletion. #6276 lands on its independent review (docs only).'
+  created_at: 2026-12-18T06:23:51.402930613Z
+  modified_at: 2026-12-18T06:23:51.402930613Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
