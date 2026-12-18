@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T19:39:16.429058616Z
+modified_at: 2026-12-18T19:50:28.338654672Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -1013,6 +1013,18 @@ comments:
   modified_at: 2026-12-18T19:32:00.303737224Z
   session_id: 01a28a70-5cb5-73e0-a05c-3be3251fd895
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28ab4-b4f2-7fa1-b91c-439ce431f80e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d803b21e56d5 (S2b, Refs slice; PR 6324 closed, new PR follows).
+    Change: rollback_commit_if_head_matches (store path) reads `git config -z --get-regexp '^(commit\.gpgsign|user\.signingkey|rebase\.rebasemerges|gpg\..*)$'` once from the live store and passes each entry as `-c key=value` (first newline -> '='; valueless key passed bare), all values in order; the live-only commit.gpgSign special case is gone; rebase.updateRefs=false stays pinned. Read failure/empty adds nothing. Non-store repos unchanged.
+    Evidence: new test rollback_signs_with_a_live_only_key (includeIf gitdir key + signer, includeIf onbranch rebaseMerges, merge among peers) plus existing rollback tests green; mutations S1-S4, rebaseMerges-drop and updateRefs-drop each fail the expected tests.
+    Probes: values with spaces/'=' survive (split on first newline only; no trim per entry; outer trim of stdout only touches the whole output, which starts with a key and ends with NUL). Multiplicity: multi-valued gpg.program covered (last wins). Residual: the store pull's same gap stays a follow-up per the ruling; subsection names containing '=' (not used by gpg.*) would mis-split in -c.
+  created_at: 2026-12-18T19:50:28.338654672Z
+  modified_at: 2026-12-18T19:50:28.338654672Z
+  session_id: 01a28aaa1a8c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
