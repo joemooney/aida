@@ -5,14 +5,6 @@
     ]
   },
   "aida-cli-lib/src/review_prepare.rs": {
-    "qualified": [
-      "crate::launch::review_runner::passthrough_bwrap",
-      "crate::launch::review_tuning::TrustedBase::default",
-      "crate::launch::review_tuning::resolve_challenger_with_profile",
-      "crate::launch::review_tuning::trusted_default_vendor",
-      "crate::launch::review_tuning::trusted_review_base",
-      "crate::vendors::review_runner::review_vendor"
-    ],
     "use": [
       "crate::Storage",
       "crate::launch::review_challenger as challenger",
@@ -39,6 +31,16 @@
       "crate::vendors::review_runner::ReviewVendor",
       "crate::vendors::review_runner::review_vendor",
       "crate::vendors::review_runner::review_vendor_ext"
+    ]
+  },
+  "aida-cli-lib/src/review_prepare/tests.rs": {
+    "qualified": [
+      "crate::launch::review_runner::passthrough_bwrap",
+      "crate::launch::review_tuning::TrustedBase::default",
+      "crate::launch::review_tuning::resolve_challenger_with_profile",
+      "crate::launch::review_tuning::trusted_default_vendor",
+      "crate::launch::review_tuning::trusted_review_base",
+      "crate::vendors::review_runner::review_vendor"
     ]
   },
   "aida-core/src/review_engine.rs": {
