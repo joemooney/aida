@@ -1,0 +1,34 @@
+id: 01a288fa-b704-7c41-87ba-a4859def3903
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-621
+title: 'Review PR-6302: [AI:codex] refactor(review): the cross-file convention lookup of review prepare moves to its own file (Refs STORY-4150)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a288dd`) for branch `story-4150-s2c-conventions-file`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6302>
+  - Branch: `story-4150-s2c-conventions-file` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4150
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6302` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T11:47:41.956194113Z
+modified_at: 2026-12-18T11:47:41.956194113Z
+req_type: Story
+filed_at:
+  code_sha: ee090071fe67090c6bc0f67551a160bd5a8d342d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ee090071fe6
+  session: 01a288ddabfd
