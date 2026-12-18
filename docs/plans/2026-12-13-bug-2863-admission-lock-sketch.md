@@ -471,3 +471,199 @@ The five deferred follow-ups stay deferred.
 4. Under a drain with no worker, a *different-binding* or *unpublished*
    receipt still holds the attempt until the land bound. That is the orphan
    case accepted in Q2 of the 2026-12-13 amendment. Does it stay accepted?
+
+## Amendment 2026-12-18: receipt and ownership work outside admission.lock
+
+The 23:58 MST ruling replaces the receipt and ownership steps in the
+earlier amendments. Citations below use origin/main `7f61f9ecb9b3` and
+are relative to `aida-cli-lib/src/`. Code slices start after advisor signoff.
+
+### 1. I/O leaves admission.lock entirely
+
+The common failure across #5988, #6006, #6269 and #6278 was receipt and
+ownership I/O inside admission transactions. #5988 moved the watcher
+write but left the supervisor inline. #6006 added a claim and proposed
+locked receipt adoption for teardown. #6269 bounded the lease flock
+and stranded drained attempts. #6278 restored supervisor settlement
+under admission, including the ownership read and receipt write.
+
+On main, `Store::transaction` (`review_watch.rs:834`) holds admission
+and the change lock when `advance` (`review_watch.rs:2747`) calls
+`finish_confirmed_review` (`review_watch.rs:2833`). `Store::settle`
+(`review_watch.rs:884`) calls `reconcile_lost_dispatchers`
+(`review_watch.rs:971`) under admission. `tick_with`
+(`advisor_loop_service.rs:1152`) reaches that same reconciler through
+`reviews_finished` (`advisor_loop_service.rs:1431`) and
+`reconcile_reviews` (`advisor_loop_service.rs:1492`). Its supersession
+marker can also promote on process proof alone. `review_finished`
+(`ownership/reader.rs:550`) takes the lease writer before ownership.
+`with_lease_write_lock_until` (`session/lease_lock.rs:37`) accepts a
+deadline. Its default caller can fall back to a blocking flock.
+`OwnershipStore::read_lock` (`ownership/store.rs:458`) has a 10 s
+shared-lock bound (`ownership/store.rs:30`). It can then wait another
+10 s for an exclusive lock and replay the pending journal.
+
+**Record.** Under admission, confirm the attempt with the existing
+process and group proof in `confirm` (`review_watch.rs:2858`). For a
+captured lease, persist an intent on the attempt before releasing the
+guard. The enclosing change key and attempt token identify it. The
+intent holds the hash of the exact retained `review_lease` snapshot,
+the expected phase, the target (`Superseded` or `Exited`), a nonce,
+and the settler's exact process identity, claim time and 90 s expiry.
+Keep the snapshot, phase and prior diagnostic. Validate on load and
+commit through `Directory::write` (`review_watch.rs:672`).
+Attempts without a captured lease keep their existing process-proof path.
+
+**Settle.** Both authorized host ticks run the same settlement logic
+after their admission scopes return. The watcher runs it on normal
+passes and from `settle_while_yielded` (`review_watch.rs:3727`). The
+review supervisor runs it during drains, even with no watcher or retired
+grant. Auto-train skips it. `reviews_finished` reads persisted blockers.
+Each tick claims at most one intent, least recently tried first. Reclaim
+with a new nonce after proven owner death or expiry. Recheck process proof
+before receipt work. Preserve host, controller and review-lease checks.
+
+Outside admission, first check for an exact receipt or ended lease
+(section 2). If publication is still needed, a recent supersession gets
+one lease-flock try. At 90 s from its recorded request, it gets up to
+200 ms. Persist the first confirmed-exit time for lost dispatchers
+and use it for age. Clip all flock waits to the remaining claim budget.
+Ownership read, recovery and update flocks each keep their 10 s cap. Check the
+claim deadline after acquiring locks and at the redo commit boundary
+of `OwnershipStore::update_all_checked` (`ownership/store.rs:303`).
+These are flock and write-start bounds. A stalled filesystem can delay
+unlocked I/O, including committed redo recovery.
+
+Publish under lease-write, then ownership. Recheck the exact lease
+binding and holder and use the existing ownership generation compare.
+Use the same bound-receipt predicate before lease-write and again inside
+it. A second settler, including an overtaken owner, can observe the
+same already-published receipt as success. A different binding or
+generation stays protected. Retrying a committed redo batch recovers
+the same publication. A late finisher cannot publish a second receipt
+for that generation.
+
+**Record the result.** Drop all lease and ownership handles first.
+Take a short admission hold for `state.json` only. Compare the key,
+token, expected phase, current snapshot hash and nonce. On a match,
+record published or ended, clear the lease snapshot and intent, and
+set the target in one write. For a definitive write refusal on a verified
+binding, record the recovery diagnostic and free the slot as on main.
+Unknown teardown proof, contention and uncertain commits keep the slot.
+Clear only the owner and keep the last claim time for retry ordering.
+Use a typed flock outcome. An I/O `TimedOut` alone is insufficient.
+A mismatched finisher cannot change state. Emit receipt diagnostics
+after releasing admission.
+
+**While pending.** `active` (`review_watch.rs:1892`) counts the slot.
+`claim_pickup_in` (`review_watch.rs:2380`) refuses competing pickup.
+`Store::settle` keeps the attempt and log even when discovery omits the
+change. `Store::release` (`review_watch.rs:944`) and supervisor or
+late dispatcher phase updates preserve the intent.
+`select_train_members` (`review_watch.rs:6213`) refuses or ejects the
+member. `admission_quiescent` (`review_watch.rs:6123`) returns typed
+busy naming the pending change and attempt. Retired grants stay held.
+These decisions use watcher state and existing process checks.
+
+**Crash and locks.** Before intent commit, a later scan starts again.
+After commit but before publish, a later tick reclaims the intent.
+After publish or partial redo, retry by recovering and adopting the
+exact receipt. A missed result hold leaves the intent for the same
+replay. After result commit, a stale retry fails the state compare.
+Admission may nest the change lock on the first hold. Release both
+before lease lookup, ownership read, journal recovery or writes. The second
+hold uses admission alone and never calls service reconciliation.
+`Directory::lock` (`review_watch.rs:710`) keeps its roughly 1 s flock
+retry window. No receipt retry or report extends that hold.
+
+### 2. Ended leases count as settled
+
+Require complete attempt death proof and the recorded lease worker veto
+in `finished_review_worker_is_gone` (`ownership/reader.rs:522`).
+Outside admission, use the canonical exact lease read rules
+(`leases.rs:342`) against a pinned host sessions directory. A genuine
+missing entry for the captured lease ID proves it ended. Read errors,
+untrusted paths and changed or malformed leases leave the outcome
+unknown. Ordinary `session end` unlinks the lease before calling
+`lease_released` (`session_end.rs:2189,2229`). Reap has the same
+ordering (`session_reap.rs:1765`). Unlink can therefore settle watch
+state even while the ownership release is delayed.
+
+With a lease file still present, accept ordinary release only with
+host-recorded evidence bound to that exact lease generation and review
+key, with its holder released. Main's `lease_released`
+(`ownership/dual.rs:328`) records a free-form reason. A holderless
+record or a different `Closed` reason alone cannot prove that binding.
+Use the same snapshot-derived binding as `review_finished_reason`
+(`ownership/reader.rs:495`) in the ordinary review release transition
+where teardown can verify it. Read that evidence under the ownership
+lock outside admission. The `Ended` result frees the slot without
+minting a completion receipt. A same-binding completion receipt takes
+the existing worker veto in `review_completion_matches`
+(`ownership/reader.rs:514`). Neither route bypasses retained-checkout
+guards. After the short result hold, quiescence applies its usual
+terminal-attempt process proof and can pass during the same drain.
+
+### 3. Test matrix
+
+Use barriers at the commit and flock seams, injected time at 90 s,
+and bounded watchdogs. ADR-76 rows exercise real gate or authority seams.
+
+| Test | Setup | Action | Expected result | Bound asserted | ADR-76 |
+|---|---|---|---|---|---|
+| Waiter under ownership flock | Confirmed-dead running review, captured lease, active drain. Hold ownership exclusive. Run separately for watcher and supervisor. | Park settlement at the ownership read. Try admission, probe quiescence and run a land waiter. | Admission acquired with the flock still held. Quiescence reports typed busy for the intent and land refuses at its deadline. | Admission and busy probe each within 2 s. Land respects its fixture deadline with the flock still held. | Yes |
+| Ordinary teardown during drain | Dead supersession, no watcher, captured lease, no receipt. Cover unlink before ownership release and exact bound release with file retained. | Run the supervisor while drained. Check pickup, prune and train before result commit. | Pending intent blocks all three and retains the grant. After commit, terminal and quiescent, with zero receipt writes. | One eligible supervisor tick and one short result hold after evidence is readable. | Yes |
+| Receipt with busy lease writer | Matching holderless receipt and dead worker. Hold lease-write flock. Use wrong-binding and live-worker controls. | Run supervisor settlement and query quiescence. | Exact receipt adopted without entering lease-write. Controls remain blocked. | One tick with the flock held, zero lease-write attempts on the matching path. | Yes |
+| Aged versus recent | Confirmed-dead supersessions just below and at 90 s. Busy lease writer, no receipt. Include a live or unobservable process control. | Run each tick, then release the flock and rerun. | Recent defers after one try. Aged takes the bounded path. Neither clears on contention. The control never sets an intent. | Zero wait for recent, at most 200 ms of lease-flock wait for aged, neither under admission. | Yes |
+| Crash before publish | Durable intent, writer killed before receipt. | Next eligible tick reclaims it. | Pending still blocks until one receipt and one terminal state commit. | Next eligible tick after proven death, within one fresh claim budget for lock waits. | Yes |
+| Crash after publish | Kill after redo commit and before state result. Also run after completed replay. | Next eligible tick recovers or adopts. | Single receipt journal entry and one terminal result. | One eligible tick with free locks, no lease-write wait for adoption. | Yes |
+| Two settlers | Pause A after intent commit. Start B before expiry, then allow reclaim at expiry and release A. | Interleave through receipt and result CAS. | One receipt for the generation and one winning result. No stale diagnostic. | No second claim before expiry while A is live. No new write start by A after expiry. | Yes |
+| Unknown teardown evidence | Bad lease read, different generation, or holderless unbound release. Include a contained caller. | Run settlement during a drain. | No ended outcome or completion receipt. Unknown remains busy. A contained caller cannot write. | Quiescence probe within 2 s without an ownership wait. | Yes |
+| Supervisor deferral report | Confirmed-dead captured review, lease-write busy. Inject a sink that tries admission. | Run one supervisor tick. | One report containing change, attempt and waited ms. Sink can acquire admission. | One report per actual deferral, after guard drop. | Yes |
+
+The waiter row must fail on main for both callers. Main reaches
+`review_lease_ended` (`ownership/reader.rs:477`) under admission and
+waits on the held ownership flock beyond the test's 2 s bound. The
+teardown row's final phase alone can pass on main via the supervisor's
+process-only marker. Assert the pending and ended outcomes too.
+
+### 4. Carried P2 deferrals
+
+- `7261de3a` goes in slice D. Return the supervisor deferral to its caller.
+  Emit one report after admission drops, including on a drained tick.
+- `02ee96a5` goes in slice D with the new route. Use an explicit
+  `crate::ownership::reader::` path at the receipt writer call.
+  Inventory the supervisor route in `scripts/store-writers.toml` and
+  check the scanner sees it.
+
+### Slices
+
+Each code PR caps its delta at 300 changed hand-written lines including
+tests. Joe merges in operator mode after review.
+
+1. **A.** Bound and make the ownership receipt operation idempotent.
+   Share the exact receipt predicate and keep host checks. Must fail
+   with duplicate publication or with the exact-binding or host guard
+   removed. Cover the busy-writer receipt probe here.
+2. **B.** Add the durable intent and result compare in watcher
+   supersession, plus pickup, prune, train and quiescence retention.
+   Must fail if a pending attempt can be pruned or a stale result
+   clears it. Exercise both crash points and the settler race.
+3. **C.** Implement ended evidence and the typed retry policy. Must
+   fail if unlink leaves the intent pending, a mismatched release
+   clears it, or aging skips proof. Exercise recent and aged bounds.
+4. **D.** Switch shared lost-dispatcher recovery and supervisor
+   supersession to intent-only reconciliation. Run the supervisor
+   settler during a drain. Land both P2 items here. The two waiter
+   variants, drained teardown, report ordering and writer inventory
+   must fail with their respective guards removed. Re-run the receipt
+   and age rows through the supervisor entry point.
+
+### Open questions for the advisor
+
+- Confirm the proposed treatment of a still-present lease. Main lacks
+  generation-bound ordinary release evidence. A legacy unbound record
+  stays pending while the exact lease file remains.
+- Confirm the 200 ms aged flock allowance and the one-intent tick limit.
+- Confirm deployment fencing for older binaries that ignore the intent
+  field. Mixed-version writers can otherwise clear a pending attempt.
