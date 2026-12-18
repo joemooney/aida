@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-10T22:38:53.900473286Z
+modified_at: 2026-12-18T23:17:34.759712199Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -277,6 +277,13 @@ comments:
   modified_at: 2026-12-10T22:38:47.994161045Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28b72-51a7-7511-b03a-d7873e06bd4a
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2786-s1-abandoned-sweep` at head `82c7b768ec1587e9e9176e4daa0a505c12eb5217`.'
+  created_at: 2026-12-18T23:17:34.759707241Z
+  modified_at: 2026-12-18T23:17:34.759707241Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
   author: joe
