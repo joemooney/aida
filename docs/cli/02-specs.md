@@ -834,6 +834,7 @@ a force push).
 `pull` and every write then refuse and leave the accepted branch unchanged.
 Review both histories with an advisor.
 
+`list` fetches nothing. JSON contains `messages` and `last_pull` (the UTC time of the last successful intake sync of this checkout, or `null`).
 `list` defaults to pending; `--all` includes processed entries. Pending performs
 no spec write and creates no receipt. Dismiss creates a receipt only. Create
 explicitly creates a draft task, while comment appends the title and body to an
