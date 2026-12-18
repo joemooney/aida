@@ -764,6 +764,7 @@ persisted. Authenticated destinations must use `ssh://` with SSH keys or an SSH
 agent; SSH runs in batch mode. Configure branch restrictions at the remote
 independently. Local validation does not certify sanitization or restrict raw Git
 clients.
+Enrollment works with umask `0002`, a setgid Git directory or an inherited default ACL, because AIDA makes the checkout, its `.git`, `objects` and `refs` with mode 0700 itself; an existing `.git`, `objects` or `refs` that is group- or other-writable is refused and not changed; a clone whose Git directory is on a filesystem that cannot rename without replacing, such as some NFS mounts, cannot enroll.
 
 The clone's common Git directory contains `aida-intake/profile.json`, a permanent
 lock, and `aida-intake/worktree/` with its own `.git`, index, objects and refs.
@@ -779,7 +780,7 @@ validated bytes at `observations/<sha256>.json`; an exact duplicate is a no-op,
 while different serialization with the same digest refuses.
 Publication JSON sets `published` to true only when records were sent and includes
 `already_published: true` only when the supplied file was already published and
-zero records were sent, while a refused file publication shows the retry path
+zero records were sent, while a validated file whose push is refused shows the retry path
 on a separate `File:` line with control characters escaped.
 Full reachable history must be orphaned, linear and additive, containing only
 non-executable observation JSON, processing-receipt JSON, and enrolled CI-result

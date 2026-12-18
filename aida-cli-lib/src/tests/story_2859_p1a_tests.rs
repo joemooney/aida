@@ -23,7 +23,7 @@ fn story_2859_p1a_receipts() {
     let stale = now - chrono::Duration::seconds(120);
     let fresh = Some(now);
     let check = |worker, host, checked_at, expected| {
-        write_health_fixture(&dir, now, worker, host, checked_at);
+        write_health_fixture(&dir, now, worker, host, checked_at, true, false);
         let report = probe();
         assert_eq!(outcomes(&report), expected);
         report
@@ -69,12 +69,14 @@ fn write_health_fixture(
     worker: &Identity,
     host: &Identity,
     checked_at: Option<DateTime<Utc>>,
+    host_active: bool,
+    image_handoff: bool,
 ) {
     let state = serde_json::json!({
         "version": 1, "deputy": "fixture",
         "binding": {"grant": "fixture", "subject": "fixture", "principal": "fixture", "issued_at": now, "delegations": []},
-        "worker": worker, "child_grant": "fixture", "host_active": true, "host": host,
-        "checked_at": checked_at, "retry_after": now,
+        "worker": worker, "child_grant": "fixture", "host_active": host_active, "host": host,
+        "checked_at": checked_at, "retry_after": now, "image_handoff": image_handoff,
     });
     dir.write(SERVICE, &serde_json::to_vec(&state).unwrap())
         .unwrap();
@@ -113,7 +115,7 @@ fn story_2859_p1a_expired_drain_is_read_only() {
     let now = Utc::now();
     let live = Identity::current().unwrap();
     let dir = directory(&root, true).unwrap().unwrap();
-    write_health_fixture(&dir, now, &live, &live, Some(now));
+    write_health_fixture(&dir, now, &live, &live, Some(now), true, false);
     let issued_at = now - chrono::Duration::seconds(120);
     crate::admission_drain::fixture_drain(&root, "fixture", "maintenance", 60, issued_at).unwrap();
     let owner = root.join(".aida/admission-owner");
@@ -140,4 +142,52 @@ fn story_2859_p1a_expired_drain_is_read_only() {
     fs2::FileExt::lock_exclusive(&lock).unwrap();
     probe();
     drop(lock);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn story_2859_p1c_withdrawn_heartbeat() {
+    use HealthOutcome::*;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let dir = directory(root, true).unwrap().unwrap();
+    let now = Utc::now();
+    let live = Identity::current().unwrap();
+    let stale = now - chrono::Duration::seconds(121);
+    for (checked_at, image_handoff, expected) in [
+        (Some(now), false, Stopped),
+        (Some(stale), false, Stopped),
+        (Some(now), true, Healthy),
+        (None, false, Unknown),
+    ] {
+        write_health_fixture(&dir, now, &live, &live, checked_at, false, image_handoff);
+        let receipt = probe_health(root, now, &Ok(Default::default()), Ok(root.into()));
+        assert_eq!(
+            (receipt.controller, receipt.supervisor),
+            (Healthy, expected),
+            "checked_at={checked_at:?}, image_handoff={image_handoff}",
+        );
+        if expected == Stopped {
+            let reason = "supervisor: heartbeat withdrawn";
+            assert!(receipt.to_string().contains(reason));
+            assert_eq!(serde_json::to_value(receipt).unwrap()["diagnostics"][0], reason);
+        }
+    }
+}
+
+#[test]
+fn story_2859_p1c_finding_names_its_command() {
+    let receipt = HealthReceipt {
+        service: NAME,
+        at: Utc::now(),
+        controller: HealthOutcome::Healthy,
+        supervisor: HealthOutcome::Stopped,
+        diagnostics: Vec::new(),
+    };
+    let expected = if TRAIN {
+        "Inspect aida advisor loops train-status"
+    } else {
+        "Inspect aida advisor loops status"
+    };
+    assert_eq!(receipt.finding().unwrap().action, expected);
 }
