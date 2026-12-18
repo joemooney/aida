@@ -42,9 +42,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T13:38:46.634896789Z
+modified_at: 2026-12-18T13:42:36.737243134Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0e187d41
 - deferred-comment:finding-hash:11fc8181
 - deferred-comment:finding-hash:1d8aab7b
 - deferred-comment:finding-hash:2243b495
@@ -57,6 +58,7 @@ tags:
 - deferred-comment:finding-hash:7c8bd878
 - deferred-comment:finding-hash:9f261cc3
 - deferred-comment:finding-hash:ac2466a1
+- deferred-comment:finding-hash:d07a178a
 relationships:
 - rel_type: Parent
   target_id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
@@ -996,6 +998,30 @@ comments:
   created_at: 2026-12-18T13:38:46.634892482Z
   modified_at: 2026-12-18T13:38:46.634892482Z
   session_id: 01a2891c0c51
+- id: 01a28963-eb16-7ba2-b74b-c240cea0c447
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e187d41
+
+    from-review:PR-6309
+    Reviewed sha: 3b9efda72eeeaa9c4c255cd3be27bb456095a301
+
+    Exact-tip omission and its final judge compare required names differently. At pr_train.rs:1377–1382 and :1422, a passing raw check named quality satisfies required Quality and allows a clean pending CI run to be removed. forge_commit_ci.rs:286 then requires exact equality and can immediately return MissingRequired. Pinned main 1ca99bf0a19e keeps the run pending in the same snapshot, giving the exact required check time to register. Before wiring the helper, preserve the pending selection whenever the exact-tip judge would lose its waiting state based on a case-only required match. Cover the mismatch in the exact-tip table.
+  created_at: 2026-12-18T13:42:36.566162351Z
+  modified_at: 2026-12-18T13:42:36.566162351Z
+  session_id: 01a289609fd9
+- id: 01a28963-ebc1-72b3-9198-6ee793583f95
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d07a178a
+
+    from-review:PR-6309
+    Reviewed sha: 3b9efda72eeeaa9c4c255cd3be27bb456095a301
+
+    A passing FAST Build can mask an unregistered FULL Build. At pr_train.rs:1377–1395, combine T1's missing-Build FULL jobs (tier marker only) with T1's finished FAST run and require hold plus Build. The effective rows have a passing FAST Build and no FULL Build row yet, so both adapters can omit FULL and leave a Green verdict. Pinned main 1ca99bf0a19e keeps the FULL run pending; the workflow's Build aggregate appears after its dependencies finish. The slice's FAST case currently constructs a pending FULL Build up front. Cover the combined case and clarify or enforce the invariant that a required Build still owed by the pending run prevents omission before it registers.
+  created_at: 2026-12-18T13:42:36.737238969Z
+  modified_at: 2026-12-18T13:42:36.737238969Z
+  session_id: 01a289609fd9
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
