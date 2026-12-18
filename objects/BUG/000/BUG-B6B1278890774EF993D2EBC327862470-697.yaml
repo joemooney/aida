@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:32:03.407573383Z
+modified_at: 2026-12-18T00:32:17.670341237Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1761,6 +1761,13 @@ comments:
   content: 'Advisor 2026-12-17 17:37 MST: C5y brief SIGNED: .aida/tmp/brief-BUG-2970-c5y-signed.md (6e12441f5c22; product draft ea49348418b5). CLAUDE claude-opus-5-5, Refs, strict, FRESH branch bug-2970-c5y-one-destination cut from main 34fec4acd0a; ports PR 6243''s code by diff (small-PR rule waived for the carried code only), then F1 one literal verified URL for fetch and push (insteadOf/pushInsteadOf matching => keep claims) and F2 --no-follow-tags; at most 150 new lines. Clean independent review after publish (deletion code).'
   created_at: 2026-12-18T00:32:03.407573383Z
   modified_at: 2026-12-18T00:32:03.407573383Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28690-5c64-7061-b1bb-c3bc04bff7f5
+  author: joe
+  content: 'Advisor ruling: C5y per the 17:33 ruling: brief .aida/tmp/brief-BUG-2970-c5y-signed.md (6e12441f5c22), CLAUDE claude-opus-5-5, fresh branch bug-2970-c5y-one-destination from main.'
+  created_at: 2026-12-18T00:32:17.508113490Z
+  modified_at: 2026-12-18T00:32:17.508113490Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
