@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T00:39:24.527432424Z
+modified_at: 2026-12-18T00:51:12.928915375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -662,6 +662,18 @@ comments:
   modified_at: 2026-12-18T00:27:49.728072741Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286a1-afa0-7cb3-8004-55c39f962ced
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1ff5643b7b2 (S1' held writer; Refs slice).
+    Evidence: [behavioral-test] killed_publication_keeps_store_locked_until_git_exits (must-fail without inheritance: 'a writer got the lock during read-tree'); retires_scratch_without_worktree_list_z (must-fail with -z restored: scratch entry left, 1 != 0); cleanup_skips_symlink_and_fifo_locks; publication_git_is_hardened_and_lock_is_free_after_pull (asserts core.fsmonitor=false + core.hooksPath pinned to the verified shipped dir, refusal without the lock, lock free right after a normal pull).
+    Probes: the dup is F_DUPFD_CLOEXEC in the parent, cleared only in the publication child's pre_exec, never in env, so other threads' children cannot inherit it. Non -z porcelain prints the worktree path raw (only lock/prune reasons are quoted), and AIDA's scratch path holds no newline. A FIFO lock opens O_RDWR|O_NONBLOCK without blocking and is then skipped by is_file().
+    Residual: shipped reference-transaction hook grandchildren of update-ref also inherit the lock until they exit (verified shipped hooks only). Store admission has no hard Git floor (below 2.40 it only warns unless contained), so cleanup now uses only worktree list --porcelain / remove -f -f (Git 2.17). Deferred S2 items untouched.
+  created_at: 2026-12-18T00:51:12.928915375Z
+  modified_at: 2026-12-18T00:51:12.928915375Z
+  session_id: 01a286961f7d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
