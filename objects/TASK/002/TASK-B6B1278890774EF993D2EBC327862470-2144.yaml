@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T12:24:30.486577873Z
+modified_at: 2026-12-18T23:00:27.138489744Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -1002,6 +1002,13 @@ comments:
   modified_at: 2026-12-13T12:27:38.773596212Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a28b62-a4a9-70b2-bfbf-8d4a2a24c04f
+  author: joe
+  content: 'ADVISOR (2026-12-18 16:00 MST): STORY-2897 is completed. This spec now alone carries the operator''s order of 2026-12-07: the fix for a red main goes to the top of the queue. On main today: the report exists and is off; nothing queues a fix by itself. It stays parked. If it is picked up again, first a sketch (one episode identity written by the ordinary watch, see the ruling of 2026-12-13), then advisor signoff, then code.'
+  created_at: 2026-12-18T23:00:27.138489744Z
+  modified_at: 2026-12-18T23:00:27.138489744Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
