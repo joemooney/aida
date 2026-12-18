@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T13:56:26.514220790Z
+modified_at: 2026-12-18T13:57:22.019978415Z
 req_type: Story
 tags:
 - architecture
@@ -1205,6 +1205,21 @@ comments:
   created_at: 2026-12-18T13:56:26.514216527Z
   modified_at: 2026-12-18T13:56:26.514216527Z
   session_id: 01a2896dac00
+- id: 01a28971-6ed1-7381-9c0c-4afc6c98a068
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18) on the review of PR 6310 at 492e375cf60. Both findings are correct as remarks about documents, and neither blocks this deletion under the 2026-12-06 rules (no lost work, no security problem, nothing on main that stops working). No code, script or CI step reads the deleted files.
+
+    1. The guard-rails row in docs/plans/2026-12-18-story-3962-regen-out-of-core.md: that slice is done (PR 6299 is on main), so nobody is directed to the deleted file by it any more. The plan is a dated sketch.
+    2. The archive note in docs/spikes/2026-11-10-command-inventory.md: commit e4fa1a08a55 holds the original snapshot that the report describes, so the link is right for the report. The last version before the deletion differs by the one `reconstitute` row and can be read at 1ca99bf0a19. The spike reports stay unchanged as dated records; the signed brief says so.
+
+    Owed, not blocking: the next documentation change of STORY-3962 corrects the guard-rails row (golden help snapshot, scripts/core-command-reasons.txt, scripts/check-help-golden-cochange.sh) and names both versions in the archive note.
+
+    One fresh independent review follows. This ruling is not an approval.
+  created_at: 2026-12-18T13:57:22.019978415Z
+  modified_at: 2026-12-18T13:57:22.019978415Z
+  session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
