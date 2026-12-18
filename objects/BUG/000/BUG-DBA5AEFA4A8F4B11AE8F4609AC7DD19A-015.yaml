@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T03:53:00.924927200Z
+modified_at: 2026-12-18T03:53:04.799625416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -423,6 +423,13 @@ comments:
   content: 'ADVISOR RULING 20:56 MST, #6266 r1 (BUG-2883 S2''a, codex, ONE fix round, adds at most 30 lines). F1 BLOCKING (small): scripts/intent-loopback-test.py:224 and :468-469 index the list response by ''messages'' unconditionally, so the harness crashes with TypeError when --aida (or PATH) selects a binary from before this PR, whose list emits a bare JSON array. FIX: one helper in the harness that accepts both shapes (a list = messages with no last_pull; an object = .messages and .last_pull) and is used at both sites; the stale-view case then reports ''freshness missing'' for the old binary instead of crashing. The CLI keeps emitting only the object. A must-fail: run the stale-view case against a fixture response shaped as a bare list. F2 (validate last_pull is a timestamp or null, and a synced-clone case) DEFERRED, noted on BUG-2883. Same branch bug-2883-s2pa-last-pulled, Refs BUG-2883, LIGHT gate, clean review after push. A blocking finding after this round: the advisor rules on it, no third round.'
   created_at: 2026-12-18T03:53:00.924927200Z
   modified_at: 2026-12-18T03:53:00.924927200Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28748-313b-7470-8943-d39e482cf09e
+  author: joe
+  content: 'FOLLOW-UP (deferred from #6266 r0 F2): the loopback stale-view case treats the presence of last_pull as proof of freshness; validate it is an RFC 3339 time or null for a never-synced clone, and add a previously-synced case so an always-null implementation fails.'
+  created_at: 2026-12-18T03:53:04.799625416Z
+  modified_at: 2026-12-18T03:53:04.799625416Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
