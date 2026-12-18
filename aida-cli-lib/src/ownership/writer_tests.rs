@@ -13,6 +13,7 @@ use aida_core::liveness::LeaseState;
 use aida_core::process_probe::{ProcessIdentity, INITIAL_PID_NAMESPACE_INODE};
 use chrono::{DateTime, TimeZone, Utc};
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 const BOOT: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -96,6 +97,79 @@ fn store() -> (tempfile::TempDir, OwnershipStore) {
     let dir = tempfile::tempdir().unwrap();
     let store = OwnershipStore::at(dir.path().join("ownership"));
     (dir, store)
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_passed_deadline_starts_neither_read_nor_replay() {
+    use super::store::WaitExpired;
+    let (dir, store) = store();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+    let _ = store.lock(Duration::ZERO).unwrap();
+    let key = spec(1);
+    let expired = OwnershipStore::at(store.dir()).until(Some(Instant::now()));
+    let error = expired.load(&key).unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+
+    let pending = store.dir().join(".pending.json");
+    let mut record = rec(key.clone(), Some(holder("owner")), Phase::Leased);
+    record.generation = 1;
+    let batch = serde_json::json!({"records": [record], "journal": "", "journal_offset": 0});
+    std::fs::write(&pending, batch.to_string()).unwrap();
+    let result = expired.update(&key, "test", Expect::Any, |_| None);
+    assert!(
+        pending.exists(),
+        "expired writer replayed the pending batch"
+    );
+    let error = result.unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+
+    let lock = store.lock(Duration::ZERO).unwrap();
+    expired.recover().unwrap();
+    drop(lock);
+    assert!(!pending.exists());
+    assert_eq!(store.load(&key).unwrap(), Some(record));
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_write_stops_at_the_deadline_before_the_commit_point() {
+    use super::store::WaitExpired;
+    let (dir, store) = store();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+    let key = spec(1);
+    let lock = store.lock(Duration::ZERO).unwrap();
+    let error = store.lock(Duration::ZERO).unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "the ownership lock {} is held by another writer; waited 0s",
+            store.dir().join(".lock").display()
+        )
+    );
+    drop(lock);
+
+    let until = Instant::now() + Duration::from_millis(200);
+    let mut staged = false;
+    let result = OwnershipStore::at(store.dir()).until(Some(until)).update(
+        &key,
+        "test",
+        Expect::Absent,
+        |_| {
+            std::thread::sleep(until.saturating_duration_since(Instant::now()));
+            staged = true;
+            Some((rec(key.clone(), Some(holder("owner")), Phase::Leased), None))
+        },
+    );
+    assert!(
+        staged,
+        "transition must run before testing the commit point"
+    );
+    let error = result.unwrap_err();
+    assert!(error.is::<WaitExpired>(), "{error:#}");
+    assert!(!store.dir().join(".pending.json").exists());
+    assert_eq!(store.load(&key).unwrap(), None);
 }
 
 fn acquire_step(key: WorkKey, session: &str, expect: Expect) -> Step<'static> {

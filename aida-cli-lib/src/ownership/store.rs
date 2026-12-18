@@ -30,6 +30,17 @@ const JOURNAL_FILE: &str = "journal.jsonl";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10);
 const LOCK_POLL: Duration = Duration::from_millis(20);
 
+/// A lock wait expired or the caller's deadline passed before publication.
+// trace:BUG-2863 | ai:codex
+#[derive(Debug)]
+pub(crate) struct WaitExpired(String);
+
+impl std::fmt::Display for WaitExpired {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 /// What a writer expects to find before it writes.
 // trace:STORY-2325 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +122,7 @@ pub(crate) struct Committed {
 // trace:STORY-2325 | ai:claude
 pub(crate) struct OwnershipStore {
     dir: PathBuf,
+    until: Option<Instant>,
 }
 
 impl OwnershipStore {
@@ -124,7 +136,26 @@ impl OwnershipStore {
 
     /// A store at an explicit directory (tests).
     pub(crate) fn at(dir: impl Into<PathBuf>) -> Self {
-        OwnershipStore { dir: dir.into() }
+        OwnershipStore {
+            dir: dir.into(),
+            until: None,
+        }
+    }
+
+    /// Bound lock waits and the start of publication. Published batches
+    /// are always replayed under the lock.
+    // trace:BUG-2863 | ai:codex
+    pub(crate) fn until(mut self, until: Option<Instant>) -> Self {
+        self.until = until;
+        self
+    }
+
+    fn in_time(&self) -> Result<()> {
+        if self.until.is_some_and(|until| Instant::now() >= until) {
+            let why = "the deadline for this ownership access passed";
+            return Err(anyhow::Error::msg(WaitExpired(why.into())));
+        }
+        Ok(())
     }
 
     pub(crate) fn dir(&self) -> &Path {
@@ -386,6 +417,7 @@ impl OwnershipStore {
         };
         let body = serde_json::to_string(&batch)?;
         check()?;
+        self.in_time()?;
         aida_core::write_atomic(&self.dir.join(".pending.json"), body)?;
         self.recover()
             .context("ownership batch committed; recovery required before reading")?;
@@ -411,7 +443,7 @@ impl OwnershipStore {
     /// Replay only under the ownership lock. A committed batch is retained on
     /// any error so readers refuse instead of seeing a partially applied state.
     // trace:STORY-2325 | ai:codex
-    fn recover(&self) -> Result<()> {
+    pub(super) fn recover(&self) -> Result<()> {
         let path = self.dir.join(".pending.json");
         let body = match std::fs::read(&path) {
             Ok(body) => body,
@@ -465,7 +497,9 @@ impl OwnershipStore {
             .open(self.dir.join(LOCK_FILE))?;
         let deadline = Instant::now() + LOCK_TIMEOUT;
         loop {
-            match FileExt::try_lock_shared(&file) {
+            let locked = FileExt::try_lock_shared(&file);
+            self.in_time()?;
+            match locked {
                 Ok(()) => {
                     if !self.dir.join(".pending.json").try_exists()? {
                         return Ok(file);
@@ -487,12 +521,16 @@ impl OwnershipStore {
                 {
                     std::thread::sleep(LOCK_POLL)
                 }
+                Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
+                    return Err(e)
+                        .context(WaitExpired("locking ownership evidence for reading".into()));
+                }
                 Err(e) => return Err(e).context("locking ownership evidence for reading"),
             }
         }
     }
 
-    fn lock(&self, timeout: Duration) -> Result<File> {
+    pub(super) fn lock(&self, timeout: Duration) -> Result<File> {
         std::fs::create_dir_all(&self.dir)
             .with_context(|| format!("creating {}", self.dir.display()))?;
         let path = self.dir.join(LOCK_FILE);
@@ -504,15 +542,17 @@ impl OwnershipStore {
             .with_context(|| format!("opening {}", path.display()))?;
         let deadline = Instant::now() + timeout;
         loop {
-            match file.try_lock_exclusive() {
+            let locked = file.try_lock_exclusive();
+            self.in_time()?;
+            match locked {
                 Ok(()) => return Ok(file),
                 Err(e) if aida_core::file_lock::is_lock_contended(&e) => {
                     if Instant::now() >= deadline {
-                        bail!(
+                        return Err(anyhow::Error::msg(WaitExpired(format!(
                             "the ownership lock {} is held by another writer; waited {}s",
                             path.display(),
                             timeout.as_secs()
-                        );
+                        ))));
                     }
                     std::thread::sleep(LOCK_POLL);
                 }
