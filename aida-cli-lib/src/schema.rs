@@ -805,10 +805,10 @@ const REQUIREMENT_FIELD_DOCS: &[FieldDoc] = &[
     },
     FieldDoc {
         name: "ai_evaluation",
-        example: "{ score: 0.8, suggestions: [...] }",
+        example: r#"{ evaluation: { quality_score: 8, ... }, evaluated_at: "...", content_hash: "..." }"#,
         provenance: Provenance::ReflectionDerived,
-        description: "The last AI evaluation requested in the web app. Changes to the spec do \
-             not refresh this evaluation.",
+        description: "The last stored AI evaluation, made on request, normally in the web app. \
+             Changes to the spec do not refresh this evaluation.",
     },
     FieldDoc {
         name: "attention_reason",
