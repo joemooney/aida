@@ -5,3 +5,20 @@ last_by:
   session: 01a28b1c-7b1f-7e70-8a42-d90be038843d
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6332.
+
+  land #6336 (the reconciler shows READY: add to next train) (#6336 is approved at 72e46dc3 and has not landed for 24 min (approved at 72e46dc397a0))
+due_since: 2026-12-18T23:55:10.802956266Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-18T23:55:10Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6332.
+
+    land #6336 (the reconciler shows READY: add to next train) (#6336 is approved at 72e46dc3 and has not landed for 24 min (approved at 72e46dc397a0))
