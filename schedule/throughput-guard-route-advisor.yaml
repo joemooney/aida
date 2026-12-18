@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-18T11:42:01.617683041Z
+last_run: 2026-12-18T12:08:46.398678988Z
 last_by:
   seat: advisor
   session: 01a288c4-7a27-71f1-a6d4-72de2529c72a
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6299.
-
-  rule on the hold on #6294, then land it (#6294 is approved at 7a9371ad but held, and has not landed for 68 min: rework hold: CHANGES REQUESTED for PR-6294 at a39693c355d4 (covered specs are missing; human clear required))
-  rule on the hold on #6296, then land it (#6296 is approved at 7e04ef3b but held, and has not landed for 27 min: rework hold: CHANGES REQUESTED for PR-6296 at d306321ee290 (covered specs are missing; human clear required))
-due_since: 2026-12-18T12:05:45.559713296Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-18T12:05:45Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6299.
-
-    rule on the hold on #6294, then land it (#6294 is approved at 7a9371ad but held, and has not landed for 68 min: rework hold: CHANGES REQUESTED for PR-6294 at a39693c355d4 (covered specs are missing; human clear required))
-    rule on the hold on #6296, then land it (#6296 is approved at 7e04ef3b but held, and has not landed for 27 min: rework hold: CHANGES REQUESTED for PR-6296 at d306321ee290 (covered specs are missing; human clear required))
