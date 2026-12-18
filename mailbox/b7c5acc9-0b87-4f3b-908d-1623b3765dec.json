@@ -1,0 +1,21 @@
+{
+  "id": "b7c5acc9-0b87-4f3b-908d-1623b3765dec",
+  "thread_id": "b7c5acc9-0b87-4f3b-908d-1623b3765dec",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797588013356,
+  "body": "pushed: #6294 @a39693c355d (BUG-2863 A1, codex, operator mode). Lane ended, read against the brief: OK. Reviewer points in the session message. #6286 shows CLEAN.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:14bc8f4325232c8ba5d165e22eb5ccd9058e1e03edc7baa9a6201b7c088bc2be",
+  "from_vendor": "claude"
+}
