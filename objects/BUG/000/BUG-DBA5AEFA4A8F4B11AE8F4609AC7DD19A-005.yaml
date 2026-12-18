@@ -1664,6 +1664,13 @@ comments:
   created_at: 2026-12-14T15:43:38.599411156Z
   modified_at: 2026-12-14T15:43:38.599411156Z
   session_id: 01a27506be91
+- id: 01a28742-e173-7a11-8808-e8ecdc762748
+  author: joe
+  content: 'ADVISOR RULING 21:02 MST: S1c brief SIGNED: .aida/tmp/brief-BUG-2863-signed.md (sha256 b90c9dd7143a), codex, branch bug-2863-review-watch-admission, ONE commit, <=300, Refs. R1 the bounded try-lock (200 ms, attempt unchanged, retried next pass) SUPERSEDES the settling-claim design of PRs 6006/6041. R2 ownership/reader.rs may change for the bounded try only. R3 busy reports from a stalled lease writer accepted; each deferral logs one line (attempt, PR, waited ms), no state change. R4 clean review, no landing on a ruling.'
+  created_at: 2026-12-18T03:47:16.747047984Z
+  modified_at: 2026-12-18T03:47:16.747047984Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
