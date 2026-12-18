@@ -159,7 +159,7 @@ hand-written diff would exceed 300.
 
 | Slice | Files and change | Hand / M / D | Must-fail check |
 | --- | --- | --- | --- |
-| 1. Guard rails | Core `.github/workflows/ci.yml`, `scripts/command-inventory.toml` and structural guards. Register approved boundary and required architecture checks. | 240 / 0 / 0 | Mutation test adds a forbidden dependency or unexplained top-level registration. |
+| 1. Guard rails | The command guard landed in PR 6299. `scripts/check-help-golden-cochange.sh` reads command names from `aida-cli-lib/src/tests/golden/cli_help_snapshot.txt` and reasons from `scripts/core-command-reasons.txt`. The dependency half is deferred to the first slice that puts a separated part into this workspace (advisor ruling 2026-12-18 00:50). | 240 / 0 / 0 | Mutation test adds a forbidden dependency or unexplained top-level registration. |
 | 2. Destination CI | In `aida-regen`, add `.github/workflows/ci.yml` and installed CLI smoke. Reuse corpus validation. | 130 / 0 / 0 | Clean-wheel smoke runs the corpus client against pinned v1 fixture JSON. |
 | 3. Oracle and isolation | `aida_regen/score.py`, oracle runner module and `tests/test_score_trust.py`. Require trusted pinned oracle and bounded confined scoring. | 280 / 0 / 0 | Oracle drift, timeout and fallback each deny a score. |
 | 4. Check identity and controls | Same scorer plus controls module and fixtures. Require exact check IDs, clean matched reference repeats and stub discrimination. | 270 / 0 / 0 | A missing control or duplicate check refuses; a stub-passing check leaves the denominator. |
@@ -187,8 +187,9 @@ fixture. No future summary implementation is required for the move.
 - In AIDA's `.github/workflows/ci.yml`, run the boundary check with
   `make check-ci-source` in `fast-gates` and the same check in FULL's
   `build` gates shard. The required `build-result` aggregates both tiers.
-  Compare the command inventory against the trusted base and require a
-  reason for each new core top-level command. Check the resolved dependency
+  Compare the golden help snapshot (`aida-cli-lib/src/tests/golden/cli_help_snapshot.txt`)
+  against the trusted base and require a reason in `scripts/core-command-reasons.txt`
+  for each new core top-level command. Check the resolved dependency
   graph of any in-tree separated crate across feature edges for a path to a
   store writer or gate. Reject direct, aliased and transitive paths.
   Add mutation fixtures to the structural guard suite.
