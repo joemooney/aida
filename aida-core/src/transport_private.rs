@@ -75,6 +75,50 @@ impl Private {
         Ok(())
     }
 
+    // trace:BUG-2883 | ai:claude
+    pub fn create_dirs(&self, name: &str, leaves: &[&str]) -> Result<()> {
+        let make = |parent: &File, name: &str| -> Result<File> {
+            let (at, name) = (parent.as_raw_fd(), CString::new(name)?);
+            let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+            let fd = match unsafe { libc::mkdirat(at, name.as_ptr(), 0o700) } {
+                0 => unsafe { libc::openat(at, name.as_ptr(), flags) },
+                _ => bail!("Intake folder could not be created; a partly made folder may remain"),
+            };
+            anyhow::ensure!(fd >= 0, "Intake folder changed");
+            let dir = unsafe { File::from_raw_fd(fd) };
+            let mine = dir.metadata()?.uid() == unsafe { libc::geteuid() };
+            let ok = mine && unsafe { libc::fchmod(fd, 0o700) } == 0;
+            anyhow::ensure!(ok, "Intake folder changed");
+            Ok(dir)
+        };
+        let git = make(&make(&self.dir, name)?, ".git")?;
+        leaves.iter().try_for_each(|l| make(&git, l).map(drop))
+    }
+    // trace:BUG-2883 | ai:claude
+    pub fn rename_into_place(&self, from: &str, to: &str) -> Result<()> {
+        self.revalidate()?;
+        let (fd, from, to) = (self.dir.as_raw_fd(), CString::new(from)?, CString::new(to)?);
+        let (a, b) = (from.as_ptr(), to.as_ptr());
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        let rc =
+            unsafe { libc::syscall(libc::SYS_renameat2, fd, a, fd, b, libc::RENAME_NOREPLACE) };
+        #[cfg(target_vendor = "apple")]
+        let rc = unsafe { libc::renameatx_np(fd, a, fd, b, libc::RENAME_EXCL) };
+        // No fallback: an absence check before a plain rename races. trace:BUG-2883 | ai:claude
+        #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+        let err = (rc != 0).then(std::io::Error::last_os_error);
+        #[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+        let err = {
+            let _ = (fd, a, b); // No no-replace rename known here.
+            Some(std::io::Error::from_raw_os_error(libc::ENOSYS))
+        };
+        match err.as_ref().and_then(std::io::Error::raw_os_error) {
+            None => Ok(self.dir.sync_all()?),
+            Some(libc::ENOSYS | libc::EINVAL) => bail!("The filesystem cannot rename without replacing, so the intake checkout was not put in place"),
+            Some(_) => bail!("The intake checkout could not be put in place"),
+        }
+    }
+
     fn file(&self, name: &str, create: bool) -> Result<Option<File>> {
         let name = CString::new(name)?;
         let flags = libc::O_CLOEXEC
@@ -249,6 +293,32 @@ impl Private {
     }
 }
 
+// trace:BUG-2883.ac789d14 | ai:claude
+#[cfg(test)]
+#[test]
+fn create_dirs_refuses_an_existing_folder() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let temp = tempfile::tempdir().unwrap();
+    let (held, aside) = (temp.path().join("held"), temp.path().join("aside"));
+    let mode = |p: PathBuf| std::fs::metadata(p).unwrap().mode() & 0o7777;
+    std::fs::create_dir_all(held.join("real")).unwrap();
+    std::fs::set_permissions(&held, std::fs::Permissions::from_mode(0o700)).unwrap();
+    std::fs::set_permissions(held.join("real"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let private = Private::open(&held).unwrap();
+    symlink(held.join("real"), held.join("link")).unwrap();
+    for name in ["real", "link"] {
+        assert!(private.create_dirs(name, &["objects"]).is_err());
+        assert_eq!(mode(held.join("real")), 0o755);
+    }
+    std::fs::rename(&held, &aside).unwrap();
+    std::fs::create_dir(&held).unwrap();
+    private.create_dirs("new", &["objects"]).unwrap();
+    assert_eq!(mode(aside.join("new/.git/objects")), 0o700);
+    assert!(!held.join("new").exists());
+    assert!(private.rename_into_place("new", "worktree").is_err());
+    assert!(aside.join("new").exists());
+    assert!(!aside.join("worktree").exists() && !held.join("worktree").exists());
+}
 #[cfg(test)]
 #[test]
 fn intake_refuses_replaced_message_lock() {
