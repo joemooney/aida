@@ -43,12 +43,12 @@ description: |
   AC5 A pause marker stops all repairs; if the marker cannot be read, repairs stop (fail-closed).
   AC6 Deleting the reconciler's caches changes no behaviour beyond a rebuild.
   AC7 One documented command stops all reconciler work for a project.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-18T22:57:04.420216850Z
+modified_at: 2026-12-18T23:05:17.220503596Z
 req_type: Story
 tags:
 - architecture
@@ -300,6 +300,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a28b67-10a4-7951-ae9b-b29d3347e561
+  author: aida-session-start
+  timestamp: 2026-12-18T23:05:17.220502439Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
