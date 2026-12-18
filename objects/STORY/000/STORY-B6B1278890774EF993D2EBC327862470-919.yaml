@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T09:50:47.340370300Z
+modified_at: 2026-12-18T09:53:12.155748097Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -908,6 +908,17 @@ comments:
     S4'b2b is drafted against S4'b2a-2, not against this branch.
   created_at: 2026-12-18T09:50:47.340370300Z
   modified_at: 2026-12-18T09:50:47.340370300Z
+  session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28891-e4b8-70a0-92d6-8b5df6dba975
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 02:53 MST, amending the re-slice of 02:50: S4'b2a-2 is split by behaviour into two PRs, one after the other, both codex, strict, Refs, clean independent review, one fix round at most.
+    S4'b2a-2i, after S4'b2a-1 is on main, cap 210: skip_identical, refresh and omittable_train_runs with the new required-name rule, and their tests. No production caller; expect(dead_code) as in S4'b2a-1, which the next slice removes.
+    S4'b2a-2ii, after 2i is on main, cap 200: both call sites, the second snapshot after the refresh, the resumable TrainCiUnavailable at the timeout, and the recorded-forge test through wait_github_ci and collect.
+    The new rule is judged on the rows each gate really uses. Initial wait: the rows after apply_train_selection. Final gate: the raw checks without those that replaces_raw drops, then latest_per_name, plus the rows of the other selected runs. An old Build row of a superseded CI run never counts as passed. The hold row is read from this same set. If both gates can share one function that takes these effective rows, use it. Tests in 2i: a superseded run's passed Build row does not allow omission; a required name that is pending, red or not registered does not allow it.
+  created_at: 2026-12-18T09:53:12.155748097Z
+  modified_at: 2026-12-18T09:53:12.155748097Z
   session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
   harness_version: 2.1.352 (Claude Code)
 history:
