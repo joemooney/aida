@@ -73,6 +73,11 @@ pub(crate) fn apply(
     probe: Probe,
     paste_images: impl FnOnce(&Path) -> bool,
 ) -> LaunchContext {
+    // Without a blocked probe nothing is read: no check, no file, no git call.
+    // trace:STORY-3597 | ai:claude
+    if probe != Probe::Blocked {
+        return ctx;
+    }
     let worktree = ctx.cwd().to_path_buf();
     if check(&ctx, how, &worktree, probe, paste_images).is_ok() {
         ctx.attended_display = true;

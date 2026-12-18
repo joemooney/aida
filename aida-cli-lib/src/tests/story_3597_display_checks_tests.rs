@@ -113,6 +113,19 @@ fn envs(cmd: &std::process::Command) -> BTreeMap<OsString, OsString> {
     pairs.collect()
 }
 
+/// While the probe answer is not Blocked, nothing is read.
+// trace:STORY-3597 | ai:claude
+#[test]
+fn story_3597_without_a_blocked_probe_nothing_is_read() {
+    let s = seat();
+    let fresh = || ctx(&s, argv(&s.2), &DISPLAY);
+    let main = envs(&spawn_agent(&fresh()).unwrap());
+    for probe in [Probe::Unknown, Probe::Open] {
+        let got = apply(fresh(), &how(None, false), probe, |_| panic!("read"));
+        assert_eq!(envs(&spawn_agent(&got).unwrap()), main, "{probe:?}");
+    }
+}
+
 #[test]
 fn story_3597_all_facts_and_a_blocked_probe_allow_the_display() {
     let s = seat();
@@ -450,11 +463,35 @@ fn story_3597_the_project_setting_is_read_from_the_host_main_only() {
 #[cfg(unix)]
 #[test]
 fn story_3597_a_missing_config_blob_is_off_and_never_fetched() {
+    let (tmp, clone, marker) = partial_clone(b"[agents]\npaste_images = true\n");
+    let home = tmp.path().join("missing.toml");
+    assert!(!paste_images_at(Some(&home), &clone));
+    assert!(!marker.exists(), "the remote was asked for the blob");
+}
+
+/// An expired read deadline is off, and no Git read runs under it.
+// trace:STORY-3597 | ai:claude
+#[cfg(unix)]
+#[test]
+fn story_3597_an_expired_read_deadline_is_off() {
+    let (tmp, clone, marker) = partial_clone(b"# nothing\n");
+    let home = tmp.path().join("missing.toml");
+    let past = std::time::Instant::now().checked_sub(std::time::Duration::from_secs(1));
+    let read = || paste_images_at(Some(&home), &clone);
+    use crate::forge_lookup::with_forge_lookup_deadline_at as under;
+    assert!(!under(past, read));
+    assert!(!marker.exists(), "the remote was asked for the blob");
+}
+
+/// A partial clone of a `main` holding `body` as its config, its blob not
+/// fetched, and an upload-pack that leaves a marker when it is asked.
+#[cfg(unix)]
+fn partial_clone(body: &[u8]) -> (tempfile::TempDir, PathBuf, PathBuf) {
     let git = |dir: &Path, args: &[&str]| {
         let mut cmd = crate::test_git::git_command();
         cmd.arg("-C").arg(dir).args(args).output().unwrap()
     };
-    let src = repo(Some(b"[agents]\npaste_images = true\n"), None);
+    let src = repo(Some(body), None);
     let tmp = tempfile::tempdir().unwrap();
     let (clone, marker) = (tmp.path().join("clone"), tmp.path().join("fetched"));
     let script = tmp.path().join("upload-pack");
@@ -477,7 +514,5 @@ fn story_3597_a_missing_config_blob_is_off_and_never_fetched() {
     let fetched = !show.status.success() && marker.exists();
     assert!(fetched, "fixture: {show:?}");
     std::fs::remove_file(&marker).unwrap();
-    let home = tmp.path().join("missing.toml");
-    assert!(!paste_images_at(Some(&home), &clone));
-    assert!(!marker.exists(), "the remote was asked for the blob");
+    (tmp, clone, marker)
 }
