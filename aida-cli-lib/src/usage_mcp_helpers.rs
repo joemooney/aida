@@ -2,7 +2,7 @@
 //! Shared usage-telemetry aggregation and MCP server launch/publish helpers (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
-use crate::{is_aida_repo, usage};
+use crate::usage;
 use aida_core::RequirementsStore;
 use anyhow::{Context, Result};
 
@@ -63,68 +63,6 @@ pub(crate) fn poll_until_published(url: &str, timeout: std::time::Duration) -> R
         tick += 1;
         std::thread::sleep(std::time::Duration::from_secs(15));
     }
-}
-
-pub(crate) fn spawn_log_pump<R: tokio::io::AsyncRead + Unpin + Send + 'static>(
-    prefix: &'static str,
-    reader: Option<R>,
-    _done: tokio::sync::mpsc::UnboundedSender<()>,
-) {
-    let Some(reader) = reader else { return };
-    tokio::spawn(async move {
-        use tokio::io::{AsyncBufReadExt, BufReader};
-        let mut lines = BufReader::new(reader).lines();
-        while let Ok(Some(line)) = lines.next_line().await {
-            eprintln!("[{}] {}", prefix, line);
-        }
-    });
-}
-
-/// Resolve the aida-server binary: prefer the in-repo target/{release,debug}
-/// build, fall back to whatever's on PATH.
-pub(crate) fn locate_aida_server_binary(cwd: &std::path::Path) -> Result<std::path::PathBuf> {
-    // If we're in (or under) the aida repo, use its built binary —
-    // whichever of target/release vs target/debug is more recently
-    // built. Mirrors `pick_dev_binary_dir`'s mtime-based choice for the
-    // CLI binary, so an old `target/release/aida-server` from a stale
-    // `cargo build --release` doesn't shadow a current debug build.
-    // (Bug surfaced 2026-05-05: a Feb-22 release binary at v0.1.0 was
-    // beating the May-4 debug binary at v0.4.3, and v0.1.0 lacked
-    // git-backend support so `dev serve` failed with a YAML parse
-    // error against the orphan store.) trace:BUG-1-049 | ai:claude
-    let mut probe = cwd.to_path_buf();
-    for _ in 0..4 {
-        if is_aida_repo(&probe) {
-            let release = probe.join("target/release/aida-server");
-            let debug = probe.join("target/debug/aida-server");
-            let release_mtime = std::fs::metadata(&release).and_then(|m| m.modified()).ok();
-            let debug_mtime = std::fs::metadata(&debug).and_then(|m| m.modified()).ok();
-            match (release_mtime, debug_mtime) {
-                (Some(rm), Some(dm)) => return Ok(if rm >= dm { release } else { debug }),
-                (Some(_), None) => return Ok(release),
-                (None, Some(_)) => return Ok(debug),
-                (None, None) => anyhow::bail!(
-                    "Found aida repo at {} but no aida-server binary in target/. Run `cargo build` first.",
-                    probe.display()
-                ),
-            }
-        }
-        match probe.parent() {
-            Some(p) => probe = p.to_path_buf(),
-            None => break,
-        }
-    }
-    // Fall back to PATH.
-    if let Ok(out) = std::process::Command::new("which")
-        .arg("aida-server")
-        .output()
-    {
-        let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if !p.is_empty() {
-            return Ok(std::path::PathBuf::from(p));
-        }
-    }
-    anyhow::bail!("aida-server not found on PATH and no in-repo build available")
 }
 
 /// Split a non-empty string into `(prefix, last_char_str)` on a valid

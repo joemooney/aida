@@ -229,10 +229,7 @@ pub(crate) fn command_groups() -> &'static [(&'static str, &'static [(&'static s
         (
             "Working on aida itself",
             &[
-                (
-                    "dev",
-                    "Build/promote the live dev binary, activate builds, run dev servers",
-                ),
+                ("dev", "Build/promote the live dev binary, activate builds"),
                 (
                     "help-all",
                     "Full inventory grouped by topic (same as `help --all`)",

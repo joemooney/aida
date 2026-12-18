@@ -429,11 +429,6 @@ dev release	Write	false	false	false
 dev rollback	Write	false	false	false
 dev rollback --after-wave	Write	false	false	false
 dev rollback --force	Write	false	false	false
-dev serve	Write	false	false	false
-dev serve --grpc-port 1	Write	false	false	false
-dev serve --no-web	Write	false	false	false
-dev serve --rest-port 1	Write	false	false	false
-dev serve --web-port 1	Write	false	false	false
 dev shell-init	Write	false	false	false
 dev shell-init --install	Write	false	false	false
 dev status	Write	false	false	false

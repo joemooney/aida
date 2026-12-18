@@ -1305,7 +1305,6 @@ aida dev shell-init --install
 # Per-shell: activate the in-repo build (pyenv-style)
 aida dev activate                      # the `aida()` wrapper auto-evals this — no `eval $(...)` needed
 aida dev status                        # confirm activation, show binary mtime
-aida dev serve                         # foreground supervisor: aida-server (8080) + vite (5173)
 aida dev deactivate                    # the wrapper auto-evals this too
 ```
 

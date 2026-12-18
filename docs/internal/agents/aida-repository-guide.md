@@ -215,8 +215,6 @@ aida dev activate                      # the `aida()` wrapper auto-evals this â€
 # now `aida` resolves to ./target/release/aida (release is the default pin)
 
 aida dev status                        # confirms activation, shows binary mtime
-aida dev serve                         # foreground supervisor for aida-server (8080) + vite (5173)
-                                       # Ctrl+C stops both
 
 aida dev deactivate                    # the wrapper auto-evals this too
 # back to the released aida on PATH

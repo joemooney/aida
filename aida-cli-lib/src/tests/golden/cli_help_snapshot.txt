@@ -12668,8 +12668,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida dev
-AIDA-developer-only commands: activate the in-repo dev binary, run dev servers, install shell
-helpers. End users don't need these
+AIDA-developer-only commands: activate the in-repo dev binary, install shell helpers. End users
+don't need these
 
 Usage: aida dev [OPTIONS] <COMMAND>
 
@@ -12696,9 +12696,6 @@ Commands:
                from a terminal or an operator deputy job
   deactivate   Emit shell code that undoes a previous `aida dev activate`. Use as: `eval "$(aida dev
                deactivate)"`
-  serve        Run aida-server (REST/gRPC) and the React dev server (vite) in the foreground. Ctrl+C
-               stops both. Defaults to serving the current project's store; React dev server only
-               starts when run from the AIDA repo (since aida-web-react/ lives there)
   status       Show current dev-activation state: is AIDA_DEV_ACTIVE set, what binary is being used,
                when was it built, what's the AIDA repo path
   check-fresh  Check whether this binary is too far behind `origin/main` to launch lanes. Compares
@@ -12944,42 +12941,6 @@ Emit shell code that undoes a previous `aida dev activate`. Use as: `eval "$(aid
 Usage: aida dev deactivate [OPTIONS]
 
 Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida dev serve
-Run aida-server (REST/gRPC) and the React dev server (vite) in the foreground. Ctrl+C stops both.
-Defaults to serving the current project's store; React dev server only starts when run from the AIDA
-repo (since aida-web-react/ lives there)
-
-Usage: aida dev serve [OPTIONS]
-
-Options:
-      --rest-port <REST_PORT>
-          Override the REST/HTTP port for aida-server (default: 8080)
-
-      --grpc-port <GRPC_PORT>
-          Override the gRPC port for aida-server (default: 50051)
-
-      --web-port <WEB_PORT>
-          Override the vite dev server port (default: 5173)
-
-      --no-web
-          Skip starting the React dev server even when aida-web-react/ exists
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -34545,7 +34506,7 @@ Storage & data
   db             Database management (migrate, sync, merge-gate)
   cache          SQLite cache view (rebuild, status)
 Working on aida itself
-  dev            Build/promote the live dev binary, activate builds, run dev servers
+  dev            Build/promote the live dev binary, activate builds
   help-all       Full inventory grouped by topic (same as `help --all`)
 ===== catalog (hidden included)
 [
@@ -46866,7 +46827,7 @@ Working on aida itself
       "aida",
       "dev"
     ],
-    "about": "AIDA-developer-only commands: activate the in-repo dev binary, run dev servers, install shell helpers. End users don't need these",
+    "about": "AIDA-developer-only commands: activate the in-repo dev binary, install shell helpers. End users don't need these",
     "flags": [
       {
         "name": "canonical-ids",
@@ -47128,52 +47089,6 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "dev",
-      "serve"
-    ],
-    "about": "Run aida-server (REST/gRPC) and the React dev server (vite) in the foreground. Ctrl+C stops both. Defaults to serving the current project's store; React dev server only starts when run from the AIDA repo (since aida-web-react/ lives there)",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "grpc-port",
-        "takes_value": true,
-        "help": "Override the gRPC port for aida-server (default: 50051)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "no-web",
-        "takes_value": false,
-        "help": "Skip starting the React dev server even when aida-web-react/ exists"
-      },
-      {
-        "name": "rest-port",
-        "takes_value": true,
-        "help": "Override the REST/HTTP port for aida-server (default: 8080)"
-      },
-      {
-        "name": "web-port",
-        "takes_value": true,
-        "help": "Override the vite dev server port (default: 5173)"
       }
     ],
     "hidden": true
