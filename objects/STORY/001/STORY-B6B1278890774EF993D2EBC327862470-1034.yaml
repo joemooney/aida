@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T05:58:09.661258017Z
+modified_at: 2026-12-18T06:06:32.941405791Z
 req_type: Story
 tags:
 - architecture
@@ -863,6 +863,24 @@ comments:
     A reference merge (commit 4ff20fa7fcfe, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T05:54:02.036648688Z
   modified_at: 2026-12-18T05:54:02.036648688Z
+- id: 01a287c2-624c-7943-8ae4-5a28ba7b168d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4ff20fa7fcfe9429611090a5a95c2e87aaa846cb (origin/main and native seat base), plus the pending plan at blob 52f82e7f4cbfabe86ee8c1c40a5a66875a3a402c. The committed range is empty pending host publication.
+
+    - AC1 [evidence: documentation-inspection] Sections (a) and (c) trace registry, launch, review, Zen, train and external corpus callers and record the per-part destinations and deletion decisions.
+    - AC2 [evidence: documentation-inspection] Section (b) defines the optional summary command. Checked PR 6245 at the source pin and confirmed both old readers are absent. The native adapter and authority-bearing operations stay in core.
+    - AC3 [evidence: documentation-inspection] Section (e) identifies the two pipeline checks and the negative fixture. Their implementation belongs to a signed code slice.
+    - AC4 [evidence: documentation-inspection] Section (d) records ordered slices, estimates and must-fail checks. The scorer remains in core until the destination comparison passes.
+    - AC5 is deferred to the end of the wave.
+
+    Cross-reference, format, multiplicity and adversarial probes checked the exact corpus and vendor command boundaries, unsupported summary schemas, missing or failed trial and arm evidence, and preservation of Zen and harvest authority. The sketch leaves unverified source-visible launch behavior and caller usage outside the local telemetry window open for the advisor. No implementation or independent verdict is included.
+  created_at: 2026-12-18T06:06:32.941405791Z
+  modified_at: 2026-12-18T06:06:32.941405791Z
+  session_id: 01a287ba551c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
