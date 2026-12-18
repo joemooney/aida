@@ -776,9 +776,14 @@ and validate before moving the accepted branch; they do not write `FETCH_HEAD`.
 
 Publication requires `--reviewed` when adding a file. It retains the exact
 validated bytes at `observations/<sha256>.json`; an exact duplicate is a no-op,
-while different serialization with the same digest refuses. Full reachable
-history must be orphaned, linear and additive, containing only non-executable
-observation JSON, processing-receipt JSON, and enrolled CI-result JSON. Unknown paths, empty trees, foreign commit
+while different serialization with the same digest refuses.
+Publication JSON sets `published` to true only when records were sent and includes
+`already_published: true` only when the supplied file was already published and
+zero records were sent, while a refused file publication shows the retry path
+on a separate `File:` line with control characters escaped.
+Full reachable history must be orphaned, linear and additive, containing only
+non-executable observation JSON, processing-receipt JSON, and enrolled CI-result
+JSON. Unknown paths, empty trees, foreign commit
 metadata, links, tampering, rewritten/deleted files, invalid receipts and denied
 text refuse, including in intermediate commits. Validation is bounded to 4096
 commits, 8192 files and 32 MiB of blob data, with a 30-second deadline checked
