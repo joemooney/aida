@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T05:25:52.756038171Z
+modified_at: 2026-12-18T05:26:42.078141092Z
 req_type: Story
 tags:
 - containment
@@ -620,6 +620,13 @@ comments:
   created_at: 2026-12-18T05:25:52.756034545Z
   modified_at: 2026-12-18T05:25:52.756034545Z
   session_id: 01a2879abf62
+- id: 01a2879d-e786-7b21-b807-fb638f45f448
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 22:30 MST: #6262 (STORY-3597 S1b) r2 @080cb45e9f7 still CHANGES REQUESTED (blocking: the r2 test hard-codes terminal_notice(false) and calls apply directly, so bypassing or miswiring the production IsTerminal predicate at agent_launch.rs:8051-8057 is not caught). Per the 21:05 ruling (shrink round was final): #6262 is CLOSED, branch story-3597 S1b KEPT at 080cb45e9f7. The production code is not faulted; only its proof. RE-SLICE S1b-prime (one PR, fresh review, Claude, containment area): cherry-pick the branch, plus ONE command-construction test with distinct stdout/stderr terminal observations and a captured writer: Settings and Probe refusals with nonterminal stderr are silent and still return a command; terminal stderr writes the notice (positive control); a must-fail showing that forcing the predicate true or observing stdout fails it. Paste the exact-tree green targeted run in the PR body (deferred F2). Adds at most 60 lines over the branch. Product briefs it; advisor signs.'
+  created_at: 2026-12-18T05:26:42.078141092Z
+  modified_at: 2026-12-18T05:26:42.078141092Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
