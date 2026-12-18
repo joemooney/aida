@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T23:02:48.236833706Z
+modified_at: 2026-12-18T23:06:08.263468292Z
 req_type: Story
 tags:
 - containment
@@ -996,6 +996,20 @@ comments:
     A reference merge (commit d412cc2c1325, `(Refs STORY-3597)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T20:49:03.106018079Z
   modified_at: 2026-12-18T20:49:03.106018079Z
+- id: 01a28b67-d868-7672-9d79-4ade7106e5d7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD d412cc2c13259a516b87954379d2ad34c9bdfc60 plus the pending native-seat diff. The merge-base range is empty before the host commit. Reviewed document blob a75015d917a0821c7ca931dc51f05abe669a5f94 and confirmed a single tracked file and no untracked additions.
+
+    Documentation inspection for this Refs-only round: the operator decision (line 9) covers the access boundary, human start, freshness, validation gaps, and cost. Points 2 and 3 use the same provisional hash with an unknown-field miss (line 55). Compared all 24 result cells (line 149) with the brief, checked syscall attribution and the host row, and checked the shared Git deadline across repeated lookups. Corrected the stale open-question wording and removed both references to background startup. The single trace (line 161) leaves host-only and credential isolation unresolved.
+
+    The diff implements no authority grant or launch change. Paste remains off and slices 2 to 6 await signature. The requested probe was not run. git diff --check passed. No story acceptance criterion is claimed.
+  created_at: 2026-12-18T23:06:08.263468292Z
+  modified_at: 2026-12-18T23:06:08.263468292Z
+  session_id: 01a28b648dce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
