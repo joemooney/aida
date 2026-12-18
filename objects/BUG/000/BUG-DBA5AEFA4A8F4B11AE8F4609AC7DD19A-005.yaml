@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T06:01:27.899801203Z
+modified_at: 2026-12-18T06:36:14.260782626Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1777,6 +1777,27 @@ comments:
   modified_at: 2026-12-18T05:52:27.211921961Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
+- id: 01a287dd-90c0-7302-b420-122d69581c6c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8ba3848bc19cfbde11d8ce670dcc4bd5b20b6226, the merge-base diff to origin/main, and the pending four-file diff (50 additions, 10 deletions). The native checkout has no untracked additions.
+
+    AC1: [evidence: behavioral-test] The real review-repickup fixture reached the supervisor during an active drain. On the kept implementation it reported Superseding and admission busy with no live process. The exact pending tree passed the same drained settlement case, including receipt publication and admission quiescence (task_1993_review_watch_tests.rs:1955).
+    AC2: [evidence: behavioral-test] The existing busy-writer case still leaves the attempt Superseding with no completion receipt (task_1993_review_watch_tests.rs:1967). The final targeted run passed 4 tests.
+    AC3: [evidence: manual-inspection] Walked the already-published receipt and 90-second branches in advisor_loop_service.rs:1546. The suite has one new behavioral case as directed, with these two branches covered by inspection. F5 and F6 are deferred.
+
+    Probes in order
+    1. Receipt lookup uses the captured lease's review key and existing completion proof. Publication revalidates the on-disk lease and ownership generation.
+    2. Invalid lease TOML, an unmatched record, or writer failure leaves the attempt pending. A future request timestamp retains the recent-attempt deadline.
+    3. Reconciliation handles each attempt independently. Only a confirmed-dead Superseding attempt enters this receipt decision, and attempts without a captured lease settle through the existing process proof.
+    4. An already-published matching receipt covers a crash between receipt and state writes. Busy writers and replaced leases retain the attempt until valid evidence exists.
+    5. The existing host receipt writer enforces caller and lease binding. The supervisor adds no grant or merge authority. The busy-writer and receipt-body timeout tests retain the refusal path.
+  created_at: 2026-12-18T06:36:14.260782626Z
+  modified_at: 2026-12-18T06:36:14.260782626Z
+  session_id: 01a287bd491f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
