@@ -1,5 +1,6 @@
 id: 01a28851-5d7c-79e2-94e7-98ce1519cfa4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-614
+agreed_id: STORY-4367
 title: 'Review PR-6288: [AI:claude] docs(plans): a sketch for the display probe and the order of the paste checks (Refs STORY-3597)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2883e`) for branch `story-3597-probe-sketch`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-18T08:43:06.005676189Z
   session_id: 01a2883e47c4
+  changes: []
+- id: 01a28852-c036-7e91-bcdc-5bcb2298d9e0
+  author: joe
+  timestamp: 2026-12-18T08:44:14.262897767Z
+  session_id: 01a28815-a4bd-7f42-bad5-9655440b5f21
+  harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663
