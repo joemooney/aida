@@ -13,10 +13,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T05:52:23.551461198Z
+modified_at: 2026-12-18T05:55:33.242198378Z
 req_type: Bug
 tags:
 - agreed-id
+- deferred-comment:finding-hash:0cbec97d
+- deferred-comment:finding-hash:837f79f6
+- deferred-comment:finding-hash:b320be39
+- deferred-comment:finding-hash:f8f7bd87
 - landing
 - mandate
 relationships:
@@ -326,6 +330,54 @@ comments:
   created_at: 2026-12-18T05:50:35.696961124Z
   modified_at: 2026-12-18T05:50:35.696961124Z
   session_id: 01a2874d8637
+- id: 01a287b8-4f3d-7fa2-9f08-83d1592098c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:837f79f6
+
+    from-review:BUG-2727
+    Reviewed sha: 3ca7118d81dd512f24a288b24a62e03a60a7cf9f
+
+    BUG-2727 AC1 ('maps agreed_id labels ... to their store objects, using the store at (or refreshed to) origin/aida-store'). On a live advisor train, a held member naming a remote-only agreed ID can successfully advance the local checkout in aida-cli-lib/src/gate/mandate_ship.rs:697–707, then fail its own outer store pin in aida-cli-lib/src/pr_train.rs:3200–3242. The strict before snapshot was taken before the intentional fast-forward, so a valid post-refresh cover returns 'spec store unreadable or changed during mandate collection'. Pinned main 56124117d897 already refused the origin-only case. Establish the train's evidence pin after the authorized refresh and verify that the live member reaches a decision on that same store snapshot.
+  created_at: 2026-12-18T05:55:32.797672353Z
+  modified_at: 2026-12-18T05:55:32.797672353Z
+  session_id: 01a287b3c6ca
+- id: 01a287b8-4fd1-7b20-9ecc-08aa300036f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8f7bd87
+
+    from-review:BUG-2727
+    Reviewed sha: 3ca7118d81dd512f24a288b24a62e03a60a7cf9f
+
+    BUG-2727 AC2 ('the refusal names each unresolved ID and the store head it read'). The heads collected in aida-cli-lib/src/pr_train_store_refresh.rs:75–77 are reused at aida-cli-lib/src/gate/mandate_ship.rs:910–918 after a separate store collection that permits concurrent unrelated commits. If HEAD advances between the refresh and the first stable collection read while an ID remains missing, the refusal reports the earlier refresh tip instead of the tip used for resolution. The no-refresh path has the inverse race because it reads HEAD after collection. On error, missing() also reloads independently of the recorded heads. Pinned main 56124117d897 gave no SHA. Carry the HEAD from the accepted resolution snapshot into the refusal and cover a concurrent HEAD change.
+  created_at: 2026-12-18T05:55:32.945294088Z
+  modified_at: 2026-12-18T05:55:32.945294088Z
+  session_id: 01a287b3c6ca
+- id: 01a287b8-5067-7043-bbc3-b7b4545cb433
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0cbec97d
+
+    from-review:BUG-2727
+    Reviewed sha: 3ca7118d81dd512f24a288b24a62e03a60a7cf9f
+
+    Deferred follow-up for the advisor. The first aida show BUG-2727 read reported Done, and subsequent reads reported Approved. Verify the canonical status before landing a partial Refs slice and put it back In Progress if it is Done, since BUG-2696 can complete an already-Done spec on a Refs landing.
+  created_at: 2026-12-18T05:55:33.095031506Z
+  modified_at: 2026-12-18T05:55:33.095031506Z
+  session_id: 01a287b3c6ca
+- id: 01a287b8-50fa-7912-ac82-a6158394436d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b320be39
+
+    from-review:BUG-2727
+    Reviewed sha: 3ca7118d81dd512f24a288b24a62e03a60a7cf9f
+
+    The pinned diff has 406 insertions and 39 deletions, above the signed 250-line scope cap. The PR body acknowledges the overage. Reduce the slice or obtain an explicit revision to the cap while retaining the authority-path regressions.
+  created_at: 2026-12-18T05:55:33.242195190Z
+  modified_at: 2026-12-18T05:55:33.242195190Z
+  session_id: 01a287b3c6ca
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
