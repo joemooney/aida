@@ -8231,3 +8231,66 @@ fn story_3607_a_low_rate_limit_ship_records_not_measured_without_check_reads() {
         serde_json::from_str::<serde_json::Value>(expected).unwrap()
     );
 }
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_rerun_always_train_waits() {
+    use crate::forge::tier_runs::fixture::{read, run, HEAD};
+    use serde_json::json;
+
+    let job = |id, attempt, name: &str, status: &str, conclusion: Option<&str>| {
+        json!({"id":id,"name":name,"run_id":20,"run_attempt":attempt,"head_sha":HEAD,
+            "status":status,"conclusion":conclusion})
+    };
+    let mut rerun = run(20, "full", "in_progress");
+    rerun["run_attempt"] = 2.into();
+    rerun["fixture_attempts"] = json!({"1": [
+        job(1, 1, "ci-tier: full", "completed", Some("success")),
+        job(2, 1, "CI (unit)", "completed", Some("failure")),
+        job(3, 1, TRAIN_CI_AGGREGATE, "completed", Some("failure")),
+    ]});
+    let queued = job(4, 2, TRAIN_CI_AGGREGATE, "queued", None);
+    let running = job(5, 2, "CI (unit)", "in_progress", None);
+    let judge = |rerun: &serde_json::Value, tolerate_hold| {
+        let selection = read(std::slice::from_ref(rerun)).unwrap();
+        let mut rows = vec![bug2401_row(crate::ci_gate::HOLD_GATE_CHECK, "pass")];
+        super::apply_train_selection(&mut rows, &selection).unwrap();
+        train_ci_readiness(
+            &rows,
+            &[TRAIN_CI_AGGREGATE.into()],
+            &Default::default(),
+            tolerate_hold,
+        )
+    };
+    for shard_listed in [false, true] {
+        rerun["fixture_jobs"] = if shard_listed {
+            json!([running, queued])
+        } else {
+            json!([queued])
+        };
+        for tolerate_hold in [false, true] {
+            let state = judge(&rerun, tolerate_hold);
+            assert!(
+                matches!(state, TrainCiReadiness::Pending(_)),
+                "shard_listed={shard_listed}, tolerate_hold={tolerate_hold}: {state:?}"
+            );
+        }
+    }
+
+    rerun["status"] = "completed".into();
+    for conclusion in ["success", "failure"] {
+        rerun["conclusion"] = conclusion.into();
+        rerun["fixture_jobs"] = json!([
+            job(5, 2, "CI (unit)", "completed", Some(conclusion)),
+            job(4, 2, TRAIN_CI_AGGREGATE, "completed", Some(conclusion)),
+        ]);
+        for tolerate_hold in [false, true] {
+            let state = judge(&rerun, tolerate_hold);
+            if conclusion == "success" {
+                assert_eq!(state, TrainCiReadiness::Green);
+            } else {
+                assert!(matches!(state, TrainCiReadiness::Red(_)), "{state:?}");
+            }
+        }
+    }
+}

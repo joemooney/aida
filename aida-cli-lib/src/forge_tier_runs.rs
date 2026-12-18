@@ -338,6 +338,7 @@ impl TierRun {
                 workflow: self.workflow.clone(),
                 run_id: Some(self.id.to_string()),
                 job_id: job["id"].as_u64(),
+                // A pending run keeps every row pending, an earlier attempt's failure included, until the run finishes. trace:STORY-3607 | ai:codex
                 bucket: if self.bucket() == "pending" {
                     "pending"
                 } else if self.conclusion == "cancelled"
@@ -679,6 +680,67 @@ pub(crate) mod fixture {
         rerun["fixture_jobs"] = json!([job(9, 3, CI_AGGREGATOR_CHECK, "success")]);
         assert!(matches!(judge(&[rerun], vec![]),
             CommitCi::Failed(names) if names.iter().any(|n| n.starts_with("CI (fast gates)"))));
+    }
+
+    // trace:STORY-3607 | ai:codex
+    #[test]
+    fn story_3607_rerun_inherited_failure_pending() {
+        let mut rerun = run(20, "full", "in_progress");
+        rerun["run_attempt"] = 2.into();
+        rerun["fixture_attempts"] = json!({"1": [
+            job(1, 1, "ci-tier: full", "success"),
+            job(2, 1, "CI (unit)", "failure"),
+            job(3, 1, CI_AGGREGATOR_CHECK, "failure"),
+        ]});
+        let mut queued = job(4, 2, CI_AGGREGATOR_CHECK, "success");
+        queued["status"] = "queued".into();
+        queued["conclusion"] = Value::Null;
+        let mut running = job(5, 2, "CI (unit)", "success");
+        running["status"] = "in_progress".into();
+        running["conclusion"] = Value::Null;
+
+        for shard_listed in [false, true] {
+            rerun["fixture_jobs"] = if shard_listed {
+                json!([running, queued])
+            } else {
+                json!([queued])
+            };
+            let selection = read(std::slice::from_ref(&rerun)).unwrap();
+            let selected = &selection.selected[0];
+            if !shard_listed {
+                assert!(selected.jobs.iter().any(|job| {
+                    job["name"] == "CI (unit)"
+                        && job["run_attempt"] == 1
+                        && job["conclusion"] == "failure"
+                }));
+            }
+            let verdict = judge(std::slice::from_ref(&rerun), vec![]);
+            assert!(
+                matches!(verdict, CommitCi::Pending(_)),
+                "shard_listed={shard_listed}: {verdict:?}"
+            );
+            let rows = selected.rows().unwrap();
+            assert!(rows.iter().all(|row| row.bucket == "pending"), "{rows:?}");
+        }
+
+        rerun["status"] = "completed".into();
+        for conclusion in ["success", "failure"] {
+            rerun["conclusion"] = conclusion.into();
+            rerun["fixture_jobs"] = json!([
+                job(5, 2, "CI (unit)", conclusion),
+                job(4, 2, CI_AGGREGATOR_CHECK, conclusion),
+            ]);
+            let verdict = judge(std::slice::from_ref(&rerun), vec![]);
+            if conclusion == "success" {
+                assert_eq!(verdict, CommitCi::Green);
+            } else {
+                assert!(
+                    matches!(&verdict, CommitCi::Failed(names)
+                    if names.iter().any(|name| name.starts_with("CI (unit)"))),
+                    "{verdict:?}"
+                );
+            }
+        }
     }
 
     #[test]
