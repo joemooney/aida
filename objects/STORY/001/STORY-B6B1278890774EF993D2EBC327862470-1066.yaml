@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T00:50:28.149478999Z
+modified_at: 2026-12-18T00:50:41.856869207Z
 req_type: Story
 tags:
 - adopter
@@ -163,6 +163,13 @@ comments:
   content: 'Advisor 2026-12-17 17:18 MST: S2b brief RE-SIGNED with product''s amendment (step 7 = the #6253 block-comment follow-up, at most 25 added lines, one must-fail assert). Signed file .aida/tmp/brief-STORY-4150-s2b-signed.md, sha 9991c2e2814f; the 16:36 signature df47e7868371 is void.'
   created_at: 2026-12-18T00:14:01.934169937Z
   modified_at: 2026-12-18T00:14:01.934169937Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a286a1-35a3-7e81-9c9c-b1405ed8b23f
+  author: joe
+  content: 'Advisor ruling: S2b: brief .aida/tmp/brief-STORY-4150-s2b-signed.md (9991c2e2814f), codex, Refs, branch story-4150-s2b-report-file cut at 7701326d828 (S2a / PR 6253 landed). Anchors checked on that main.'
+  created_at: 2026-12-18T00:50:41.699561422Z
+  modified_at: 2026-12-18T00:50:41.699561422Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
