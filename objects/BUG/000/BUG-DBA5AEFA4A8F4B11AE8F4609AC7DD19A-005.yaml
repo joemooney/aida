@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T19:44:39.904429976Z
+modified_at: 2026-12-18T21:28:34.198161555Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2252,6 +2252,25 @@ comments:
     A reference merge (commit a9886e69c316, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T19:40:22.048822158Z
   modified_at: 2026-12-18T19:40:22.048822158Z
+- id: 01a28b0e-84f8-78e1-8fb8-d18573ae3688
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `efbf8874f710` and the pending B1 diff (SHA-256 `dc50320b7bfd9f932039d4dd15830f2af4a8ea00dc25cd5af6614cad5df8aa8e`). The native launcher owns the publication commit. The tracked main tip includes PR 6311.
+
+    - AC1: [evidence: behavioral-test] `bug2863_owed_receipt_keeps_the_slot` covers pruning, same-head pickup, train selection, the typed admission refusal, the hold message, and release after settler death. The guard stays on the recorded attempt, including when a change closes.
+    - AC2: [evidence: behavioral-test] `bug2863_supervisor_leaves_only_a_live_settler_alone` keeps a recent live intent and clears an expired or dead one when process proof allows promotion. `bug2863_least_recently_tried_receipt_is_first` checks ordering across changes.
+    - AC3: [evidence: behavioral-test] `bug2863_settlement_record_is_checked_but_not_tied_to_a_phase` covers a valid intent in another phase and refuses malformed nonce and oversized error values.
+    - AC4: [evidence: behavioral-test] `bug2863_ended_read_stops_at_the_deadline_and_keeps_real_errors` covers the contended deadline, exact published receipt, and malformed pending batch.
+
+    Cross-reference and format review verified the shared shape check at JSON decoding and transaction validation. I added the decoding check because reporting readers deserialize directly. Older state omits the optional field, and the process identity and timestamp remain after a try. Multiplicity review checked the all-attempt guards and stable ordering of equally tried attempts. The refusal paths require a live settler for release protection and the existing conservative process proof for supervisor promotion. The ended-lease read requires the existing positive receipt or death evidence. B2 introduces the writer and moves receipt work outside admission.lock.
+
+    All 16 isolated mutations failed at their intended assertions. The final clean-tree run exited 0. `test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 16539 filtered out; finished in 28.63s` Frozen-tree receipt `j20261218T212442680-39-0-d3bdf8621a6e 0 frozen:1d5e920cc545c353c87e7fa6e0c6351171ef70f6`.
+  created_at: 2026-12-18T21:28:34.198161555Z
+  modified_at: 2026-12-18T21:28:34.198161555Z
+  session_id: 01a28aaf0fae
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
