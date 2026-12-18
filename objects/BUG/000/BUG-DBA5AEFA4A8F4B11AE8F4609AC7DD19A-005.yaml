@@ -1876,6 +1876,19 @@ comments:
   created_at: 2026-12-18T07:48:48.882795712Z
   modified_at: 2026-12-18T07:48:48.882795712Z
   session_id: 01a2880ccea1
+- id: 01a28820-2019-7d13-87e8-cd89d11e0b53
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-18 00:55 MST on the sketch amendment 2026-12-18 (PR 6284 at 31c7348b564). Signed as binding input to the code slices, with these rulings, which win over the text:
+    R1. Evidence: whatever main accepts today as an ended review lease keeps counting, only read outside admission.lock: the captured lease file is gone, or review_lease_ended is true (exact completion receipt, or a provably dead owner). So a legacy unbound release with the lease file still present does not stay pending forever: the settler publishes the receipt itself, or on a definite refusal records the diagnostic and frees the slot, as on main. Generation-bound release evidence is an addition, not a condition; drop it from slice C if it does not fit in the cap.
+    R2. Every slice is safe alone. Slice B already uses the evidence in R1, so no attempt can strand between B and C. Slice B also makes the supervisor's main-path code leave an attempt with a live intent alone. Its must-fail check: a lease ended by teardown settles after B, without C or D.
+    R3. The 200 ms aged allowance is accepted. The tick limit changes: a tick keeps claiming intents until one is deferred on a lock or 10 s are spent, so eight finished reviews do not need eight ticks.
+    R4. No deployment fencing. An older binary drops the unknown field when it rewrites state.json; that equals a crash before the intent commit: the stale result fails its compare and the next scan records a new intent. One test covers it (a state rewritten without the intent field). Long-running watchers are restarted after promotion, as usual.
+    R5. Slices A, B, C, D in that order, one PR at a time, at most 300 changed hand-written lines each, operator mode: Joe merges code. Each needs a clean independent review; no land-on-ruling.
+  created_at: 2026-12-18T07:48:56.241118948Z
+  modified_at: 2026-12-18T07:48:56.241118948Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
 - id: 01a28820-5a65-7762-bb43-cdf602993270
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-sketch-amend-3` at head `unavailable`.'
