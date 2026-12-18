@@ -10,16 +10,24 @@
 //! keeping the dependency light and behavior identical to what users see
 //! when they run git manually.
 
+#[cfg(unix)]
+use crate::launch_policy::inherit_lock;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
+use std::{cell::RefCell, ffi::OsString, fs::File, sync::Arc};
 
 #[path = "work_commit.rs"]
 #[cfg(unix)]
 mod work_commit;
 #[cfg(unix)]
 pub(crate) use work_commit::PreparedCommit;
+
+#[cfg(feature = "native")]
+mod private_rebase;
+#[cfg(feature = "native")]
+use private_rebase::rebase_auto_merge_onto;
 
 /// Result of a git command execution.
 #[derive(Debug)]
@@ -154,7 +162,102 @@ pub fn host_fetch_git_command(cwd: &Path) -> Command {
     cmd
 }
 
+// trace:BUG-2840 | ai:codex
+struct PrivateCheckout {
+    live: PathBuf,
+    checkout: PathBuf,
+    path: std::ffi::OsString,
+    lock: Arc<File>,
+    committer: Option<(OsString, OsString)>,
+}
+
+thread_local! {
+    static PRIVATE_CHECKOUT: RefCell<Option<PrivateCheckout>> = const { RefCell::new(None) };
+}
+
+#[cfg(feature = "native")]
+fn with_private_checkout<T>(
+    live: &Path,
+    checkout: &Path,
+    lock: &Arc<File>,
+    f: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            PRIVATE_CHECKOUT.set(None);
+        }
+    }
+    anyhow::ensure!(
+        PRIVATE_CHECKOUT.with_borrow(Option::is_none),
+        "nested checkout scope"
+    );
+    let env = crate::exec_context::Environment::capture();
+    let path = crate::store_hooks::safe_path(live, env.get("PATH").unwrap_or_default());
+    let mut git = host_git_command(live);
+    let ident = git.args(["var", "GIT_COMMITTER_IDENT"]).output();
+    let committer = ident.ok().and_then(|out| {
+        let split = out.stdout.windows(2).position(|pair| pair == b" <")?;
+        let rest = &out.stdout[split + 2..];
+        let email = &rest[..rest.iter().position(|&b| b == b'>')?];
+        let name = git_os_str(&out.stdout[..split]).ok()?;
+        let email = git_os_str(email).ok()?;
+        out.status.success().then(|| (name.into(), email.into()))
+    });
+    PRIVATE_CHECKOUT.set(Some(PrivateCheckout {
+        lock: lock.clone(),
+        committer,
+        live: live.to_owned(),
+        checkout: checkout.to_owned(),
+        path: crate::store_hooks::safe_path(checkout, &path),
+    }));
+    let _reset = Reset;
+    f()
+}
+
+#[cfg(feature = "native")]
+fn git_os_str(bytes: &[u8]) -> Result<&std::ffi::OsStr> {
+    #[cfg(unix)]
+    return Ok(std::os::unix::ffi::OsStrExt::from_bytes(bytes));
+    #[cfg(not(unix))]
+    Ok(std::ffi::OsStr::new(std::str::from_utf8(bytes)?))
+}
+
+impl PrivateCheckout {
+    fn protect(&self, cmd: &mut Command) {
+        cmd.env("PATH", &self.path)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_INDEX_FILE");
+        if let Some((name, email)) = &self.committer {
+            cmd.env("GIT_COMMITTER_NAME", name)
+                .env("GIT_COMMITTER_EMAIL", email);
+        }
+        #[cfg(unix)]
+        inherit_lock(cmd, self.lock.clone());
+    }
+}
+
+pub(crate) fn protect_private_checkout_probe(cmd: &mut Command) {
+    PRIVATE_CHECKOUT.with_borrow(|slot| match slot {
+        Some(scope) if cmd.get_current_dir() == Some(&scope.checkout) => scope.protect(cmd),
+        _ => (),
+    });
+}
+
 fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
+    PRIVATE_CHECKOUT.with_borrow(|slot| {
+        let scope = slot.as_ref().filter(|scope| scope.checkout == cwd);
+        let mut cmd = hardened_git(cwd, enable_store_hooks, scope);
+        if let Some(scope) = scope {
+            scope.protect(&mut cmd);
+        }
+        cmd
+    })
+}
+
+fn hardened_git(cwd: &Path, enable_store_hooks: bool, scope: Option<&PrivateCheckout>) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
     crate::mailbox_lifecycle::enter_lock_class("git");
@@ -179,6 +282,8 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             .arg(crate::seat_clone_detect::host_git_refusal(&clone_root));
         return refused;
     }
+    let checkout = cwd;
+    let cwd = scope.map_or(cwd, |scope| scope.live.as_path());
     // BUG-2192: resolve the store hooks directory once per command. The pin
     // below and the refusal check both need it; resolving it twice ran an
     // extra `git rev-parse` and re-verified the hooks on every store git call.
@@ -189,7 +294,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         Some(Ok(None))
     };
     let mut cmd = Command::new("git");
-    cmd.current_dir(cwd)
+    cmd.current_dir(checkout)
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
@@ -204,10 +309,11 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         cmd.args(["-c", "maintenance.auto=false"]);
         cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"));
         cmd.env("AIDA_STORE_HOOKS_ONLY", "1");
-        cmd.env(
-            "PATH",
-            crate::store_hooks::safe_path(cwd, &std::env::var_os("PATH").unwrap_or_default()),
-        );
+        let path = scope.map(|s| s.path.clone()).unwrap_or_else(|| {
+            let env = crate::exec_context::Environment::capture();
+            crate::store_hooks::safe_path(cwd, env.get("PATH").unwrap_or_default())
+        });
+        cmd.env("PATH", &path);
         // Git's empty tree object; never read tree-controlled attributes.
         // Below git 2.40 the variable is ignored, so store git refuses when a
         // contained writer may exist and warns once otherwise (BUG-2131).
@@ -233,14 +339,8 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             // trace:BUG-1929 | ai:claude
             let mut refused = Command::new("sh");
             refused
-                .current_dir(cwd)
-                .env(
-                    "PATH",
-                    crate::store_hooks::safe_path(
-                        cwd,
-                        &std::env::var_os("PATH").unwrap_or_default(),
-                    ),
-                )
+                .current_dir(checkout)
+                .env("PATH", path)
                 .args([
                     "-c",
                     "printf '%s\n' \"$1\" >&2; exit 1",
@@ -263,7 +363,13 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     let store = is_store_tree(cwd);
     if store || is_contained_writable_tree(cwd) {
         let value = if store { "all" } else { "dirty" };
-        match gitmodules_submodule_names(cwd) {
+        let names = gitmodules_submodule_names(cwd).and_then(|mut names| {
+            if scope.is_some() {
+                names.extend(gitmodules_submodule_names(checkout)?);
+            }
+            Ok(names)
+        });
+        match names {
             Ok(names) => {
                 for name in names {
                     cmd.arg("-c")
@@ -273,7 +379,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
             Err(err) => {
                 let mut refused = Command::new("sh");
                 refused
-                    .current_dir(cwd)
+                    .current_dir(checkout)
                     .args([
                         "-c",
                         "printf '%s\n' \"$1\" >&2; exit 1",
@@ -2353,12 +2459,6 @@ pub fn pull_rebase_store_retry(repo: &Path, remote: &str, branch: &str) -> Resul
     })
 }
 
-/// Preserve both the original failure and failed automatic recovery diagnostics.
-// trace:BUG-2490 | ai:codex
-fn abort_failed_store_rebase(repo: &Path, error: anyhow::Error) -> anyhow::Error {
-    abort_failed_store_operation(repo, "rebase", error)
-}
-
 // trace:BUG-2490 | ai:codex
 fn abort_failed_store_operation(
     repo: &Path,
@@ -2396,7 +2496,7 @@ pub enum StorePullOutcome {
 /// trace:BUG-2501 | ai:codex
 ///
 /// SAFETY: if ANY conflicting path has no union rule, or any structured
-/// parse/merge fails, the rebase is aborted and the function returns an Err —
+/// parse/merge fails, the private rebase stops and the function returns an Err —
 /// the caller falls back to the manual-conflict path. We never force-resolve
 /// unknown files and never corrupt the store. trace:STORY-641 | ai:claude
 ///
@@ -2429,17 +2529,13 @@ pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result
 
 #[cfg(feature = "native")]
 // trace:BUG-2609 | ai:codex — GIT_EDITOR overrides core.editor, so pin the subprocess environment.
-fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome> {
-    let result = git(
-        repo,
-        &[
-            "-c",
-            "rebase.autoStash=false",
-            "rebase",
-            "--end-of-options",
-            target,
-        ],
-    )?;
+fn rebase_in_worktree(repo: &Path, target: &str, private: bool) -> Result<StorePullOutcome> {
+    let mut args = vec!["-c", "rebase.autoStash=false"];
+    if private {
+        args.extend(["-c", "rebase.updateRefs=false"]);
+    }
+    args.extend(["rebase", "--end-of-options", target]);
+    let result = git(repo, &args)?;
     if result.success {
         return Ok(StorePullOutcome::Clean);
     }
@@ -2450,106 +2546,104 @@ fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome>
         anyhow::bail!("git pull --rebase failed: {}", result.stderr);
     }
 
-    let outcome = (|| -> Result<StorePullOutcome> {
-        let mut notes: Vec<String> = Vec::new();
+    continue_rebase(repo)
+}
 
-        // Drive the rebase forward one conflicted step at a time. Each
-        // `--continue` may surface a fresh batch of conflicts (one rebased
-        // commit at a time), so loop until the rebase is no longer in progress.
-        loop {
-            let conflicted = unmerged_paths(repo)?;
-            if conflicted.is_empty() {
-                // No conflicts right now but still mid-rebase — let git advance.
-                // trace:BUG-2490 | ai:codex — continuation can create a store commit.
-                validate_store_index(repo)?;
-                let cont =
-                    git_with_env(repo, &["rebase", "--continue"], &[("GIT_EDITOR", "true")])?;
-                if !rebase_in_progress(repo) {
-                    if cont.success || rebase_completed_ok(repo) {
-                        return Ok(if notes.is_empty() {
-                            StorePullOutcome::Clean
-                        } else {
-                            StorePullOutcome::AutoMerged { notes }
-                        });
-                    }
-                    anyhow::bail!("git rebase --continue failed: {}", cont.stderr);
-                }
-                anyhow::ensure!(
-                    cont.success,
-                    "git rebase --continue failed without conflicts: {}",
-                    cont.stderr
-                );
-                continue;
-            }
+#[cfg(feature = "native")]
+fn continue_rebase(repo: &Path) -> Result<StorePullOutcome> {
+    let mut notes: Vec<String> = Vec::new();
 
-            // Every conflicted path must be a structurally-mergeable artifact: a
-            // spec object (history union + upstream scalars), the oplog (operations
-            // union by id + lamport reconcile), or a per-user queue registry
-            // (entry union by requirement_id — BUG-725, the same-user-two-machines
-            // collision). Anything else (agreed_counters, blocks, nodes) → bail to
-            // the manual path; we never force-resolve files without a known union
-            // rule.
-            for path in &conflicted {
-                if !is_spec_object_path(path)
-                    && !is_oplog_path(path)
-                    && !is_queue_registry_path(path)
-                    && !is_schedule_ledger_path(path)
-                    && !is_timing_record_path(path)
-                {
-                    anyhow::bail!("rebase conflict in non-mergeable path `{path}` — cannot auto-merge; falling back to manual resolution");
-                }
-            }
-
-            for path in &conflicted {
-                let resolved = if is_oplog_path(path) {
-                    resolve_oplog_conflict(repo, path)
-                } else if is_queue_registry_path(path) {
-                    resolve_queue_conflict(repo, path)
-                } else if is_schedule_ledger_path(path) {
-                    // trace:STORY-1226 | ai:claude
-                    resolve_schedule_ledger_conflict(repo, path)
-                } else if is_timing_record_path(path) {
-                    // trace:BUG-2550 | ai:claude
-                    resolve_timing_record_conflict(repo, path)
-                } else {
-                    resolve_spec_conflict(repo, path, true)
-                };
-                match resolved {
-                    Ok(note) => {
-                        stage_resolved_paths(repo, &[path])
-                            .with_context(|| format!("git add {path} after auto-merge"))?;
-                        notes.push(note);
-                    }
-                    Err(e) => {
-                        anyhow::bail!("structured merge of `{path}` failed: {e:#}");
-                    }
-                }
-            }
-
-            // Continue the rebase with the resolved objects staged. Force a
-            // no-op editor so `--continue` never blocks waiting for a commit
-            // message on a TTY-less drain.
-            // trace:BUG-2490 | ai:codex
+    // Drive the rebase forward one conflicted step at a time. Each
+    // `--continue` may surface a fresh batch of conflicts (one rebased
+    // commit at a time), so loop until the rebase is no longer in progress.
+    loop {
+        let conflicted = unmerged_paths(repo)?;
+        if conflicted.is_empty() {
+            // No conflicts right now but still mid-rebase — let git advance.
+            // trace:BUG-2490 | ai:codex — continuation can create a store commit.
             validate_store_index(repo)?;
             let cont = git_with_env(repo, &["rebase", "--continue"], &[("GIT_EDITOR", "true")])?;
             if !rebase_in_progress(repo) {
                 if cont.success || rebase_completed_ok(repo) {
-                    return Ok(StorePullOutcome::AutoMerged { notes });
+                    return Ok(if notes.is_empty() {
+                        StorePullOutcome::Clean
+                    } else {
+                        StorePullOutcome::AutoMerged { notes }
+                    });
                 }
                 anyhow::bail!("git rebase --continue failed: {}", cont.stderr);
             }
-            // trace:BUG-2501 | ai:codex — a failed continuation must expose conflicts.
             anyhow::ensure!(
-                cont.success || !unmerged_paths(repo)?.is_empty(),
+                cont.success,
                 "git rebase --continue failed without conflicts: {}",
                 cont.stderr
             );
-            // else: another conflicted commit ahead — loop and resolve it too.
+            continue;
         }
-    })();
-    match outcome {
-        Err(error) if rebase_in_progress(repo) => Err(abort_failed_store_rebase(repo, error)),
-        other => other,
+
+        // Every conflicted path must be a structurally-mergeable artifact: a
+        // spec object (history union + upstream scalars), the oplog (operations
+        // union by id + lamport reconcile), or a per-user queue registry
+        // (entry union by requirement_id — BUG-725, the same-user-two-machines
+        // collision). Anything else (agreed_counters, blocks, nodes) → bail to
+        // the manual path; we never force-resolve files without a known union
+        // rule.
+        for path in &conflicted {
+            if !is_spec_object_path(path)
+                && !is_oplog_path(path)
+                && !is_queue_registry_path(path)
+                && !is_schedule_ledger_path(path)
+                && !is_timing_record_path(path)
+            {
+                anyhow::bail!("rebase conflict in non-mergeable path `{path}` — cannot auto-merge; falling back to manual resolution");
+            }
+        }
+
+        for path in &conflicted {
+            let resolved = if is_oplog_path(path) {
+                resolve_oplog_conflict(repo, path)
+            } else if is_queue_registry_path(path) {
+                resolve_queue_conflict(repo, path)
+            } else if is_schedule_ledger_path(path) {
+                // trace:STORY-1226 | ai:claude
+                resolve_schedule_ledger_conflict(repo, path)
+            } else if is_timing_record_path(path) {
+                // trace:BUG-2550 | ai:claude
+                resolve_timing_record_conflict(repo, path)
+            } else {
+                resolve_spec_conflict(repo, path, true)
+            };
+            match resolved {
+                Ok(note) => {
+                    stage_resolved_paths(repo, &[path])
+                        .with_context(|| format!("git add {path} after auto-merge"))?;
+                    notes.push(note);
+                }
+                Err(e) => {
+                    anyhow::bail!("structured merge of `{path}` failed: {e:#}");
+                }
+            }
+        }
+
+        // Continue the rebase with the resolved objects staged. Force a
+        // no-op editor so `--continue` never blocks waiting for a commit
+        // message on a TTY-less drain.
+        // trace:BUG-2490 | ai:codex
+        validate_store_index(repo)?;
+        let cont = git_with_env(repo, &["rebase", "--continue"], &[("GIT_EDITOR", "true")])?;
+        if !rebase_in_progress(repo) {
+            if cont.success || rebase_completed_ok(repo) {
+                return Ok(StorePullOutcome::AutoMerged { notes });
+            }
+            anyhow::bail!("git rebase --continue failed: {}", cont.stderr);
+        }
+        // trace:BUG-2501 | ai:codex — a failed continuation must expose conflicts.
+        anyhow::ensure!(
+            cont.success || !unmerged_paths(repo)?.is_empty(),
+            "git rebase --continue failed without conflicts: {}",
+            cont.stderr
+        );
+        // else: another conflicted commit ahead — loop and resolve it too.
     }
 }
 
@@ -13128,6 +13222,7 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 
     mod bug_2209_roster_sync_tests;
     mod bug_2501_pull_tests;
+    mod bug_2840_private_rebase_tests;
     mod store_hook_tests;
 
     /// Only space and tab are blanks around a commit-config line: the
