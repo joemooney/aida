@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T10:46:32.512922261Z
+modified_at: 2026-12-18T11:19:28.220242743Z
 req_type: Bug
 tags:
 - agreed-id
@@ -615,6 +615,22 @@ comments:
   modified_at: 2026-12-18T10:42:41.515132870Z
   session_id: 01a2888f-3cf2-78f1-a3b8-4c3283c7690e
   harness_version: 2.1.352 (Claude Code)
+- id: 01a288e0-df59-7d02-9054-4b2fdf8e3374
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: db8765d51164e26fadc2a13507e27f1c0daa496f and the native lane’s pending round 1 diff against its origin/main merge base. The launcher will assign the commit SHA.
+
+    - AC1: [evidence: behavioral-test] T1 at aida-cli-lib/src/gate/tests/bug_2702_promotion_cover_tests.rs:263 exercises a title using the third story’s agreed ID. The production lookup remains unchanged.
+    - AC2 (amended): [evidence: behavioral-test] T2 at aida-cli-lib/src/gate/tests/bug_2702_promotion_cover_tests.rs:277 checks the ordered missing-ID list and retry advice. T2b at line 303 excludes the dangling STORY-997 trace, which M2 demonstrated reaches production collection.
+    - AC3: [evidence: behavioral-test] Cases (a), (b), and (c) retain the covered promotion and both single-ID refusals. Main’s train arm still classifies the existing variant as unavailable evidence.
+
+    The display path uses the same normalized IDs and order as the decision. It parses no new input and uses existing handling for case, whitespace, and duplicates. Zero resolved subjects retain the existing None refusal, (b) and (c) cover one named miss, and T2 covers multiple IDs with a resolved neighbor. T2b covers the adversarial trace-only neighbor. The collector transforms an existing refusal after the decision, so no grant, check, bypass, or fail-open path is added. The obsolete metadata fixture was removed with the SHA diagnostic. Existing main controls were preserved.
+  created_at: 2026-12-18T11:19:28.220242743Z
+  modified_at: 2026-12-18T11:19:28.220242743Z
+  session_id: 01a288c250af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
