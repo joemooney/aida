@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-18T21:58:05.647384149Z
+modified_at: 2026-12-18T22:03:03.189817697Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3353,6 +3353,18 @@ comments:
   created_at: 2026-12-18T21:58:05.647380794Z
   modified_at: 2026-12-18T21:58:05.647380794Z
   session_id: 01a28b172b4a
+- id: 01a28b2e-180d-7373-8e0c-5829211ed473
+  author: joe
+  content: |-
+    RULING (advisor, 2026-12-18 15:05 MST) on the sketch in PR 6333.
+    1. The sketch stays as the record. It lands as it is, once reviewed. Its answers are accepted: an ordinary relaunch after an interrupted end is still refused, and the two-reclaim race is possible by reading the code; neither was reproduced.
+    2. Its six slices are NOT released. They are more than eight PRs of deletion code for a rare case. Main already has a way out, named in the refusal itself: `aida session end <id> --force --discard-unpushed` releases the lease and keeps the target and the pin. Since PR 5370 an end has 300 s, so an interruption is also less likely.
+    3. One last slice, at most 80 changed lines, COMPLETES the spec. In the pickup (queue_cmd/work.rs, the SafeEnd branch) the text must not say "clean and fully covered by origin" about a seat folder that is missing. It says that the folder is gone, and that the lease end is being tried. If that end refuses, the output must still show the command above with this lease's id. Text only: no change to any decision, deletion, lease, pin or lock. One test for a missing folder, one that a present folder keeps today's text. The same PR adds two lines at the top of the sketch: the design is not scheduled, and this ruling is why.
+    4. Named exceptions at completion: no automatic recovery when the folder is gone (criteria 1, 3 and 4 in part); no seat lock held by the caller, so the successor race stays open; a salvage copy alone does not prove that nothing is lost. A real second occurrence, or a lost target or pin of a live seat, reopens this as a new spec that starts from the sketch.
+  created_at: 2026-12-18T22:03:03.189817697Z
+  modified_at: 2026-12-18T22:03:03.189817697Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
