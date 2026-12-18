@@ -4,7 +4,6 @@
 //! fact that is missing, unreadable or of an unexpected type fails.
 // trace:STORY-3597 | ai:claude
 
-use std::io::{sink, Write};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -37,16 +36,7 @@ pub(crate) enum Refusal {
 }
 
 impl Refusal {
-    /// The line a launch prints when the setting is on and a check failed;
-    /// none for a launch that is no candidate or whose user turned paste off.
-    // trace:STORY-3597 | ai:claude
-    pub(crate) fn line(self) -> Option<String> {
-        match self {
-            Self::NotAttended | Self::SettingOff => None,
-            _ => Some(format!("image paste off in this seat: {}", self.text())),
-        }
-    }
-
+    #[allow(dead_code)] // The notice that prints it is deferred.
     pub(crate) fn text(self) -> &'static str {
         match self {
             Self::NotAttended => "not a contained seat in the foreground of a terminal",
@@ -76,32 +66,20 @@ pub(crate) struct Attended<'a> {
 }
 
 /// `ctx` with the display variables when every check holds, else unchanged.
-/// The only place that gives them to a contained seat. A refusal line goes
-/// to `notice` best-effort: a failed write never stops the launch.
+/// The only place that gives them to a contained seat. A refusal writes
+/// nothing: the launch goes on with paste off, as on main.
+// trace:STORY-3597 | ai:claude
 pub(crate) fn apply(
     mut ctx: LaunchContext,
     how: &Attended<'_>,
     probe: impl FnOnce(&LaunchContext) -> Probe,
     paste_images: impl FnOnce(&Path) -> bool,
-    notice: &mut dyn std::io::Write,
 ) -> LaunchContext {
     let worktree = ctx.cwd().to_path_buf();
-    match check(&ctx, how, &worktree, probe, paste_images) {
-        Ok(()) => ctx.attended_display = true,
-        // trace:STORY-3597 | ai:claude
-        Err(refusal) => {
-            if let Some(line) = refusal.line() {
-                let _ = writeln!(notice, "{line}");
-            }
-        }
+    if check(&ctx, how, &worktree, probe, paste_images).is_ok() {
+        ctx.attended_display = true;
     }
     ctx
-}
-
-/// Only a terminal stderr: a gone or stalled pipe reader must not kill or block the launch.
-// trace:STORY-3597 | ai:claude
-pub(crate) fn terminal_notice(on: bool, w: &mut dyn Write) -> Box<dyn Write + '_> {
-    on.then_some(w).map_or(Box::new(sink()), |w| Box::new(w))
 }
 
 /// The cheap facts run first, in order; the probe runs only when all hold.

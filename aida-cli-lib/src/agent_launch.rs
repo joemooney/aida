@@ -8029,33 +8029,6 @@ pub(crate) fn build_generation_command(
     posture: &str,
     observe_terminal: impl FnOnce() -> (bool, bool, libc::pid_t, libc::pid_t),
 ) -> Result<std::process::Command> {
-    let stderr_tty = || std::io::IsTerminal::is_terminal(&std::io::stderr());
-    build_generation_command_with(
-        ctx,
-        binary,
-        background,
-        role,
-        posture,
-        observe_terminal,
-        stderr_tty,
-        &mut std::io::stderr(),
-    )
-}
-
-/// As [`build_generation_command`], with stderr's terminal state and the
-/// notice writer given, so a test can tell stderr from stdout.
-// trace:STORY-3597 | ai:claude
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn build_generation_command_with(
-    ctx: crate::launch::LaunchContext,
-    binary: &std::path::Path,
-    background: bool,
-    role: Option<&str>,
-    posture: &str,
-    observe_terminal: impl FnOnce() -> (bool, bool, libc::pid_t, libc::pid_t),
-    stderr_tty: impl FnOnce() -> bool,
-    stderr: &mut dyn std::io::Write,
-) -> Result<std::process::Command> {
     let (stdin_tty, stdout_tty, terminal_group, process_group) = observe_terminal();
     let foreground = ctx.program() == binary.as_os_str()
         && stdin_tty
@@ -8064,8 +8037,7 @@ pub(crate) fn build_generation_command_with(
     let ctx = ctx.with_display_terminal(Some(foreground), background, role, Some(posture));
     // A contained Claude seat gets the display only through these checks.
     // trace:STORY-3597 | ai:claude
-    use crate::launch::display_checks::{apply, Attended, Probe};
-    use crate::launch::display_checks::{own_sandbox, paste_images, terminal_notice};
+    use crate::launch::display_checks::{apply, own_sandbox, paste_images, Attended, Probe};
     let ctx = if posture == "aida" && own_sandbox(&ctx) {
         let how = Attended {
             binary,
@@ -8075,8 +8047,7 @@ pub(crate) fn build_generation_command_with(
             posture,
         };
         // The probe comes in a later slice; until then paste stays off.
-        let mut notice = terminal_notice(stderr_tty(), stderr);
-        apply(ctx, &how, |_| Probe::Unknown, paste_images, &mut notice)
+        apply(ctx, &how, |_| Probe::Unknown, paste_images)
     } else {
         ctx
     };

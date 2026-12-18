@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::{
     apply, check, paste_images, paste_images_at, paste_images_within, resolve_paste_images,
-    terminal_notice, Attended, Probe, Refusal,
+    Attended, Probe, Refusal,
 };
 use crate::contained_boundary::WRITE_TOOLS;
 use crate::launch::{spawn_agent, LaunchContext, LaunchRequest};
@@ -149,112 +149,20 @@ fn story_3597_the_probe_runs_only_when_every_earlier_fact_holds() {
     }
 }
 
-/// The off line names the failed fact, except for a launch that is no
-/// candidate and for a user who turned paste off.
-// trace:STORY-3597 | ai:claude
-#[test]
-fn story_3597_the_off_line_is_printed_only_when_paste_was_wanted() {
-    use Refusal::{Display, EditDeny, NotAttended, ProjectFiles, SettingOff, Settings};
-    for refusal in [Settings, ProjectFiles, EditDeny, Display, Refusal::Probe] {
-        let want = format!("image paste off in this seat: {}", refusal.text());
-        assert_eq!(refusal.line(), Some(want));
-    }
-    assert_eq!((NotAttended.line(), SettingOff.line()), (None, None));
-}
-
-/// A notice writer whose every write fails, as a full or closed stderr.
-struct Failing;
-
-impl std::io::Write for Failing {
-    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::ErrorKind::StorageFull.into())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-/// `apply` writes one line for Settings and Probe, none for a seat that is
-/// no candidate or whose paste is off; a failed write keeps the launch.
-// trace:STORY-3597 | ai:claude
-#[test]
-fn story_3597_apply_writes_the_off_line_best_effort() {
-    let s = seat();
-    let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
-    let rows = [
-        (off, how(None, false), true, Refusal::Settings),
-        (argv(&s.2), how(None, false), true, Refusal::Probe),
-        (
-            argv(&s.2),
-            how(Some("reviewer"), false),
-            true,
-            Refusal::NotAttended,
-        ),
-        (argv(&s.2), how(None, false), false, Refusal::SettingOff),
-    ];
-    for (args, how, paste, refusal) in rows {
-        let mut out = Vec::new();
-        let got = apply(
-            ctx(&s, args, &DISPLAY),
-            &how,
-            |_| Probe::Unknown,
-            |_| paste,
-            &mut out,
-        );
-        assert!(!got.attended_display, "{refusal:?}");
-        let want = refusal.line().map(|l| format!("{l}\n")).unwrap_or_default();
-        assert_eq!(String::from_utf8(out).unwrap(), want, "{refusal:?}");
-    }
-    let main = envs(&spawn_agent(&ctx(&s, argv(&s.2), &DISPLAY)).unwrap());
-    let got = apply(
-        ctx(&s, argv(&s.2), &DISPLAY),
-        &how(None, false),
-        |_| Probe::Unknown,
-        |_| true,
-        &mut Failing,
-    );
-    assert_eq!(envs(&spawn_agent(&got).unwrap()), main);
-}
-
-/// With stderr no terminal, a refusal writes nothing and the launch goes on.
-// trace:STORY-3597 | ai:claude
-#[test]
-fn story_3597_no_terminal_no_notice_and_the_launch_goes_on() {
-    let s = seat();
-    let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
-    for args in [off, argv(&s.2)] {
-        let main = envs(&spawn_agent(&ctx(&s, args.clone(), &DISPLAY)).unwrap());
-        let (mut out, how, at) = (Vec::new(), how(None, false), ctx(&s, args, &DISPLAY));
-        let mut notice = terminal_notice(false, &mut out);
-        let got = apply(at, &how, |_| Probe::Unknown, |_| true, &mut notice);
-        drop(notice);
-        assert_eq!(envs(&spawn_agent(&got).unwrap()), main);
-        assert!(out.is_empty(), "{}", String::from_utf8_lossy(&out));
-    }
-}
-
 #[test]
 fn story_3597_all_facts_and_a_blocked_probe_allow_the_display() {
     let s = seat();
     let fresh = || ctx(&s, argv(&s.2), &DISPLAY);
     let main = envs(&spawn_agent(&fresh()).unwrap());
     for probe in [Probe::Unknown, Probe::Open] {
-        let sink = &mut std::io::sink();
-        let got = apply(fresh(), &how(None, false), move |_| probe, |_| true, sink);
+        let got = apply(fresh(), &how(None, false), move |_| probe, |_| true);
         assert_eq!(envs(&spawn_agent(&got).unwrap()), main, "{probe:?}");
     }
     let mut want = main.clone();
     for (key, value) in DISPLAY {
         assert!(want.insert(key.into(), value.into()).is_none(), "{key}");
     }
-    let sink = &mut std::io::sink();
-    let got = apply(
-        fresh(),
-        &how(None, false),
-        |_| Probe::Blocked,
-        |_| true,
-        sink,
-    );
+    let got = apply(fresh(), &how(None, false), |_| Probe::Blocked, |_| true);
     assert_eq!(envs(&spawn_agent(&got).unwrap()), want);
 }
 
@@ -471,33 +379,29 @@ fn story_3597_generation_gives_a_contained_seat_no_display_yet() {
     assert_eq!(envs(&cmd), main);
 }
 
-/// Command construction reads stderr's terminal state, not stdout's: with
-/// stdin and stdout a terminal, a refusal notice is written only when stderr
-/// is one too, and the launch goes on either way.
+/// A Settings or a Probe refusal still builds the command, with paste off as
+/// on main; the launch has no writer to print to.
 // trace:STORY-3597 | ai:claude
 #[test]
-fn story_3597_command_construction_notices_only_on_a_terminal_stderr() {
+fn story_3597_a_display_refusal_builds_the_command_with_paste_off() {
     let s = seat();
     crate::test_git::commit_fixture(&s.1[0]);
     let off = with(&s.2, |d| d["sandbox"]["enabled"] = json!(false));
     for (args, refusal) in [(off, Refusal::Settings), (argv(&s.2), Refusal::Probe)] {
-        for tty in [false, true] {
-            let mut out = Vec::new();
-            let got = crate::agent_launch::build_generation_command_with(
-                ctx(&s, args.clone(), &DISPLAY),
-                Path::new("claude"),
-                false,
-                None,
-                "aida",
-                || (true, true, 42, 42),
-                || tty,
-                &mut out,
-            );
-            assert!(got.is_ok(), "{refusal:?} {tty}");
-            let line = refusal.line().map(|l| format!("{l}\n")).unwrap();
-            let want = if tty { line } else { String::new() };
-            assert_eq!(String::from_utf8(out).unwrap(), want, "{refusal:?} {tty}");
-        }
+        let main = envs(&spawn_agent(&ctx(&s, args.clone(), &DISPLAY)).unwrap());
+        let cmd = crate::agent_launch::build_generation_command(
+            ctx(&s, args, &DISPLAY),
+            Path::new("claude"),
+            false,
+            None,
+            "aida",
+            || (true, true, 42, 42),
+        );
+        assert_eq!(
+            envs(&cmd.expect("a refusal builds the command")),
+            main,
+            "{refusal:?}"
+        );
     }
 }
 
