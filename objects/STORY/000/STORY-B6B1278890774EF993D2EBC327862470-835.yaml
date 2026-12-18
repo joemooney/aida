@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T16:53:56.903324704Z
+modified_at: 2026-12-18T16:59:22.578162998Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1886,6 +1886,13 @@ comments:
   created_at: 2026-12-18T16:52:15.667553690Z
   modified_at: 2026-12-18T16:52:15.667553690Z
   session_id: 01a289e3c8f3
+- id: 01a28a18-116a-73b2-bd0b-d3928a845107
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 09:59 MST) on the review of PR 6316 at 219d847e8ab (STORY-3181 S3-1, after fix round r1): the finding is VALID. The check reads the mandate twice and takes only the expiry from the second read, so a mandate that is stopped or narrowed between the two reads still passes. The cause is the signed r1 brief, not the lane. This is landing machinery, so it does not land on a ruling, and the one fix round is used. PR 6316 closes; its branch story-3181-s3-1-late-cover is kept. The slice is cut again as S3-1 v2: the same content, with one read that judges id, principal, scope, flags, stop and expiry. Signed brief 3b4ff23683c4 (.aida/tmp/brief-STORY-3181-s3-1-v2-signed.md), codex, new branch story-3181-s3-1-late-cover-v2, one fix round at most.'
+  created_at: 2026-12-18T16:59:22.578162998Z
+  modified_at: 2026-12-18T16:59:22.578162998Z
+  session_id: 01a289dc-851a-7993-b697-ce86743dddce
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
