@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T02:47:31.302536431Z
+modified_at: 2026-12-18T03:18:02.048656180Z
 req_type: Story
 tags:
 - adopter
@@ -262,6 +262,23 @@ comments:
   modified_at: 2026-12-18T02:32:54.896320627Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28728-1ac6-7110-81c1-a8d36ffed527
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 137c06279819b2a9769a81e49596e726c18fad41 with the pending Round 1 diff (08516a8a67dc3cd6a90af9fa71a30b55c99ee229c0cc58907882e35ff8e0c497).
+
+    F1: [evidence: behavioral-test] The macro assertion in aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:203 fails against the original predicate. The implementation at line 164 checks every group at the same lexical level as its matching declaration. The token stream tolerates source whitespace, keeps literals opaque, and excludes ordinary comments. A missing or unparsable parent, zero declarations, or any declaration lacking the adjacent test attribute keeps the child in production scope.
+
+    F2: [evidence: behavioral-test] tests/test_prose_classification_rule.py:320 reproduces the baseline traceback and verifies production findings and script exit 1 with the helper absent. Manual fixtures also checked an exception, an explicit helper exit, and a helper lacking mask_rust. Each kept the child in production scope without a traceback.
+
+    Compared git diff origin/main...HEAD, the pending diff, and the untracked-file list. The existing report relocation changes module placement and visibility. The round affects source-scanner classification only. F3 remains deferred.
+
+    Final targeted run exited 0. test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 16541 filtered out; finished in 16.96s
+  created_at: 2026-12-18T03:18:02.048656180Z
+  modified_at: 2026-12-18T03:18:02.048656180Z
+  session_id: 01a2870be56f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
