@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T03:57:35.309976003Z
+modified_at: 2026-12-18T04:01:37.960331315Z
 req_type: Story
 tags:
 - containment
@@ -579,6 +579,13 @@ comments:
   created_at: 2026-12-18T03:57:35.309971689Z
   modified_at: 2026-12-18T03:57:35.309971689Z
   session_id: 01a2871ac2a1
+- id: 01a28750-058a-71b0-84a2-689c12386d2d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 21:05 MST on #6262 @56e7e2ef420 (r1 CR, P1 unmet-claimed-ac: Probe-refusal notice can SIGPIPE-kill or stall an attended launch when stderr is a pipe; main reaches spawn_agent). Under the 12-06 one-fix-round rule this is a SHRINK round (r2, final), not a new fix round: write the refusal notice ONLY when stderr is a terminal (std::io::IsTerminal on stderr); when it is not, skip the notice and the launch goes on exactly as on main. Keep the injected-writer test seam; add one test that a non-terminal stderr gets no write and command construction still reaches the spawn step. Adds at most 30 lines. No child-process SIGPIPE harness required. Claude lane (head author vendor, containment area). Then a fresh clean review of the delta; if it still blocks, the PR closes with the branch kept.'
+  created_at: 2026-12-18T04:01:37.960331315Z
+  modified_at: 2026-12-18T04:01:37.960331315Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
