@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T03:37:09.449579865Z
+modified_at: 2026-12-18T03:38:14.807216762Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1964,6 +1964,13 @@ comments:
   created_at: 2026-12-18T03:37:09.449576077Z
   modified_at: 2026-12-18T03:37:09.449576077Z
   session_id: 01a28735a157
+- id: 01a2873a-9c69-7123-bbda-96d4df06ea38
+  author: joe
+  content: 'ADVISOR RULING 20:45 MST: #6265 (C5z) CLOSED, branch bug-2970-c5z-local-commit kept. DECISION: the batch expiry of long-stale review claims (C5x, C5y, C5z) is DROPPED. Four designs in a row failed review on new data-loss paths (5 blocking at C5z: resolver override of ordinary releases F1, pathspec widening F2, assume-unchanged edits F5, kill inside the unlink window F6, no mutation tests F7). It deletes shared state unattended, which is a poor risk/benefit trade for cleaning up leftovers. The reported failure is already fixed on main: a clean lane exit ends its shared claim (PR 6039 / 6222) and a finished review releases its claim (PR 6238). Old leftover claims stay a manual heal (aida doctor heal stale-leases --id <lease>) until a takeover-at-acquisition design is wanted; if so, file it as a new spec that decides at the claim''s own state change (decide_claim with the holder-gone rules R1/F3/F4 from these rounds), never a batch deleter. BUG-2970 is COMPLETED on what shipped.'
+  created_at: 2026-12-18T03:38:14.807216762Z
+  modified_at: 2026-12-18T03:38:14.807216762Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
