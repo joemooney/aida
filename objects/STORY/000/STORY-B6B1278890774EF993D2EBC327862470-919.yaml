@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T16:45:38.402219021Z
+modified_at: 2026-12-18T18:12:39.228776573Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1157,6 +1157,24 @@ comments:
   modified_at: 2026-12-18T16:40:32.606274179Z
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a5b-2721-74f3-b77c-841c6b37b469
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `5370a7bb78a0` against `origin/main` and reviewed the pending test diff against HEAD. The native launcher will create the round commit.
+
+    - AC2 [evidence: behavioral-test]. This Refs slice covers the omission rule's refusal paths. `story_1690_train_tests.rs:8380` covers absent and mixed-case hold evidence, `:8431` covers raw workflow supersession at the exact tip, and `:8467` covers successful CI retention, red jobs in a second selected run, and evidence retained by both adapters.
+    - AC1 and AC3–AC7 are outside this correction. Workflow proof production and integration with the landing paths remain outside this PR.
+    - Cross-reference and format probes matched the case-insensitive hold veto to the ordinary hold classifier and checked the fixture workflow paths, numeric run IDs and job metadata against the existing Actions parser.
+    - Multiplicity and adversarial probes exercised absent and contradictory holds, selected run counts of one and two, and supersession when the newer run lacks the required check.
+    - The strict gate scan found the shared rule and two adapters reachable from unit tests only. Refusals are covered by all three omission tests. The round preserves the original cases and leaves production code byte-for-byte at the reviewed head.
+
+    All 11 mutation runs exited 101 at the expected assertions. The final targeted run passed 77 tests on frozen tree `edd15f3aa989f22e1cbca2f23d2947aa0a6fddd6`. The non-test Cargo check, both CI guard suites, the fast gate, formatting, structural tests and ratchet check passed.
+  created_at: 2026-12-18T18:12:39.228776573Z
+  modified_at: 2026-12-18T18:12:39.228776573Z
+  session_id: 01a28a0b3cb5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
