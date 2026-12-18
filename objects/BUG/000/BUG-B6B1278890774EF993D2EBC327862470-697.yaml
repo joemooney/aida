@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T02:15:57.936267907Z
+modified_at: 2026-12-18T03:21:36.647631068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1874,6 +1874,18 @@ comments:
   modified_at: 2026-12-18T01:56:11.661688866Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2872b-6087-77b2-80db-ae6409285b6c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e2ceec6d13b (branch bug-2970-c5z-local-commit; single commit, Refs BUG-2970).
+    Acceptance evidence: tests a (local_commit_pushes_nothing), b (live_reviewer_without_lease_id_keeps_its_claim incl. unparseable lease and absent parent), c (off_store_branch_removes_nothing), d (slow_expiry_after_complete_reap_keeps_reclaim_window), e (batch_and_dry_run), g (hub_renewal_wins_over_expiry), and legacy_store_cannot_use_enclosing_origin all pass. Must-fail runs with the fixes reverted: b, c, d, e and g failed in run 1; a and b in run 2. g's must-fail ran on the earlier shape of the arm and was not re-run after the arm was folded into keep_hub_claims.
+    Probe findings and fixes: the ownership-liveness ratchet refused direct lease_state_for/probe_live_claude_sessions sites, so lease state now goes through ownership::reader::doctor_lease_liveness with one lazy OnceCell probe. The 500 cap applies after the liveness, tracked, pending and same-bytes filters (R5: no starvation by kept claims).
+    Residual risks: the diff is 352 lines, 52 over the 300 cap; every remaining part is required by R1/R2/R4. Test f and its seam, and the assert_retention table, were dropped to save lines; they are follow-ups. Claim files are read with no size bound. A writer that skips the store lock could race the commit window, the same exposure remove_local_only_claim_with has. The store-writer scan misses the aliased git::commit_paths sink.
+  created_at: 2026-12-18T03:21:36.647631068Z
+  modified_at: 2026-12-18T03:21:36.647631068Z
+  session_id: 01a286eefe8f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
