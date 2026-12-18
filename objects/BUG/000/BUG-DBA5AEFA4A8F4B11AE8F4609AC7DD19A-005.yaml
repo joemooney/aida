@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T05:47:07.798454766Z
+modified_at: 2026-12-18T05:50:16.048088051Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1763,6 +1763,13 @@ comments:
   created_at: 2026-12-18T05:44:28.244805123Z
   modified_at: 2026-12-18T05:44:28.244805123Z
   session_id: 01a287856dce
+- id: 01a287b3-7ada-76e2-b02e-63b5d7c719e2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-17 22:55 MST: #6269 (BUG-2863 S1c) r1 @8ba3848bc19 CHANGES REQUESTED, one P1: the F2 change excludes every captured lease from supervisor settlement, so during an active drain (no watcher respawn) a Superseding attempt whose process group is gone never settles and admission_quiescent refuses land/ship until its wait expires; main recovers this case (advisor_loop_service.rs:1517-1525). That breaks something that works on main, so it blocks. The one fix round is spent: #6269 is CLOSED, branch bug-2863-review-watch-admission KEPT at 8ba3848bc19. RE-SLICE S1c-prime (new PR from the kept branch, codex, operator mode kept, Joe merges): the supervisor may settle a Superseding attempt with a captured lease when (a) the lease writer lock is free on a non-blocking try, or (b) completion evidence already exists, or (c) the attempt is older than the 90 s owner bound from the 12-13 sketch signoff (Q1); otherwise it leaves it for the next tick. Settling publishes the receipt first, then marks Superseded. ONE test for the reviewer scenario (active drain, retired grant, no watcher, lease on disk, process group gone, writer free -> Superseded and quiescent). Adds at most 50 lines over the branch. If S1c-prime blocks again, BUG-2863 goes back to the sketch for re-scope; no further slices.'
+  created_at: 2026-12-18T05:50:16.048088051Z
+  modified_at: 2026-12-18T05:50:16.048088051Z
+  session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
