@@ -803,6 +803,12 @@ comments:
   modified_at: 2026-12-18 05:26:49.945061+00:00
   session_id: 01a2877e0875
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2879e-da99-7141-99e6-86a6524b0805
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3597-s1b-probe` at head `080cb45e9f7c082be69eb75a4b3d21b5f4537ae4`.'
+  created_at: 2026-12-18 05:27:44.537827+00:00
+  modified_at: 2026-12-18 05:27:44.537827+00:00
+  session_id: 01a2877e0875
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
