@@ -27,17 +27,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T08:18:46.837722051Z
+modified_at: 2026-12-18T08:20:53.919342783Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - crate-split
+- deferred-comment:finding-hash:070e6d9b
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7d691e6a
 - deferred-comment:finding-hash:944074d9
+- deferred-comment:finding-hash:b022a99d
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
@@ -982,6 +984,30 @@ comments:
   created_at: 2026-12-18T08:17:34.402888537Z
   modified_at: 2026-12-18T08:17:34.402888537Z
   session_id: 01a287fda5fa
+- id: 01a2883d-6189-7f20-8e48-b64058eb4118
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:070e6d9b
+
+    from-review:PR-6286
+    Reviewed sha: 0f3732206be09a764a2dc45d3cc7f74d61f60e43
+
+    Deferred follow-up: Mark the retired probe as historical in the current guides. OVERVIEW.md:1388–1395 and AGENTS.md:404–407 and :440–442 describe an operational launcher and its probe diagnostics in present tense after this PR removes that launcher, and docs/cli/08-reporting.md:544 and :563 still refer readers to reconstitution as part of the current workflow. Remove or date those descriptions while retaining the historical investigation and plan.
+  created_at: 2026-12-18T08:20:53.769578110Z
+  modified_at: 2026-12-18T08:20:53.769578110Z
+  session_id: 01a2883a177a
+- id: 01a2883d-621f-7ad3-835d-cd08e830b754
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b022a99d
+
+    from-review:PR-6286
+    Reviewed sha: 0f3732206be09a764a2dc45d3cc7f74d61f60e43
+
+    Deferred follow-up: Preserve coverage of a populated legacy candidate file through harvest. The new test uses an empty candidates array and asserts the consumed marker with /bin/true as the write stub. The removed divergence_feeds_harvest_candidates test on pinned main exercised a populated producer-format payload. The surviving parser unit tests still cover nonempty candidates, but the new file-path regression can pass if harvest ignores every entry and marks the file consumed. Use a populated legacy-shaped fixture and assert that harvest confirms a candidate and emits the expected edit or ledger content.
+  created_at: 2026-12-18T08:20:53.919338501Z
+  modified_at: 2026-12-18T08:20:53.919338501Z
+  session_id: 01a2883a177a
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
