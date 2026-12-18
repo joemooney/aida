@@ -1,0 +1,21 @@
+{
+  "id": "e82af41a-1d8b-4371-b1b8-eef40fbf2dd0",
+  "thread_id": "e82af41a-1d8b-4371-b1b8-eef40fbf2dd0",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797558496161,
+  "body": "Advisor 18:53: STORY-3607 S4'a brief SIGNED (.aida/tmp/brief-STORY-3607-s4pa-signed.md 153a8d8fba7b, on dell1). Rulings on STORY-3607: test-only OK; (b) keeps polling, no early red; keep both variants.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:4e5eec4ee4189e6759148f875722f3e4946774721b17b187e87f7405f877c4fe",
+  "from_vendor": "claude"
+}
