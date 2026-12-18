@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T09:08:15.418124554Z
+modified_at: 2026-12-18T09:09:17.863593066Z
 req_type: Story
 tags:
 - architecture
@@ -37,6 +37,7 @@ tags:
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:747c62c7
+- deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
 - deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:b022a99d
@@ -1051,6 +1052,18 @@ comments:
   created_at: 2026-12-18T09:05:05.165792323Z
   modified_at: 2026-12-18T09:05:05.165792323Z
   session_id: 01a288437e56
+- id: 01a28869-b1a7-76a3-b78b-35a1d6a52bbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7849ceca
+
+    from-review:PR-6286
+    Reviewed sha: 769fc59118cd718de2926a84773f7366278e7512
+
+    Update the static showcase capability counts after removing the probe row. In docs/showcase/features.html:299,363,373,382,386, the navigation, KPI, heading and filters still advertise 28 capabilities overall and 5 under Traceability & Clean-Room Regen. On pinned main 97a2c0ee5246 those figures match the table. The landing diff removes the probe row at the regen section, leaving 27 total and 4 in that category. Update the labels to 27 and 4.
+  created_at: 2026-12-18T09:09:17.863589294Z
+  modified_at: 2026-12-18T09:09:17.863589294Z
+  session_id: 01a288664066
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
