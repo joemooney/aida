@@ -20,12 +20,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T07:51:15.373569529Z
+modified_at: 2026-12-18T07:54:36.159545908Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
 - deferred-comment:finding-hash:02b3c5a6
 - deferred-comment:finding-hash:02ee96a5
+- deferred-comment:finding-hash:096481d4
 - deferred-comment:finding-hash:0a833141
 - deferred-comment:finding-hash:0b693363
 - deferred-comment:finding-hash:106fa2a7
@@ -39,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:3ba453b2
 - deferred-comment:finding-hash:3fb0133d
 - deferred-comment:finding-hash:409ffc8c
+- deferred-comment:finding-hash:4724a84f
 - deferred-comment:finding-hash:488e94c4
 - deferred-comment:finding-hash:4d6ca6e8
 - deferred-comment:finding-hash:5272015c
@@ -61,8 +63,10 @@ tags:
 - deferred-comment:finding-hash:c6fc731c
 - deferred-comment:finding-hash:cb4e11b5
 - deferred-comment:finding-hash:d1c2fd00
+- deferred-comment:finding-hash:de7946d3
 - deferred-comment:finding-hash:ec65de93
 - deferred-comment:finding-hash:f15f0c07
+- deferred-comment:finding-hash:fb1870f0
 - locking
 - review-watch
 comments:
@@ -1895,6 +1899,54 @@ comments:
   created_at: 2026-12-18T07:49:11.397260391Z
   modified_at: 2026-12-18T07:49:11.397260391Z
   session_id: 01a2880ccea1
+- id: 01a28825-4d43-7f22-a4be-ea8e28fd5846
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4724a84f
+
+    from-review:PR-6284
+    Reviewed sha: 31c7348b5640e48f596711afd43d60f7c0c6fb91
+
+    Consolidate the binding advisor rulings in the implementation handoff. The sketch at lines 522, 621, 648–654 and 664–669 still says one claim per tick, puts ended evidence in C, and expects a still-present lease with unbound evidence to remain busy. The 00:55 signoff R1–R4 overrides these points. Link or incorporate those rulings before using the sketch for code, and update the corresponding teardown and retry rows.
+  created_at: 2026-12-18T07:54:35.715548995Z
+  modified_at: 2026-12-18T07:54:35.715548995Z
+  session_id: 01a2882286dd
+- id: 01a28825-4dd8-74e0-8dff-7b71eefaa959
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb1870f0
+
+    from-review:PR-6284
+    Reviewed sha: 31c7348b5640e48f596711afd43d60f7c0c6fb91
+
+    Exercise a real old-writer phase update in the R4 compatibility check. On pinned main 7f61f9ecb9b3, advisor_loop_service.rs:1522–1525 can rewrite a confirmed Superseding attempt as Superseded while retaining its lease snapshot. If that rewrite drops the new intent, rejecting a stale result by nonce is necessary but a scan limited to Superseding will never recreate the intent as sketch lines 568–572 anticipate. Test old-writer promotion alongside the field-only rewrite and specify how the pending receipt is recovered or handled after restart.
+  created_at: 2026-12-18T07:54:35.864071035Z
+  modified_at: 2026-12-18T07:54:35.864071035Z
+  session_id: 01a2882286dd
+- id: 01a28825-4e6b-7971-bc02-1d6f31b913df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:096481d4
+
+    from-review:PR-6284
+    Reviewed sha: 31c7348b5640e48f596711afd43d60f7c0c6fb91
+
+    Make the main-failure setup for the supervisor waiter row explicit at sketch lines 614 and 624–626. On pinned main 7f61f9ecb9b3, advisor_loop_service.rs:1266–1286 skips reconciliation during a drain without a retired grant, and review_watch.rs:2836–2840 skips the ownership read if the captured lease file is absent. Use a retired grant and a present, matching lease file for the baseline, and require the same new-path assertion without a retired grant as promised at lines 517–522.
+  created_at: 2026-12-18T07:54:36.011915154Z
+  modified_at: 2026-12-18T07:54:36.011915154Z
+  session_id: 01a2882286dd
+- id: 01a28825-4eff-7d23-9b34-229e9990dc56
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de7946d3
+
+    from-review:PR-6284
+    Reviewed sha: 31c7348b5640e48f596711afd43d60f7c0c6fb91
+
+    Make the aged-path regression fail if its bounded retry is replaced with one nonblocking attempt. At sketch lines 617 and 652–654, both variants can defer under a continuously held flock and then succeed on a later tick, satisfying the stated upper bounds. Also release the flock during the aged caller's 200 ms window and assert completion in that same tick. Keep the unobservable identity control within its existing backstop, since pinned main review_watch.rs:249–258 and :2868–2870 can allow the foreign proof after that backstop.
+  created_at: 2026-12-18T07:54:36.159541843Z
+  modified_at: 2026-12-18T07:54:36.159541843Z
+  session_id: 01a2882286dd
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
