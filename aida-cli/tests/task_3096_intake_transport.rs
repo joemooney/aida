@@ -5,6 +5,8 @@ mod support;
 mod test_git;
 use serde_json::{json, Value};
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use tempfile::TempDir;
@@ -190,6 +192,166 @@ fn remote(temp: &TempDir) -> PathBuf {
         &["init", "--bare", "-q", path.to_str().unwrap()],
     );
     path
+}
+
+// trace:BUG-2883 | ai:codex
+fn enroll_cmd(f: &Fixture, remote: &Path) -> Command {
+    f.cmd(&[
+        "intent",
+        "enroll",
+        "--remote",
+        remote.to_str().unwrap(),
+        "--reviewed",
+    ])
+}
+
+fn under_umask_0002(mut cmd: Command) -> Output {
+    unsafe {
+        cmd.pre_exec(|| {
+            libc::umask(0o002);
+            Ok(())
+        });
+    }
+    cmd.output().unwrap()
+}
+
+fn mode(path: &Path) -> u32 {
+    fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777
+}
+
+fn intake_dirs(f: &Fixture) -> [PathBuf; 4] {
+    ["", ".git", ".git/objects", ".git/refs"].map(|name| f.intake().join(name))
+}
+
+fn assert_private_intake(f: &Fixture) {
+    for dir in intake_dirs(f) {
+        assert_eq!(mode(&dir) & 0o777, 0o700, "{}", dir.display());
+    }
+}
+
+#[test]
+fn bug_2883_enroll_works_with_umask_0002() {
+    for parent_mode in [0o700, 0o2775] {
+        let f = Fixture::new();
+        let remote = remote(&f._temp);
+        let parent = f.root.join(".git");
+        fs::set_permissions(&parent, fs::Permissions::from_mode(parent_mode)).unwrap();
+        good(&under_umask_0002(enroll_cmd(&f, &remote)));
+        assert_private_intake(&f);
+        assert_eq!(mode(&parent), parent_mode);
+    }
+}
+
+#[test]
+fn bug_2883_enroll_under_default_acl() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    let parent = f.root.join(".git");
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o2775)).unwrap();
+    let applied = match Command::new("setfacl")
+        .env("LC_ALL", "C")
+        .args(["-d", "-m", "g::rwx,o::rx"])
+        .arg(&parent)
+        .output()
+    {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("skipped: setfacl missing");
+            return;
+        }
+        result => result.unwrap(),
+    };
+    let stderr = String::from_utf8_lossy(&applied.stderr);
+    if !applied.status.success()
+        && (stderr.contains("Operation not supported")
+            || stderr.contains("Function not implemented"))
+    {
+        eprintln!("skipped: filesystem does not support default ACLs: {stderr}");
+        return;
+    }
+    good(&applied);
+    let acl = || {
+        let out = Command::new("getfacl")
+            .arg("-cp")
+            .arg(&parent)
+            .output()
+            .unwrap();
+        good(&out);
+        out.stdout
+    };
+    let before = (mode(&parent), acl());
+    good(&under_umask_0002(enroll_cmd(&f, &remote)));
+    assert_private_intake(&f);
+    assert_eq!((mode(&parent), acl()), before);
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2883_failed_init_then_retry() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    let resolved = Command::new("sh")
+        .args(["-c", "command -v git"])
+        .output()
+        .unwrap();
+    good(&resolved);
+    let git = String::from_utf8(resolved.stdout).unwrap();
+    let bin = f._temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let shim = bin.join("git");
+    fs::write(
+        &shim,
+        "#!/bin/sh\nfor arg do\n  [ \"$arg\" != init ] || exit 1\ndone\nexec \"$REAL_GIT\" \"$@\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&shim, fs::Permissions::from_mode(0o755)).unwrap();
+    let environment = aida_core::exec_context::Environment::capture();
+    let path = std::env::split_paths(environment.get("PATH").unwrap());
+    let path = std::env::join_paths(std::iter::once(bin).chain(path)).unwrap();
+    let failed = enroll_cmd(&f, &remote)
+        .env("PATH", path)
+        .env("REAL_GIT", git.trim_end())
+        .output()
+        .unwrap();
+    bad(&failed, "operation refused (init)");
+    let left_worktree = f.intake().exists();
+    let retry = under_umask_0002(enroll_cmd(&f, &remote));
+    assert!(
+        !left_worktree,
+        "failed init left an intake worktree; retry stderr: {}",
+        String::from_utf8_lossy(&retry.stderr)
+    );
+    good(&retry);
+    assert_private_intake(&f);
+    good(&f.run(&["intent", "list"])); // Also validates the exact intake Git config.
+}
+
+#[test]
+fn bug_2883_existing_writable_worktree_refuses_unchanged() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    f.enroll(&remote);
+    for dir in intake_dirs(&f) {
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o775)).unwrap();
+    }
+    for mut cmd in [enroll_cmd(&f, &remote), f.cmd(&["intent", "list"])] {
+        bad(&cmd.output().unwrap(), "not group- or other-writable");
+        for dir in intake_dirs(&f) {
+            assert_eq!(mode(&dir), 0o775, "{}", dir.display());
+        }
+    }
+}
+
+#[test]
+fn bug_2883_pull_recreates_missing_worktree() {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    f.enroll(&remote);
+    let profile = f.intake().with_file_name("profile.json");
+    let saved = fs::read(&profile).unwrap();
+    fs::remove_dir_all(f.intake()).unwrap();
+    good(&under_umask_0002(f.cmd(&["intent", "pull"])));
+    assert_private_intake(&f);
+    assert_eq!(fs::read(profile).unwrap(), saved);
 }
 
 #[test]

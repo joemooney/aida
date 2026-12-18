@@ -437,6 +437,24 @@ pub(super) struct Intake {
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
+// trace:BUG-2883 | ai:codex
+// Default ACLs override the umask and setgid is inherited, so set modes only on directories just created.
+fn private_new_dirs(path: &Path) -> Result<()> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    if !fs::symlink_metadata(path)?.is_dir() {
+        return Ok(());
+    }
+    let dir = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(path)?;
+    dir.set_permissions(fs::Permissions::from_mode(0o700))?;
+    for entry in fs::read_dir(path)? {
+        private_new_dirs(&entry?.path())?;
+    }
+    Ok(())
+}
+
 impl Intake {
     fn git(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>> {
         run_git(&self.worktree, args, input, true)
@@ -574,6 +592,7 @@ impl Intake {
                 ],
                 &[],
             )?;
+            private_new_dirs(&worktree)?; // trace:BUG-2883 | ai:codex
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(
                 worktree.join(".git/config"),
