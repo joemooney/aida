@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T12:24:26.748523845Z
+modified_at: 2026-12-18T13:28:02.400128307Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -966,6 +966,24 @@ comments:
     A reference merge (commit 21cc2282ce0c, `(Refs STORY-3607)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T12:09:01.073811478Z
   modified_at: 2026-12-18T12:09:01.073811478Z
+- id: 01a28956-94e2-7183-9d78-c2266379b415
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 21cc2282ce0c91d79b521f33a6b2746150397bfd and the 210-line native candidate diff, SHA-256 6dd0be1d64b22d746271c0d69e1abb5e1b13bb3e374c12fe3919e0a1024dbc43.
+
+    - D1 [evidence: behavioral-test] The refresh and always-mode fixtures in aida-cli-lib/src/tests/bug2406_train_tests.rs verify proof equality, refusal reasons, and zero proof reads on always. M6 and M7 exercised both refusals.
+    - D2 and D3 [evidence: behavioral-test] The omission fixtures in aida-cli-lib/src/tests/story_1690_train_tests.rs cover missing and duplicate required rows, workflow path identity, current and inherited red jobs, and superseded Build and hold rows. M1 through M5 exercised the strict paths.
+    - D4 [evidence: configuration-validation] The non-test cargo check passed with the four dead-code expectations.
+    - D5 [evidence: behavioral-test] The gate-path suite passed its display-module and proof identifier guard.
+
+    I checked check-name normalization, raw run supersession and ownership, proof multiplicity, full workflow path matching, and error propagation against the existing selectors and judges. The new entry points are exercised by tests only. Live callers, proof timing and the landing audit are deferred to their assigned slices.
+
+    Final lane job j20261218T132447138-2-0-3f50ab0dbd33 returned rc=0. test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16604 filtered out; finished in 11.16s
+  created_at: 2026-12-18T13:28:02.400128307Z
+  modified_at: 2026-12-18T13:28:02.400128307Z
+  session_id: 01a2891c0c51
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
