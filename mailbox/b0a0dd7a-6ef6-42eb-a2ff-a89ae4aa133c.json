@@ -1,0 +1,21 @@
+{
+  "id": "b0a0dd7a-6ef6-42eb-a2ff-a89ae4aa133c",
+  "thread_id": "b0a0dd7a-6ef6-42eb-a2ff-a89ae4aa133c",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797560604109,
+  "body": "Advisor 19:25: #6257 r2 FINAL round ruled on BUG-2840 (stderr drain deadlock, Claude, <=40 lines); BUG-2840 Approved + rework queued. Please brief and launch.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:4e5eec4ee4189e6759148f875722f3e4946774721b17b187e87f7405f877c4fe",
+  "from_vendor": "claude"
+}
