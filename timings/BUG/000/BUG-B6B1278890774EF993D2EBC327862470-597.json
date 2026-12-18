@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-597",
+  "publishes": [
+    {
+      "at": "2026-12-18T21:26:56.184444656Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T00:24:43.864570534Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T12:38:46.710955964Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T12:38:46.732182118Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T12:38:49.824101115Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-17T14:20:55.011546092Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T15:37:46.485057991Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T17:13:28.406860139Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T18:14:59.104963656Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-17T19:15:44.339871770Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T20:52:12.899875733Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T21:03:58.725022108Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-17T21:17:00.564876458Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-17T21:27:11.898138596Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-18T00:27:18.723982201Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T01:21:47.214959906Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T01:25:41.192663979Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T02:15:39.106353487Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T02:22:06.722320917Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T03:00:33.913243202Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T18:46:56.152805025Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T19:27:49.535718070Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T20:19:15.990027543Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T20:22:58.754427648Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-18T20:30:46.301184878Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T20:37:27.072928451Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T21:26:55.865567940Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-18T21:26:55.921195412Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-597",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
