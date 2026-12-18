@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T02:16:53.369535560Z
+modified_at: 2026-12-18T02:21:04.433459301Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -23,6 +23,8 @@ tags:
 - deferred-comment:finding-hash:6ea62fbf
 - deferred-comment:finding-hash:8d53b9e6
 - deferred-comment:finding-hash:9a32a73d
+- deferred-comment:finding-hash:9a64d191
+- deferred-comment:finding-hash:b0eda820
 - deferred-comment:finding-hash:dcfb0490
 - deferred-comment:finding-hash:eb571f4b
 - deferred-comment:finding-hash:ff868c89
@@ -755,6 +757,30 @@ comments:
   modified_at: 2026-12-18T02:16:53.369535560Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286f3-f39b-7923-b529-ea7d07c07938
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0eda820
+
+    from-review:PR-6257
+    Reviewed sha: 2ce0c5c04ab67a8b3dbafe1b889e230885f9aa35
+
+    Deferred follow-up per the advisor's PR 6257 round-one ruling, already tracked on BUG-2840. A newline in an ancestor directory of the Git dir splits the porcelain worktree path. The match at private_rebase.rs:217–236 misses the registration after deleting the checkout, then deletes the lock marker. Preserve native path bytes and test exact retirement with an unrelated registration as a negative control.
+  created_at: 2026-12-18T02:21:04.283480962Z
+  modified_at: 2026-12-18T02:21:04.283480962Z
+  session_id: 01a286f04ef6
+- id: 01a286f3-f431-7533-ad63-d1cddaa8420f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a64d191
+
+    from-review:PR-6257
+    Reviewed sha: 2ce0c5c04ab67a8b3dbafe1b889e230885f9aa35
+
+    Deferred hardening follow-up. StoreWriteGuard is Send, while the new HELD_FD map stores an unowned raw descriptor in the acquiring thread. If a future crate-internal caller moves and drops the raw guard on another thread, that thread removes its own map entry and closes the file, leaving the original thread with a stale descriptor that held_store_write_lock can borrow. Current production callers keep the raw guard on the acquiring thread, and the public StoreWriteHold is already thread-bound through Admission. Encode the thread affinity in StoreWriteGuard or replace the thread-local raw descriptor with safely owned state.
+  created_at: 2026-12-18T02:21:04.433455380Z
+  modified_at: 2026-12-18T02:21:04.433455380Z
+  session_id: 01a286f04ef6
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
