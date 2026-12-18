@@ -1849,6 +1849,12 @@ comments:
   created_at: 2026-12-18T01:41:42.809336407Z
   modified_at: 2026-12-18T01:41:42.809336407Z
   session_id: 01a286a2832d
+- id: 01a286d0-1a8c-7482-b40f-8510c25db6dc
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2970-c5y-one-destination` at head `501b33bcc6db9d3952efbd4670cb87064191860a`.'
+  created_at: 2026-12-18T01:41:54.956452911Z
+  modified_at: 2026-12-18T01:41:54.956452911Z
+  session_id: 01a286a2832d
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
@@ -2419,6 +2425,14 @@ history:
   timestamp: 2026-12-18T01:40:44.158374362Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a286d0-1a8c-7482-b40f-852430e2b9ff
+  author: lane-recovery
+  timestamp: 2026-12-18T01:41:54.956457239Z
+  session_id: 01a286a2832d
   changes:
   - field_name: status
     old_value: InProgress
