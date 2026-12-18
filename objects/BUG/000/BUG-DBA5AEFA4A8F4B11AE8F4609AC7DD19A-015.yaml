@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T12:37:09.814439245Z
+modified_at: 2026-12-18T12:40:16.285121991Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -936,6 +936,19 @@ comments:
   modified_at: 2026-12-18T12:37:09.814439245Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2892a-d89d-76e2-adbf-3e02f810a025
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7b57ae31900c (PR 6301, round r1).
+    Acceptance evidence: ac789d14 [evidence: behavioral-test]. Enroll under umask 0002 (parent 0700/02775), default ACL (ran, not skipped), failed init then retry, an empty checkout that appears keeps its inode and mode, a populated checkout keeps 0755, a replaced intake folder is refused and unchanged, an existing writable checkout is refused and unchanged, and in T6 the second revalidate refuses the rename after a swap. Must-fail: M6 fails T3's empty row, M7 fails T6's new check, M8 fails T1 and the ACL test.
+    Probes: the no-replace rename has no fallback now, so any errno refuses (ENOSYS/EINVAL with the filesystem message), and other Unix targets compile and refuse. No authority path was widened and no existing test was weakened.
+    Fixes during self-review: the portability ratchet flagged the ACL test's sh call, so the test is now #[cfg(unix)].
+    Residual risks: a Git directory on a filesystem without a no-replace rename (for example NFS) cannot enroll, which the advisor accepted. Deferred reviewer items 3-6 belong to other slices, per the r1 brief.
+  created_at: 2026-12-18T12:40:16.285121991Z
+  modified_at: 2026-12-18T12:40:16.285121991Z
+  session_id: 01a289059605
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
