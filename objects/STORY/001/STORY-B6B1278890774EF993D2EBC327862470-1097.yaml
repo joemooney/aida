@@ -1,0 +1,35 @@
+id: 01a28a50-cfd5-7023-9838-94d7eb6da34c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1097
+title: Support --channel <name> on aida agent new for cross-machine peer coordination
+description: |-
+  Add an optional `--channel <NAME>` flag (and optional `--msg-hub <HUB>`) to `aida agent new` (top-level and vendor subcommands `claude`, `codex`, `antigravity`/`agy`) so operators can spin up peer agents pre-wired to an isolated `aida msg --channel <NAME>` coordination channel.
+
+  Motivation:
+  When setting up or troubleshooting a second machine across environments, maintainers frequently run an agent on each machine and coordinate over an isolated `aida msg --channel <NAME>` channel. Today each agent has to be manually prompted with the channel name, comms-check command, reactive `read --wait` pattern, alias conventions, and trust-boundary rules.
+
+  Proposed behavior:
+  1. Validate `<NAME>` using the same channel regex as `aida msg` (`^[A-Za-z0-9._-]{1,60}$`).
+  2. Export `AIDA_MSG_CHANNEL=<NAME>` (and `AIDA_MSG_HUB=<HUB>` if provided) into the spawned agent process environment.
+  3. Inject the peer coordination brief into the initial launch context / system prompt (calling `aida msg --channel <NAME> brief` when available on PATH, with a built-in fallback template) so the agent immediately knows how to announce via comms-check, listen reactively with `aida msg --channel <NAME> read --wait`, preserve `<<KEY>>` alias placeholders, and obey peer-vs-operator trust boundaries.
+  4. Optional follow-up: allow turn/notification hooks to surface unread message counts on `$AIDA_MSG_CHANNEL` without printing raw bodies or triggering automatic execution.
+  5. Record the channel metadata on the live agent registry entry so `aida agent list` can show which channel a seat is attached to.
+
+  Acceptance criteria:
+  - `aida agent new --channel <NAME>` and `aida agent new {claude,codex,agy} --channel <NAME>` parse and validate `--channel`.
+  - Spawned agent environment contains `AIDA_MSG_CHANNEL=<NAME>`.
+  - Launch prompt includes the channel coordination brief (preferring `aida msg --channel <NAME> brief`).
+  - Unit tests cover flag parsing, validation errors on invalid channel names, env propagation, and prompt injection.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T18:01:21.621605371Z
+modified_at: 2026-12-18T18:01:21.621605371Z
+req_type: Story
+filed_at:
+  code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: '91370146728'
+  vendor: antigravity
