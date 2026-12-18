@@ -42,13 +42,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T01:26:04.280703759Z
+modified_at: 2026-12-18T01:31:09.965629876Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
+- deferred-comment:finding-hash:1d8aab7b
 - deferred-comment:finding-hash:2243b495
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
+- deferred-comment:finding-hash:5a1b379a
 - deferred-comment:finding-hash:7c8bd878
 - deferred-comment:finding-hash:9f261cc3
 - deferred-comment:finding-hash:ac2466a1
@@ -610,6 +612,30 @@ comments:
   created_at: 2026-12-18T01:26:04.280700481Z
   modified_at: 2026-12-18T01:26:04.280700481Z
   session_id: 01a2867dbce8
+- id: 01a286c6-4256-7661-8a57-348cc7b60569
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1d8aab7b
+
+    from-review:STORY-3607
+    Reviewed sha: 578270e5879067a71195e70c4d43d6d4fc8534f8
+
+    AC6 says ‘The landing record and aida pr train --check N say which proof was used, or why a train run is needed.’ In a one-car skip-identical train with valid proof A, wait_github_ci (pr_train.rs:4462–4468) uses A to skip the wait and returns only CiVerdict::Skipped. If train CI finishes before the first collect, and the source proof API is then temporarily unavailable, both coverage passes can land on green exact-tip train CI while audit_train_ci (pr_train_verified.rs:252–274, :315–322, :723–730) records only the later read failure and ‘run’. The trial result (pr_train_check.rs:581–589) carries ‘skipped’ without proof coordinates, and its earlier, asynchronous prediction may be unmeasured. Persist the proof actually used by the initial skip and the final gate outcome so the landed record explains both observations. The signed F6 audit test checks a synthetic refusal value and misses this transition.
+  created_at: 2026-12-18T01:31:09.782933715Z
+  modified_at: 2026-12-18T01:31:09.782933715Z
+  session_id: 01a286c2c7cf
+- id: 01a286c6-430d-7870-9777-5008be52abbb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a1b379a
+
+    from-review:STORY-3607
+    Reviewed sha: 578270e5879067a71195e70c4d43d6d4fc8534f8
+
+    STORY-3607 is Done. If this work is published as partial with (Refs STORY-3607), have the advisor return the story to In Progress before landing. BUG-2696 reconciliation can complete an already-Done spec from a Refs commit.
+  created_at: 2026-12-18T01:31:09.965625237Z
+  modified_at: 2026-12-18T01:31:09.965625237Z
+  session_id: 01a286c2c7cf
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
