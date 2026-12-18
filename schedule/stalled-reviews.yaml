@@ -1,14 +1,10 @@
 job: stalled-reviews
-last_run: 2026-12-18T18:37:36.995046394Z
+last_run: 2026-12-18T18:35:04.155234723Z
 last_by:
-  seat: advisor
-  session: 01a28a4b-e920-7353-836c-0d25f893397f
-  vendor: claude
-result: done
+  seat: substrate
+  vendor: tick
+result: failed:1
 failure_trips:
-- trip_id: stalled-reviews@2026-12-13T13:07:31.664962809Z
-  at: 2026-12-13T13:07:31.664962809Z
-  status: 1
 - trip_id: stalled-reviews@2026-12-13T13:35:07.877099937Z
   at: 2026-12-13T13:35:07.877099937Z
   status: 1
@@ -65,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: stalled-reviews@2026-12-18T18:11:30.875020379Z
   at: 2026-12-18T18:11:30.875020379Z
+  status: 1
+- trip_id: stalled-reviews@2026-12-18T18:35:04.155234723Z
+  at: 2026-12-18T18:35:04.155234723Z
   status: 1
