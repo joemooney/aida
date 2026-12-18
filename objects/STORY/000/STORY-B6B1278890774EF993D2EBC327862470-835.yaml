@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T18:34:58.820474985Z
+modified_at: 2026-12-18T18:40:10.413399426Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1945,6 +1945,18 @@ comments:
   created_at: 2026-12-18T18:32:02.990859059Z
   modified_at: 2026-12-18T18:32:02.990859059Z
   session_id: 01a28a1d9cbd
+- id: 01a28a74-5a1d-75d3-ae7f-da9de6913442
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 on PR 6323 at 09f9028aee4 (STORY-3181 S3-1 v2): request-changes, two blocking findings. ONE fix round, codex, same branch.
+    Brief SIGNED: .aida/tmp/brief-STORY-3181-s3-1-v2-r1-signed.md (sha256 137e299fd7f7).
+    F1 (a cover can expire while the last hold reads run) is VALID. After the last hold read the covers are judged once more, with one fresh time, on the records that were already read. No second load.
+    F2 (a FIFO as a stopped marker or a hold marker blocks the read) is DEFERRED and not part of this PR. Pinned main reads the same files with the same two readers earlier in the same final gate (recheck in pr_train_verified.rs, lines 162 and 182), so the same FIFO blocks main too. Only the user who owns the store and the home directory can create it, and a blocked train merges nothing: it is an availability limit of the shared readers, not a way around a gate. FOLLOW-UP on this story: `tombstone` in gate/mandate.rs and the unchecked marker read in gate/ledger/hold.rs read regular files only, without blocking, for all callers; anything else counts as stopped, or as a hold.
+    If the next review still finds a blocker in this PR's own change, the PR is closed and cut again.
+  created_at: 2026-12-18T18:40:10.413399426Z
+  modified_at: 2026-12-18T18:40:10.413399426Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
