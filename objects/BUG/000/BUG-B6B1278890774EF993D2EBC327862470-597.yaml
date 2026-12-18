@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T18:48:35.292013166Z
+modified_at: 2026-12-18T18:49:50.146431900Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -931,6 +931,22 @@ comments:
   created_at: 2026-12-18T18:48:35.292013166Z
   modified_at: 2026-12-18T18:48:35.292013166Z
   session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28a7d-2f68-70b0-b944-f2a8ad94cdcb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6324):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eee59ed7d71b
+    Recorded: 2026-12-18T18:46:51.956459244+00:00
+    Findings:
+    1. A rejected push can now leave the rejected commit in place when the live store overrides signing. With common config commit.gpgSign=true, an unavailable signer, and an exact includeIf.gitdir for the live store setting commit.gpgSign=false, the in-place git rebase --onto on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f uses the override and successfully drops the rejected commit under clean peer commits. The new path at aida-core/src/git_ops.rs:3774 and aida-core/src/git_ops/private_rebase.rs:79-89 replays under a different Git directory. The live-directory include does not match, and with_private_checkout projects only the committer identity. Git tries the unavailable signer, replay returns Err, and callers such as schedule_ledger.rs:441 stop instead of retrying with the rejected commit removed. This is the inverse of the previously deferred unsigned-replacement case: it prevents a rollback that worked on main. Preserve the effective live signing override for rollback and add a live-only include fixture; the shared-config failing-signer fixture does not cover it.
+    2. The new rollback caller also inherits the private pull checkout's previously deferred configuration gaps. A live-only include that enables signing is not seen when creating replacement commits, and rebase.rebaseMerges supplied by includeIf.onbranch:aida-store is lost when replay runs detached (aida-core/src/git_ops/private_rebase.rs:58-76, 85-89). The old rollback read those settings in the live checkout on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f. Extend the existing BUG-2840 configuration follow-up and its fixtures to cover the rollback entry point, including a local merge in the replay range.
+    3. The two moved PrivateWorktree::replay writer inventory rows at scripts/store-writers.toml:3241-3242 still describe the writer as host-only store pull and cite only the pull callers for the lock. The diff also calls this exact directory creation and sparse metadata write from rollback_commit_if_head_matches under its writer lock. Name both entry points in the shared inventory rows so the next writer audit can trace the rollback lock and destination.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T18:49:49.672642452Z
+  modified_at: 2026-12-18T18:49:49.672642452Z
+  session_id: 01a28a70-5cb5-73e0-a05c-3be3251fd895
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
