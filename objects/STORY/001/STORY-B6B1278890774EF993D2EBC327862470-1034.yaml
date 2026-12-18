@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T04:51:00.563543802Z
+modified_at: 2026-12-18T04:51:41.311171526Z
 req_type: Story
 tags:
 - architecture
@@ -40,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
+- deferred-comment:finding-hash:dc9586be
 - deferred-comment:finding-hash:e0d14fb1
 - deferred-comment:finding-hash:f09d0162
 - deferred-comment:finding-hash:fe982677
@@ -822,6 +823,18 @@ comments:
   created_at: 2026-12-18T04:49:29.988548966Z
   modified_at: 2026-12-18T04:49:29.988548966Z
   session_id: 01a287438888
+- id: 01a2877d-d87f-7f61-bb78-18e217f2162a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc9586be
+
+    from-review:PR-6270
+    Reviewed sha: 6738ecce7d73ef25a0911fc9e1836711ee3fd934
+
+    Remove the unused detect_distributed_store import from aida-cli-lib/src/dev_cmd.rs:14. At pinned main b39332f0601742125da47110f6b7986dd74b9ff2, handle_dev_serve was its only use in the module. The PR deletes that call and leaves the import, which produces an unused-import lint.
+  created_at: 2026-12-18T04:51:41.311167812Z
+  modified_at: 2026-12-18T04:51:41.311167812Z
+  session_id: 01a2877b2759
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
