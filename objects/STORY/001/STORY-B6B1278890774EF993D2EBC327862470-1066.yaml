@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T19:03:11.254006353Z
+modified_at: 2026-12-18T19:04:59.907412213Z
 req_type: Story
 tags:
 - adopter
@@ -682,6 +682,13 @@ comments:
     4. **Core primitives to KEEP intact:** `aida vendor run` / `aida vendor list` (zero-tool `bwrap` runner used by `aida-review-workbench` at runtime), `aida review sync`, `aida review comments`, and PR gate/watch/verdict ledger commands (`gate/review_*`, `review_watch*`).
   created_at: 2026-12-18T19:03:11.254006353Z
   modified_at: 2026-12-18T19:03:11.254006353Z
+- id: 01a28a8b-14da-76d2-863d-537122e67882
+  author: joe
+  content: 'ADVISOR 2026-12-18: Joe confirmed it himself at 12:02 MST: the automated review engine leaves core, as STORY-4399, after batch 8 of STORY-3183 is scored and aida-review-workbench v0.29.0 is out. This story gets no more slices. When PR 6322 is on main, it is superseded by STORY-4399.'
+  created_at: 2026-12-18T19:04:59.907412213Z
+  modified_at: 2026-12-18T19:04:59.907412213Z
+  session_id: 01a28a4b-e920-7353-836c-0d25f893397f
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
