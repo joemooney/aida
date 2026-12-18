@@ -131,8 +131,7 @@ pub(super) fn read_records_at(store: &Path, sha: &str) -> Result<Vec<TrialRecord
             path == &format!("regen/trials/{}.json", record.trial_id),
             "control record identity/path mismatch: {path}"
         );
-        // Derive legacy/invalid-sidecar quality warnings for every read surface,
-        // including optional statusline/digest readers sharing this function.
+        // Derive legacy/invalid-sidecar quality warnings for every read surface.
         // Controls remain byte-for-byte execution evidence, never quality-flagged.
         // trace:STORY-1676 | ai:codex
         diagnostics::flag_trial(&mut record);
