@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T01:31:09.965629876Z
+modified_at: 2026-12-18T01:31:26.709970415Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -636,6 +636,12 @@ comments:
   created_at: 2026-12-18T01:31:09.965625237Z
   modified_at: 2026-12-18T01:31:09.965625237Z
   session_id: 01a286c2c7cf
+- id: 01a286c6-85bf-7010-b301-068a17dff7c8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-18T01:31:27.039014574Z
+  modified_at: 2026-12-18T01:31:27.039014574Z
+  session_id: 01a286c2c7cf
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
@@ -777,6 +783,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a286c6-85bf-7010-b301-067634a4a8b4
+  author: aida-orchestrator
+  timestamp: 2026-12-18T01:31:27.039012781Z
+  session_id: 01a286c2c7cf
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
@@ -787,3 +801,23 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 requests changes for PR #6254 at 578270e5879067a71195e70c4d43d6d4fc8534f8. Reviewed the complete rendered diff on protected main 7701326d828fc0a68fcb3194c54c46b9c3753a9a, landed tree e4235c24b31abf3dc2a76f0c03de27cd7dac452f. The head is one commit behind. The intervening commit does not change the train, CI or audit code cited in the findings. The exact head's FAST gates and compile were pending and the hold check awaited clearance. Reviewed source and published evidence without running builds or tests.
+
+    STORY-3607 acceptance walk, under the signed skip-identical scope:
+    - FAIL AC1. Default always still avoids waiver-proof reads, but the changed red-confirmation path can retire a train based on an earlier attempt while a replacement is pending. On pinned main the pending replacement retains the train.
+    - PARTIAL AC2. Exact source head, tested merge/tree, FULL aggregate, latest attempt and fresh proof checks are wired into the eligibility path. An older train attempt can nevertheless block this ordinary wait or eligible reuse as described in finding 1.
+    - PASS AC3. The path decision checks protected inputs, including workflows, gate scripts and .aida/config.toml, on both the PR and main deltas.
+    - PASS AC4 under the signed scope. The existing merge lease, exact-head transport pin, final base checks, rebuild and post-merge parent comparison remain in the path. The signed scope omits a persistent stop-skips latch.
+    - PASS AC5. Main's newer failed completed run closes reuse even without a Build row, and exact-tip polls that would omit CI refresh source and main evidence.
+    - PARTIAL AC6. Check text and JSON show candidate coordinates and the unmatched-subject reason. If train CI settles before coverage collection, the landing audit can omit the proof that actually skipped the preceding train wait.
+    - PASS AC7. The runtime proof requires exactly one car, so multiple-car trains follow the ordinary wait.
+
+    The committed tests and reported must-fail runs cover the signed first-round cases, including same-proof settlement and a current-attempt failure. The failure-confirmation fixture uses attempt 1, so it misses the inherited failure in finding 1. The PR title and both feature commits use the completing trailer, and STORY-3607 is Done. Fix the unmet criteria before completing, or follow the Refs and status requirements for a partial publication.
+  recovery_hint: address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-18T01:31:26.709970415Z
