@@ -1,5 +1,6 @@
 id: 01a287b2-533a-7b01-ac83-6808ab46b21b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-605
+agreed_id: STORY-4358
 title: 'Review PR-6273: [AI:codex] fix(mandate): a mandate ship pulls the store before resolving its specs and names every missing ID (BUG-2727)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2874d`) for branch `bug-2727-mandate-agreed-ids`.
@@ -38,6 +39,12 @@ history:
 - id: 01a287b3-f221-7a03-a8f1-32e9821f4d64
   author: joe
   timestamp: 2026-12-18T05:50:46.817712816Z
+  session_id: 01a28769-715a-73b3-b329-c564f61d8936
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a287b5-af82-7ac3-96bc-15f6d6c87c1b
+  author: joe
+  timestamp: 2026-12-18T05:52:40.834514889Z
   session_id: 01a28769-715a-73b3-b329-c564f61d8936
   harness_version: 2.1.352 (Claude Code)
   changes: []
