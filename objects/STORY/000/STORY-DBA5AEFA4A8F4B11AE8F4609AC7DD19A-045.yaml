@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T01:54:10.322349091Z
+modified_at: 2026-12-18T02:36:40.425654634Z
 req_type: Story
 tags:
 - containment
@@ -473,6 +473,19 @@ comments:
   modified_at: 2026-12-18T01:44:46.294635842Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28702-3c69-74f2-a62f-a7fd0c908c09
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ca116ab8643 (PR 6262, slice S1b, Refs).
+    Acceptance evidence: step 1 order [behavioral-test] story_3597_the_probe_runs_only_when_every_earlier_fact_holds plus the unattended rows counting 0 probe calls; step 3 line [behavioral-test] story_3597_the_off_line_is_printed_only_when_paste_was_wanted; step 4 local-only lookup [behavioral-test] P4 story_3597_a_missing_default_branch_commit_is_off_and_never_fetched, and the lookup's own deadline P5 story_3597_a_stalled_branch_lookup_is_off_within_its_limit (FIFO ref, no outer deadline, 300 ms limit). Must-fail runs: the probe called first, the local-only env removed, and no deadline each failed their tests (4 FAILED).
+    Strict probes: no fail-open path was added. An Err or timeout in the lookup gives off. Fact failures print a line and never set attended_display. Production still passes Probe::Unknown, so paste stays off everywhere. The local-only flag is thread-local, restored on drop (including on panic), and set only in the paste_images caller.
+    Residual risks: one S1a test whose premise step 1 reverses was replaced (see the PR body); the allow(dead_code) on Probe stays until S1c; the thread-local scope affects only repo_git calls on the same thread.
+    Gates: check-ci-fast 51 gates passed; ci-guards 58 passed; guard filters 81 passed; final targeted run 100 passed, rc=0.
+  created_at: 2026-12-18T02:36:40.425654634Z
+  modified_at: 2026-12-18T02:36:40.425654634Z
+  session_id: 01a286db173f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
