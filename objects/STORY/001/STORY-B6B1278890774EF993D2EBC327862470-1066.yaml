@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T02:32:43.954581232Z
+modified_at: 2026-12-18T02:32:55.127263858Z
 req_type: Story
 tags:
 - adopter
@@ -244,6 +244,22 @@ comments:
   content: 'ADVISOR RULING 19:35 MST, #6261 r1 (STORY-4150 S2b, codex, ONE fix round, adds at most 60 lines). Both blocking findings are in CI guard tooling and both fixes go back to main''s conservative behaviour. F1: bug_1723_config_trust_tests.rs:171 counts only top-level syn::Item::Mod, so a second ''mod tests;'' emitted by a macro would exempt a production child. FIX: count declarations as main does (any uncommented ''mod tests;'' token sequence in the parent, comments and string literals excluded); the child is exempt only when EVERY declaration is test-gated; add the macro-declared regression. F2: scripts/check-portability.sh:261-263 loads scripts/check-store-writers.py with runpy before the guarded parent read and crashes when it is absent. FIX: when the helper cannot be loaded, do not crash; classify the child as production (conservative) and continue the scan; test the missing-helper case. F3 (block-comment fixture case) is DEFERRED, noted on STORY-4150. Same branch story-4150-s2b-report-file, Refs STORY-4150, LIGHT gate, clean independent review after push. A blocking finding after this round: the advisor rules on it (land with follow-up or close), no third round.'
   created_at: 2026-12-18T02:32:43.774200902Z
   modified_at: 2026-12-18T02:32:43.774200902Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a286fe-cb70-7430-a9d1-9a9654c9ee76
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6261):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fe1d58ed5e34
+    Recorded: 2026-12-18T02:31:28.238715683+00:00
+    Findings:
+    1. The config-trust inventory can skip production review_prepare/tests.rs when the module is also declared through a macro. At aida-cli-lib/src/tests/bug_1723_config_trust_tests.rs:171, the new filter counts only top-level syn::Item::Mod items. For a parent with the normal test-gated declaration and a mutually exclusive production item macro emitting a second standalone mod tests; declaration, the Rust guard sees only the test declaration and exempts the entire child at line 206, hiding its production config.toml sites. Pinned main 6210796891b2098203d97bef97a822bc12348a3f counts both uncommented lines and scans the child. Keep the pre-change conservative count for declarations in Rust tokens, while excluding comments and literals, and cover a second declaration in a macro with a regression assertion.
+    2. The portability checker crashes in a sparse checkout that retains the checker, its rules and review_prepare/tests.rs but omits scripts/check-store-writers.py. At scripts/check-portability.sh:261–263, runpy loads that file before the guarded parent read, so a missing helper raises FileNotFoundError and aborts the entire scan, even when the review_prepare.rs parent is absent too. Pinned main 6210796891b2098203d97bef97a822bc12348a3f has no helper dependency and continues scanning, classifying the child as production when the parent is missing. Keep the scan working when the helper is unavailable and classify conservatively when the test gate cannot be verified.
+    3. Deferred follow-up: add a block-comment case to the portability checker fixture at tests/test_prose_classification_rule.py:303. Its three existing inputs cover a line comment, an ungated declaration and a missing parent. Reverting just the new comment masking in scripts/check-portability.sh:266 would still pass those cases. The PR's manual fixture exercises this branch, while the new Rust assertion exercises a separate parser. Cover both a real gated declaration with a commented duplicate and a comment-only lookalike in the portability fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T02:32:54.896320627Z
+  modified_at: 2026-12-18T02:32:54.896320627Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
 history:
