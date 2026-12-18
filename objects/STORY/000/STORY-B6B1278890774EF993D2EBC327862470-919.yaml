@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T21:58:32.081178080Z
+modified_at: 2026-12-18T22:03:54.645460610Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1247,6 +1247,13 @@ comments:
   created_at: 2026-12-18T21:55:43.296377452Z
   modified_at: 2026-12-18T21:55:43.296377452Z
   session_id: 01a28aee44bf
+- id: 01a28b2e-e0d9-7f62-9857-89172de8f29f
+  author: joe
+  content: 'RULING (advisor, 2026-12-18 15:03 MST) on the review of PR 6332 at 8b9f551c1c6: all four findings are valid. They concern only the tests; no defect was found in the code and nothing calls it yet. One fix round, tests only, at most 90 added lines (signed brief: STORY-3607 proof r1). Four wrong versions must fail: the answer filter removed, the policy read from the checkout, the car''s tree instead of the train''s, the train''s PR instead of the source PR; also a refresh that compares only the attempt. If the next review finds a blocker, the PR is closed and its branch kept.'
+  created_at: 2026-12-18T22:03:54.645460610Z
+  modified_at: 2026-12-18T22:03:54.645460610Z
+  session_id: 01a28b1c-7b1f-7e70-8a42-d90be038843d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
