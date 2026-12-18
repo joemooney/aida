@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-18T11:55:38.895237084Z
+modified_at: 2026-12-18T11:55:57.544508723Z
 req_type: Story
 tags:
 - advisor-loop
@@ -637,6 +637,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-2859-p1c-withdrawn-heartbeat` at head `0817721263482248e77493e412b8c6c991949831`.'
   created_at: 2026-12-18T11:55:38.895233650Z
   modified_at: 2026-12-18T11:55:38.895233650Z
+  session_id: 01a288d7ff41
+- id: 01a28902-46e8-7c83-9b81-8622e870f2b0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2859-p1c-withdrawn-heartbeat` at head `unavailable`.'
+  created_at: 2026-12-18T11:55:57.544505042Z
+  modified_at: 2026-12-18T11:55:57.544505042Z
   session_id: 01a288d7ff41
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
