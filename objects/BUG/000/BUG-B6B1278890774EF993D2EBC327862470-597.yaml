@@ -14,7 +14,9 @@ tags:
 - deferred-comment:finding-hash:00022694
 - deferred-comment:finding-hash:03ced2e3
 - deferred-comment:finding-hash:0b8c5a5f
+- deferred-comment:finding-hash:0bd893ed
 - deferred-comment:finding-hash:1444471b
+- deferred-comment:finding-hash:192dde7c
 - deferred-comment:finding-hash:398128a3
 - deferred-comment:finding-hash:3d1b4ba2
 - deferred-comment:finding-hash:4d881172
@@ -894,6 +896,30 @@ comments:
   created_at: 2026-12-18T18:45:30.543958680Z
   modified_at: 2026-12-18T18:45:30.543958680Z
   session_id: 01a28a4de600
+- id: 01a28a7a-a6e1-73d1-845d-09b21e1d8218
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bd893ed
+
+    from-review:PR-6324
+    Reviewed sha: eee59ed7d71bd403fabe7422020ae85ed55a2fcc
+
+    The new rollback caller also inherits the private pull checkout's previously deferred configuration gaps. A live-only include that enables signing is not seen when creating replacement commits, and rebase.rebaseMerges supplied by includeIf.onbranch:aida-store is lost when replay runs detached (aida-core/src/git_ops/private_rebase.rs:58-76, 85-89). The old rollback read those settings in the live checkout on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f. Extend the existing BUG-2840 configuration follow-up and its fixtures to cover the rollback entry point, including a local merge in the replay range.
+  created_at: 2026-12-18T18:47:03.649477163Z
+  modified_at: 2026-12-18T18:47:03.649477163Z
+  session_id: 01a28a730c8d
+- id: 01a28a7a-a79b-79a3-8342-79b4d7116824
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:192dde7c
+
+    from-review:PR-6324
+    Reviewed sha: eee59ed7d71bd403fabe7422020ae85ed55a2fcc
+
+    The two moved PrivateWorktree::replay writer inventory rows at scripts/store-writers.toml:3241-3242 still describe the writer as host-only store pull and cite only the pull callers for the lock. The diff also calls this exact directory creation and sparse metadata write from rollback_commit_if_head_matches under its writer lock. Name both entry points in the shared inventory rows so the next writer audit can trace the rollback lock and destination.
+  created_at: 2026-12-18T18:47:03.835587641Z
+  modified_at: 2026-12-18T18:47:03.835587641Z
+  session_id: 01a28a730c8d
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
