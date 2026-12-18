@@ -560,9 +560,18 @@ pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Resul
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ReceiptOutcome {
     Published,
+    /// The receipt proves completion for the captured lease. The lease file
+    /// may have changed since capture. This outcome grants no cleanup permission.
     AlreadyPublished,
-    /// The lease-write flock stayed busy until the deadline.
+    /// The deadline passed before this call got the lease-write flock, and no
+    /// writes occurred. The first ownership read may have used up the time
+    /// even if the flock was free.
     Deferred,
+}
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_RECEIPT_FLOCK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Publish or adopt a lease-bound receipt. A future deadline bounds only the
@@ -588,6 +597,10 @@ pub(crate) fn review_finished_until(
         && lease_record(root, lease)?.is_some_and(|record| review_receipt_recorded(lease, &record))
     {
         return Ok(ReceiptOutcome::AlreadyPublished);
+    }
+    #[cfg(test)]
+    if let Some(publish) = BEFORE_RECEIPT_FLOCK.with(|slot| slot.borrow_mut().take()) {
+        publish();
     }
     let mut entered = false;
     let result = crate::session::with_lease_write_lock_until(root, lease_until, || {

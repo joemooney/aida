@@ -3,6 +3,7 @@ use super::*;
 use crate::ownership::store::{Expect, OwnershipStore};
 use crate::test_env::AmbientGuard;
 use std::fs::{self, File};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 fn fixture() -> (tempfile::TempDir, AmbientGuard, crate::SessionLease) {
@@ -71,13 +72,49 @@ fn receipt_count(root: &Path) -> usize {
         .count()
 }
 
-fn hold_writer(root: &Path) -> File {
+fn writer_lock_file(root: &Path) -> File {
     let path = root
         .join(".aida/sessions")
         .join(crate::session::LEASE_WRITE_LOCK);
-    let file = File::create(path).unwrap();
-    fs2::FileExt::lock_exclusive(&file).unwrap();
+    File::create(path).unwrap()
+}
+
+fn hold_writer(root: &Path) -> File {
+    let file = writer_lock_file(root);
+    fs2::FileExt::try_lock_exclusive(&file).unwrap();
     file
+}
+
+fn assert_receipt_with_busy_writer(
+    root: &Path,
+    lease: &crate::SessionLease,
+    wait: Duration,
+    expected: ReceiptOutcome,
+) {
+    let root_owned = root.to_owned();
+    let (ready, started) = mpsc::channel();
+    let (release, stop) = mpsc::channel();
+    let watchdog = Duration::from_secs(10);
+    let writer = std::thread::spawn(move || {
+        let _lock = hold_writer(&root_owned);
+        ready.send(()).unwrap();
+        let _ = stop.recv_timeout(watchdog);
+    });
+    started.recv_timeout(watchdog).expect("lease writer ready");
+    let start = Instant::now();
+    let outcome = try_receipt(root, lease, wait);
+    let elapsed = start.elapsed();
+    let lock_probe = fs2::FileExt::try_lock_exclusive(&writer_lock_file(root));
+    let _ = release.send(());
+    writer.join().unwrap();
+    assert!(
+        matches!(lock_probe, Err(error) if error.kind() == std::io::ErrorKind::WouldBlock),
+        "lease writer released the flock before the receipt call returned"
+    );
+    if wait == BUSY {
+        assert!(elapsed < Duration::from_secs(5), "receipt took {elapsed:?}");
+    }
+    assert_eq!(outcome.unwrap(), expected);
 }
 
 const READY: Duration = Duration::from_secs(30);
@@ -99,18 +136,10 @@ fn bug2863_exact_receipt_is_adopted_past_a_busy_lease_writer() {
     let (tmp, _ambient, mut lease) = fixture();
     let root = tmp.path();
     publish(root, &lease);
-    let lock = hold_writer(root);
-    assert_eq!(
-        try_receipt(root, &lease, READY).unwrap(),
-        ReceiptOutcome::AlreadyPublished
-    );
+    assert_receipt_with_busy_writer(root, &lease, READY, ReceiptOutcome::AlreadyPublished);
     let mut other = lease.clone();
     other.id = "other-review".into();
-    assert_eq!(
-        try_receipt(root, &other, BUSY).unwrap(),
-        ReceiptOutcome::Deferred
-    );
-    drop(lock);
+    assert_receipt_with_busy_writer(root, &other, BUSY, ReceiptOutcome::Deferred);
 
     set_holder(root, &lease);
     lease.active_pid = Some(std::process::id());
@@ -118,11 +147,31 @@ fn bug2863_exact_receipt_is_adopted_past_a_busy_lease_writer() {
     lease.active_pid_start_time = crate::process_probe::process_start_identity(std::process::id());
     write_lease(root, &lease);
     publish(root, &lease);
-    let _lock = hold_writer(root);
+    assert_receipt_with_busy_writer(root, &lease, BUSY, ReceiptOutcome::Deferred);
+}
+
+#[test]
+fn bug2863_receipt_that_arrives_during_the_wait_is_adopted() {
+    let (tmp, _ambient, lease) = fixture();
+    let root = tmp.path();
+    assert_eq!(receipt_count(root), 0);
+    let publication_root = root.to_owned();
+    let publication_lease = lease.clone();
+    let (published, first_publication) = mpsc::channel();
+    BEFORE_RECEIPT_FLOCK.with(|slot| {
+        slot.replace(Some(Box::new(move || {
+            review_finished(&publication_root, &publication_lease).unwrap();
+            let record = lease_record(&publication_root, &publication_lease).unwrap();
+            published.send(record.unwrap()).unwrap();
+        })));
+    });
     assert_eq!(
-        try_receipt(root, &lease, BUSY).unwrap(),
-        ReceiptOutcome::Deferred
+        try_receipt(root, &lease, READY).unwrap(),
+        ReceiptOutcome::AlreadyPublished
     );
+    let recorded = first_publication.try_recv().expect("receipt seam ran");
+    assert_eq!(receipt_count(root), 1);
+    assert_eq!(lease_record(root, &lease).unwrap(), Some(recorded));
 }
 
 #[test]
