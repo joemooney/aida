@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T18:24:43.509193873Z
+modified_at: 2026-12-18T18:25:26.589504538Z
 req_type: Story
 tags:
 - adopter
@@ -37,11 +37,16 @@ tags:
 - deferred-comment:finding-hash:2b6b7b8c
 - deferred-comment:finding-hash:2b7e4fde
 - deferred-comment:finding-hash:37388a9e
+- deferred-comment:finding-hash:4a8b3c00
 - deferred-comment:finding-hash:4b8315da
 - deferred-comment:finding-hash:65153f71
+- deferred-comment:finding-hash:77630f07
 - deferred-comment:finding-hash:9c2fc5f0
+- deferred-comment:finding-hash:ab04c77a
 - deferred-comment:finding-hash:ad6cc359
 - deferred-comment:finding-hash:aedbbb11
+- deferred-comment:finding-hash:cd39b234
+- deferred-comment:finding-hash:d2fcb5dc
 - deferred-comment:finding-hash:d810b1c7
 - deferred-comment:finding-hash:e20b7a40
 - deferred-comment:finding-hash:f5b8ea4f
@@ -590,6 +595,66 @@ comments:
   created_at: 2026-12-18T18:22:04.375912546Z
   modified_at: 2026-12-18T18:22:04.375912546Z
   session_id: 01a28a431677
+- id: 01a28a66-d935-70c1-9ceb-832424839913
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd39b234
+
+    from-review:PR-6322
+    Reviewed sha: 013c4bd572c8d44020d8dbd280d5c993be460fe1
+
+    Deferred follow-up. repo_context.rs:65–77 documents a 4,096-byte external-symbol limit while MAX_SLICE_BYTES is 5,120. Align the documentation with the current limit. The same behavior is present on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f.
+  created_at: 2026-12-18T18:25:25.813413108Z
+  modified_at: 2026-12-18T18:25:25.813413108Z
+  session_id: 01a28a6387de
+- id: 01a28a66-d9ec-7832-b586-1f60e459eb16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab04c77a
+
+    from-review:PR-6322
+    Reviewed sha: 013c4bd572c8d44020d8dbd280d5c993be460fe1
+
+    Deferred follow-up. repo_context.rs:306–307 uses a character count in the guideline excerpt fallback. A 7,000-character unsectioned document made of two-byte characters yields a 12,288-byte excerpt rather than at most 6,144 bytes. Truncate at a UTF-8 boundary within the byte budget and add a multibyte fallback regression. The same behavior is present on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f.
+  created_at: 2026-12-18T18:25:25.996232712Z
+  modified_at: 2026-12-18T18:25:25.996232712Z
+  session_id: 01a28a6387de
+- id: 01a28a66-daa9-74f2-9748-9cb3b3ff21da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77630f07
+
+    from-review:PR-6322
+    Reviewed sha: 013c4bd572c8d44020d8dbd280d5c993be460fe1
+
+    Deferred follow-up. repo_context.rs:132–160 visits the root before nested directories and stops after two manifests. With two eligible root manifests and packages/app/package.json beside the reviewed package, the section labeled Nearest Package & Dependency Manifest Context omits the package manifest. Prioritize closer candidate directories with deterministic ties. The same behavior is present on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f.
+  created_at: 2026-12-18T18:25:26.185711521Z
+  modified_at: 2026-12-18T18:25:26.185711521Z
+  session_id: 01a28a6387de
+- id: 01a28a66-db68-7bb3-a4b2-726efa283422
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2fcb5dc
+
+    from-review:PR-6322
+    Reviewed sha: 013c4bd572c8d44020d8dbd280d5c993be460fe1
+
+    Deferred follow-up. repo_context.rs:204–221 and 352–367 convert the backslashes in encoded batch directory names to slash separators and then send the resulting bytes directly to the readers. A package directory containing a literal backslash loses its own guideline or test entrypoint on Linux. Preserve display-path identity for comparisons and decode each candidate before the revision-pinned read. The same behavior is present on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f.
+  created_at: 2026-12-18T18:25:26.376891273Z
+  modified_at: 2026-12-18T18:25:26.376891273Z
+  session_id: 01a28a6387de
+- id: 01a28a66-dc3d-7cd3-bc75-fb45bd0e42cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a8b3c00
+
+    from-review:PR-6322
+    Reviewed sha: 013c4bd572c8d44020d8dbd280d5c993be460fe1
+
+    Deferred follow-up. repo_context.rs:211 skips the candidate guideline when its path is also in the batch, even though line 220 reads from the trusted base. A batch containing the sole applicable AGENTS.md and source code omits that base version from the trusted guideline section. Read the base version even when the head edits that path, and cover both paths being in the same batch. The same behavior is present on pinned main 31b96cd0f8ba85a11998fd51e1619219d296822f.
+  created_at: 2026-12-18T18:25:26.589499512Z
+  modified_at: 2026-12-18T18:25:26.589499512Z
+  session_id: 01a28a6387de
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
