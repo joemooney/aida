@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T09:45:50.755472013Z
+modified_at: 2026-12-18T09:50:47.340370300Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -893,6 +893,23 @@ comments:
   created_at: 2026-12-18T09:45:50.755466662Z
   modified_at: 2026-12-18T09:45:50.755466662Z
   session_id: 01a288538e42
+- id: 01a2888f-af14-7070-a72e-a618b412df52
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-18 02:50 MST: PR 6287 is closed at 04f0f865d7a after its one fix round, branch story-3607-s4pb2a-train-uses-proof kept. The last review (request-changes) left two blockers, both real: (1) when the required-check policy changes between the reads, a required check that has not registered yet loses the pending rows that hold the train back. The effect is fail-closed (the train stops; nothing wrong lands), but it is a regression in the wait. (2) No test shows that a train whose proof is withdrawn at the final gate keeps its journal and member and then lands on resume. This is landing machinery, so it does not land on a ruling. F1 to F5 of the first review are addressed in the branch and their code is reused.
+
+    RE-SLICE, two PRs, codex, strict, Refs, main track, one after the other:
+
+    S4'b2a-1, the verdict only (no producer of it yet), at most 150 changed lines: CiVerdict::Skipped, its handling in drive_into, in the journal's resume arm and in the trial record ("skipped"; no green time is recorded). Tests with FakeForge: a skipped train lands and records "skipped"; and the full F6 sequence: the first run ends in TrainCiUnavailable at landing, the journal keeps the same train PR, member and head, nothing is ejected and no second train is opened, then resume_for gets Skipped and lands that same head. Must fail: the resume arm without Skipped; TrainCiUnavailable treated as terminal. Until the second slice the variant has no producer in production code, so it carries cfg_attr(not(test), expect(dead_code)), which the second slice has to remove. The train behaves as today in every mode.
+
+    S4'b2a-2, the proof at both waits, after the first is on main, at most 260 changed lines: the rest of the branch (omission helper, skip_identical, refresh, both call sites, their tests), with ONE change of the rule for blocker 1. It replaces the check for registered protected names: pending CI rows are omitted only if EVERY name in the required list that this gate judges with already has a passed row outside the runs to be omitted. So a required name that is pending, red or not registered prevents omission, at both waits. Test: required = hold + Build, Build not registered: nothing is omitted and the state is Pending, not Missing; the same when Build is registered and pending.
+
+    Accepted as they are in the branch: with skip-disjoint set, the waits use no proof and say nothing (the train check already shows that this mode is not available); once omission is allowed, all rows of that pending ci.yml run go, also its green ones, because a red job prevents omission. Each must-fail mutation runs alone.
+    S4'b2b is drafted against S4'b2a-2, not against this branch.
+  created_at: 2026-12-18T09:50:47.340370300Z
+  modified_at: 2026-12-18T09:50:47.340370300Z
+  session_id: 01a2885c-ebb4-7d40-a9a1-f98bf67a0c62
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
