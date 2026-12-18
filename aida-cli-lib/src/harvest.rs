@@ -2,7 +2,7 @@
 //! (STORY-1178 slice 2 of the reconstitution loop, EPIC-70).
 //!
 //! After a change lands on a branch, the store should still be sufficient to
-//! reconstitute what was built. `harvest` closes that gap: it hands a headless
+//! rebuild the behavior. `harvest` closes that gap: it hands a headless
 //! agent the diff plus the spec's contract (existing acceptance criteria,
 //! linked decisions, prior `[aida:sem]` micro-decisions) and asks for the
 //! *observable, non-obvious* facts the diff established that the store does
@@ -910,8 +910,7 @@ pub(crate) fn mark_consumed(file: &Path) -> std::io::Result<()> {
 /// Flags the handler resolves from the clap subcommand.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct HarvestOptions {
-    // TASK-1248: confirm candidates from a file (a `reconstitute` probe's
-    /// divergence output) instead of running the harvest agent.
+    /// Confirm candidates from a file instead of running the harvest agent.
     pub(crate) from: Option<PathBuf>,
     pub(crate) pr: Option<u64>,
     pub(crate) base: Option<String>,
@@ -1097,7 +1096,7 @@ pub(crate) fn handle_harvest_command(
         .ok_or_else(|| anyhow::anyhow!("requirement not found: {spec}"))?;
     let display = req.display_id();
 
-    // TASK-1248 / ADR-44: a probe's divergence file is a ready candidate set —
+    // A candidates file is a ready candidate set —
     // no diff and no agent run, only the filter + the opt-in checklist.
     // trace:TASK-1248 | ai:claude
     let from_file = opts.from.clone();
@@ -1437,6 +1436,17 @@ pub(crate) fn handle_harvest_command(
 }
 
 #[cfg(test)]
+#[path = "tests/story_3962_reconstitute_removed_tests.rs"]
+mod story_3962_reconstitute_removed_tests;
+
+#[cfg(test)]
+fn harvest_from_fixture(dir: &Path) -> PathBuf {
+    let file = dir.join("t-1-drain-x.json");
+    std::fs::write(&file, r#"{"candidates":[]}"#).unwrap();
+    file
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1660,8 +1670,7 @@ mod tests {
         assert_eq!(acceptance_label_for_text(&existing, "a third thing"), None);
         assert_eq!(normalize_text("  A  b\tC. "), "a b c");
         let dir = tempfile::tempdir().unwrap();
-        let f = dir.path().join("t-1-drain-x.json");
-        std::fs::write(&f, "{\"candidates\":[]}").unwrap();
+        let f = harvest_from_fixture(dir.path());
         assert!(consumed_marker_for(&f).is_none());
         mark_consumed(&f).unwrap();
         let marker = consumed_marker_for(&f).expect("marked");
@@ -1862,8 +1871,7 @@ pub(crate) struct HarvestArgs {
     #[clap(value_parser = crate::spec_arg::spec_id)]
     pub spec: String,
 
-    /// Confirm candidates from a file (e.g. a `reconstitute` probe's
-    /// divergence output) instead of running the harvest agent.
+    /// Confirm candidates from a file instead of running the harvest agent.
     #[clap(long, value_name = "FILE")]
     pub from: Option<std::path::PathBuf>,
 

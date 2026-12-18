@@ -530,7 +530,7 @@ vendor-debt reductions remain later slices. See the [approved sketch](docs/plans
 
 For contributors, reviewers of architecture sketches, and anyone choosing what AIDA benchmarks against. The layering is validated by dependency direction (store and intent modules import no control-plane module; the control plane depends heavily on the store) and by the removal test (remove the control plane and the whole memory lane still works; remove the store and nothing meaningful does). Source: the [2026-09-24 positioning deep-dive](docs/internal/positioning/2026-09-24-spike-86-positioning-from-engineering.md), §3.
 
-1. **The intent store (the data plane).** The git-canonical requirement graph: YAML objects on the orphan `aida-store` branch, stable IDs, typed relationships, comments, the rebuildable cache, and the intent layer that makes the store worth keeping — acceptance criteria, `// trace:` comments, reconstitution, contradiction and gap detection. This is what "requirements management" names, and it is the product. Reconstitution reports probe failures even when recall has no traced-test denominator; a successful agent exit still requires readable, valid probe output, with artifact and headless-log paths retained in failure reasons (see [reporting](docs/cli/08-reporting.md#aida-reconstitute)).
+1. **The intent store (the data plane).** The git-canonical requirement graph: YAML objects on the orphan `aida-store` branch, stable IDs, typed relationships, comments, the rebuildable cache, and the intent layer that makes the store worth keeping — acceptance criteria, `// trace:` comments, reconstitution, contradiction and gap detection. This is what "requirements management" names, and it is the product.
 2. **The control plane (the corpus-integrity layer).** The layer that decides whether work may advance and reports the state of work in flight: the queue, the drain, the orchestrator and its phases, seats, leases, worktree assignment, review verdicts, merge-holds, `BlockedBy` gating, required-check rollups, the event feed, and the surfaces that report on all of it (`aida ps`, drain status, awaiting, doctor). It exists to keep the store true while unreliable agent workers change the code; that is why it takes about half the engineering without being the product. Its two sub-facets have industry names — admission / merge gating (a merge queue) and state reconciliation (actual vs reported vs desired) — and its characteristic defect is a surface asserting a state that is not true: false-green, false-empty, stale reading as current.
 3. **The execution layer.** Isolated worktrees and sessions in which agents (Claude Code, Codex CLI, Antigravity, any harness with a shell) do the work, one spec per worktree, with role-pure seats and deterministic handoffs.
 4. **The surfaces.** CLI, MCP, TUI and web. They display store and control-plane state; none of them is the control plane and none of them is the product's face.
@@ -1384,16 +1384,6 @@ GitHub `aida pr ship` waits on classified CI rows for up to 20 minutes. The
 branch-protection-required checks always take precedence. Unlisted failures
 still block shipping. See [PR lifecycle](docs/cli/04-git-lifecycle.md).
 <!-- trace:TASK-1331 | ai:codex -->
-
-## Reconstitution launch limitation
-
-Store-probe failures are surfaced on stderr even when the recall denominator is
-empty. The current launcher resolves seat authority after entering the isolated
-scratch cwd, which cannot resolve a project roster and can refuse before vendor
-spawn. An exit-zero report therefore does not prove that an agent ran. See the
-[pinned live investigation](docs/internal/testing/task-1327-reconstitution-launch.md);
-TASK-1-224 tracks the authority/configuration-root repair for advisor triage.
-<!-- trace:TASK-1327 | ai:codex -->
 
 `aida pr ship` checks known review, mergeability, stale CI definition, and hold
 blockers before waiting for CI, and repeats the checks before merge. An optional
