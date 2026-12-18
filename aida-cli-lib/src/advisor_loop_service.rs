@@ -1157,6 +1157,8 @@ fn tick_with(
     launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
     reap: impl FnOnce(u32, u64) -> crate::deputy_shell::runner::Reap,
 ) -> Result<Option<u32>> {
+    // Declared before admission so reports flush after the guard. trace:BUG-2863 | ai:codex
+    let mut reports = ReceiptReports(Vec::new());
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
     };
@@ -1264,7 +1266,7 @@ fn tick_with(
         write(&dir, &state)?;
     }
     let before = serde_json::to_vec(&state)?;
-    if !state.retired_grants.is_empty() && reviews_finished(root, &dir)? {
+    if !state.retired_grants.is_empty() && reviews_finished(root, &dir, &mut reports.0)? {
         for id in &state.retired_grants {
             seat_authority::revoke_by_id(id)?;
         }
@@ -1307,7 +1309,7 @@ fn tick_with(
     };
     let mut minted = None;
     let prepared = (|| {
-        reconcile_reviews(root, &dir)?;
+        reports.0.extend(reconcile_reviews(root, &dir)?);
         let log = dir.log(SERVICE_LOG)?; // trace:BUG-2919 | ai:claude
         let stdout = log.try_clone()?;
         let (grant, mut command) = launch(root, &parent, reuse.as_ref())?;
@@ -1428,8 +1430,8 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
 // Reservations do not record grant ancestry, so conservatively protect every
 // unresolved attempt, including unrecorded and unknown descendants.
 // trace:STORY-2571 | ai:codex
-fn reviews_finished(root: &Path, dir: &Directory) -> Result<bool> {
-    reconcile_reviews(root, dir)?;
+fn reviews_finished(root: &Path, dir: &Directory, reports: &mut Vec<String>) -> Result<bool> {
+    reports.extend(reconcile_reviews(root, dir)?);
     Ok(review_blockers(dir)?.is_empty())
 }
 
@@ -1489,16 +1491,16 @@ pub(super) fn retry_blockers(root: &Path, dir: &Directory) -> Result<Vec<String>
 // Reuse the ordinary reservation recovery while holding admission.lock. A
 // controller restart never clears an unrecorded or live review descendant.
 // trace:STORY-2571 | ai:codex
-fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
+pub(super) fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<Vec<String>> {
     if TRAIN {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let Some(bytes) = dir.read(STATE)? else {
         anyhow::ensure!(
             dir.read("initialized")?.is_none(),
             "advisor loop state disappeared after initialization"
         );
-        return Ok(());
+        return Ok(Vec::new());
     };
     let state: State = serde_json::from_slice(&bytes)
         .context("invalid advisor loop state before service restart")?;
@@ -1514,13 +1516,10 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     };
     let mut state = store.load()?;
     let before = serde_json::to_vec(&state)?;
-    store.reconcile_lost_dispatchers(&mut state);
-    // A crash after persisting supersede intent must not leave the service
-    // dependent on an old watcher pass. Finish only with the ordinary complete
-    // process/group proof; a replacement handles signals and ambiguous cases.
-    // trace:STORY-2571 | ai:codex
+    let reports = store.reconcile_lost_dispatchers(&mut state);
+    // Captured receipts settle through watcher advance. trace:BUG-2863 | ai:codex
     for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
-        if attempt.phase == Phase::Superseding && confirm(attempt).is_ok() {
+        if attempt.phase == Phase::Superseding && attempt.review_lease.is_none() && confirm(attempt).is_ok() {
             attempt.phase = Phase::Superseded;
         }
     }
@@ -1528,7 +1527,7 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     if before != serde_json::to_vec(&state)? {
         dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
     }
-    Ok(())
+    Ok(reports)
 }
 
 /// The trusted launcher calls this only after issuing the new advisor grant.

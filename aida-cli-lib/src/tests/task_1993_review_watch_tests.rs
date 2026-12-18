@@ -1934,6 +1934,44 @@ pub(crate) fn bug2863_receipt_wait_never_holds_admission(root: &Path, lease: &cr
     assert_eq!(contend(&|| store.reconcile().map(|()| None)), None);
 }
 
+// trace:BUG-2863 | ai:codex
+pub(crate) fn bug2863_receipt_settlement(root: &Path, lease: &crate::SessionLease, lost: bool) {
+    let (_temp, mut store) = fixture();
+    store.root = root.into();
+    let mut c = change(2457, 1, false);
+    c.head = lease.pr_head_sha.clone().unwrap();
+    let key = c.key();
+    let token = dispatch(select(&store, &c, None, 1).unwrap()).token;
+    bug2863_stop(&store, &key, &token, &bug2863_dead(), lost);
+    store
+        .transaction(&key, |state| {
+            attempt_mut(state, &key, &token).unwrap().review_lease = Some(toml::to_string(lease)?);
+            Ok(())
+        })
+        .unwrap();
+    let attempt = || store.load().unwrap().entries[&key].attempts[0].clone();
+    let ended = || crate::ownership::reader::review_lease_ended(root, lease);
+    let closed = BTreeSet::new();
+    crate::session::with_lease_write_lock(root, || {
+        if !lost {
+            assert!(advance(&store, &key, &token)?.is_some());
+            let _guard = store.dir.admission_lock("bug2863 supervisor")?;
+            service::reconcile_reviews(root, &store.dir)?;
+            assert_eq!(attempt().phase, Phase::Superseding);
+        }
+        assert_eq!(store.prune(&closed)?, 0, "pruned a deferred receipt");
+        assert!(active(&attempt()) && attempt().token == token && !ended());
+        Ok(())
+    })
+    .unwrap();
+    if !lost {
+        assert!(advance(&store, &key, &token).unwrap().is_none());
+        assert_eq!(attempt().phase, Phase::Superseded);
+    }
+    assert_eq!(store.prune(&closed).unwrap(), 1);
+    assert!(ended());
+}
+
 // Settlement and supersession still serialize on admission.lock.
 // trace:BUG-2863 | ai:codex
 #[test]

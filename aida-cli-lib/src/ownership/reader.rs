@@ -548,17 +548,22 @@ pub(crate) fn finished_review_worker_is_gone(lease: &crate::SessionLease) -> boo
 /// teardown retains the tree. Missing/replaced ownership is never repaired here.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_finished(root: &Path, lease: &crate::SessionLease) -> Result<()> {
-    self::review_finished_within(root, lease, None)
+    self::review_finished_within(root, lease, None).map(|_| ())
 }
 
-/// `review_finished`, waiting for the session lease lock only until
-/// `deadline`; a busy lock then fails with an `io::ErrorKind::TimedOut`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Receipt {
+    Done,
+    Deferred,
+}
+
+/// Publish a receipt with an optional deadline for lock acquisition.
 // trace:BUG-2863 | ai:codex
 pub(crate) fn review_finished_within(
     root: &Path,
     lease: &crate::SessionLease,
     deadline: Option<std::time::Instant>,
-) -> Result<()> {
+) -> Result<Receipt> {
     use super::store::{Expect, OwnershipStore};
     // Seat clones cannot publish host ownership evidence. trace:TASK-3777 | ai:codex
     anyhow::ensure!(
@@ -569,7 +574,9 @@ pub(crate) fn review_finished_within(
         crate::pr_lease_takeover::reviewer_target(lease).is_some(),
         "not a review lease"
     );
-    crate::session::with_lease_write_lock_until(root, deadline, || {
+    let mut started = false;
+    let result = crate::session::with_lease_write_lock_until(root, deadline, || {
+        started = true;
         let current: crate::SessionLease = toml::from_str(&std::fs::read_to_string(
             crate::lease_path(root, &lease.id),
         )?)?;
@@ -598,7 +605,22 @@ pub(crate) fn review_finished_within(
                 |cur| super::ops::release(cur, &lease.id, &why),
             )?;
         Ok(())
-    })
+    });
+    classify_receipt_lock(started, result)
+}
+
+fn classify_receipt_lock(started: bool, result: Result<()>) -> Result<Receipt> {
+    // The flock deadline manufactures a timeout without an OS errno.
+    use std::io::{Error, ErrorKind};
+    let io = result
+        .as_ref()
+        .err()
+        .and_then(|e| e.downcast_ref::<Error>());
+    if !started && io.is_some_and(|e| e.kind() == ErrorKind::TimedOut && e.raw_os_error().is_none())
+    {
+        return Ok(Receipt::Deferred);
+    }
+    result.map(|()| Receipt::Done)
 }
 
 /// Journal cleanup of a disposable review tree, accepting bound completion
@@ -732,6 +754,13 @@ pub(crate) fn stamped_agent_gone(lease: &crate::SessionLease) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-2863 | ai:codex
+    #[test]
+    fn bug2863_receipt_body_timeout_is_refused() {
+        let timeout = std::io::Error::from(std::io::ErrorKind::TimedOut);
+        assert!(classify_receipt_lock(true, Err(timeout.into())).is_err());
+    }
     /// A successfully loaded store may legitimately contain no spec for a free-form
     /// scope. Only a failed store read makes resolution evidence unreadable.
     // trace:TASK-3420 | ai:codex

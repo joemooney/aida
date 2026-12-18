@@ -883,10 +883,11 @@ impl Store {
     /// `None` drops no entry.
     fn settle(&self, open: Option<&BTreeSet<String>>) -> Result<usize> {
         // Every writer takes the global lock first, so it alone excludes them.
+        let mut reports = ReceiptReports(Vec::new());
         let _global = self.dir.admission_lock("review-watch pruning state")?;
         let mut state = self.load()?;
         let bytes = serde_json::to_vec(&state)?;
-        self.reconcile_lost_dispatchers(&mut state);
+        reports.0 = self.reconcile_lost_dispatchers(&mut state);
         let before = state.entries.len();
         state.entries.retain(|key, entry| {
             open.is_none_or(|open| open.contains(key))
@@ -895,7 +896,8 @@ impl Store {
                     // Keep live/unknown descendants and distributed claims: a
                     // local discovery result cannot cancel hub authority.
                     // trace:BUG-2640 | ai:codex
-                    (active(attempt) && attempt.admission_hub.is_some())
+                    (active(attempt)
+                        && (attempt.admission_hub.is_some() || attempt.review_lease.is_some()))
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -968,7 +970,8 @@ impl Store {
     /// a claimed review whose terminal receipt was lost (a crash, or a lock
     /// that stayed busy past the deadline). Callers hold the global lock.
     // trace:TASK-1993 | ai:claude
-    fn reconcile_lost_dispatchers(&self, state: &mut State) {
+    fn reconcile_lost_dispatchers(&self, state: &mut State) -> Vec<String> {
+        let mut reports = Vec::new();
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
@@ -1005,7 +1008,7 @@ impl Store {
                         Ok(Receipt::Done) => diagnostic,
                         // The next pass retries. trace:BUG-2863 | ai:codex
                         Ok(Receipt::Deferred) => {
-                            log_deferred_receipt(key, attempt);
+                            reports.push(format!("{key}: {}", deferred_receipt(attempt)));
                             continue;
                         }
                         Err(error) => bounded_diagnostic(&format!(
@@ -1026,6 +1029,7 @@ impl Store {
                 attempt.diagnostic = Some(diagnostic);
             }
         }
+        reports
     }
     /// Blocking review identities this watcher has observed, kept per change
     /// outside state.json so pruning (a draft toggle, close and reopen) can
@@ -2047,6 +2051,7 @@ fn select_with_probes(
             (a.token.clone(), result)
         });
     let mut outcome = Admission::Settled;
+    let mut reports = ReceiptReports(Vec::new());
     let action = store.transaction(&key, |state| {
         // trace:STORY-2571 | ai:codex
         service::check_controller_locked(&store.root, &store.dir)?;
@@ -2065,7 +2070,7 @@ fn select_with_probes(
         if let Some(reason) = reviewer_marker_block(store, change) {
             return Ok(Action::Skip(reason));
         }
-        store.reconcile_lost_dispatchers(state);
+        reports.0 = store.reconcile_lost_dispatchers(state);
         let total = state.entries.values().flat_map(|e| &e.attempts).filter(|a| active(a)).count();
         // Apply this watcher's limit under the admission lock. Existing reviews
         // count against a changed cap without needing to drain first.
@@ -2752,6 +2757,7 @@ fn supersede(
 fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let key = key.to_string();
     // Confirm, or claim the next signal; never signal under the lock.
+    let mut reports = ReceiptReports(Vec::new());
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
         else {
@@ -2759,23 +2765,14 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         };
         let cause = match confirm(a) {
             Ok(()) => {
-                // Process exit frees watcher capacity even when best-effort
-                // ownership evidence cannot be recorded. Pickup still requires
-                // a valid receipt before retiring the retained checkout.
-                // trace:BUG-2498 | ai:codex
                 match finish_confirmed_review(&store.root, a) {
                     Ok(Receipt::Done) => {}
-                    // Untouched; it holds its slot until a later pass.
-                    // trace:BUG-2863 | ai:codex
-                    Ok(Receipt::Deferred) => {
-                        log_deferred_receipt(&key, a);
-                        return Ok(Err(RECEIPT_DEFERRED.to_string()));
-                    }
+                    Ok(Receipt::Deferred) => return Ok(Err(deferred_receipt(a))),
                     Err(error) => {
                         let diagnostic = bounded_diagnostic(&format!(
                             "review completion receipt refused; retained checkout requires recovery: {error:#}"
                         ));
-                        eprintln!("{key}: {diagnostic}");
+                        reports.0.push(format!("{key}: {diagnostic}"));
                         a.diagnostic = Some(diagnostic);
                     }
                 }
@@ -2860,10 +2857,7 @@ fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<Receipt> {
             // writer here; leave the attempt as it is for the next pass.
             // trace:BUG-2863 | ai:codex
             let deadline = std::time::Instant::now() + RECEIPT_LOCK_WAIT;
-            match crate::ownership::reader::review_finished_within(root, &lease, Some(deadline)) {
-                Err(e) if lease_lock_timed_out(&e) => return Ok(Receipt::Deferred),
-                other => other?,
-            }
+            return crate::ownership::reader::review_finished_within(root, &lease, Some(deadline));
         }
     }
     Ok(Receipt::Done)
@@ -2874,31 +2868,23 @@ fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<Receipt> {
 // trace:BUG-2863 | ai:codex
 const RECEIPT_LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
 
-/// Whether a completion receipt was published, or deferred because the
-/// session lease lock stayed busy. trace:BUG-2863 | ai:codex
-#[derive(Debug, PartialEq, Eq)]
-enum Receipt {
-    Done,
-    Deferred,
+use crate::ownership::reader::Receipt;
+
+fn deferred_receipt(attempt: &Attempt) -> String {
+    let waited = RECEIPT_LOCK_WAIT.as_millis();
+    let token = &attempt.token;
+    format!("attempt {token}: {RECEIPT_DEFERRED} (waited {waited} ms)")
 }
 
-// `TimedOut`, never `WouldBlock`: `is_busy` must not read a deferred receipt
-// as a busy watcher admission. trace:BUG-2863 | ai:codex
-fn lease_lock_timed_out(error: &anyhow::Error) -> bool {
-    error.chain().any(|e| {
-        e.downcast_ref::<std::io::Error>()
-            .is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut)
-    })
-}
+// Declare before admission/transaction guards so logging follows their release.
+struct ReceiptReports(Vec<String>);
 
-/// One visible line per deferred receipt; the attempt itself is untouched.
-// trace:BUG-2863 | ai:codex
-fn log_deferred_receipt(key: &str, attempt: &Attempt) {
-    eprintln!(
-        "{key}: attempt {}: {RECEIPT_DEFERRED} (waited {} ms)",
-        attempt.token,
-        RECEIPT_LOCK_WAIT.as_millis()
-    );
+impl Drop for ReceiptReports {
+    fn drop(&mut self) {
+        for report in &self.0 {
+            eprintln!("{report}");
+        }
+    }
 }
 
 const RECEIPT_DEFERRED: &str = "completion receipt waits for the session lease lock";
@@ -5760,7 +5746,8 @@ mod tests;
 #[cfg(test)]
 pub(crate) use tests::{
     bug2498_confirm_superseded, bug2498_review_worktree_release_allows_one_watch_setup_retry,
-    bug2521_assert_peer_waiting_backoff, bug2863_receipt_wait_never_holds_admission,
+    bug2521_assert_peer_waiting_backoff, bug2863_receipt_settlement,
+    bug2863_receipt_wait_never_holds_admission,
 };
 
 // Real process fixtures: Linux only. trace:TASK-1945 | ai:claude
