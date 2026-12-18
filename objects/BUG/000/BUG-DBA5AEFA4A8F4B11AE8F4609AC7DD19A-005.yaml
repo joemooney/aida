@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T14:17:38.574930083Z
+modified_at: 2026-12-18T14:19:09.994657893Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2178,6 +2178,15 @@ comments:
   created_at: 2026-12-18T14:17:38.574925844Z
   modified_at: 2026-12-18T14:17:38.574925844Z
   session_id: 01a289815b62
+- id: 01a28985-6406-7bf2-aa76-8f16a32d7976
+  author: joe
+  content: |-
+    ADVISOR RULING on the review of PR 6311 at 19433648a02 (BUG-2863 A2): changes requested, all three findings are valid. F2 counts most: a real flock error at the deadline becomes Deferred and loses its text, and slice B relies on Err versus Deferred (A2-2). F1: the poll sleep is cut to the time left. F3: tests for the deadline at the second ownership read, at the write, and at the replay after a read.
+    One fix round r1 on the same PR, codex, at most 130 added lines, brief .aida/tmp/brief-BUG-2863-sA2-r1-signed.md sha256 e07106954423. Another blocker after it means: close and cut the slice again. The slice stays in operator mode.
+  created_at: 2026-12-18T14:19:09.994657893Z
+  modified_at: 2026-12-18T14:19:09.994657893Z
+  session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
