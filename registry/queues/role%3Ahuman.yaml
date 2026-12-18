@@ -509,3 +509,10 @@
   note: 'operator hold retained; spec:BUG-2970=completed: met (BUG-2970 is completed)'
   added_at: 2026-12-18T03:56:04.008386596Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: 91000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:joe: manual (waiting on joe to decide)'
+  added_at: 2026-12-18T04:56:40.030684609Z
+  for_role: human
