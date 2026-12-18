@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-18T20:17:25.909169725Z
+modified_at: 2026-12-18T23:26:38.839608702Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -492,6 +492,13 @@ comments:
   modified_at: 2026-12-18T20:17:25.909169725Z
   session_id: 01a28ac0-f7ae-7852-b2c8-4ec2e72e1b9e
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28b7a-9ef7-7e61-8a7a-eae9c8ae2f57
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-3183-s1-shadow` at head `92ef5300a15dd4b8067f7214c850fcb1c857a052`.'
+  created_at: 2026-12-18T23:26:38.839603331Z
+  modified_at: 2026-12-18T23:26:38.839603331Z
+  session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
