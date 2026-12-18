@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:32:00.501779762Z
+modified_at: 2026-12-18T00:32:03.407573383Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1754,6 +1754,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 5 full sweep requests changes for BUG-2970. Reviewed original PR head 9507e04ec07972ccbd55049d1930fe3c25dd4d59 as landed tree 7b90a7b1941367248aae72c2ff90c328e7831f54 on protected main 34fec4acd0a4845c6cedfa56c63810777f09eb83. Merge base 2c793dde8b592a2f25879f705195fbad2e685b8a. All ten changed files reviewed. The base-only commit changes intent publication and its docs/tests, so none of the findings depends on the intervening base change. Reviewed with the generated worksheet, BUG-2970 description and signed C5x briefs through round 4 (90694cfb82cd). The advisor accepted the fixed prefix’s possible repeated deferral, the same-host overlap after 24 hours, and local copies persisting until the next pull.. No triage reason was given.'
   created_at: 2026-12-18T00:32:00.501771603Z
   modified_at: 2026-12-18T00:32:00.501771603Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28690-2628-72f2-b938-fe01bf2d9060
+  author: joe
+  content: 'Advisor 2026-12-17 17:37 MST: C5y brief SIGNED: .aida/tmp/brief-BUG-2970-c5y-signed.md (6e12441f5c22; product draft ea49348418b5). CLAUDE claude-opus-5-5, Refs, strict, FRESH branch bug-2970-c5y-one-destination cut from main 34fec4acd0a; ports PR 6243''s code by diff (small-PR rule waived for the carried code only), then F1 one literal verified URL for fetch and push (insteadOf/pushInsteadOf matching => keep claims) and F2 --no-follow-tags; at most 150 new lines. Clean independent review after publish (deletion code).'
+  created_at: 2026-12-18T00:32:03.407573383Z
+  modified_at: 2026-12-18T00:32:03.407573383Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
