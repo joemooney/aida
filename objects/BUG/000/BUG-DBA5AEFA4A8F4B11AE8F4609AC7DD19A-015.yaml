@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T07:39:48.874604575Z
+modified_at: 2026-12-18T07:42:27.347662506Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -608,6 +608,13 @@ comments:
   created_at: 2026-12-18T07:39:31.772341764Z
   modified_at: 2026-12-18T07:39:31.772341764Z
   session_id: 01a288153423
+- id: 01a2881a-2f72-7803-a8e6-a3d1afdbea7f
+  author: joe
+  content: 'ADVISOR RULING 2026-12-18 00:50 MST, PR 6283 / BUG-2883 S2''b, review of 4df93fe6432 (codex, round 1). BLOCKING, fixed in the ONE fix round: (1) the mode pass reopens folders by path, so a swapped aida-intake in a group-writable Git dir redirects it; set modes through the held intake handle, on the four checked folders only, then revalidate. (2) The completing trailer: the one commit cannot be rewritten, so the round also meets AC1 (published is sent > 0) and AC2 (the refusal names the file), with an AC3 trace, and the spec completes truthfully. Accepted: the short window under the owner-only root (R2), later ACL-inherited folders (R3), fb42e3a8 and e9b8419e stay deferred. Brief .aida/tmp/brief-BUG-2883-s2pb-r1-signed.md (42d3092f03dc), codex, at most 130 added lines. Lands only on a clean independent review, else closes.'
+  created_at: 2026-12-18T07:42:27.186867087Z
+  modified_at: 2026-12-18T07:42:27.186867087Z
+  session_id: 01a2880f-7bfe-75e3-8810-3604f9430270
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
