@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T01:50:47.268606431Z
+modified_at: 2026-12-18T02:04:21.144273120Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -729,6 +729,19 @@ comments:
   modified_at: 2026-12-18T01:46:25.285223165Z
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286e4-a518-7030-8085-75638c7324cc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2ce0c5c04ab (PR 6257, round 1).
+    F1: probe_output (aida-core/src/store_hooks.rs) now calls git_ops::protect_private_checkout_probe only under cfg(feature = "native"), the same gate as git_ops in lib.rs. The function itself has no unix cfg, so the guard uses native alone. Without native, the parameter's mut is silenced with cfg_attr(allow(unused_mut)). With native nothing changes.
+    Evidence: without the guard, cargo check -p aida-core --no-default-features reports E0433 at store_hooks.rs:19 (64 errors). With the guard that error is gone (63). The remaining 63 errors are already on main 7701326d828 (team.rs:422, gates.rs:20, store_hooks templates, worktree_pool, mailbox_logical and others) in files this PR leaves as they are, so that check cannot reach rc=0 in this round. The brief's premise that it passes on main is wrong; a follow-up is needed if a no-native aida-core build is meant to be supported.
+    Green: check aida-core+aida-cli-lib; check aida-cli --no-default-features; aida-ci-guards --lib; make check-ci-fast; cargo fmt --check; targeted test git_ops/store_hooks/bug_2840: 247 passed, 0 failed.
+    F2 deferred per ruling. Residual risk: none new; the change is 3 lines and compile-only.
+  created_at: 2026-12-18T02:04:21.144273120Z
+  modified_at: 2026-12-18T02:04:21.144273120Z
+  session_id: 01a286d7f483
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
