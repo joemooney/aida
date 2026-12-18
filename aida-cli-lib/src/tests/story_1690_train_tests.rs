@@ -1949,6 +1949,9 @@ struct FakeForge {
     rechecks: usize,
     merge_refused: bool,
     ci_unreadable: bool,
+    // trace:STORY-3607 | ai:codex
+    ci_skipped: bool,
+    final_gate_unavailable: Option<String>,
     // trace:STORY-2401 | ai:codex
     confirmation: Option<crate::forge_observed::Confirmed>,
     // trace:BUG-2423 | ai:codex
@@ -2077,6 +2080,9 @@ impl TrainForge for FakeForge {
                 |secs| clock.set(clock.get() + secs),
             );
         }
+        if self.ci_skipped {
+            return Ok(CiVerdict::Skipped);
+        }
         Ok(CiVerdict::Green)
     }
     fn trial_api(&self) -> check::TrialApi {
@@ -2152,6 +2158,9 @@ impl TrainForge for FakeForge {
         Ok(())
     }
     fn merge(&mut self, change: &crate::forge::ChangeRef, tip: &str) -> Result<()> {
+        if let Some(why) = self.final_gate_unavailable.take() {
+            return Err(TrainCiUnavailable(why).into());
+        }
         // trace:BUG-2433 | ai:claude
         if self.merge_refused {
             anyhow::bail!("train is under review");
@@ -7929,6 +7938,76 @@ fn trial(lines: &[(&str, u64, &str)]) -> (tempfile::TempDir, std::path::PathBuf)
         .and_then(|()| std::fs::write(dir.join("train-ci-trial.jsonl"), body))
         .unwrap();
     (root, dir)
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_a_skipped_train_lands_and_records_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut forge = FakeForge::mains(&["m0"]);
+    forge.ci_skipped = true;
+    forge.on_main = vec![("Lcar1".into(), "m0".into())];
+    let mut rails = ForgeRails::new(&mut forge, "skip".into()).with_journal(dir.path());
+    let out = drive(&mut rails, fms(&[1])).unwrap();
+    assert_eq!(out.landed, [(1, "car1".into())]);
+    drop(rails);
+    assert_eq!(forge.merged.len(), 1);
+    let trial =
+        std::fs::read_to_string(dir.path().join(concat!("train-ci-", "trial.jsonl"))).unwrap();
+    assert!(trial.contains(r#""result":"skipped""#), "{trial}");
+    assert!(!trial.contains(r#""result":"green""#), "{trial}");
+
+    let mut rails = ForgeRails::new(&mut forge, "direct".into());
+    let train = train_of("m0", &fms(&[1]));
+    assert_eq!(rails.test(&[train]).unwrap(), [CiVerdict::Skipped]);
+    assert!(rails.green_times.is_empty(), "{:?}", rails.green_times);
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_a_skipped_train_resumes_after_final_gate_unavailability() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut forge = FakeForge::mains(&["m0"]);
+    forge.ci_skipped = true;
+    forge.final_gate_unavailable = Some("final gate CI unavailable".into());
+    forge.on_main = vec![("Lcar1".into(), "m0".into())];
+    let members = fms(&[1]);
+    let mut rails = ForgeRails::new(&mut forge, "skip".into()).with_journal(dir.path());
+    let first = drive(&mut rails, members.clone()).unwrap();
+    assert!(first.ejected.is_empty(), "{:?}", first.ejected);
+    assert!(first.landed.is_empty());
+    assert!(first.error.unwrap().contains("final gate CI unavailable"));
+    drop(rails);
+    assert!(forge.merged.is_empty());
+    assert!(forge.retired.is_empty());
+    assert_eq!(forge.opened, 1);
+    assert_eq!(forge.wait_calls, 1);
+    assert_eq!(forge.rechecks, 0);
+
+    let saved = journal::entries(dir.path()).unwrap();
+    let [entry] = saved.as_slice() else {
+        panic!("expected one unfinished journal, found {}", saved.len());
+    };
+    let change_id = entry.change_id.unwrap();
+    let branch = &entry.branch;
+    let tip = &entry.train.tip;
+    let [car] = entry.train.cars.as_slice() else {
+        panic!("expected one saved member");
+    };
+    assert_eq!(car.member.pr, members[0].pr);
+    assert_eq!(car.member.head, members[0].head);
+
+    let mut rails = ForgeRails::new(&mut forge, "resume".into()).with_journal(dir.path());
+    let second = rails.resume_for(Some(&[1])).unwrap();
+    assert!(second.ejected.is_empty(), "{:?}", second.ejected);
+    assert_eq!(&rails.change_for(tip).unwrap().branch, branch);
+    drop(rails);
+    assert_eq!(forge.wait_calls, 2);
+    assert_eq!(forge.merged, [(change_id, tip.clone())]);
+    assert_eq!(second.landed, [(1, "Lcar1".into())]);
+    assert_eq!(forge.opened, 1);
+    assert!(forge.retired.is_empty());
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
 }
 
 #[test]
