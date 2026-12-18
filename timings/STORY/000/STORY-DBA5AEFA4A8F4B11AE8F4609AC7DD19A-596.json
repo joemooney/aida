@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-596",
+  "publishes": [
+    {
+      "at": "2026-12-18T02:11:51.862553738Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-18T02:11:51.535199993Z",
+      "spec": "STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-596",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "eea44628dce6a09e636eec950d9cdfde22c3f3b9",
+        "pr": 6256,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
