@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T09:38:32.525676237Z
+modified_at: 2026-12-18T10:26:35.839394903Z
 req_type: Bug
 tags:
 - agreed-id
@@ -527,6 +527,26 @@ comments:
   modified_at: 2026-12-18T08:53:47.300441187Z
   session_id: 01a28844-b7e6-7100-a43d-2fdda3d5a4f1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a288b0-7724-7073-a7ab-1db7720594a6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 14f001172c6145a151aaf1623f1f1d8191d20da6 with pending tree 4960d6fa9e5c48bb3e2f474187d784527a403623. Reviewed the merge-base diff and the native working-tree diff. The slice adds 77 lines and removes 3 across the four permitted files.
+
+    AC1 (local guard) [evidence: behavioral-test] The agreed-label case in `gate/tests/bug_2702_promotion_cover_tests.rs:274` passed on main’s production code. The refresh portion remains with the caller.
+
+    AC2 [evidence: behavioral-test] The same fixture checks two unresolved named IDs and a readable store HEAD at line 278, committed malformed metadata at line 311, and the original cover/refusal cases. M1 and M2 failed T2, and M3 failed T3. The required final test run passed on the pending publication tree.
+
+    Strict probes [evidence: manual-inspection] The collector at `gate/mandate_ship.rs:921` reuses the decision’s ordered subjects and named/current predicate. The existing normalization and alias rules cover casing and whitespace. The single-ID and multiple-ID wording are distinct, and the empty-list case cannot arise from this decision. A missing store marker or failed HEAD read produces the unreadable-store diagnostic. A concurrent HEAD move can change the displayed SHA. The read happens after the refusal, so it cannot affect coverage, approval, or authority.
+
+    Train classification [evidence: manual-inspection] `pr_train.rs:3274` preserves the preview’s unavailable classification. A direct fixture assertion would need access to a private field. The actor classifier already reports both variants as unverified.
+
+    Residual limitation: pulling cannot resolve a label claimed by two current records.
+  created_at: 2026-12-18T10:26:35.839394903Z
+  modified_at: 2026-12-18T10:26:35.839394903Z
+  session_id: 01a288843562
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
