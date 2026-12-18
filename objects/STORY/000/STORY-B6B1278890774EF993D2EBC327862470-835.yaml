@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T17:05:42.922709915Z
+modified_at: 2026-12-18T17:46:12.124576878Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -1910,6 +1910,29 @@ comments:
   modified_at: 2026-12-18T17:01:05.650650219Z
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28a42-ef9f-7402-83a3-269717bb50d6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `913701467282903af23a27d51eddc8132a278df3` plus native pending diff SHA-256 `495c1e297696331d52f35d4b08b8c9762ef403cc627c227e45f08781f41cb4cf`. The native seat leaves the commit to the host.
+
+    AC1: [evidence: behavioral-test] This Refs slice revalidates each existing automatic cover and release cover after the journal checkpoint. The automatic, manual, retry and positive-control tests exercise the GitHub transport hook in `aida-cli-lib/src/forge.rs:2503` and the single-read check in `aida-cli-lib/src/pr_train_verified.rs:194`. Initial admission and policy changes are outside this slice.
+    AC2: N/A. Landing and spec-history credit are outside this slice.
+    AC3: [evidence: behavioral-test] The one-read test checks a real tombstone, narrowed supervised flag, narrowed scope, unchanged cover and missing record. The expiry test checks one second before expiry and exact expiry in `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:483`. The checkpoint-stop tests exercise the refusal before the first GitHub launch and on retry. The hold re-arm test checks durable resume intent after a late refusal.
+    AC4: N/A. Enabling the knob is a separate follow-up.
+
+    1. Cross-reference consistency. The loaded mandate ID and principal go through the existing equality checks. The matching validation warning still uses the same record path as the loader.
+    2. Format edge cases. The port reuses the validated record parser and canonical hold reader. The transport unreadable-record test exercises malformed JSON and a refused file mode.
+    3. Multiplicity. The transport check visits both present slots for each built car. With no covers, the existing earlier checks apply. Any unreadable or ended cover stops the attempt. Canonical hold checks cover the train PR and the cars.
+    4. Adversarial inputs. A stopped but readable record and an explicit non-ship scope both refuse. The active fixture is a positive control. The hook tests the final hold read on both a member and the train, but cannot distinguish hold-before-cover from cover-before-hold.
+    5. Authority. The crate-visible helper checks only caller-provided state. Existing admission, structure and merge-lease requirements precede the new refusal. Test-only checkpoint hooks add no production authority. S3-2 adds the floor, seat and grant reads here. The final local-read-to-spawn window and the bounded ETXTBSY retry within an attempt remain accepted limits.
+
+    The direct tests passed (2/2), and P1–P4 each produced the expected failed assertion. The fast source gate passed all 51 checks. The transport mutations and the final exact-tree run are tracked in the publication evidence.
+  created_at: 2026-12-18T17:46:12.124576878Z
+  modified_at: 2026-12-18T17:46:12.124576878Z
+  session_id: 01a28a1d9cbd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
