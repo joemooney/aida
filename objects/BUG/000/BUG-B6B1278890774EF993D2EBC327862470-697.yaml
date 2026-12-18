@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T01:44:51.489895985Z
+modified_at: 2026-12-18T01:56:11.661688866Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1867,6 +1867,13 @@ comments:
   created_at: 2026-12-18T01:42:27.308279282Z
   modified_at: 2026-12-18T01:42:27.308279282Z
   session_id: 01a286a2832d
+- id: 01a286dd-2ded-7881-a7af-8763572583a2
+  author: joe
+  content: 'ADVISOR RULING 19:02 MST: C5z brief SIGNED: .aida/tmp/brief-BUG-2970-c5z-signed.md (sha256 5909ab567579), Claude, fresh branch bug-2970-c5z-local-commit off main, ONE commit, <=300 lines, Refs, clean independent review, no landing on a ruling. Rulings on product''s doubts: R1 a missing holder clone is gone only if its parent dir exists and is readable (an absent mount keeps the claim). R2 the modify/delete WEDGE is blocking: one resolver arm in the store rebase, for coordination/leases/ paths deleted locally and present on the hub, keeps the hub''s file (a newer claim beats an expiry), with test g; that arm is in scope. R3 240 s accepted. R4 carried lines count; drop test f first if over. R5 say whether starvation remains (500 cap after the liveness filter).'
+  created_at: 2026-12-18T01:56:11.661688866Z
+  modified_at: 2026-12-18T01:56:11.661688866Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
