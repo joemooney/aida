@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T00:05:42.339692079Z
+modified_at: 2026-12-18T00:05:43.909523464Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:11fc8181
@@ -538,6 +538,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for PR #6254 at d28eef86c21c496ee75ae6f0b554e706539c9409. Reviewed the entire generated diff as landed on protected main 34fec4acd0a4845c6cedfa56c63810777f09eb83 (tree 0ccec31b27377865ea9ae20c6e437d0afe2c07fe). The source head is two commits behind. Neither intervening commit changes the reviewed paths or the cited gate behavior. The signed slice covers skip-identical, keeps the ordinary train and drops the separate persistent stop-skips latch. The findings include reuse of stale source or main evidence, failure to reject an inadequately observed failed main run, two merge-train regressions, missing decision reporting and missing durable gate tests. STORY-3607 is Done, so an intentionally partial Refs publication also needs advisor status reconciliation before landing. At review time the exact head''s FAST gates and compile jobs were pending. Reviewed source and existing evidence under the reviewer policy.. No triage reason was given.'
   created_at: 2026-12-18T00:05:42.339683823Z
   modified_at: 2026-12-18T00:05:42.339683823Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28678-0c42-7ff3-9499-165a140268c8
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:12 MST), PR 6254 / STORY-3607 S4, review of d28eef86c21 (codex, request-changes, round 1). Landing machinery. BLOCKING and fixed in the ONE fix round: F1 stale proof reused during the exact-tip wait (AC2/AC5), F2 a failed newer main run with no usable jobs reads as green (AC5), F3 a healthy train refused when its CI turns green between passes (regression vs main), F4 a red shard folded back to pending (regression vs main), F5+F6 the check and the landing record do not name the proof or the reason to wait (AC6). F7: one durable must-fail test per F1-F6 plus default-always-reads-no-proof; the rest of F7''s list (protected workflow/script/config deltas, multiple cars, base movement after the wait as separate fixtures) is DEFERRED as a follow-up on this spec, not a blocker. F8: the PR keeps the completing trailer (the one commit cannot be rewritten) and must meet every AC at the r1 head. F9: status set back to Approved for the round. Brief .aida/tmp/brief-STORY-3607-s4-r1-signed.md (2c6b92a999c7), codex, at most 300 added lines. A blocking finding after r1 => close with branch kept, re-slice. AIDA''s train_ci stays always.'
+  created_at: 2026-12-18T00:05:43.909523464Z
+  modified_at: 2026-12-18T00:05:43.909523464Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
 history:
