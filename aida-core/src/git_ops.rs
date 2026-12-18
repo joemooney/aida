@@ -3712,16 +3712,19 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
         // A store replays in a private checkout, so a kill leaves the live
         // store untouched; true means replayed. trace:BUG-2840 | ai:claude
         let store = is_store_tree(repo);
-        let mut pin: Vec<&str> = Vec::new();
+        let mut pin: Vec<String> = Vec::new();
         if store {
-            pin.extend(["-c", "rebase.updateRefs=false"]);
-            // The private checkout misses a live-only include that turns signing off.
-            let sign = ["config", "--type=bool", "--default", "false", "--get"];
-            let sign = git(repo, &[&sign[..], &["commit.gpgSign"]].concat());
-            if sign.is_ok_and(|out| out.success && out.stdout.trim() == "false") {
-                pin.extend(["-c", "commit.gpgSign=false"]);
+            pin.extend(["-c".into(), "rebase.updateRefs=false".into()]);
+            // The private checkout misses the live store's includeIf settings; copy them.
+            let keys = r"^(commit\.gpgsign|user\.signingkey|rebase\.rebasemerges|gpg\..*)$";
+            let live = git(repo, &["config", "-z", "--get-regexp", keys]);
+            for entry in live.iter().filter(|out| out.success) {
+                for e in entry.stdout.split('\0').filter(|e| !e.is_empty()) {
+                    pin.extend(["-c".into(), e.replacen('\n', "=", 1)]);
+                }
             }
         }
+        let pin: Vec<&str> = pin.iter().map(String::as_str).collect();
         let replay = |repo: &Path| -> Result<bool> {
             let onto = [&*pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
             let rebased = git(repo, &onto)?;

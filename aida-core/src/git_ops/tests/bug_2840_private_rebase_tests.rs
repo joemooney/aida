@@ -699,13 +699,7 @@ fn failed_rollback_leaves_the_live_store_untouched() {
 fn rollback_keeps_a_live_only_unsigned_setting() {
     let dir = tempfile::tempdir().unwrap();
     let (store, rejected) = rejected(dir.path(), false);
-    run(&store, &["config", "commit.gpgSign", "true"]);
-    run(&store, &["config", "gpg.program", "/bin/false"]);
-    let unsigned = dir.path().join("unsigned");
-    fs::write(&unsigned, "[commit]\ngpgSign=false\n").unwrap();
-    let gitdir = run(&store, &["rev-parse", "--absolute-git-dir"]);
-    let key = format!("includeIf.gitdir:{}.path", gitdir.trim());
-    run(&store, &["config", &key, unsigned.to_str().unwrap()]);
+    live_include(&store, "gitdir", "[commit]\ngpgSign=false\n");
     let sign = ["config", "--type=bool", "--get", "commit.gpgSign"];
     assert_eq!(run(&store, &sign).trim(), "false");
     assert_eq!(run(&ordinary_checkout(&store), &sign).trim(), "true");
@@ -759,4 +753,53 @@ fn rollback_drops_only_its_own_commit() {
     assert_eq!(run(&store, &["rev-parse", "peer"]), peer);
     assert!(run(&store, &["status", "--porcelain"]).is_empty());
     assert_eq!(scratch(&store).read_dir().unwrap().count(), 0);
+}
+
+/// Signing fails by default; `body` is included only for the live store.
+fn live_include(store: &Path, kind: &str, body: &str) {
+    run(store, &["config", "commit.gpgSign", "true"]);
+    run(store, &["config", "gpg.program", "/bin/false"]);
+    let file = store.with_file_name(format!("include-{kind}"));
+    fs::write(&file, body).unwrap();
+    let on = match kind {
+        "gitdir" => run(store, &["rev-parse", "--absolute-git-dir"]),
+        _ => run(store, &["branch", "--show-current"]),
+    };
+    let key = format!("includeIf.{kind}:{on}.path");
+    run(store, &["config", "--add", &key, file.to_str().unwrap()]);
+}
+
+const SIGNER: &str = "#!/bin/sh\n[ \"$3\" = live-key ] || exit 1\ncat > /dev/null\n\
+printf '\\n[GNUPG:] SIG_CREATED \\n' >&2\n\
+printf -- '-----BEGIN PGP SIGNATURE-----\\n\\nx\\n-----END PGP SIGNATURE-----\\n'\n";
+
+// trace:BUG-2840 | ai:claude
+#[test]
+fn rollback_signs_with_a_live_only_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, rejected) = rejected(dir.path(), false);
+    run(&store, &["switch", "-c", "side", "HEAD~1"]);
+    peer_commit(&store, "q", "side");
+    run(&store, &["switch", "aida-store"]);
+    run(&store, &["merge", "--no-ff", "-m", "merged", "side"]);
+    let signer = dir.path().join("signer");
+    fs::write(&signer, SIGNER).unwrap();
+    fs::set_permissions(&signer, fs::Permissions::from_mode(0o755)).unwrap();
+    let signer = signer.display();
+    let key = format!("[user]\nsigningKey=live-key\n[gpg]\nprogram={signer}\n");
+    live_include(&store, "gitdir", &key);
+    live_include(&store, "onbranch", "[rebase]\nrebaseMerges=true\n");
+    let get = ["config", "--get", "user.signingKey"];
+    assert_eq!(run(&store, &get), "live-key");
+    assert!(!git(&ordinary_checkout(&store), &get).unwrap().success);
+    assert!(!rollback_commit_if_head_matches(&store, &rejected).unwrap());
+    let log = log(&store);
+    assert!(!log.contains("rejected"), "{log}");
+    for text in ["peer 1", "peer 2"] {
+        let peer = run(&store, &["log", "-1", "--format=%H", "--grep", text]);
+        assert!(run(&store, &["cat-file", "commit", &peer]).contains("\ngpgsig "));
+    }
+    let merge = run(&store, &["log", "-1", "--format=%P", "--grep", "merged"]);
+    assert_eq!(merge.split(' ').count(), 2, "{log}");
+    assert!(run(&store, &["status", "--porcelain"]).is_empty());
 }
