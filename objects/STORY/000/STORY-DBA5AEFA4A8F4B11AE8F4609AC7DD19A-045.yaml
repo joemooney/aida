@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T00:56:31.284033842Z
+modified_at: 2026-12-18T01:00:07.935453350Z
 req_type: Story
 tags:
 - containment
@@ -440,6 +440,13 @@ comments:
   created_at: 2026-12-18T00:56:31.284030718Z
   modified_at: 2026-12-18T00:56:31.284030718Z
   session_id: 01a286a381b3
+- id: 01a286a9-da7f-7582-b79e-3173da7f1c20
+  author: joe
+  content: 'Advisor 2026-12-17 18:10 MST: S1b SIGNED NARROWED (small-PR rule; product''s 350-line draft 4aa5dbdef00d): .aida/tmp/brief-STORY-3597-s1b-signed.md (9d717308edd3), CLAUDE, Refs, strict, at most 250 lines. S1b = check order with the probe as a closure (called only after every cheap fact holds; still Unknown), the ''image paste off in this seat: <reason>'' line, and the two conditions: local-only branch lookup (GIT_NO_LAZY_FETCH=1, empty GIT_ALLOW_PROTOCOL) and the lookup''s own deadline as a parameter, with tests P3/P4/P5. S1c = the probe module (draft step 2 with P1, P2, P6) from product''s draft text. S1d = the cache. Branch story-3597-s1b-probe is cut after PR 6242 lands.'
+  created_at: 2026-12-18T01:00:07.935453350Z
+  modified_at: 2026-12-18T01:00:07.935453350Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
