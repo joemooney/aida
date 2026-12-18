@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-18T11:10:02.790548Z
+modified_at: 2026-12-18T11:46:50.828764466Z
 req_type: Story
 tags:
 - advisor-loop
@@ -614,6 +614,24 @@ comments:
     A reference merge (commit 1f34a3f2f687, `(Refs STORY-2859)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T15:03:52.160996567Z
   modified_at: 2026-12-14T15:03:52.160996567Z
+- id: 01a288f9-efac-7941-826b-2a49f182a37b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee090071fe67090c6bc0f67551a160bd5a8d342d (base), plus the native seat’s complete pending diff. Diff SHA-256: 36d22125cdddde9803a239f0395dffeef45d41c351c5b5c1e4c67f60a6704512.
+
+    D1 [evidence: behavioral-test] `aida-cli-lib/src/advisor_loop_health.rs:77` applies the withdrawal rule after supervisor assessment. The four fixture cases in `aida-cli-lib/src/tests/story_2859_p1a_tests.rs:149` cover fresh, stale, handoff and missing heartbeat evidence, including the text and JSON diagnostic. M1 and M2 failed in both services on their expected rows.
+
+    D2 [evidence: behavioral-test] `aida-cli-lib/src/advisor_loop_health.rs:151` selects the registered command via `TRAIN`. The whole-string comparison at `aida-cli-lib/src/tests/story_2859_p1a_tests.rs:192` failed only for auto-train under M3.
+
+    Cross-checked both command routes and the receipt field names. The probe still uses its existing parsed receipt and preserves identity failures, missing heartbeat evidence and image handoff outcomes. Each receipt can add the withdrawal diagnostic once. The diff introduces no new parsing, I/O or authority decisions. The original fixture assertions are intact. No actionable defects surfaced in the implementer review.
+
+    Final `story_2859` run passed 8 tests, including both existing expired-drain read-only regressions. The production build check, formatting, ratchets, structural tests, 51 fast gates, 58 CI guard tests and 81 CLI guard tests all passed. The worktree diff matched the reviewed hash after the final test.
+  created_at: 2026-12-18T11:46:50.828764466Z
+  modified_at: 2026-12-18T11:46:50.828764466Z
+  session_id: 01a288d7ff41
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
