@@ -3271,6 +3271,7 @@ impl MemberChecks for LiveChecks<'_> {
                     | LedgerUnreadable(_)
                     | HistoryUnreadable { .. }
                     | SpecsUnresolved(_)
+                    | SpecsMissing { .. } // trace:BUG-2727 | ai:codex
                     | ChangedPathsUnresolved => MemberGateError::Unavailable(message),
                     _ => MemberGateError::Refused(message),
                 };

@@ -772,7 +772,7 @@ fn collect_mandate_cover(
         Some(changed_paths.as_slice()),
         &crate::gate::mandate_gates::ProtectedPaths::of(&gates),
     );
-    let (_, specs, ledger, supervised, _) = collect_on_stable_store(
+    let (store_loaded, specs, ledger, supervised, _) = collect_on_stable_store(
         snapshot,
         stable,
         || {
@@ -915,6 +915,21 @@ fn collect_mandate_cover(
             &gates,
             crate::gate::mandate_gates::GateOp::HoldClear,
         ),
+    })
+    // trace:BUG-2727 | ai:codex
+    .map_err(|refusal| match refusal {
+        MandateRefusal::SpecsUnresolved(Some(_)) => MandateRefusal::SpecsMissing {
+            ids: specs
+                .iter()
+                .filter(|spec| spec.named && spec.current.is_none())
+                .map(|spec| spec.id.clone())
+                .collect(),
+            store_head: (store_loaded && store_root.join(".git").exists())
+                .then(|| crate::gate::review_freshness::git(&store_root, &["rev-parse", "HEAD"]))
+                .and_then(Result::ok)
+                .map(|sha| sha.trim().to_owned()),
+        },
+        refusal => refusal,
     })?;
     // trace:STORY-2771 | ai:claude
     let issued_supervised = matches!(&state, MandateState::Active(m) if m.include_supervised);
