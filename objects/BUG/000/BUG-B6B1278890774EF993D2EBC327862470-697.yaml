@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T01:39:37.526689630Z
+modified_at: 2026-12-18T01:40:40.910344546Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1836,6 +1836,13 @@ comments:
   created_at: 2026-12-18T01:39:37.526685426Z
   modified_at: 2026-12-18T01:39:37.526685426Z
   session_id: 01a286c9a261
+- id: 01a286ce-fa25-7242-ab17-d009dde3937d
+  author: joe
+  content: 'ADVISOR RULING 18:45 MST, PR 6259 (BUG-2970 C5y) at 501b33bc: CLOSED, branch bug-2970-c5y-one-destination kept. The r0 review has 7 blocking findings; 5 of them (remote/path collision, config reread between fetch and push, split HTTP redirects, ref rewind/delete, off-store branch) come from the same design choice: hygiene runs its own unattended network push to the hub. That is the third round (C5x r4/r5, C5y) to fail on destination binding, so the design changes, not the patch. DESIGN FOR C5z (advisor signoff, this comment is the sketch): (1) hygiene adds NO network code: no fetch, no push_exact_to_url, no new store-writers row for a network sink. (2) Expiry removes qualifying claim files in the MANAGED store worktree only, behind the existing linked-store write guard (store_worktree_issue: refuse off aida-store), as one ordinary local store commit. (3) Publication rides the existing store sync (aida db sync --push path, with its approved-hub gate and fast-forward rules); if the hub has renewed a claim, the normal sync merge decides, never the hygiene step. (4) Finding 4 stays BLOCKING in any design: a claim with no lease_id is not proof of absence; revalidate holder liveness (probe_session_liveness/decide_claim as on main) and keep the claim when lease evidence is missing; regression test with a live reviewer whose shared claim has no lease ID. (5) Finding 6: expiry runs AFTER reclaim, or inside its own budget, so reclaim keeps its window; test a slow expiry after a complete reap. (6) Dry run reports ''candidates'', not ''would remove''. Byte-cap starvation stays a noted follow-up. Size <=300 lines, Claude (trust-boundary), Refs BUG-2970, clean independent review, no landing on a ruling.'
+  created_at: 2026-12-18T01:40:40.910344546Z
+  modified_at: 2026-12-18T01:40:40.910344546Z
+  session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
