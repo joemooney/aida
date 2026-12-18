@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T20:53:38.664678661Z
+modified_at: 2026-12-18T21:46:00.678341759Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1212,6 +1212,29 @@ comments:
   modified_at: 2026-12-18T20:49:16.827516542Z
   session_id: 01a28ae8-676d-75e0-b70e-51beb11edcb8
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28b1e-7cc8-75b2-b805-7d503e796b26
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD d412cc2c13259a516b87954379d2ad34c9bdfc60 and the pending four-file port for this Refs-only slice.
+
+    - AC1: [evidence: behavioral-test] The default/always fixture makes zero proof reads (`bug2406_train_tests.rs:3380`).
+    - AC2: [evidence: behavioral-test] The fixture asserts the source run, attempt and tested merge (`pr_train_check.rs:1466`). Refresh rejects a changed or vanished proof, retains a read refusal, and makes no read when the previous proof was refused or absent (`bug2406_train_tests.rs:3361`).
+    - AC3: [evidence: behavioral-test] The helper delegates to the existing evidence reader at `train_ci_display.rs:84`. The shared forge fixtures retain the protected-path and tree-divergence cases in the existing display test (`pr_train_check.rs:1550`).
+    - AC4 and AC6 landing behavior is outside this slice.
+    - AC5: [evidence: behavioral-test] The helper uses the existing main CI evidence reader. The display test preserves the main CI read-failure case (`pr_train_check.rs:1554`).
+    - AC7: [evidence: behavioral-test] The recorded-proof fixture exercises a one-car success and refuses two cars, an alternate policy, and an unreadable pinned revision without forge reads (`pr_train_check.rs:1431`).
+
+    The source guard checks production identifier tokens, including raw identifiers inside token groups, and the display module's visibility (`story_1888_gate_paths_tests.rs:3746`). The helpers have no production callers or authority-granting path.
+
+    Probe findings. The policy and proof reads share the pinned base. Unknown Git revisions and mismatched parents fail closed, and a changed proof cannot survive refresh. Fixture extraction preserves the old reply corpus, with the wrong head selected by a boolean. Test attributes and PATH isolation are preserved. No changes were needed beyond the prescribed port.
+
+    The final lane job passed all 77 tests against pending tree `91f2c9c27cc763e788251bf88932898da2be8a36`. Both Rust guard jobs, the library check without tests, formatting, the ratchet manifest, the structural suite, and all 51 fast gates passed. N1–N5 each failed at the expected assertion.
+  created_at: 2026-12-18T21:46:00.678341759Z
+  modified_at: 2026-12-18T21:46:00.678341759Z
+  session_id: 01a28aee44bf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
