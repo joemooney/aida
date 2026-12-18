@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T09:59:34.832078190Z
+modified_at: 2026-12-18T10:00:05.600113788Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -51,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:7261de3a
 - deferred-comment:finding-hash:74aee7be
 - deferred-comment:finding-hash:764fbc97
+- deferred-comment:finding-hash:7f79b8e3
 - deferred-comment:finding-hash:a0b96ded
 - deferred-comment:finding-hash:a20f4848
 - deferred-comment:finding-hash:aa020944
@@ -58,6 +59,7 @@ tags:
 - deferred-comment:finding-hash:ad7d9d3e
 - deferred-comment:finding-hash:afaf4414
 - deferred-comment:finding-hash:b0345c47
+- deferred-comment:finding-hash:b37bcc6d
 - deferred-comment:finding-hash:b774c88f
 - deferred-comment:finding-hash:c0e8f21e
 - deferred-comment:finding-hash:c6fc731c
@@ -2025,6 +2027,30 @@ comments:
   created_at: 2026-12-18T09:57:48.691834804Z
   modified_at: 2026-12-18T09:57:48.691834804Z
   session_id: 01a2886915d3
+- id: 01a28898-324b-7f81-8183-6cf3e582936d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b37bcc6d
+
+    from-review:PR-6294
+    Reviewed sha: a39693c355d45550ec55f8a430283ef0341de83d
+
+    Pre-lock adoption accepts a receipt for a superseded on-disk lease binding (reader.rs:587–600). Slice A requires that “A different binding or generation stays protected.” Publish a receipt for a dead snapshot, then change a bound field in the same lease file while leaving the holderless receipt on disk. An ordinary child-grant stamp can do this because session/lease_lock.rs:107–130 rewrites the lease without updating ownership. A deadline-based retry with the old snapshot returns AlreadyPublished from the old hash and worker evidence. Expected: refuse the changed binding. The new under-lock path and pinned main 14f001172c6145a151aaf1623f1f1d8191d20da6 both compare the current lease and refuse this input. Require current binding evidence on fast adoption without waiting for the lease-write flock, and add a same-ID changed-lease control with an existing receipt. The new entry point has no production settlement caller in A1.
+  created_at: 2026-12-18T10:00:05.451835617Z
+  modified_at: 2026-12-18T10:00:05.451835617Z
+  session_id: 01a288959a5b
+- id: 01a28898-32e0-73f3-9d02-1b32ed06a33a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f79b8e3
+
+    from-review:PR-6294
+    Reviewed sha: a39693c355d45550ec55f8a430283ef0341de83d
+
+    ReceiptOutcome::Deferred is documented as proof that the writer flock stayed busy (reader.rs:564), but gate/kernel_deps.rs:25–31 can return TimedOut before any flock attempt if the deadline was already reached, including when the preliminary ownership read uses up the window and the flock is free. Document expiration without acquisition so callers do not report contention that was never observed.
+  created_at: 2026-12-18T10:00:05.600109951Z
+  modified_at: 2026-12-18T10:00:05.600109951Z
+  session_id: 01a288959a5b
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
