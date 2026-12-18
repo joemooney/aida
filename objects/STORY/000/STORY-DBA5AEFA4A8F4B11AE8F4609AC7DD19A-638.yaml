@@ -1,0 +1,34 @@
+id: 01a28a80-efa6-7771-8187-f155b6c39dc2
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-638
+title: 'Review PR-6325: [AI:codex] docs(plans): the display probe works through a local stand-in, with the fields that decide its answer (Refs STORY-3597)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28a72`) for branch `story-3597-spike-result`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6325>
+  - Branch: `story-3597-spike-result` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3597
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6325` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T18:53:55.494938737Z
+modified_at: 2026-12-18T18:53:55.494938737Z
+req_type: Story
+filed_at:
+  code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 31b96cd0f8b
+  session: 01a28a7293f6
