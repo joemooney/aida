@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-18T15:43:35.921327552Z
+modified_at: 2026-12-18T16:06:51.295949659Z
 req_type: Story
 tags:
 - adopter
@@ -522,6 +522,22 @@ comments:
     A reference merge (commit 913701467282, `(Refs STORY-4150)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T15:38:20.037385618Z
   modified_at: 2026-12-18T15:38:20.037385618Z
+- id: 01a289e7-fb08-79b2-948b-e539d76d7508
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 913701467282903af23a27d51eddc8132a278df3, the PR 6312 squash on main. Reviewed the native seat's pending diff and the new untracked module. The branch has no commit ahead of main before host publication.
+
+    AC2: [evidence: behavioral-test] The Pass-0 and challenger lookup tests exercise the existing entry points. The scripted parent edit at aida-cli-lib/src/review_prepare.rs:76 and the extracted module at aida-cli-lib/src/review_prepare/lookup.rs:1 both compare byte for byte against the reconstruction from the merge base. The lookup proof emitted `609 609 13 True` and the parent numstat was `4 610`. Other slices are outside this Refs publication.
+
+    Cross-references still use the same names and normalization. The JSON parser and its fallback remain byte-identical. Empty requests, single and multiple hits, and bounded collection follow identical code, with existing Pass-0 and challenger fixture coverage in aida-cli-lib/src/review_prepare/tests.rs:6163 and :6248. The probes included fenced JSON, malformed JSON, option-like queries, and excluded or untracked paths. Existing tests preserve those checks. Path screening and tracked-blob reads resolve to the same functions and no authority entry point changes. No actionable findings from the extraction.
+
+    The final targeted lane test returned exit 0. test result: ok. 138 passed; 0 failed; 0 ignored; 0 measured; 16554 filtered out; finished in 10.71s
+  created_at: 2026-12-18T16:06:51.295949659Z
+  modified_at: 2026-12-18T16:06:51.295949659Z
+  session_id: 01a289d26f66
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
