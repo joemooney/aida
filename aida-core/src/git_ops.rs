@@ -3712,13 +3712,18 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
         // A store replays in a private checkout, so a kill leaves the live
         // store untouched; true means replayed. trace:BUG-2840 | ai:claude
         let store = is_store_tree(repo);
-        let pin: &[&str] = if store {
-            &["-c", "rebase.updateRefs=false"]
-        } else {
-            &[]
-        };
+        let mut pin: Vec<&str> = Vec::new();
+        if store {
+            pin.extend(["-c", "rebase.updateRefs=false"]);
+            // The private checkout misses a live-only include that turns signing off.
+            let sign = ["config", "--type=bool", "--default", "false", "--get"];
+            let sign = git(repo, &[&sign[..], &["commit.gpgSign"]].concat());
+            if sign.is_ok_and(|out| out.success && out.stdout.trim() == "false") {
+                pin.extend(["-c", "commit.gpgSign=false"]);
+            }
+        }
         let replay = |repo: &Path| -> Result<bool> {
-            let onto = [pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
+            let onto = [&*pin, &["rebase", "--onto", parent.as_str(), expected_sha]].concat();
             let rebased = git(repo, &onto)?;
             if rebased.success {
                 return Ok(true);

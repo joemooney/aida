@@ -694,6 +694,28 @@ fn failed_rollback_leaves_the_live_store_untouched() {
     refuses(&store, &rejected, "uncommitted changes");
 }
 
+// trace:BUG-2840 | ai:claude
+#[test]
+fn rollback_keeps_a_live_only_unsigned_setting() {
+    let dir = tempfile::tempdir().unwrap();
+    let (store, rejected) = rejected(dir.path(), false);
+    run(&store, &["config", "commit.gpgSign", "true"]);
+    run(&store, &["config", "gpg.program", "/bin/false"]);
+    let unsigned = dir.path().join("unsigned");
+    fs::write(&unsigned, "[commit]\ngpgSign=false\n").unwrap();
+    let gitdir = run(&store, &["rev-parse", "--absolute-git-dir"]);
+    let key = format!("includeIf.gitdir:{}.path", gitdir.trim());
+    run(&store, &["config", &key, unsigned.to_str().unwrap()]);
+    let sign = ["config", "--type=bool", "--get", "commit.gpgSign"];
+    assert_eq!(run(&store, &sign).trim(), "false");
+    assert_eq!(run(&ordinary_checkout(&store), &sign).trim(), "true");
+    assert!(!rollback_commit_if_head_matches(&store, &rejected).unwrap());
+    let log = log(&store);
+    assert!(!log.contains("rejected"), "{log}");
+    assert!(log.contains("peer 1") && log.contains("peer 2"), "{log}");
+    assert!(run(&store, &["status", "--porcelain"]).is_empty());
+}
+
 fn refuses(store: &Path, rejected: &str, text: &str) {
     let before = live_state(store);
     let error = rollback_commit_if_head_matches(store, rejected).unwrap_err();
