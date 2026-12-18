@@ -1559,6 +1559,29 @@ impl HoldFacts {
     }
 }
 
+// trace:BUG-2727 | ai:codex
+#[derive(Debug, Clone, Eq)]
+pub(crate) struct UnresolvedSpecs {
+    pub ids: Vec<String>,
+    pub store_head: Option<String>,
+}
+
+// The missing subjects identify the refusal. HEAD is diagnostic context.
+impl PartialEq for UnresolvedSpecs {
+    fn eq(&self, other: &Self) -> bool {
+        self.ids == other.ids
+    }
+}
+
+impl From<&str> for UnresolvedSpecs {
+    fn from(id: &str) -> Self {
+        Self {
+            ids: vec![id.into()],
+            store_head: None,
+        }
+    }
+}
+
 /// Why a mandate does not cover this ship.
 // trace:STORY-1698 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1578,7 +1601,7 @@ pub(crate) enum MandateRefusal {
         grant: String,
     },
     OverrideStale,
-    SpecsUnresolved(Option<String>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
+    SpecsUnresolved(Option<UnresolvedSpecs>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
     // trace:TASK-1790 | ai:codex
     TraceEvidenceUnreadable(String),
     // `source`: where the spec came from. trace:BUG-2947 | ai:claude
@@ -1643,8 +1666,16 @@ impl MandateRefusal {
             Self::OverrideStale => {
                 "`--override-stale-approval` is never honoured under a mandate".to_string()
             }
-            Self::SpecsUnresolved(Some(id)) => {
-                format!("Unresolved spec ID {id}. Use full ID in branch name or PR title")
+            Self::SpecsUnresolved(Some(UnresolvedSpecs { ids, store_head: None })) => {
+                format!("Unresolved spec ID {}. Use full ID in branch name or PR title", ids.join(", "))
+            }
+            Self::SpecsUnresolved(Some(UnresolvedSpecs { ids, store_head: Some(head) })) => {
+                let subject = if ids.is_empty() {
+                    "what the PR ships could not be resolved to specs in the store".to_string()
+                } else {
+                    format!("Unresolved spec IDs {}", ids.join(", "))
+                };
+                format!("{subject}. Local store HEAD {head}. Run `aida pull` and retry")
             }
             Self::SpecsUnresolved(None) => {
                 "what the PR ships could not be resolved to specs in the store".to_string()
@@ -2049,7 +2080,7 @@ pub(crate) fn judge_exclusion_spec(
 ) -> std::result::Result<(), MandateRefusal> {
     let id = &spec.id;
     if spec.named && spec.current.is_none() {
-        return Err(MandateRefusal::SpecsUnresolved(Some(id.clone())));
+        return Err(MandateRefusal::SpecsUnresolved(Some(id.as_str().into())));
     }
     let history = match &spec.history {
         Ok(history) => history,
@@ -2162,6 +2193,10 @@ pub(crate) fn require_mandate_human() -> Result<()> {
 mod story_1698_mandate_tests;
 #[cfg(test)]
 pub(crate) use story_1698_mandate_tests::with_unreadable_mandate_config; // trace:TASK-3871 | ai:codex
+
+#[cfg(test)]
+#[path = "tests/bug_2727_mandate_local_labels_tests.rs"]
+mod bug_2727_mandate_local_labels_tests;
 
 #[cfg(test)]
 #[path = "tests/story_b6b_166_mandate_renew_tests.rs"]

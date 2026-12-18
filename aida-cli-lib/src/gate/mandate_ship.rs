@@ -8,7 +8,7 @@
 // mandate-gate
 
 use crate::gate::approval::ship_approval_policy;
-use crate::gate::dispatch_deps::load_store_for_lookup;
+use crate::gate::dispatch_deps::load_store_for_lookup_with_path;
 use crate::pr_cmd::{fetch_change_info_via_resolved_forge, normalized_spec_ids, pr_gate_subject};
 use crate::pr_ship;
 
@@ -112,18 +112,14 @@ pub(crate) fn resolve_exclusion_specs(
 ) -> Vec<crate::gate::mandate::ShipSpec> {
     let mut history_keys_of: Vec<Vec<String>> = Vec::new();
     let mut specs = mandate_exclusion_specs(named, traced, |id, is_named| {
+        // PR subject collection expands node labels. Here require a stored ID.
+        // trace:BUG-2727 | ai:codex
         let req = store.and_then(|store| {
             store
-                .requirements
-                .iter()
-                .find(|r| {
-                    r.spec_id
-                        .as_deref()
-                        .is_some_and(|s| s.eq_ignore_ascii_case(id))
-                        || r.agreed_id
-                            .as_deref()
-                            .is_some_and(|s| s.eq_ignore_ascii_case(id))
-                })
+                .get_requirement_unambiguous(id)
+                .ok()
+                .flatten()
+                .filter(|req| req.matches_id_ignore_case(id))
                 .cloned()
         });
         // TASK-1800: collect any recorded aliases (both spec_id and agreed_id)
@@ -772,11 +768,21 @@ fn collect_mandate_cover(
         Some(changed_paths.as_slice()),
         &crate::gate::mandate_gates::ProtectedPaths::of(&gates),
     );
+    let mut store_head = String::new();
     let (_, specs, ledger, supervised, _) = collect_on_stable_store(
         snapshot,
         stable,
         || {
-            let store = load_store_for_lookup(project_root);
+            // trace:BUG-2727 | ai:codex
+            store_head = crate::gate::review_freshness::git(&store_root, &["rev-parse", "HEAD"])
+                .map(|head| head.trim().to_owned())
+                .unwrap_or_else(|_| "unavailable".into());
+            let store = load_store_for_lookup_with_path(project_root).map(|(store, source)| {
+                if !source.distributed || source.path != store_root {
+                    store_head = "unavailable".into();
+                }
+                store
+            });
             let specs = resolve_exclusion_specs(
                 store.as_ref(),
                 &store_root,
@@ -915,6 +921,21 @@ fn collect_mandate_cover(
             &gates,
             crate::gate::mandate_gates::GateOp::HoldClear,
         ),
+    })
+    .map_err(|refusal| match refusal {
+        MandateRefusal::SpecsUnresolved(details)
+            if details.is_some() || !forge_resolved || ids.is_empty() =>
+        {
+            MandateRefusal::SpecsUnresolved(Some(crate::gate::mandate::UnresolvedSpecs {
+                ids: specs
+                    .iter()
+                    .filter(|spec| spec.named && spec.current.is_none())
+                    .map(|spec| spec.id.clone())
+                    .collect(),
+                store_head: Some(store_head),
+            }))
+        }
+        other => other,
     })?;
     // trace:STORY-2771 | ai:claude
     let issued_supervised = matches!(&state, MandateState::Active(m) if m.include_supervised);
