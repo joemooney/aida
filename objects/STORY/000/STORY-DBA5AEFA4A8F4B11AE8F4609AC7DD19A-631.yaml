@@ -1,5 +1,6 @@
 id: 01a289da-6ccd-7382-a8ac-2d80dc6663b7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-631
+agreed_id: STORY-4386
 title: 'Review PR-6315: [AI:claude] perf(intent): a pull of an enrolled writer checks only the new commits (Refs BUG-2877)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a28992`) for branch `bug-2877-s2-checkpoint`.
@@ -41,6 +42,12 @@ history:
   author: joe
   timestamp: 2026-12-18T15:52:28.336514654Z
   session_id: 01a28974-05db-71a0-adcb-22b688fbb635
+  harness_version: 2.1.352 (Claude Code)
+  changes: []
+- id: 01a289db-4ada-7503-a4d8-1897134ee812
+  author: joe
+  timestamp: 2026-12-18T15:52:59.866170005Z
+  session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
   changes: []
 filed_at:
