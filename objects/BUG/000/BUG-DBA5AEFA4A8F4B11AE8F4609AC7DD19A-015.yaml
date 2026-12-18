@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:34.992637392Z
-modified_at: 2026-12-18T10:58:09.583972254Z
+modified_at: 2026-12-18T11:45:09.180488785Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:125f00ea
@@ -775,6 +775,20 @@ comments:
     A reference merge (commit ee090071fe67, `(Refs BUG-2883)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T10:54:53.552097924Z
   modified_at: 2026-12-18T10:54:53.552097924Z
+- id: 01a288f8-623c-7d32-85b9-da70666383df
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bbd55af53d92 (PR 6301, slice S2'd, completing).
+    Acceptance: criterion 4 [behavioral-test]: bug_2883_enroll_works_with_umask_0002 (parent 0700/02775), bug_2883_failed_init_then_retry, bug_2883_checkout_that_appears_is_not_changed (empty-folder row), bug_2883_replaced_intake_folder_is_not_changed, create_dirs_refuses_an_existing_folder. Criteria 1-3 come from S2'c tests already on main.
+    Must-fail M1-M6 each fail alone (outputs in the PR body). For T4 the first revalidate is enough alone (reasoned, not run separately); both are kept.
+    Probes: EEXIST, a symlink at the name, an ancestor swap after init and an empty folder at worktree all refuse without changing a mode. The errno is read right after the rename call. The fallback (ENOSYS/EINVAL only) checks absence through the held handle with fstatat(AT_SYMLINK_NOFOLLOW).
+    Residual: (1) cap 130: 134 added, 4 removed. Deferred: the default-ACL test, T3's first row and inode assertion, and T5's two tests (main behavior unchanged). (2) rename_into_place has no branch for Unix targets other than Linux/Android/Apple, so aida-core would not compile there. (3) Leftover worktree-new-* folders are not deleted (by design).
+    Gates: check-ci-fast rc=0; ci-guards 58 ok; story_1888/1728 81 ok; final task_3096_intake_transport 48 passed.
+  created_at: 2026-12-18T11:45:09.180488785Z
+  modified_at: 2026-12-18T11:45:09.180488785Z
+  session_id: 01a288ccb25d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
