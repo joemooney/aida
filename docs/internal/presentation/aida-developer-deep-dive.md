@@ -248,7 +248,6 @@ TASK-615 + STORY-492 (landing). The resume probes pr_merged/spec_completed accur
 aida dev shell-init --install   # one-time: install the `aida()` shell wrapper
 aida dev activate               # pyenv-style: use the in-repo build (wrapper auto-evals)
 aida dev status                 # which binary is active + does its SHA match HEAD
-aida dev serve                  # aida-server (8080) + vite (5173)
 
 cargo test -p aida-cli --bin aida     # the orchestrator/storage unit tests
 cargo fmt --all -- --check            # CI runs --check; match it locally
