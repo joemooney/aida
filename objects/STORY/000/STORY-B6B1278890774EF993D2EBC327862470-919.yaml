@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T13:44:49.656912832Z
+modified_at: 2026-12-18T13:46:01.332095130Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1033,6 +1033,24 @@ comments:
   created_at: 2026-12-18T13:44:07.888411572Z
   modified_at: 2026-12-18T13:44:07.888411572Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
+- id: 01a28967-0a23-7b82-8c2f-99b106c9a043
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6309):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3b9efda72eee
+    Recorded: 2026-12-18T13:42:27.393203792+00:00
+    Findings:
+    1. D1 proof adapter has no eligible-path coverage. train_ci_display.rs:72–85 is new on top of pinned main 1ca99bf0a19e. The skip_identical fixture at tests/bug2406_train_tests.rs:3380 exercises only Always; the refresh fixture supplies synthetic proof objects directly. Replacing the eligible branch with an unconditional None, or removing the singleton or SkipDisjoint guard, can leave those fixtures and M7 green. Add a recorded one-car SkipIdentical fixture that returns the expected pinned proof through this adapter, plus no-probe cases for multiple cars, SkipDisjoint and unreadable policy.
+    2. D2(c) cancellation veto has no mutation coverage. pr_train.rs:1385–1391 adds a fail-or-cancel veto absent on pinned main 1ca99bf0a19e. The M3 evidence at tests/story_1690_train_tests.rs:8380 exercises failure conclusions only. Removing just the cancel arm leaves the new tests green. With a selected ci.yml run still in progress and a cancelled shard, TierRun::rows masks that shard as pending and the mutated helper could omit the run. Add a cancelled-job row and demonstrate the cancel-only mutation fails.
+    3. D3 exact-tip ownership retention is untested. pr_train.rs:1422–1424 introduces removal of selected runs while leaving their raw-check ownership intact. Pinned main 1ca99bf0a19e had no omitted-run path. The positive case in tests/story_1690_train_tests.rs:8414 supplies only a raw hold; the negative cases never omit a run. M5 exercises the prefilter, so dropping the omitted ID from selection.owned after deciding to omit can still pass T2. Add a pending raw check owned by the run in the positive case and verify the unchanged judge stays Green; removing that run's ownership should leave the raw check pending.
+    4. Exact-tip omission and its final judge compare required names differently. At pr_train.rs:1377–1382 and :1422, a passing raw check named quality satisfies required Quality and allows a clean pending CI run to be removed. forge_commit_ci.rs:286 then requires exact equality and can immediately return MissingRequired. Pinned main 1ca99bf0a19e keeps the run pending in the same snapshot, giving the exact required check time to register. Before wiring the helper, preserve the pending selection whenever the exact-tip judge would lose its waiting state based on a case-only required match. Cover the mismatch in the exact-tip table.
+    5. A passing FAST Build can mask an unregistered FULL Build. At pr_train.rs:1377–1395, combine T1's missing-Build FULL jobs (tier marker only) with T1's finished FAST run and require hold plus Build. The effective rows have a passing FAST Build and no FULL Build row yet, so both adapters can omit FULL and leave a Green verdict. Pinned main 1ca99bf0a19e keeps the FULL run pending; the workflow's Build aggregate appears after its dependencies finish. The slice's FAST case currently constructs a pending FULL Build up front. Cover the combined case and clarify or enforce the invariant that a required Build still owed by the pending run prevents omission before it registers.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-18T13:46:01.123224571Z
+  modified_at: 2026-12-18T13:46:01.123224571Z
+  session_id: 01a28936-9ec0-71e2-bd21-59d6315e9cdc
   harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
