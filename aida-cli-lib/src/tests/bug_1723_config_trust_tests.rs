@@ -160,6 +160,22 @@ fn detected_sites(root: &Path, crates: &[&str]) -> BTreeMap<String, usize> {
     sites
 }
 
+// trace:STORY-4150 | ai:codex
+fn review_prepare_tests_are_gated(parent: Option<&str>) -> bool {
+    let lines = parent.unwrap_or_default().lines().map(str::trim_start);
+    let previous = std::iter::once("").chain(lines.clone());
+    let mut declarations = previous.zip(lines).filter(|entry| entry.1 == "mod tests;");
+    declarations.next() == Some(("#[cfg(test)]", "mod tests;")) && declarations.next().is_none()
+}
+
+#[test]
+fn review_prepare_exemption_requires_a_test_declaration() {
+    let gated = "// the mod tests; declaration\n#[cfg(test)]\nmod tests;\n";
+    assert!(review_prepare_tests_are_gated(Some(gated)));
+    assert!(!review_prepare_tests_are_gated(Some("mod tests;\n")));
+    assert!(!review_prepare_tests_are_gated(None));
+}
+
 fn rs_files(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -174,6 +190,17 @@ fn rs_files(dir: &Path) -> Vec<PathBuf> {
             }
             out.extend(rs_files(&path));
         } else if path.extension().is_some_and(|e| e == "rs") {
+            // This relocated module is test-only while its parent gates its
+            // sole declaration. If the declaration changes, scan it again.
+            if path.ends_with("aida-cli-lib/src/review_prepare/tests.rs")
+                && review_prepare_tests_are_gated(
+                    std::fs::read_to_string(dir.with_extension("rs"))
+                        .as_deref()
+                        .ok(),
+                )
+            {
+                continue;
+            }
             out.push(path);
         }
     }

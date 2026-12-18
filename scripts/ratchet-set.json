@@ -186,7 +186,7 @@
         "--lib"
       ],
       "filter": "review_prepare::tests::",
-      "source": "aida-cli-lib/src/review_prepare.rs",
+      "source": "aida-cli-lib/src/review_prepare/tests.rs",
       "tests": [
         "bug2901_ac2_ui_retains_valid_sarif_agent_and_explicit_flag_wins",
         "review_sarif_tip_requires_executable_on_path",
@@ -903,6 +903,7 @@
       "guard_rejects_an_executable_key_even_when_labelled_policy",
       "guard_rejects_pre_move_root_inventory_against_current_sources",
       "relocated_root_readers_preserve_their_trust_channels",
+      "review_prepare_exemption_requires_a_test_declaration",
       "the_write_guard_detector_sees_a_split_raw_write",
       "todays_agent_registry_keys_pass_the_classifier"
     ],

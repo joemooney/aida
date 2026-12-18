@@ -300,6 +300,16 @@ def markdown_shell_findings(files: dict[str, str], *, mirrors: dict[str, str] | 
 
 
 class ProseClassificationRuleTest(unittest.TestCase):
+    def test_review_prepare_exemption_requires_a_test_declaration(self):
+        # trace:STORY-4150 | ai:codex
+        for parent in ("// the mod tests; declaration\n#[cfg(test)]\nmod tests;\n", "mod tests;\n", None):
+            files = {"review_prepare/tests.rs": POSITIVE["bug_1295"]}
+            if parent is not None:
+                files["review_prepare.rs"] = parent
+            found, stderr = shell_findings(files, prefix="aida-cli-lib/src", raw=True)
+            self.assertNotIn("Traceback", stderr)
+            self.assertEqual(bool(found), parent is None or "#[cfg(test)]" not in parent, parent)
+
     def test_each_positive_fixture_matches(self):
         for name, body in POSITIVE.items():
             with self.subTest(name=name):

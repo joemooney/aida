@@ -255,6 +255,15 @@ def scan() -> list[tuple[str, str, int, str, str]]:
         # misses; test rules keep their original scope so their baseline holds.
         production_skip = test_scoped | toplevel_test_lines(lines)
         test_file = "/tests/" in f"/{rel}" or path.name.endswith(("_tests.rs", "_test.rs"))
+        if rel == "aida-cli-lib/src/review_prepare/tests.rs":
+            # trace:STORY-4150 | ai:codex
+            try:
+                parent = path.parent.with_suffix(".rs").read_text().splitlines()
+            except (OSError, UnicodeError):
+                parent = []
+            declarations = [i for i, line in enumerate(parent) if line.lstrip() == "mod tests;"]
+            if len(declarations) == 1 and declarations[0] > 0:
+                test_file = parent[declarations[0] - 1].lstrip() == "#[cfg(test)]"
         if not test_file and not test_scoped and not HAS_PRODUCTION_RULES:
             continue
         linux_lines = cfg_scoped_lines(lines, LINUX_CFG_RE)
