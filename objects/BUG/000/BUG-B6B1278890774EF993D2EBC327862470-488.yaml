@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T07:03:34.405855777Z
-modified_at: 2026-12-18T03:59:09.917692815Z
+modified_at: 2026-12-18T05:40:31.336997360Z
 req_type: Bug
 tags:
 - agreed-id
@@ -283,6 +283,26 @@ comments:
   modified_at: 2026-12-18T03:47:38.646414672Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a287aa-8e49-7190-98fc-d9c36bf16d76
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b95286bbb16c4bba1295f6f2f67b96435c7c1d96. Also reviewed the pending tracked diff and the new regression file in the native seat. The host creates the publication commit.
+
+    AC1: [evidence: behavioral-test] The padded agreed-ID and origin-only tests exercise the production ship entry. Preview keeps HEAD and status unchanged. The diverged-store control verifies that a complete local subject skips the fetch. The refresh-failure test verifies an unreachable remote and divergence without a local HEAD move.
+
+    AC2: [evidence: behavioral-test] Multiple unresolved names, both 12-character tips, and the recovery command are checked together. A shared agreed ID refuses as unresolved. The replay fixture confirms that an alias recovered by local lookup still needs committed history.
+
+    Cross-reference and format probes checked numeric padding, registered node labels, collisions, friendly IDs, and Git refs passed as arguments. Multiplicity probes covered a complete subject, one missing ID, and several missing IDs. Adverse inputs included divergence, an unreachable origin, and an alias with no committed history.
+
+    Authority probe: the active mandate's principal needs a validated advisor grant on a real ship to reach the refresh. The bounded fetch runs before the writer lock. The lock protects the local fast-forward, and the gate resolves current records from the resulting checkout. Store refresh errors refuse. No approval, hold, or replay fallback was relaxed.
+
+    The patch exceeds the 250-line cap with the requested tests and inventory entries. Host publication requires the gate marker and a clean independent review.
+  created_at: 2026-12-18T05:40:31.336997360Z
+  modified_at: 2026-12-18T05:40:31.336997360Z
+  session_id: 01a2874d8637
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2078c-5f26-7c70-bfdf-32017aad23c0
   author: aida-session-start
