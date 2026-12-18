@@ -29,12 +29,12 @@ description: |
 
   ## Not in this story
   Other variables that make the seat differ from plain `claude`, such as EDITOR, VISUAL, BROWSER and TERM_PROGRAM: the design lists them only. EDITOR and BROWSER name programs that get started, so they need their own look.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-18T06:12:46.297449048Z
+modified_at: 2026-12-18T06:13:02.265357132Z
 req_type: Story
 tags:
 - containment
@@ -678,6 +678,12 @@ comments:
   created_at: 2026-12-18T06:12:46.297445388Z
   modified_at: 2026-12-18T06:12:46.297445388Z
   session_id: 01a287a4eec4
+- id: 01a287c8-52b9-7e21-8eba-9ad8b5a6bb44
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-3597-s1bp` at head `25db8be0823f25dc683e088db034d280577deedf`.'
+  created_at: 2026-12-18T06:13:02.265350938Z
+  modified_at: 2026-12-18T06:13:02.265350938Z
+  session_id: 01a287a4eec4
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
@@ -896,6 +902,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a287c8-52b9-7e21-8eba-9ae274474947
+  author: lane-recovery
+  timestamp: 2026-12-18T06:13:02.265357019Z
+  session_id: 01a287a4eec4
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
