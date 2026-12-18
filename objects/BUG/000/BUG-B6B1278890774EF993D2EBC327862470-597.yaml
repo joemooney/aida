@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T02:30:06.332859847Z
+modified_at: 2026-12-18T02:49:48.449437842Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -818,6 +818,15 @@ comments:
   modified_at: 2026-12-18T02:22:25.928105369Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2870e-42a1-7252-ab39-1311989bc625
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3529b8ba30c (PR 6257 r2). Change: publish() takes the update-ref child's stderr right after spawn and drains it on a reader thread for the whole transaction; wait_with_output() still drains stdout before waiting; a failed join counts as empty stderr; error texts and their order are unchanged. Evidence: publication_drains_large_stderr (200000 bytes of stderr before update-ref --stdin; bounded at 60 s) FAILS by timeout on the r1 code and passes with the fix; the module was green 3 times in a row; the final targeted run (git_ops store_hooks bug_2840) gave 248 passed; check-ci-fast, ci-guards, ratchets --only-set and fmt all passed, and both cargo checks gave rc=0. Probes: a reference-transaction hook that keeps stderr open still blocks the join, the same as the old read-to-EOF, so nothing gets worse. Deferred per ruling: F2 (newline in a Git dir ancestor), F3 (StoreWriteGuard thread affinity).
+  created_at: 2026-12-18T02:49:48.449437842Z
+  modified_at: 2026-12-18T02:49:48.449437842Z
+  session_id: 01a286fbeb01
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
