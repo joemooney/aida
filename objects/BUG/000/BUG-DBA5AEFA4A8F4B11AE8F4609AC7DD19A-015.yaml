@@ -248,6 +248,13 @@ comments:
   modified_at: 2026-12-18T00:41:46.585064870Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28699-179f-73f2-9354-b06912059099
+  author: joe
+  content: 'ADVISOR RULING (2026-12-17 17:45 MST), PR 6255 / BUG-2883 S2, review of 3248c51bc0d (codex, round 1). BLOCKING, fixed in the ONE fix round: F1 regression (an enrolled clone with a missing intake worktree now fails ENOENT; main recreates it); F3 AC4/permission code (the chmod repair can change folders AIDA did not create; now only folders AIDA creates in that call get a mode, an existing wrong-mode folder refuses without change; this also covers F2, the search-only worktree re-enroll); F4 AC4 (setgid parent: compare permission bits, keep Git''s new folders private under umask 0002, never touch the product Git dir). AC1/AC2 wording items stay as accepted at PR 6250. The PR keeps the completing trailer (its one commit cannot be rewritten), so AC3 and AC4 must hold at the r1 head. Brief .aida/tmp/brief-BUG-2883-s2-r1-signed.md (21ad886d06eb), codex, at most 120 added lines. Clean independent review after r1; a blocking finding then => close with branch kept, re-slice. Status set back to Approved for the round. BUG-2877 S1 still waits for this PR to land.'
+  created_at: 2026-12-18T00:41:49.507599264Z
+  modified_at: 2026-12-18T00:41:49.507599264Z
+  session_id: 01a28653-bba9-7670-b03a-2d838891c531
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a2508a-4633-7211-971d-9fcba7b73d4c
   author: joe
