@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-18T05:11:26.389894191Z
+last_run: 2026-12-18T05:35:53.300768154Z
 last_by:
   seat: advisor
   session: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6269.
-
-  rule on the hold on #6266, then land it (#6266 is approved at acc334f8 but held, and has not landed for 47 min: rework hold: CHANGES REQUESTED for PR-6266 at 4316e3443b59 (covered specs are missing; human clear required))
-  land #6270 (the reconciler shows STALE-CI-BASE: update branch from base) (#6270 is approved at 6738ecce and has not landed for 42 min (approved at 6738ecce7d73))
-due_since: 2026-12-18T05:34:16.350800556Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-18T05:34:16Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6269.
-
-    rule on the hold on #6266, then land it (#6266 is approved at acc334f8 but held, and has not landed for 47 min: rework hold: CHANGES REQUESTED for PR-6266 at 4316e3443b59 (covered specs are missing; human clear required))
-    land #6270 (the reconciler shows STALE-CI-BASE: update branch from base) (#6270 is approved at 6738ecce and has not landed for 42 min (approved at 6738ecce7d73))
