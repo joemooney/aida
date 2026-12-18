@@ -401,12 +401,12 @@ fn collect(
     let root = live.main_worktree.clone();
     let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
     let mut reuse = read();
-    let mut omitted = false;
-    let eligible = matches!(reuse, Some(Ok(_)));
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
-        eligible.then_some((&mut omitted, &mut || display::refresh(&mut reuse, read))),
+        reuse.is_some().then_some(&mut || {
+            matches!(reuse, Some(Ok(_))).then(|| display::refresh(&mut reuse, read))
+        }),
         180,
         || {
             live.dispatch_check()?;
@@ -918,7 +918,7 @@ impl ExactTipCiClock {
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
-    mut reuse: Option<(&mut bool, &mut dyn FnMut() -> bool)>,
+    mut reuse: Option<&mut dyn FnMut() -> Option<bool>>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -927,26 +927,24 @@ fn wait_exact_tip_ci(
     mut elapsed: impl FnMut() -> u64,
     mut sleep: impl FnMut(),
 ) -> Result<()> {
+    use crate::forge::{latest_per_name, CheckOutcome, CommitChecks};
+    let omittable = |checks: &CommitChecks, selection: &_| {
+        let holds = latest_per_name(&checks.checks)
+            .into_iter()
+            .map(|r| (r.name.as_str(), r.outcome == CheckOutcome::Passed));
+        omittable_train_runs(holds, selection, required)
+    };
     loop {
-        let (checks, mut selection) = snapshot()?;
+        let (mut checks, mut selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
-        if let Some((omitted, refresh)) = &mut reuse {
-            **omitted = false;
-            use crate::ci_gate::{check_name_eq, HOLD_GATE_CHECK};
-            use crate::forge::{latest_per_name, CheckOutcome};
-            let hold_passed = latest_per_name(&checks.checks).iter().any(|row| {
-                row.outcome == CheckOutcome::Passed && check_name_eq(&row.name, HOLD_GATE_CHECK)
-            });
-            let pending = |run: &crate::forge::tier_runs::TierRun| run.bucket() == "pending";
-            if hold_passed
-                && selection.selected.iter().any(pending)
-                && !selected_run_has_red_job(&selection)?
-            {
-                if refresh() {
-                    selection.selected.retain(|run| !pending(run));
-                    **omitted = true;
-                } else {
-                    reuse = None;
+        if reuse.is_some() && !omittable(&checks, &selection)?.is_empty() {
+            if let Some(fresh) = reuse.as_mut().and_then(|refresh| refresh()) {
+                (checks, selection) = snapshot()?;
+                anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
+                if fresh {
+                    let ids = omittable(&checks, &selection)?;
+                    let runs = &mut selection.selected;
+                    runs.retain(|run| !ids.contains(&run.id.to_string()));
                 }
             }
         }
@@ -954,6 +952,9 @@ fn wait_exact_tip_ci(
             crate::forge::CommitCi::Green => return Ok(()),
             crate::forge::CommitCi::Pending(names) => {
                 let seconds = elapsed();
+                if seconds >= limit_secs && reuse.is_some() {
+                    return Err(TrainCiUnavailable("Source CI proof is unavailable. The train continues with ordinary CI on resume.".into()).into());
+                }
                 anyhow::ensure!(
                     seconds < limit_secs,
                     "train exact-tip required CI still pending after {limit_secs}s: {}",

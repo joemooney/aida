@@ -8315,7 +8315,7 @@ fn story_3607_skip_keeps_polling_while_a_job_failed() {
         let selection = read(std::slice::from_ref(run)).unwrap();
         let mut rows = vec![bug2401_row(HOLD, hold)];
         apply_train_selection(&mut rows, &selection).unwrap();
-        let omitted = leave_train_ci_running(&mut rows, &selection).unwrap();
+        let omitted = leave_train_ci_running(&mut rows, &selection, &[HOLD.into()]).unwrap();
         assert_eq!(omitted, expected, "hold={hold}, run={run}");
         train_ci_readiness(&rows, &[HOLD.into()], &Default::default(), false)
     };
@@ -8330,6 +8330,18 @@ fn story_3607_skip_keeps_polling_while_a_job_failed() {
     current["fixture_jobs"] = json!([marker, queued, running]);
     assert_eq!(judge(&current, "pass", true), Green);
     assert!(matches!(judge(&current, "pending", false), Pending(_)));
+    let ci = ".github/workflows/ci.yml";
+    for (path, required, clean) in [
+        (".github/workflows/quality.yml", HOLD, true),
+        (ci, TRAIN_CI_AGGREGATE, true),
+        (ci, HOLD, false),
+    ] {
+        current["path"] = path.into();
+        let selection = read(&[current.clone()]).unwrap();
+        let holds = [(HOLD, true), (HOLD, clean)].into_iter();
+        let omitted = omittable_train_runs(holds, &selection, &[required]).unwrap();
+        assert!(omitted.is_empty(), "{path} {required} {clean}");
+    }
     current["fixture_jobs"] = json!([marker, queued, failed]);
     assert!(matches!(judge(&current, "pass", false), Pending(_)));
     current["status"] = "completed".into();

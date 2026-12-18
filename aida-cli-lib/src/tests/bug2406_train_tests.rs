@@ -114,7 +114,7 @@ if a[:2]==['pr','list']:
     sys.exit(0)
 if a[:2]==['pr','checks']:
     if '--watch' in a: sys.exit(0)
-    emit([dict(name=n,bucket='pass',state='SUCCESS',workflow='CI',link='') for n in ['Build (ubuntu-latest)','merge-hold-gate']])
+    emit([dict(name=n,bucket='pass',state='SUCCESS',workflow='CI',link='') for n in (['merge-hold-gate'] if 'proof_case' in s else ['Build (ubuntu-latest)','merge-hold-gate'])])
 if a[:2]==['pr','edit'] and s.get('land_for_real'):
     v=meta(a[2])
     if '--body' in a: v['body']=a[a.index('--body')+1]
@@ -148,6 +148,26 @@ if a[0]=='api':
             repo['p'+n]=dict(headRefOid=v['headRefOid'],commits=dict(totalCount=1,nodes=[dict(commit=dict(oid=v['headRefOid'],message=message))]))
         emit(dict(data=dict(repository=repo)))
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
+    if case := s.get('proof_case'):
+        train, source = [s['prs'][n]['headRefOid'] for n in ('77','11')]
+        base, tree = subprocess.check_output(['git','rev-parse',train+'^',train+'^{tree}'],text=True).split()
+        if '/git/commits/' in endpoint:
+            s['proof_reads'] += 1
+            (r/'transport.json').write_text(json.dumps(s))
+            if case == 'withdrawn' and s['proof_reads'] >= 2: sys.exit(1)
+            emit(dict(sha=train,parents=[dict(sha=base),dict(sha=source)],tree=dict(sha=tree)))
+        if '/actions/jobs/' in endpoint: emit(dict(id=202, name='CI (unit)', steps=[]))
+        if '/actions/' in endpoint:
+            main = '/workflows/' in endpoint or '/runs/11/' in endpoint
+            train_run = 'head_sha='+train in endpoint or '/runs/20/' in endpoint
+            id, sha = (11,base) if main else (20,train) if train_run else (10,source)
+            result = ('failure' if s['proof_reads'] >= 2 and case == 'red' else None) if train_run else 'success'
+            status = 'completed' if result else 'in_progress'
+            if '/jobs?' not in endpoint:
+                emit(dict(total_count=1,workflow_runs=[dict(id=id,name='CI',path='.github/workflows/ci.yml',event='push' if main else 'pull_request',head_branch='main',head_sha=sha,head_repository=dict(id=1),workflow_id=1,run_attempt=1,run_number=id,pull_requests=[dict(number=77 if train_run else 11,base={'ref':'main'})],status=status,conclusion=result)]))
+            jobs = [('ci-tier: full',[dict(name='ci-tested: '+train,status='completed',conclusion='success')]),('Build (ubuntu-latest)',[]),('CI (unit)',[dict(name='CI docs-only short-circuit',status='completed',conclusion='skipped')])]
+            emit(dict(total_count=3,jobs=[dict(id=id*10+i,run_id=id,head_sha=sha,name=name,status=status if i else 'completed',conclusion=result if i else 'success',steps=steps) for i,(name,steps) in enumerate(jobs)]))
+        if endpoint.endswith('/branches/main/protection'): emit(dict(required_status_checks=dict(contexts=['merge-hold-gate'])))
     if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
         # trace:STORY-3181 | ai:codex — readiness reads CI again after its hold read.
@@ -2314,49 +2334,45 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
 
 // trace:STORY-3607 | ai:codex
 #[test]
-fn story_3607_exact_tip_refreshes_the_proof_before_leaving_ci_running() {
-    use crate::ci_gate::HOLD_GATE_CHECK as HOLD;
-    use crate::forge::tier_runs::fixture::{read, run, HEAD};
-    use crate::forge::{parse_gh_check_runs, CommitChecks};
-    let response = json!({"total_count":1,"check_runs":[
-        {"name":HOLD,"head_sha":HEAD,"status":"completed","conclusion":"success"}
-    ]});
-    let (_, checks) = parse_gh_check_runs(&response, HEAD).unwrap();
-    let checks = CommitChecks {
-        sha: HEAD.into(),
-        checks,
+fn story_3607_recorded_proof_at_both_waits() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let root = f.root();
+    let config = format!("{FIXTURE_CONFIG}\n[landing]\ntrain_ci = 'skip-identical'\n");
+    fs::write(root.join(".aida/config.toml"), config).unwrap();
+    let base = commit(root, "Enable proof reuse");
+    g(root, &["push", "origin", "main"]);
+    let forge = GitHubForge::new(root);
+    let mut live = f.live(&forge);
+    let member = live.gate(11).unwrap();
+    let train = live.build(&base, &[member]).unwrap();
+    let change = live.open(&train, "train/story-3607").unwrap();
+    let mut state: Value =
+        serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap();
+    let mut mode = |name| {
+        state["proof_case"] = json!(name);
+        state["proof_reads"] = json!(0);
+        save(root, &state);
     };
-    for (fresh, red, expected) in [
-        (false, false, (3, 1, false)),
-        (true, false, (1, 1, true)),
-        (true, true, (2, 0, false)),
-    ] {
-        let (mut polls, mut refreshes, mut omitted) = (0, 0, false);
-        let mut refresh = || {
-            refreshes += 1;
-            fresh
-        };
-        let snapshot = || {
-            polls += 1;
-            let state = match (red, polls) {
-                (true, 2..) => "failure",
-                (false, 3..) => "success",
-                _ => "in_progress",
-            };
-            let mut run = run(77, "full", state);
-            if red {
-                run["fixture_jobs"] = json!([
-                    {"id":1,"name":"ci-tier: full","run_id":77,"head_sha":HEAD,"status":"completed","conclusion":"success"},
-                    {"id":2,"name":"CI (unit)","run_id":77,"head_sha":HEAD,"status":"completed","conclusion":"failure"},
-                ]);
-            }
-            Ok((checks.clone(), read(&[run])?))
-        };
-        let reuse = Some((&mut omitted, &mut refresh as &mut dyn FnMut() -> bool));
-        let result = wait_exact_tip_ci(HEAD, &[HOLD], reuse, 180, snapshot, || 0, || {});
-        assert_eq!((polls, refreshes, omitted), expected, "{result:?}");
-        let refused = |e: &anyhow::Error| e.to_string().contains("not green");
-        assert_eq!(result.as_ref().err().map(refused), red.then_some(true));
+    mode("pending");
+    let initial = |live: &mut LiveTrainForge<'_>| {
+        live.wait_github_ci(&change, &train, || 0, |_| panic!("unexpected initial wait"))
+    };
+    assert_eq!(initial(&mut live).unwrap(), CiVerdict::Skipped);
+    let lease = live.lease(change.id).unwrap();
+    let exact = |live: &mut LiveTrainForge<'_>| {
+        collect(live, &change, &train, lease.downcast_ref().unwrap(), "test").map(|_| ())
+    };
+    exact(&mut live).unwrap();
+    mode("red");
+    assert!(matches!(initial(&mut live).unwrap(), CiVerdict::Red(_)));
+    for case in ["red", "withdrawn"] {
+        mode(case);
+        let error = exact(&mut live).unwrap_err().context("merge refused");
+        let unavailable = error.downcast_ref::<TrainCiUnavailable>().is_some();
+        assert_eq!(unavailable, case == "withdrawn", "{error:#}");
     }
 }
 

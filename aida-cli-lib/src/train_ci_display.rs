@@ -81,8 +81,7 @@ pub(in crate::pr_train) fn skip_identical(
     };
     match policy.train_ci {
         SkipIdentical => (),
-        SkipDisjoint => return Some(Err("skip-disjoint is not available".into())),
-        Always => return None,
+        SkipDisjoint | Always => return None,
     }
     let stack = (Some(train.base.clone()), Some(train.tip.clone()));
     let member = &car.member;

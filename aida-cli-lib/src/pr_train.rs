@@ -1370,21 +1370,40 @@ fn selected_run_has_red_job(selection: &crate::forge::tier_runs::TierSelection) 
     Ok(red)
 }
 
-/// Leave pending CI running only after the hold passed and while no job failed, else poll until settlement (18:52 ruling).
+fn omittable_train_runs<'a>(
+    rows: impl Iterator<Item = (&'a str, bool)>,
+    selection: &crate::forge::tier_runs::TierSelection,
+    required: &[impl AsRef<str>],
+) -> Result<Vec<String>> {
+    use crate::ci_gate::{check_name_eq as same, HOLD_GATE_CHECK as HOLD};
+    let mut holds = rows.filter_map(|(name, green)| same(name, HOLD).then_some(green));
+    let clean = holds.next() == Some(true) && holds.all(|green| green);
+    if !clean || selected_run_has_red_job(selection)? {
+        return Ok(Vec::new());
+    }
+    let protected =
+        |name: &str| same(name, HOLD) || required.iter().any(|r| same(name, r.as_ref()));
+    let mut ids = Vec::new();
+    for run in &selection.selected {
+        if run.path == ".github/workflows/ci.yml" && run.bucket() == "pending" {
+            if run.rows()?.iter().any(|row| protected(row.name.as_str())) {
+                return Ok(Vec::new());
+            }
+            ids.push(run.id.to_string());
+        }
+    }
+    Ok(ids)
+}
+
 fn leave_train_ci_running(
     rows: &mut Vec<crate::ci_gate::CheckRow>,
     selection: &crate::forge::tier_runs::TierSelection,
+    required: &[String],
 ) -> Result<bool> {
-    use crate::ci_gate::{check_name_eq, HOLD_GATE_CHECK};
-    let hold = |row: &crate::ci_gate::CheckRow| check_name_eq(&row.name, HOLD_GATE_CHECK);
-    if !rows.iter().any(|row| hold(row) && row.bucket == "pass")
-        || selected_run_has_red_job(selection)?
-    {
-        return Ok(false);
-    }
-    let count = rows.len();
-    rows.retain(|row| row.workflow != "CI" || row.bucket != "pending" || hold(row));
-    Ok(rows.len() != count)
+    let checks = rows.iter().map(|r| (r.name.as_str(), r.bucket == "pass"));
+    let ids = omittable_train_runs(checks, selection, required)?;
+    rows.retain(|row| !ids.iter().any(|id| row.run_id.as_ref() == Some(id)));
+    Ok(!ids.is_empty())
 }
 
 // trace:BUG-2401 | ai:codex
@@ -4464,9 +4483,10 @@ impl LiveTrainForge<'_> {
             };
             omitted = false;
             let state = snapshot(matches!(reuse, Some(Ok(_))).then_some(&mut omitted))?;
-            if omitted && !display::refresh(&mut reuse, read) {
+            if omitted {
                 omitted = false;
-                return snapshot(None);
+                let fresh = display::refresh(&mut reuse, read);
+                return snapshot(fresh.then_some(&mut omitted));
             }
             Ok(state)
         };
@@ -4572,7 +4592,7 @@ impl LiveTrainForge<'_> {
         // trace:BUG-2401 | ai:claude
         let admitted = hold_release_admitted(&rows, cars, labels);
         if let Some(omitted) = omitted {
-            *omitted = leave_train_ci_running(&mut rows, &selection)?;
+            *omitted = leave_train_ci_running(&mut rows, &selection, required)?;
         }
         let mut state = train_ci_readiness(&rows, required, &cfg, admitted, |row| {
             read_train_infrastructure_failure(&self.project_root, tip, row)
