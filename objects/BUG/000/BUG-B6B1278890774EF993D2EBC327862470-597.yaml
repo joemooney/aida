@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-18T18:36:55.702507026Z
+modified_at: 2026-12-18T18:44:47.179918227Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00022694
@@ -882,6 +882,12 @@ comments:
   modified_at: 2026-12-18T18:36:55.702507026Z
   session_id: 01a28a4de600
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28a78-91cb-7db1-9c95-4b3e98ec3063
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2840-s2-private-rollback` at head `eee59ed7d71bd403fabe7422020ae85ed55a2fcc`.'
+  created_at: 2026-12-18T18:44:47.179915125Z
+  modified_at: 2026-12-18T18:44:47.179915125Z
+  session_id: 01a28a4de600
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
