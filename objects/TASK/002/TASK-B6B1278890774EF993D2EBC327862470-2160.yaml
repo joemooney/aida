@@ -20,9 +20,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-18T12:35:34.258241257Z
+modified_at: 2026-12-18T12:37:34.100055958Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0e9f44d3
+- deferred-comment:finding-hash:48553b17
+- deferred-comment:finding-hash:965f892b
 - deferred-comment:finding-hash:c76b3a53
 - deferred-comment:finding-hash:d5224139
 - deferred-comment:finding-hash:e05fade7
@@ -643,6 +646,42 @@ comments:
   modified_at: 2026-12-18T12:35:34.258241257Z
   session_id: 01a28923-9842-7c70-81ce-69760235a600
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28928-5deb-7532-a5a1-f2033632c900
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48553b17
+
+    from-review:PR-6306
+    Reviewed sha: bba57ffcab048815a2e0ab7aca1c3766c70bb67e
+
+    docs/plans/2026-12-18-task-4361-rotating-hangup-sketch.md:107 requires caught-path teardown to fit the post-signal budget, but the matrix has no forced stall before exit_step. On pinned main agent_launch.rs:8544 drops the turn monitor and agent_rotation.rs:849–855 joins it before exit_step::run starts its watcher at exit_step.rs:36. An implementation could leave this join unbounded and pass the matrix with normal teardown. Add a rendezvous that stalls caught-path teardown and assert the launcher reaches the Refs step when teardown can finish and still exits by SIGHUP within the budget when it cannot.
+  created_at: 2026-12-18T12:37:33.803028886Z
+  modified_at: 2026-12-18T12:37:33.803028886Z
+  session_id: 01a28925abf3
+- id: 01a28928-5e80-7b61-88c6-2173002bebb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e9f44d3
+
+    from-review:PR-6306
+    Reviewed sha: bba57ffcab048815a2e0ab7aca1c3766c70bb67e
+
+    docs/plans/2026-12-18-task-4361-rotating-hangup-sketch.md:95 expects no next generation after the caught wait, but that PTY row does not require a fresh eligible handoff. On pinned main agent_launch.rs:7870–7903, the relaunch branch depends on the handoff decision. A fixture with no eligible handoff can pass the generation count when the caught outcome fails to veto a relaunch. Reuse the retained countdown fixture's handoff setup in the live-wait PTY test, confirm a clean-exit control can relaunch and require the test to fail if caught hangup no longer takes precedence over that decision.
+  created_at: 2026-12-18T12:37:33.952319647Z
+  modified_at: 2026-12-18T12:37:33.952319647Z
+  session_id: 01a28925abf3
+- id: 01a28928-5f14-73f3-b218-0332a1afcb8b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:965f892b
+
+    from-review:PR-6306
+    Reviewed sha: bba57ffcab048815a2e0ab7aca1c3766c70bb67e
+
+    docs/plans/2026-12-18-task-4361-rotating-hangup-sketch.md:96,109,124 require a signal-safe transition at child reaping and restoration, but the matrix only forces delivery while the guard is armed. A synchronous raise there can pass an implementation that restores the disposition and reads the latch before an already-selected handler on another thread updates it. The pinned guard stores SEEN in the handler and restores disposition separately at hangup.rs:13–18 and :76–80. Specify distinct reaping and restoration rendezvous, including an in-flight handler on another thread during restoration, and require the restore-then-read-only mutation to fail.
+  created_at: 2026-12-18T12:37:34.100052443Z
+  modified_at: 2026-12-18T12:37:34.100052443Z
+  session_id: 01a28925abf3
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
