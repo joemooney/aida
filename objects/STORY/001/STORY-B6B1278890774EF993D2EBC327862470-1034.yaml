@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T03:48:16.372291186Z
+modified_at: 2026-12-18T04:38:49.914822747Z
 req_type: Story
 tags:
 - architecture
@@ -792,6 +792,24 @@ comments:
   modified_at: 2026-12-18T03:45:20.216886276Z
   session_id: 01a286ab-c9ea-7772-a117-1915cd2186a1
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28772-139a-7362-9319-68c007eda720
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6210796891b2098203d97bef97a822bc12348a3f and the native seat's pending patch, SHA-256 56696d90e9073725b577cac6f6861e2709db2a1fb3fb06564857f35763714ed8. The host will create the commit.
+
+    AC5: [evidence: behavioral-test] The 81-test registry and gate-path run passed, including the golden snapshot. Comparing the built binary's hidden-inclusive catalog to main showed exactly one removed path, `aida dev serve`, with 173 top-level commands on both builds. Clap reported “unrecognized subcommand” with rc=2. `dev status` and `dev check-fresh` both returned 0.
+
+    The dispatch, clap args, grouped help, catalog, and policy fixture agree on the deletion. The fixture retains every other row and records the five retired invocations. The JSON audit diff drops one row. The manual review found and removed two more stale references in the same dev chapter.
+
+    Cross-reference, format, multiplicity, and adversarial probes found no actionable defects. The diff removes the entire parser variant and child supervisor while retaining the dispatch of neighboring commands. The registry exercise covers clap paths and flags, the binary probe covers direct invocation, and the grep found no active caller. The frozen snapshot prevented the golden generator's write, so the same compiled generator wrote the editable checkout and the subsequent registry test verified it. The rest of STORY-3962 is outside this Refs slice.
+
+    The final targeted run passed all 199 tests against frozen:5b2e914ad5977249a2e2b75e7bda12be4cbf3226.
+  created_at: 2026-12-18T04:38:49.914822747Z
+  modified_at: 2026-12-18T04:38:49.914822747Z
+  session_id: 01a287438888
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
