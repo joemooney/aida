@@ -4278,7 +4278,7 @@ pub struct Requirement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub implementation_info: Option<ImplementationInfo>,
 
-    /// The last AI evaluation requested in the web app.
+    /// The last stored AI evaluation, made on request, normally in the web app.
     /// Changes to the spec do not refresh this evaluation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_evaluation: Option<StoredAiEvaluation>,
