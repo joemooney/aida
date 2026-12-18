@@ -237,7 +237,8 @@ def shell_findings(files: dict[str, str], *, git_repo: bool = True,
                    untracked: dict[str, str] | None = None,
                    rules: list[dict] | None = None,
                    prefix: str = "tests",
-                   raw: bool = False) -> tuple[list[str], str]:
+                   raw: bool = False,
+                   without_helper: bool = False) -> tuple[list[str], str]:
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp).resolve()
         (root / "scripts").mkdir()
@@ -263,11 +264,17 @@ def shell_findings(files: dict[str, str], *, git_repo: bool = True,
             subprocess.run(["git", "config", "user.name", "Fixture"], cwd=root, check=True)
             tracked_paths = [f"{prefix}/{name}" for name in files]
             subprocess.run(["git", "add", "--", *tracked_paths], cwd=root, check=True)
+        checker = CHECK
+        if without_helper:
+            checker = root / "scripts" / CHECK.name
+            shutil.copy(CHECK, checker)
         result = subprocess.run(
-            ["bash", str(CHECK), "--print-findings"], cwd=root,
+            ["bash", str(checker), "--print-findings"], cwd=root,
             stdin=subprocess.DEVNULL, capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin", "GIT_CEILING_DIRECTORIES": str(root), "HOME": tmp},
         )
+        if without_helper and result.returncode != 1:
+            raise AssertionError(f"Expected production findings (exit 1), got {result.returncode}")
         lines = result.stdout.splitlines()
         if not raw:
             lines = [line for line in lines if line.startswith(f"{SHELL_RULE_ID}\t")]
@@ -309,6 +316,14 @@ class ProseClassificationRuleTest(unittest.TestCase):
             found, stderr = shell_findings(files, prefix="aida-cli-lib/src", raw=True)
             self.assertNotIn("Traceback", stderr)
             self.assertEqual(bool(found), parent is None or "#[cfg(test)]" not in parent, parent)
+
+    def test_review_prepare_missing_helper_scans_production(self):
+        files = {"review_prepare/tests.rs": POSITIVE["bug_1295"],
+                 "review_prepare.rs": "#[cfg(test)]\nmod tests;\n"}
+        found, stderr = shell_findings(
+            files, prefix="aida-cli-lib/src", raw=True, without_helper=True)
+        self.assertNotIn("Traceback", stderr)
+        self.assertTrue(found)
 
     def test_each_positive_fixture_matches(self):
         for name, body in POSITIVE.items():
