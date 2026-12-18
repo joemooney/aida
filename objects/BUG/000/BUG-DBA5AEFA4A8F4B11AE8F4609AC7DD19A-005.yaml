@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-18T07:28:07.459245447Z
+modified_at: 2026-12-18T07:32:54.513084238Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -1850,6 +1850,26 @@ comments:
   modified_at: 2026-12-18T06:56:12.866104218Z
   session_id: 01a2874a-4f9a-7dd0-b079-f5db4dbc53ff
   harness_version: 2.1.352 (Claude Code)
+- id: 01a28811-72f7-77c1-a9b0-6d1463034686
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7f61f9ecb9b331ec6d0555ee84ea0166eefaf663, plus the pending native-seat diff. The merge-base diff is empty before host publication. The pending diff adds 196 lines to the end of the sketch and preserves all 473 original lines byte for byte. No untracked additions.
+
+    AC1 [evidence: documentation-inspection] The new section traces both inline receipt paths and specifies the durable intent, unlocked ownership read and write, and state-only result hold. It distinguishes the lease flock deadline from an I/O timeout.
+
+    AC2 [evidence: documentation-inspection] The teardown rule uses exact lease absence or a bound release plus existing process proof. A mismatched receipt, ambiguous lease read or live worker cannot grant clearance. Admission decisions use watcher state while the intent is pending.
+
+    AC3 [evidence: documentation-inspection] The matrix covers the watcher and supervisor ownership-lock baseline, teardown, the receipt shortcut, recent and aged attempts, both crash points, concurrent settlers, refusal and report timing. The ownership-lock waiter test is designated to fail on pinned main. These are requirements for the later code slices.
+
+    AC4 [evidence: documentation-inspection] Slice D includes the returned deferral report and the scanner-visible supervisor writer inventory. The order and line caps are explicit.
+
+    Probes checked receipt binding, exact lease lookup, per-intent retention, replay and stale-result fencing, and the host-only boundary. The draft now specifies claim expiry at redo commit and retry ordering across intents. Advisor questions cover the still-present lease release format, tick budgets and mixed-version writers. No reviewer verdict was recorded.
+  created_at: 2026-12-18T07:32:54.513084238Z
+  modified_at: 2026-12-18T07:32:54.513084238Z
+  session_id: 01a2880ccea1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
