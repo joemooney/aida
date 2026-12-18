@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-18T13:42:36.737243134Z
+modified_at: 2026-12-18T13:44:07.888411572Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1022,6 +1022,18 @@ comments:
   created_at: 2026-12-18T13:42:36.737238969Z
   modified_at: 2026-12-18T13:42:36.737238969Z
   session_id: 01a289609fd9
+- id: 01a28965-50a7-7353-96d1-f4f8d4751dbf
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18) on the review of PR 6309 at 3b9efda72ee: all five findings are valid, the two deferred ones included, and go into ONE fix round, the only one (brief-STORY-3607-s4pb2a2i-r1-signed.md, 62382a34651c, codex).
+    - A passed FAST Build must not hide a FULL Build that is not registered yet. A required name is proved only by a row that does not come from a selected ci.yml run. This can only make the train wait as it does today.
+    - The proving row must carry exactly the required name, because the final judge compares exactly.
+    - Tests are added for the cancelled job, for keeping the ownership of the omitted run, and for skip_identical with a recorded proof and its three refusals.
+    The round adds at most 130 lines. If the next review still finds a blocker, the PR is closed and the slice is cut again. S4'(b2a-2ii) stays on hold until this slice has its reviewed shape.
+  created_at: 2026-12-18T13:44:07.888411572Z
+  modified_at: 2026-12-18T13:44:07.888411572Z
+  session_id: 01a28923-9842-7c70-81ce-69760235a600
+  harness_version: 2.1.352 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
