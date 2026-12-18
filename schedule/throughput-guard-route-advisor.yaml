@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-17T23:07:52.355012793Z
+last_run: 2026-12-18T00:51:25.193669558Z
 last_by:
   seat: advisor
-  session: 01a285fa-0427-7962-828c-7e6466f76133
+  session: 01a28653-bba9-7670-b03a-2d838891c531
   vendor: claude
 result: done
-note: '[STUCK-REVIEW] #6242 at 7cf8693c has had no verdict and no reviewer for 43 min -> rule on #6242: 4 content rounds of requested changes; needs an advisor ruling; [STUCK-REWORK] #6253 has changes requested at 7ef08ba7 (round 2) and no lane or session on it for 35 min -> route rework of #6253 to a lane'
-due_since: 2026-12-18T00:47:17.108342256Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-18T00:47:17Z
-  job: throughput-guard
-  error: '[STUCK-REVIEW] #6242 at 7cf8693c has had no verdict and no reviewer for 43 min -> rule on #6242: 4 content rounds of requested changes; needs an advisor ruling; [STUCK-REWORK] #6253 has changes requested at 7ef08ba7 (round 2) and no lane or session on it for 35 min -> route rework of #6253 to a lane'
