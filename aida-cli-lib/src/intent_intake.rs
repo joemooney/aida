@@ -1949,17 +1949,26 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
                     bail!("Publication requires explicit --reviewed confirmation");
                 }
                 intake.append(&format!("{folder}/{checksum}.json"), &bytes).map_err(|error| {
-                    anyhow::anyhow!("{error:#}\nThis message is not saved here. Run the same command again with its --file; that is safe also if the message did arrive.")
+                    // trace:BUG-2883.ac46b30e | ai:codex
+                    let path = file.display().to_string();
+                    let path = if path.chars().any(char::is_control) {
+                        path.escape_debug().to_string()
+                    } else {
+                        path
+                    };
+                    anyhow::anyhow!("{error:#}\nThis message is not saved here. Run the same command again with its --file; that is safe also if the message did arrive.\nFile: {path}")
                 })?
             } else {
                 intake.sync()?;
                 intake.push()?
             };
             if json {
-                println!(
-                    "{}",
-                    serde_json::json!({"published": sent > 0 || file.is_some(), "sent": sent, "branch": intake.profile.output_branch()})
-                );
+                // trace:BUG-2883.ac7bc4c4 | ai:codex
+                let mut out = serde_json::json!({"published": sent > 0, "sent": sent, "branch": intake.profile.output_branch()});
+                if sent == 0 && file.is_some() {
+                    out["already_published"] = true.into();
+                }
+                println!("{out}");
             } else if sent > 0 {
                 let suffix = if sent == 1 { "" } else { "s" };
                 println!("Published {sent} intake record{suffix}.");
