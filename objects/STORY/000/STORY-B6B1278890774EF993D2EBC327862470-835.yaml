@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T15:49:46.632847797Z
+modified_at: 2026-12-18T15:50:41.932207074Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0b0f823d
 - deferred-comment:finding-hash:1043c9df
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
@@ -42,7 +43,9 @@ tags:
 - deferred-comment:finding-hash:9ebbef57
 - deferred-comment:finding-hash:a25060fb
 - deferred-comment:finding-hash:a627d38f
+- deferred-comment:finding-hash:a730856d
 - deferred-comment:finding-hash:a9b4c2fc
+- deferred-comment:finding-hash:adb44080
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:b47904ad
 - deferred-comment:finding-hash:bca765ca
@@ -1795,6 +1798,42 @@ comments:
   created_at: 2026-12-18T15:47:21.447963777Z
   modified_at: 2026-12-18T15:47:21.447963777Z
   session_id: 01a289780227
+- id: 01a289d9-2edc-7723-b076-9f3a531cacdf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:adb44080
+
+    from-review:PR-6316
+    Reviewed sha: ab0be1efc3ee55cd08067678216758fcc59b2750
+
+    Signed S3 A1 requires a check ‘before EVERY spawn, retries included.’ forge.rs:2505–2517 checks once outside output_at_launch. aida-term/src/process_retry.rs:24–32,81–88 can wait and retry a failed ETXTBSY spawn internally. If the first spawn is refused by the kernel and cover lapses during that retry delay, a later spawn can start gh with expired authority. The new retry test only retries after gh has already run and returned a transient forge response. Pinned main 913701467282903af23a27d51eddc8132a278df3 has the same inner spawn loop and no post-checkpoint check. Route every actual spawn retry back through the checked checkpoint boundary and test zero child launches after a lapse during the inner retry. The PR body lists the reuse as a residual, while the signed A1 ruling explicitly includes spawn retries.
+  created_at: 2026-12-18T15:50:41.628973693Z
+  modified_at: 2026-12-18T15:50:41.628973693Z
+  session_id: 01a289d5dcde
+- id: 01a289d9-2f75-7613-a10b-c14d126ba497
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b0f823d
+
+    from-review:PR-6316
+    Reviewed sha: ab0be1efc3ee55cd08067678216758fcc59b2750
+
+    The claimed separate unreadable-record refusal is inferred from a second, weaker read. On a covered car, change the mandate record from mode 0600 to 0644 at the checkpoint while leaving valid JSON. gate/mandate.rs:597,1282–1298 rejects the evidence; pr_train_verified.rs:235–250 accepts its regular file and JSON and reports ‘expired, was revoked, or was narrowed’ at line 210. A transient read refusal followed by a successful reread has the same misdiagnosis. The attempt still refuses. Preserve the access/validation failure from the same authoritative observation and test an authority-invalid but parseable record as well as malformed JSON. This diagnostic is introduced by the PR.
+  created_at: 2026-12-18T15:50:41.781168509Z
+  modified_at: 2026-12-18T15:50:41.781168509Z
+  session_id: 01a289d5dcde
+- id: 01a289d9-300c-75c2-979e-43be2ab4aa20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a730856d
+
+    from-review:PR-6316
+    Reviewed sha: ab0be1efc3ee55cd08067678216758fcc59b2750
+
+    Deferred follow-up for STORY-3181. The signed 05:30 MST ruling assigns the S3-1 PR a short Decision section recording A1–A7. The landed diff leaves docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md recommending the stored proof (design B) and the abandoned routing and budget proposals. Add the decision and mark those proposals superseded so the next slice implements approved design A.
+  created_at: 2026-12-18T15:50:41.932203027Z
+  modified_at: 2026-12-18T15:50:41.932203027Z
+  session_id: 01a289d5dcde
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
