@@ -1520,8 +1520,11 @@ fn reconcile_reviews(root: &Path, dir: &Directory) -> Result<()> {
     // process/group proof; a replacement handles signals and ambiguous cases.
     // trace:STORY-2571 | ai:codex
     for attempt in state.entries.values_mut().flat_map(|e| &mut e.attempts) {
-        if attempt.phase == Phase::Superseding && confirm(attempt).is_ok() {
+        // A live settler still owes this receipt. A dead or silent settler
+        // must not hold a drain. trace:BUG-2863 | ai:codex
+        if attempt.phase == Phase::Superseding && !attempt.settling() && confirm(attempt).is_ok() {
             attempt.phase = Phase::Superseded;
+            attempt.settle = None;
         }
     }
     validate_state(&state, &store.repository)?;
