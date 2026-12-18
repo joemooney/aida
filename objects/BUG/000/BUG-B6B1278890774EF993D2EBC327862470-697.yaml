@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T12:31:37.756950715Z
-modified_at: 2026-12-18T00:52:26.028769023Z
+modified_at: 2026-12-18T01:33:14.342054052Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:05af69d9
@@ -1788,6 +1788,15 @@ comments:
   modified_at: 2026-12-18T00:32:31.024521698Z
   session_id: 01a28653-bba9-7670-b03a-2d838891c531
   harness_version: 2.1.352 (Claude Code)
+- id: 01a286c8-28e6-7c11-bb62-2ab50be8e476
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 501b33bcc6d (PR 6259). C5y: ported 9507e04ec07 with no conflicts. F1: the hub URL is read once in the fetch and push config scope (system included), then fetch and push use it literally (new git_ops::push_exact_to_url; policy still checked by the remote name). A matching insteadOf/pushInsteadOf rule, or a credentialed HTTP URL, keeps the claims. F2: --no-follow-tags and -c push.followTags=false, refspec only. Must-fail at the ported code is shown in the PR body for tests a, b and c; final bug_2970 run 12/12, remove_path 2/2. Residual risks: F4 (absolute deadline through preflight) not done; a rewrite rule added between the check and the transport is still possible; F5 needs the advisor to move the status back to In Progress before landing.
+  created_at: 2026-12-18T01:33:14.342054052Z
+  modified_at: 2026-12-18T01:33:14.342054052Z
+  session_id: 01a286a2832d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a27489-c820-7943-b946-1cfecfa21803
   author: joe
