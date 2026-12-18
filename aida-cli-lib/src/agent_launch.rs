@@ -8035,6 +8035,21 @@ pub(crate) fn build_generation_command(
         && stdout_tty
         && terminal_group == process_group;
     let ctx = ctx.with_display_terminal(Some(foreground), background, role, Some(posture));
+    // A contained Claude seat gets the display only through these checks.
+    // trace:STORY-3597 | ai:claude
+    use crate::launch::display_checks::{apply, own_sandbox, paste_images, Attended, Probe};
+    let ctx = if posture == "aida" && own_sandbox(&ctx) {
+        let how = Attended {
+            binary,
+            terminal: stdin_tty && stdout_tty && terminal_group == process_group,
+            background,
+            role,
+            posture,
+        };
+        apply(ctx, &how, Probe::Unknown, paste_images)
+    } else {
+        ctx
+    };
     crate::launch::spawn_agent(&ctx)
 }
 
