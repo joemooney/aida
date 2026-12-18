@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-18T04:52:19.511137809Z
+modified_at: 2026-12-18T05:25:52.756038171Z
 req_type: Story
 tags:
 - containment
@@ -44,6 +44,7 @@ tags:
 - deferred-comment:finding-hash:646fafcc
 - deferred-comment:finding-hash:6b87ad0e
 - deferred-comment:finding-hash:aaa3a85a
+- deferred-comment:finding-hash:b225894e
 - deferred-comment:finding-hash:b5ce9019
 - deferred-comment:finding-hash:bebba274
 - deferred-comment:finding-hash:cd5f09dc
@@ -607,6 +608,18 @@ comments:
   modified_at: 2026-12-18T04:03:08.628876093Z
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
+- id: 01a2879d-25f4-73d1-b245-84c8f9d515ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b225894e
+
+    from-review:PR-6262
+    Reviewed sha: 080cb45e9f7c082be69eb75a4b3d21b5f4537ae4
+
+    Deferred follow-up for STORY-3597. The signed r2 brief says ‘paste that output and the green run.’ The Round 2 commit body at 080cb45e9f7c includes the must-fail output and commit subjects, but gives no exact-tree green run output. The PR body still presents the preceding round's evidence. Attach the requested green STORY-3597 run evidence for the reviewed tree.
+  created_at: 2026-12-18T05:25:52.756034545Z
+  modified_at: 2026-12-18T05:25:52.756034545Z
+  session_id: 01a2879abf62
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
