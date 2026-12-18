@@ -1,0 +1,34 @@
+id: 01a28b25-e172-7b80-b653-1ac89f755486
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-642
+title: 'Review PR-6332: [AI:codex] feat(train): reading and refreshing the proof of an identical CI run, not used yet (Refs STORY-3607)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28aee`) for branch `story-3607-proof-reuse-v2`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6332>
+  - Branch: `story-3607-proof-reuse-v2` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3607
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6332` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-18T21:54:05.298557449Z
+modified_at: 2026-12-18T21:54:05.298557449Z
+req_type: Story
+filed_at:
+  code_sha: d412cc2c13259a516b87954379d2ad34c9bdfc60
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d412cc2c132
+  session: 01a28aee44bf
