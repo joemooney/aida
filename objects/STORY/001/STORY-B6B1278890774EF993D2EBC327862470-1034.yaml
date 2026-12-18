@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T13:33:15.431578489Z
+modified_at: 2026-12-18T13:41:10.426697187Z
 req_type: Story
 tags:
 - architecture
@@ -1158,6 +1158,28 @@ comments:
     A reference merge (commit 6b8b0f5f6911, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T13:21:19.772939096Z
   modified_at: 2026-12-18T13:21:19.772939096Z
+- id: 01a28962-9afb-78b3-948a-b88d52bb9810
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1ca99bf0a19e6772d990973059779d73b9463621, with the six-file native worktree diff against `HEAD`. The merge-base commit diff was empty before host publication, and there were no untracked additions.
+
+    AC1: [evidence: manual-inspection] Reviewed the pickup's three file deletions and the before/after `git grep`. The remaining 18 hits are historical spike and plan text and the audience test's reference to the retained spike report.
+
+    AC2: [evidence: configuration-validation] Parsed both writer ledgers with `tomllib` and compared them after removing `scripts/command-inventory.py|generate|python:write_text` from the base. The parsed structures match and the revised ledger has 4,105 writer rows.
+
+    AC3: [evidence: documentation-inspection] `docs/spikes/2026-11-10-command-inventory.md:3` records the deletion date, story, and archive commit. `git log -1 e4fa1a08a55` resolves the commit locally. The documentation check reported 1,849 local paths and zero missing links.
+
+    AC4: [evidence: manual-inspection] `docs/showcase/features.html:299`, `:363`, `:373`, `:382`, and `:386` match the grep counts of 27 total and 4 regen rows. The row tags match the base one-for-one, and the fleet count remains 5.
+
+    Deep pass: Cross-checked inventory identifiers and historical references, validated TOML parsing and HTML entity preservation, counted one removed writer row and five label replacements, and checked for dangling paths and unintended diff changes. No defects found in the pickup scope. This Refs slice leaves the rest of the story open. No Rust tests ran locally.
+
+    Validation: The structural guard and documentation audience command ran 26 tests and exited 0. The lane job ran `make check-ci-fast` with umask 022 and exited 0 with 51 fast-tier gates passed. The standalone writer inventory check also exited 0 and reconciled 4,105 sink sites.
+  created_at: 2026-12-18T13:41:10.426697187Z
+  modified_at: 2026-12-18T13:41:10.426697187Z
+  session_id: 01a2895b1ae9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
