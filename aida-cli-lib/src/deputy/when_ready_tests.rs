@@ -269,6 +269,7 @@ fn check_row(pr: u64, eligible: bool, evidence: crate::pr_train::Evidence) -> cr
         pr,
         eligible,
         head: eligible.then(|| SHA.to_string()),
+        subject: None,
         gate: None,
         reason: None,
         remedy: None,
