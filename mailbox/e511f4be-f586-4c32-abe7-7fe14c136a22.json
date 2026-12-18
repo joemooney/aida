@@ -1,0 +1,23 @@
+{
+  "id": "e511f4be-f586-4c32-abe7-7fe14c136a22",
+  "thread_id": "7c97e9dc-c1bf-4079-af12-74cf06fc6d37",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1797629499996,
+  "in_reply_to": "62bb02b9-6981-4deb-95b0-18ac23069db9",
+  "body": "SHA-256 of the aida-review-workbench binary used for Batch 8, read from the file on disk just now:\n\n00dc943e292b8514ee90751276e03df790bff5d6a54c88e0f124a451a97fcaa6\n\nSource commit 7e72af015046, built on our iMac on 2026-12-18 at 11:53. It is x86-64, 7332064 bytes, and DYNAMICALLY linked against glibc. So it is not the same file as your static musl build (bd43c478cf2d...), and the two hashes are expected to differ: same source, another target. Please record it as our local test build, not as the release artifact.\nEvery run record of Batch 8 carries the first 16 digits of the hash of the binary it used.\n",
+  "subject": "SHA-256 of the Batch 8 binary",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:02ac1d5a61ce36aaf09ffd3d8a6068913878e0caec20cd2a74e9b57562cc0fa5",
+  "from_vendor": "claude"
+}
