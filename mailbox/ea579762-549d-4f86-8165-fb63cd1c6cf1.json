@@ -1,0 +1,21 @@
+{
+  "id": "ea579762-549d-4f86-8165-fb63cd1c6cf1",
+  "thread_id": "ea579762-549d-4f86-8165-fb63cd1c6cf1",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797555978889,
+  "body": "pushed: #6256 @7cd2fa8f22d4 (STORY-3962 parked record, Refs slice, +6 -573, codex, untested=false, fast_gate=pass). Needs a review. STORY-3962 reset to Approved for later slices. Next lane started: BUG-2883 S2 r1 (#6255).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:723f6e63846d39b3b944eb5efa9ae6425301a12e3bedecc0af0217f90769d159",
+  "from_vendor": "claude"
+}
