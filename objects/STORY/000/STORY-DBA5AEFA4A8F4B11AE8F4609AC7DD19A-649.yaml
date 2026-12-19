@@ -1,0 +1,32 @@
+id: 01a28c29-1967-7160-89fb-6ff1473eb994
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-649
+title: 'Review PR-6346: [AI:codex] perf(intent): the history check reads commits and files in two processes and keeps its full time (BUG-2877)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28bdb`) for branch `bug-2877-read-batch-full-time`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6346>
+  - Branch: `bug-2877-read-batch-full-time` → `main`
+
+  ## Covers
+
+  - BUG-2877
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6346` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T02:37:13.447620182Z
+modified_at: 2026-12-19T02:37:13.447620182Z
+req_type: Story
+filed_at:
+  code_sha: 0777fcc1d78ce0c7c96b5e9d224c2671f90d90df
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0777fcc1d78
+  session: 01a28bdb5c42
