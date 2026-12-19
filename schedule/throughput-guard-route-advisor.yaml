@@ -1,7 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-19T00:24:59.691479689Z
+last_run: 2026-12-19T00:42:12.225424573Z
 last_by:
   seat: advisor
-  session: 01a28b73-baee-74f3-b0f0-70dba5426376
+  session: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   vendor: claude
 result: done
