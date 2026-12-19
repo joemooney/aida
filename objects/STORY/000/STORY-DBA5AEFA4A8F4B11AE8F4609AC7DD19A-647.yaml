@@ -1,5 +1,6 @@
 id: 01a28bb1-8d96-79f0-b7a9-2a67a45d5375
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-647
+agreed_id: STORY-4408
 title: 'Review PR-6341: [AI:codex] fix(train): an automatic train reads its labels, spec policy and authority again before the merge call (Refs STORY-3181)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28b79`) for branch `story-3181-s3-2-late-policy`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-19T00:26:49.974200856Z
   session_id: 01a28b793b96
+  changes: []
+- id: 01a28bb2-9364-7d82-b437-d454ed5a5b8c
+  author: joe
+  timestamp: 2026-12-19T00:27:45.892576883Z
+  session_id: 01a28ba7-9cc6-7553-8a91-41d11880f869
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: d412cc2c13259a516b87954379d2ad34c9bdfc60
