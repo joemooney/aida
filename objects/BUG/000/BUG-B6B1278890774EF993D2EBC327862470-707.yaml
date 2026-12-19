@@ -1,0 +1,32 @@
+id: 01a28bb9-256e-7dc1-9c3c-4b6f236cb37d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-707
+agreed_id: BUG-2980
+title: 'Recording a refusing review can hang without end: the hold label write starts the real gh, with no time limit, also in tests'
+description: |-
+  Two CI runs on 2026-12-18 went red because one test hung until the 180 s limit: main run 50409036720 (bug_2738_publish_then_request_changes_stays_parked_and_reworkable) and train PR 6339 (bug_2738_ac2_request_changes_on_live_spec_still_shelves). Everything else in both jobs passed, and the same tree as the first was green in its train.
+
+  Evidence: both logs stop after the "handshake:" line of `aida review record` and before the next label warning. A process trace of that test shows two calls that leave the machine in this window: `git ls-remote --symref origin HEAD` to https://github.com/test/repo.git, bounded at 3 s, and the REAL `gh pr edit 9738 -R test/repo --add-label ...`, which is not bounded. The fixture's fake gh (AIDA_TEST_GH_BINARY) is not used for the label write: merge_hold.rs run_forge_cli starts the literal "gh" through forge_calls::output, which has no time limit.
+  Not proven: that gh was the process that hung. It is the only call without a limit in that window.
+
+  Impact: red main and red trains by chance; tests send a label change to a repository that is not ours; and in production a stalled gh hangs `aida review record`, the merge hold and the train without an end.
+
+  ## Acceptance
+  - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
+  - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
+  - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T00:34:56.494044790Z
+modified_at: 2026-12-19T00:34:56.494044790Z
+req_type: Bug
+filed_at:
+  code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d412cc2c132
+  vendor: claude
+  session: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
