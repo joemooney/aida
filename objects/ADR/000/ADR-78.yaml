@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-18T06:32:32.187575640Z
-modified_at: 2026-12-19T06:47:30.486613061Z
+modified_at: 2026-12-19T07:47:17.097749265Z
 req_type: Decision
 comments:
 - id: 01a14db6-cdee-7ce1-95a8-af249a671ef0
@@ -31,6 +31,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Retain for operator decision. STORY-1728 shipped StoreCtx::Legacy and expressly preserved this decision. Recommend freezing new centralized projects first, retaining db export-git through a documented migration window, and removing handlers only after adoption evidence and tested upgrades from requirements.db. Joe needs to decide support and removal timing.
   created_at: 2026-12-19T06:47:30.486613061Z
   modified_at: 2026-12-19T06:47:30.486613061Z
+- id: 01a28d44-f882-76e1-883c-f77006e1860a
+  author: joe
+  content: |
+    Product compatibility fixture on aida 5048ddcae78, using disposable directories and no remote. A fresh Git project rejected init --centralized with "Cannot establish transport policy ownership; refused." In a separate unversioned directory centralized init succeeded, and legacy add created a draft parent and child with a recorded Parent link. The documented db export-git --output on a new destination created an empty Git repo and then refused because there was no node binding. The source requirements.db checksum was unchanged. This is a failed clean-destination migration fixture, not proof that every destination fails. Keep existing legacy read paths until a supported local migration recovers IDs, contents and links from such a fixture and documents any destination bootstrap safely. The old STORY-1728 registry milestone is already complete and does not decide legacy removal.
+  created_at: 2026-12-19T07:47:17.097749265Z
+  modified_at: 2026-12-19T07:47:17.097749265Z
 filed_at:
   code_sha: 188adef04b9056f190f0f8436ee652f4e4272d00
   branch: main

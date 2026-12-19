@@ -15,7 +15,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-25T07:05:08.198553641Z
-modified_at: 2026-12-19T06:51:41.356164070Z
+modified_at: 2026-12-19T07:47:16.623076727Z
 req_type: Task
 tags:
 - codex
@@ -52,6 +52,14 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Recommend revisit on operator approval. Old issue pointers were closed as duplicates. Codex docs/release now show an opt-in MCP status-line provider, a structured interface. Updated first slice is an isolated provider smoke test retaining existing fallback, with version and configuration evidence. Verify current stable support before activating for the project.
   created_at: 2026-12-19T06:51:41.356164070Z
   modified_at: 2026-12-19T06:51:41.356164070Z
+- id: 01a28d44-f6a5-7251-8edd-7949a8cd7e09
+  author: joe
+  content: |
+    New product evidence for the deferred trigger. The installed Codex reports 0.177.4, whose bundled provider guide documents the experimental MCP status-line route. The official 0.178.0 changelog records moving provider selection into ordinary /statusline without a flag or restart. This is a structured resource read with a one-second deadline. Sources: https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md and https://learn.chatgpt.com/docs/changelog?type=codex-cli
+
+    Eight direct renderer samples against AIDA 5048ddcae78 measured median 800 ms, max 813 ms in the current seat context, and median 1038 ms, max 1060 ms with AIDA_* variables unset. Changing cwd to /tmp still showed a spec from outside that directory. These timings include process startup and do not measure MCP. First prove a bounded, neutral, thread-specific read path: no inherited seat credentials, no fallback to unrelated session context, and a prompt empty or cached response well before the provider deadline. Validate two displayed threads on separate checkouts, a slow renderer, and the ordinary built-in footer fallback. The experimental feature was not enabled and no TUI integration was installed. Recommend operator review of the stale upstream trigger while retaining the recorded deferral.
+  created_at: 2026-12-19T07:47:16.623076727Z
+  modified_at: 2026-12-19T07:47:16.623076727Z
 history:
 - id: 01a192ac-17ee-79d2-b225-21d52db62ccc
   author: joe

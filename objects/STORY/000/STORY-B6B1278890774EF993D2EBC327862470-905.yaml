@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-19T06:47:41.872250040Z
+modified_at: 2026-12-19T07:47:17.917275021Z
 req_type: Story
 tags:
 - spec-hygiene
@@ -34,6 +34,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Retain pending Joe's taxonomy and rank decision. The three priorities still tie unrelated high items. Recommend first slice as a ready-queue tie-break among otherwise equally eligible rows in an opting-in project. Explicit queue order and blockers remain authoritative. Verify disabled parity, a tagged tie when enabled, and exclusion of blocked high priority. Defer suggest/floor/aging/list/filler until semantics are settled.
   created_at: 2026-12-19T06:47:41.872250040Z
   modified_at: 2026-12-19T06:47:41.872250040Z
+- id: 01a28d44-fbb4-7293-a2d7-2f3f3acd3c7a
+  author: joe
+  content: |
+    Product design check at main 5048ddcae78. burndown::sort_ready already sorts after eligibility by priority band and insertion order, and has a separate explicit queue-order mode. An opt-in tie-break has a small owner there once the operator chooses the taxonomy: preserve the priority band and explicit queue-order mode, use the agreed rank only within a ready same-priority group, then fall back to existing insertion order. Fixture cases should cover disabled parity, an eligible tagged tie and a blocked high-priority candidate through pre-sort classification. Keep filing-time priority floors, generic list sort and filler ordering outside this slice. Their effects differ from ordering an already admitted ready set.
+  created_at: 2026-12-19T07:47:17.917275021Z
+  modified_at: 2026-12-19T07:47:17.917275021Z
 history:
 - id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
   author: joe
