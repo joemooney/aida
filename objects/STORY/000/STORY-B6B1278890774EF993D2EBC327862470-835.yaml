@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T02:00:17.551705535Z
+modified_at: 2026-12-19T02:00:27.816769971Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2154,6 +2154,26 @@ comments:
   content: 'Advisor ruling: S3-2 fix round 1 on PR 6341: signed brief 2f4391c411aa (.aida/tmp/brief-STORY-3181-s3-2-r1-signed.md), at most 385 changed lines; only that brief binds.'
   created_at: 2026-12-19T02:00:17.407858916Z
   modified_at: 2026-12-19T02:00:17.407858916Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c07-70cc-74a1-bae8-b244439f3b21
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6341):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 928426bec1d9
+    Recorded: 2026-12-19T00:35:22.472984140+00:00
+    Findings:
+    1. The new gate mistakes proof aliases for independently shipped specs (lines 221–257). A car naming an unambiguous canonical Drain spec can be refused when the friendly alias added by aliases() at lines 1350–1373 also exists as a literal ID on an unrelated Guided spec. source_spec resolves the literal first, so the late policy check evaluates the unrelated spec and changes the result. The same all-alias requirement rejects a still-eligible store view when a generated alternate ID no longer resolves but the car's actual covered ID still does. On pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350, the member gate evaluates the covered source IDs and the proof aliases are used for review evidence. With the unrelated spec supplying no refusing review, the same uncovered Drain car can reach transport. Reapply policy to the actual covered IDs through the member gate's identity rules and test a literal friendly-alias collision.
+    2. Authority can expire during newly added local reads on an uncovered automatic train (lines 265–273 and 321–334). The advisor grant or deputy floor can be valid at the late authority read and reach its known expiry during the new terminal hold reads. The code checks elapsed time only for mandates, so it still starts the merge. For the same ordering on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350, an uncovered train starts transport before those added reads and while authority is still valid. This is before the signed A5 window after the last local read. Retain the expiry of the authority actually used and verify it after the hold reads without moving the canonical hold reads earlier. Cover expiry during those reads with a zero-merge assertion.
+    3. AC1 says protected paths follow the mandate's include-gate-paths flag. A2 and design section 4 require evaluating against the verified base and car head and reapplying current operator path protection. Lines 239–255 only read the diff for unset-mode defaults and pass the built cover's cached gate_match into drive_lane_refusal. For explicit Drive, a path newly protected by the operator after the earlier cover refresh remains clear at the transport check even when that cover would refuse under current policy. Pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 also misses that late edit. Recompute the applicable gate match from the pinned car paths and current operator protection at transport.
+    4. Signed A4 requires an unreadable local check to refuse and name the PR and failed read. The new uncovered automatic branch at lines 321–325 uses read_hold_record, whose unchecked ledger fold turns a failed ledger read into an empty event list and skips malformed rows (gate/ledger/store.rs:388). When a car's hold ledger becomes unreadable between refresh and transport and there is no compatibility marker, the new check reads it as clear. The same unchecked reader exists on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350. Use a checked hold observation for the new branch, distinguish confirmed absence from unreadable evidence, and exercise that distinction at transport.
+    5. The PR claims unavailable label evidence refuses with the affected PR and read. The new transport reader uses labels_json_contains at lines 1063–1077, which validates the array container but counts malformed entries such as a label object with a missing or non-string name as absent. A pinned response with unreadable label entries therefore yields a clear observation without a retry. The same parser is permissive on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350. Treat unreadable label entries as a read error and assert two failed observations result in zero merge calls.
+    6. The new post-checkpoint path at lines 238–250 has no production-path evidence for checking or withdrawing an unset-mode Drain default against the pinned car range. The new fixtures exercise an explicit Guided mode or draft tag, and the reported mutations never remove the changed-path read, substitute a branch ref for the proved base SHA, or return an unavailable path result. Pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 has no such late branch. Add transport fixtures covering a protected change, a safe control and an unavailable required path read, with a mutation that distinguishes the proved base from the moving ref.
+    7. The decision preface records design A, but the same document still presents the incompatible design B test matrix and slice instructions as current, including source-switch refusals, local retries and a manual floor check. The advisor's PR 6305 follow-up asked to update the active matrix and slice order. Mark the superseded instructions as historical throughout or update them to match A1–A7.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-19T02:00:27.596156845Z
+  modified_at: 2026-12-19T02:00:27.596156845Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
 history:
