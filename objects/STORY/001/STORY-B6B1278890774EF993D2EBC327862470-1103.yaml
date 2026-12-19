@@ -1,0 +1,42 @@
+id: 01a29000-c5db-7ad3-a144-67ae08f37be9
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1103
+title: Unify worktree_hooks onto HostHookRunner and add canonical in-agent extension hook fan-out
+description: |-
+  Complete the two-plane hook architecture by unifying existing host worktree hooks onto `HostHookRunner` and enabling user/extension hooks to subscribe to canonical in-agent events once across all vendors.
+
+  ## Design
+
+  - **Unify `worktree_hooks.rs` onto Plane A (`HostHookRunner`):**
+    - Fire `worktree-create` and `worktree-destroy` drop-ins from `${AIDA_HOOKS_DIR:-${XDG_CONFIG_HOME:-~/.config}/aida/hooks}/{worktree-create,worktree-destroy}.d/*` alongside existing machine-global `~/.aida/` worktree hook config (preserving backwards compatibility and non-blocking pre-warm semantics).
+    - Support versioned JSON stdin payloads (`schema_version: 1`) in `HostHookRunner` in addition to normalized `AIDA_*` env vars.
+  - **Canonical in-agent extension fan-out (Plane B, user-scoped only):**
+    - Allow `aida hook dispatch` to fan out to user-scoped executable drop-ins under `${AIDA_HOOKS_DIR:-${XDG_CONFIG_HOME:-~/.config}/aida/hooks}/in-agent/<canonical-event>.d/*`.
+    - Pass a single canonical JSON event schema on stdin and parse canonical JSON responses (context injection or advisory/deny verdict), so extension authors write a hook once and run it identically across Claude Code, Codex CLI, and Antigravity CLI.
+    - Enforce strict user-scoped-only discovery (never execute repo-local `.aida/` drop-ins), bounded per-hook timeout, and `AIDA_NO_HOOKS=1` bypass.
+
+  ## Acceptance
+
+  - [ ] `worktree_hooks` invokes user-scoped `worktree-create.d/*` and `worktree-destroy.d/*` hooks via `HostHookRunner` while maintaining backwards compatibility with existing `~/.aida/` config hooks.
+  - [ ] `HostHookRunner` passes both `AIDA_*` env vars and a versioned `schema_version: 1` JSON payload on stdin.
+  - [ ] `aida hook dispatch` supports user-scoped in-agent extension hooks under `.../in-agent/<canonical-event>.d/*` using one vendor-independent JSON contract across Claude, Codex, and Antigravity.
+  - [ ] Repo-local `.aida/` hook directories are never auto-executed; `AIDA_NO_HOOKS=1` skips all user/extension hooks cleanly.
+  - [ ] Unit/integration tests cover worktree drop-in hooks, JSON stdin payload schema, cross-vendor canonical fan-out, and timeout/error isolation.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T20:31:39.483426888Z
+modified_at: 2026-12-19T20:31:39.483426888Z
+req_type: Story
+tags:
+- agent
+- extensions
+- hooks
+- worktree
+filed_at:
+  code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5048ddcae78
+  vendor: antigravity
