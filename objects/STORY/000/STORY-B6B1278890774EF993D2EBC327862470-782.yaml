@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T03:59:18.817860715Z
+modified_at: 2026-12-19T03:59:29.773928752Z
 req_type: Story
 tags:
 - advisor-loop
@@ -794,6 +794,13 @@ comments:
     The deferred findings of PR 6040 stay as comments on the spec.
   created_at: 2026-12-19T03:59:16.338779632Z
   modified_at: 2026-12-19T03:59:16.338779632Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c74-6b1b-77a0-af91-40cf1d87a4c6
+  author: joe
+  content: 'Advisor ruling: Fix round 1 (last) on PR 6349 by the signed brief da210742bd89: two schedule jobs for the stopped-service check, a sharper test; scope as delivered is in the newest advisor comment'
+  created_at: 2026-12-19T03:59:29.563979284Z
+  modified_at: 2026-12-19T03:59:29.563979284Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
 history:
