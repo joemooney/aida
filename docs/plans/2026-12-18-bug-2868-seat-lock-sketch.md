@@ -1,5 +1,8 @@
 # BUG-2868 — Interrupted session end and the seat lock
 
+This design is not scheduled.
+The 2026-12-18 advisor ruling on BUG-2868 cites the existing lease release command and the rarity of the case.
+
 ## What main does today
 
 Reviewed `origin/main` at `d412cc2c13259a516b87954379d2ad34c9bdfc60`.
