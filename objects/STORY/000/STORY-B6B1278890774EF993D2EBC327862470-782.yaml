@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T07:13:08.138655916Z
+modified_at: 2026-12-19T07:38:05.174633545Z
 req_type: Story
 tags:
 - advisor-loop
@@ -937,6 +937,16 @@ comments:
   created_at: 2026-12-19T07:13:08.396405220Z
   modified_at: 2026-12-19T07:13:08.396405220Z
   session_id: 01a28d2344a1
+- id: 01a28d3c-8c8b-7660-880e-e845a71c89fb
+  author: joe
+  content: |
+    Product support for advisor disposition, 2026-12-19. PR #6349 is held at 979409eea23b701f703ebf38c9ea495f6c48ab26 with exact-head REQUEST CHANGES in gate-ledger PR-6349 #7. The signed 20:59 MST scope retains one mail per continuous stopped, stale or unreadable service episode. The queue already routes STORY-2859 to an implementer. No new route or verdict is implied.
+
+    Proposed acceptance for the next rework brief. Keep the general controller-health finding and existing direct doctor status. Give the scheduled controller guard a separate typed selection of observations so service-owned dispatch NoProgress does not duplicate a scheduled service-stopped alert. Use an identity for each guard health episode, tied to observed health transitions and separate from the route's due timestamp and the operator's schedule done. Use it for mail deduplication and retain the appropriate triggering evidence with that delivery. Scope the behavior to the controller guard to preserve other CronJobFailed routing.
+
+    In a scheduler fixture on the signed scope, exercise unhealthy, acknowledgement, same unhealthy, confirmed healthy, and new unhealthy. Show one notice for the first continuous episode, a new notice for the next even if the previous due item stayed open, and no notification on a normal disabled instance. Check that generic direct doctor still reports controller dispatch NoProgress. If a completing fix cannot stay bounded, get the advisor's separate disposition and status correction before any Refs landing. Existing hold stays through fresh exact-head review.
+  created_at: 2026-12-19T07:38:05.174633545Z
+  modified_at: 2026-12-19T07:38:05.174633545Z
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe

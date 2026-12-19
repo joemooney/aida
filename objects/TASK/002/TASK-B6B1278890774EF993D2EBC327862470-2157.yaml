@@ -3,23 +3,25 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2157
 agreed_id: TASK-4359
 title: 'TASK-HOME-2142 slice 2b: the end of the turn ends a session that has a report pipe'
 description: |
-  Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
+  Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
-  ## Acceptance
-  - AC1: if the launch has a report pipe, the Stop hook marks the end of the turn also without --rotate.
-  - AC2: the launcher then ends its own pinned child as a rotation does: TERM, then KILL after 2 seconds.
-  - AC3: without a report pipe nothing changes. Nobody supplies one yet.
+  1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
+  2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-19T06:49:05.823903732Z
+modified_at: 2026-12-19T07:43:16.164252569Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
   created_at: 2026-12-08T11:13:09.380590255Z
+- rel_type: Blocks
+  target_id: 01a2555b-e849-7470-8cef-c301ed03e73f
+  created_at: 2026-12-19T07:38:35.256796134Z
+  created_by: joe
 comments:
 - id: 01a26210-16de-71c3-abda-f210c4bb6932
   author: joe
@@ -47,6 +49,27 @@ history:
   session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a28d3d-0bb3-78e3-aefe-c7092a089d34
+  author: joe
+  timestamp: 2026-12-19T07:38:37.875043336Z
+  changes: []
+- id: 01a28d41-4ac4-7601-869e-107e68d550c5
+  author: joe
+  timestamp: 2026-12-19T07:43:16.164251674Z
+  changes:
+  - field_name: description
+    old_value: |
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
+
+      ## Acceptance
+      - AC1: if the launch has a report pipe, the Stop hook marks the end of the turn also without --rotate.
+      - AC2: the launcher then ends its own pinned child as a rotation does: TERM, then KILL after 2 seconds.
+      - AC3: without a report pipe nothing changes. Nobody supplies one yet.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration

@@ -3,18 +3,18 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1094
 agreed_id: STORY-4392
 title: 'vendor run: return server-reported model slug and token usage from CLI JSON output'
 description: |
-  `aida vendor run` (request/response schema 1) currently returns `{ outcome, text, redacted, vendor, program, detail, sign_in, elapsed_ms }`. Downstream consumers (including provenance reporting and headless review runners) only know the CLI-requested `--model` and `--effort`, and must leave token counts unknown (`null`).
+  AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor actually reported.
 
-  Goal:
-  - Extend `aida vendor run` response metadata (additive fields or versioned schema bump) to capture actual server-reported model identifier and token counts (`input_tokens`, `output_tokens`, `reasoning_tokens` / total) when available from vendor CLI structured output (e.g. `codex exec --json`, `claude --output-format json`).
-  - Preserve fail-closed unknown (`null`) semantics when a vendor does not emit attested model/token metadata—never fabricate or estimate values.
-  - Keep zero-tool `bwrap` confinement, output caps, and secret redaction invariants intact.
+  1. Add opt-in, bounded Codex terminal usage metadata under STORY-3966. Preserve schema-1 answer text and the reviewer entry point. Keep requested and observed model separate. Populate observed model and input/output/reasoning counters only from explicit terminal vendor evidence with documented semantics. An absent model, missing counter, failed run or untrustworthy terminal record leaves the affected observation unknown.
+  2. Exercise a complete supported terminal event and absent, malformed, failed, capped and secret-bearing output with fixtures. Preserve the current timeout, output cap and redaction rules. Normal schema-1 runs and callers that omit the option retain their existing answer and behavior.
+
+  Other vendors and wiring these observations into provenance reporting are later slices.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
-modified_at: 2026-12-19T06:49:01.476783833Z
+modified_at: 2026-12-19T07:42:09.436365608Z
 req_type: Story
 comments:
 - id: 01a28d0f-a2a5-7c03-b030-2485dc767eb2
@@ -22,6 +22,14 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve once narrowed to opt-in Codex usage metadata under STORY-3966. vendor_run returns answer text today. Add a bounded typed terminal observation preserving schema-1 text and reviewer behavior. Distinguish requested from observed, leave absent/unattested model and counters unknown, and cover malformed, failed, capped and redacted events. Other vendors follow.
   created_at: 2026-12-19T06:49:01.476783833Z
   modified_at: 2026-12-19T06:49:01.476783833Z
+- id: 01a28d40-46b5-7071-9f9c-230521dddfbb
+  author: joe
+  content: |
+    Product interface check at 5048ddcae78. launch/vendor_run.rs currently accepts a strict schema-1 Request with deny_unknown_fields, serializes an Answer with every schema-1 field present, and uses the same guarded runner for run_review, which consumes plain answer text. For this draft, recommend a versioned opt-in request/answer path. Compare the exact old JSON field set, answer text, cancellation and exit status on schema 1 and leave the reviewer path on its existing text mode. Do not extend the existing response for callers that never opt in.
+
+    For the opt-in Codex path, parse only documented terminal events under the current runner budget, return allowlisted typed counters, and project unobserved model or unavailable counts as null. Require a completed run with a trustworthy terminal record before reporting usage. Keep the answer and telemetry from one run. A fixture with partial terminal output followed by a failed, cancelled or over-cap end should show no usage claim and preserve the established outcome.
+  created_at: 2026-12-19T07:42:09.436365608Z
+  modified_at: 2026-12-19T07:42:09.436365608Z
 history:
 - id: 01a28a3f-ea12-75b3-961e-30e5d469a877
   author: joe
@@ -29,6 +37,25 @@ history:
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
   changes: []
+- id: 01a28d3c-353b-79a0-a683-693a5e6a0e06
+  author: joe
+  timestamp: 2026-12-19T07:37:42.971122270Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida vendor run` (request/response schema 1) currently returns `{ outcome, text, redacted, vendor, program, detail, sign_in, elapsed_ms }`. Downstream consumers (including provenance reporting and headless review runners) only know the CLI-requested `--model` and `--effort`, and must leave token counts unknown (`null`).
+
+      Goal:
+      - Extend `aida vendor run` response metadata (additive fields or versioned schema bump) to capture actual server-reported model identifier and token counts (`input_tokens`, `output_tokens`, `reasoning_tokens` / total) when available from vendor CLI structured output (e.g. `codex exec --json`, `claude --output-format json`).
+      - Preserve fail-closed unknown (`null`) semantics when a vendor does not emit attested model/token metadata—never fabricate or estimate values.
+      - Keep zero-tool `bwrap` confinement, output caps, and secret redaction invariants intact.
+    new_value: |
+      AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor actually reported.
+
+      1. Add opt-in, bounded Codex terminal usage metadata under STORY-3966. Preserve schema-1 answer text and the reviewer entry point. Keep requested and observed model separate. Populate observed model and input/output/reasoning counters only from explicit terminal vendor evidence with documented semantics. An absent model, missing counter, failed run or untrustworthy terminal record leaves the affected observation unknown.
+      2. Exercise a complete supported terminal event and absent, malformed, failed, capped and secret-bearing output with fixtures. Preserve the current timeout, output cap and redaction rules. Normal schema-1 runs and callers that omit the option retain their existing answer and behavior.
+
+      Other vendors and wiring these observations into provenance reporting are later slices.
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main

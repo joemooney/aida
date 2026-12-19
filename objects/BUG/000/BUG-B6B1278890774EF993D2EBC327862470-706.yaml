@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-19T06:55:16.043525080Z
+modified_at: 2026-12-19T07:44:46.969007564Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -30,6 +30,18 @@ comments:
     Use an isolated stub PATH with distinct execution markers. Compare bare term and term list with the built-in term listing. Verify root help omits the stub and neither term --help, term --version nor help term runs it. Cover a second type and one nonreserved companion such as herdr, with a positive invocation marker. Run the focused extension fixture, cargo fmt --all -- --check, and make test-touched. This was source inspection. Product ran no build or implementation tests.
   created_at: 2026-12-19T06:55:16.043525080Z
   modified_at: 2026-12-19T06:55:16.043525080Z
+- id: 01a28d3f-c336-7bc0-8e51-2d3709cd6b01
+  author: joe
+  content: |
+    Product fixture confirmed on installed aida 5048ddcae78 with an isolated PATH containing executable stubs. Root help advertised aida-term; both term --help and help term ran the term stub. Bare term and term list each returned the same five built-in terms. The aida-herdr stub was advertised and ran normally as a positive control. This establishes a reproducible command-ownership bug and confirms the direct help delegation should share the reservation as well.
+  created_at: 2026-12-19T07:41:35.775580243Z
+  modified_at: 2026-12-19T07:41:35.775580243Z
+- id: 01a28d42-ae0f-7b61-9bd0-69381f7a4209
+  author: joe
+  content: |
+    Verified baseline on installed AIDA 0.17.0 at 5048ddcae78. Used a private temporary PATH prefix containing only a marker-writing aida-term stub. Bare term, term list and bare uppercase TERM did not invoke the stub. Root help advertised that stub. Both term --version and help term invoked it. This confirms the inconsistent reservation across type rewriting, direct dispatch and help on the current mainline binary. Add help term to the focused acceptance fixture, and let its harmless invocation marker detect regressions independently of text or exit code. No external extension code was run.
+  created_at: 2026-12-19T07:44:46.969007564Z
+  modified_at: 2026-12-19T07:44:46.969007564Z
 history:
 - id: 01a28d10-5b13-7c20-bb56-a179bc617297
   author: joe

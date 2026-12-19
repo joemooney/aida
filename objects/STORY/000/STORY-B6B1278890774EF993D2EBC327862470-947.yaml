@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-19T06:48:35.390380394Z
+modified_at: 2026-12-19T07:39:14.751569800Z
 req_type: Story
 tags:
 - area:forge
@@ -41,6 +41,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant but split before approval. forge.rs recognizes hostnames with gitlab text, and review prepare currently takes a local target. Separate exact operator-configured GitLab host classification without credential-bearing probes from external workspace lifecycle carrying a pinned base/head. Coordinate the workspace slice with STORY-3963.
   created_at: 2026-12-19T06:48:35.390380394Z
   modified_at: 2026-12-19T06:48:35.390380394Z
+- id: 01a28d3d-9c59-7b03-864a-af120f24e039
+  author: joe
+  content: |
+    Product design check at main 5048ddcae78. Current forge.rs recognizes gitlab.com and names containing gitlab, so a registered self-hosted GitLab with an unrelated hostname may fall back to pure-git. First reviewable slice: exact canonical host matching from trusted operator configuration in read-only forge resolution. Exercise HTTPS, SSH, a near-match host, GitHub and pure-git fallback with fixture input and no network probe or config rewrite. A review checkout has separate prerequisites: pinned target base/head, target-repo trust, owned disposable workspace and cleanup, and a published owner under STORY-3963. Keep approval of checkout behavior separate from host classification.
+  created_at: 2026-12-19T07:39:14.751569800Z
+  modified_at: 2026-12-19T07:39:14.751569800Z
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe

@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:46.783834794Z
-modified_at: 2026-12-19T06:48:46.846818866Z
+modified_at: 2026-12-19T07:39:34.389577096Z
 req_type: Story
 comments:
 - id: 01a28d0f-6b0b-7a02-ba99-b6e4a90c1e79
@@ -22,6 +22,18 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend complete based on external delivery. aida-extensions origin/main c967a05 and e4e5717 share resolve_message_ref for show/save/reply. Ambiguity lists machine-qualified candidates; named-channel ordinal stays scoped. Installed help and focused short-reference fixture confirm behavior.
   created_at: 2026-12-19T06:48:46.846818866Z
   modified_at: 2026-12-19T06:48:46.846818866Z
+- id: 01a28d3d-0d76-79a3-b7ab-f08de79375e2
+  author: joe
+  content: |
+    Product verification during the draft pass. Local aida-extensions origin/main contains c967a05 and e4e5717. Its bin/aida-msg routes show, save and reply through resolve_message_ref, including channel-scoped references. The Dec 18 advisor comment records the earlier functional fixture evidence. Recommend closure on external delivery by the advisor driver; a core implementation lane would duplicate shipped extension work.
+  created_at: 2026-12-19T07:38:38.174296283Z
+  modified_at: 2026-12-19T07:38:38.174296283Z
+- id: 01a28d3d-e90e-7ad3-b681-a9d9019fed60
+  author: joe
+  content: |
+    Exact shipped syntax at aida-extensions origin/main bab88c4: bare or # numbers resolve machine sequence across refs. With --ch, a bare number selects that channel's ordinal. A collision lists machine-qualified references and full message IDs, and suggests machine#seq or channel#n. This meets the disambiguation need through the full ID and qualified forms. The lookup subcommands did not gain a --from selector. If --from itself is required, keep only that difference as a narrowly scoped follow-up rather than reopening the resolver.
+  created_at: 2026-12-19T07:39:34.389577096Z
+  modified_at: 2026-12-19T07:39:34.389577096Z
 history:
 - id: 01a28a3f-e88c-7110-90dc-fbe49f189cde
   author: joe

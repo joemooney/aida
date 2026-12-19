@@ -40,7 +40,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-19T06:48:59.127679790Z
+modified_at: 2026-12-19T07:39:15.290760465Z
 req_type: Story
 comments:
 - id: 01a28d0f-998f-77d0-bb65-5212f5fd6b74
@@ -48,6 +48,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Defer automatic cross-machine transport selection. aida-extensions f7344e2 already implements explicit remote peer links and aida msg brief consumes AIDA_MSG_CHANNEL. A bounded follow-up can carry an explicitly configured private channel through trusted launch projection with preview parity and visible refusal for unknown channels. Peer-provided text remains data.
   created_at: 2026-12-19T06:48:59.127679790Z
   modified_at: 2026-12-19T06:48:59.127679790Z
+- id: 01a28d3d-9e72-7000-aa00-69ed0abf9525
+  author: joe
+  content: |
+    Product verification against aida-extensions origin/main. Crew has explicit peers/connect/handoff and aida msg brief already consumes AIDA_MSG_CHANNEL. The missing contract is passing an explicitly selected private channel consistently through aida agent new and its preview. Proposed first slice: an operator-chosen configured name and a parity test across preview and child environment, including an unknown-channel refusal. Leave topology heuristics, mailbox fallback, fetching peer text for launch prompts and the unified facade to separate decisions.
+  created_at: 2026-12-19T07:39:15.290760465Z
+  modified_at: 2026-12-19T07:39:15.290760465Z
 history:
 - id: 01a28a53-bba9-7db2-a020-7bdbca078dc9
   author: joe

@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
-modified_at: 2026-12-19T06:48:33.478118601Z
+modified_at: 2026-12-19T07:42:55.944096434Z
 req_type: Story
 comments:
 - id: 01a2620c-cdcb-7261-9fba-1aca26fffd18
@@ -24,6 +24,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Partially delivered. TASK-3118/BUG-2585 cover a root relay adopting a later validated parent, and TASK-3143 extends an existing holder before expiry. First slice read-only expiry diagnostics distinguishing mandate, child and parent context and exact supported recovery. Expired child replacement requires a separate signed authority design with fresh operator authorization, exact live session binding and bounded expiry.
   created_at: 2026-12-19T06:48:33.478118601Z
   modified_at: 2026-12-19T06:48:33.478118601Z
+- id: 01a28d40-fc5e-7e13-be96-3ff7a5407552
+  author: joe
+  content: |
+    Product verification at main 5048ddcae78. role status reports a single current-grant expiry and uses the same managed-relaunch guidance regardless of which clock or presenter explains the outcome. role expiry --refuse-within already reads validated grant lookup; root-relay rebinding (TASK-3118) and extension of an existing holder (TASK-3143) have separate contracts. First slice can improve role status only: distinguish effective authority expiry, observed parent/child expiries and mandate expiry, with an unknown value and reason whenever parent, presenter or scope evidence is unavailable. Test a parent earlier than child, an unresolvable presenter, and valid mandate with an expired child. Keep the existing launch refusal behavior. The live expired-child replacement still requires a signed authority proposal and separate review.
+  created_at: 2026-12-19T07:42:55.944096434Z
+  modified_at: 2026-12-19T07:42:55.944096434Z
 history:
 - id: 01a24661-59f4-7dd2-8726-7e125d71ba07
   author: joe

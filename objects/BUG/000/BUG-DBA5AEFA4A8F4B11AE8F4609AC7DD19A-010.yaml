@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T22:26:59.411417475Z
-modified_at: 2026-12-19T06:48:25.750188301Z
+modified_at: 2026-12-19T07:41:42.499210624Z
 req_type: Bug
 comments:
 - id: 01a261fd-643e-7651-8ac8-71af91898fca
@@ -23,6 +23,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant and strict. sandbox_cmd.rs validates by path then deletes by path in create --force/reset/destroy. Design an identity-bound deletion across parent, candidate and ownership marker while preserving all protected-root checks. Verify replacement and ambiguous ownership fail closed; requires a signed defensive sketch.
   created_at: 2026-12-19T06:48:25.750188301Z
   modified_at: 2026-12-19T06:48:25.750188301Z
+- id: 01a28d3f-ddac-7491-8b0d-c5b879614e49
+  author: joe
+  content: |
+    Product design evidence at 5048ddcae78. The shared remove_sandbox_tree first checks canonical path, protected roots and Git markers and then calls a path-based recursive remover with retries. Keep a single authority path for every destructive sandbox entry point. The signed design needs to show that ownership and protected-root evidence is bound to the directory actually removed, that a name replacement is left alone, and that retry only continues an already-authorized removal. Require a normal successful disposable cleanup, an identity-change refusal with both fixture directories preserved, and an unknown-ownership refusal before any destructive change. If the chosen primitive cannot preserve identity on a supported path layout, refuse that layout. This is design input for signing, not implementation authorization.
+  created_at: 2026-12-19T07:41:42.499210624Z
+  modified_at: 2026-12-19T07:41:42.499210624Z
 history:
 - id: 01a2508a-433a-7f82-ad2e-59e45f3ba500
   author: joe

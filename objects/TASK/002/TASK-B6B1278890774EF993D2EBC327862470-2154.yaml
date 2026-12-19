@@ -266,7 +266,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-19T06:47:50.614038849Z
+modified_at: 2026-12-19T07:43:29.168458548Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -412,6 +412,18 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Keep as a findings register pending reconciliation. The Dec 10 audit already identified stale and duplicate rows. Map surviving finding hashes to an owned spec with pinned main evidence, collapse duplicates, and slice only open unowned work. Start with the two doctor reporting test branches in 12641a3d if still uncovered. Keep authority fixes on separately reviewed lanes.
   created_at: 2026-12-19T06:47:50.614038849Z
   modified_at: 2026-12-19T06:47:50.614038849Z
+- id: 01a28d3d-130b-7962-a5af-7c871fb1d4c0
+  author: joe
+  content: |
+    Pinned-main product check at 5048ddcae78: finding 12641a3d remains an open test gap. The scan_open fixture in stalled_reviews_tests.rs injects statusCheckRollup and covers missing/pending/red, but does not set mergeable=CONFLICTING or assert the overdue approved-head blocker text with a green unpinned rollup. Smallest follow-up is test-only: add both approval-blocker cases through scan_open and retain its read-only assertions. Keep this finding separate from the authority and write-boundary findings.
+  created_at: 2026-12-19T07:38:39.607045179Z
+  modified_at: 2026-12-19T07:38:39.607045179Z
+- id: 01a28d41-7e26-7e72-8c9c-4f9cbe7f37de
+  author: joe
+  content: |
+    The proposed test-only child for finding 12641a3d is pending host allocation as command-deputy job 01a28d40-390c-7673-8aec-8fb4b6f55fa4. Direct allocation refused before creating an object. Verify this existing job's terminal result and search for the finding hash before retrying or creating another child.
+  created_at: 2026-12-19T07:43:29.168458548Z
+  modified_at: 2026-12-19T07:43:29.168458548Z
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
   author: joe

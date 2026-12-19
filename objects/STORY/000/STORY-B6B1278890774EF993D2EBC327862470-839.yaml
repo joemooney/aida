@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T04:53:48.124239076Z
-modified_at: 2026-12-19T06:48:28.686331238Z
+modified_at: 2026-12-19T07:41:43.648700560Z
 req_type: Story
 relationships:
 - rel_type:
@@ -56,6 +56,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant, pending signed sliced design. init_allowlist_report.rs still uses path reads/replacement and retains a root exception. Pin trusted ancestors and use descriptor-relative reads and publication. First slice missing-file no-replace, then serialized existing-file compare/publish and finally durability and layout cases. Document limits with uncooperative same-user editors.
   created_at: 2026-12-19T06:48:28.686331238Z
   modified_at: 2026-12-19T06:48:28.686331238Z
+- id: 01a28d3f-e205-7523-b546-95b196618c0a
+  author: joe
+  content: |
+    Product design finding on main 5048ddcae78. apply_allowlist_writes preflights the entire edit list then processes it sequentially through separate JSON and TOML writers. Even if each publication becomes atomic, a mixed batch can still report an error after an earlier file committed. The signed sketch should state whether the contract is atomic per file with explicit partial-batch reporting or requires all-or-nothing across files. A missing-JSON first slice should cover only a confirmed absent destination under validated ancestry, successful no-overwrite creation, clear refusal when evidence changes, and cleanup of private staging. Existing-file JSON and TOML replace paths need their own semantics and must not claim coverage from the create-only slice.
+  created_at: 2026-12-19T07:41:43.648700560Z
+  modified_at: 2026-12-19T07:41:43.648700560Z
 history:
 - id: 01a22ad2-4b9e-7400-a20b-35514fb835e5
   author: joe

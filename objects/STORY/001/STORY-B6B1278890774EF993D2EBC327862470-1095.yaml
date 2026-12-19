@@ -3,19 +3,18 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1095
 agreed_id: STORY-4391
 title: 'vendor confinement: surface active credential and network isolation tier explicitly'
 description: |
-  In `aida vendor run`, Linux bubblewrap (`bwrap`) filesystem confinement enforces snapshot/repository read isolation, but credential and network isolation differ by auth mode:
-  - Host API-key proxy mode keeps real credentials strictly on the host behind a loopback nonce proxy.
-  - Subscription/OAuth mode (e.g. Codex `~/.codex/auth.json`) mounts the auth file read-only inside `bwrap` (`--ro-bind-try`) and runs with `--share-net` (no host domain egress allowlist), relying on `RunGuard` output redaction rather than host-only credential isolation.
+  Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
 
-  Goal:
-  - Surface the exact active isolation tier explicitly in `aida vendor list` and `aida vendor run` structured output (e.g. filesystem isolation, credential isolation tier `host-proxy` vs `sandbox-ro-bind`, and network boundary `share-net` vs `loopback-proxy`), so operators and audit trails never conflate sandbox filesystem isolation with host-only credential or egress isolation.
-  - Design/evaluate a follow-on host-side inference proxy path for subscription/OAuth tokens so credentials need not be mounted inside `bwrap`.
+  1. Vendor list reports supported configurations as static capabilities. Vendor check and vendor run report additive typed evidence for the selected filesystem boundary, credential delivery and network route. Derive observations from the existing launch outcome and selected runner path. Before launch or when evidence is unavailable, report only what is known and leave the remaining fields unknown. Output carries no credential values or paths to credential files.
+  2. Fixture tests cover a shared-network launch, a launch without shared networking, and a refused or unobserved launch. Verify that advertised capability and the selected configuration cannot substitute for applied evidence. Existing launch behavior and schema-1 consumers keep working.
+
+  This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:15.715206695Z
-modified_at: 2026-12-19T06:48:41.228833461Z
+modified_at: 2026-12-19T07:37:42.362696651Z
 req_type: Story
 comments:
 - id: 01a28d0f-5405-7953-844c-46d91e81ce40
@@ -30,6 +29,26 @@ history:
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
   changes: []
+- id: 01a28d3c-32da-7e32-96a2-05faa03db6ef
+  author: joe
+  timestamp: 2026-12-19T07:37:42.362695975Z
+  changes:
+  - field_name: description
+    old_value: |
+      In `aida vendor run`, Linux bubblewrap (`bwrap`) filesystem confinement enforces snapshot/repository read isolation, but credential and network isolation differ by auth mode:
+      - Host API-key proxy mode keeps real credentials strictly on the host behind a loopback nonce proxy.
+      - Subscription/OAuth mode (e.g. Codex `~/.codex/auth.json`) mounts the auth file read-only inside `bwrap` (`--ro-bind-try`) and runs with `--share-net` (no host domain egress allowlist), relying on `RunGuard` output redaction rather than host-only credential isolation.
+
+      Goal:
+      - Surface the exact active isolation tier explicitly in `aida vendor list` and `aida vendor run` structured output (e.g. filesystem isolation, credential isolation tier `host-proxy` vs `sandbox-ro-bind`, and network boundary `share-net` vs `loopback-proxy`), so operators and audit trails never conflate sandbox filesystem isolation with host-only credential or egress isolation.
+      - Design/evaluate a follow-on host-side inference proxy path for subscription/OAuth tokens so credentials need not be mounted inside `bwrap`.
+    new_value: |
+      Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
+
+      1. Vendor list reports supported configurations as static capabilities. Vendor check and vendor run report additive typed evidence for the selected filesystem boundary, credential delivery and network route. Derive observations from the existing launch outcome and selected runner path. Before launch or when evidence is unavailable, report only what is known and leave the remaining fields unknown. Output carries no credential values or paths to credential files.
+      2. Fixture tests cover a shared-network launch, a launch without shared networking, and a refused or unobserved launch. Verify that advertised capability and the selected configuration cannot substitute for applied evidence. Existing launch behavior and schema-1 consumers keep working.
+
+      This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main

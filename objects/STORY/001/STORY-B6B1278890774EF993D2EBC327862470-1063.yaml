@@ -43,7 +43,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:08:10.608024291Z
-modified_at: 2026-12-19T06:48:53.276013235Z
+modified_at: 2026-12-19T07:39:14.123621124Z
 req_type: Story
 tags:
 - config
@@ -56,6 +56,12 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Keep and re-slice. BUG-2615 #4144 deliberately shipped cross-node mailbox delivery through db sync --push, while current autosync gates omit some manual/exit digest paths. First slice explicit local-only across the common publishing boundary, preserve unset behavior and existing history, prove zero canonical writes and verified local delivery. Durable-only requires typed producer provenance. Joe must decide migration/default after the cross-host usage inventory.'
   created_at: 2026-12-19T06:48:53.276013235Z
   modified_at: 2026-12-19T06:48:53.276013235Z
+- id: 01a28d3d-99e6-7363-8986-d9d311e05fdb
+  author: joe
+  content: |
+    Product design check at main 5048ddcae78. There are two production publication routes in store_push_pull.rs: digest_mailbox_to_canonical (manual and exit hooks) and mailbox_publish_snapshot/publish_mailbox_snapshot (the regular store transaction). Both reach digest_snapshot_to_canonical. A switch in autosync alone misses manual and lifecycle publication. For an explicit local-only first slice, resolve policy at the common publication-admission boundary so callers can report a deliberate skip before canonical mutation. Keep local delivery and existing canonical history readable. In fixtures, assert no new mailbox files, staging or commits through manual sync, ordinary store sync and exit triggers; use an unset-mode control. Separately inventory existing staged/canonical mail that a later Git push could publish and cross-node dependencies under BUG-2615. Product recommends keeping the default unchanged until Joe chooses migration behavior.
+  created_at: 2026-12-19T07:39:14.123621124Z
+  modified_at: 2026-12-19T07:39:14.123621124Z
 history:
 - id: 01a270db-bb68-7482-bc02-1db26042ac25
   author: joe

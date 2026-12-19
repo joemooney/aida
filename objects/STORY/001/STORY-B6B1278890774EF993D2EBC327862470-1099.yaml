@@ -2,20 +2,25 @@ id: 01a28c1b-5b3b-7510-a6ad-b08e924667dd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1099
 agreed_id: STORY-4411
 title: 'aida init: offer to push scaffold commit to origin right after committing'
-description: |-
-  When `aida init` runs interactively at a TTY and the user confirms `Commit them to '<branch>' now? [y/N]`, currently it commits `chore: scaffold AIDA` and then prints an orange note telling the user to run `git push -u origin <branch>` manually (follow-up to BUG-789).
+description: |
+  When interactive aida init successfully creates a scaffold commit, it currently prints a manual push hint. Offer a separate default-no prompt after a verified scaffold commit, once STORY-3315 guarantees the scaffold tree excludes private posture backups.
 
-  Acceptance criteria:
-  1. When `origin` remote is configured and `aida init` commits the scaffold at a TTY, prompt `Push '<branch>' to origin (<url>)? [y/N]` (or `[Y/n]` if appropriate; show the actual origin URL so the target is unambiguous).
-  2. On `y`, run `git push -u origin <branch>` and report success (or a clear actionable note if the branch is protected / push fails).
-  3. On `n` or non-interactive runs (unless an explicit `--push` flag is passed), preserve current behavior and print the existing push hint without touching the remote.
+  1. In a host TTY after a verified commit with origin configured, show the credential-redacted effective push destination, exact branch and commit, and whether earlier local commits would also publish. Require explicit consent. Revalidate the branch, candidate tip and destination at publication. Preserve existing host push authorization and hooks.
+  2. Test against a disposable local remote. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave the remote untouched. A push rejection leaves the local commit and prints a safe retry hint anchored to the project.
+
+  An unattended push flag requires its own follow-up decision and is outside this slice.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T02:22:12.795356524Z
-modified_at: 2026-12-19T06:48:42.706768909Z
+modified_at: 2026-12-19T07:37:43.954961929Z
 req_type: Story
+relationships:
+- rel_type: BlockedBy
+  target_id: 01a22f93-31bf-7fc0-9a41-db73a6441f05
+  created_at: 2026-12-19T07:37:43.807716691Z
+  created_by: joe
 comments:
 - id: 01a28d0f-58e0-76c1-a880-f1321607b7ff
   author: joe
@@ -28,6 +33,29 @@ history:
   timestamp: 2026-12-19T02:24:10.010976003Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a28d3c-3763-7541-8f4a-0514d1495cbb
+  author: joe
+  timestamp: 2026-12-19T07:37:43.523691925Z
+  changes:
+  - field_name: description
+    old_value: |-
+      When `aida init` runs interactively at a TTY and the user confirms `Commit them to '<branch>' now? [y/N]`, currently it commits `chore: scaffold AIDA` and then prints an orange note telling the user to run `git push -u origin <branch>` manually (follow-up to BUG-789).
+
+      Acceptance criteria:
+      1. When `origin` remote is configured and `aida init` commits the scaffold at a TTY, prompt `Push '<branch>' to origin (<url>)? [y/N]` (or `[Y/n]` if appropriate; show the actual origin URL so the target is unambiguous).
+      2. On `y`, run `git push -u origin <branch>` and report success (or a clear actionable note if the branch is protected / push fails).
+      3. On `n` or non-interactive runs (unless an explicit `--push` flag is passed), preserve current behavior and print the existing push hint without touching the remote.
+    new_value: |
+      When interactive aida init successfully creates a scaffold commit, it currently prints a manual push hint. Offer a separate default-no prompt after a verified scaffold commit, once STORY-3315 guarantees the scaffold tree excludes private posture backups.
+
+      1. In a host TTY after a verified commit with origin configured, show the credential-redacted effective push destination, exact branch and commit, and whether earlier local commits would also publish. Require explicit consent. Revalidate the branch, candidate tip and destination at publication. Preserve existing host push authorization and hooks.
+      2. Test against a disposable local remote. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave the remote untouched. A push rejection leaves the local commit and prints a safe retry hint anchored to the project.
+
+      An unattended push flag requires its own follow-up decision and is outside this slice.
+- id: 01a28d3c-4261-7e42-8028-1c04fabea095
+  author: joe
+  timestamp: 2026-12-19T07:37:46.337090233Z
   changes: []
 filed_at:
   code_sha: 072269e46b340cbb325cea2b8c9293fa203b80c8

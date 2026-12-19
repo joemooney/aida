@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-19T06:48:31.089742094Z
+modified_at: 2026-12-19T07:38:32.632169813Z
 req_type: Story
 tags:
 - init
@@ -32,6 +32,10 @@ relationships:
 - rel_type: Child
   target_id: 01a1dd4b-6390-7523-9611-3fc54414ac35
   created_at: 2026-12-01T03:10:13.927034158Z
+- rel_type: Blocks
+  target_id: 01a28c1b-5b3b-7510-a6ad-b08e924667dd
+  created_at: 2026-12-19T07:37:46.641635405Z
+  created_by: joe
 comments:
 - id: 01a23054-ed3e-7b70-8b9f-7018de45d61b
   author: joe
@@ -52,12 +56,26 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant and high priority. The current scaffold addition stages broad .codex and other paths on the ordinary index. Reuse the scaffolder written artifact list plus exact invocation-owned init contributions. Validate the full candidate tree for prohibited backups, preserve the caller index and unrelated edits, and align TASK-3999 with the inventory. BUG-2820 already covered README. Narrow recovery hints to surviving paths and account for first-machine posture prompts. Strict sketch before dispatch.
   created_at: 2026-12-19T06:48:31.089742094Z
   modified_at: 2026-12-19T06:48:31.089742094Z
+- id: 01a28d3c-f801-74a0-9ba2-ba17fd7d722f
+  author: joe
+  content: |
+    Product sketch input for independent signing, pinned at origin/main 5048ddcae78. The existing init_scaffold_candidate_paths and footprint pathsets are broad display/stage candidates. commit_init_scaffolding filters ignores and then stages those paths on the normal index. Scaffolding already has a written_files result for artifact materialization, but earlier generated files and init-owned writes outside that materializer need to be accounted for.
+
+    First reviewable slice: define a scaffolder-owned inventory distinguishing the entire set of managed paths/regions (for TASK-3999) from the exact files/content this invocation produced (for the commit). Collect provenance at the writers and keep directory entries out of the commit input. Validate across full, minimal and memory-lane fixtures, including preexisting README, a user edit in a shared file, and a scaffold-managed skill helper.
+
+    Second slice, before publication: derive an isolated candidate for the pinned current branch and parent, validate its entire tree for prohibited posture backups including inherited tracked paths, and preserve the user's staged/unstaged content and the ordinary hook/authorization path. Decline or fail closed if a candidate cannot isolate edits to shared files or callbacks change the pinned evidence. Test on disposable repositories with a poisoned tracked backup, a nested re-include and unrelated staged work. Keep retry hint and machine-scope Codex selection coverage as separately reviewed slices. This is design input, not a signed sketch.
+  created_at: 2026-12-19T07:38:32.632169813Z
+  modified_at: 2026-12-19T07:38:32.632169813Z
 history:
 - id: 01a22f95-35b3-7873-9816-41c22469627e
   author: joe
   timestamp: 2026-12-01T03:10:37.491228819Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+  changes: []
+- id: 01a28d3c-4dac-7a62-9c83-0e52bd79832d
+  author: joe
+  timestamp: 2026-12-19T07:37:49.228208091Z
   changes: []
 filed_at:
   code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54

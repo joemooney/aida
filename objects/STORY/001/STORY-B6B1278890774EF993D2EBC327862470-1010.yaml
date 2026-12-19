@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:29:25.521169433Z
-modified_at: 2026-12-19T06:48:39.713866964Z
+modified_at: 2026-12-19T07:42:56.477453158Z
 req_type: Story
 tags:
 - architecture
@@ -28,6 +28,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant after BUG-2911 and BUG-2978. session/containment.rs still selects project settings. Require a trusted default-branch SHA and host-controlled immutable settings snapshot, approved hook declarations and executable provenance, and explicit MCP controls. Keep existing launch restrictions until the full surface is proven and signed.
   created_at: 2026-12-19T06:48:39.713866964Z
   modified_at: 2026-12-19T06:48:39.713866964Z
+- id: 01a28d40-fe73-7d83-9c65-f4a627b185cf
+  author: joe
+  content: |
+    Product design input at main 5048ddcae78. claude_contained_flags_for_roots still selects project settings, while contained settings composition already applies the BUG-2911 protected paths. First prove trusted source selection without relaxing those protections: show which default-branch commit supplied the immutable settings and managed hook declarations, and keep separate evidence for MCP and each launch entry point. In a no-vendor fixture verify trusted settings are selected, a changed seat copy is irrelevant, and missing trusted input refuses. A separate supervised conformance slice should prove the required managed hooks still run and other project-controlled execution sources stay excluded before any existing denials are reconsidered.
+  created_at: 2026-12-19T07:42:56.477453158Z
+  modified_at: 2026-12-19T07:42:56.477453158Z
 history:
 - id: 01a25c9b-2d9f-70a0-9192-85e3cc174f8d
   author: joe

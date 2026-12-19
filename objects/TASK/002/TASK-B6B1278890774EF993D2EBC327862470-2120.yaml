@@ -12,7 +12,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:37:35.857109266Z
-modified_at: 2026-12-19T06:55:17.763044749Z
+modified_at: 2026-12-19T07:45:06.102678377Z
 req_type: Task
 tags:
 - decomposed
@@ -20,6 +20,10 @@ relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
   created_at: 2026-12-06T15:43:01.058313995Z
+  created_by: joe
+- rel_type: Blocks
+  target_id: 01a24c17-39ec-7fd0-b95d-48d5e7886869
+  created_at: 2026-12-19T07:38:25.472741140Z
   created_by: joe
 comments:
 - id: 01a2620f-f130-7d63-b099-f35ddd994c68
@@ -52,6 +56,12 @@ comments:
     Use one fixture exercised through human and JSON output with old read, old unread and young read mail, a dead and a Done queue row, and populated store statistics. Add an unavailable or malformed observation case. Compare mailbox and queue bytes, store HEAD and pack list before and after, and use the fixture command log to exclude gc/repack and forge calls. Run the focused GC fixture, cargo fmt --all -- --check, and make test-touched. This was source inspection. Product ran no build or implementation tests.
   created_at: 2026-12-19T06:55:17.763044749Z
   modified_at: 2026-12-19T06:55:17.763044749Z
+- id: 01a28d42-f8d4-7391-a260-759ca644f868
+  author: joe
+  content: |
+    Live baseline confirmed at 5048ddcae78. Running git rev-parse --path-format=absolute --git-path objects from both main and .aida-store resolves the same common object database. git count-objects -v from the store reports loose and pack sizes for that shared database, including code history, and also has independent garbage counters. In this layout the proposed store section must describe the size as the shared Git object database observed from the store, with reclaimable bytes unknown. A physically separate store can report its own database. Add linked-worktree and standalone cases and avoid treating temporary pack/garbage diagnostics as a reclaim estimate or an authorization to modify Git. The baseline used only read-only Git probes.
+  created_at: 2026-12-19T07:45:06.102678377Z
+  modified_at: 2026-12-19T07:45:06.102678377Z
 history:
 - id: 01a24c09-2e3c-7693-9ea2-0bb321a69e65
   author: joe
@@ -86,6 +96,10 @@ history:
 
       1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They report current loose and packed store sizes and a compactable estimate when available. Incomplete or unavailable observations are shown as incomplete or unknown. Cover read-old, unread-old, read-young and dead-queue fixtures.
       2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+- id: 01a28d3c-e569-7331-8084-37bff25e2adf
+  author: joe
+  timestamp: 2026-12-19T07:38:28.073138671Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

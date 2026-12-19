@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T21:40:04.705788988Z
-modified_at: 2026-12-19T06:48:20.844017245Z
+modified_at: 2026-12-19T07:42:55.234145785Z
 req_type: Task
 comments:
 - id: 01a28d0f-039c-7591-98af-4d1600164e6c
@@ -22,6 +22,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant. Require a signed narrow gate sketch before approval. The recording live recheck in pr_train.rs flattens config-read refusal, even though observe_gate supports typed transient. Preserve typed unreadability including concurrent store failure, fail to merge, retain the train member, and test the next attempt plus a readable genuine hold. Treat final post-release verification separately and preserve journal/re-arm behavior.
   created_at: 2026-12-19T06:48:20.844017245Z
   modified_at: 2026-12-19T06:48:20.844017245Z
+- id: 01a28d40-f99c-71d3-9225-2dfef1152c52
+  author: joe
+  content: |
+    Product sketch input at main 5048ddcae78. The recording pre-release LiveChecks mandate branch converts a typed refusal into a string and emits gate-held/ship-refused evidence before observe_gate can distinguish temporary unreadability. The final-gate loop already retains members and stops on Observed::Transient. A narrow signed slice should classify the typed configuration-read result before writing settled refusal evidence, reuse the existing transient branch, and preserve recording when a readable policy genuinely refuses. Test the recording pre-release path through the final-gate loop: an unreadable observation cannot merge or eject and leaves no settled refusal record; a later fresh attempt can proceed after verified readable evidence; a genuine hold is still recorded and enforced. Leave the post-release recheck and re-arm protocol outside this slice.
+  created_at: 2026-12-19T07:42:55.234145785Z
+  modified_at: 2026-12-19T07:42:55.234145785Z
 history:
 - id: 01a261ea-5f8d-7ca3-a4cc-47d4b5445cce
   author: joe
