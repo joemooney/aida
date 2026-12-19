@@ -453,7 +453,7 @@ blocks:
   type_prefix: EPIC
   range_start: 612
   range_end: 711
-  next: 614
+  next: 615
   allocated_at: 2026-10-31T22:53:56.205120938Z
 - node_id: '1'
   owner: redacted@node.invalid

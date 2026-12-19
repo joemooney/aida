@@ -1,0 +1,55 @@
+id: 01a28fff-c296-74f0-b496-de15e588df04
+spec_id: EPIC-b6b1278890774ef993d2ebc327862470-006
+agreed_id: EPIC-614
+title: Unified two-plane lifecycle hooks architecture (Host Lifecycle Hooks + Canonical Vendor Hook Dispatcher)
+description: |-
+  Replace AIDA's fragmented hook mechanisms and per-vendor shell-script dialect sprawl with a clean, two-plane hook architecture:
+
+  ## Architecture
+
+  ### Plane A — Host Lifecycle Hooks (AIDA-owned, outside agent sandboxes)
+  - One uniform `HostHookRunner` for AIDA-owned lifecycle events (`agent-launch`, `agent-exit`, and later `worktree-create`, `worktree-destroy`, `agent-rotate`, etc.).
+  - **User-scoped discovery only** (`${AIDA_HOOKS_DIR:-${XDG_CONFIG_HOME:-~/.config}/aida/hooks}/<event>.d/*`) — never auto-executes repo-local `.aida/` hooks.
+  - Runs on the host outside child sandboxes (`bwrap` / Codex native) so extensions (e.g. `aida-extensions` Herdr pane naming) can talk to host multiplexers and tools without adding multiplexer-specific code to core `aida`.
+  - Advisory / fail-open by default: `Stdio::null()`, bounded timeout, non-zero exits ignored, `AIDA_NO_HOOKS=1` global bypass.
+
+  ### Plane B — In-Agent Vendor Hooks (Vendor-owned, inside the agent loop)
+  - Repo-wired vendor configs (`.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`) become thin, stable shims invoking `aida hook dispatch --vendor <claude|codex|agy> --event <vendor-event>`.
+  - A single `VendorHookCodec` per vendor in `aida-core/src/vendors/` decodes vendor-specific stdin payloads (`snake_case` vs AGY protojson `camelCase`, `session_id` vs `conversationId`, tool name normalization, AGY `invocationNum == 0` turn-start debouncing) into a canonical `CanonicalHookEvent` and encodes `CanonicalHookResponse` back into exact vendor stdout + exit code semantics (Claude/Codex exit `2` vs AGY exit `0` + `{"decision":"deny"}` / `{"injectSteps":[...]}` / `{}`).
+  - Stabilizes `.codex/hooks.json` so Codex `/hooks` hash re-trust prompts stop firing on internal handler updates.
+  - Brings full `PreToolUse` / `PostToolUse` guardrail & heartbeat parity to Antigravity (`agy`).
+
+  ## Security Invariants
+  - Hard enforcement boundaries remain host-side (`bwrap`/sandbox, host `store_hooks.rs`, `pr ship`, `deputy/hooks.rs`) — never rely solely on in-agent user/workspace hooks (which fail open on error in AGY).
+  - Host lifecycle hooks (Plane A) are strictly user-scoped, never repo-scoped.
+
+  ## Phases
+  1. **Phase 1 (`STORY-HOME-1100`):** Host-side `agent-launch` and `agent-exit` lifecycle hooks for extensions.
+  2. **Phase 2:** `aida hook dispatch` + `VendorHookCodec` + migration of cross-vendor relays (`mail-notice`, `grant-expiry`, `activity-heartbeat`, `rotation-turn`).
+  3. **Phase 3:** Antigravity `PreToolUse`/`PostToolUse` guardrail parity + `aida hooks list | doctor | test`.
+  4. **Phase 4:** Unify `worktree_hooks.rs` onto `HostHookRunner` + optional canonical in-agent extension fan-out.
+
+  ## Acceptance
+
+  - [ ] All four phase stories are completed and verified with unit/integration tests.
+  - [ ] Core `aida` contains zero multiplexer-specific (`herdr`, etc.) hook logic.
+  - [ ] Claude Code, Codex CLI, and Antigravity CLI all route their AIDA in-agent hooks through `aida hook dispatch` with consistent guardrail and notice parity.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T20:30:33.110562680Z
+modified_at: 2026-12-19T20:30:33.110562680Z
+req_type: Epic
+tags:
+- agent
+- architecture
+- extensions
+- hooks
+filed_at:
+  code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5048ddcae78
+  vendor: antigravity
