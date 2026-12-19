@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T07:08:38.897360914Z
+modified_at: 2026-12-19T07:10:06.475812912Z
 req_type: Story
 tags:
 - advisor-loop
@@ -898,6 +898,12 @@ comments:
   content: Implementer push 979409eea23b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-19T07:08:38.897360257Z
   modified_at: 2026-12-19T07:08:38.897360257Z
+  session_id: 01a28cdbd7c5
+- id: 01a28d22-ee8b-74c0-a421-88ce6eccbeed
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2859-notice-before-config` at head `979409eea23b701f703ebf38c9ea495f6c48ab26`.'
+  created_at: 2026-12-19T07:10:06.475809473Z
+  modified_at: 2026-12-19T07:10:06.475809473Z
   session_id: 01a28cdbd7c5
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
