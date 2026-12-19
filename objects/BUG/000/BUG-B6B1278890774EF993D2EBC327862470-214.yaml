@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T01:34:25.744534100Z
-modified_at: 2026-11-08T18:37:54.635935534Z
+modified_at: 2026-12-19T04:55:11.321671695Z
 req_type: Bug
 tags:
 - area:containment
@@ -128,6 +128,14 @@ comments:
   modified_at: 2026-11-08T18:37:54.635935534Z
   session_id: 01a1bbab-762f-7cd2-8a36-4ea9f209afce
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28ca7-6a32-7f60-a975-b89f8697070f
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:54 MST, backlog pass with product). Merged into BUG-2447, which becomes the one evidence item for the shared AIDA boundary. Nothing is declared proven: the terminal UNIX probe got EACCES on 2026-11-08, and the production launcher's lifecycle and teardown are still unknown.
+  created_at: 2026-12-19T04:55:11.321671695Z
+  modified_at: 2026-12-19T04:55:11.321671695Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1a957-eade-7d82-a591-cd58b2226672
   author: joe
