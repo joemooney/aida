@@ -1,0 +1,32 @@
+id: 01a28bad-8d2e-73e3-ac00-ff259f44e0db
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-646
+title: 'Review PR-6340: [AI:codex] fix(queue): pickup says when a dead seat''s folder is gone and how to release its lease (BUG-2868)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28b7c`) for branch `bug-2868-missing-folder-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6340>
+  - Branch: `bug-2868-missing-folder-text` → `main`
+
+  ## Covers
+
+  - BUG-2868
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6340` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T00:22:16.622954468Z
+modified_at: 2026-12-19T00:22:16.622954468Z
+req_type: Story
+filed_at:
+  code_sha: d412cc2c13259a516b87954379d2ad34c9bdfc60
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d412cc2c132
+  session: 01a28b7c6f87
