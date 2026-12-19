@@ -551,3 +551,10 @@
   note: 'manual condition older than 14 days; manual:operator: manual (waiting on operator to decide)'
   added_at: 2026-12-19T06:52:25.088058275Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a23203-7b10-7fd0-b0bb-9a3303d09cfe
+  position: 97000
+  added_by: aida:defer-resurface
+  note: 'operator hold retained; spec:STORY-3321=completed: met (STORY-3321 is completed)'
+  added_at: 2026-12-19T07:57:40.447240375Z
+  for_role: human
