@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:22:11.442611804Z
+modified_at: 2026-12-19T01:22:23.223466174Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -395,6 +395,27 @@ comments:
   content: 'Advisor ruling: Fix round 1 on PR 6343: signed brief e08220995c68 (.aida/tmp/brief-STORY-3321-sB-r1-signed.md), at most 80 added lines; only that brief binds.'
   created_at: 2026-12-19T01:22:11.291073834Z
   modified_at: 2026-12-19T01:22:11.291073834Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28be4-94b9-7111-bf42-d4b0519327c1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3321):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: db9fe7cf351a
+    Recorded: 2026-12-19T01:16:26.052826620+00:00
+    Findings:
+    1. AC2, schedule_report.rs:5–8 and :27. The signed slice requires one report file for each job. Two valid jobs named check.a and check_a keep distinct ledger files on pinned main (schedule_ledger.rs:213–230 preserves periods), but this new filename mapping sends both to check_a.txt. If both jobs fail, the second failure replaces the first job’s report, and the first job’s log and route can point to the second job’s findings. Use a collision-safe job identity and test two otherwise independent jobs.
+    2. AC2 and AC4, maintenance_schedule.rs:1596–1619 and :2346–2350, schedule_report.rs:31–38. The signed criteria require the mail and due route to name the local report file and its machine. If host or checkout A records a failed check and the persisted due route is retried from checkout B, the lookup only checks B’s filesystem and labels any hit with B’s host. With no B report the once-per-episode mail is sent without a locator, and a later retry on A skips it by message ID. With an unrelated B report for the same job the message points at that report instead. Carry a report location attributable to the producer when it wrote the report, while keeping report text host-local. The pinned base already retries from the persisted ledger and this PR adds the locator loss on that path.
+    3. AC2 and AC4, maintenance_schedule.rs:4363–4372 and :1614–1619, schedule_report.rs:31–38. If a prior report is readable but the directory can no longer be written, a new failed check produces no replacement. The current log correctly omits report=, yet the email and due display still advertise the old report for the new failure because the lookup only tests file existence. Preserve the old local report if desired and distinguish it from the unwritten report for the current trip. Cover this case separately from a directory that has never contained a report.
+    4. AC2, maintenance_schedule.rs:4364–4372 and :4707–4715. The signed slice says the log names the file and machine. Even for a successful report write, schedule.log contains only a clone-relative report= path. A copied log line cannot identify the report host. Include the producer host in the successful log locator and assert it in the regression.
+    5. schedule_report.rs:11–27. The new writer accepts a symlink at the report-directory boundary and persists over a name in the resolved directory. If that resolved directory already holds an unrelated file with the same basename, a scheduled failure replaces it. Pinned main at 7ff039a2491d6fa0c803c5379bf78d4fc80407cf never touches that destination. Enforce a project-local report directory and make replacement operate through the validated directory. Cover refusal without altering the unrelated file.
+    6. The supplied untraced list still has no criterion-qualified regression for applicable AC1, AC2 or AC4 in this diff. Slice A’s tests establish fan-out and episode deduplication. The new tests use one checkout and one job name, and the write-failure fixture starts without an older report. They therefore miss report lookup on cross-checkout retry, collisions, failed replacement with an older report present, and the log host. Add criterion-qualified traces to the applicable assertions and regressions for the missing cases. The escalation portions belong to STORY-3502.
+    7. Premature completion credit. The forge title and the only PR commit subject at db9fe7cf351a both end in (STORY-3321). The signed AC2 and AC4 have unmet cases at this head. If shipping this partial implementation, use (Refs STORY-3321) in both the PR title and the publication commit subject and verify them at the resulting head. Completing credit applies once all claimed criteria pass.
+    8. Deferred follow-up for the advisor. aida show STORY-3321 reports Done from the current publication. Under BUG-2696 a Refs landing can still complete a Done spec. If this lands as a partial, return STORY-3321 to In Progress before landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-19T01:22:23.033046322Z
+  modified_at: 2026-12-19T01:22:23.033046322Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
 history:
