@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: A reviewed, idempotent scrub replaces the raw work email in both hubs' registry (block owners, node entries) with the redaction placeholder / public identity, WITHOUT changing any block range, counter or node id, published through the normal reconcile path on both hubs. Dry-run first (redacted diff), then Joe signs off.
   - AC2: Prevention: the work clone writes the public/redacted identity going forward (the BUG-715 knob is set and verified); a test shows a new block allocation from a work node records no raw email.
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T04:20:51.625484185Z
-modified_at: 2026-12-19T05:04:21.127123537Z
+modified_at: 2026-12-19T05:04:27.300325074Z
 req_type: Task
 tags:
 - privacy
@@ -59,6 +59,15 @@ history:
   author: joe
   timestamp: 2026-11-25T04:21:02.087534625Z
   changes: []
+- id: 01a28caf-e4a4-7d31-ba13-9b57b6dc2b5b
+  author: joe
+  timestamp: 2026-12-19T05:04:27.300304772Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 45206d90a1df483c1caff91dee5abf345df4a8d2
