@@ -3,22 +3,17 @@ spec_id: FAQ-b6b1278890774ef993d2ebc327862470-045
 agreed_id: FAQ-152
 title: How do I see which reviews are running right now?
 description: |
-  **Run `aida ps | grep reviewer` from a host terminal; there is no dedicated command.**
+  Run `aida ps` and look for live sessions in the reviewer role. Use `aida ps --all` to include stale leases. Read the liveness verdict alongside the elapsed time.
 
-  ## Why
-  Reviews run as leased reviewer sessions, listed by `aida ps`. Rows with very large ages are stale leases.
+  Run `aida review watch status` to see whether new launches are paused and which review reservations are outstanding. It also reports uncertain reviewer exits. For the actual verdicts already recorded on changes, run `aida review list`.
 
-  ## How
-  `aida ps | grep reviewer` for live work, `aida review list` for recorded verdicts.
-
-  ## See also
-  BUG-2498
+  See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-08T19:02:50.442706159Z
-modified_at: 2026-12-19T06:47:34.093389800Z
+modified_at: 2026-12-19T07:36:41.130302566Z
 req_type: Faq
 tags:
 - audience:dev
@@ -30,6 +25,29 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve after correction. Current `aida review watch status` shows pause and reservations including uncertain exits. `aida ps` shows live reviewer sessions and liveness, `aida ps --all` includes stale leases, and `aida review list` shows recorded verdicts. Elapsed age alone is insufficient to establish exit. Verified status and help.
   created_at: 2026-12-19T06:47:34.093389800Z
   modified_at: 2026-12-19T06:47:34.093389800Z
+history:
+- id: 01a28d3b-43aa-70b3-9754-5f679e453f30
+  author: joe
+  timestamp: 2026-12-19T07:36:41.130301744Z
+  changes:
+  - field_name: description
+    old_value: |
+      **Run `aida ps | grep reviewer` from a host terminal; there is no dedicated command.**
+
+      ## Why
+      Reviews run as leased reviewer sessions, listed by `aida ps`. Rows with very large ages are stale leases.
+
+      ## How
+      `aida ps | grep reviewer` for live work, `aida review list` for recorded verdicts.
+
+      ## See also
+      BUG-2498
+    new_value: |
+      Run `aida ps` and look for live sessions in the reviewer role. Use `aida ps --all` to include stale leases. Read the liveness verdict alongside the elapsed time.
+
+      Run `aida review watch status` to see whether new launches are paused and which review reservations are outstanding. It also reports uncertain reviewer exits. For the actual verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
 filed_at:
   code_sha: eeec474c545cbc8a354d386c8cb6d81460da7b9f
   branch: main

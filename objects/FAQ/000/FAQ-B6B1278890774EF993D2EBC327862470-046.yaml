@@ -3,22 +3,19 @@ spec_id: FAQ-b6b1278890774ef993d2ebc327862470-046
 agreed_id: FAQ-153
 title: Is aida review watch always running in the background?
 description: |
-  **No. `aida review watch` runs only while something keeps it running; it is not a built-in service.**
+  `aida review watch` follows new heads for as long as its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in a single pass, then leaves admitted reviews running.
 
-  ## Why
-  On this host `review-watch-loop.sh` restarts it after each exit, and the loop is started by hand. The watcher inherits the grant present at launch, so a grant change can make every review dispatch fail with "no valid parent seat grant is active".
+  Check your project's supervisor for watcher liveness. Run `aida review watch status` for the launch pause and outstanding reservations, and `aida awaiting` for parked heads and their reasons.
 
-  ## How
-  Check with `ps -eo cmd | grep 'aida review watch'` outside the sandbox. A skipped head appears under `review_watch_skipped` in `aida awaiting`; retry one with `aida review watch --release PR-N`. Restart the loop after a grant renewal.
+  For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Check the active supervisor's grant status when dispatch reports an authority error.
 
-  ## See also
-  STORY-2691, STORY-2571
+  See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-09T03:00:37.307089457Z
-modified_at: 2026-12-19T06:47:37.940138411Z
+modified_at: 2026-12-19T07:36:43.615090843Z
 req_type: Faq
 tags:
 - audience:dev
@@ -30,6 +27,31 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve after correction. `aida review watch` follows while running or while a supervisor keeps it running. `--once` dispatches one pass. Check the project supervisor for watcher liveness, `aida review watch status` for pause/reservations, and `aida awaiting` for parked heads. Operator `--release PR-N`/`MR-N` is a retry after confirming no reviewer is live.
   created_at: 2026-12-19T06:47:37.940138411Z
   modified_at: 2026-12-19T06:47:37.940138411Z
+history:
+- id: 01a28d3b-4d5f-7d13-89e5-984c4965487a
+  author: joe
+  timestamp: 2026-12-19T07:36:43.615090319Z
+  changes:
+  - field_name: description
+    old_value: |
+      **No. `aida review watch` runs only while something keeps it running; it is not a built-in service.**
+
+      ## Why
+      On this host `review-watch-loop.sh` restarts it after each exit, and the loop is started by hand. The watcher inherits the grant present at launch, so a grant change can make every review dispatch fail with "no valid parent seat grant is active".
+
+      ## How
+      Check with `ps -eo cmd | grep 'aida review watch'` outside the sandbox. A skipped head appears under `review_watch_skipped` in `aida awaiting`; retry one with `aida review watch --release PR-N`. Restart the loop after a grant renewal.
+
+      ## See also
+      STORY-2691, STORY-2571
+    new_value: |
+      `aida review watch` follows new heads for as long as its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in a single pass, then leaves admitted reviews running.
+
+      Check your project's supervisor for watcher liveness. Run `aida review watch status` for the launch pause and outstanding reservations, and `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Check the active supervisor's grant status when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
 filed_at:
   code_sha: d73f4e6b86c9f6a85cc01a4aa9893b869252b3a9
   branch: main
