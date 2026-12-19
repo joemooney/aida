@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-18T23:56:30.429193876Z
+last_run: 2026-12-19T00:24:59.691479689Z
 last_by:
   seat: advisor
   session: 01a28b73-baee-74f3-b0f0-70dba5426376
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6331 is approved at 89ec4642 but held, and has not landed for 161 min: supervision hold: BUG-2863 is operator mode: Joe decides this landing (hold has no arming verdict reference) -> rule on the hold on #6331, then land it; [STUCK-MERGE] #6332 is approved at 76fc505b and has not landed for 77 min (approved at 76fc505bce44) -> land #6332 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6338 is approved at 14d5a3ab and has not landed for 27 min (approved at 14d5a3ab2f92) -> land #6338 (the reconciler shows STALE-CI-BASE: update branch from base)'
-due_since: 2026-12-19T00:23:29.707613758Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-19T00:23:29Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6331 is approved at 89ec4642 but held, and has not landed for 161 min: supervision hold: BUG-2863 is operator mode: Joe decides this landing (hold has no arming verdict reference) -> rule on the hold on #6331, then land it; [STUCK-MERGE] #6332 is approved at 76fc505b and has not landed for 77 min (approved at 76fc505bce44) -> land #6332 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6338 is approved at 14d5a3ab and has not landed for 27 min (approved at 14d5a3ab2f92) -> land #6338 (the reconciler shows STALE-CI-BASE: update branch from base)'
