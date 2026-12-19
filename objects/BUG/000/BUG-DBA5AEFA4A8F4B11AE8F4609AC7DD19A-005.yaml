@@ -54,6 +54,7 @@ tags:
 - deferred-comment:finding-hash:7f79b8e3
 - deferred-comment:finding-hash:a0b96ded
 - deferred-comment:finding-hash:a20f4848
+- deferred-comment:finding-hash:a504285e
 - deferred-comment:finding-hash:aa020944
 - deferred-comment:finding-hash:ab0577f4
 - deferred-comment:finding-hash:ad7d9d3e
@@ -2390,6 +2391,18 @@ comments:
     Use the existing deterministic watcher fixture, with a controllable clock instead of stacked real sleeps. Cover several available receipts settling in one tick, a busy lease writer deferring the first try while the later candidate stays pending, and a near-exhausted budget that prevents the next claim. Verify that receipt work stays outside admission.lock and that a later tick resumes where it can. B3 stays operator-mode and needs its own independent review and landing decision.
   created_at: 2026-12-19T07:47:20.434515947Z
   modified_at: 2026-12-19T07:47:20.434515947Z
+- id: 01a28d46-fef3-7ac2-84ce-1bd92a0a69f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a504285e
+
+    from-review:PR-6355
+    Reviewed sha: 9ad90db52c48fce43b1e1ec6fb85eb960a4afc93
+
+    Keep the claimed 90-second error window across a backward wall-clock adjustment. B2 point 3 says “90 s after the first error the slot is freed”. At aida-cli-lib/src/review_watch.rs:2990–3000, settle_receipt uses Settle::recent, whose claim-expiry helper at line 369 returns false for a timestamp in the future. If the first receipt attempt records an error and the host clock then moves back before first_error_at, a second error immediately clears the intent and frees the slot, even if only seconds elapsed. Give error aging its own rollback handling and cover a future first_error_at. Main 5048ddcae781 freed the slot on the first error, so this misses the B2 claim without regressing main.
+  created_at: 2026-12-19T07:49:29.971157251Z
+  modified_at: 2026-12-19T07:49:29.971157251Z
+  session_id: 01a28d43e9d0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
