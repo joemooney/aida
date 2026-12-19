@@ -1,0 +1,34 @@
+id: 01a28c54-577b-7310-a2bc-b498b4d0145e
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-650
+title: 'Review PR-6348: [AI:codex] feat(train): skip-identical uses the CI proof at both waits (Refs STORY-3607)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28bff`) for branch `story-3607-s4pb2a2ii-proof-at-both-waits`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6348>
+  - Branch: `story-3607-s4pb2a2ii-proof-at-both-waits` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3607
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6348` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T03:24:27.387456264Z
+modified_at: 2026-12-19T03:24:27.387456264Z
+req_type: Story
+filed_at:
+  code_sha: 072269e46b340cbb325cea2b8c9293fa203b80c8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 072269e46b3
+  session: 01a28bffeb87
