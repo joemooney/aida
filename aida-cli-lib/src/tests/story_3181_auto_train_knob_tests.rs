@@ -122,6 +122,17 @@ fn drive_case_at(
     member_path: &str,
     check: impl FnOnce(&Fixture, Option<&str>),
 ) {
+    drive_case_env(knob, with_mandate, member_path, &[], check);
+}
+
+// trace:STORY-3181 | ai:codex
+fn drive_case_env(
+    knob: bool,
+    with_mandate: bool,
+    member_path: &str,
+    env: &[(&'static str, Option<&str>)],
+    check: impl FnOnce(&Fixture, Option<&str>),
+) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -143,11 +154,13 @@ fn drive_case_at(
     let principal = mandate::operator_principal();
     let grant =
         crate::gate::seat_authority::test_support::mint_grant_for(root, &principal, "advisor", &[]);
-    fixture.reenv(&[
-        ("AIDA_SESSION_GRANT", Some(&grant)),
+    let mut pairs = env.to_vec();
+    pairs.extend([
+        ("AIDA_SESSION_GRANT", Some(grant.as_str())),
         ("AIDA_USER", Some(&principal)),
         ("AIDA_SESSION_ID", Some("fixture-independent-advisor")),
     ]);
+    fixture.reenv(&pairs);
     let root = fixture.root();
     set_mode(root, ExecutionMode::Drive);
     let mandate = with_mandate.then(|| {
@@ -337,6 +350,18 @@ fn story_3181_stopped_mandate_refuses_at_final_merge() {
 }
 
 // trace:STORY-3181 | ai:codex
+thread_local! {
+    /// The expiry [`soon`] gave out; "late hold reads done" waits for it.
+    static SOON: std::cell::Cell<Option<chrono::DateTime<chrono::Utc>>> = const { std::cell::Cell::new(None) };
+}
+
+fn soon() -> chrono::DateTime<chrono::Utc> {
+    let end = chrono::Utc::now() + chrono::Duration::seconds(6);
+    SOON.set(Some(end));
+    end
+}
+
+// trace:STORY-3181 | ai:codex
 struct MergeCheckpoint;
 
 impl MergeCheckpoint {
@@ -346,6 +371,14 @@ impl MergeCheckpoint {
             if label == "GitHub merge attempt" {
                 attempts += 1;
                 on_attempt(attempts);
+            } else if label == "late hold reads done" {
+                while let Some(left) = SOON
+                    .get()
+                    .and_then(|end| (end - chrono::Utc::now()).to_std().ok())
+                {
+                    std::thread::sleep(left);
+                }
+                SOON.set(None);
             }
         })));
         Self
@@ -481,36 +514,18 @@ fn story_3181_late_cover_reads_holds_last() {
 // trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_late_cover_expires_during_the_hold_reads() {
-    use chrono::{Duration, Utc};
-    use std::{cell::Cell, rc::Rc};
-
     drive_case(true, true, |f, id| {
         let path = mandate::mandate_dir()
             .unwrap()
             .join(format!("{}.json", id.unwrap()));
-        let reached = Rc::new(Cell::new(false));
-        let reached_in_hook = reached.clone();
-        let mut expiry = None;
-        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| match label {
-            "GitHub merge attempt" => {
-                let mut record: mandate::Mandate =
-                    serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-                record.expires_at = Utc::now() + Duration::seconds(2);
-                mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
-                expiry = Some(record.expires_at);
-            }
-            "late hold reads done" => {
-                reached_in_hook.set(true);
-                let expiry = expiry.expect("merge checkpoint set the expiry");
-                while let Ok(remaining) = (expiry - Utc::now()).to_std() {
-                    std::thread::sleep(remaining);
-                }
-            }
-            _ => {}
-        })));
-        let _hook = MergeCheckpoint;
+        let _hook = MergeCheckpoint::install(move |_| {
+            let mut record: mandate::Mandate =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            record.expires_at = soon();
+            mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
+        });
         let result = late_cover_merge(f, None, |_| {});
-        assert!(reached.get(), "the late hold reads must finish");
+        assert_eq!(SOON.take(), None, "the late hold reads must finish");
         assert!(calls(f.root()).is_empty(), "gh merge started after expiry");
         late_cover_refusal(result, "expired, was revoked");
     });
@@ -686,8 +701,20 @@ fn late_change(
     change: impl Fn(&Path) + 'static,
     check: impl FnOnce(&Fixture, Result<()>),
 ) {
-    drive_case(true, true, |f, _| {
+    late_change_at("car11", config, change, check);
+}
+
+fn late_change_at(
+    path: &str,
+    config: &str,
+    change: impl Fn(&Path) + 'static,
+    check: impl FnOnce(&Fixture, Result<()>),
+) {
+    drive_case_at(true, true, path, |f, _| {
         let root = f.root().to_owned();
+        if path != "car11" {
+            set_mode(&root, ExecutionMode::Drain); // A mandate refuses protected paths.
+        }
         if !config.is_empty() {
             let path = root.join(".aida/config.toml");
             let body = fs::read_to_string(&path).unwrap();
@@ -712,6 +739,12 @@ fn late_refusal(config: &str, change: impl Fn(&Path) + 'static, reasons: &[&str]
     });
 }
 
+/// A pending [`soon`] means the hold reads did not finish.
+fn late_expiry(config: &str, expire: impl Fn(&Path) + 'static) {
+    late_refusal(config, expire, &["expired before the merge call"]);
+    assert_eq!(SOON.take(), None, "the late hold reads must finish");
+}
+
 fn edit_state(root: &Path, edit: impl FnOnce(&mut Value)) {
     let path = root.join("transport.json");
     let mut state = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
@@ -720,12 +753,18 @@ fn edit_state(root: &Path, edit: impl FnOnce(&mut Value)) {
 }
 
 fn edit_spec(root: &Path, edit: impl FnOnce(&mut aida_core::Requirement)) {
+    edit_store(root, |store| {
+        edit(store.get_requirement_by_spec_id_mut("BUG-2400").unwrap())
+    });
+}
+
+fn edit_store(root: &Path, edit: impl FnOnce(&mut aida_core::RequirementsStore)) {
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root)
         .unwrap()
         .with_auto_commit(false);
     let mut store = backend.load().unwrap();
-    edit(store.get_requirement_by_spec_id_mut("BUG-2400").unwrap());
+    edit(&mut store);
     backend.save(&store).unwrap();
 }
 
@@ -803,16 +842,183 @@ fn story_3181_late_policy_refuses_a_lost_seat() {
     );
 }
 
+/// The advisor's grant, or the parent that issued it, ends during the hold reads.
+// trace:STORY-3181 | ai:codex
+fn late_grant_expiry(parent: bool) {
+    late_expiry("merger = \"advisor\"", move |_| {
+        use crate::gate::seat_authority as seat;
+        let path = |id: &str| seat::grant_dir().unwrap().join(format!("{id}.json"));
+        let write = |id: &str, grant: &Value| fs::write(path(id), grant.to_string()).unwrap();
+        let id = seat::current_grant_id().unwrap();
+        let mut grant: Value = serde_json::from_slice(&fs::read(path(&id)).unwrap()).unwrap();
+        if parent {
+            let issuer = uuid::Uuid::new_v4().to_string();
+            grant["parent_grant_id"] = json!(issuer);
+            write(&id, &grant);
+            grant["id"] = json!(issuer);
+            grant["delegable_seats"] = json!(["advisor"]);
+            grant["parent_grant_id"] = Value::Null;
+        }
+        grant["expires_at"] = json!(soon());
+        write(grant["id"].as_str().unwrap(), &grant);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_grant_that_expires_during_the_hold_reads() {
+    late_grant_expiry(false);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_parent_grant_that_expires_during_the_hold_reads() {
+    late_grant_expiry(true);
+}
+
+fn terminal(root: &Path, yes: bool) -> Option<crate::test_ambient::Ambient> {
+    crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
+        project_root: root.into(),
+        stdin_is_terminal: yes,
+        stdout_is_terminal: yes,
+        stderr_is_terminal: yes,
+    }))
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_refuses_a_deputy_job_that_expires_during_the_hold_reads() {
+    use crate::gate::kernel_deps as deputy;
+    use std::os::unix::fs::DirBuilderExt;
+    let temp = tempfile::tempdir().unwrap();
+    let spool = temp.path().join("spool");
+    let job = uuid::Uuid::new_v4().to_string();
+    let running = deputy::deputy_running_job_path(&spool, &job);
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(running.parent().unwrap())
+        .unwrap();
+    mandate::write_private(&running, b"{}").unwrap();
+    let (job_dev, job_ino) = deputy::deputy_file_identity(&fs::metadata(&running).unwrap());
+    let path = deputy::deputy_tty_marker_path(&spool, &job);
+    let env = [
+        (deputy::DEPUTY_JOB_ENV, Some(job.as_str())),
+        (deputy::DEPUTY_SPOOL_ENV, spool.to_str()),
+    ];
+    let marked = job.clone();
+    drive_case_env(true, true, "car11", &env, |f, _| {
+        let mark = move |expires_at| {
+            let marker = deputy::DeputyTtyMarker {
+                job: marked.clone(),
+                entry: "fixture".into(),
+                expires_at,
+                job_dev,
+                job_ino,
+            };
+            mandate::write_private(&path, &serde_json::to_vec(&marker).unwrap()).unwrap();
+        };
+        mark(chrono::Utc::now() + chrono::Duration::hours(1));
+        terminal(f.root(), true);
+        assert!(crate::gate::role_authority::has_integrity_floor_authority());
+        let _hook = MergeCheckpoint::install(move |_| mark(soon()));
+        let result = late_cover_merge(f, None, |_| {});
+        crate::test_ambient::replace(None);
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("expired before the merge call"), "{why}");
+        assert_eq!(SOON.take(), None, "the late hold reads must finish");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+/// BUG-2400 loses its mode at the merge checkpoint, under a drain default for
+/// bugs. `origin/main` then holds the car, so a diff against it is empty.
+// trace:STORY-3181 | ai:codex
+fn late_unset_mode(path: &str, break_diff: bool, check: impl FnOnce(&Fixture, Result<()>)) {
+    let config = "[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]";
+    late_change_at(
+        path,
+        config,
+        move |root| {
+            edit_spec(root, |spec| spec.execution_mode = None);
+            let merge = [
+                "commit-tree",
+                "origin/main^{tree}",
+                "-p",
+                "origin/main",
+                "-p",
+                "source/BUG-2400",
+                "-m",
+                "x",
+            ];
+            let moved = g(root, &merge);
+            g(root, &["update-ref", "refs/remotes/origin/main", &moved]);
+            if break_diff {
+                let git = g(root, &["--exec-path"]);
+                let body = format!("#!/bin/sh\ncase \" $* \" in *' --name-only '*) exit 1;; esac\nexec '{git}/git' \"$@\"\n");
+                crate::test_exec::write_executable(&root.join("bin/git"), body);
+            }
+        },
+        check,
+    );
+}
+
+#[test]
+fn story_3181_late_policy_unset_mode_lands_a_safe_change() {
+    late_unset_mode("car11", false, |f, result| {
+        result.unwrap();
+        assert_eq!(calls(f.root()).len(), 1);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_unset_mode_refuses_a_protected_change() {
+    late_unset_mode("aida-cli-lib/src/gate/fixture.rs", false, |f, result| {
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("car #11 is not merged"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+#[test]
+fn story_3181_late_policy_unset_mode_refuses_unreadable_paths() {
+    late_unset_mode("car11", true, |f, result| {
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("the changed paths could not be read"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+/// `BUG-HOME-173` is the friendly alias of the car's spec in the proof, and
+/// the literal ID of a guided spec that the car does not cover.
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_ignores_a_spec_that_only_shares_an_alias() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        bind_home_label(f);
+        edit_spec(&root, |spec| {
+            std::mem::swap(&mut spec.spec_id, &mut spec.agreed_id)
+        });
+        commit(&root.join(".aida-store"), "A node-local agreed ID");
+        let _hook = MergeCheckpoint::install(move |_| {
+            edit_store(&root, |store| {
+                let mut other = aida_core::Requirement::new("Other".into(), String::new());
+                other.spec_id = Some("BUG-HOME-173".into());
+                other.execution_mode = Some(ExecutionMode::Guided);
+                store.requirements.push(other);
+            });
+        });
+        late_cover_merge(f, None, |train| {
+            let car = &train.cars[0].member;
+            let ids = merge_step_spec_ids(f.root(), 11, "source/BUG-2400", "", &car.subject, "");
+            assert!(ids.unwrap().contains(&"BUG-HOME-173".into()));
+        })
+        .unwrap();
+        assert_eq!(calls(f.root()).len(), 1);
+    });
+}
+
 #[test]
 fn story_3181_late_policy_refuses_a_lost_floor() {
-    let terminal = |root: &Path, yes| {
-        crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
-            project_root: root.into(),
-            stdin_is_terminal: yes,
-            stdout_is_terminal: yes,
-            stderr_is_terminal: yes,
-        }))
-    };
     drive_case(true, true, |f, _| {
         let root = f.root().to_owned();
         terminal(&root, true);
