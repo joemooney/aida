@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T04:30:25.409696729Z
+modified_at: 2026-12-19T05:24:12.121098674Z
 req_type: Story
 tags:
 - advisor-loop
@@ -823,6 +823,28 @@ comments:
   modified_at: 2026-12-19T03:59:40.232331144Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28cc1-f9c1-7d63-9db8-957cd8191480
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a79ee42cd5c. The review includes the pending native-seat changes.
+
+    Typed health outcomes, receipts and read-only probes [evidence: behavioral-test]. Existing controller-health implementation is on the base. The direct doctor check ran and returned the disabled controller and supervisor states for both services.
+
+    Atomic threshold alert and delivery through a config parse failure [evidence: behavioral-test]. The regression checks the TOML error type for each of three calls, a single mailbox message, and a persisted sent alert. It inspects every captured failures.json write and requires a threshold write with its alert. The recorder is test-only and opt-in. Its exact filename comparison matches every ledger write. An empty capture, a split threshold write, a substituted error, and an early config-error return are explicit regression probes.
+
+    Stopped, stale or unreadable service routed by schedule [evidence: configuration-validation]. The two configured names and the CronJobFailed subscription match. The exact doctor command is absent from the scheduler command inventory. The worktree schedule listing labels controller-health-guard invalid/unsupported, and the scheduler would record an exit 127 in place of running the probe. This blocks the schedule criterion because the signed brief forbids production code changes in the command inventory.
+
+    The brief's omitted reminder setting, successful-monitor prerequisite, distinct recovery event, contention observation and per-channel retry state were outside the amended scope.
+
+    All four mutations exited 101 in both regression copies. M1 failed at the mailbox read, M2 failed at the per-write ledger assertion, M3 failed at the required captured threshold alert, and M4 failed at the TOML error-type assertion. The mutation edits were restored before the gates.
+
+    The 22-line pending regression patch passed formatting, the 440-test ratchet inventory, all 51 fast gates, production cargo check, all 58 CI guard tests, all 81 gate-path and command-registry tests, and the final 55-test targeted run. Each gate exited 0. The lane reported an overlay-stale notice at teardown, and the final run executed the tests and returned 0. The pending tree still matches the tested patch. The schedule jobs were removed from the publishable tree because the branch cannot run the scheduled command. PR 6349 remains open at the reviewed head 36e7191ffcc8.
+  created_at: 2026-12-19T05:24:12.121098674Z
+  modified_at: 2026-12-19T05:24:12.121098674Z
+  session_id: 01a28c79ff6d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
