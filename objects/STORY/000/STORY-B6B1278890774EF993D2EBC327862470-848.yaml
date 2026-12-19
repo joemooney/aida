@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:21:59.009203976Z
+modified_at: 2026-12-19T01:22:11.442611804Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -388,6 +388,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes. The report writer can replace an unrelated file through a redirected report directory, and the completing PR title and commit subject claim credit with AC2 and AC4 open. Round 1 full sweep of all eight files in the byte-matched landed diff at 6e20eb5bbb35debc1c3e0cc0b9b1ad154fc451c3 against protected main 7ff039a2491d6fa0c803c5379bf78d4fc80407cf, attesting original PR head db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb. The generated worksheet retains the earlier criteria wording. The December 10 signed ruling changes AC1 to once per due episode and seat, AC2 to a bounded host-local report named in mail, due output and the schedule log, and applicable AC4 to regression coverage of report-bearing mail. The December 18 signed ruling changes retention to one replaceable report per job. The single intervening base commit changes train CI code. No finding depends on the stale-base delta.. No triage reason was given.'
   created_at: 2026-12-19T01:21:59.009194274Z
   modified_at: 2026-12-19T01:21:59.009194274Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28be4-66db-7e42-8a1a-cfd47fef76d4
+  author: joe
+  content: 'Advisor ruling: Fix round 1 on PR 6343: signed brief e08220995c68 (.aida/tmp/brief-STORY-3321-sB-r1-signed.md), at most 80 added lines; only that brief binds.'
+  created_at: 2026-12-19T01:22:11.291073834Z
+  modified_at: 2026-12-19T01:22:11.291073834Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
 history:
