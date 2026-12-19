@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2868",
+  "publishes": [
+    {
+      "at": "2026-12-19T03:12:43.288248964Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T23:38:40.474301902Z",
+      "spec": "BUG-2868",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T00:10:07.883739042Z",
+      "spec": "BUG-2868",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T19:37:45.694503634Z",
+      "spec": "BUG-2868",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-19T00:32:28.526203341Z",
+      "spec": "BUG-2868",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6340,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a"
+      }
+    },
+    {
+      "ts": "2026-12-19T00:32:50.226193015Z",
+      "spec": "BUG-2868",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR #6340 at 87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a. Reviewed the entire landed diff against protected main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 and landed tree 755ad025659d559d04b6c9e7f0d5ad86efda937a. The one intervening base commit changes only the display-probe sketch. No finding depends on it. The Dec 18 15:05 MST advisor ruling in BUG-2868 authorizes this completing, 80-line pickup-message slice and excepts AC1, AC3 and AC4. The diff is 80 changed lines, records the unscheduled design, and preserves the guarded session-end arguments and reclaim journal. The PR title and sole commit subject both use (BUG-2868), as authorized for that scope. The current stored status from aida show BUG-2868 is Approved. The generated worksheet lists all four criteria. The supplied aida criteria list is used as given. The two added tests cover formatter output, and AC2 remains unverified at the pickup boundary. The BUG-2868 bug protocol “the PR touches at least one test file” is met by aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs.\n\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac5e47df — not-applicable-because the Dec 18 15:05 MST advisor ruling explicitly excepted automatic recovery and removal of the remaining target, pin and lease.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac277f0d — unverified. On pinned main, bug_2868_timeout_reports_disk_after_teardown covers timeout folder and lease reporting. Source inspection and the implementer’s reported standalone formatter tests support the intended copy on this head, but the tests bypass pickup’s filesystem input and refusal wiring. A supported worktree-less lease also receives the new missing-folder diagnostic.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac0cad65 — not-applicable-because the same ruling excepted salvage-based recovery and its proof requirements.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac3acad0 — not-applicable-because the same ruling left interruption recovery unscheduled and required only missing and present pickup messaging tests.\n\nRequest changes for the new worktree-less diagnostic and the ADR-76 coverage gap. The unreadable-path diagnostic is a deferred follow-up. Exact-head CI was pending at review time. FAST gates and merge-hold-gate passed and FAST compile was running. The implementer reported two passing focused formatter tests and one failure in the broader run, prc_safe_end_retires_dead_pushed_seat_without_force, at the mail-retention writer scan under the lane sandbox. No local tests or builds were run in this review.",
+        "recovery_hint": "address the review findings, move BUG-2868 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-19T01:53:36.985120715Z",
+      "spec": "BUG-2868",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6340,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7e430553c515719370e8725d585d35bd75812d32"
+      }
+    },
+    {
+      "ts": "2026-12-19T03:11:14.598434948Z",
+      "spec": "BUG-2868",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6340
+      }
+    },
+    {
+      "ts": "2026-12-19T03:12:42.030713983Z",
+      "spec": "BUG-2868",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "41d35a81676bef358f71cae89e3b1f4dacbe0695",
+        "pr": 6340,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
