@@ -1,26 +1,10 @@
 job: performance-guard
-last_run: 2026-12-19T15:28:47.907332672Z
+last_run: 2026-12-19T21:32:04.938106991Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: performance-guard@2026-11-28T03:24:27.945513141Z
-  at: 2026-11-28T03:24:27.945513141Z
-  status: 1
-  performance:
-  - command: show
-    budget_ms: 2000
-    over_budget: 4
-    denominator: 94
-    proportion_millipercent: 4255
-    tolerated_millipercent: 10000
-    window_hours: 24
-    worst_ms: 33208
-    excluded_samples: 0
-    lineage_scoped: true
-    ceiling_ms: 5000
-    ceiling_breached: true
 - trip_id: performance-guard@2026-11-28T17:28:31.431619557Z
   at: 2026-11-28T17:28:31.431619557Z
   status: 1
@@ -318,6 +302,22 @@ failure_trips:
     over_budget: 36
     denominator: 855
     proportion_millipercent: 4211
+    tolerated_millipercent: 10000
+    window_hours: 24
+    worst_ms: 7392
+    excluded_samples: 0
+    lineage_scoped: true
+    ceiling_ms: 5000
+    ceiling_breached: true
+- trip_id: performance-guard@2026-12-19T21:32:04.938106991Z
+  at: 2026-12-19T21:32:04.938106991Z
+  status: 1
+  performance:
+  - command: show
+    budget_ms: 2000
+    over_budget: 35
+    denominator: 685
+    proportion_millipercent: 5109
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 7392
