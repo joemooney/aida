@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:23.973602186Z
-modified_at: 2026-12-19T20:32:33.914013674Z
+modified_at: 2026-12-19T20:32:59.588572297Z
 req_type: Story
 tags:
 - agent
@@ -39,10 +39,18 @@ relationships:
   target_id: 01a28fff-c296-74f0-b496-de15e588df04
   created_at: 2026-12-19T20:32:33.913960682Z
   created_by: joe
+- rel_type: BlockedBy
+  target_id: 01a29000-4fd7-7e02-95eb-68fa0c711aff
+  created_at: 2026-12-19T20:32:59.588533797Z
+  created_by: joe
 history:
 - id: 01a29001-a31d-7b11-876b-b87385d7db53
   author: joe
   timestamp: 2026-12-19T20:32:36.125506246Z
+  changes: []
+- id: 01a29002-075e-7c83-9804-47e4ceea4be2
+  author: joe
+  timestamp: 2026-12-19T20:33:01.790361709Z
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
