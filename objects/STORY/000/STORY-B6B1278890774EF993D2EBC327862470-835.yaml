@@ -10,12 +10,12 @@ description: |
   - AC2: each such landing records the mandate id in the train record and the landed spec's history, so `aida mandate status` and the audit trail show what it shipped.
   - AC3: when the mandate expires or is stopped, supervised PRs fall back to human-only on the next poll; a test.
   - AC4: set the knob to true in .aida/config.toml once it lands (a follow-up).
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T06:04:47.659108917Z
+modified_at: 2026-12-19T06:05:01.289787872Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2799,6 +2799,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28ce7-5872-7230-a9b6-6846148213e9
+  author: dirtlab
+  timestamp: 2026-12-19T06:05:01.426031772Z
+  session_id: 01a28c9e08d2
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: fd10cfd3049a6cdf799e17ca5d2d70b27f35d9d7
@@ -2807,3 +2816,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: fd10cfd3049
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: The signed S3-2a brief stops publication on a red test outside the exact BUG-2663 exception. Two exact final targeted runs on the restored 439-line patch exited 101 with 407 passed and 1 failed. reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant could not finish its mail-retention writer scan because host process 156558 had an unreadable executable inside the lane sandbox. BUG-2663 passed both runs. The focused suite, 18 isolated mutation cases, non-test build and source and Rust guards passed. Edits are retained for validation in an environment where the writer scan can complete.
+  raised_by: implementer
+  raised_at: 2026-12-19T06:05:01.289787872Z
