@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T03:25:31.841812087Z
+modified_at: 2026-12-19T03:40:22.170335778Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2279,6 +2279,13 @@ comments:
     Still before the setting may be switched on, as ruled: the protected-path match at the transport, the unreadable hold ledger, the malformed label entry; S3-3 for the design note.
   created_at: 2026-12-19T03:25:31.841812087Z
   modified_at: 2026-12-19T03:25:31.841812087Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c62-ebef-78b0-8819-91922cb48f3c
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 20:42 MST) for STORY-3181 S3-2b, on the question of an unreadable lease: list_leases and the coverage rule stay unchanged; the member gate and the late check use the same one. But the late check never judges FEWER specs than the member gate covered: the covered requirements, compared by record and not by ID text, must include those that the gate recorded for the car at the build (policy_specs of the proof''s source entry; if that is only text, resolve it in the same store read, and an ambiguous ID refuses). A missing one refuses with its name; a new one is judged as usual. Test: a claim changes at the merge checkpoint so that a covered spec would drop out -> refused. If the build keeps no reliable record of the covered specs: stop and ask; it then becomes a named accepted limit.'
+  created_at: 2026-12-19T03:40:22.170335778Z
+  modified_at: 2026-12-19T03:40:22.170335778Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
 history:
