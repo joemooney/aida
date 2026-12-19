@@ -23,6 +23,10 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     refresh: Box<dyn FnMut() -> Result<(Value, Bodies)> + 'a>,
     /// BUG-2433: a final gate passed, so a forge merge call was issued.
     reached_forge: bool,
+    /// The final gate left CI undecided before any merge call was issued. The
+    /// forge passes errors on as I/O errors, so the type is kept here.
+    // trace:STORY-3607 | ai:codex
+    ci_unavailable: Option<String>,
     /// STORY-2905: what each car's merge authority is re-judged from before
     /// every attempt: the cars (PR and spec ids), the landing policy and
     /// floor authority at the proof, and the base the stacked proof is on.
@@ -56,7 +60,10 @@ impl VerifiedTrainMerge<'_> {
         // each attempt (STORY-2905 S1t-b), first to fail fast, and again
         // below after the last refresh and wait. trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
-        let (evidence, mapped) = (self.refresh)()?;
+        let (evidence, mapped) = (self.refresh)().map_err(|e| {
+            self.ci_unavailable = e.downcast_ref().map(|TrainCiUnavailable(why)| why.clone());
+            e
+        })?;
         anyhow::ensure!(
             evidence == self.evidence && mapped == self.mapped,
             "train proof or original source review evidence changed; rebuild and retest"
@@ -323,7 +330,10 @@ pub(super) fn merge(
     match merged {
         Ok(_) => Ok(()),
         Err(e) if context.reached_forge => Err(e.context(ForgeMergeCallFailed)),
-        Err(e) => Err(e),
+        Err(e) => Err(match context.ci_unavailable.take() {
+            Some(why) => TrainCiUnavailable(why).into(),
+            None => e,
+        }),
     }
 }
 
@@ -378,6 +388,7 @@ fn verified<'a>(
         mapped,
         refresh: Box::new(|| collect(live, change, train, lease, "recheck")),
         reached_forge: false,
+        ci_unavailable: None,
         cars,
         // trace:STORY-3181 | ai:codex
         built: train.cars.as_slice(),
@@ -486,12 +497,12 @@ fn collect(
     let root = live.main_worktree.clone();
     let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
     let mut reuse = read();
+    let (on, valid) = (reuse.is_some(), matches!(reuse, Some(Ok(_))));
+    let refresh: &mut dyn FnMut() -> bool = &mut || display::refresh(&mut reuse, read);
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
-        reuse
-            .is_some()
-            .then_some(&mut || display::refresh(&mut reuse, read)),
+        on.then_some((valid, refresh)),
         180,
         || {
             live.dispatch_check()?;
@@ -999,11 +1010,13 @@ impl ExactTipCiClock {
 
 /// Only an in-flight context may defer the final decision. Never substitute
 /// branch CI, an earlier green snapshot, or an unreadable observation.
+/// `reuse` is set when the train may use a source proof: whether there is a
+/// valid one now, and how to read it again.
 // trace:BUG-2528 | ai:codex
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
-    mut reuse: Option<&mut dyn FnMut() -> bool>,
+    mut reuse: Option<(bool, &mut dyn FnMut() -> bool)>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -1012,13 +1025,13 @@ fn wait_exact_tip_ci(
     mut elapsed: impl FnMut() -> u64,
     mut sleep: impl FnMut(),
 ) -> Result<()> {
-    let mut proven = reuse.is_some();
+    let mut proven = matches!(reuse, Some((true, _)));
     loop {
         let (mut checks, mut selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
         // trace:STORY-3607 | ai:codex
         if proven && leave_exact_tip_ci_running(&checks, &mut selection, required)? {
-            proven = reuse.as_mut().is_some_and(|refresh| refresh());
+            proven = reuse.as_mut().is_some_and(|(_, refresh)| refresh());
             // Read again after the proof, so a job that failed meanwhile counts.
             (checks, selection) = snapshot()?;
             anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
@@ -1031,7 +1044,7 @@ fn wait_exact_tip_ci(
             crate::forge::CommitCi::Pending(names) => {
                 let seconds = elapsed();
                 if seconds >= limit_secs && reuse.is_some() {
-                    return Err(TrainCiUnavailable("Source CI proof is unavailable. The train continues with ordinary CI on resume.".into()).into());
+                    return Err(TrainCiUnavailable("Source CI proof is unavailable. The train is kept; its CI or a new proof is read on resume.".into()).into());
                 }
                 anyhow::ensure!(
                     seconds < limit_secs,
