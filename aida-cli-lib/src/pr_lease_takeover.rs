@@ -10,6 +10,7 @@
 // trace:STORY-2325 | ai:codex
 
 use crate::leases::SessionLease;
+use anyhow::Error;
 
 use std::path::Path;
 
@@ -451,6 +452,43 @@ pub(crate) fn fetch_review_head(
         "cannot release temporary review-head ref"
     );
     Ok(head)
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn pickup_end(lease: &SessionLease) -> (String, impl FnOnce(Error) -> Error + '_) {
+    let path = &lease.worktree_path;
+    let missing = !path.as_os_str().is_empty() && matches!(path.try_exists(), Ok(false));
+    (pickup_end_line(lease, missing), move |error| {
+        pickup_end_refusal(lease, missing, error)
+    })
+}
+
+fn pickup_end_line(lease: &SessionLease, missing: bool) -> String {
+    let id = &lease.id[..lease.id.len().min(8)];
+    if missing {
+        format!(
+            "lease {id}'s session has exited, its folder `{}` is gone, and pickup is trying to end the lease",
+            lease.worktree_path.display().to_string().escape_debug()
+        )
+    } else {
+        format!(
+            "lease {id}'s session has exited and its seat on `{}` is clean and fully covered by origin — ending it",
+            lease.branch
+        )
+    }
+}
+
+fn pickup_end_refusal(lease: &SessionLease, missing: bool, error: Error) -> Error {
+    let id = &lease.id;
+    let mut message = format!(
+        "ownership reclaim could not end lease {id}: {error:#}; retain the lane and resolve its tree or mail safeguards before retrying"
+    );
+    if missing {
+        message.push_str(&format!(
+            ". Run `aida session end {id} --force --discard-unpushed` to release the lease. Work that was only in the missing folder cannot be checked."
+        ));
+    }
+    Error::msg(message)
 }
 
 /// Read the seat. Host git never runs in a seat clone: a clone is read through
