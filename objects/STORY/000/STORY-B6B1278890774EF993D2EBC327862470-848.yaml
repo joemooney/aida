@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T00:05:25.851854434Z
+modified_at: 2026-12-19T00:59:58.328163003Z
 req_type: Story
 relationships:
 - rel_type:
@@ -243,6 +243,27 @@ comments:
   modified_at: 2026-12-19T00:00:52.624754500Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28bd0-11f8-7c61-ba72-9bec4882c189
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 and the native working tree. Final targeted test evidence is pinned to tree f1e25bb2ad2a08303665fd6dd8f7d80b5882bec5. The launcher owns the publication commit.
+
+    AC1: [evidence: behavioral-test] Slice A in PR 5843 and the existing due-mail tests cover one message per due episode and seat. send_due_mail keeps its existing message ID inputs.
+    AC2: [evidence: behavioral-test] schedule_report.rs and the story_3321 tests cover the private local file, the Unicode boundary, replacement, path in mail and due output, and missing and failed writes.
+    AC3: Moved to STORY-3502 by the December 10 ruling.
+    AC4: [evidence: behavioral-test] The due-mail regression reads the actual report, mail body, schedule log, events and ledger files after the ticks. Slice A retains its routing and deduplication coverage.
+
+    Cross-reference and format probes checked filename sanitization, failed-job versus route-job lookup, exact status field placement, optional JSON omission, and stdout with a multibyte character at the limit. Multiplicity and failure probes checked empty output, replacement without extra report files, and a sending host with zero local reports or a blocked report directory. The fixture's project registry now includes the failing source job as well as its route so scheduled_due exercises the registry's source-job validation. The store-writer inventory classifies the three local filesystem writes.
+
+    Residual behavior from the required filename mapping: distinct configured names that sanitize to the same filename share the latest-report file. The latest local file can show a different trip than a routed episode and includes its own trip ID.
+
+    M1–M5 each failed the intended test in isolation and were restored. The final run passed 95 tests. The two guard runs passed 58 and 81 tests. The production compile, formatting, structural tests, ratchet manifest and 51 fast gates passed.
+  created_at: 2026-12-19T00:59:58.328163003Z
+  modified_at: 2026-12-19T00:59:58.328163003Z
+  session_id: 01a28b9ddf8e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
