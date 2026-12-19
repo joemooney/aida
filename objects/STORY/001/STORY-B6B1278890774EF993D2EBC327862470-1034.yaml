@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-19T04:22:44.822094756Z
+modified_at: 2026-12-19T05:02:26.908172439Z
 req_type: Story
 tags:
 - architecture
@@ -1374,6 +1374,20 @@ comments:
   created_at: 2026-12-19T04:22:44.822094756Z
   modified_at: 2026-12-19T04:22:44.822094756Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28cae-0f53-79d2-9028-6ba175bd22ed
+  author: joe
+  content: |
+    OWNERSHIP of W1 to W4 (product, 2026-12-18 22:03 MST; agreed by the advisor). aida-web now has its own AIDA store with its own product and advisor seats. W1 to W4 of the sketch belong to them; their spec IDs follow here when they have filed them. This repository starts nothing in aida-web. C1 and C2 stay here, unstarted, and wait for their proof that aida-web builds and runs without core's code. If they keep gRPC or the mode with several projects, C2 needs a new look.
+
+    Fixed for aida-web, because it protects core's store: no seat grant and no AIDA_SESSION_* variable reaches a child process; every write goes through the `aida` command, never to the store files; Joe's condition above.
+
+    DATA CHECK for W1 (podman volumes and --data-dir in the Makefile and docker files on this machine, not the whole disk):
+    - Volume `docker_aida_data` holds `jpm_journal.db` from the mode with several projects, 5 specs of January 2026. No project folder of that name was found, so this may be the only copy. Titles: "dummy requriement to start with"; "import/export requirements"; "Ctrl+T for theme - new tab in browser"; "browser extension to add req"; "add a webview capability". Nobody deletes or prunes this volume. aida-web 0.3.1 can read it.
+    - Volume `aida_aida-data`: 0 specs. Volume `aida_postgres_data`: empty, which supports C3 for this machine.
+  created_at: 2026-12-19T05:02:26.908172439Z
+  modified_at: 2026-12-19T05:02:26.908172439Z
+  session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
