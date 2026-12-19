@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-15T07:42:37.118856137Z
+modified_at: 2026-12-19T04:54:55.410483652Z
 req_type: Story
 tags:
 - extension-candidate
@@ -172,6 +172,14 @@ comments:
   modified_at: 2026-12-15T07:42:37.118856137Z
   session_id: 01a27838-e523-7d32-9de5-a6af13cc068f
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28ca7-2bfb-7903-8b35-8d7060d57400
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:54 MST, backlog pass with product). Deferred, NOT completed. On main is only the project ID of requirement 1 (PR 6085). Checked today: scripts/install.sh has no SHA256SUMS check, no glibc check, no aida.prev and no install-source record, and there is no 'aida update'. The install through aida-extensions is parked at 9bb089b until a design note is signed (2026-12-15 00:30).
+  created_at: 2026-12-19T04:54:55.410483652Z
+  modified_at: 2026-12-19T04:54:55.410483652Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe
