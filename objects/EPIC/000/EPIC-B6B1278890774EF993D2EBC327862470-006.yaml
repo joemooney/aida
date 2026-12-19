@@ -39,13 +39,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:30:33.110562680Z
-modified_at: 2026-12-19T20:30:33.110562680Z
+modified_at: 2026-12-19T20:32:13.688376623Z
 req_type: Epic
 tags:
 - agent
 - architecture
 - extensions
 - hooks
+relationships:
+- rel_type: Child
+  target_id: 01a28fd0-6eeb-7193-bb41-0ffeaba1dba4
+  created_at: 2026-12-19T20:32:13.688318391Z
+  created_by: joe
+history:
+- id: 01a29001-54a1-7902-9dd5-eb14c3933622
+  author: joe
+  timestamp: 2026-12-19T20:32:16.033635447Z
+  changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
