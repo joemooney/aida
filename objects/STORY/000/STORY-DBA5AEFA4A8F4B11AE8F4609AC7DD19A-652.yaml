@@ -1,0 +1,32 @@
+id: 01a28cd4-6daf-7482-9ec9-e931355d4f15
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-652
+title: 'Review PR-6351: [AI:codex] fix(schedule): the mail of a failed check names the report of a later failure too (STORY-3321)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28c86`) for branch `story-3321-later-report`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6351>
+  - Branch: `story-3321-later-report` → `main`
+
+  ## Covers
+
+  - STORY-3321
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6351` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T05:44:21.679505890Z
+modified_at: 2026-12-19T05:44:21.679505890Z
+req_type: Story
+filed_at:
+  code_sha: 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 59154ebaeea
+  session: 01a28c8622a2
