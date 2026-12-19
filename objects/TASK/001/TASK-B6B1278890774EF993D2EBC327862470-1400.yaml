@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T04:20:51.625484185Z
-modified_at: 2026-12-19T05:03:51.921353082Z
+modified_at: 2026-12-19T05:04:21.127123537Z
 req_type: Task
 tags:
 - privacy
@@ -45,6 +45,14 @@ comments:
   created_at: 2026-12-19T05:03:51.921353082Z
   modified_at: 2026-12-19T05:03:51.921353082Z
   session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28caf-ce15-7f32-a8f0-75de6b236833
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 22:04 MST): rejected, the premise was wrong. I counted again on the heads of both hubs (origin e04a6b07efd, gitlab 1a4cc4620de): the 31 entries are @work.example, the stand-in of our own redaction, and no work address is in the registry. This replaces my ruling of 21:54; no sketch and no commit. Not covered here: BUG-724 says that two old history commits still hold the real address. Only a history rewrite removes that, which is Joe's separate decision.
+  created_at: 2026-12-19T05:04:21.127123537Z
+  modified_at: 2026-12-19T05:04:21.127123537Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a210ef-8407-78c1-834c-abce880fd3c5
