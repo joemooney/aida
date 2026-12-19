@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T02:52:43.173774961Z
+modified_at: 2026-12-19T03:32:10.769945002Z
 req_type: Story
 tags:
 - advisor-loop
@@ -658,6 +658,27 @@ comments:
     A reference merge (commit 5a89e37517a0, `(Refs STORY-2859)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T14:00:06.477256850Z
   modified_at: 2026-12-18T14:00:06.477256850Z
+- id: 01a28c5b-69f0-7b80-b5f6-c441f1f8ff33
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 072269e46b340cbb325cea2b8c9293fa203b80c8 with the pending native-seat diff. The branch was at origin/main and the working diff contained exactly the two requested files.
+
+    AC1: [evidence: behavioral-test] Both service variants exercise invalid TOML, three error returns, one mailbox entry, and a persisted sent alert in aida-cli-lib/src/advisor_loop_service.rs:3717. M1 failed at the mailbox read when the config error returned immediately.
+    AC2: [evidence: behavioral-test] M2 failed the saved-ledger assertion after a separate count write. aida-cli-lib/src/review_watch.rs:749 captures each completed Directory::write in the test thread, and the production build check passed.
+    AC3: [evidence: behavioral-test] bug2640_failed_push_persists_backoff_and_delivers_mailbox_notice still verifies delivery and the ten-minute push backoff after a failed push.
+    AC4: [evidence: manual-inspection] aida-cli-lib/src/advisor_loop_service.rs:1707 retains push before delivery. Mailbox delivery and the sent-receipt write still propagate their errors before the function returns push_result.
+
+    Probe findings. The same threshold reader handles missing, malformed and unreadable config. The change preserves its parsing, values, and defaults. The first two failures save counts and the third saves count with alert. Zero pending notices, a current notice, and multiple carried notices still use the existing delivery path. The test capture runs after persistence and sync and has thread-local, test-only scope. There are no new authority paths.
+
+    The signed exceptions govern contention observation, channel retry state, and deferred PR 6040 findings. No actionable finding in this slice.
+
+    Final targeted run (exit 0): test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 16668 filtered out; finished in 18.09s
+  created_at: 2026-12-19T03:32:10.769945002Z
+  modified_at: 2026-12-19T03:32:10.769945002Z
+  session_id: 01a28c36f671
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
