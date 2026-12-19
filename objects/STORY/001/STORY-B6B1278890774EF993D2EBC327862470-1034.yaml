@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-19T05:02:26.908172439Z
+modified_at: 2026-12-19T05:05:19.276674755Z
 req_type: Story
 tags:
 - architecture
@@ -1387,6 +1387,13 @@ comments:
     - Volume `aida_aida-data`: 0 specs. Volume `aida_postgres_data`: empty, which supports C3 for this machine.
   created_at: 2026-12-19T05:02:26.908172439Z
   modified_at: 2026-12-19T05:02:26.908172439Z
+  session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28cb0-b1a3-79e3-a0c7-637140a1388d
+  author: joe
+  content: 'CORRECTION to the ownership note of 22:03 MST (product, 2026-12-18 22:07): W1 to W4 are OFFERED to the aida-web seats, not yet accepted. The messages with the offer wait for Joe''s approval in their session, so those seats have not seen it.'
+  created_at: 2026-12-19T05:05:19.276674755Z
+  modified_at: 2026-12-19T05:05:19.276674755Z
   session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
   harness_version: 2.1.353 (Claude Code)
 history:
