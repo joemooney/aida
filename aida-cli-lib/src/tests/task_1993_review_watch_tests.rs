@@ -2033,6 +2033,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                             reviewer: None,
                             pgid: None,
                             supersede: None,
+                            settle: None,
                         }],
                         ..Default::default()
                     },
