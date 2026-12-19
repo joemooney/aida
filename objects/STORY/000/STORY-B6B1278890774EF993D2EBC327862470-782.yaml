@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T03:43:02.016428369Z
+modified_at: 2026-12-19T03:50:57.642606963Z
 req_type: Story
 tags:
 - advisor-loop
@@ -17,26 +17,32 @@ tags:
 - deferred-comment:finding-hash:12bd4edf
 - deferred-comment:finding-hash:15931305
 - deferred-comment:finding-hash:1c3fd452
+- deferred-comment:finding-hash:2679e64d
 - deferred-comment:finding-hash:2b2d0653
 - deferred-comment:finding-hash:3326575e
 - deferred-comment:finding-hash:3758bf45
 - deferred-comment:finding-hash:3f1b139c
+- deferred-comment:finding-hash:4777b770
 - deferred-comment:finding-hash:61f0cd5c
 - deferred-comment:finding-hash:6d0234c8
+- deferred-comment:finding-hash:6fce9c3e
 - deferred-comment:finding-hash:78f6e1b2
 - deferred-comment:finding-hash:8d413e27
 - deferred-comment:finding-hash:9e637059
 - deferred-comment:finding-hash:ae183dc2
 - deferred-comment:finding-hash:b143be17
 - deferred-comment:finding-hash:b4418f06
+- deferred-comment:finding-hash:b88a81b0
 - deferred-comment:finding-hash:bbb9602f
 - deferred-comment:finding-hash:c52896fd
 - deferred-comment:finding-hash:cee9870e
+- deferred-comment:finding-hash:d0ded57a
 - deferred-comment:finding-hash:d2021d7e
 - deferred-comment:finding-hash:d3cc23ad
 - deferred-comment:finding-hash:d51401fb
 - deferred-comment:finding-hash:d8c31ba6
 - deferred-comment:finding-hash:e3a0de10
+- deferred-comment:finding-hash:f4211d84
 - deferred-comment:finding-hash:fd33fff8
 - story-2691-slice
 - train
@@ -702,6 +708,78 @@ comments:
   created_at: 2026-12-19T03:43:02.016422388Z
   modified_at: 2026-12-19T03:43:02.016422388Z
   session_id: 01a28c36f671
+- id: 01a28c6c-92d5-7491-9291-a6deec78543a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b88a81b0
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    STORY-2859 is Done from the publication marker for 36e7191ffcc8. When moving to (Refs STORY-2859), have the advisor return it to In Progress before landing so BUG-2696 does not turn the Refs merge into completion.
+  created_at: 2026-12-19T03:50:55.445630511Z
+  modified_at: 2026-12-19T03:50:55.445630511Z
+  session_id: 01a28c67fffb
+- id: 01a28c6c-9454-78b1-a79e-0e7190c979d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0ded57a
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    The trusted reminder knob remains missing at pinned main 4b652bd47558 and on the landed tree. For example, adding reminder_secs = 900 under [controller_health] causes the deny_unknown_fields deserializer in doctor_cmd.rs:545–573 to reject policy, and advisor_loop_service.rs:1715 uses a fixed ten-minute push throttle. Track trusted reminder configuration as follow-up to STORY-2859.
+  created_at: 2026-12-19T03:50:55.828217325Z
+  modified_at: 2026-12-19T03:50:55.828217325Z
+  session_id: 01a28c67fffb
+- id: 01a28c6c-958b-7052-be98-7c90cf07696c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2679e64d
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    The successful-monitor prerequisite and independent stopped-service alert path remain missing at pinned main 4b652bd47558 and on the landed tree. An otherwise eligible service with no successful independent monitor observation can reach launch via advisor_loop_service.rs:1277–1328, and a stopped supervisor reported by doctor_cmd.rs:592–607 produces a doctor finding without passing it to mailbox or configured push. Track the prerequisite and host monitor delivery with a stopped-service fixture.
+  created_at: 2026-12-19T03:50:56.139700430Z
+  modified_at: 2026-12-19T03:50:56.139700430Z
+  session_id: 01a28c67fffb
+- id: 01a28c6c-96c6-7820-af1a-048eade31a96
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6fce9c3e
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    The linked design calls for one recovery event after an episode. On a successful observation following a delivered failure notice, advisor_loop_service.rs:1689–1703 resets Failures and retains only undelivered failure notices; it emits no recovery event. This is also the behavior on pinned main 4b652bd47558. Track delivery of a distinct recovery event separately from retry of saved failure notices.
+  created_at: 2026-12-19T03:50:56.454086294Z
+  modified_at: 2026-12-19T03:50:56.454086294Z
+  session_id: 01a28c67fffb
+- id: 01a28c6c-97e1-7031-a0d0-0eff465d7a6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4211d84
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    The new regression in advisor_loop_service.rs:3722–3733 is vacuous if the write capture stops appending. Removing the append leaves WRITTEN empty and the ledger assertions never execute while the final-state checks still pass. The same loop accepts any error from record_failure, so it does not lock in the returned config diagnostic. Assert the expected captured threshold write and the config error. The reported M2 still verifies the current hook detects a split write.
+  created_at: 2026-12-19T03:50:56.737152620Z
+  modified_at: 2026-12-19T03:50:56.737152620Z
+  session_id: 01a28c67fffb
+- id: 01a28c6c-9b6a-7802-9d57-0f009314fc33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4777b770
+
+    from-review:STORY-2859
+    Reviewed sha: 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350
+
+    The new WRITTEN hook in review_watch.rs:614 and :749 clones and retains every Directory::write payload for every test thread, including unrelated tests that never read the capture. Enable the recorder only around the ledger fixture and capture only failures.json. Use a plain comment or place the doc comment on the static inside thread_local! so it documents the item.
+  created_at: 2026-12-19T03:50:57.642602967Z
+  modified_at: 2026-12-19T03:50:57.642602967Z
+  session_id: 01a28c67fffb
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
