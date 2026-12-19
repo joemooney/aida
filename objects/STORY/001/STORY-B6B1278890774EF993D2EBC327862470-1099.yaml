@@ -1,5 +1,6 @@
 id: 01a28c1b-5b3b-7510-a6ad-b08e924667dd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1099
+agreed_id: STORY-4411
 title: 'aida init: offer to push scaffold commit to origin right after committing'
 description: |-
   When `aida init` runs interactively at a TTY and the user confirms `Commit them to '<branch>' now? [y/N]`, currently it commits `chore: scaffold AIDA` and then prints an orange note telling the user to run `git push -u origin <branch>` manually (follow-up to BUG-789).
@@ -15,6 +16,13 @@ feature: Uncategorized
 created_at: 2026-12-19T02:22:12.795356524Z
 modified_at: 2026-12-19T02:22:12.795356524Z
 req_type: Story
+history:
+- id: 01a28c1d-251a-7b60-89ce-d586e7587c8c
+  author: joe
+  timestamp: 2026-12-19T02:24:10.010976003Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 072269e46b340cbb325cea2b8c9293fa203b80c8
   branch: main
