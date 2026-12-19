@@ -1,0 +1,32 @@
+id: 01a28bd8-3124-7541-aa9e-873726119f19
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-648
+title: 'Review PR-6343: [AI:codex] feat(schedule): a failed check keeps its report in a local file that the mail names (STORY-3321)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a28b9d`) for branch `story-3321-check-report`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6343>
+  - Branch: `story-3321-check-report` → `main`
+
+  ## Covers
+
+  - STORY-3321
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6343` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T01:08:51.108227827Z
+modified_at: 2026-12-19T01:08:51.108227827Z
+req_type: Story
+filed_at:
+  code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 20e98b1cddf
+  session: 01a28b9ddf8e
