@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-18T23:28:54.212675633Z
+modified_at: 2026-12-19T00:10:27.369079331Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3418,6 +3418,25 @@ comments:
     A reference merge (commit 32c7d9b6c82d, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T23:19:19.436985875Z
   modified_at: 2026-12-18T23:19:19.436985875Z
+- id: 01a28ba2-bb0f-7403-a171-46c4fb633b12
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 32c7d9b6c82d97ce3c6255102fa455196c2085f7 and the pending native-seat diff against that base.
+
+    - AC1: [evidence: manual-inspection] The advisor accepted the automatic-recovery exception. I compared the `session_end` arguments at `queue_cmd/work.rs:6755` with the base and confirmed the same guarded call, with full-ID release guidance confined to the refusal at `pr_lease_takeover.rs:477`.
+    - AC2: [evidence: behavioral-test] The regressions at `tests/story_2315_pr_lease_takeover_tests.rs:270` and `:281` cover absence of a clean/covered claim, the named path, the original cause, the exact recovery command, and exact preservation of the present messages.
+    - AC3: [evidence: manual-inspection] The advisor accepted the salvage-proof exception. `pr_lease_takeover.rs:496` retains the decision’s previous existence semantics; the text uses definite absence. The note at `docs/plans/2026-12-18-bug-2868-seat-lock-sketch.md:3` records that the design is unscheduled.
+    - AC4: [evidence: documentation-inspection] The advisor accepted the interrupted-end recovery exception for this round. The sketch retains its interruption matrix under the advisor’s boundary.
+
+    The full ID is interpolated in the refusal, with the short ID confined to the informational line. The path is escaped for terminal display. Each conflict iteration captures its own pre-end availability result and uses that result for both messages. The existing ownership and journal checks still precede the guarded end. No authority or deletion path was added and no existing test was weakened. The caller still holds no seat lock, so the documented successor race remains.
+
+    All three isolated mutations failed as expected. Both new regressions passed the dedicated run. The fast gate, both Rust guard runs, formatting, structural and ratchet checks, and the non-test cargo check passed. The broader regression runs each passed 47 tests and hit the brief’s mail-retention exception when the existing safe-end fixture could not read a host writer’s executable from the lane sandbox.
+  created_at: 2026-12-19T00:10:27.369079331Z
+  modified_at: 2026-12-19T00:10:27.369079331Z
+  session_id: 01a28b7c6f87
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
