@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:24:08.643175835Z
+modified_at: 2026-12-19T00:27:05.379459811Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -4206,6 +4206,15 @@ history:
   timestamp: 2026-12-19T00:22:34.962551920Z
   session_id: 01a28b7c6f87
   changes: []
+- id: 01a28bb1-f523-7683-9a58-f2e9b7116971
+  author: joe
+  timestamp: 2026-12-19T00:27:05.379453976Z
+  session_id: 01a28ba7-9cc6-7553-8a91-41d11880f869
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
@@ -4213,3 +4222,6 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+implementation_info:
+  implemented: false
+  reopened_at_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
