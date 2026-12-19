@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T04:42:52.831856556Z
+modified_at: 2026-12-19T04:43:03.220063430Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1422,6 +1422,24 @@ comments:
   content: 'Advisor ruling: Fix round 1, the last, signed (86e38888fea9, cap 179, codex, strict): F1 a refused proof reads once for each poll; F2 a test for another SHA in the second reading; F3 TrainCiUnavailable keeps its type up to the merge caller; F4 only the text of the timeout. Lands only on a clean independent review, otherwise PR 6348 is closed.'
   created_at: 2026-12-19T04:42:52.665636426Z
   modified_at: 2026-12-19T04:42:52.665636426Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c9c-4bbf-7711-9d09-7a09cef5ebb0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6348):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 050bd057f109
+    Recorded: 2026-12-19T03:34:00.047666414+00:00
+    Findings:
+    1. STORY-3607 E2 and AC2. An initially refused source proof triggers a second exact-tip CI read before the ordinary polling interval. collect passes Some(callback) for Some(Err) at pr_train_verified.rs:488–495, and the wait treats callback presence as positive proof at :1015–1027. With an initially unreadable proof, a passed hold check and a pending train run, the refresh returns false without reading any proof, yet the extra immediate forge snapshot still runs. If this extra read hits a transient error that clears by the scheduled poll, the PR aborts a train that would have reached green on pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124, where the next read follows the normal sleep. Track skip-identical timeout eligibility separately from positive proof, and take the ordinary single-snapshot path when the initial proof is refused.
+    2. STORY-3607 E3. 'The timeout at the final gate ... is TrainCiUnavailable, so drive suspends the train and keeps its journal, PR and member.' If the first collect passes via reuse and the proof is withdrawn in the subsequent pre-transport collect while train CI stays pending, the new timeout at pr_train_verified.rs:1033 is wrapped by std::io::Error::other in forge.rs:2494–2496. The first merge transport has not been issued, so verified::merge returns the wrapped error without an issued-call marker. The direct anyhow downcast at pr_train.rs:950 misses the IO-wrapped error and takes ordinary abort. When the forge confirms the train remains open and unlanded, abort retires the train and ejects its pending members. Pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124 has no skip-produced suspend outcome at the final gate. Preserve the typed suspension across the pre-transport boundary and assert retained journal, PR and members through the real caller. The new test calls collect directly, above the boundary where the type is lost.
+    3. STORY-3607 E3. 'A later run resumes it with ordinary CI.' After a typed timeout that does survive, such as proof withdrawal during the initial collect, resume_for at pr_train_journal.rs:750–758 calls the same test and land methods with no ordinary-CI fallback state. If source-proof reads recover before resume while train CI remains pending, wait_github_ci at pr_train.rs:4485–4511 and collect at pr_train_verified.rs:487–494 can both reuse the recovered proof and land while train CI remains pending. Pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124 requires ordinary CI on this recovery path. Either preserve the signed ordinary-CI recovery outcome or get an explicit scope change for resuming with fresh reuse, and add a resume fixture that distinguishes the two outcomes.
+    4. STORY-3607 E2 adds a second exact-tip observation and a second SHA assertion at pr_train_verified.rs:1023–1024. The recorded-forge fixture at bug2406_train_tests.rs:2337 never varies the SHA between these observations, and bug2528's mismatch case supplies the wrong SHA to the first observation with reuse disabled. Removing just the new second SHA assertion leaves both fixtures passing. Pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124 had one snapshot and its pin is covered. Add a case with an omittable, correctly pinned first snapshot and a green second snapshot returning a different SHA, and assert refusal even with a valid refreshed proof.
+    5. STORY-3607 E5 calls for exactly one production identifier outside tests in each of the three allowed files. story_1888_gate_paths_tests.rs:3764–3772 counts their raw file contents. A sole inline test reference can therefore satisfy the count in place of a removed production call, and an inline test reference added alongside the production call fails the guard. The current diff has one actual production reference per allowed file. Use test-aware token or item filtering and add guard cases that distinguish one production reference from one test reference.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-19T04:43:02.975966250Z
+  modified_at: 2026-12-19T04:43:02.975966250Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
