@@ -4145,7 +4145,7 @@ esac
         wait_train_ci(
             change.id,
             0,
-            || host.train_ci_snapshot_with(&change, &tip, cars, None, held_labels),
+            || host.train_ci_snapshot_with(&change, &tip, cars, None, None, held_labels),
             || u64::from(polls.get()) * 400,
             |_| {
                 polls.set(polls.get() + 1);
