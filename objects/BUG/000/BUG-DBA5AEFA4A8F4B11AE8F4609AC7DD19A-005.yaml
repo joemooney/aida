@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-19T06:07:21.075872007Z
+modified_at: 2026-12-19T06:34:28.152525983Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2344,6 +2344,30 @@ comments:
   modified_at: 2026-12-19T05:56:23.272451975Z
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28d02-4fbd-7330-8ccc-b0ec64cddf5e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 and its pending native-seat diff.
+
+    AC1: [evidence: behavioral-test] `advance` and `claim_settlement` persist the claim after process confirmation. The stale-result test exercises an existing live settler and reclaim after expiry. The crash test exercises reclaim from a dead settler on both sides of receipt publication.
+
+    AC2: [evidence: behavioral-test] `review_ended` runs after the first transaction returns. The busy-lock test probes admission while ownership is held. The teardown test holds ownership while an unlinked lease settles without producing a receipt.
+
+    AC3: [evidence: behavioral-test] `settle_receipt` compares the key, token, phase, full lease snapshot, and nonce before writing state. The stale-result test requires byte-identical state for all four rewrites. The busy-lock test checks that deferral leaves the error clock unset. The repickup test exercises the two refusal paths and the 90-second threshold before asserting the existing recovery behavior.
+
+    AC4: [evidence: behavioral-test] `Settle::valid` rejects empty start and boot identities on load. The record validation regression exercises both malformed values.
+
+    AC5: [evidence: manual-inspection] The lost-dispatcher path still calls `finish_confirmed_review` under admission.lock. That path keeps its existing receipt I/O until slice D.
+
+    The cross-reference probe verified exact lease text and nonce comparison across both holds. The format probe checked that invalid lease TOML reaches the receipt error path and that older JSON without the intent follows the stale-result path. The multiplicity probe checked absent attempts and leases, live versus expired competing claims, and repeated receipt results. A result after a concurrent rewrite can free the slot only on a full match. The authority probe checked that the ownership writer retains its host, exact lease and ownership-generation checks, and that the watcher result has no checkout cleanup call. The two refusal paths continue to exercise the existing pickup guards.
+
+    Validation so far includes the production cargo check, 169 passing tests in the control run, the fast CI gate, formatting, the test ratchet, and structural guard fixtures. The three Rust blobs match the reference. The only added inventory entries are the two generated writer rows.
+  created_at: 2026-12-19T06:34:28.152525983Z
+  modified_at: 2026-12-19T06:34:28.152525983Z
+  session_id: 01a28ce93353
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
