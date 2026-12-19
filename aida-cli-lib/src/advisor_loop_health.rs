@@ -140,11 +140,11 @@ impl HealthReceipt {
     }
 
     pub(crate) fn finding(&self) -> Option<crate::DoctorFinding> {
+        use crate::DoctorFinding;
         use HealthOutcome::*;
-        [self.controller, self.supervisor]
-            .into_iter()
-            .any(|outcome| !matches!(outcome, Healthy | Disabled))
-            .then(|| crate::DoctorFinding {
+        // The service already alerts on consecutive dispatch failures.
+        match (self.controller, self.supervisor) {
+            (Stopped | Unknown, _) | (_, Stopped | Unknown | NoProgress) => Some(DoctorFinding {
                 category: "controller-health".into(),
                 id: self.service.into(),
                 summary: self.to_string(),
@@ -155,7 +155,9 @@ impl HealthReceipt {
                 }
                 .into(),
                 safe_heal: false,
-            })
+            }),
+            _ => None,
+        }
     }
 }
 

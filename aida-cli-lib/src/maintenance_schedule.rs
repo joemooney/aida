@@ -4004,6 +4004,20 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
                 hook_allowed: false,
             },
         ),
+        (
+            &["doctor check controller-health --fail-on-findings"],
+            ScheduledCommand {
+                display: "doctor check controller-health --fail-on-findings",
+                args: &[
+                    "doctor",
+                    "check",
+                    "controller-health",
+                    "--json",
+                    "--fail-on-findings",
+                ],
+                hook_allowed: false,
+            },
+        ),
         // Approved PRs that sit ready without landing. A non-zero exit routes
         // the advisor to investigate. trace:STORY-3131 | ai:claude
         (

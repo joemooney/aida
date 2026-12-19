@@ -1705,12 +1705,18 @@ fn record_outcome_with_push(
     // trace:BUG-2640 | ai:codex
     let mut push_result = Ok(());
     if let Some(reason) = reason.filter(|_| state.count > 0) {
-        if state.count > failure_escalation_threshold(root)?
-            && state.push_after.is_none_or(|at| Utc::now() >= at)
-        {
-            state.push_after = Some(Utc::now() + chrono::Duration::minutes(10));
-            dir.write("failures.json", &serde_json::to_vec_pretty(&state)?)?;
-            push_result = push(state.count, reason);
+        // An unreadable config is returned below, after the mail: it must not
+        // hold back a saved notice. trace:STORY-2859 | ai:codex
+        match failure_escalation_threshold(root) {
+            Err(error) => push_result = Err(error),
+            Ok(limit)
+                if state.count > limit && state.push_after.is_none_or(|at| Utc::now() >= at) =>
+            {
+                state.push_after = Some(Utc::now() + chrono::Duration::minutes(10));
+                dir.write("failures.json", &serde_json::to_vec_pretty(&state)?)?;
+                push_result = push(state.count, reason);
+            }
+            Ok(_) => {}
         }
     }
     // Oldest obligations first; each delivery is persisted on its own so a
@@ -3704,6 +3710,34 @@ mod loop_tests {
             assert_eq!(failure_state(root).unwrap().count, 0);
             CONTROLLER.with(|id| *id.borrow_mut() = None);
         }
+    }
+
+    // trace:STORY-2859 | ai:codex
+    #[test]
+    fn story2859_broken_config_does_not_hold_back_the_notice() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        std::fs::write(root.join(".aida/config.toml"), "broken = [").unwrap();
+        WRITTEN.set(Some(Vec::new()));
+        for _ in 0..3 {
+            let error = record_failure(root, Some("refused")).unwrap_err();
+            assert!(
+                error.is::<toml::de::Error>(),
+                "expected config parse error: {error:#}"
+            );
+        }
+        let mailbox = std::fs::read_dir(root.join(".aida/mailbox")).unwrap();
+        assert_eq!(mailbox.count(), 1);
+        assert!(failure_state(root).unwrap().alert.unwrap().sent);
+        // No saved ledger has the third failure without its alert.
+        let mut captured_threshold_alert = false;
+        for saved in WRITTEN.take().unwrap() {
+            let saved: Failures = serde_json::from_slice(&saved).unwrap();
+            assert_eq!(saved.count >= 3, saved.alert.is_some());
+            captured_threshold_alert |= saved.count >= 3 && saved.alert.is_some();
+        }
+        assert!(captured_threshold_alert, "missing recorded threshold alert");
     }
 
     // Rotation changes only the binding, never a live worker or its grant.
