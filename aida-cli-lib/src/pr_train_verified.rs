@@ -481,9 +481,17 @@ fn collect(
     // wait passed. Every proof refresh must settle the exact commit too.
     // trace:BUG-2528 | ai:codex
     let clock = ExactTipCiClock::default();
+    // trace:STORY-3607 | ai:codex
+    use check::train_ci_display as display;
+    let root = live.main_worktree.clone();
+    let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
+    let mut reuse = read();
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
+        reuse
+            .is_some()
+            .then_some(&mut || display::refresh(&mut reuse, read)),
         180,
         || {
             live.dispatch_check()?;
@@ -995,6 +1003,7 @@ impl ExactTipCiClock {
 fn wait_exact_tip_ci(
     tip: &str,
     required: &[&str],
+    mut reuse: Option<&mut dyn FnMut() -> bool>,
     limit_secs: u64,
     mut snapshot: impl FnMut() -> Result<(
         crate::forge::CommitChecks,
@@ -1003,13 +1012,27 @@ fn wait_exact_tip_ci(
     mut elapsed: impl FnMut() -> u64,
     mut sleep: impl FnMut(),
 ) -> Result<()> {
+    let mut proven = reuse.is_some();
     loop {
-        let (checks, selection) = snapshot()?;
+        let (mut checks, mut selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
+        // trace:STORY-3607 | ai:codex
+        if proven && leave_exact_tip_ci_running(&checks, &mut selection, required)? {
+            proven = reuse.as_mut().is_some_and(|refresh| refresh());
+            // Read again after the proof, so a job that failed meanwhile counts.
+            (checks, selection) = snapshot()?;
+            anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
+            if proven {
+                leave_exact_tip_ci_running(&checks, &mut selection, required)?;
+            }
+        }
         match selection.judge_commit_checks(checks, required)? {
             crate::forge::CommitCi::Green => return Ok(()),
             crate::forge::CommitCi::Pending(names) => {
                 let seconds = elapsed();
+                if seconds >= limit_secs && reuse.is_some() {
+                    return Err(TrainCiUnavailable("Source CI proof is unavailable. The train continues with ordinary CI on resume.".into()).into());
+                }
                 anyhow::ensure!(
                     seconds < limit_secs,
                     "train exact-tip required CI still pending after {limit_secs}s: {}",

@@ -114,7 +114,7 @@ if a[:2]==['pr','list']:
     sys.exit(0)
 if a[:2]==['pr','checks']:
     if '--watch' in a: sys.exit(0)
-    emit([dict(name=n,bucket='pass',state='SUCCESS',workflow='CI',link='') for n in ['Build (ubuntu-latest)','merge-hold-gate']])
+    emit([dict(name=n,bucket='pass',state='SUCCESS',workflow='CI',link='') for n in (['merge-hold-gate'] if 'proof_case' in s else ['Build (ubuntu-latest)','merge-hold-gate'])])
 if a[:2]==['pr','edit'] and s.get('land_for_real'):
     v=meta(a[2])
     if '--body' in a: v['body']=a[a.index('--body')+1]
@@ -148,6 +148,26 @@ if a[0]=='api':
             repo['p'+n]=dict(headRefOid=v['headRefOid'],commits=dict(totalCount=1,nodes=[dict(commit=dict(oid=v['headRefOid'],message=message))]))
         emit(dict(data=dict(repository=repo)))
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
+    if case := s.get('proof_case'):
+        train, source = [s['prs'][n]['headRefOid'] for n in ('77','11')]
+        base, tree = subprocess.check_output(['git','rev-parse',train+'^',train+'^{tree}'],text=True).split()
+        if '/git/commits/' in endpoint:
+            s['proof_reads'] += 1
+            (r/'transport.json').write_text(json.dumps(s))
+            if case == 'withdrawn' and s['proof_reads'] >= 2: sys.exit(1)
+            emit(dict(sha=train,parents=[dict(sha=base),dict(sha=source)],tree=dict(sha=tree)))
+        if '/actions/jobs/' in endpoint: emit(dict(id=202, name='CI (unit)', steps=[]))
+        if '/actions/' in endpoint:
+            main = '/workflows/' in endpoint or '/runs/11/' in endpoint
+            train_run = 'head_sha='+train in endpoint or '/runs/20/' in endpoint
+            id, sha = (11,base) if main else (20,train) if train_run else (10,source)
+            result = ('success' if case == 'green' else 'failure' if s['proof_reads'] >= 2 and case == 'red' else None) if train_run else 'success'
+            status = 'completed' if result else 'in_progress'
+            if '/jobs?' not in endpoint:
+                emit(dict(total_count=1,workflow_runs=[dict(id=id,name='CI',path='.github/workflows/ci.yml',event='push' if main else 'pull_request',head_branch='main',head_sha=sha,head_repository=dict(id=1),workflow_id=1,run_attempt=1,run_number=id,pull_requests=[dict(number=77 if train_run else 11,base={'ref':'main'})],status=status,conclusion=result)]))
+            jobs = [('ci-tier: full',[dict(name='ci-tested: '+train,status='completed',conclusion='success')]),('Build (ubuntu-latest)',[]),('CI (unit)',[dict(name='CI docs-only short-circuit',status='completed',conclusion='skipped')])]
+            emit(dict(total_count=3,jobs=[dict(id=id*10+i,run_id=id,head_sha=sha,name=name,status=status if i else 'completed',conclusion=result if i else 'success',steps=steps) for i,(name,steps) in enumerate(jobs)]))
+        if endpoint.endswith('/branches/main/protection'): emit(dict(required_status_checks=dict(contexts=['merge-hold-gate'])))
     if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
         # trace:STORY-3181 | ai:codex — readiness reads CI again after its hold read.
@@ -2269,6 +2289,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     let error = wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || {
             reads.set(reads.get() + 1);
@@ -2291,6 +2312,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
         wait_exact_tip_ci(
             "tip",
             &["merge-hold-gate"],
+            None,
             180,
             || Ok((checks(sha, outcome), Default::default())),
             || 0,
@@ -2301,12 +2323,69 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
     wait_exact_tip_ci(
         "tip",
         &["merge-hold-gate"],
+        None,
         180,
         || anyhow::bail!("unreadable CI"),
         || 0,
         || panic!("must refuse immediately"),
     )
     .unwrap_err();
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_recorded_proof_at_both_waits() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let root = f.root();
+    let config = format!("{FIXTURE_CONFIG}\n[landing]\ntrain_ci = 'skip-identical'\n");
+    fs::write(root.join(".aida/config.toml"), config).unwrap();
+    let base = commit(root, "Enable proof reuse");
+    g(root, &["push", "origin", "main"]);
+    let forge = GitHubForge::new(root);
+    let mut live = f.live(&forge);
+    let member = live.gate(11).unwrap();
+    let train = live.build(&base, &[member]).unwrap();
+    let change = live.open(&train, "train/story-3607").unwrap();
+    let state: Value =
+        serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap();
+    let mode = |name| {
+        let mut state = state.clone();
+        state["proof_case"] = json!(name);
+        state["proof_reads"] = json!(0);
+        save(root, &state);
+    };
+    mode("pending");
+    let waits = std::cell::Cell::new(0);
+    let initial = |live: &mut LiveTrainForge<'_>| {
+        let sleep = |_| {
+            assert_eq!(waits.replace(waits.get() + 1), 0, "one wait at most");
+            mode("green");
+        };
+        live.wait_github_ci(&change, &train, || 0, sleep).unwrap()
+    };
+    assert_eq!(initial(&mut live), CiVerdict::Skipped);
+    let lease = live.lease(change.id).unwrap();
+    let exact = |live: &mut LiveTrainForge<'_>| {
+        collect(live, &change, &train, lease.downcast_ref().unwrap(), "test").map(|_| ())
+    };
+    exact(&mut live).unwrap();
+    mode("red");
+    assert!(matches!(initial(&mut live), CiVerdict::Red(_)));
+    // Its own CI passed: nothing was left out, so the train is green and not skipped.
+    mode("green");
+    assert_eq!((initial(&mut live), waits.get()), (CiVerdict::Green, 0));
+    // A proof that is withdrawn makes the train wait for its own CI.
+    mode("withdrawn");
+    assert_eq!((initial(&mut live), waits.get()), (CiVerdict::Green, 1));
+    for case in ["red", "withdrawn"] {
+        mode(case);
+        let error = exact(&mut live).unwrap_err().context("merge refused");
+        let unavailable = error.downcast_ref::<TrainCiUnavailable>().is_some();
+        assert_eq!(unavailable, case == "withdrawn", "{error:#}");
+    }
 }
 
 // trace:BUG-2538 | ai:codex
