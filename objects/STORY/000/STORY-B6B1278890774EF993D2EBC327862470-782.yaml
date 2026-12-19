@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T03:51:33.552030098Z
+modified_at: 2026-12-19T03:59:16.338779632Z
 req_type: Story
 tags:
 - advisor-loop
@@ -780,6 +780,22 @@ comments:
   created_at: 2026-12-19T03:50:57.642602967Z
   modified_at: 2026-12-19T03:50:57.642602967Z
   session_id: 01a28c67fffb
+- id: 01a28c74-3877-7580-80a6-913b3def258c
+  author: joe
+  content: |-
+    STORY-2859, SCOPE AS DELIVERED (advisor ruling, 2026-12-18 20:59 MST, on the review of PR 6349). It replaces the older scope in the description where they differ; the story completes with PR 6349 after its fix round (signed brief da210742bd89).
+    Delivered: typed health outcomes and receipts; read-only probes for a stopped controller and a stopped supervisor (aida doctor check controller-health); the failure count and its alert saved in one write; the notice goes to the mailbox always and to the push as configured, also when the config cannot be read; a stopped, stale or unreadable service is reported by a scheduled check that mails the advisor once for each episode (fix round).
+    Dropped, not deferred:
+    - The reminder setting. The fixed ten minutes between pushes and one mail for each episode are enough; nobody asked for another value.
+    - The successful-monitor prerequisite. It would stop the landing service because a monitor is missing; the ruling of 2026-12-14 already removed that gate, and no case since then asked for it.
+    - A separate recovery event. The state is readable at any time, and the next episode gets its own notice.
+    - Contention is not observed: the doctor takes no lock (ruling of 2026-12-14).
+    - Retry state for each channel: the mailbox always, the push as configured.
+    The deferred findings of PR 6040 stay as comments on the spec.
+  created_at: 2026-12-19T03:59:16.338779632Z
+  modified_at: 2026-12-19T03:59:16.338779632Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
