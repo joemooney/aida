@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T01:52:33.812629223Z
+modified_at: 2026-12-19T03:16:10.416825438Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1332,6 +1332,26 @@ comments:
   modified_at: 2026-12-19T01:21:16.111715347Z
   session_id: 01a28bc0-5f63-7e22-a2c7-ee90b23e0d55
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c4c-c2f7-7710-9c49-99c0e9844c78
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0777fcc1d78ce0c7c96b5e9d224c2671f90d90df. Reviewed the pending native-seat diff against this base. The pending diff SHA-256 is 895c3b30c670734034c8785ddc91d12e0682b56838872d2defdc3a27f0c50e72.
+
+    - E1 [evidence: behavioral-test] is covered by the pending, red-during-refresh, withdrawn, and already-green cases in `aida-cli-lib/src/tests/bug2406_train_tests.rs:2337`, through the first wait in `aida-cli-lib/src/pr_train.rs:4473`.
+    - E2 and E3 [evidence: behavioral-test] are covered by the same fixture through `collect` and `aida-cli-lib/src/pr_train_verified.rs:1003`. Red stays an ordinary refusal. The withdrawn case produces a resumable timeout.
+    - E4 [evidence: manual-inspection] is covered by production calls to all four helpers and the successful non-test build check. E5 [evidence: behavioral-test] is covered by the source guard in `aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3763`.
+
+    The adversarial pass checked consistent proof identity comparison, malformed or withdrawn proof, the existing single-member predicate, and a competing job result between reads. Omission runs after pinned forge and hold checks. The final gate rechecks the SHA and requires green on the second observation whenever it considers omitting a run. Dispatch and lease checks remain on their existing paths. No probe required a departure from the reference or a fix round.
+
+    The signed limit applies when the first proof lookup refuses. A pending exact-tip timeout can still suspend the train for resume. Landing-record changes belong to the next slice.
+
+    All nine isolated mutations failed at their intended assertions, and the reference patch was restored. The production check, formatting, ratchet manifest, structural tests, fast gates, and both Rust guard suites all passed. The final targeted run passed 84 tests with exit 0 on frozen tree `c3c7386e163a5209c39d1ed6f094d9c8df65f5fc`.
+  created_at: 2026-12-19T03:16:10.416825438Z
+  modified_at: 2026-12-19T03:16:10.416825438Z
+  session_id: 01a28bffeb87
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
