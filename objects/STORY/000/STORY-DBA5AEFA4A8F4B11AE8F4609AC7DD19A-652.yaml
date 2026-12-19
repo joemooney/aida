@@ -31,11 +31,21 @@ relationships:
   created_at: 2026-12-19T05:44:40.173828842Z
   created_by: dirtlab
 comments:
+- id: 01a28d0e-cb5e-77c1-a3bb-0947e350656d
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Await train. At review time PR #6351 head caa7e2340ded7 had exact-head APPROVE in ledger #5 and was riding train #6354. No duplicate dispatch. Verify the member''s merge and then complete this wrapper.'
+  created_at: 2026-12-19T06:48:04.910028129Z
+  modified_at: 2026-12-19T06:48:04.910028129Z
 - id: 01a28d15-c0c8-7143-9745-7816c8c18203
   author: aida-auto-bump
   content: 'Auto-completed: PR #6351 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-19T06:55:42.792592818Z
   modified_at: 2026-12-19T06:55:42.792592818Z
+- id: 01a28d15-ced2-7482-82c5-cdb85faddca5
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6351 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-12-19T06:55:46.386605577Z
+  modified_at: 2026-12-19T06:55:46.386605577Z
 history:
 - id: 01a28cd4-c42a-7cc0-a726-3586a6eec8f8
   author: dirtlab
@@ -55,6 +65,20 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a28d15-ced2-7482-82c5-cdae18ae4a37
+  author: aida-auto-bump
+  timestamp: 2026-12-19T06:55:46.386588111Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a28d16-76f8-7f43-b1f7-d323975e1b1c
+  author: aida-pull-merge
+  timestamp: 2026-12-19T06:56:29.432095760Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-19T06:55:46.386582171Z","completion_sha":"6cb39e64c6dfeb81fac28a5a39cc0cbc71774fc2"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-19T06:55:42.792588385Z"}'
 filed_at:
   code_sha: 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9
   branch: main
