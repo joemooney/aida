@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-19T09:35:06.872439953Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-19T09:23:27.905520840Z
+  trip_id: hub-drift-guard@2026-12-19T15:28:47.907332672Z
   job: hub-drift-guard
   error: 'exit 1: '
