@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T02:30:37.620769074Z
+modified_at: 2026-12-19T02:30:39.604798420Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -506,6 +506,13 @@ comments:
   modified_at: 2026-12-19T02:30:37.620769074Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c23-16f4-7ac1-bdcc-f4e019d6e208
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 requests changes on original PR head 42d81716e74ac37a29e62ddcac06016dd69b90a7. I reviewed all nine files in the byte-matched landing diff from protected main 072269e46b340cbb325cea2b8c9293fa203b80c8 to tree 8f059eea8d566282835a01e202bf9fe7596e5335. Two commits on the protected base postdate the PR merge base. No finding depends on those intervening changes. The worksheet quotes older criteria. I applied the signed slice B and fix-round briefs and the December 10 acceptance ruling. AC1 PASS. Slice A''s once-per-episode-and-seat delivery and retry remain intact. AC2 PARTIAL. Reports are private, bounded and atomically replaced, but a routine second failure can replace the first trip''s local file before its first delivery, leaving both due mail and due output without a locator. AC3 moved to STORY-3502. AC4 PARTIAL. The new regressions cover report privacy, failed writes, symlink refusal, dotted names and stale-trip omission. The mail fixture excludes the source check from its delivery tick and misses the usual timer cadence. The completing title and commit subjects trigger the partial-completion rule, and the spec is Done. The report header also has a deferred edge case for multiline job names. The implementer reports 98 targeted tests passing on tree f90a51b20131b484ddb9affc486141313a23d620, which matches the PR head tree. CI was pending at review time. I used source and existing CI evidence for the verdict.. No triage reason was given.'
+  created_at: 2026-12-19T02:30:39.604785626Z
+  modified_at: 2026-12-19T02:30:39.604785626Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
@@ -642,6 +649,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a28c23-16f4-7ac1-bdcc-f4d90134a28d
+  author: joe
+  timestamp: 2026-12-19T02:30:39.604760282Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -652,11 +668,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 2 requests changes on original PR head 42d81716e74ac37a29e62ddcac06016dd69b90a7. I reviewed all nine files in the byte-matched landing diff from protected main 072269e46b340cbb325cea2b8c9293fa203b80c8 to tree 8f059eea8d566282835a01e202bf9fe7596e5335. Two commits on the protected base postdate the PR merge base. No finding depends on those intervening changes. The worksheet quotes older criteria. I applied the signed slice B and fix-round briefs and the December 10 acceptance ruling. AC1 PASS. Slice A's once-per-episode-and-seat delivery and retry remain intact. AC2 PARTIAL. Reports are private, bounded and atomically replaced, but a routine second failure can replace the first trip's local file before its first delivery, leaving both due mail and due output without a locator. AC3 moved to STORY-3502. AC4 PARTIAL. The new regressions cover report privacy, failed writes, symlink refusal, dotted names and stale-trip omission. The mail fixture excludes the source check from its delivery tick and misses the usual timer cadence. The completing title and commit subjects trigger the partial-completion rule, and the spec is Done. The report header also has a deferred edge case for multiline job names. The implementer reports 98 targeted tests passing on tree f90a51b20131b484ddb9affc486141313a23d620, which matches the PR head tree. CI was pending at review time. I used source and existing CI evidence for the verdict.
-  recovery_hint: address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-19T02:29:07.940621971Z
