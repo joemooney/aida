@@ -14,12 +14,12 @@ description: |-
   - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
   - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T00:45:25.482301352Z
+modified_at: 2026-12-19T01:54:05.816362746Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -29,6 +29,22 @@ comments:
   modified_at: 2026-12-19T00:39:07.033261481Z
   session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c01-8d04-7cd1-9794-a35173da7118
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350` plus the 150-line pending native-seat diff. Diff SHA-256 `2e32295c0a6b3742020b29b38048bcfa0f86e4a8a14883a083b7571595851087`.
+
+    - AC1: [evidence: behavioral-test] PASS. The signed D1 test-only override is in `aida-cli-lib/src/merge_hold.rs:1485`. `bug_2980_label_write_goes_to_the_test_program` passed. M1 failed at the PATH decoy assertion both before and after the ExecContext lookup correction.
+    - AC2: [evidence: behavioral-test] PASS. The twenty-second bound is at `aida-cli-lib/src/merge_hold.rs:1471`. `bug_2980_label_write_ends_at_its_limit` passed with two identical one-second attempts, Unsynced, and both sleep PIDs gone. M2 failed on elapsed time and M3 on the surviving child.
+    - AC3: [evidence: behavioral-test] FAIL. The fixture seeds both refs at `aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:55`. The trace shows Git successfully reads those refs, then `bug_2980_fixture_stays_off_the_network` fails at line 132 with `left: Some("ls-remote")`. Hold placement calls `gate/ledger/hold.rs:318` → `gate/ledger/event.rs:255` → `gate/review_carryover.rs:327`, which deliberately asks origin for the protected default branch. M4 also failed, so it did not distinguish the mutation from the restored fixture.
+
+    The program lookup, fail-closed hold behavior, retry argument equality, and existing landed-refusal assertions were reviewed. The correction for the first fast-gate failure uses the existing Environment API to resolve test overrides. The fast gate passed 51 gates and the ExecContext ratchet reported zero additions. Formatting, the 440-test ratchet manifest, 11 structural tests, production check without tests, 58 CI guards, and 81 gate-path/registry tests passed. The focused run ended at rc 101 with 2 passed and 1 failed. The brief forbids the gate change needed to stop the remaining remote query. The final targeted suite and publication are blocked. It is not proven that gh was the process that hung.
+  created_at: 2026-12-19T01:54:01.104880055Z
+  modified_at: 2026-12-19T01:54:01.104880055Z
+  session_id: 01a28bc27db2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
@@ -43,6 +59,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28c01-9df6-7492-8117-57c0b797be92
+  author: dirtlab
+  timestamp: 2026-12-19T01:54:05.942555645Z
+  session_id: 01a28bc27db2
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
@@ -53,3 +78,8 @@ filed_at:
   vendor: claude
   session: 01a28b73-baee-74f3-b0f0-70dba5426376
   harness_version: 2.1.353 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: D3 is blocked outside the brief’s allowed files. With both fixture refs present, bug_2980_fixture_stays_off_the_network still fails because gate/ledger/hold.rs:318 calls gate/ledger/event.rs:255, which invokes gate/review_carryover.rs:327 and unconditionally runs git ls-remote --symref origin HEAD for protected-base evidence. The brief forbids changes under gate/ and requires the test to reject this command. D1 and D2 passed; the focused gate returned 101, so publication is blocked.
+  raised_by: implementer
+  raised_at: 2026-12-19T01:54:05.816362746Z
