@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-12-19T06:44:56.054547470Z
+modified_at: 2026-12-19T06:52:48.559069107Z
 req_type: Story
 tags:
 - advisor
@@ -42,6 +42,16 @@ comments:
   content: Advisor conformance 2026-12-18. In managed Codex advisor codex-advisor-28 launched with rotate, whoami reports advisor and role status reports a valid advisor grant presented via session key. A normal aida edit BUG-2979 --status approved nevertheless refused with needs advisor authority. The immediately preceding aida comment add BUG-2979 succeeded. This is a live AC3 regression/evidence gap. Inbox discovery also reported a partial view after hitting retained-mail limits, and user systemd status was unavailable from the tool shell. No secret values recorded.
   created_at: 2026-12-19T06:44:56.054547470Z
   modified_at: 2026-12-19T06:44:56.054547470Z
+- id: 01a28d0e-36d7-7693-b2ae-fa36f13eb056
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Correction to the preceding observation 2026-12-18. The launched role instance is advisor companion. STORY-1133 deliberately withholds approval, dispatch and hold authority from a companion even with a valid advisor seat grant. This attempt therefore does not show an AC3 gate regression. The command should name the companion restriction, and a driver repro is needed to assess AC3. Mail view remains partial.
+  created_at: 2026-12-19T06:47:28.438856536Z
+  modified_at: 2026-12-19T06:47:28.438856536Z
+- id: 01a28d13-193f-78b1-8148-089300b8b1cd
+  author: joe
+  content: Codex advisor triage, 2026-12-18. Candidate small UX follow-up discovered in the live seat. `aida whoami` should surface companion mode and the Draft-to-Approved refusal should point to the driver when the existing companion gate denies. Keep authorization unchanged, with companion and driver display tests plus unchanged denials. Tried filing a standalone draft, but native sandbox refused ID allocation in the host metadata before any requirement object was created. The evidence and proposal are preserved here.
+  created_at: 2026-12-19T06:52:48.559069107Z
+  modified_at: 2026-12-19T06:52:48.559069107Z
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
   author: joe
