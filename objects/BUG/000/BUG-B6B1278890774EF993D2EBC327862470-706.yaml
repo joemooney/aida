@@ -14,8 +14,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-18T14:36:34.997363087Z
+modified_at: 2026-12-19T06:42:40.203487685Z
 req_type: Bug
+comments:
+- id: 01a28d09-d0fe-7821-856a-e269e73904df
+  author: joe
+  content: 'Advisor triage 2026-12-18. Confirmed on main 6193c22c542: rewrite_type_alias in argv_rewrite.rs consumes bare term and term list, while external_cmd discovery uses a different shadow set. Keep built-in type shorthand precedence per STORY-1641. Use one reservation predicate for built-in type aliases in top-level discovery and external dispatch, with a named companion available under herdr where installed. Add an isolated stub-PATH test proving bare term and term list still query terms, term --help does not invoke a shadowed executable, and root help omits that entry. Also check another reserved type and a nonreserved extension.'
+  created_at: 2026-12-19T06:42:40.203487685Z
+  modified_at: 2026-12-19T06:42:40.203487685Z
 filed_at:
   code_sha: 36f3ec23f0e60474392367385273335e9397a4dc
   branch: main
