@@ -637,6 +637,8 @@ push transport configuration, backoff and recovery notices.
 
 Verbs: `aida schedule list [--seat advisor] [--json]` (the merged registry, with source layer and last reporter), `aida schedule status [--json]` (every job with status / last run / next due; legacy `.aida/schedules.toml` cadence entries appear as kind `fires_task`, deprecated), `aida schedule due [--seat advisor] [--json]` (what is due now), `aida schedule run [<job>]` (force a substrate job; for a seat job print its prompt), `aida schedule done <job> [--note …]`, `aida schedule tick [--hook]`, `aida schedule emit-cron`, `aida schedule install-cron`, `aida schedule uninstall-cron`, `aida schedule install-systemd`, `aida schedule uninstall-systemd`.
 
+Failed checks keep their latest report in `.aida/schedule-reports/<job>.txt` on the machine that ran the check. The next failure of the same job replaces that file.
+
 **Reach for it when** a seat has recurring duties that keep living in one session's memory (a hand-made in-session cron dies with the session), or when a substrate chore (reap, gc, doctor) should run whether or not any agent is alive. **Don't** put a merge or a drain launch in a seat job — a seat job is advice to the seat, never an automatic action; the tick and the gates own those. Cold-booting a headless seat for an overdue seat job belongs to the scheduler tick (a separate story), which consults this registry.
 
 <!-- doc-intent: shaped by STORY-1226 -->

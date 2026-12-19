@@ -56,6 +56,91 @@ fn mail(root: &Path) -> Vec<Message> {
     crate::mailbox_store::read_local_messages(root).unwrap()
 }
 
+// trace:STORY-3321 | ai:codex
+const REPORT: &str = ".aida/schedule-reports/r-check.txt";
+const FINDING: &str = "SECRET-FINDING";
+
+fn tick_failed_check_and_route(root: &Path) {
+    let mut state = ScheduleState::default();
+    let command = "doctor check landing-drought --fail-on-findings";
+    let check = task("r-check", "1h", command);
+    tick_core(
+        root,
+        config(vec![check]),
+        &mut state,
+        at(9),
+        false,
+        |_, _| {
+            Ok(TaskOutcome {
+                status: 1,
+                stdout: FINDING.into(),
+                stderr: "boom".into(),
+            })
+        },
+        |_| Snapshot::default(),
+        &[],
+    )
+    .unwrap();
+    let events = events::read_all(root);
+    tick(
+        root,
+        &[route("r", &["advisor"])],
+        &mut state,
+        10,
+        false,
+        &events,
+    );
+}
+
+#[test]
+fn story_3321_mail_names_the_report_and_never_carries_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", root);
+    tick_failed_check_and_route(root);
+    let body = &mail(root)[0].body;
+    let log = std::fs::read_to_string(log_path(root)).unwrap();
+    assert!(!body.contains(FINDING), "mail leaked the finding");
+    let note = schedule_report::note(root, "r-check").unwrap();
+    assert!(body.contains(&format!("Error: exit 1: boom\n{note}")));
+    assert!(log.contains(&format!("status=1 report={REPORT}")));
+    let read = |path| std::fs::read_to_string(path).unwrap();
+    assert!(read(root.join(REPORT)).contains(FINDING));
+    assert!(!log.contains(FINDING));
+    assert!(!read(root.join(".aida/events.jsonl")).contains(FINDING));
+    let ledger_dir = store_root(root).join(schedule_ledger::LEDGER_DIR);
+    for entry in ledger_dir.read_dir().unwrap() {
+        assert!(!read(entry.unwrap().path()).contains(FINDING));
+    }
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[[schedule.jobs]]\nname = 'r-check'\ncommand = 'doctor check landing-drought --fail-on-findings'\nevery = '1h'\nenabled = true\n\
+         [[schedule.jobs]]\nname = 'r'\nprompt = 'do r'\nseats = ['advisor']\non = ['CronJobFailed:r-check']\nenabled = true\n",
+    ).unwrap();
+    let due = scheduled_due(root, Some("advisor"), false);
+    assert!(due[0].line(at(10)).contains(REPORT));
+}
+
+#[test]
+fn story_3321_mail_survives_missing_or_unwritable_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let jobs = [route("r", &["advisor"])];
+    let mut state = ScheduleState::default();
+    tick(root, &jobs, &mut state, 10, false, &[trip("r", "t", 9)]);
+    assert!(!mail(root)[0].body.contains("Latest report"));
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    std::fs::write(root.join(".aida/schedule-reports"), "").unwrap();
+    tick_failed_check_and_route(root);
+    let log = std::fs::read_to_string(log_path(root)).unwrap();
+    assert!(log.contains("status=1"));
+    assert!(!log.contains(" report="), "{log}");
+    assert!(!mail(root)[0].body.contains("Latest report"));
+}
+
 fn id(job: &str, hour: u32, seat: &str) -> String {
     format!(
         "schedule-due-{}",
