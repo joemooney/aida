@@ -56,6 +56,7 @@ use crate::cli::MaintenanceScheduleCommand;
 use crate::events::{self, Event, EventKind};
 use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
+use crate::schedule_report;
 
 const DEFAULT_MIN_GAP: &str = "60s";
 
@@ -426,6 +427,8 @@ pub(crate) struct DueJob {
     pub due_since: Option<DateTime<Utc>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failure: Option<schedule_ledger::RoutedFailure>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<String>,
 }
 
 impl DueJob {
@@ -458,6 +461,9 @@ impl DueJob {
                 } else {
                     line.push_str(&format!("\n  {source} failed: {error}"));
                 }
+            }
+            if let Some(report) = &self.report {
+                line.push_str(&format!("\n  {report}"));
             }
             for audit in &failure.performance {
                 let ceiling = audit.ceiling_ms.map_or_else(
@@ -1605,6 +1611,13 @@ fn send_due_mail(
     if let Some(error) = &failure.error {
         body.push_str(&format!("Error: {error}\n"));
     }
+    if let Some(report) = failure
+        .job
+        .as_deref()
+        .and_then(|job| schedule_report::note(project_root, job, &failure.trip_id))
+    {
+        body.push_str(&format!("{report}\n"));
+    }
     body.push_str(&format!(
         "\n{}\n\nWhen handled: aida schedule done {}\n",
         task.prompt.as_deref().unwrap_or("").trim(),
@@ -2330,6 +2343,10 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
         let Some(reason) = due_reason(task, ledger, local, now) else {
             continue;
         };
+        let failure = ledger.and_then(|l| l.due_failure.clone());
+        let report = failure
+            .as_ref()
+            .and_then(|f| schedule_report::note(project_root, f.job.as_deref()?, &f.trip_id));
         out.push(DueJob {
             name: task.name.clone(),
             kind: task.kind,
@@ -2341,7 +2358,8 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
             last_run: effective_last_run(ledger, local),
             last_by: ledger.and_then(|l| l.last_by.as_ref()).map(last_by_label),
             due_since: ledger.and_then(|l| l.due_since),
-            failure: ledger.and_then(|l| l.due_failure.clone()),
+            failure,
+            report,
         });
     }
     out
@@ -2396,6 +2414,7 @@ pub(crate) fn mandate_renewal_job(
         last_by: None,
         due_since: None,
         failure: None,
+        report: None,
     })
 }
 
@@ -4338,7 +4357,18 @@ fn record_outcome_local(
             .as_ref()
             .is_some_and(|c| c.display == "shift tick")
     {
-        if let Err(err) = append_log(project_root, task, outcome, trip) {
+        // trace:STORY-3321 | ai:codex
+        let mut report = None;
+        if let Some(trip) = trip.filter(|_| outcome.status != 0) {
+            match schedule_report::write(project_root, &task.name, &trip.trip_id, &outcome.stdout) {
+                Ok(()) => report = Some(schedule_report::path(Path::new(""), &task.name)),
+                Err(err) => eprintln!(
+                    "warning: could not write schedule report for {}: {err}",
+                    task.name
+                ),
+            }
+        }
+        if let Err(err) = append_log(project_root, task, outcome, trip, report.as_deref()) {
             eprintln!("warning: could not append schedule outcome log: {err}");
         }
     }
@@ -4354,7 +4384,7 @@ fn record_outcome_local(
             .is_some_and(|command| command.display == "store compact")
             && !outcome.stderr.trim().is_empty()
         {
-            if let Err(err) = append_log(project_root, task, outcome, None) {
+            if let Err(err) = append_log(project_root, task, outcome, None, None) {
                 eprintln!("warning: could not append schedule log: {err}");
             }
         }
@@ -4662,6 +4692,7 @@ fn append_log(
     task: &Task,
     outcome: &TaskOutcome,
     trip: Option<&schedule_ledger::FailureTrip>,
+    report: Option<&Path>,
 ) -> Result<()> {
     use std::io::Write;
     let path = log_path(project_root);
@@ -4672,13 +4703,15 @@ fn append_log(
         .create(true)
         .append(true)
         .open(&path)?;
+    let report = report.map(|path| format!(" report={}", path.display()));
     writeln!(
         file,
-        "[{}] task={} command={} status={}{} stderr={}",
+        "[{}] task={} command={} status={}{}{} stderr={}",
         Utc::now().to_rfc3339(),
         task.name,
         task.command.as_ref().map(|c| c.display).unwrap_or("-"),
         outcome.status,
+        report.as_deref().unwrap_or_default(),
         trip.map(|trip| {
             let evidence = trip
                 .performance

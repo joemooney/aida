@@ -210,7 +210,7 @@ pub(crate) fn apply_condition(
 }
 
 /// File-system-safe form of a job name (`schedule/<name>.yaml`).
-fn sanitize(job: &str) -> String {
+pub(crate) fn sanitize(job: &str) -> String {
     job.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' {
