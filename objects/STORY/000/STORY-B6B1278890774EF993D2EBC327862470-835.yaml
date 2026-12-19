@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T06:06:32.736630130Z
+modified_at: 2026-12-19T06:09:16.225495986Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2341,6 +2341,13 @@ comments:
   created_at: 2026-12-19T06:06:32.736625783Z
   modified_at: 2026-12-19T06:06:32.736625783Z
   session_id: 01a28c9e08d2
+- id: 01a28ceb-3cf6-73c1-9984-b56e94371a96
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 23:09 MST) on slice S3-2a: product may publish the seat''s exact tree by hand (diff 56df95ba8755, 439 lines) if the brief''s final command is green on that tree outside the lane sandbox. The signed brief contradicted itself: its gates text allows the mail-retention sandbox failure, its first note allowed only the bug_2663 exception; the gates text applies to this one failure. Production code equals the signed reference; the test change (LATE_HOLDS_DONE) is accepted. A clean independent review and full CI are still required; no landing on a ruling.'
+  created_at: 2026-12-19T06:09:16.225495986Z
+  modified_at: 2026-12-19T06:09:16.225495986Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
