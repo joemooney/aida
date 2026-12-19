@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:24:42.452369032Z
+modified_at: 2026-12-19T02:11:42.044499283Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -418,6 +418,24 @@ comments:
   modified_at: 2026-12-19T01:22:23.033046322Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c11-bcf2-7081-b2a4-c1029d2a7aa3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 421c6ace46d1b3afea9a76492ece7145a5fe94f3 and the native seat's pending working diff against origin/main, including the launcher merge.
+
+    - AC1 [evidence: behavioral-test]. Slice A preserves one delivery per seat and due episode. The targeted set includes the existing fan-out and retry tests in `maintenance_schedule_due_mail_tests.rs`.
+    - AC2 [evidence: behavioral-test]. `schedule_report.rs` covers private bounded output and replacement, symlink refusal without outside changes, and separate dotted and underscored job reports. T2 checks that a routed failure names the current report in mail and due output.
+    - AC3. Moved to STORY-3502 in the brief.
+    - AC4 [evidence: behavioral-test]. T2 checks that finding text remains local. T6 checks that a failed replacement leaves the old bytes intact and omits the locator from mail, due display and the log.
+    - Probes. The scheduler copies the trip ID verbatim from the recorded outcome to the event and routed failure. The read is bounded to the expected header length and rejects missing or different headers. Ledger-safe dot-only names gain a literal `.txt` suffix. The writer validates the report directory after creation and before allocating a temporary file. Same-user directory swaps after validation are outside the signed scope.
+
+    Final targeted run: 98 passed, 0 failed. Frozen tree f90a51b20131b484ddb9affc486141313a23d620. M6–M8 each reached their expected assertion and were restored.
+  created_at: 2026-12-19T02:11:42.044499283Z
+  modified_at: 2026-12-19T02:11:42.044499283Z
+  session_id: 01a28be66a28
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
