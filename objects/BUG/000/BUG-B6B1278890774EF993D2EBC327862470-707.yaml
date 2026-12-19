@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T04:26:12.640135738Z
+modified_at: 2026-12-19T05:42:15.607183560Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -71,6 +71,24 @@ comments:
   modified_at: 2026-12-19T04:16:09.090804903Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28cd2-8207-75c3-a860-30f0eb8a6149
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 59154ebaeea7dc7ef80f4ebfaa75b16acb997bf8, plus the uncommitted publication diff in this native seat.
+
+    - AC1 [evidence: behavioral-test]. Test builds select the fixture binary directly, and absent overrides keep literal-name PATH lookup (aida-cli-lib/src/merge_hold.rs:1486). The isolated regression checks both the exact label edit prefix and that the PATH decoys remain unused (aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:103). M1 reached the gh decoy.
+    - AC2 [evidence: behavioral-test]. The shared bounded transport preserves the spawn error and reports an ambiguous remote outcome at the deadline (aida-cli-lib/src/merge_hold.rs:1496). The timeout test exercises two attempts, identical arguments, persisted Unsynced state, and both descendants exiting (aida-cli-lib/src/tests/merge_hold_tests.rs:32). M2 failed on elapsed time and M3 failed on a surviving descendant.
+    - AC3 [evidence: behavioral-test]. Git serves the HTTPS-equivalent forge identity through the repository-local SSH script (aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:37). The trace asserts ls-remote went to the local fixture, and M4 reached the ssh decoy when the local command was absent.
+
+    The deep pass checked routing consistency, non-UTF-8 program path handling through OsStr, retry multiplicity, the local SSH configuration, and authority at the timeout boundary. The write runner retains the existing train checkpoint and launch accounting. A timeout follows the existing Unsynced error path and the local hold remains authoritative. No existing assertions changed. No corrections arose from self-review. The production 20-second constant was inspected, and the behavioral test uses an injected one-second limit.
+
+    Reviewed diff fingerprint 2c07c7de593c146e9e78d74cecea7750ee1408c9. Both BUG-2980 regressions passed on the restored diff after the four isolated mutations failed as expected. The FAST gate and both Rust guard runs passed.
+  created_at: 2026-12-19T05:42:15.607183560Z
+  modified_at: 2026-12-19T05:42:15.607183560Z
+  session_id: 01a28c8c6c79
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
