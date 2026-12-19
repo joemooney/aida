@@ -191,3 +191,23 @@ fn story_2859_p1c_finding_names_its_command() {
     };
     assert_eq!(receipt.finding().unwrap().action, expected);
 }
+
+// trace:STORY-2859 | ai:codex
+#[test]
+fn story_2859_finding_distinguishes_dispatch_failures_from_stale_heartbeat() {
+    use HealthOutcome::*;
+    let mut receipt = HealthReceipt {
+        service: NAME,
+        at: Utc::now(),
+        controller: NoProgress,
+        supervisor: Healthy,
+        diagnostics: Vec::new(),
+    };
+    assert!(receipt.finding().is_none());
+    receipt.controller = Healthy;
+    receipt.supervisor = NoProgress;
+    assert!(receipt.finding().is_some());
+    receipt.controller = Stopped;
+    receipt.supervisor = Healthy;
+    assert!(receipt.finding().is_some());
+}

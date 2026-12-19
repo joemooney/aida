@@ -608,10 +608,10 @@ fn effective_uid() -> u32 {
 struct Directory {
     handle: File,
 }
-/// Every file content that [`Directory::write`] saved in this thread.
+// When enabled, captures successful failures.json writes in this thread.
 // trace:STORY-2859 | ai:codex
 #[cfg(test)]
-thread_local!(static WRITTEN: std::cell::RefCell<Vec<Vec<u8>>> = const { std::cell::RefCell::new(Vec::new()) });
+thread_local!(static WRITTEN: std::cell::RefCell<Option<Vec<Vec<u8>>>> = const { std::cell::RefCell::new(None) });
 
 impl Directory {
     fn open(path: &Path) -> Result<Self> {
@@ -746,7 +746,13 @@ impl Directory {
         temp.persist(self.path().join(name)).map_err(|e| e.error)?;
         self.handle.sync_all()?;
         #[cfg(test)]
-        WRITTEN.with_borrow_mut(|all| all.push(bytes.to_vec()));
+        if name == "failures.json" {
+            WRITTEN.with_borrow_mut(|writes| {
+                if let Some(writes) = writes {
+                    writes.push(bytes.to_vec());
+                }
+            });
+        }
         Ok(())
     }
     // trace:BUG-2746 | ai:codex

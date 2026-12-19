@@ -3719,18 +3719,25 @@ mod loop_tests {
         let root = temp.path();
         std::fs::create_dir(root.join(".aida")).unwrap();
         std::fs::write(root.join(".aida/config.toml"), "broken = [").unwrap();
-        WRITTEN.with_borrow_mut(Vec::clear);
+        WRITTEN.set(Some(Vec::new()));
         for _ in 0..3 {
-            record_failure(root, Some("refused")).unwrap_err();
+            let error = record_failure(root, Some("refused")).unwrap_err();
+            assert!(
+                error.is::<toml::de::Error>(),
+                "expected config parse error: {error:#}"
+            );
         }
         let mailbox = std::fs::read_dir(root.join(".aida/mailbox")).unwrap();
         assert_eq!(mailbox.count(), 1);
         assert!(failure_state(root).unwrap().alert.unwrap().sent);
         // No saved ledger has the third failure without its alert.
-        for saved in WRITTEN.with_borrow(Vec::clone) {
+        let mut captured_threshold_alert = false;
+        for saved in WRITTEN.take().unwrap() {
             let saved: Failures = serde_json::from_slice(&saved).unwrap();
             assert_eq!(saved.count >= 3, saved.alert.is_some());
+            captured_threshold_alert |= saved.count >= 3 && saved.alert.is_some();
         }
+        assert!(captured_threshold_alert, "missing recorded threshold alert");
     }
 
     // Rotation changes only the binding, never a live worker or its grant.
