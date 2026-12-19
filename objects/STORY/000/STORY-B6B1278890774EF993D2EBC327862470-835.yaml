@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T04:45:51.160591395Z
+modified_at: 2026-12-19T06:04:47.659108917Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2305,6 +2305,30 @@ comments:
   modified_at: 2026-12-19T04:39:12.185374580Z
   session_id: 01a28c8a-6a38-72a3-96be-acb1710989ba
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28ce7-231c-7752-9808-4cd10fc6cff4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 and the native seat's pending patch SHA-256 56df95ba8755d50a8dbf4ea5e7236d8b08f7c7348712f0ff6b6f3b1962188aac. The merge-base diff is empty before the host commit. I reviewed the full working-tree diff and checked for untracked additions.
+
+    - AC1 [evidence: behavioral-test] `merge_hold.rs:906` and `pr_train_verified.rs:231`. The label reader binds origin and PR identity through the existing parsed forge response. The checkpoint fixture checks train and car refusals, retry, timeout and the journal at the actual merge.
+    - AC2 [evidence: behavioral-test] `pr_train_verified.rs:254`. The native floor and validated advisor seat checks use the existing gate decisions. The lost floor and lost seat fixtures change those inputs after the attempt checkpoint.
+    - AC3 [evidence: behavioral-test] `pr_train_verified.rs:195` and `pr_train_verified.rs:323`. The used floor's deputy marker or the validated advisor grant chain supplies the deadline. The expiry fixtures wait at the post-hold hook and verify no transport call.
+    - AC4 [evidence: behavioral-test] `pr_train_verified.rs:315`. The hold checks include ordinary automatic cars without mandate cover. The existing manual covered-car fixtures exercise the retained path.
+    - AC5 [evidence: documentation-inspection] `2026-12-18-story-3181-s3-policy-proof-design.md:12` records A1–A7 and the signed implementation order.
+
+    Cross-reference and format probes compared the existing label rules, JSON parsing and deputy/grant selectors. Zero, one and multiple cars follow a train-first iterator, and the grant walk bounds repeated parents by the existing 64-grant limit. The strict pass traced normal merge leasing and the existing floor and advisor gates through expiry lookup, hold reads and the final in-memory decisions. The first focused run revealed two assertions made after the isolated child returned. The assertions now run inside the merge fixture and explicitly require the hook to finish.
+
+    Accepted scope limits include changed specs after the member gate, late label-only holds, revocation or terminal loss during hold reads, and the post-comparison launch window. Protected-path matching, unreadable hold ledgers and malformed label entries remain deferred. This is the Refs-only S3-2a slice with the supervised setting still default-off.
+
+    Focused run: test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 16722 filtered out; finished in 39.82s
+    Final targeted run: test result: FAILED. 407 passed; 1 failed; 0 ignored; 0 measured; 16334 filtered out; finished in 102.13s
+    All 18 isolated mutation cases failed as intended. The non-test build, formatting, ratchet manifest, 11 structural tests, fast gates and both Rust guard runs passed.
+  created_at: 2026-12-19T06:04:47.659108917Z
+  modified_at: 2026-12-19T06:04:47.659108917Z
+  session_id: 01a28c9e08d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
